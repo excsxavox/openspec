@@ -22,8 +22,6 @@ public class VentasControlador : ControllerBase
     private const string ClaveLogMensaje = "Mensaje";
     private const string MensajeErrorAutorizacion = "Error de autorización";
     private const string ContentTypeExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    private const string NombreArchivoExcel = "ventas_exportacion.xlsx";
-
     private readonly ILoggerPort _loggerEventGrid;
     private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
     private readonly IExportarVentasExcelServicio _exportarVentasExcelServicio;
@@ -178,7 +176,7 @@ public class VentasControlador : ControllerBase
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
-                pagina: null, // Sin paginación para exportar todo
+                pagina: null, // Sin paginación para exportar
                 tamanoPagina: null,
                 cancellationToken);
 

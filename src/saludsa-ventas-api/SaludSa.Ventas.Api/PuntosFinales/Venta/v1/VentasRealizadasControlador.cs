@@ -117,7 +117,7 @@ public class VentasRealizadasControlador : ControllerBase
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
-                pagina: null, // Sin paginación para exportar todo
+                pagina: null, // Sin paginación para exportar
                 tamanoPagina: null,
                 cancellationToken);
 

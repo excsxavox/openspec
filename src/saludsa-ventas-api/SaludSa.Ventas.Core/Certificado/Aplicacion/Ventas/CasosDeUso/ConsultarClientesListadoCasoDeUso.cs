@@ -126,7 +126,7 @@ public class ConsultarClientesListadoCasoDeUso
     /// <summary>
     /// Construye la lista de clientes listado aplicando filtros
     /// </summary>
-    private List<ClienteListadoDto> ConstruirClientesListado(
+    private static List<ClienteListadoDto> ConstruirClientesListado(
         List<Cliente.Dominio.Entidades.Cliente> clientes,
         Dictionary<Guid, Interviniente> intervinientesDict,
         Dictionary<Guid, List<Venta>> ventasPorCliente,
@@ -332,7 +332,7 @@ public class ConsultarClientesListadoCasoDeUso
     /// <summary>
     /// Construye la ubicación desde provincia y ciudad
     /// </summary>
-    private static string ConstruirUbicacion(string idCatProvincia, string idCatCiudad)
+    private static string ConstruirUbicacion(string? idCatProvincia, string? idCatCiudad)
     {
         var provincia = !string.IsNullOrWhiteSpace(idCatProvincia) ? idCatProvincia : "N/A";
         var ciudad = !string.IsNullOrWhiteSpace(idCatCiudad) ? idCatCiudad : "N/A";

@@ -232,51 +232,24 @@ public class CreadorVentaCompletaHelper
     {
         var idsMetodosPago = new List<Guid>();
 
-        if (request.MetodosPago == null || request.MetodosPago.Count == 0)
-            return idsMetodosPago;
-
-        // Validar que el ID del cliente contratante o titular esté disponible
-        // Si viene Empresa (IdClienteTipoContratante = Guid.Empty), usar el titular para métodos de pago
-        if (request.IdClienteTipoContratante == Guid.Empty && request.IdClienteTipoTitular == Guid.Empty)
+        if (!ValidarMetodosPagoRequest(request, out var metodosPago))
         {
-            _logger.LogWarning(
-                "No se puede crear métodos de pago porque no hay cliente contratante ni titular disponible");
             return idsMetodosPago;
         }
 
-        foreach (var metodoPagoRequest in request.MetodosPago)
+        foreach (var metodoPagoRequest in metodosPago)
         {
             try
             {
-                // Si ya tiene IdMetodosPago (método existente), agregar el ID a la lista
-                if (metodoPagoRequest.IdMetodosPago.HasValue && metodoPagoRequest.IdMetodosPago.Value != Guid.Empty)
+                var idMetodoPago = await ProcesarMetodoPagoAsync(
+                    metodoPagoRequest,
+                    request,
+                    usuarioAuditoria,
+                    cancellationToken);
+                
+                if (idMetodoPago.HasValue)
                 {
-                    idsMetodosPago.Add(metodoPagoRequest.IdMetodosPago.Value);
-                    continue;
-                }
-
-                // Si tiene IdMetodosPagoCliente (método del cliente existente), obtener el ID
-                if (metodoPagoRequest.IdMetodosPagoCliente.HasValue &&
-                    metodoPagoRequest.IdMetodosPagoCliente.Value != Guid.Empty)
-                {
-                    var metodoPagoCliente = await _metodoPagoClienteRepositorio.ObtenerPorIdAsync(
-                        metodoPagoRequest.IdMetodosPagoCliente.Value, cancellationToken);
-                    
-                    if (metodoPagoCliente != null && metodoPagoCliente.Activo)
-                    {
-                        idsMetodosPago.Add(metodoPagoCliente.IdMetodosPago);
-                    }
-                    continue;
-                }
-
-                // Si es un método nuevo, crearlo y agregar su ID
-                if (metodoPagoRequest.TarjetaCredito != null || metodoPagoRequest.TransferenciaBancaria != null)
-                {
-                    var idMetodoPagoCreado = await CrearNuevoMetodoPagoAsync(metodoPagoRequest, request, usuarioAuditoria, cancellationToken);
-                    if (idMetodoPagoCreado.HasValue)
-                    {
-                        idsMetodosPago.Add(idMetodoPagoCreado.Value);
-                    }
+                    idsMetodosPago.Add(idMetodoPago.Value);
                 }
             }
             catch (Exception ex)
@@ -287,6 +260,116 @@ public class CreadorVentaCompletaHelper
         }
 
         return idsMetodosPago;
+    }
+
+    /// <summary>
+    /// Valida el request de métodos de pago y retorna la lista si es válida
+    /// </summary>
+    private bool ValidarMetodosPagoRequest(
+        GuardarVentaCompletaRequest request,
+        out List<MetodoPagoCompletoRequest> metodosPago)
+    {
+        metodosPago = request.MetodosPago ?? new List<MetodoPagoCompletoRequest>();
+
+        if (metodosPago.Count == 0)
+        {
+            return false;
+        }
+
+        // Validar que el ID del cliente contratante o titular esté disponible
+        // Si viene Empresa (IdClienteTipoContratante = Guid.Empty), usar el titular para métodos de pago
+        if (request.IdClienteTipoContratante == Guid.Empty && request.IdClienteTipoTitular == Guid.Empty)
+        {
+            _logger.LogWarning(
+                "No se puede crear métodos de pago porque no hay cliente contratante ni titular disponible");
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Procesa un método de pago individual y retorna su ID
+    /// </summary>
+    private async Task<Guid?> ProcesarMetodoPagoAsync(
+        MetodoPagoCompletoRequest metodoPagoRequest,
+        GuardarVentaCompletaRequest request,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        // Si ya tiene IdMetodosPago (método existente), retornar el ID
+        if (EsMetodoPagoExistente(metodoPagoRequest, out var idMetodoPagoExistente))
+        {
+            return idMetodoPagoExistente;
+        }
+
+        // Si tiene IdMetodosPagoCliente (método del cliente existente), obtener el ID
+        if (metodoPagoRequest.IdMetodosPagoCliente.HasValue &&
+            metodoPagoRequest.IdMetodosPagoCliente.Value != Guid.Empty)
+        {
+            return await ObtenerIdMetodoPagoClienteAsync(
+                metodoPagoRequest.IdMetodosPagoCliente.Value,
+                cancellationToken);
+        }
+
+        // Si es un método nuevo, crearlo y retornar su ID
+        if (EsMetodoPagoNuevo(metodoPagoRequest))
+        {
+            return await CrearNuevoMetodoPagoAsync(
+                metodoPagoRequest,
+                request,
+                usuarioAuditoria,
+                cancellationToken);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Verifica si el método de pago ya existe y retorna su ID
+    /// </summary>
+    private static bool EsMetodoPagoExistente(
+        MetodoPagoCompletoRequest metodoPagoRequest,
+        out Guid idMetodoPago)
+    {
+        idMetodoPago = Guid.Empty;
+
+        if (metodoPagoRequest.IdMetodosPago.HasValue &&
+            metodoPagoRequest.IdMetodosPago.Value != Guid.Empty)
+        {
+            idMetodoPago = metodoPagoRequest.IdMetodosPago.Value;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Verifica si es un método de pago nuevo (tiene tarjeta o transferencia)
+    /// </summary>
+    private static bool EsMetodoPagoNuevo(MetodoPagoCompletoRequest metodoPagoRequest)
+    {
+        return metodoPagoRequest.TarjetaCredito != null ||
+               metodoPagoRequest.TransferenciaBancaria != null;
+    }
+
+    /// <summary>
+    /// Obtiene el ID del método de pago desde el método de pago del cliente
+    /// </summary>
+    private async Task<Guid?> ObtenerIdMetodoPagoClienteAsync(
+        Guid idMetodosPagoCliente,
+        CancellationToken cancellationToken)
+    {
+        var metodoPagoCliente = await _metodoPagoClienteRepositorio.ObtenerPorIdAsync(
+            idMetodosPagoCliente,
+            cancellationToken);
+
+        if (metodoPagoCliente != null && metodoPagoCliente.Activo)
+        {
+            return metodoPagoCliente.IdMetodosPago;
+        }
+
+        return null;
     }
 
     private async Task<Guid?> CrearNuevoMetodoPagoAsync(

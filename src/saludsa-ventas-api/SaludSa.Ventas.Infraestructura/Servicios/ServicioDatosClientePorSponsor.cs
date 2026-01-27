@@ -162,7 +162,7 @@ public class ServicioDatosClientePorSponsor : IServicioDatosClientePorSponsor
         };
     }
 
-    private static string ConstruirUbicacion(string idCatProvincia, string idCatCiudad)
+    private static string ConstruirUbicacion(string? idCatProvincia, string? idCatCiudad)
     {
         // Por ahora retornar un formato básico
         // En el futuro se puede consultar el catálogo para obtener nombres reales
