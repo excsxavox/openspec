@@ -111,7 +111,7 @@ public static class ServiceCollectionExtensions
         }
         catch (Exception ex) when (ex is Azure.RequestFailedException || ex.InnerException is System.Net.Sockets.SocketException)
         {
-            return ObtenerFallbackKey(configuration, ex, secretName);
+            return ObtenerFallbackKey(configuration, ex);
         }
 
         throw new InvalidOperationException($"EventGrid TopicKey no encontrado en KeyVault con el nombre '{secretName}'. Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}' en appsettings para desarrollo local");
@@ -120,7 +120,7 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Obtiene la key de fallback desde configuración local cuando KeyVault no está disponible
     /// </summary>
-    private static string ObtenerFallbackKey(IConfiguration configuration, Exception ex, string secretName)
+    private static string ObtenerFallbackKey(IConfiguration configuration, Exception ex)
     {
         var fallbackKey = configuration[LoggingEventGridTopicKey] ?? configuration[EventGridTopicKey];
         

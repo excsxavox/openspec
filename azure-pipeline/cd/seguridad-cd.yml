@@ -21,29 +21,6 @@ extends:
     appNameTest: 'app-seguridad-nexsa-test'
     environmentDev: 'app-seguridad-dev'
     environmentTest: 'app-seguridad-nexsa-test'
-trigger: none
-pr: none
-
-resources:
-  pipelines:
-    - pipeline: ci
-      source: 'seguridad-ci'
-      trigger:
-        branches:
-          include:
-            - develop
-            - test
-
-extends:
-  template: ../templates/cd-webapp.yml
-  parameters:
-    serviceName: 'Seguridad API'
-    azureSubscriptionDev: 'Nexsa dev'
-    azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-seguridad-dev'
-    appNameTest: 'app-seguridad-nexsa-test'
-    environmentDev: 'app-seguridad-dev'
-    environmentTest: 'app-seguridad-nexsa-test'
 
 # Despliegue adicional a app-seguridad-nexsa-dev
 stages:
