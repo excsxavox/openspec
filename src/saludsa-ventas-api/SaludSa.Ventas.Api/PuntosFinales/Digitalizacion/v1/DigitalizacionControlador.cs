@@ -11,6 +11,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 
@@ -83,7 +84,7 @@ public class DigitalizacionControlador : VentasControladorBase
             }
 
             // Construir el request con los filtros disponibles
-            var consultarVentasRequest = ConstruirConsultarVentasRequest(
+            var consultarVentasRequest = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(
                 idCatEstado: request.Estado,
                 idGrupoProducto: request.GrupoProducto,
                 fechaVentaDesde: request.FechaDesde,
@@ -277,16 +278,16 @@ public class DigitalizacionControlador : VentasControladorBase
             var request = new EliminarDocumentoRequest(IdDocumentos: idDocumento);
 
             // Obtener ID del usuario desde el token JWT
+            Guid idUsuario;
             string usuarioAuditoria;
             try
             {
-                var idUsuario = User.ObtenerIdUsuario();
+                idUsuario = User.ObtenerIdUsuario();
                 usuarioAuditoria = idUsuario.ToString();
             }
             catch (UnauthorizedAccessException)
             {
-                // Si no se puede obtener el ID del usuario del token, usar valor por defecto
-                usuarioAuditoria = "sistema";
+                return ManejarErrorAutorizacion(new UnauthorizedAccessException("No se pudo obtener el ID del usuario"), "eliminar documento");
             }
 
             var resultado = await _eliminarDocumentoCasoDeUso.EjecutarAsync(
@@ -384,22 +385,4 @@ public class DigitalizacionControlador : VentasControladorBase
         }
     }
 
-    /// <summary>
-    /// Construye el request de consulta de ventas desde los parámetros del query string
-    /// Reutiliza la misma lógica del controlador de ventas
-    /// </summary>
-    private static ConsultarVentasRequest ConstruirConsultarVentasRequest(
-        string? idCatEstado = null,
-        int? idGrupoProducto = null,
-        DateTime? fechaVentaDesde = null,
-        DateTime? fechaVentaHasta = null,
-        List<Guid>? idsClientes = null)
-    {
-        return new ConsultarVentasRequest(
-            IdCatEstado: idCatEstado,
-            IdGrupoProducto: idGrupoProducto,
-            FechaVentaDesde: fechaVentaDesde,
-            FechaVentaHasta: fechaVentaHasta,
-            IdsClientes: idsClientes);
-    }
 }

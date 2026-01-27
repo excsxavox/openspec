@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -16,20 +15,17 @@ public class CrearDocumentoCasoDeUso
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
     private readonly IServicioBlobStorage _servicioBlobStorage;
-    private readonly ILogger<CrearDocumentoCasoDeUso> _logger;
 
     public CrearDocumentoCasoDeUso(
         IDocumentoRepositorio repositorio,
         IVentaRepositorio ventaRepositorio,
         IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
-        IServicioBlobStorage servicioBlobStorage,
-        ILogger<CrearDocumentoCasoDeUso> logger)
+        IServicioBlobStorage servicioBlobStorage)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
         _servicioBlobStorage = servicioBlobStorage ?? throw new ArgumentNullException(nameof(servicioBlobStorage));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -77,10 +73,6 @@ public class CrearDocumentoCasoDeUso
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al crear documento: {Mensaje}", ex.Message);
-            }
             return Resultado<CrearDocumentoResponse>.Fallo(
                 $"Error al crear documento: {ex.Message}");
         }
@@ -205,14 +197,9 @@ public class CrearDocumentoCasoDeUso
                 documentoGuardado.NumeroCertificado,
                 cancellationToken);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex,
-                    "No se pudo actualizar el número de certificado en tablas de reportes para venta {IdVentas}",
-                    documentoGuardado.IdVentas);
-            }
+            // Si falla la actualización del número de certificado, continuar sin afectar la creación del documento
         }
     }
 
