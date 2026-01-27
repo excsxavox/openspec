@@ -114,7 +114,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            IdCatFormaPago = request.IdCatFormaPago,
+            IdMetodosPago = null, // Se llenará después de guardar los métodos de pago
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -172,7 +172,7 @@ public class GuardarVentaCompletaCasoDeUso
         venta.IdPlan = request.IdPlan;
         venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
         venta.Monto = request.Monto;
-        venta.IdCatFormaPago = request.IdCatFormaPago;
+        // IdMetodosPago se actualizará después de procesar los métodos de pago en ProcesarRelacionesAsync
         venta.IdCatEtapa = request.IdCatEtapa;
         venta.IdCatEstado = request.IdCatEstado ?? "PENDIENTE";
         venta.IdCatTipoVenta = request.IdCatTipoVenta;
@@ -692,7 +692,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan: venta.IdPlan,
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
-            IdCatFormaPago: venta.IdCatFormaPago,
+            IdMetodosPago: venta.IdMetodosPago,
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado ?? string.Empty,
             IdCatTipoVenta: venta.IdCatTipoVenta,
@@ -756,6 +756,10 @@ public class GuardarVentaCompletaCasoDeUso
         {
             return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Fallo(resultadoMetodosPago.Error);
         }
+
+        // Actualizar la venta con los IDs de los métodos de pago guardados
+        var idsMetodosPago = resultadoMetodosPago.Valor!.Select(mp => mp.IdMetodosPago).ToList();
+        venta.IdMetodosPago = JsonSerializer.Serialize(idsMetodosPago);
 
         var resultadoDocumentos = await ProcesarDocumentosAsync(request.Documentos, venta, usuarioAuditoria, cancellationToken);
         if (!resultadoDocumentos.EsExitoso)

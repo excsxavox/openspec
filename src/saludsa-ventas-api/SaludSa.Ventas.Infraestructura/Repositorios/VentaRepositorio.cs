@@ -362,7 +362,13 @@ public class VentaRepositorio : IVentaRepositorio
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
         {
-            query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado);
+            // Normalizar el valor buscado a mayúsculas para comparación case-insensitive
+            var estadoBuscado = filtros.IdCatEstado.Trim().ToUpperInvariant();
+            
+            // Comparación case-insensitive: normalizar ambos lados a mayúsculas
+            // EF Core traduce esto correctamente a SQL Server usando UPPER()
+            query = query.Where(v => v.IdCatEstado != null && 
+                v.IdCatEstado.ToUpper() == estadoBuscado);
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
@@ -395,6 +401,24 @@ public class VentaRepositorio : IVentaRepositorio
 
         if (filtros.FechaCreacionHasta.HasValue)
             query = query.Where(v => v.FechaCreacion <= filtros.FechaCreacionHasta.Value);
+
+        if (filtros.FechaVentaDesde.HasValue)
+        {
+            // Si FechaVenta es NULL, usar FechaCreacion como fallback para el filtro
+            // Si ambas son NULL, el registro no cumple el filtro
+            query = query.Where(v => 
+                (v.FechaVenta != null && v.FechaVenta >= filtros.FechaVentaDesde.Value) ||
+                (v.FechaVenta == null && v.FechaCreacion >= filtros.FechaVentaDesde.Value));
+        }
+
+        if (filtros.FechaVentaHasta.HasValue)
+        {
+            // Si FechaVenta es NULL, usar FechaCreacion como fallback para el filtro
+            // Si ambas son NULL, el registro no cumple el filtro
+            query = query.Where(v => 
+                (v.FechaVenta != null && v.FechaVenta <= filtros.FechaVentaHasta.Value) ||
+                (v.FechaVenta == null && v.FechaCreacion <= filtros.FechaVentaHasta.Value));
+        }
 
         return query;
     }

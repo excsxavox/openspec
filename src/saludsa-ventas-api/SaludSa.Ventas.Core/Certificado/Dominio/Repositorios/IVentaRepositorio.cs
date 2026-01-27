@@ -91,4 +91,6 @@ public record ConsultarVentasFiltros(
     decimal? MontoMinimo = null,
     decimal? MontoMaximo = null,
     DateTime? FechaCreacionDesde = null,
-    DateTime? FechaCreacionHasta = null);
+    DateTime? FechaCreacionHasta = null,
+    DateTime? FechaVentaDesde = null,
+    DateTime? FechaVentaHasta = null);

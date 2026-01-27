@@ -65,7 +65,9 @@ public class ConsultarVentasConClienteCasoDeUso
                 MontoMinimo: request.MontoMinimo,
                 MontoMaximo: request.MontoMaximo,
                 FechaCreacionDesde: request.FechaCreacionDesde,
-                FechaCreacionHasta: request.FechaCreacionHasta);
+                FechaCreacionHasta: request.FechaCreacionHasta,
+                FechaVentaDesde: request.FechaVentaDesde,
+                FechaVentaHasta: request.FechaVentaHasta);
 
             // Logging detallado de filtros aplicados
             _loggerEventGrid.Info("Filtros aplicados para consulta de ventas", new Dictionary<string, string>
@@ -76,6 +78,8 @@ public class ConsultarVentasConClienteCasoDeUso
                 { "IdVentas", request.IdVentas?.ToString() ?? "null" },
                 { "IdCliente", request.IdCliente?.ToString() ?? "null" },
                 { "IdVendedor", request.IdVendedor?.ToString() ?? "null" },
+                { "FechaVentaDesde", request.FechaVentaDesde?.ToString("yyyy-MM-dd") ?? "null" },
+                { "FechaVentaHasta", request.FechaVentaHasta?.ToString("yyyy-MM-dd") ?? "null" },
                 { "Pagina", pagina?.ToString() ?? "null" },
                 { "TamanoPagina", tamanoPagina?.ToString() ?? "null" }
             });
@@ -446,6 +450,7 @@ public class ConsultarVentasConClienteCasoDeUso
             IdProducto: venta.IdProducto,
             NombreProducto: nombreProducto,
             FechaVenta: venta.FechaVenta,
+            FechaCreacion: venta.FechaCreacion,
             IdGrupoProducto: venta.IdGrupoProducto,
             NombreGrupoProducto: nombreGrupoProducto,
             IdPlan: venta.IdPlan,
@@ -458,7 +463,8 @@ public class ConsultarVentasConClienteCasoDeUso
             IdJerarquiaZona: venta.IdJerarquiaZona,
             NombreJerarquiaZona: nombreZona,
             IdLugar: venta.IdLugar,
-            NombreLugar: nombreLugar);
+            NombreLugar: nombreLugar,
+            Sucursal: nombreLugar); // Alias de NombreLugar para compatibilidad con el frontend
     }
 
     /// <summary>

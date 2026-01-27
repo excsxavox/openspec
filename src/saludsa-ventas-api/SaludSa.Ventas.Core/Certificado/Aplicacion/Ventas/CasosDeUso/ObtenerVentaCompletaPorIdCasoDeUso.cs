@@ -1,0 +1,386 @@
+using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
+
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+
+/// <summary>
+/// Caso de uso para obtener una venta completa por ID con todas sus relaciones
+/// Incluye documentos, inmuebles, titular y métodos de pago
+/// </summary>
+public class ObtenerVentaCompletaPorIdCasoDeUso
+{
+    private readonly IVentaRepositorio _ventaRepositorio;
+    private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
+    private readonly IInmuebleRepositorio _inmuebleRepositorio;
+    private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    public ObtenerVentaCompletaPorIdCasoDeUso(
+        IVentaRepositorio ventaRepositorio,
+        ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
+        IInmuebleRepositorio inmuebleRepositorio,
+        IClienteRepositorio clienteRepositorio,
+        IIntervinienteRepositorio intervinienteRepositorio,
+        ILoggerPort loggerEventGrid)
+    {
+        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
+        _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
+        _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
+        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    /// <summary>
+    /// Ejecuta la obtención de una venta completa por ID con todas sus relaciones
+    /// </summary>
+    public async Task<Resultado<VentaCompletaDto>> EjecutarAsync(
+        Guid idVentas,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Obtener la venta por ID
+            var venta = await _ventaRepositorio.ObtenerPorIdAsync(idVentas, cancellationToken);
+
+            if (venta == null)
+            {
+                return Resultado<VentaCompletaDto>.Fallo(
+                    $"No se encontró la venta con ID {idVentas}");
+            }
+
+            // Mapear la entidad a DTO
+            var ventaDto = MapearADto(venta);
+
+            // Cargar todas las relaciones
+            var documentos = await CargarDocumentosAsync(idVentas, cancellationToken);
+            var inmuebles = await CargarInmueblesAsync(idVentas, cancellationToken);
+            var titular = await CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
+            var contratante = await CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
+            var facturacion = await CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
+
+            // Construir la venta completa
+            var ventaCompleta = new VentaCompletaDto(
+                Venta: ventaDto,
+                Titular: titular,
+                Contratante: contratante,
+                Facturacion: facturacion,
+                MetodosPago: new List<MetodoPagoDto>(), // Lista vacía ya que la tabla fue eliminada
+                Documentos: documentos,
+                Inmuebles: inmuebles);
+
+            return Resultado<VentaCompletaDto>.Exito(ventaCompleta);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener venta completa por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdVentas", idVentas.ToString() },
+                    { "Mensaje", ex.Message }
+                });
+            return Resultado<VentaCompletaDto>.Fallo(
+                $"Error al obtener venta completa: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Mapea una entidad Venta a VentaDto
+    /// </summary>
+    private static VentaDto MapearADto(Certificado.Entidades.Venta venta)
+    {
+        return new VentaDto(
+            IdVentas: venta.IdVentas,
+            IdVentasPadre: venta.IdVentasPadre,
+            IdCompania: venta.IdCompania,
+            IdClienteTipoContratante: venta.IdClienteTipoContratante,
+            IdClienteTipoTitular: venta.IdClienteTipoTitular,
+            IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
+            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
+            IdGrupoProducto: venta.IdGrupoProducto,
+            IdProducto: venta.IdProducto,
+            IdPlan: venta.IdPlan,
+            IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
+            Monto: venta.Monto,
+            IdMetodosPago: venta.IdMetodosPago,
+            IdCatEtapa: venta.IdCatEtapa,
+            IdCatEstado: venta.IdCatEstado,
+            IdCatTipoVenta: venta.IdCatTipoVenta,
+            IdVendedor: venta.IdVendedor,
+            IdJerarquiaZona: venta.IdJerarquiaZona,
+            IdLugar: venta.IdLugar,
+            FechaVenta: venta.FechaVenta,
+            Activo: venta.Activo,
+            FechaCreacion: venta.FechaCreacion,
+            FechaModificacion: venta.FechaModificacion,
+            FechaEliminacion: venta.FechaEliminacion,
+            UsuarioCreacion: venta.UsuarioCreacion,
+            UsuarioModificacion: venta.UsuarioModificacion,
+            UsuarioEliminacion: venta.UsuarioEliminacion);
+    }
+
+    /// <summary>
+    /// Carga los documentos de una venta
+    /// </summary>
+    private async Task<List<DocumentoDto>> CargarDocumentosAsync(
+        Guid idVentas,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var documentosRequest = new ConsultarDocumentosRequest(
+                IdVentas: idVentas,
+                IdCatTipoDocumento: null,
+                IdCatEstadoDocumento: null,
+                NumeroCertificado: null,
+                IdGeneradoPorUsuario: null,
+                FechaGeneracionDesde: null,
+                FechaGeneracionHasta: null);
+
+            var respuestaDocumentos = await _consultarDocumentosCasoDeUso.EjecutarAsync(
+                documentosRequest,
+                pagina: null,
+                tamanoPagina: null,
+                cancellationToken);
+
+            return respuestaDocumentos.Datos ?? new List<DocumentoDto>();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al cargar documentos de la venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdVentas", idVentas.ToString() }
+                });
+            return new List<DocumentoDto>();
+        }
+    }
+
+    /// <summary>
+    /// Carga los inmuebles de una venta
+    /// </summary>
+    private async Task<List<InmuebleDto>> CargarInmueblesAsync(
+        Guid idVentas,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var inmueblesEntidades = await _inmuebleRepositorio.ObtenerTodosPorIdVentasAsync(
+                idVentas,
+                cancellationToken);
+
+            return inmueblesEntidades.Select(ConvertirInmuebleADto).ToList();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al cargar inmuebles de la venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdVentas", idVentas.ToString() }
+                });
+            return new List<InmuebleDto>();
+        }
+    }
+
+    /// <summary>
+    /// Convierte una entidad Inmueble a DTO
+    /// </summary>
+    private static InmuebleDto ConvertirInmuebleADto(Certificado.Entidades.Inmueble inmueble)
+    {
+        return new InmuebleDto(
+            IdInmuebles: inmueble.IdInmuebles,
+            IdVentas: inmueble.IdVentas,
+            IdCatTipoBien: inmueble.IdCatTipoBien,
+            IdCatProvincia: inmueble.IdCatProvincia,
+            IdCatCiudad: inmueble.IdCatCiudad,
+            CallePrincipal: inmueble.CallePrincipal,
+            CalleSecundaria: inmueble.CalleSecundaria,
+            Sector: inmueble.Sector,
+            NombreConjunto: inmueble.NombreConjunto,
+            NumeroManzana: inmueble.NumeroManzana,
+            NumeroCasa: inmueble.NumeroCasa,
+            AnioConstruccion: inmueble.AnioConstruccion,
+            NumeroPisos: inmueble.NumeroPisos,
+            DistanciaMarMetros: inmueble.DistanciaMarMetros,
+            EsRegionInsular: inmueble.EsRegionInsular,
+            EsZonaUrbana: inmueble.EsZonaUrbana,
+            CumpleValidaciones: inmueble.CumpleValidaciones,
+            Observaciones: inmueble.Observaciones,
+            DetalleEstructura: inmueble.DetalleEstructura,
+            Activo: inmueble.Activo,
+            FechaCreacion: inmueble.FechaCreacion,
+            FechaModificacion: inmueble.FechaModificacion,
+            FechaEliminacion: inmueble.FechaEliminacion,
+            UsuarioCreacion: inmueble.UsuarioCreacion,
+            UsuarioModificacion: inmueble.UsuarioModificacion,
+            UsuarioEliminacion: inmueble.UsuarioEliminacion);
+    }
+
+    /// <summary>
+    /// Carga la información del titular
+    /// </summary>
+    private async Task<TitularDto?> CargarTitularAsync(
+        Guid idClienteTitular,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var clienteTitular = await _clienteRepositorio.ObtenerPorIdAsync(
+                idClienteTitular,
+                cancellationToken);
+
+            if (clienteTitular == null)
+                return null;
+
+            var intervinienteTitular = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                clienteTitular.IdIntervinientes,
+                cancellationToken);
+
+            if (intervinienteTitular == null)
+                return null;
+
+            var nombreCompleto = !string.IsNullOrWhiteSpace(intervinienteTitular.Nombres) ||
+                                !string.IsNullOrWhiteSpace(intervinienteTitular.Apellidos)
+                ? $"{intervinienteTitular.Nombres} {intervinienteTitular.Apellidos}".Trim()
+                : intervinienteTitular.RazonSocial;
+
+            return new TitularDto(
+                IdClientes: clienteTitular.IdClientes,
+                IdIntervinientes: intervinienteTitular.IdIntervinientes,
+                NumeroIdentificacion: intervinienteTitular.NumeroIdentificacion,
+                TipoIdentificacion: intervinienteTitular.IdCatTipoIdentificacion,
+                Nombres: intervinienteTitular.Nombres,
+                Apellidos: intervinienteTitular.Apellidos,
+                NombreCompleto: nombreCompleto,
+                CorreoElectronico: intervinienteTitular.CorreoElectronico,
+                Telefono: intervinienteTitular.Telefono,
+                Celular: intervinienteTitular.Celular);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al cargar titular de la venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdClienteTitular", idClienteTitular.ToString() }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Carga la información del contratante
+    /// </summary>
+    private async Task<ContratanteDto?> CargarContratanteAsync(
+        Guid idClienteContratante,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var clienteContratante = await _clienteRepositorio.ObtenerPorIdAsync(
+                idClienteContratante,
+                cancellationToken);
+
+            if (clienteContratante == null)
+                return null;
+
+            var intervinienteContratante = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                clienteContratante.IdIntervinientes,
+                cancellationToken);
+
+            if (intervinienteContratante == null)
+                return null;
+
+            var nombreCompleto = !string.IsNullOrWhiteSpace(intervinienteContratante.Nombres) ||
+                                !string.IsNullOrWhiteSpace(intervinienteContratante.Apellidos)
+                ? $"{intervinienteContratante.Nombres} {intervinienteContratante.Apellidos}".Trim()
+                : intervinienteContratante.RazonSocial;
+
+            return new ContratanteDto(
+                IdClientes: clienteContratante.IdClientes,
+                IdIntervinientes: intervinienteContratante.IdIntervinientes,
+                NumeroIdentificacion: intervinienteContratante.NumeroIdentificacion,
+                TipoIdentificacion: intervinienteContratante.IdCatTipoIdentificacion,
+                Nombres: intervinienteContratante.Nombres,
+                Apellidos: intervinienteContratante.Apellidos,
+                NombreCompleto: nombreCompleto,
+                RazonSocial: intervinienteContratante.RazonSocial,
+                CorreoElectronico: intervinienteContratante.CorreoElectronico,
+                Telefono: intervinienteContratante.Telefono,
+                Celular: intervinienteContratante.Celular);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al cargar contratante de la venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdClienteContratante", idClienteContratante.ToString() }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Carga la información del facturador
+    /// </summary>
+    private async Task<FacturacionDto?> CargarFacturacionAsync(
+        Guid idIntervinienteFacturacion,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var intervinienteFacturacion = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                idIntervinienteFacturacion,
+                cancellationToken);
+
+            if (intervinienteFacturacion == null)
+                return null;
+
+            var nombreCompleto = !string.IsNullOrWhiteSpace(intervinienteFacturacion.Nombres) ||
+                                !string.IsNullOrWhiteSpace(intervinienteFacturacion.Apellidos)
+                ? $"{intervinienteFacturacion.Nombres} {intervinienteFacturacion.Apellidos}".Trim()
+                : intervinienteFacturacion.RazonSocial;
+
+            return new FacturacionDto(
+                IdIntervinientes: intervinienteFacturacion.IdIntervinientes,
+                NumeroIdentificacion: intervinienteFacturacion.NumeroIdentificacion,
+                TipoIdentificacion: intervinienteFacturacion.IdCatTipoIdentificacion,
+                Nombres: intervinienteFacturacion.Nombres,
+                Apellidos: intervinienteFacturacion.Apellidos,
+                NombreCompleto: nombreCompleto,
+                RazonSocial: intervinienteFacturacion.RazonSocial,
+                CorreoElectronico: intervinienteFacturacion.CorreoElectronico,
+                Telefono: intervinienteFacturacion.Telefono,
+                Celular: intervinienteFacturacion.Celular);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al cargar facturacion de la venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdIntervinienteFacturacion", idIntervinienteFacturacion.ToString() }
+                });
+            return null;
+        }
+    }
+}
