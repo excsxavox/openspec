@@ -5,6 +5,7 @@ using Grpc.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -86,6 +87,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         public const string Datos = "datos";
         public const string Productos = "productos";
         public const string Planes = "planes";
+        public const string PlanesAgrupados = "planesAgrupados";
         public const string Mensual = "mensual";
         public const string Anual = "anual";
         public const string IdTipoPago = "idTipoPago";
@@ -801,7 +803,31 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     {
         try
         {
-            return JsonSerializer.Deserialize<JsonElement>(responseContent);
+            var jsonElement = JsonSerializer.Deserialize<JsonElement>(responseContent);
+            
+            // Loggear la estructura de la respuesta para diagnóstico
+            var propiedades = new List<string>();
+            if (jsonElement.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in jsonElement.EnumerateObject())
+                {
+                    propiedades.Add($"{prop.Name}:{prop.Value.ValueKind}");
+                }
+            }
+            
+            _loggerEventGrid.Info(
+                "Respuesta JSON de planes-con-precios deserializada correctamente",
+                new Dictionary<string, string>
+                {
+                    { IdSponsor, idSponsor.ToString() },
+                    { IdGrupoProducto, idGrupoProducto.ToString() },
+                    { IdPlan, idPlan.ToString() },
+                    { "ValueKind", jsonElement.ValueKind.ToString() },
+                    { "Propiedades", string.Join(", ", propiedades) },
+                    { "ResponsePreview", responseContent.Length > 200 ? string.Concat(responseContent.AsSpan(0, 200), "...") : responseContent }
+                });
+            
+            return jsonElement;
         }
         catch (JsonException jsonEx)
         {
@@ -829,7 +855,46 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         int idPlan,
         CancellationToken cancellationToken)
     {
+        // Loggear la estructura de la respuesta para diagnóstico
+        _loggerEventGrid.Info(
+            "Procesando respuesta de planes-con-precios",
+            new Dictionary<string, string>
+            {
+                { IdSponsor, idSponsor.ToString() },
+                { IdGrupoProducto, idGrupoProducto.ToString() },
+                { IdPlan, idPlan.ToString() },
+                { "ResponseValueKind", planesResponse.ValueKind.ToString() },
+                { "TieneData", planesResponse.TryGetProperty(ClavesJson.Data, out _).ToString() },
+                { "TieneDatos", planesResponse.TryGetProperty(ClavesJson.Datos, out _).ToString() }
+            });
+
         var planesArray = ExtraerArrayPlanes(planesResponse);
+        
+        if (!planesArray.HasValue)
+        {
+            _loggerEventGrid.Warning(
+                "No se pudo extraer array de planes de la respuesta",
+                new Dictionary<string, string>
+                {
+                    { IdSponsor, idSponsor.ToString() },
+                    { IdGrupoProducto, idGrupoProducto.ToString() },
+                    { IdPlan, idPlan.ToString() },
+                    { "ResponseValueKind", planesResponse.ValueKind.ToString() }
+                });
+        }
+        else
+        {
+            _loggerEventGrid.Info(
+                "Array de planes extraído correctamente",
+                new Dictionary<string, string>
+                {
+                    { IdSponsor, idSponsor.ToString() },
+                    { IdGrupoProducto, idGrupoProducto.ToString() },
+                    { IdPlan, idPlan.ToString() },
+                    { "CantidadPlanes", planesArray.Value.GetArrayLength().ToString() }
+                });
+        }
+
         var resultado = BuscarPlanEnPlanesConPrecios(planesArray, idPlan);
 
         if (resultado.encontrado && resultado.esPersona.HasValue)
@@ -1184,28 +1249,131 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
     /// <summary>
     /// Extrae el array de planes/productos de la respuesta JSON del servicio de catálogos
-    /// Soporta múltiples estructuras: data.planes, data.productos, data (array), datos.planes, datos.productos, datos (array)
+    /// Soporta múltiples estructuras: data.planes, data.productos, data (array), datos.planes, datos.productos, datos (array), raíz (array)
     /// </summary>
-    private static JsonElement? ExtraerArrayPlanes(JsonElement planesResponse)
+    private JsonElement? ExtraerArrayPlanes(JsonElement planesResponse)
     {
+        // Si la respuesta es directamente un array, retornarlo
+        if (planesResponse.ValueKind == JsonValueKind.Array)
+        {
+            _loggerEventGrid.Info(
+                "Array de planes encontrado directamente en la raíz",
+                new Dictionary<string, string>
+                {
+                    { "Estructura", "raíz (array)" },
+                    { "CantidadElementos", planesResponse.GetArrayLength().ToString() }
+                });
+            return planesResponse;
+        }
+
         // Intentar estructura POST (data.planes o data.productos)
         var resultadoData = ExtraerArrayPlanesDesdeData(planesResponse);
         if (resultadoData.HasValue)
+        {
+            _loggerEventGrid.Info(
+                "Array de planes encontrado en estructura 'data'",
+                new Dictionary<string, string>
+                {
+                    { "Estructura", "data" },
+                    { "CantidadElementos", resultadoData.Value.GetArrayLength().ToString() }
+                });
             return resultadoData.Value;
+        }
 
         // También intentar con "datos" (versión en español)
-        return ExtraerArrayPlanesDesdeDatos(planesResponse);
+        var resultadoDatos = ExtraerArrayPlanesDesdeDatos(planesResponse);
+        if (resultadoDatos.HasValue)
+        {
+            _loggerEventGrid.Info(
+                "Array de planes encontrado en estructura 'datos'",
+                new Dictionary<string, string>
+                {
+                    { "Estructura", "datos" },
+                    { "CantidadElementos", resultadoDatos.Value.GetArrayLength().ToString() }
+                });
+            return resultadoDatos.Value;
+        }
+
+        // Intentar buscar productos o planes directamente en la raíz
+        var resultadoRaiz = BuscarArrayEnPropiedad(planesResponse, ClavesJson.PlanesAgrupados);
+        if (resultadoRaiz.HasValue)
+        {
+            _loggerEventGrid.Info(
+                "Array de planes encontrado en propiedad 'planesAgrupados' de la raíz",
+                new Dictionary<string, string>
+                {
+                    { "Estructura", "raíz.planesAgrupados" },
+                    { "CantidadElementos", resultadoRaiz.Value.GetArrayLength().ToString() }
+                });
+            return resultadoRaiz.Value;
+        }
+
+        resultadoRaiz = BuscarArrayEnPropiedad(planesResponse, ClavesJson.Productos);
+        if (resultadoRaiz.HasValue)
+        {
+            _loggerEventGrid.Info(
+                "Array de planes encontrado en propiedad 'productos' de la raíz",
+                new Dictionary<string, string>
+                {
+                    { "Estructura", "raíz.productos" },
+                    { "CantidadElementos", resultadoRaiz.Value.GetArrayLength().ToString() }
+                });
+            return resultadoRaiz.Value;
+        }
+
+        resultadoRaiz = BuscarArrayEnPropiedad(planesResponse, ClavesJson.Planes);
+        if (resultadoRaiz.HasValue)
+        {
+            _loggerEventGrid.Info(
+                "Array de planes encontrado en propiedad 'planes' de la raíz",
+                new Dictionary<string, string>
+                {
+                    { "Estructura", "raíz.planes" },
+                    { "CantidadElementos", resultadoRaiz.Value.GetArrayLength().ToString() }
+                });
+            return resultadoRaiz.Value;
+        }
+
+        // Si no se encontró en ninguna estructura conocida, loggear para diagnóstico
+        var propiedadesRaiz = new List<string>();
+        if (planesResponse.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var prop in planesResponse.EnumerateObject())
+            {
+                propiedadesRaiz.Add($"{prop.Name}:{prop.Value.ValueKind}");
+            }
+        }
+
+        _loggerEventGrid.Warning(
+            "No se pudo extraer array de planes de la respuesta JSON",
+            new Dictionary<string, string>
+            {
+                { "ResponseValueKind", planesResponse.ValueKind.ToString() },
+                { "TieneData", planesResponse.TryGetProperty(ClavesJson.Data, out _).ToString() },
+                { "TieneDatos", planesResponse.TryGetProperty(ClavesJson.Datos, out _).ToString() },
+                { "TieneProductos", planesResponse.TryGetProperty(ClavesJson.Productos, out _).ToString() },
+                { "TienePlanes", planesResponse.TryGetProperty(ClavesJson.Planes, out _).ToString() },
+                { "TienePlanesAgrupados", planesResponse.TryGetProperty(ClavesJson.PlanesAgrupados, out _).ToString() },
+                { "PropiedadesRaiz", string.Join(", ", propiedadesRaiz) }
+            });
+
+        return null;
     }
 
     /// <summary>
     /// Extrae el array de planes desde la propiedad "data"
     /// </summary>
-    private static JsonElement? ExtraerArrayPlanesDesdeData(JsonElement planesResponse)
+    private JsonElement? ExtraerArrayPlanesDesdeData(JsonElement planesResponse)
     {
         if (!planesResponse.TryGetProperty(ClavesJson.Data, out var dataElement))
             return null;
 
-        var resultado = BuscarArrayEnPropiedad(dataElement, ClavesJson.Productos);
+        // Buscar planesAgrupados primero (estructura de planes-con-precios)
+        var resultado = BuscarArrayEnPropiedad(dataElement, ClavesJson.PlanesAgrupados);
+        if (resultado.HasValue)
+            return resultado.Value;
+
+        resultado = BuscarArrayEnPropiedad(dataElement, ClavesJson.Productos);
         if (resultado.HasValue)
             return resultado.Value;
 
@@ -1238,12 +1406,17 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Extrae el array de planes desde la propiedad "datos"
     /// </summary>
-    private static JsonElement? ExtraerArrayPlanesDesdeDatos(JsonElement planesResponse)
+    private JsonElement? ExtraerArrayPlanesDesdeDatos(JsonElement planesResponse)
     {
         if (!planesResponse.TryGetProperty(ClavesJson.Datos, out var datosElement))
             return null;
 
-        var resultado = BuscarArrayEnPropiedad(datosElement, ClavesJson.Productos);
+        // Buscar planesAgrupados primero (estructura de planes-con-precios)
+        var resultado = BuscarArrayEnPropiedad(datosElement, ClavesJson.PlanesAgrupados);
+        if (resultado.HasValue)
+            return resultado.Value;
+
+        resultado = BuscarArrayEnPropiedad(datosElement, ClavesJson.Productos);
         if (resultado.HasValue)
             return resultado.Value;
 
@@ -1262,6 +1435,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
     /// <summary>
     /// Busca un plan en un array de planes con precios y determina si es de tipo persona
+    /// Soporta dos estructuras:
+    /// 1. Estructura simple: array de planes con planId directo
+    /// 2. Estructura planesAgrupados: array con variantes anidadas (contenido/estructura/contenidoEstructura -> mensual/anual -> planId)
     /// </summary>
     private (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnPlanesConPrecios(JsonElement? planesArray, int idPlan)
     {
@@ -1272,49 +1448,164 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
         foreach (var plan in planesArray.Value.EnumerateArray())
         {
-            // Buscar por "id" o "plan_id" según la estructura
-            long? planId = null;
-            if (plan.TryGetProperty(ClavesJson.Id, out var planIdElement))
+            // Primero intentar estructura simple (planId directo)
+            var resultadoSimple = BuscarPlanEnEstructuraSimple(plan, idPlan);
+            if (resultadoSimple.encontrado)
             {
-                planId = planIdElement.GetInt64();
-            }
-            else if (plan.TryGetProperty(ClavesJson.PlanIdAlt, out var planIdElement2))
-            {
-                planId = planIdElement2.GetInt64();
+                return resultadoSimple;
             }
 
-            if (planId.HasValue && planId.Value == (long)idPlan)
+            // Si no se encontró en estructura simple, intentar estructura planesAgrupados (variantes anidadas)
+            var resultadoAgrupado = BuscarPlanEnEstructuraAgrupada(plan, idPlan);
+            if (resultadoAgrupado.encontrado)
             {
-                string? nombrePlan = null;
-                if (plan.TryGetProperty(ClavesJson.NombrePlan, out var nombrePlanElement))
-                {
-                    nombrePlan = nombrePlanElement.GetString();
-                }
-                else if (plan.TryGetProperty(ClavesJson.ClaveNombre, out var nombreElement))
-                {
-                    nombrePlan = nombreElement.GetString();
-                }
-
-                // Buscar el tipo de plan en diferentes ubicaciones del JSON
-                var tipoPlanResultado = BuscarTipoPlanEnPlan(plan, idPlan);
-                if (tipoPlanResultado.HasValue)
-                {
-                    return (true, tipoPlanResultado.Value, nombrePlan);
-                }
-
-                // Si encontramos el plan pero no podemos determinar el tipo, retornar encontrado pero sin tipo
-                // Esto permitirá que el fallback intente determinar el tipo
-                _loggerEventGrid.Warning(
-                    "Plan encontrado en planes-con-precios pero NO se pudo determinar el tipo (esPersona es null). Se intentará usar fallback.",
-                    new Dictionary<string, string>
-                    {
-                        { IdPlan, idPlan.ToString() },
-                        { NombrePlan, nombrePlan ?? ValoresAdicionales.Null },
-                        { "PlanIdEncontrado", planId.Value.ToString() }
-                    });
-                return (true, null, nombrePlan);
+                return resultadoAgrupado;
             }
         }
+        return (false, null, null);
+    }
+
+    /// <summary>
+    /// Busca un plan en estructura simple (planId directo en el elemento)
+    /// </summary>
+    private (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnEstructuraSimple(JsonElement plan, int idPlan)
+    {
+        // Buscar por "id" o "plan_id" según la estructura
+        long? planId = null;
+        if (plan.TryGetProperty(ClavesJson.Id, out var planIdElement))
+        {
+            planId = planIdElement.GetInt64();
+        }
+        else if (plan.TryGetProperty(ClavesJson.PlanIdAlt, out var planIdElement2))
+        {
+            planId = planIdElement2.GetInt64();
+        }
+        else if (plan.TryGetProperty(ClavesJson.PlanId, out var planIdElement3))
+        {
+            planId = planIdElement3.GetInt64();
+        }
+
+        if (!planId.HasValue || planId.Value != (long)idPlan)
+        {
+            return (false, null, null);
+        }
+
+        string? nombrePlan = null;
+        if (plan.TryGetProperty(ClavesJson.NombrePlan, out var nombrePlanElement))
+        {
+            nombrePlan = nombrePlanElement.GetString();
+        }
+        else if (plan.TryGetProperty(ClavesJson.ClaveNombre, out var nombreElement))
+        {
+            nombrePlan = nombreElement.GetString();
+        }
+
+        // Buscar el tipo de plan en diferentes ubicaciones del JSON
+        var tipoPlanResultado = BuscarTipoPlanEnPlan(plan, idPlan);
+        if (tipoPlanResultado.HasValue)
+        {
+            return (true, tipoPlanResultado.Value, nombrePlan);
+        }
+
+        // Si encontramos el plan pero no podemos determinar el tipo, retornar encontrado pero sin tipo
+        _loggerEventGrid.Warning(
+            "Plan encontrado en planes-con-precios (estructura simple) pero NO se pudo determinar el tipo (esPersona es null). Se intentará usar fallback.",
+            new Dictionary<string, string>
+            {
+                { IdPlan, idPlan.ToString() },
+                { NombrePlan, nombrePlan ?? ValoresAdicionales.Null },
+                { "PlanIdEncontrado", planId.Value.ToString() }
+            });
+        return (true, null, nombrePlan);
+    }
+
+    /// <summary>
+    /// Busca un plan en estructura planesAgrupados (variantes anidadas)
+    /// Estructura: variantes -> contenido/estructura/contenidoEstructura -> mensual/anual -> planId
+    /// </summary>
+    private (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnEstructuraAgrupada(JsonElement planAgrupado, int idPlan)
+    {
+        // Buscar en variantes
+        if (!planAgrupado.TryGetProperty("variantes", out var variantesElement) || 
+            variantesElement.ValueKind != JsonValueKind.Object)
+        {
+            return (false, null, null);
+        }
+
+        // Buscar en cada tipo de variante: contenido, estructura, contenidoEstructura
+        var tiposVariante = new[] { "contenido", "estructura", "contenidoEstructura" };
+        foreach (var tipoVariante in tiposVariante)
+        {
+            if (!variantesElement.TryGetProperty(tipoVariante, out var varianteElement) ||
+                varianteElement.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            // Buscar en mensual y anual
+            var periodicidades = new[] { ClavesJson.Mensual, "anual" };
+            foreach (var periodicidad in periodicidades)
+            {
+                if (!varianteElement.TryGetProperty(periodicidad, out var precioElement) ||
+                    precioElement.ValueKind != JsonValueKind.Object)
+                {
+                    continue;
+                }
+
+                // Buscar planId en el elemento de precio
+                if (!precioElement.TryGetProperty(ClavesJson.PlanId, out var planIdElement) &&
+                    !precioElement.TryGetProperty(ClavesJson.PlanIdAlt, out planIdElement))
+                {
+                    continue;
+                }
+
+                var planId = planIdElement.GetInt64();
+                if (planId == (long)idPlan)
+                {
+                    // Plan encontrado, extraer información
+                    string? nombrePlan = null;
+                    if (precioElement.TryGetProperty(ClavesJson.NombrePlan, out var nombrePlanElement))
+                    {
+                        nombrePlan = nombrePlanElement.GetString();
+                    }
+                    else if (planAgrupado.TryGetProperty(ClavesJson.NombrePlan, out var nombrePlanAgrupado))
+                    {
+                        nombrePlan = nombrePlanAgrupado.GetString();
+                    }
+
+                    // Buscar el tipo de plan en el planAgrupado (no en el precio)
+                    var tipoPlanResultado = BuscarTipoPlanEnPlan(planAgrupado, idPlan);
+                    if (tipoPlanResultado.HasValue)
+                    {
+                        _loggerEventGrid.Info(
+                            $"Plan encontrado en planes-con-precios (estructura agrupada, variante: {tipoVariante}, periodicidad: {periodicidad})",
+                            new Dictionary<string, string>
+                            {
+                                { IdPlan, idPlan.ToString() },
+                                { NombrePlan, nombrePlan ?? ValoresAdicionales.Null },
+                                { EsPersona, tipoPlanResultado.Value.ToString() },
+                                { "Variante", tipoVariante },
+                                { "Periodicidad", periodicidad }
+                            });
+                        return (true, tipoPlanResultado.Value, nombrePlan);
+                    }
+
+                    // Si encontramos el plan pero no podemos determinar el tipo
+                    _loggerEventGrid.Warning(
+                        $"Plan encontrado en planes-con-precios (estructura agrupada, variante: {tipoVariante}, periodicidad: {periodicidad}) pero NO se pudo determinar el tipo (esPersona es null). Se intentará usar fallback.",
+                        new Dictionary<string, string>
+                        {
+                            { IdPlan, idPlan.ToString() },
+                            { NombrePlan, nombrePlan ?? ValoresAdicionales.Null },
+                            { "PlanIdEncontrado", planId.ToString() },
+                            { "Variante", tipoVariante },
+                            { "Periodicidad", periodicidad }
+                        });
+                    return (true, null, nombrePlan);
+                }
+            }
+        }
+
         return (false, null, null);
     }
 
@@ -2069,6 +2360,49 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             return null;
         }
 
+        // Validar que no se esté pasando un GUID directamente
+        if (Guid.TryParse(codigoProvincia, out var guidProvincia))
+        {
+            _loggerEventGrid.Error(
+                $"ERROR CRÍTICO: Se está intentando convertir un GUID directamente a ID de Affinity en ConvertirCodigoProvinciaAIdAffinityAsync. " +
+                $"El GUID '{codigoProvincia}' debe convertirse primero a CodigoAffinity consultando el catálogo 'PROVINCIAS'.",
+                null,
+                new Dictionary<string, string>
+                {
+                    { CodigoProvincia, codigoProvincia },
+                    { "GUIDDetectado", guidProvincia.ToString() },
+                    { "Mensaje", "El código de provincia es un GUID. Debe obtenerse el CodigoAffinity desde el catálogo primero usando ObtenerCodigoAffinityDesdeGuidAsync." }
+                });
+            return null; // Retornar null para que el código superior maneje el error
+        }
+
+        // Si es un número, podría ser directamente el ID de Affinity
+        if (int.TryParse(codigoProvincia, out var idAffinityDirecto))
+        {
+            _loggerEventGrid.Info(
+                $"El código de provincia es un número '{codigoProvincia}'. Se intentará usar directamente como ID de Affinity.",
+                new Dictionary<string, string>
+                {
+                    { CodigoProvincia, codigoProvincia },
+                    { "IdAffinityDirecto", idAffinityDirecto.ToString() }
+                });
+            // Validar que el ID sea positivo
+            if (idAffinityDirecto > 0)
+            {
+                return idAffinityDirecto;
+            }
+            else
+            {
+                _loggerEventGrid.Warning(
+                    $"El ID de Affinity '{idAffinityDirecto}' no es válido (debe ser positivo). Se intentará buscar por código.",
+                    new Dictionary<string, string>
+                    {
+                        { CodigoProvincia, codigoProvincia },
+                        { "IdAffinityDirecto", idAffinityDirecto.ToString() }
+                    });
+            }
+        }
+
         try
         {
             var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerProvinciasAsync<AffinityDtos.ProvinciaDto>(cancellationToken);
@@ -2198,6 +2532,52 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         if (string.IsNullOrWhiteSpace(codigoCiudad))
         {
             return null;
+        }
+
+        // Validar que no se esté pasando un GUID directamente
+        if (Guid.TryParse(codigoCiudad, out var guidCiudad))
+        {
+            _loggerEventGrid.Error(
+                $"ERROR CRÍTICO: Se está intentando convertir un GUID directamente a ID de Affinity en ConvertirCodigoCiudadAIdAffinityAsync. " +
+                $"El GUID '{codigoCiudad}' debe convertirse primero a CodigoAffinity consultando el catálogo 'CIUDADES'.",
+                null,
+                new Dictionary<string, string>
+                {
+                    { CodigoCiudad, codigoCiudad },
+                    { "GUIDDetectado", guidCiudad.ToString() },
+                    { ProvinciaIdAffinity, provinciaIdAffinity.ToString() },
+                    { "Mensaje", "El código de ciudad es un GUID. Debe obtenerse el CodigoAffinity desde el catálogo primero usando ObtenerCodigoAffinityDesdeGuidAsync." }
+                });
+            return null; // Retornar null para que el código superior maneje el error
+        }
+
+        // Si es un número, podría ser directamente el ID de Affinity
+        if (int.TryParse(codigoCiudad, out var idAffinityDirecto))
+        {
+            _loggerEventGrid.Info(
+                $"El código de ciudad es un número '{codigoCiudad}'. Se intentará usar directamente como ID de Affinity.",
+                new Dictionary<string, string>
+                {
+                    { CodigoCiudad, codigoCiudad },
+                    { ProvinciaIdAffinity, provinciaIdAffinity.ToString() },
+                    { "IdAffinityDirecto", idAffinityDirecto.ToString() }
+                });
+            // Validar que el ID sea positivo
+            if (idAffinityDirecto > 0)
+            {
+                return idAffinityDirecto;
+            }
+            else
+            {
+                _loggerEventGrid.Warning(
+                    $"El ID de Affinity '{idAffinityDirecto}' no es válido (debe ser positivo). Se intentará buscar por código.",
+                    new Dictionary<string, string>
+                    {
+                        { CodigoCiudad, codigoCiudad },
+                        { ProvinciaIdAffinity, provinciaIdAffinity.ToString() },
+                        { "IdAffinityDirecto", idAffinityDirecto.ToString() }
+                    });
+            }
         }
 
         try
@@ -3158,28 +3538,265 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         CancellationToken cancellationToken)
     {
         var codigoProvinciaOriginal = intervinienteTitular.IdCatProvincia;
-        var codigoProvincia = NormalizarCodigoProvincia(codigoProvinciaOriginal);
         
-        if (string.IsNullOrWhiteSpace(codigoProvinciaOriginal) || 
-            codigoProvinciaOriginal.Equals(NoAplica, StringComparison.OrdinalIgnoreCase))
+        _loggerEventGrid.Info(
+            $"PrepararDatosUbicacionAsync: IdCatProvincia recibido = '{codigoProvinciaOriginal}'",
+            new Dictionary<string, string>
+            {
+                { IdVentas, venta.IdVentas.ToString() },
+                { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                { IdCatProvinciaOriginal, codigoProvinciaOriginal ?? ValoresAdicionales.Null },
+                { "EsGuid", Guid.TryParse(codigoProvinciaOriginal, out _).ToString() }
+            });
+        
+        // Si es un GUID, obtener el CodigoAffinity desde el catálogo
+        string codigoProvincia;
+        if (Guid.TryParse(codigoProvinciaOriginal, out var guidProvincia))
         {
-            _loggerEventGrid.Warning(
-                $"Provincia del interviniente normalizada: '{codigoProvinciaOriginal}' -> '{codigoProvincia}'",
-                new Dictionary<string, string>
+            var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(guidProvincia, "PROVINCIAS", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(codigoAffinity))
+            {
+                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
+                if (int.TryParse(codigoAffinity, out _))
                 {
-                    { IdVentas, venta.IdVentas.ToString() },
-                    { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
-                    { IdCatProvinciaOriginal, codigoProvinciaOriginal ?? ValoresAdicionales.Null },
-                    { CodigoProvinciaNormalizado, codigoProvincia }
-                });
+                    codigoProvincia = codigoAffinity; // Usar directamente como ID de Affinity
+                    _loggerEventGrid.Info(
+                        $"Provincia convertida desde GUID: '{codigoProvinciaOriginal}' -> CodigoAffinity (ID directo): '{codigoAffinity}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, venta.IdVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                            { "CodigoAffinity", codigoAffinity },
+                            { CodigoProvinciaNormalizado, codigoProvincia },
+                            { "EsIdDirecto", "true" }
+                        });
+                }
+                else
+                {
+                    // Si no es número, normalizar como código de provincia (ej: "PIC", "GUAY")
+                    codigoProvincia = NormalizarCodigoProvincia(codigoAffinity);
+                    _loggerEventGrid.Info(
+                        $"Provincia convertida desde GUID: '{codigoProvinciaOriginal}' -> CodigoAffinity: '{codigoAffinity}' -> Normalizado: '{codigoProvincia}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, venta.IdVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                            { "CodigoAffinity", codigoAffinity },
+                            { CodigoProvinciaNormalizado, codigoProvincia }
+                        });
+                }
+            }
+            else
+            {
+                // Si no se pudo obtener el código, usar valor por defecto
+                codigoProvincia = CodigosProvincia.Pic;
+                _loggerEventGrid.Warning(
+                    $"No se pudo obtener CodigoAffinity desde GUID '{codigoProvinciaOriginal}', usando valor por defecto '{codigoProvincia}'",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, venta.IdVentas.ToString() },
+                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                        { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                        { CodigoProvinciaNormalizado, codigoProvincia }
+                    });
+            }
+        }
+        else if (int.TryParse(codigoProvinciaOriginal, out var idNumerico))
+        {
+            // Si es un ID numérico, intentar obtener el CodigoAffinity desde el catálogo usando el código como ID
+            var codigoAffinity = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumerico, "PROVINCIAS", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(codigoAffinity))
+            {
+                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
+                if (int.TryParse(codigoAffinity, out _))
+                {
+                    codigoProvincia = codigoAffinity; // Usar directamente como ID de Affinity
+                    _loggerEventGrid.Info(
+                        $"Provincia convertida desde ID numérico: '{codigoProvinciaOriginal}' -> CodigoAffinity (ID directo): '{codigoAffinity}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, venta.IdVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                            { "CodigoAffinity", codigoAffinity },
+                            { CodigoProvinciaNormalizado, codigoProvincia },
+                            { "EsIdDirecto", "true" }
+                        });
+                }
+                else
+                {
+                    // Si no es número, normalizar como código de provincia
+                    codigoProvincia = NormalizarCodigoProvincia(codigoAffinity);
+                    _loggerEventGrid.Info(
+                        $"Provincia convertida desde ID numérico: '{codigoProvinciaOriginal}' -> CodigoAffinity: '{codigoAffinity}' -> Normalizado: '{codigoProvincia}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, venta.IdVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                            { "CodigoAffinity", codigoAffinity },
+                            { CodigoProvinciaNormalizado, codigoProvincia }
+                        });
+                }
+            }
+            else
+            {
+                // Si no se pudo obtener el código desde el catálogo, asumir que es directamente el ID de Affinity
+                codigoProvincia = codigoProvinciaOriginal;
+                _loggerEventGrid.Warning(
+                    $"No se pudo obtener CodigoAffinity desde ID numérico '{codigoProvinciaOriginal}'. Se usará directamente como ID de Affinity.",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, venta.IdVentas.ToString() },
+                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                        { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                        { CodigoProvinciaNormalizado, codigoProvincia },
+                        { "EsIdDirecto", "true" }
+                    });
+            }
+        }
+        else
+        {
+            // Si no es GUID ni número, normalizar directamente (código de provincia como "PIC", "GUAY", etc.)
+            codigoProvincia = NormalizarCodigoProvincia(codigoProvinciaOriginal);
+            
+            if (string.IsNullOrWhiteSpace(codigoProvinciaOriginal) || 
+                codigoProvinciaOriginal.Equals(NoAplica, StringComparison.OrdinalIgnoreCase))
+            {
+                _loggerEventGrid.Warning(
+                    $"Provincia del interviniente normalizada: '{codigoProvinciaOriginal}' -> '{codigoProvincia}'",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, venta.IdVentas.ToString() },
+                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                        { IdCatProvinciaOriginal, codigoProvinciaOriginal ?? ValoresAdicionales.Null },
+                        { CodigoProvinciaNormalizado, codigoProvincia }
+                    });
+            }
         }
 
         var codigoCiudadOriginal = intervinienteTitular.IdCatCiudad;
-        var codigoCiudad = codigoCiudadOriginal ?? string.Empty;
+        string codigoCiudad;
         
+        // Si es un GUID, obtener el CodigoAffinity desde el catálogo
+        if (Guid.TryParse(codigoCiudadOriginal, out var guidCiudad))
+        {
+            var codigoAffinityCiudad = await ObtenerCodigoAffinityDesdeGuidAsync(guidCiudad, "CIUDADES", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(codigoAffinityCiudad))
+            {
+                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
+                if (int.TryParse(codigoAffinityCiudad, out _))
+                {
+                    codigoCiudad = codigoAffinityCiudad; // Usar directamente como ID de Affinity
+                    _loggerEventGrid.Info(
+                        $"Ciudad convertida desde GUID: '{codigoCiudadOriginal}' -> CodigoAffinity (ID directo): '{codigoAffinityCiudad}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, venta.IdVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatCiudadOriginal, codigoCiudadOriginal },
+                            { "CodigoAffinity", codigoAffinityCiudad },
+                            { CodigoCiudadNormalizado, codigoCiudad },
+                            { "EsIdDirecto", "true" }
+                        });
+                }
+                else
+                {
+                    // Si no es número, usar directamente como código de ciudad (ej: "UIO", "GYE")
+                    codigoCiudad = codigoAffinityCiudad;
+                    _loggerEventGrid.Info(
+                        $"Ciudad convertida desde GUID: '{codigoCiudadOriginal}' -> CodigoAffinity: '{codigoAffinityCiudad}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, venta.IdVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatCiudadOriginal, codigoCiudadOriginal },
+                            { "CodigoAffinity", codigoAffinityCiudad },
+                            { CodigoCiudadNormalizado, codigoCiudad }
+                        });
+                }
+            }
+            else
+            {
+                // Si no se pudo obtener el código, usar valor por defecto si aplica
+                codigoCiudad = codigoCiudadOriginal ?? string.Empty;
+                _loggerEventGrid.Warning(
+                    $"No se pudo obtener CodigoAffinity desde GUID '{codigoCiudadOriginal}' para ciudad",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, venta.IdVentas.ToString() },
+                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                        { IdCatCiudadOriginal, codigoCiudadOriginal ?? ValoresAdicionales.Null },
+                        { CodigoCiudadNormalizado, codigoCiudad }
+                    });
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(codigoCiudadOriginal) && int.TryParse(codigoCiudadOriginal, out var idNumericoCiudad))
+        {
+            // Si es un ID numérico, intentar obtener el CodigoAffinity desde el catálogo
+            var codigoAffinityCiudad = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumericoCiudad, "CIUDADES", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(codigoAffinityCiudad))
+            {
+                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
+                if (int.TryParse(codigoAffinityCiudad, out _))
+                {
+                    codigoCiudad = codigoAffinityCiudad; // Usar directamente como ID de Affinity
+                    _loggerEventGrid.Info(
+                        $"Ciudad convertida desde ID numérico: '{codigoCiudadOriginal}' -> CodigoAffinity (ID directo): '{codigoAffinityCiudad}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, venta.IdVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatCiudadOriginal, codigoCiudadOriginal },
+                            { "CodigoAffinity", codigoAffinityCiudad },
+                            { CodigoCiudadNormalizado, codigoCiudad },
+                            { "EsIdDirecto", "true" }
+                        });
+                }
+                else
+                {
+                    // Si no es número, usar directamente como código de ciudad
+                    codigoCiudad = codigoAffinityCiudad;
+                    _loggerEventGrid.Info(
+                        $"Ciudad convertida desde ID numérico: '{codigoCiudadOriginal}' -> CodigoAffinity: '{codigoAffinityCiudad}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, venta.IdVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatCiudadOriginal, codigoCiudadOriginal },
+                            { "CodigoAffinity", codigoAffinityCiudad },
+                            { CodigoCiudadNormalizado, codigoCiudad }
+                        });
+                }
+            }
+            else
+            {
+                // Si no se pudo obtener el código desde el catálogo, asumir que es directamente el ID de Affinity
+                codigoCiudad = codigoCiudadOriginal;
+                _loggerEventGrid.Warning(
+                    $"No se pudo obtener CodigoAffinity desde ID numérico '{codigoCiudadOriginal}' para ciudad. Se usará directamente como ID de Affinity.",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, venta.IdVentas.ToString() },
+                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                        { IdCatCiudadOriginal, codigoCiudadOriginal },
+                        { CodigoCiudadNormalizado, codigoCiudad },
+                        { "EsIdDirecto", "true" }
+                    });
+            }
+        }
+        else
+        {
+            // Si no es GUID ni número, usar directamente como código de ciudad (ej: "UIO", "GYE")
+            codigoCiudad = codigoCiudadOriginal ?? string.Empty;
+        }
+        
+        // Validación y fallback para Pichincha
         if (codigoProvincia == CodigosProvincia.Pic && 
-            (string.IsNullOrWhiteSpace(codigoCiudadOriginal) || 
-             codigoCiudadOriginal.Equals(NoAplica, StringComparison.OrdinalIgnoreCase)))
+            (string.IsNullOrWhiteSpace(codigoCiudad) || 
+             codigoCiudad.Equals(NoAplica, StringComparison.OrdinalIgnoreCase)))
         {
             codigoCiudad = "QUITO";
             _loggerEventGrid.Warning(
@@ -3224,6 +3841,315 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
         
         return codigoGenero;
+    }
+
+    /// <summary>
+    /// Obtiene el CodigoAffinity desde un GUID de IdCatalogoDetalles consultando el catálogo completo
+    /// </summary>
+    private async Task<string?> ObtenerCodigoAffinityDesdeGuidAsync(
+        Guid idCatalogoDetalles,
+        string codigoCatalogo,
+        CancellationToken cancellationToken)
+    {
+        _loggerEventGrid.Info(
+            $"Iniciando búsqueda de CodigoAffinity desde GUID: '{idCatalogoDetalles}' en catálogo '{codigoCatalogo}'",
+            new Dictionary<string, string>
+            {
+                { "CodigoCatalogo", codigoCatalogo },
+                { "IdCatalogoDetalles", idCatalogoDetalles.ToString() }
+            });
+
+        try
+        {
+            var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
+                codigoCatalogo,
+                idEmpresa: null,
+                cancellationToken);
+
+            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
+            {
+                _loggerEventGrid.Warning(
+                    $"No se pudo obtener catálogo '{codigoCatalogo}' para buscar CodigoAffinity",
+                    new Dictionary<string, string>
+                    {
+                        { "CodigoCatalogo", codigoCatalogo },
+                        { "IdCatalogoDetalles", idCatalogoDetalles.ToString() },
+                        { "Exito", respuesta.Exito.ToString() },
+                        { "Mensaje", respuesta.Mensaje ?? ValoresAdicionales.Null }
+                    });
+                return null;
+            }
+
+            // Log del JSON recibido para diagnóstico (primeros 500 caracteres)
+            var jsonPreview = respuesta.DatosJson.Length > 500 
+                ? string.Concat(respuesta.DatosJson.AsSpan(0, 500), "...") 
+                : respuesta.DatosJson;
+            _loggerEventGrid.Info(
+                $"Catálogo '{codigoCatalogo}' obtenido correctamente. JSON preview: {jsonPreview}",
+                new Dictionary<string, string>
+                {
+                    { "CodigoCatalogo", codigoCatalogo },
+                    { "IdCatalogoDetalles", idCatalogoDetalles.ToString() },
+                    { "JsonLength", respuesta.DatosJson.Length.ToString() }
+                });
+
+            // Deserializar el catálogo completo
+            var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(
+                respuesta.DatosJson,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+            if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
+            {
+                _loggerEventGrid.Warning(
+                    $"Catálogo '{codigoCatalogo}' no tiene detalles",
+                    new Dictionary<string, string>
+                    {
+                        { "CodigoCatalogo", codigoCatalogo },
+                        { "IdCatalogoDetalles", idCatalogoDetalles.ToString() },
+                        { "TotalDetalles", catalogoCompleto?.TotalDetalles.ToString() ?? "0" },
+                        { "DetallesEsNull", (catalogoCompleto?.Detalles == null).ToString() }
+                    });
+                return null;
+            }
+
+            _loggerEventGrid.Info(
+                $"Catálogo '{codigoCatalogo}' tiene {catalogoCompleto.Detalles.Count} detalles. Buscando GUID '{idCatalogoDetalles}'",
+                new Dictionary<string, string>
+                {
+                    { "CodigoCatalogo", codigoCatalogo },
+                    { "IdCatalogoDetalles", idCatalogoDetalles.ToString() },
+                    { "TotalDetalles", catalogoCompleto.Detalles.Count.ToString() }
+                });
+
+            // Buscar el detalle que coincida con el GUID
+            var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
+                d.IdCatalogoDetalles == idCatalogoDetalles && d.Activo);
+
+            if (detalle == null)
+            {
+                // Log de los primeros 5 detalles para diagnóstico
+                var primerosDetalles = catalogoCompleto.Detalles.Take(5)
+                    .Select(d => $"Id={d.IdCatalogoDetalles}, Codigo={d.Codigo}, Activo={d.Activo}")
+                    .ToList();
+                
+                _loggerEventGrid.Warning(
+                    $"No se encontró detalle activo con IdCatalogoDetalles '{idCatalogoDetalles}' en catálogo '{codigoCatalogo}'",
+                    new Dictionary<string, string>
+                    {
+                        { "CodigoCatalogo", codigoCatalogo },
+                        { "IdCatalogoDetalles", idCatalogoDetalles.ToString() },
+                        { "TotalDetalles", catalogoCompleto.Detalles.Count.ToString() },
+                        { "PrimerosDetalles", string.Join("; ", primerosDetalles) }
+                    });
+                return null;
+            }
+
+            if (string.IsNullOrWhiteSpace(detalle.CodigoAffinity))
+            {
+                _loggerEventGrid.Warning(
+                    $"Detalle encontrado pero CodigoAffinity está vacío para IdCatalogoDetalles '{idCatalogoDetalles}'",
+                    new Dictionary<string, string>
+                    {
+                        { "CodigoCatalogo", codigoCatalogo },
+                        { "IdCatalogoDetalles", idCatalogoDetalles.ToString() },
+                        { "CodigoDetalle", detalle.Codigo },
+                        { "ValorDetalle", detalle.Valor }
+                    });
+                return null;
+            }
+
+            _loggerEventGrid.Info(
+                $"CodigoAffinity obtenido desde GUID: '{idCatalogoDetalles}' -> '{detalle.CodigoAffinity}'",
+                new Dictionary<string, string>
+                {
+                    { "CodigoCatalogo", codigoCatalogo },
+                    { "IdCatalogoDetalles", idCatalogoDetalles.ToString() },
+                    { "CodigoAffinity", detalle.CodigoAffinity },
+                    { "CodigoDetalle", detalle.Codigo },
+                    { "ValorDetalle", detalle.Valor }
+                });
+
+            return detalle.CodigoAffinity;
+        }
+        catch (JsonException jsonEx)
+        {
+            _loggerEventGrid.Error(
+                $"Error al deserializar respuesta del catálogo '{codigoCatalogo}'",
+                jsonEx,
+                new Dictionary<string, string>
+                {
+                    { "CodigoCatalogo", codigoCatalogo },
+                    { "IdCatalogoDetalles", idCatalogoDetalles.ToString() }
+                });
+            return null;
+        }
+        catch (RpcException rpcEx)
+        {
+            _loggerEventGrid.Error(
+                $"Error gRPC al obtener catálogo '{codigoCatalogo}'",
+                rpcEx,
+                new Dictionary<string, string>
+                {
+                    { "CodigoCatalogo", codigoCatalogo },
+                    { "IdCatalogoDetalles", idCatalogoDetalles.ToString() },
+                    { StatusCode, rpcEx.StatusCode.ToString() },
+                    { StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
+                });
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                $"Error inesperado al obtener CodigoAffinity desde GUID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "CodigoCatalogo", codigoCatalogo },
+                    { "IdCatalogoDetalles", idCatalogoDetalles.ToString() }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el CodigoAffinity desde un ID numérico consultando el catálogo completo
+    /// Busca en el catálogo por el código que coincida con el ID numérico
+    /// </summary>
+    private async Task<string?> ObtenerCodigoAffinityDesdeIdNumericoAsync(
+        int idNumerico,
+        string codigoCatalogo,
+        CancellationToken cancellationToken)
+    {
+        _loggerEventGrid.Info(
+            $"Iniciando búsqueda de CodigoAffinity desde ID numérico: '{idNumerico}' en catálogo '{codigoCatalogo}'",
+            new Dictionary<string, string>
+            {
+                { "CodigoCatalogo", codigoCatalogo },
+                { "IdNumerico", idNumerico.ToString() }
+            });
+
+        try
+        {
+            var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
+                codigoCatalogo,
+                idEmpresa: null,
+                cancellationToken);
+
+            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
+            {
+                _loggerEventGrid.Warning(
+                    $"No se pudo obtener catálogo '{codigoCatalogo}' para buscar CodigoAffinity desde ID numérico",
+                    new Dictionary<string, string>
+                    {
+                        { "CodigoCatalogo", codigoCatalogo },
+                        { "IdNumerico", idNumerico.ToString() },
+                        { "Exito", respuesta.Exito.ToString() },
+                        { "Mensaje", respuesta.Mensaje ?? ValoresAdicionales.Null }
+                    });
+                return null;
+            }
+
+            // Deserializar el catálogo completo
+            var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(
+                respuesta.DatosJson,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+            if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
+            {
+                _loggerEventGrid.Warning(
+                    $"Catálogo '{codigoCatalogo}' no tiene detalles para buscar ID numérico",
+                    new Dictionary<string, string>
+                    {
+                        { "CodigoCatalogo", codigoCatalogo },
+                        { "IdNumerico", idNumerico.ToString() },
+                        { "TotalDetalles", catalogoCompleto?.TotalDetalles.ToString() ?? "0" }
+                    });
+                return null;
+            }
+
+            // Buscar el detalle que tenga el código que coincida con el ID numérico
+            // El código puede ser el ID numérico como string
+            var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
+                d.Activo && (d.Codigo == idNumerico.ToString() || d.Codigo == idNumerico.ToString("D")));
+
+            if (detalle == null)
+            {
+                _loggerEventGrid.Warning(
+                    $"No se encontró detalle activo con código '{idNumerico}' en catálogo '{codigoCatalogo}'",
+                    new Dictionary<string, string>
+                    {
+                        { "CodigoCatalogo", codigoCatalogo },
+                        { "IdNumerico", idNumerico.ToString() },
+                        { "TotalDetalles", catalogoCompleto.Detalles.Count.ToString() }
+                    });
+                return null;
+            }
+
+            if (string.IsNullOrWhiteSpace(detalle.CodigoAffinity))
+            {
+                _loggerEventGrid.Warning(
+                    $"Detalle encontrado pero CodigoAffinity está vacío para código '{idNumerico}'",
+                    new Dictionary<string, string>
+                    {
+                        { "CodigoCatalogo", codigoCatalogo },
+                        { "IdNumerico", idNumerico.ToString() },
+                        { "CodigoDetalle", detalle.Codigo },
+                        { "ValorDetalle", detalle.Valor }
+                    });
+                return null;
+            }
+
+            _loggerEventGrid.Info(
+                $"CodigoAffinity obtenido desde ID numérico: '{idNumerico}' -> '{detalle.CodigoAffinity}'",
+                new Dictionary<string, string>
+                {
+                    { "CodigoCatalogo", codigoCatalogo },
+                    { "IdNumerico", idNumerico.ToString() },
+                    { "CodigoAffinity", detalle.CodigoAffinity },
+                    { "CodigoDetalle", detalle.Codigo },
+                    { "ValorDetalle", detalle.Valor }
+                });
+
+            return detalle.CodigoAffinity;
+        }
+        catch (JsonException jsonEx)
+        {
+            _loggerEventGrid.Error(
+                $"Error al deserializar respuesta del catálogo '{codigoCatalogo}' para ID numérico",
+                jsonEx,
+                new Dictionary<string, string>
+                {
+                    { "CodigoCatalogo", codigoCatalogo },
+                    { "IdNumerico", idNumerico.ToString() }
+                });
+            return null;
+        }
+        catch (RpcException rpcEx)
+        {
+            _loggerEventGrid.Error(
+                $"Error gRPC al obtener catálogo '{codigoCatalogo}' para ID numérico",
+                rpcEx,
+                new Dictionary<string, string>
+                {
+                    { "CodigoCatalogo", codigoCatalogo },
+                    { "IdNumerico", idNumerico.ToString() },
+                    { StatusCode, rpcEx.StatusCode.ToString() },
+                    { StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
+                });
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                $"Error inesperado al obtener CodigoAffinity desde ID numérico",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "CodigoCatalogo", codigoCatalogo },
+                    { "IdNumerico", idNumerico.ToString() }
+                });
+            return null;
+        }
     }
 
     /// <summary>
@@ -3611,61 +4537,286 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         CancellationToken cancellationToken)
     {
         var codigoProvinciaOriginal = inmueble.IdCatProvincia;
-        var codigoProvincia = NormalizarCodigoProvincia(codigoProvinciaOriginal);
         
-        if (string.IsNullOrWhiteSpace(codigoProvinciaOriginal) || 
-            codigoProvinciaOriginal.Equals(NoAplica, StringComparison.OrdinalIgnoreCase))
+        // Si es un GUID, obtener el CodigoAffinity desde el catálogo
+        string codigoProvincia;
+        if (Guid.TryParse(codigoProvinciaOriginal, out var guidProvincia))
         {
-            _loggerEventGrid.Warning(
-                $"Provincia del interviniente normalizada: '{codigoProvinciaOriginal}' -> '{codigoProvincia}'",
-                new Dictionary<string, string>
+            var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(guidProvincia, "PROVINCIAS", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(codigoAffinity))
+            {
+                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
+                if (int.TryParse(codigoAffinity, out _))
                 {
-                    { IdVentas, idVentas.ToString() },
-                    { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
-                    { IdCatProvinciaOriginal, codigoProvinciaOriginal ?? ValoresAdicionales.Null },
-                    { CodigoProvinciaNormalizado, codigoProvincia }
-                });
+                    codigoProvincia = codigoAffinity; // Usar directamente como ID de Affinity
+                    _loggerEventGrid.Info(
+                        $"Provincia (inmueble) convertida desde GUID: '{codigoProvinciaOriginal}' -> CodigoAffinity (ID directo): '{codigoAffinity}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, idVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                            { "CodigoAffinity", codigoAffinity },
+                            { CodigoProvinciaNormalizado, codigoProvincia },
+                            { "EsIdDirecto", "true" }
+                        });
+                }
+                else
+                {
+                    // Si no es número, normalizar como código de provincia (ej: "PIC", "GUAY")
+                    codigoProvincia = NormalizarCodigoProvincia(codigoAffinity);
+                    _loggerEventGrid.Info(
+                        $"Provincia (inmueble) convertida desde GUID: '{codigoProvinciaOriginal}' -> CodigoAffinity: '{codigoAffinity}' -> Normalizado: '{codigoProvincia}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, idVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                            { "CodigoAffinity", codigoAffinity },
+                            { CodigoProvinciaNormalizado, codigoProvincia }
+                        });
+                }
+            }
+            else
+            {
+                // Si no se pudo obtener el código, usar valor por defecto
+                codigoProvincia = CodigosProvincia.Pic;
+                _loggerEventGrid.Warning(
+                    $"No se pudo obtener CodigoAffinity desde GUID '{codigoProvinciaOriginal}' (inmueble), usando valor por defecto '{codigoProvincia}'",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, idVentas.ToString() },
+                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                        { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                        { CodigoProvinciaNormalizado, codigoProvincia }
+                    });
+            }
         }
-
-        var codigoCiudadOriginal = intervinienteTitular.IdCatCiudad;
-        var codigoCiudad = NormalizarCodigoCiudad(codigoCiudadOriginal, codigoProvincia, intervinienteTitular, idVentas);
-        
-        if (string.IsNullOrWhiteSpace(codigoCiudad))
+        else if (int.TryParse(codigoProvinciaOriginal, out var idNumerico))
         {
-            throw new InvalidOperationException("No se puede registrar propiedad: la ciudad del interviniente es requerida");
+            // Si es un ID numérico, intentar obtener el CodigoAffinity desde el catálogo usando el código como ID
+            var codigoAffinity = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumerico, "PROVINCIAS", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(codigoAffinity))
+            {
+                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
+                if (int.TryParse(codigoAffinity, out _))
+                {
+                    codigoProvincia = codigoAffinity; // Usar directamente como ID de Affinity
+                    _loggerEventGrid.Info(
+                        $"Provincia (inmueble) convertida desde ID numérico: '{codigoProvinciaOriginal}' -> CodigoAffinity (ID directo): '{codigoAffinity}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, idVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                            { "CodigoAffinity", codigoAffinity },
+                            { CodigoProvinciaNormalizado, codigoProvincia },
+                            { "EsIdDirecto", "true" }
+                        });
+                }
+                else
+                {
+                    // Si no es número, normalizar como código de provincia
+                    codigoProvincia = NormalizarCodigoProvincia(codigoAffinity);
+                    _loggerEventGrid.Info(
+                        $"Provincia (inmueble) convertida desde ID numérico: '{codigoProvinciaOriginal}' -> CodigoAffinity: '{codigoAffinity}' -> Normalizado: '{codigoProvincia}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, idVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                            { "CodigoAffinity", codigoAffinity },
+                            { CodigoProvinciaNormalizado, codigoProvincia }
+                        });
+                }
+            }
+            else
+            {
+                // Si no se pudo obtener el código desde el catálogo, asumir que es directamente el ID de Affinity
+                codigoProvincia = codigoProvinciaOriginal;
+                _loggerEventGrid.Warning(
+                    $"No se pudo obtener CodigoAffinity desde ID numérico '{codigoProvinciaOriginal}' (inmueble). Se usará directamente como ID de Affinity.",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, idVentas.ToString() },
+                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                        { IdCatProvinciaOriginal, codigoProvinciaOriginal },
+                        { CodigoProvinciaNormalizado, codigoProvincia },
+                        { "EsIdDirecto", "true" }
+                    });
+            }
+        }
+        else
+        {
+            // Si no es GUID ni número, normalizar directamente (código de provincia como "PIC", "GUAY", etc.)
+            codigoProvincia = NormalizarCodigoProvincia(codigoProvinciaOriginal);
+            
+            if (string.IsNullOrWhiteSpace(codigoProvinciaOriginal) || 
+                codigoProvinciaOriginal.Equals(NoAplica, StringComparison.OrdinalIgnoreCase))
+            {
+                _loggerEventGrid.Warning(
+                    $"Provincia del inmueble normalizada: '{codigoProvinciaOriginal}' -> '{codigoProvincia}'",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, idVentas.ToString() },
+                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                        { IdCatProvinciaOriginal, codigoProvinciaOriginal ?? ValoresAdicionales.Null },
+                        { CodigoProvinciaNormalizado, codigoProvincia }
+                    });
+            }
         }
 
-        return (codigoProvincia, codigoCiudad);
-    }
-
-    /// <summary>
-    /// Normaliza el código de ciudad
-    /// </summary>
-    private string NormalizarCodigoCiudad(
-        string? codigoCiudadOriginal,
-        string codigoProvincia,
-        Interviniente intervinienteTitular,
-        Guid idVentas)
-    {
-        var codigoCiudad = codigoCiudadOriginal;
+        // Para bienes: la ciudad DEBE venir del INMUEBLE, no del interviniente
+        var codigoCiudadOriginal = inmueble.IdCatCiudad;
         
+        if (string.IsNullOrWhiteSpace(codigoCiudadOriginal))
+        {
+            throw new InvalidOperationException(
+                $"No se puede registrar propiedad: la ciudad es requerida y DEBE venir del INMUEBLE. " +
+                $"IdCatCiudad del inmueble: 'null' o vacío. " +
+                $"IdCatCiudad del interviniente: '{intervinienteTitular.IdCatCiudad ?? "null"}' (no se usa como fallback para bienes).");
+        }
+        
+        string codigoCiudad;
+        
+        // Si es un GUID, obtener el CodigoAffinity desde el catálogo
+        if (Guid.TryParse(codigoCiudadOriginal, out var guidCiudad))
+        {
+            var codigoAffinityCiudad = await ObtenerCodigoAffinityDesdeGuidAsync(guidCiudad, "CIUDADES", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(codigoAffinityCiudad))
+            {
+                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
+                if (int.TryParse(codigoAffinityCiudad, out _))
+                {
+                    codigoCiudad = codigoAffinityCiudad; // Usar directamente como ID de Affinity
+                    _loggerEventGrid.Info(
+                        $"Ciudad (inmueble) convertida desde GUID: '{codigoCiudadOriginal}' -> CodigoAffinity (ID directo): '{codigoAffinityCiudad}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, idVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatCiudadOriginal, codigoCiudadOriginal },
+                            { "CodigoAffinity", codigoAffinityCiudad },
+                            { CodigoCiudadNormalizado, codigoCiudad },
+                            { "EsIdDirecto", "true" }
+                        });
+                }
+                else
+                {
+                    // Si no es número, usar directamente como código de ciudad (ej: "UIO", "GYE")
+                    codigoCiudad = codigoAffinityCiudad;
+                    _loggerEventGrid.Info(
+                        $"Ciudad (inmueble) convertida desde GUID: '{codigoCiudadOriginal}' -> CodigoAffinity: '{codigoAffinityCiudad}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, idVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatCiudadOriginal, codigoCiudadOriginal ?? ValoresAdicionales.Null },
+                            { "CodigoAffinity", codigoAffinityCiudad },
+                            { CodigoCiudadNormalizado, codigoCiudad }
+                        });
+                }
+            }
+            else
+            {
+                // Si no se pudo obtener el código, usar valor por defecto si aplica
+                codigoCiudad = codigoCiudadOriginal;
+                _loggerEventGrid.Warning(
+                    $"No se pudo obtener CodigoAffinity desde GUID '{codigoCiudadOriginal}' para ciudad (inmueble)",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, idVentas.ToString() },
+                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                        { IdCatCiudadOriginal, codigoCiudadOriginal },
+                        { CodigoCiudadNormalizado, codigoCiudad }
+                    });
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(codigoCiudadOriginal) && int.TryParse(codigoCiudadOriginal, out var idNumericoCiudad))
+        {
+            // Si es un ID numérico, intentar obtener el CodigoAffinity desde el catálogo
+            var codigoAffinityCiudad = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumericoCiudad, "CIUDADES", cancellationToken);
+            if (!string.IsNullOrWhiteSpace(codigoAffinityCiudad))
+            {
+                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
+                if (int.TryParse(codigoAffinityCiudad, out _))
+                {
+                    codigoCiudad = codigoAffinityCiudad; // Usar directamente como ID de Affinity
+                    _loggerEventGrid.Info(
+                        $"Ciudad (inmueble) convertida desde ID numérico: '{codigoCiudadOriginal}' -> CodigoAffinity (ID directo): '{codigoAffinityCiudad}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, idVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatCiudadOriginal, codigoCiudadOriginal },
+                            { "CodigoAffinity", codigoAffinityCiudad },
+                            { CodigoCiudadNormalizado, codigoCiudad },
+                            { "EsIdDirecto", "true" }
+                        });
+                }
+                else
+                {
+                    // Si no es número, usar directamente como código de ciudad
+                    codigoCiudad = codigoAffinityCiudad;
+                    _loggerEventGrid.Info(
+                        $"Ciudad (inmueble) convertida desde ID numérico: '{codigoCiudadOriginal}' -> CodigoAffinity: '{codigoAffinityCiudad}'",
+                        new Dictionary<string, string>
+                        {
+                            { IdVentas, idVentas.ToString() },
+                            { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                            { IdCatCiudadOriginal, codigoCiudadOriginal },
+                            { "CodigoAffinity", codigoAffinityCiudad },
+                            { CodigoCiudadNormalizado, codigoCiudad }
+                        });
+                }
+            }
+            else
+            {
+                // Si no se pudo obtener el código desde el catálogo, asumir que es directamente el ID de Affinity
+                codigoCiudad = codigoCiudadOriginal;
+                _loggerEventGrid.Warning(
+                    $"No se pudo obtener CodigoAffinity desde ID numérico '{codigoCiudadOriginal}' para ciudad (inmueble). Se usará directamente como ID de Affinity.",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, idVentas.ToString() },
+                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                        { IdCatCiudadOriginal, codigoCiudadOriginal },
+                        { CodigoCiudadNormalizado, codigoCiudad },
+                        { "EsIdDirecto", "true" }
+                    });
+            }
+        }
+        else
+        {
+            // Si no es GUID ni número, usar directamente como código de ciudad (ej: "UIO", "GYE")
+            codigoCiudad = codigoCiudadOriginal;
+        }
+        
+        // Validación y fallback para Pichincha
         if (codigoProvincia == CodigosProvincia.Pic && 
-            (string.IsNullOrWhiteSpace(codigoCiudadOriginal) || 
-            codigoCiudadOriginal.Equals(NoAplica, StringComparison.OrdinalIgnoreCase)))
+            (string.IsNullOrWhiteSpace(codigoCiudad) || 
+             codigoCiudad.Equals(NoAplica, StringComparison.OrdinalIgnoreCase)))
         {
             codigoCiudad = "QUITO";
             _loggerEventGrid.Warning(
-                $"Ciudad del interviniente normalizada: '{codigoCiudadOriginal}' -> '{codigoCiudad}' (provincia: {codigoProvincia})",
+                $"Ciudad (inmueble) normalizada: '{codigoCiudadOriginal}' -> '{codigoCiudad}' (provincia: {codigoProvincia})",
                 new Dictionary<string, string>
                 {
                     { IdVentas, idVentas.ToString() },
                     { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
-                    { IdCatCiudadOriginal, codigoCiudadOriginal ?? ValoresAdicionales.Null },
+                    { IdCatCiudadOriginal, codigoCiudadOriginal },
                     { CodigoCiudadNormalizado, codigoCiudad }
                 });
         }
+        
+        if (string.IsNullOrWhiteSpace(codigoCiudad))
+        {
+            throw new InvalidOperationException(
+                $"No se puede registrar propiedad: la ciudad es requerida y DEBE venir del INMUEBLE. " +
+                $"IdCatCiudad del inmueble: '{codigoCiudadOriginal ?? "null"}' (no se pudo obtener un código válido).");
+        }
 
-        return codigoCiudad ?? string.Empty;
+        return (codigoProvincia, codigoCiudad);
     }
 
     /// <summary>
@@ -3677,6 +4828,24 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         Guid idVentas,
         CancellationToken cancellationToken)
     {
+        // Validar que no se esté pasando un GUID directamente
+        if (Guid.TryParse(codigoProvincia, out var guidProvincia))
+        {
+            _loggerEventGrid.Error(
+                $"ERROR: Se está intentando convertir un GUID directamente a ID de Affinity. El GUID debe convertirse primero a CodigoAffinity.",
+                null,
+                new Dictionary<string, string>
+                {
+                    { IdVentas, idVentas.ToString() },
+                    { "GUIDProvincia", codigoProvincia },
+                    { "Mensaje", "El código de provincia es un GUID. Debe obtenerse el CodigoAffinity desde el catálogo primero." }
+                });
+            throw new InvalidOperationException(
+                $"No se puede convertir un GUID de provincia directamente a ID de Affinity. " +
+                $"El GUID '{codigoProvincia}' debe convertirse primero a CodigoAffinity consultando el catálogo 'PROVINCIAS'. " +
+                $"Verifique que el método ObtenerCodigoAffinityDesdeGuidAsync esté funcionando correctamente.");
+        }
+
         _loggerEventGrid.Warning(
             $"Buscando provincia en catálogo de Affinity: código normalizado = '{codigoProvincia}'",
             new Dictionary<string, string>
@@ -3960,9 +5129,27 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
     /// <summary>
     /// Construye el request para registrar propiedad
+    /// Todos los datos de dirección, calles y demás campos del inmueble se toman de la tabla Inmuebles
     /// </summary>
     private static object ConstruirRequestRegistrarPropiedad(DatosRequestRegistrarPropiedad datos)
     {
+        // Construir sucursal con TODOS los datos del INMUEBLE (no del interviniente)
+        var sucursal = new
+        {
+            ciudadId = datos.CiudadIdAffinity,
+            direccion = datos.Direccion, // Dirección completa construida desde inmueble
+            porcentajeContenido = datos.TieneCoberturaContenido ? (decimal?)100 : null,
+            porcentajeEstructura = datos.TieneCoberturaEstructura ? (decimal?)100 : null,
+            // Todos los campos de dirección del INMUEBLE
+            callePrincipal = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
+            calleSecundaria = !string.IsNullOrWhiteSpace(datos.Inmueble.CalleSecundaria) ? datos.Inmueble.CalleSecundaria : null,
+            sector = !string.IsNullOrWhiteSpace(datos.Inmueble.Sector) ? datos.Inmueble.Sector : null,
+            numeracion = !string.IsNullOrWhiteSpace(datos.Inmueble.NumeroCasa) ? datos.Inmueble.NumeroCasa : null,
+            informacionAdicional = ConstruirInformacionAdicionalInmueble(datos.Inmueble),
+            // Materiales de estructura hardcodeados por ahora
+            materialesEstructura = new[] { 1, 2 }
+        };
+
         return new
         {
             codigoIdentificacion = datos.CodigoIdentificacion,
@@ -3979,18 +5166,65 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             tieneCoberturaEstructura = datos.TieneCoberturaEstructura,
             estructuraId = datos.EstructuraId,
             nombreNegocio = datos.NombreNegocio,
-            direccion = datos.Direccion,
+            direccion = datos.Direccion, // Dirección completa construida desde inmueble
             email = datos.Email,
             cuentaOnlineId = (int?)null,
             anoConstruccion = datos.Inmueble.AnioConstruccion?.ToString(),
             numeroPisos = datos.Inmueble.NumeroPisos,
             telefono = datos.Telefono,
             tipoTelefonoId = datos.TipoTelefonoId,
+            // Campos de dirección del INMUEBLE en el request principal
             callesPrincipales = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
             numeracion = !string.IsNullOrWhiteSpace(datos.Inmueble.NumeroCasa) ? datos.Inmueble.NumeroCasa : null,
             facturacion = (object?)null,
-            sucursales = (object?)null
+            // Sucursal con TODOS los datos del INMUEBLE
+            sucursales = new[] { sucursal }
         };
+    }
+
+    /// <summary>
+    /// Construye la información adicional del inmueble combinando campos adicionales
+    /// </summary>
+    private static string? ConstruirInformacionAdicionalInmueble(Inmueble inmueble)
+    {
+        var partes = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(inmueble.NombreConjunto))
+        {
+            partes.Add($"Conjunto: {inmueble.NombreConjunto.Trim()}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(inmueble.NumeroManzana))
+        {
+            partes.Add($"Manzana: {inmueble.NumeroManzana.Trim()}");
+        }
+
+        if (inmueble.DistanciaMarMetros.HasValue)
+        {
+            partes.Add($"Distancia al mar: {inmueble.DistanciaMarMetros.Value} metros");
+        }
+
+        if (inmueble.EsRegionInsular == true)
+        {
+            partes.Add("Región Insular");
+        }
+
+        if (inmueble.EsZonaUrbana.HasValue)
+        {
+            partes.Add(inmueble.EsZonaUrbana.Value ? "Zona Urbana" : "Zona Rural");
+        }
+
+        if (!string.IsNullOrWhiteSpace(inmueble.Observaciones))
+        {
+            partes.Add($"Observaciones: {inmueble.Observaciones.Trim()}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(inmueble.DetalleEstructura))
+        {
+            partes.Add($"Detalle Estructura: {inmueble.DetalleEstructura.Trim()}");
+        }
+
+        return partes.Count > 0 ? string.Join("; ", partes) : null;
     }
 
     /// <summary>
