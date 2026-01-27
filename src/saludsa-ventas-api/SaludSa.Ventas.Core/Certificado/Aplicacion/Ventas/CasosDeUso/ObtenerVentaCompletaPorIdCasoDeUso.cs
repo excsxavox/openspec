@@ -369,9 +369,12 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     /// </summary>
     private static string ConstruirNombreCompleto(EntidadesCliente.Interviniente interviniente)
     {
-        return !string.IsNullOrWhiteSpace(interviniente.Nombres) ||
-               !string.IsNullOrWhiteSpace(interviniente.Apellidos)
-            ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
-            : interviniente.RazonSocial;
+        if (!string.IsNullOrWhiteSpace(interviniente.Nombres) ||
+            !string.IsNullOrWhiteSpace(interviniente.Apellidos))
+        {
+            return $"{interviniente.Nombres} {interviniente.Apellidos}".Trim();
+        }
+
+        return interviniente.RazonSocial ?? string.Empty;
     }
 }
