@@ -149,7 +149,7 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
         try
         {
             // Intentar parsear como JSON array: ["guid1", "guid2", ...]
-            if (str.TrimStart().StartsWith("["))
+            if (str.TrimStart().StartsWith('['))
             {
                 using var doc = JsonDocument.Parse(str);
                 var root = doc.RootElement;

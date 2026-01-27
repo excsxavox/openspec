@@ -253,26 +253,4 @@ public class RenovarVentaCasoDeUso
             TransferenciaBancaria: transferenciaBancaria,
             Observaciones: metodoPagoDto.Observaciones);
     }
-
-    /// <summary>
-    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
-    /// </summary>
-    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
-    {
-        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
-        {
-            return null;
-        }
-
-        try
-        {
-            var guids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
-            return guids;
-        }
-        catch
-        {
-            // Si falla la deserialización, retornar null
-            return null;
-        }
-    }
 }
