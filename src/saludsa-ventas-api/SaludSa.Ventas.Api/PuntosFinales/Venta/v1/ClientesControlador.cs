@@ -15,6 +15,9 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 [Produces("application/json")]
 public class ClientesControlador : ControllerBase
 {
+    private const string RolTitular = "Titular";
+    private const string RolContratante = "Contratante";
+
     private readonly ILoggerPort _loggerEventGrid;
 
     public ClientesControlador(ILoggerPort loggerEventGrid)
@@ -53,7 +56,7 @@ public class ClientesControlador : ControllerBase
                 { "Busqueda", busqueda ?? "null" }
             });
 
-            // TODO: Aquí deberías obtener los clientes desde tu repositorio o servicio
+            // Aquí deberías obtener los clientes desde tu repositorio o servicio
             // Por ahora, ejemplo con datos mock
             var clientes = new List<ClienteListadoDto>
             {
@@ -63,7 +66,7 @@ public class ClientesControlador : ControllerBase
                     "1798765432",
                     "CI",
                     "Guayaquil",
-                    "Titular",
+                    RolTitular,
                     "MFG",
                     "banco-internacional",
                     "Banco Internacional",
@@ -75,7 +78,7 @@ public class ClientesControlador : ControllerBase
                     "0993370116001",
                     "RUC",
                     "Quito",
-                    "Titular",
+                    RolTitular,
                     "AC",
                     "produbanco",
                     "Produbanco",
@@ -87,7 +90,7 @@ public class ClientesControlador : ControllerBase
                     "1712345678",
                     "CI",
                     "Cuenca",
-                    "Titular",
+                    RolTitular,
                     "RM",
                     "banco-pichincha",
                     "Banco Pichincha",
@@ -99,7 +102,7 @@ public class ClientesControlador : ControllerBase
                     "1754321098",
                     "CI",
                     "Quito",
-                    "Titular",
+                    RolTitular,
                     "JCG",
                     "hunter",
                     "Hunter",
@@ -111,7 +114,7 @@ public class ClientesControlador : ControllerBase
                     "1711111111",
                     "CI",
                     "Guayaquil",
-                    "Contratante",
+                    RolContratante,
                     "CG",
                     "gea",
                     "GEA",
@@ -123,7 +126,7 @@ public class ClientesControlador : ControllerBase
                     "1723456789",
                     "CI",
                     "Quito",
-                    "Titular",
+                    RolTitular,
                     "ALP",
                     "banco-internacional",
                     "Banco Internacional",
@@ -135,7 +138,7 @@ public class ClientesControlador : ControllerBase
                     "0991234567001",
                     "RUC",
                     "Guayaquil",
-                    "Contratante",
+                    RolContratante,
                     "TS",
                     "produbanco",
                     "Produbanco",
@@ -151,11 +154,8 @@ public class ClientesControlador : ControllerBase
 
             if (!string.IsNullOrWhiteSpace(busqueda))
             {
-                var busquedaLower = busqueda.ToLowerInvariant();
                 clientes = clientes.Where(c =>
-                    c.Nombre.ToLowerInvariant().Contains(busquedaLower) ||
-                    c.Identificador.Contains(busquedaLower) ||
-                    c.Ubicacion.ToLowerInvariant().Contains(busquedaLower)
+                    c.Nombre.Contains(busqueda, StringComparison.OrdinalIgnoreCase) || c.Identificador.Contains(busqueda, StringComparison.OrdinalIgnoreCase) || c.Ubicacion.Contains(busqueda, StringComparison.OrdinalIgnoreCase)
                 ).ToList();
             }
 

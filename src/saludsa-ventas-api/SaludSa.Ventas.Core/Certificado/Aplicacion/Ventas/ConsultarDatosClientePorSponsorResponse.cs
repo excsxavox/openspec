@@ -8,6 +8,11 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 public record ConsultarDatosClientePorSponsorResponse
 {
     public List<ClientePorSponsorDto> ClientesPorSponsor { get; init; } = new();
+    
+    /// <summary>
+    /// Lista única de sponsors ligados al cliente
+    /// </summary>
+    public List<SponsorSimpleDto> Sponsors { get; init; } = new();
 }
 
 /// <summary>
@@ -65,4 +70,35 @@ public record ContactoClienteDto
     /// Número de teléfono
     /// </summary>
     public string Numero { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO simple que representa un sponsor
+/// </summary>
+public record SponsorSimpleDto
+{
+    /// <summary>
+    /// ID del sponsor
+    /// </summary>
+    public string Id { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Nombre del sponsor
+    /// </summary>
+    public string Nombre { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Número de titulares del cliente en ese sponsor
+    /// </summary>
+    public int Titular { get; init; }
+
+    /// <summary>
+    /// Número de contratantes del cliente en ese sponsor
+    /// </summary>
+    public int Contratante { get; init; }
+
+    /// <summary>
+    /// Total numérico (titular + contratante)
+    /// </summary>
+    public int Total { get; init; }
 }

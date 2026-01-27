@@ -153,7 +153,7 @@ public class ConsultarClientesListadoCasoDeUso
     /// <summary>
     /// Construye un DTO de cliente listado aplicando filtros
     /// </summary>
-    private ClienteListadoDto? ConstruirClienteListadoDto(
+    private static ClienteListadoDto? ConstruirClienteListadoDto(
         Cliente.Dominio.Entidades.Cliente cliente,
         Dictionary<Guid, Interviniente> intervinientesDict,
         Dictionary<Guid, List<Venta>> ventasPorCliente,
