@@ -12,14 +12,11 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
 {
-    private readonly ObtenerCompaniasJerarquicasCasoDeUso _obtenerCompaniasJerarquicasCasoDeUso;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
 
     public ObtenerNegociosPorRolCasoDeUso(
-        ObtenerCompaniasJerarquicasCasoDeUso obtenerCompaniasJerarquicasCasoDeUso,
         ICompaniaNegocioRepositorio companiaNegocioRepositorio)
     {
-        _obtenerCompaniasJerarquicasCasoDeUso = obtenerCompaniasJerarquicasCasoDeUso;
         _companiaNegocioRepositorio = companiaNegocioRepositorio;
     }
 
@@ -49,34 +46,25 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
             idTenant,
             cancellationToken);
 
-        // Pasar directamente el IdTenant (el parámetro idCompaniaRaiz será tratado como IdTenant)
-        var companiasJerarquia = await _obtenerCompaniasJerarquicasCasoDeUso.EjecutarAsync(idTenant, cancellationToken);
-        var idsCompaniasJerarquia = companiasJerarquia.Select(c => c.IdCompania).ToHashSet();
+        // OPTIMIZACIÓN: Usar el método recursivo que filtra por rol ANTES de construir la jerarquía
+        // Esto evita cargar todos los negocios y luego filtrarlos
+        var jerarquiaConRol = await _companiaNegocioRepositorio.ObtenerJerarquiaCompletaRecursivaAsync(idTenant, idCodigoRol, cancellationToken);
 
-        var negociosConCompania = await _companiaNegocioRepositorio.ObtenerPorRolConCompaniaAsync(idCodigoRol, cancellationToken);
-
-        return FiltrarNegociosPorJerarquia(negociosConCompania, idsCompaniasJerarquia);
-    }
-
-    private static List<CompaniaNegocioConCompaniaDto> FiltrarNegociosPorJerarquia(
-        List<(CompaniaNegocio Negocio, Compania Compania)> negociosConCompania,
-        HashSet<Guid> idsCompaniasJerarquia)
-    {
-        return negociosConCompania
-            .Where(tuple => idsCompaniasJerarquia.Contains(tuple.Negocio.IdCompania))
-            .Select(tuple => new CompaniaNegocioConCompaniaDto(
-                tuple.Negocio.IdTenant,
-                tuple.Negocio.IdCompania,
-                tuple.Negocio.IdCompaniaRelacionada,
-                tuple.Negocio.IdCodigoRol,
-                tuple.Negocio.CodigoRol,
-                tuple.Negocio.NombreRol,
-                tuple.Negocio.Activo,
-                tuple.Negocio.FechaCreacion,
-                tuple.Negocio.FechaModificacion,
-                tuple.Compania.CodigoCompania,
-                tuple.Compania.RazonSocial,
-                (int)tuple.Compania.TipoCompania))
+        // Convertir el DTO a CompaniaNegocioConCompaniaDto
+        return jerarquiaConRol.Select(dto => new CompaniaNegocioConCompaniaDto(
+            dto.IdTenant,
+            dto.IdCompania,
+            dto.IdCompaniaRelacionada,
+            dto.IdCodigoRol,
+            dto.CodigoRol,
+            dto.NombreRol,
+            dto.Activo,
+            dto.FechaCreacion,
+            dto.FechaModificacion,
+            dto.CodigoCompania ?? string.Empty,
+            dto.RazonSocial,
+            dto.TipoCompania))
             .ToList();
     }
+
 }

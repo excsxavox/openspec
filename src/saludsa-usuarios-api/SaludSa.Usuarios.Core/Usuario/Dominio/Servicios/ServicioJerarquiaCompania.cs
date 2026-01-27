@@ -24,103 +24,87 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
     public async Task<ICompaniaComponente> ConstruirJerarquiaAsync(Guid idCompaniaRaiz, CancellationToken cancellationToken = default)
     {
         // NOTA: El parámetro idCompaniaRaiz es realmente un IdTenant
-        // Cargar toda la jerarquía de una vez para evitar el problema N+1
-        var jerarquiaCompleta = await _companiaNegocioRepositorio.ObtenerJerarquiaCompletaAsync(idCompaniaRaiz, cancellationToken);
+        // OPTIMIZACIÓN: Usar consulta LINQ recursiva que ya trae toda la jerarquía ordenada por nivel
+        // Sin filtro por rol (null) para obtener toda la jerarquía
+        var jerarquiaOrdenada = await _companiaNegocioRepositorio.ObtenerJerarquiaCompletaRecursivaAsync(idCompaniaRaiz, null, cancellationToken);
         
-        if (!jerarquiaCompleta.TryGetValue(idCompaniaRaiz, out var raizData))
+        if (jerarquiaOrdenada.Count == 0)
         {
             throw new InvalidOperationException($"No se encontró la relación de negocio (tenant) con ID: {idCompaniaRaiz}");
         }
 
-        var (negocioRaiz, companiaRaiz) = raizData;
-
-        // Obtener los hijos directos del tenant raíz
-        var hijosDirectos = jerarquiaCompleta.Values
-            .Where(kvp => kvp.Negocio.IdCompaniaRelacionada == idCompaniaRaiz)
-            .ToList();
-
-        if (hijosDirectos.Count == 0)
+        // El primer registro es siempre la raíz (nivel 0)
+        var raizDto = jerarquiaOrdenada[0];
+        
+        if (raizDto.Nivel != 0)
         {
-            // Si no tiene negocios relacionados, es una hoja
-            return new CompaniaHoja(companiaRaiz.IdCompania, companiaRaiz.CodigoCompania, companiaRaiz.RazonSocial);
+            throw new InvalidOperationException($"El primer registro no es la raíz (nivel: {raizDto.Nivel})");
+        }
+
+        // Si solo hay un registro (la raíz), es una hoja
+        if (jerarquiaOrdenada.Count == 1)
+        {
+            return new CompaniaHoja(
+                raizDto.CompaniaIdCompania,
+                raizDto.CodigoCompania ?? string.Empty,
+                raizDto.RazonSocial);
         }
 
         // Crear el composite raíz
         var raizComposite = new CompaniaComposite(
-            companiaRaiz.IdCompania,
-            companiaRaiz.CodigoCompania,
-            companiaRaiz.RazonSocial);
+            raizDto.CompaniaIdCompania,
+            raizDto.CodigoCompania ?? string.Empty,
+            raizDto.RazonSocial);
 
-        // Construir la jerarquía en memoria usando los datos ya cargados
-        var tenantsProcesados = new HashSet<Guid> { idCompaniaRaiz };
-        
-        foreach (var hijoData in hijosDirectos)
+        // Construir la jerarquía desde los datos ordenados por nivel
+        // Usar un diccionario para mapear IdTenant -> Composite/Hoja ya creado
+        var componentesPorTenant = new Dictionary<Guid, ICompaniaComponente>
         {
-            ConstruirJerarquiaDesdeTenantEnMemoria(
-                hijoData.Negocio.IdTenant,
-                raizComposite,
-                jerarquiaCompleta,
-                tenantsProcesados);
+            { raizDto.IdTenant, raizComposite }
+        };
+
+        // Procesar los registros en orden (ya vienen ordenados por nivel)
+        // Empezar desde el índice 1 porque el índice 0 es la raíz
+        for (int i = 1; i < jerarquiaOrdenada.Count; i++)
+        {
+            var dto = jerarquiaOrdenada[i];
+            
+            // Crear el componente (hoja o composite)
+            ICompaniaComponente componente;
+            
+            // Verificar si este tenant tiene hijos (si hay algún registro con IdCompaniaRelacionada = este IdTenant)
+            bool tieneHijos = jerarquiaOrdenada.Any(r => r.IdCompaniaRelacionada == dto.IdTenant);
+            
+            if (tieneHijos)
+            {
+                componente = new CompaniaComposite(
+                    dto.CompaniaIdCompania,
+                    dto.CodigoCompania ?? string.Empty,
+                    dto.RazonSocial);
+            }
+            else
+            {
+                componente = new CompaniaHoja(
+                    dto.CompaniaIdCompania,
+                    dto.CodigoCompania ?? string.Empty,
+                    dto.RazonSocial);
+            }
+
+            componentesPorTenant[dto.IdTenant] = componente;
+
+            // Agregar al padre correspondiente
+            if (dto.IdCompaniaRelacionada.HasValue)
+            {
+                if (componentesPorTenant.TryGetValue(dto.IdCompaniaRelacionada.Value, out var padre) &&
+                    padre is CompaniaComposite compositePadre)
+                {
+                    compositePadre.AgregarHijo(componente);
+                }
+            }
         }
 
         return raizComposite;
     }
 
-    private void ConstruirJerarquiaDesdeTenantEnMemoria(
-        Guid idTenant,
-        CompaniaComposite padreComposite,
-        Dictionary<Guid, (CompaniaNegocio Negocio, Compania Compania)> jerarquiaCompleta,
-        HashSet<Guid> tenantsProcesados)
-    {
-        // Evitar ciclos infinitos
-        if (tenantsProcesados.Contains(idTenant))
-        {
-            return;
-        }
-
-        tenantsProcesados.Add(idTenant);
-
-        if (!jerarquiaCompleta.TryGetValue(idTenant, out var datos))
-        {
-            return;
-        }
-
-        var (negocio, compania) = datos;
-
-        // Buscar los hijos directos de este tenant en los datos ya cargados
-        var hijosDirectos = jerarquiaCompleta.Values
-            .Where(kvp => kvp.Negocio.IdCompaniaRelacionada == idTenant)
-            .ToList();
-
-        if (hijosDirectos.Count > 0)
-        {
-            // Crear un composite para la compañía
-            var hijoComposite = new CompaniaComposite(
-                compania.IdCompania,
-                compania.CodigoCompania,
-                compania.RazonSocial);
-
-            padreComposite.AgregarHijo(hijoComposite);
-
-            // Construir recursivamente desde los tenants relacionados (en memoria)
-            foreach (var hijoData in hijosDirectos)
-            {
-                ConstruirJerarquiaDesdeTenantEnMemoria(
-                    hijoData.Negocio.IdTenant,
-                    hijoComposite,
-                    jerarquiaCompleta,
-                    tenantsProcesados);
-            }
-        }
-        else
-        {
-            // Es una hoja
-            var hoja = new CompaniaHoja(
-                compania.IdCompania,
-                compania.CodigoCompania,
-                compania.RazonSocial);
-            padreComposite.AgregarHijo(hoja);
-        }
-    }
 }
 

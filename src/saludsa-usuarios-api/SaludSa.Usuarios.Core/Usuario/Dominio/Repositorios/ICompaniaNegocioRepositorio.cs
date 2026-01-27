@@ -102,6 +102,19 @@ public interface ICompaniaNegocioRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene toda la jerarquía usando LINQ con expansión en memoria
+    /// Retorna los datos ordenados por nivel para facilitar la construcción del composite
+    /// </summary>
+    /// <param name="idTenantRaiz">IdTenant raíz desde donde comenzar la carga</param>
+    /// <param name="idCodigoRol">Filtro opcional por ID de código de rol. Si se proporciona, solo se incluyen negocios con este rol en la jerarquía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de resultados ordenados por nivel con todos los datos necesarios</returns>
+    Task<List<JerarquiaCompletaDto>> ObtenerJerarquiaCompletaRecursivaAsync(
+        Guid idTenantRaiz,
+        Guid? idCodigoRol = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Guarda los cambios pendientes
     /// </summary>
     Task<int> GuardarCambiosAsync(CancellationToken cancellationToken = default);
