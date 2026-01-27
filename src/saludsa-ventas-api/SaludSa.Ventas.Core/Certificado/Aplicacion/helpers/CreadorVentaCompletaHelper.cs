@@ -1,6 +1,5 @@
 using System.Linq;
 using System.Text.Json;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
@@ -26,8 +25,7 @@ public sealed record CreadorVentaCompletaContext(
     IInmuebleRepositorio InmuebleRepositorio,
     IMetodoPagoClienteRepositorio MetodoPagoClienteRepositorio,
     IAgregarMetodoPagoClienteCasoDeUso AgregarMetodoPagoClienteCasoDeUso,
-    ISeguridadGrpcClient SeguridadGrpcClient,
-    ILogger<CreadorVentaCompletaHelper> Logger);
+    ISeguridadGrpcClient SeguridadGrpcClient);
 
 /// <summary>
 /// Helper para crear una venta completa con todas sus relaciones
@@ -40,7 +38,6 @@ public class CreadorVentaCompletaHelper
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
     private readonly IAgregarMetodoPagoClienteCasoDeUso _agregarMetodoPagoClienteCasoDeUso;
-    private readonly ILogger<CreadorVentaCompletaHelper> _logger;
 
     public CreadorVentaCompletaHelper(CreadorVentaCompletaContext context)
     {
@@ -51,7 +48,6 @@ public class CreadorVentaCompletaHelper
         _inmuebleRepositorio = context.InmuebleRepositorio ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.InmuebleRepositorio)} no puede ser null.");
         _metodoPagoClienteRepositorio = context.MetodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.MetodoPagoClienteRepositorio)} no puede ser null.");
         _agregarMetodoPagoClienteCasoDeUso = context.AgregarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.AgregarMetodoPagoClienteCasoDeUso)} no puede ser null.");
-        _logger = context.Logger ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.Logger)} no puede ser null.");
     }
 
     public async Task<Resultado<VentaDto>> CrearVentaCompletaAsync(
@@ -102,7 +98,6 @@ public class CreadorVentaCompletaHelper
                 mensajeError = $"{ex.Message} | Detalles: {ex.InnerException.Message}";
             }
             
-            _logger.LogError(ex, "Error al crear venta completa. InnerException: {InnerException}", innerException);
             return Resultado<VentaDto>.Fallo($"Error al crear venta: {mensajeError}");
         }
     }
@@ -132,7 +127,9 @@ public class CreadorVentaCompletaHelper
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            IdMetodosPago = request.IdMetodosPago,
+            // IdMetodosPago se inicializa como array JSON vacío y se actualizará después de procesar los métodos de pago
+            IdMetodosPago = "[]",
+            // IdCatFormaPago ya no se usa: los métodos de pago se manejan a través del array MetodosPago
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -231,7 +228,10 @@ public class CreadorVentaCompletaHelper
     {
         var idsMetodosPago = new List<Guid>();
 
-        if (!ValidarMetodosPagoRequest(request, out var metodosPago))
+        if (request.MetodosPago == null || request.MetodosPago.Count == 0)
+            return idsMetodosPago;
+
+        if (!ValidarClienteDisponible(request))
         {
             return idsMetodosPago;
         }
@@ -241,55 +241,30 @@ public class CreadorVentaCompletaHelper
             try
             {
                 var idMetodoPago = await ProcesarMetodoPagoAsync(
-                    metodoPagoRequest,
-                    request,
-                    usuarioAuditoria,
-                    cancellationToken);
+                    metodoPagoRequest, request, usuarioAuditoria, cancellationToken);
                 
                 if (idMetodoPago.HasValue)
                 {
                     idsMetodosPago.Add(idMetodoPago.Value);
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                _logger.LogError(ex,
-                    "Error al procesar método de pago. Continuando con el siguiente.");
+                // Continuar con el siguiente método de pago si hay un error
             }
         }
 
         return idsMetodosPago;
     }
 
-    /// <summary>
-    /// Valida el request de métodos de pago y retorna la lista si es válida
-    /// </summary>
-    private bool ValidarMetodosPagoRequest(
-        GuardarVentaCompletaRequest request,
-        out List<MetodoPagoCompletoRequest> metodosPago)
+    private static bool ValidarClienteDisponible(GuardarVentaCompletaRequest request)
     {
-        metodosPago = request.MetodosPago ?? new List<MetodoPagoCompletoRequest>();
-
-        if (metodosPago.Count == 0)
-        {
-            return false;
-        }
-
         // Validar que el ID del cliente contratante o titular esté disponible
         // Si viene Empresa (IdClienteTipoContratante = Guid.Empty), usar el titular para métodos de pago
-        if (request.IdClienteTipoContratante == Guid.Empty && request.IdClienteTipoTitular == Guid.Empty)
-        {
-            _logger.LogWarning(
-                "No se puede crear métodos de pago porque no hay cliente contratante ni titular disponible");
-            return false;
-        }
-
-        return true;
+        return request.IdClienteTipoContratante != Guid.Empty || 
+               request.IdClienteTipoTitular != Guid.Empty;
     }
 
-    /// <summary>
-    /// Procesa un método de pago individual y retorna su ID
-    /// </summary>
     private async Task<Guid?> ProcesarMetodoPagoAsync(
         MetodoPagoCompletoRequest metodoPagoRequest,
         GuardarVentaCompletaRequest request,
@@ -297,9 +272,9 @@ public class CreadorVentaCompletaHelper
         CancellationToken cancellationToken)
     {
         // Si ya tiene IdMetodosPago (método existente), retornar el ID
-        if (EsMetodoPagoExistente(metodoPagoRequest, out var idMetodoPagoExistente))
+        if (EsMetodoPagoExistente(metodoPagoRequest))
         {
-            return idMetodoPagoExistente;
+            return metodoPagoRequest.IdMetodosPago!.Value;
         }
 
         // Si tiene IdMetodosPagoCliente (método del cliente existente), obtener el ID
@@ -307,62 +282,38 @@ public class CreadorVentaCompletaHelper
             metodoPagoRequest.IdMetodosPagoCliente.Value != Guid.Empty)
         {
             return await ObtenerIdMetodoPagoClienteAsync(
-                metodoPagoRequest.IdMetodosPagoCliente.Value,
-                cancellationToken);
+                metodoPagoRequest.IdMetodosPagoCliente.Value, cancellationToken);
         }
 
         // Si es un método nuevo, crearlo y retornar su ID
         if (EsMetodoPagoNuevo(metodoPagoRequest))
         {
             return await CrearNuevoMetodoPagoAsync(
-                metodoPagoRequest,
-                request,
-                usuarioAuditoria,
-                cancellationToken);
+                metodoPagoRequest, request, usuarioAuditoria, cancellationToken);
         }
 
         return null;
     }
 
-    /// <summary>
-    /// Verifica si el método de pago ya existe y retorna su ID
-    /// </summary>
-    private static bool EsMetodoPagoExistente(
-        MetodoPagoCompletoRequest metodoPagoRequest,
-        out Guid idMetodoPago)
+    private static bool EsMetodoPagoExistente(MetodoPagoCompletoRequest metodoPagoRequest)
     {
-        idMetodoPago = Guid.Empty;
-
-        if (metodoPagoRequest.IdMetodosPago.HasValue &&
-            metodoPagoRequest.IdMetodosPago.Value != Guid.Empty)
-        {
-            idMetodoPago = metodoPagoRequest.IdMetodosPago.Value;
-            return true;
-        }
-
-        return false;
+        return metodoPagoRequest.IdMetodosPago.HasValue && 
+               metodoPagoRequest.IdMetodosPago.Value != Guid.Empty;
     }
 
-    /// <summary>
-    /// Verifica si es un método de pago nuevo (tiene tarjeta o transferencia)
-    /// </summary>
     private static bool EsMetodoPagoNuevo(MetodoPagoCompletoRequest metodoPagoRequest)
     {
-        return metodoPagoRequest.TarjetaCredito != null ||
+        return metodoPagoRequest.TarjetaCredito != null || 
                metodoPagoRequest.TransferenciaBancaria != null;
     }
 
-    /// <summary>
-    /// Obtiene el ID del método de pago desde el método de pago del cliente
-    /// </summary>
     private async Task<Guid?> ObtenerIdMetodoPagoClienteAsync(
         Guid idMetodosPagoCliente,
         CancellationToken cancellationToken)
     {
         var metodoPagoCliente = await _metodoPagoClienteRepositorio.ObtenerPorIdAsync(
-            idMetodosPagoCliente,
-            cancellationToken);
-
+            idMetodosPagoCliente, cancellationToken);
+        
         if (metodoPagoCliente != null && metodoPagoCliente.Activo)
         {
             return metodoPagoCliente.IdMetodosPago;
@@ -397,9 +348,6 @@ public class CreadorVentaCompletaHelper
 
         if (resultadoMetodoPagoCliente.EsFallido)
         {
-            _logger.LogError(
-                "Error al crear método de pago del cliente: {Errores}",
-                string.Join(", ", resultadoMetodoPagoCliente.Errores));
             return null;
         }
 

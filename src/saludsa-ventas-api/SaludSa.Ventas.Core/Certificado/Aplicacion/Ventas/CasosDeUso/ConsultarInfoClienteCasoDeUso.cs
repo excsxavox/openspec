@@ -64,8 +64,9 @@ public class ConsultarInfoClienteCasoDeUso
             {
                 DatosGenerales = MapearDatosGenerales(infoCliente),
                 DatosContacto = MapearDatosContacto(infoCliente),
-                DireccionDomicilio = MapearDireccion(infoCliente.DireccionDomicilio),
-                DireccionLaboral = MapearDireccion(infoCliente.DireccionLaboral),
+                // ClienteDirecciones: Se envía vacío (no se consulta de BD)
+                DireccionDomicilio = new DireccionDto(), // Objeto vacío
+                DireccionLaboral = new DireccionDto(), // Objeto vacío
                 DatosPorSponsor = datosPorSponsor,
                 OpcionesSelects = request.IncluirOpcionesSelects 
                     ? await ObtenerOpcionesSelectsAsync(cancellationToken) 

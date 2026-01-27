@@ -57,11 +57,7 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .HasColumnName("IdMetodosPago")
                .HasMaxLength(1000) // Suficiente para un array JSON de GUIDs
                .IsRequired(false)
-               .HasConversion(
-                   // Convertir de Guid? a JSON string para escribir en BD: [guid] o null
-                   guid => guid.HasValue ? $"[{guid.Value}]" : null,
-                   // Convertir de JSON string a Guid? para leer de BD (extrae el primer GUID del array)
-                   str => ConvertirJsonStringAGuidNullable(str));
+               .HasMaxLength(1000); // JSON array puede ser largo
 
         builder.Property(v => v.IdCatEtapa)
                .HasMaxLength(100)
@@ -135,41 +131,5 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .WithOne(i => i.Venta)
                .HasForeignKey<Inmueble>(i => i.IdVentas)
                .OnDelete(DeleteBehavior.Restrict);
-    }
-
-    /// <summary>
-    /// Convierte un JSON string (array de GUIDs) a Guid nullable
-    /// Extrae el primer GUID del array JSON, o parsea un GUID simple
-    /// </summary>
-    private static Guid? ConvertirJsonStringAGuidNullable(string? str)
-    {
-        if (string.IsNullOrWhiteSpace(str))
-            return null;
-
-        try
-        {
-            // Intentar parsear como JSON array: ["guid1", "guid2", ...]
-            if (str.TrimStart().StartsWith('['))
-            {
-                using var doc = JsonDocument.Parse(str);
-                var root = doc.RootElement;
-                
-                if (root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0)
-                {
-                    var firstElement = root[0];
-                    if (firstElement.ValueKind == JsonValueKind.String)
-                    {
-                        return Guid.Parse(firstElement.GetString()!);
-                    }
-                }
-            }
-            
-            // Si no es un array JSON, intentar parsear como GUID simple
-            return Guid.Parse(str);
-        }
-        catch
-        {
-            return null;
-        }
     }
 }

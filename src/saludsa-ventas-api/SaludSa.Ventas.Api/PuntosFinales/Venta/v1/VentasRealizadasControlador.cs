@@ -16,14 +16,10 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 [ValidarPaginacion]
 [Route("api/ventas/v1")]
 [Produces("application/json")]
-public class VentasRealizadasControlador : ControllerBase
+public class VentasRealizadasControlador : VentasControladorBase
 {
-    private const string ClaveLogMensaje = "Mensaje";
-    private const string MensajeErrorAutorizacion = "Error de autorización";
-    private const string ContentTypeExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     private static readonly string EstadoCompletado = "COMPLETADO";
 
-    private readonly ILoggerPort _loggerEventGrid;
     private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
     private readonly IExportarVentasExcelServicio _exportarVentasExcelServicio;
 
@@ -31,8 +27,8 @@ public class VentasRealizadasControlador : ControllerBase
         ILoggerPort loggerEventGrid,
         ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
         IExportarVentasExcelServicio exportarVentasExcelServicio)
+        : base(loggerEventGrid)
     {
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
         _exportarVentasExcelServicio = exportarVentasExcelServicio ?? throw new ArgumentNullException(nameof(exportarVentasExcelServicio));
     }
@@ -76,15 +72,11 @@ public class VentasRealizadasControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al consultar ventas realizadas", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
+            return ManejarErrorAutorizacion(ex, "consultar ventas realizadas");
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar ventas realizadas", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.ErrorDesdeExcepcion(ex, "Error al consultar ventas realizadas");
+            return ManejarErrorGeneral(ex, "consultar ventas realizadas");
         }
     }
 
@@ -113,11 +105,13 @@ public class VentasRealizadasControlador : ControllerBase
 
             var idCompania = User.ObtenerIdCompania();
 
-            // Obtener todas las ventas sin paginación para la exportación
+            // Obtener todas las ventas sin paginación para la exportación completa
+            // Al pasar null en ambos parámetros de paginación, el caso de uso ejecuta ConsultarTodosAsync
+            // que retorna todos los registros que coincidan con los filtros aplicados
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
-                pagina: null, // Sin paginación para exportar
+                pagina: null,
                 tamanoPagina: null,
                 cancellationToken);
 
@@ -137,15 +131,11 @@ public class VentasRealizadasControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al exportar ventas realizadas", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
+            return ManejarErrorAutorizacion(ex, "exportar ventas realizadas");
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al exportar ventas realizadas a Excel", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.ErrorDesdeExcepcion(ex, "Error al exportar ventas realizadas a Excel");
+            return ManejarErrorGeneral(ex, "exportar ventas realizadas a Excel");
         }
     }
 
