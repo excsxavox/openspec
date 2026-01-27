@@ -64,15 +64,18 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         (bool esValido, string mensaje, string? nombreSponsor) validacionSponsor,
         CancellationToken cancellationToken)
     {
-        var idGruposProducto = await ProcesarFiltrosYGruposAsync(jsonPlanes, request);
+        var (idGruposProducto, usarFiltroTipoIdentificacion) = await ProcesarFiltrosYGruposAsync(jsonPlanes, request);
         if (idGruposProducto.Count == 0)
             return CrearResultadoError("Debe proporcionar al menos un grupo de productos o un tipo de identificación para filtrar");
+
+        // Si se usó el fallback (no se encontraron grupos con el filtro), no aplicar el filtro de tipoIdentificacion
+        var tipoIdentificacionParaFiltro = usarFiltroTipoIdentificacion ? request.TipoIdentificacion : null;
 
         var planesAgrupados = ProcesarYAgruparPlanes(
             jsonPlanes,
             idGruposProducto,
             request.Periodicidad,
-            request.TipoIdentificacion);
+            tipoIdentificacionParaFiltro);
 
         if (planesAgrupados.Count == 0)
             return CrearResultadoError("No se encontraron planes que coincidan con los criterios de búsqueda");
@@ -139,7 +142,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return jsonPlanes;
     }
 
-    private async Task<List<long>> ProcesarFiltrosYGruposAsync(string jsonPlanes, ObtenerPlanesConPreciosRequest request)
+    private async Task<(List<long> grupos, bool usarFiltroTipoIdentificacion)> ProcesarFiltrosYGruposAsync(string jsonPlanes, ObtenerPlanesConPreciosRequest request)
     {
         var planesArray = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
         var idGruposProducto = request.IdGruposProducto ?? new List<long>();
@@ -149,16 +152,43 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             var gruposExtraidos = ExtraerGruposDePlanesFiltrados(planesArray, request.TipoIdentificacion.Value);
             if (gruposExtraidos.Count == 0)
             {
-                return new List<long>();
+                // Si no se encuentran grupos con el filtro de tipo de identificación,
+                // intentar obtener todos los grupos disponibles (sin filtro)
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning(
+                        "No se encontraron grupos de productos para el tipo de identificación {TipoIdentificacion}. Se intentará obtener todos los grupos disponibles sin filtrar por tipo de identificación.",
+                        request.TipoIdentificacion.Value);
+                }
+                
+                var todosLosGrupos = ExtraerTodosLosGruposDisponibles(planesArray);
+                if (todosLosGrupos.Count > 0)
+                {
+                    // Devolver los grupos y false para indicar que NO se debe usar el filtro de tipoIdentificacion
+                    return (todosLosGrupos, false);
+                }
+                
+                // Si aún así no hay grupos, devolver lista vacía
+                return (new List<long>(), true);
             }
 
             if (idGruposProducto.Count == 0)
             {
                 idGruposProducto = gruposExtraidos;
             }
+            
+            // Se encontraron grupos con el filtro, usar el filtro al procesar planes
+            return (idGruposProducto, true);
+        }
+        else if (idGruposProducto.Count == 0)
+        {
+            // Si no se proporciona tipo de identificación ni grupos, obtener todos los grupos disponibles
+            idGruposProducto = ExtraerTodosLosGruposDisponibles(planesArray);
+            return (idGruposProducto, false);
         }
 
-        return idGruposProducto;
+        // Se proporcionaron grupos explícitamente, no usar filtro de tipoIdentificacion
+        return (idGruposProducto, false);
     }
 
     private static ObtenerPlanesConPreciosResultado CrearResultadoError(string mensaje)
@@ -259,6 +289,38 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
         grupoId = ObtenerValorLong(groupIdProp);
         return grupoId.HasValue;
+    }
+
+    /// <summary>
+    /// Extrae todos los IDs de grupos de productos disponibles sin filtrar por tipo de identificación
+    /// </summary>
+    private static List<long> ExtraerTodosLosGruposDisponibles(JsonElement planesArray)
+    {
+        var grupos = new HashSet<long>();
+
+        foreach (var plan in planesArray.EnumerateArray())
+        {
+            try
+            {
+                if (!EsPlanActivo(plan))
+                    continue;
+
+                if (!plan.TryGetProperty("product_group_id", out var groupIdProp))
+                    continue;
+
+                var grupoId = ObtenerValorLong(groupIdProp);
+                if (grupoId.HasValue)
+                {
+                    grupos.Add(grupoId.Value);
+                }
+            }
+            catch
+            {
+                // Ignorar errores al procesar planes individuales
+            }
+        }
+
+        return grupos.ToList();
     }
 
     /// <summary>

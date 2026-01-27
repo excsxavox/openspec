@@ -2,6 +2,7 @@ using Azure.Messaging.EventGrid;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Linq;
 using System.Text.Json;
 
 namespace SaludSa.Compartido.Logging.EventGrid;
@@ -38,6 +39,12 @@ public class EventGridLoggerAdapter : ILoggerPort
     
     public void Info(string message, Dictionary<string, string>? propiedades)
     {
+        // Escribir también a la consola para debugging
+        var propiedadesStr = propiedades != null && propiedades.Count > 0
+            ? $" | {string.Join(", ", propiedades.Select(kvp => $"{kvp.Key}={kvp.Value}"))}"
+            : "";
+        _logger?.LogInformation("[INFO] {Message}{Propiedades}", message, propiedadesStr);
+        
         _ = PublicarLogAsync("INFO", message, null, propiedades).ContinueWith(t =>
         {
             if (t.IsFaulted)
@@ -51,6 +58,12 @@ public class EventGridLoggerAdapter : ILoggerPort
     
     public void Error(string message, Exception? ex, Dictionary<string, string>? propiedades)
     {
+        // Escribir también a la consola para debugging
+        var propiedadesStr = propiedades != null && propiedades.Count > 0
+            ? $" | {string.Join(", ", propiedades.Select(kvp => $"{kvp.Key}={kvp.Value}"))}"
+            : "";
+        _logger?.LogError(ex, "[ERROR] {Message}{Propiedades}", message, propiedadesStr);
+        
         _ = PublicarLogAsync("ERROR", message, ex, propiedades).ContinueWith(t =>
         {
             if (t.IsFaulted)
@@ -64,6 +77,12 @@ public class EventGridLoggerAdapter : ILoggerPort
     
     public void Warning(string message, Dictionary<string, string> propiedades)
     {
+        // Escribir también a la consola para debugging
+        var propiedadesStr = propiedades != null && propiedades.Count > 0
+            ? $" | {string.Join(", ", propiedades.Select(kvp => $"{kvp.Key}={kvp.Value}"))}"
+            : "";
+        _logger?.LogWarning("[WARNING] {Message}{Propiedades}", message, propiedadesStr);
+        
         _ = PublicarLogAsync("WARNING", message, null, propiedades).ContinueWith(t =>
         {
             if (t.IsFaulted)
@@ -77,6 +96,12 @@ public class EventGridLoggerAdapter : ILoggerPort
     
     public void Debug(string message, Dictionary<string, string> propiedades)
     {
+        // Escribir también a la consola para debugging
+        var propiedadesStr = propiedades != null && propiedades.Count > 0
+            ? $" | {string.Join(", ", propiedades.Select(kvp => $"{kvp.Key}={kvp.Value}"))}"
+            : "";
+        _logger?.LogDebug("[DEBUG] {Message}{Propiedades}", message, propiedadesStr);
+        
         _ = PublicarLogAsync("DEBUG", message, null, propiedades).ContinueWith(t =>
         {
             if (t.IsFaulted)

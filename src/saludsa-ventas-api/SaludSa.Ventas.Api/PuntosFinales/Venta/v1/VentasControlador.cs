@@ -4,6 +4,7 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
@@ -22,17 +23,20 @@ public class VentasControlador : VentasControladorBase
     private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
     private readonly IExportarVentasExcelServicio _exportarVentasExcelServicio;
     private readonly ObtenerVentaCompletaPorIdCasoDeUso _obtenerVentaCompletaPorIdCasoDeUso;
+    private readonly IConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
 
     public VentasControlador(
         ILoggerPort loggerEventGrid,
         ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
         IExportarVentasExcelServicio exportarVentasExcelServicio,
-        ObtenerVentaCompletaPorIdCasoDeUso obtenerVentaCompletaPorIdCasoDeUso)
+        ObtenerVentaCompletaPorIdCasoDeUso obtenerVentaCompletaPorIdCasoDeUso,
+        IConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso)
         : base(loggerEventGrid)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
         _exportarVentasExcelServicio = exportarVentasExcelServicio ?? throw new ArgumentNullException(nameof(exportarVentasExcelServicio));
         _obtenerVentaCompletaPorIdCasoDeUso = obtenerVentaCompletaPorIdCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerVentaCompletaPorIdCasoDeUso));
+        _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
     }
 
     /// <summary>
@@ -188,6 +192,78 @@ public class VentasControlador : VentasControladorBase
         catch (Exception ex)
         {
             return ManejarErrorGeneral(ex, "exportar ventas a Excel");
+        }
+    }
+
+    /// <summary>
+    /// Consulta ventas completas por número de identificación del cliente
+    /// Incluye validaciones y paginación
+    /// </summary>
+    /// <param name="request">Request con número de identificación e ID de sponsor opcional</param>
+    /// <param name="pagina">Número de página para paginación (opcional)</param>
+    /// <param name="tamanoPagina">Tamaño de página para paginación (opcional)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ventas completas con validaciones y paginación</returns>
+    [HttpPost("ventas/consultar")]
+    [ProducesResponseType(typeof(RespuestaApi<ConsultarVentasCompletasResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarVentasPorCliente(
+        [FromBody] ConsultarVentasPorClienteRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (request == null || string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
+            {
+                return this.BadRequest("El número de identificación es requerido");
+            }
+
+            var idCompaniaNullable = User.ObtenerIdCompania();
+            if (!idCompaniaNullable.HasValue)
+            {
+                return this.BadRequest("No se pudo obtener el ID de compañía del token de autenticación");
+            }
+
+            var idCompania = idCompaniaNullable.Value;
+
+            // Construir el request del caso de uso orquestado
+            var filtros = new ConsultarVentasCompletasRequest(
+                IdCompania: idCompania,
+                NumeroIdentificacion: request.NumeroIdentificacion,
+                IdSponsor: request.IdSponsor);
+
+            var orquestadoRequest = new ConsultarVentasCompletasOrquestadoRequest(
+                Filtros: filtros,
+                IdCompaniaUsuario: idCompania,
+                Pagina: pagina,
+                TamanoPagina: tamanoPagina);
+
+            var resultado = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(
+                orquestadoRequest,
+                cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                return this.BadRequest("Error al consultar ventas", resultado.Errores);
+            }
+
+            return this.Ok(resultado.Valor, "Ventas consultadas exitosamente");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return ManejarErrorAutorizacion(ex, "consultar ventas por cliente");
+        }
+        catch (Exception ex)
+        {
+            return ManejarErrorGeneral(ex, "consultar ventas por cliente",
+                new Dictionary<string, string> 
+                { 
+                    { "NumeroIdentificacion", request?.NumeroIdentificacion ?? "null" },
+                    { "IdSponsor", request?.IdSponsor?.ToString() ?? "null" }
+                });
         }
     }
 

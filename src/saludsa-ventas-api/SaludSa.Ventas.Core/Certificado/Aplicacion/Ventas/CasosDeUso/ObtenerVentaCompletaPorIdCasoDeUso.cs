@@ -8,6 +8,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
+using System.Text.Json;
 using EntidadesCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -23,6 +25,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
+    private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
     private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerVentaCompletaPorIdCasoDeUso(
@@ -31,6 +34,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         IInmuebleRepositorio inmuebleRepositorio,
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
+        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
         ILoggerPort loggerEventGrid)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
@@ -38,6 +42,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+        _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -68,6 +73,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             var titular = await CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
             var contratante = await CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
             var facturacion = await CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
+            var metodosPago = await CargarMetodosPagoAsync(ventaDto.IdMetodosPago, ventaDto.IdClienteTipoContratante, cancellationToken);
 
             // Construir la venta completa
             var ventaCompleta = new VentaCompletaDto(
@@ -75,7 +81,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 Titular: titular,
                 Contratante: contratante,
                 Facturacion: facturacion,
-                MetodosPago: new List<MetodoPagoDto>(), // Lista vacía ya que la tabla fue eliminada
+                MetodosPago: metodosPago,
                 Documentos: documentos,
                 Inmuebles: inmuebles);
 
@@ -362,6 +368,92 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 datosLog);
             return defaultValue;
         }
+    }
+
+    /// <summary>
+    /// Carga los métodos de pago de la venta desde la tabla de Clientes
+    /// </summary>
+    private async Task<List<MetodoPagoDto>> CargarMetodosPagoAsync(
+        string? idMetodosPagoJson,
+        Guid idCliente,
+        CancellationToken cancellationToken)
+    {
+        return await EjecutarConManejoErrorAsync(
+            async () =>
+            {
+                var metodosPago = new List<MetodoPagoDto>();
+
+                // Si no hay métodos de pago guardados, retornar lista vacía
+                if (string.IsNullOrWhiteSpace(idMetodosPagoJson) || idMetodosPagoJson == "[]")
+                {
+                    return metodosPago;
+                }
+
+                try
+                {
+                    // Parsear el JSON con los IDs de métodos de pago
+                    var idsMetodosPago = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+
+                    if (idsMetodosPago == null || idsMetodosPago.Count == 0)
+                    {
+                        return metodosPago;
+                    }
+
+                    // Cargar cada método de pago desde la tabla de Clientes
+                    foreach (var idMetodoPago in idsMetodosPago)
+                    {
+                        var metodoPagoCliente = await _metodoPagoClienteRepositorio
+                            .ObtenerPorIdAsync(idMetodoPago, cancellationToken);
+
+                        if (metodoPagoCliente != null && metodoPagoCliente.Activo)
+                        {
+                            // Convertir el método de pago del cliente al DTO
+                            var metodoPagoDto = ConvertirMetodoPagoClienteADto(metodoPagoCliente);
+                            metodosPago.Add(metodoPagoDto);
+                        }
+                    }
+                }
+                catch (JsonException ex)
+                {
+                    _loggerEventGrid.Error(
+                        "Error al deserializar métodos de pago",
+                        ex,
+                        new Dictionary<string, string>
+                        {
+                            { "IdCliente", idCliente.ToString() },
+                            { "IdMetodosPagoJson", idMetodosPagoJson }
+                        });
+                }
+
+                return metodosPago;
+            },
+            "cargar métodos de pago de la venta",
+            new Dictionary<string, string> 
+            { 
+                { "IdCliente", idCliente.ToString() },
+                { "IdMetodosPagoJson", idMetodosPagoJson ?? "null" }
+            },
+            defaultValue: new List<MetodoPagoDto>());
+    }
+
+    /// <summary>
+    /// Convierte un método de pago del cliente a DTO
+    /// Nota: La información específica está en JSON y requiere procesamiento adicional
+    /// </summary>
+    private static MetodoPagoDto ConvertirMetodoPagoClienteADto(EntidadesCliente.MetodoPagoCliente metodoPagoCliente)
+    {
+        return new MetodoPagoDto
+        {
+            IdMetodosPago = metodoPagoCliente.IdMetodosPago,
+            IdVentas = Guid.Empty, // No aplica para métodos de pago de clientes
+            IdCatTipoMetodoPago = metodoPagoCliente.IdCatTipoMetodoPago,
+            InformacionMetodoPago = metodoPagoCliente.InformacionMetodoPago,
+            Observaciones = metodoPagoCliente.Observaciones,
+            Activo = metodoPagoCliente.Activo,
+            FechaCreacion = metodoPagoCliente.FechaCreacion,
+            TarjetaCredito = null, // Se deserializa en el cliente desde InformacionMetodoPago
+            TransferenciaBancaria = null // Se deserializa en el cliente desde InformacionMetodoPago
+        };
     }
 
     /// <summary>
