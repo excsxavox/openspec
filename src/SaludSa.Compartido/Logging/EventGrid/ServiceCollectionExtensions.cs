@@ -16,6 +16,12 @@ namespace SaludSa.Compartido.Infraestructura;
 /// </summary>
 public static class ServiceCollectionExtensions
 {
+    private const string LoggingEventGridTopicKey = "Logging:EventGrid:TopicKey";
+    private const string EventGridTopicKey = "EventGrid:TopicKey";
+    private const string LoggingEventGridTopicEndpoint = "Logging:EventGrid:TopicEndpoint";
+    private const string EventGridTopicEndpoint = "EventGrid:TopicEndpoint";
+    private const string KeyVaultEventGridTopicKey = "KeyVault:EventGridTopicKey";
+
     /// <summary>
     /// Registra el sistema de logging con Event Grid.
     /// </summary>
@@ -29,10 +35,10 @@ public static class ServiceCollectionExtensions
 
         services.AddHttpContextAccessor();
 
-        var endpoint = configuration["Logging:EventGrid:TopicEndpoint"] ?? configuration["EventGrid:TopicEndpoint"];
+        var endpoint = configuration[LoggingEventGridTopicEndpoint] ?? configuration[EventGridTopicEndpoint];
 
         if (string.IsNullOrEmpty(endpoint))
-            throw new InvalidOperationException("EventGrid TopicEndpoint no configurado. Configure 'Logging:EventGrid:TopicEndpoint' o 'EventGrid:TopicEndpoint'");
+            throw new InvalidOperationException($"EventGrid TopicEndpoint no configurado. Configure '{LoggingEventGridTopicEndpoint}' o '{EventGridTopicEndpoint}'");
 
         // Registrar un logger temporal para el bootstrap (antes de obtener KeyVault)
         // Este logger será reemplazado por el EventGridLoggerAdapter una vez configurado
@@ -44,7 +50,7 @@ public static class ServiceCollectionExtensions
         });
 
         // Obtener TopicKey: primero desde configuración local, luego desde KeyVault
-        string key = configuration["Logging:EventGrid:TopicKey"] ?? configuration["EventGrid:TopicKey"];
+        string? key = configuration[LoggingEventGridTopicKey] ?? configuration[EventGridTopicKey];
         
         if (string.IsNullOrEmpty(key))
         {
@@ -52,9 +58,9 @@ public static class ServiceCollectionExtensions
             var serviceProvider = services.BuildServiceProvider();
             var keyVault = serviceProvider.GetRequiredService<IServicioKeyVault>();
             
-            var secretName = configuration["KeyVault:EventGridTopicKey"];
+            var secretName = configuration[KeyVaultEventGridTopicKey];
             if (string.IsNullOrWhiteSpace(secretName))
-                throw new InvalidOperationException("EventGrid TopicKey no configurado. Configure 'Logging:EventGrid:TopicKey', 'EventGrid:TopicKey' o 'KeyVault:EventGridTopicKey'");
+                throw new InvalidOperationException($"EventGrid TopicKey no configurado. Configure '{LoggingEventGridTopicKey}', '{EventGridTopicKey}' o '{KeyVaultEventGridTopicKey}'");
             
             try
             {
@@ -63,20 +69,23 @@ public static class ServiceCollectionExtensions
             catch (Exception ex) when (ex is Azure.RequestFailedException || ex.InnerException is System.Net.Sockets.SocketException)
             {
                 // En desarrollo local, si KeyVault no está disponible, usar configuración local o fallback
-                var fallbackKey = configuration["Logging:EventGrid:TopicKey"] ?? configuration["EventGrid:TopicKey"];
+                var fallbackKey = configuration[LoggingEventGridTopicKey] ?? configuration[EventGridTopicKey];
                 if (string.IsNullOrEmpty(fallbackKey))
                 {
                     throw new InvalidOperationException(
                         $"No se pudo obtener EventGrid TopicKey desde KeyVault y no hay configuración local disponible. " +
-                        $"Configure 'Logging:EventGrid:TopicKey' o 'EventGrid:TopicKey' en appsettings para desarrollo local. " +
+                        $"Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}' en appsettings para desarrollo local. " +
                         $"Error de KeyVault: {ex.Message}");
                 }
                 key = fallbackKey;
             }
             
             if (string.IsNullOrEmpty(key))
-                throw new InvalidOperationException($"EventGrid TopicKey no encontrado en KeyVault con el nombre '{secretName}'. Configure 'Logging:EventGrid:TopicKey' o 'EventGrid:TopicKey' en appsettings para desarrollo local");
+                throw new InvalidOperationException($"EventGrid TopicKey no encontrado en KeyVault con el nombre '{secretName}'. Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}' en appsettings para desarrollo local");
         }
+
+        if (string.IsNullOrEmpty(key))
+            throw new InvalidOperationException($"EventGrid TopicKey no configurado. Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}'");
 
         var client = new EventGridPublisherClient(new Uri(endpoint), new AzureKeyCredential(key));
         services.AddSingleton(client);
@@ -125,13 +134,13 @@ public static class ServiceCollectionExtensions
 
         services.AddHttpContextAccessor();
 
-        var endpoint = configuration["EventGrid:TopicEndpoint"];
+        var endpoint = configuration[EventGridTopicEndpoint];
 
         if (string.IsNullOrEmpty(endpoint))
-            throw new InvalidOperationException("EventGrid TopicEndpoint no configurado. Configure 'EventGrid:TopicEndpoint'");
+            throw new InvalidOperationException($"EventGrid TopicEndpoint no configurado. Configure '{EventGridTopicEndpoint}'");
 
         // Obtener TopicKey: primero desde configuración local, luego desde KeyVault
-        string key = configuration["Logging:EventGrid:TopicKey"] ?? configuration["EventGrid:TopicKey"];
+        string? key = configuration[LoggingEventGridTopicKey] ?? configuration[EventGridTopicKey];
         
         var serviceProvider = services.BuildServiceProvider();
         var existingClient = serviceProvider.GetService<EventGridPublisherClient>();
@@ -153,9 +162,9 @@ public static class ServiceCollectionExtensions
             // Si no está en configuración local, intentar obtenerlo desde KeyVault
             var keyVault = serviceProvider.GetRequiredService<IServicioKeyVault>();
             
-            var secretName = configuration["KeyVault:EventGridTopicKey"];
+            var secretName = configuration[KeyVaultEventGridTopicKey];
             if (string.IsNullOrWhiteSpace(secretName))
-                throw new InvalidOperationException("EventGrid TopicKey no configurado. Configure 'Logging:EventGrid:TopicKey', 'EventGrid:TopicKey' o 'KeyVault:EventGridTopicKey'");
+                throw new InvalidOperationException($"EventGrid TopicKey no configurado. Configure '{LoggingEventGridTopicKey}', '{EventGridTopicKey}' o '{KeyVaultEventGridTopicKey}'");
             
             try
             {
@@ -164,20 +173,23 @@ public static class ServiceCollectionExtensions
             catch (Exception ex) when (ex is Azure.RequestFailedException || ex.InnerException is System.Net.Sockets.SocketException)
             {
                 // En desarrollo local, si KeyVault no está disponible, usar configuración local o fallback
-                var fallbackKey = configuration["Logging:EventGrid:TopicKey"] ?? configuration["EventGrid:TopicKey"];
+                var fallbackKey = configuration[LoggingEventGridTopicKey] ?? configuration[EventGridTopicKey];
                 if (string.IsNullOrEmpty(fallbackKey))
                 {
                     throw new InvalidOperationException(
                         $"No se pudo obtener EventGrid TopicKey desde KeyVault y no hay configuración local disponible. " +
-                        $"Configure 'Logging:EventGrid:TopicKey' o 'EventGrid:TopicKey' en appsettings para desarrollo local. " +
+                        $"Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}' en appsettings para desarrollo local. " +
                         $"Error de KeyVault: {ex.Message}");
                 }
                 key = fallbackKey;
             }
             
             if (string.IsNullOrEmpty(key))
-                throw new InvalidOperationException($"EventGrid TopicKey no encontrado en KeyVault con el nombre '{secretName}'. Configure 'Logging:EventGrid:TopicKey' o 'EventGrid:TopicKey' en appsettings para desarrollo local");
+                throw new InvalidOperationException($"EventGrid TopicKey no encontrado en KeyVault con el nombre '{secretName}'. Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}' en appsettings para desarrollo local");
         }
+
+        if (string.IsNullOrEmpty(key))
+            throw new InvalidOperationException($"EventGrid TopicKey no configurado. Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}'");
 
         var client = new EventGridPublisherClient(new Uri(endpoint), new AzureKeyCredential(key));
         services.AddSingleton(client);

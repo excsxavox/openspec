@@ -16,6 +16,9 @@ namespace SaludSa.Compartido.Infraestructura;
 /// </summary>
 public static class GrpcExtensions
 {
+    private const string HttpsScheme = "https://";
+    private const string Http2UnencryptedSupportSwitch = "System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport";
+
     /// <summary>
     /// Registra el cliente gRPC de Catalogos en el contenedor de DI
     /// </summary>
@@ -42,13 +45,13 @@ public static class GrpcExtensions
         }
 
         // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
-        var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
 
         // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
         // Esto es necesario porque gRPC requiere HTTP/2, pero por defecto HTTP/2 requiere TLS
         if (!isHttps)
         {
-            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
         }
 
         // Registrar el cliente gRPC generado por protobuf
@@ -167,13 +170,13 @@ public static class GrpcExtensions
         }
 
         // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
-        var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
 
         // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
         // Esto es necesario porque gRPC requiere HTTP/2, pero por defecto HTTP/2 requiere TLS
         if (!isHttps)
         {
-            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
         }
 
         // Registrar el cliente gRPC generado por protobuf
@@ -269,12 +272,12 @@ public static class GrpcExtensions
         }
 
         // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
-        var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
 
         // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
         if (!isHttps)
         {
-            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
         }
 
         // Registrar el cliente gRPC generado por protobuf
@@ -370,12 +373,12 @@ public static class GrpcExtensions
         }
 
         // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
-        var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
 
         // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
         if (!isHttps)
         {
-            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
         }
 
         // Registrar el cliente gRPC generado por protobuf
