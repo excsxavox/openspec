@@ -75,7 +75,7 @@ public class ConsultarRequerimientosCasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al consultar requerimientos: {Mensaje}", ex.Message);
-            throw;
+            throw new InvalidOperationException("Error al consultar requerimientos. Ver logs para más detalles.", ex);
         }
     }
 

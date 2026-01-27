@@ -197,7 +197,6 @@ public class RepositorioSolicitud : IRepositorioSolicitud
             var fechaHasta = Formato.StringToDateTime(request.FechaHasta);
             if (fechaHasta.HasValue)
             {
-                // Incluir todo el día hasta las 23:59:59
                 var fechaHastaExclusiva = fechaHasta.Value.AddDays(1);
                 query = query.Where(s => s.FechaCreacion < fechaHastaExclusiva);
             }
