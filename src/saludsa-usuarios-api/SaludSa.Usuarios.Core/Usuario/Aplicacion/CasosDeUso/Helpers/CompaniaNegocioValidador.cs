@@ -5,21 +5,21 @@ using SaludSa.Compartido.Dominio.Excepciones;
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
 
 /// <summary>
-/// Helper estático para validar CompaniaNegocio y obtener IdCompania desde IdTenant
+/// Helper estático para validar CompaniaNegocio y obtener/validar IdTenant
 /// </summary>
 internal static class CompaniaNegocioValidador
 {
     /// <summary>
-    /// Valida y obtiene el IdCompania real desde un IdTenant
+    /// Valida y retorna el IdTenant si el CompaniaNegocio existe y está activo
     /// </summary>
     /// <param name="companiaNegocioRepositorio">Repositorio de CompaniaNegocio</param>
     /// <param name="idTenant">IdTenant a validar</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>IdCompania real si la validación es exitosa</returns>
+    /// <returns>IdTenant si la validación es exitosa</returns>
     /// <exception cref="ArgumentException">Si el IdTenant es inválido</exception>
     /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentra el CompaniaNegocio</exception>
     /// <exception cref="ValidacionDominioExcepcion">Si el CompaniaNegocio no está activo</exception>
-    public static async Task<Guid> ObtenerIdCompaniaDesdeTenantAsync(
+    public static async Task<Guid> ObtenerIdTenantValidadoAsync(
         ICompaniaNegocioRepositorio companiaNegocioRepositorio,
         Guid idTenant,
         CancellationToken cancellationToken = default)
@@ -41,6 +41,6 @@ internal static class CompaniaNegocioValidador
             throw new ValidacionDominioExcepcion("La relación de negocio (tenant) no está activa");
         }
 
-        return companiaNegocio.IdCompania;
+        return companiaNegocio.IdTenant;
     }
 }
