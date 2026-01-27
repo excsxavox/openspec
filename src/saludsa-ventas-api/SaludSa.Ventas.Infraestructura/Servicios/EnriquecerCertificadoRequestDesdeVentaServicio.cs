@@ -925,7 +925,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// 1. Estructura simple: array de planes con planId directo
     /// 2. Estructura planesAgrupados: array con variantes anidadas (contenido/estructura/contenidoEstructura -> mensual/anual -> planId)
     /// </summary>
-    private (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnPlanesConPrecios(JsonElement? planesArray, int idPlan)
+    private static (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnPlanesConPrecios(JsonElement? planesArray, int idPlan)
     {
         if (!planesArray.HasValue || planesArray.Value.ValueKind != JsonValueKind.Array)
         {
@@ -1001,7 +1001,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// Busca un plan en estructura planesAgrupados (variantes anidadas)
     /// Estructura: variantes -> contenido/estructura/contenidoEstructura -> mensual/anual -> planId
     /// </summary>
-    private (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnEstructuraAgrupada(JsonElement planAgrupado, int idPlan)
+    private static (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnEstructuraAgrupada(JsonElement planAgrupado, int idPlan)
     {
         // Buscar en variantes
         if (!planAgrupado.TryGetProperty(ClavesJson.Variantes, out var variantesElement) || 
@@ -1629,7 +1629,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca el tipo de plan en la respuesta JSON
     /// </summary>
-    private bool? BuscarTipoPlanEnRespuesta(JsonElement planesResponse, int idPlan)
+    private static bool? BuscarTipoPlanEnRespuesta(JsonElement planesResponse, int idPlan)
     {
         var planesArray = ExtraerArrayPlanes(planesResponse);
         return planesArray.HasValue ? BuscarTipoPlanEnArray(planesArray.Value, idPlan) : null;
