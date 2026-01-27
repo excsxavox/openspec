@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Requerimientos.Core.Aplicacion.Contratos;
 using SaludSa.Requerimientos.Core.Dominio.Entidades;
 using SaludSa.Requerimientos.Core.Puertos;
@@ -13,14 +13,14 @@ namespace SaludSa.Requerimientos.Core.Aplicacion.CasosDeUso;
 public class ConsultarRequerimientosCasoDeUso
 {
     private readonly IRepositorioSolicitud _repositorio;
-    private readonly ILogger<ConsultarRequerimientosCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarRequerimientosCasoDeUso(
         IRepositorioSolicitud repositorio,
-        ILogger<ConsultarRequerimientosCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -74,7 +74,13 @@ public class ConsultarRequerimientosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar requerimientos: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar requerimientos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw new InvalidOperationException("Error al consultar requerimientos. Ver logs para más detalles.", ex);
         }
     }
