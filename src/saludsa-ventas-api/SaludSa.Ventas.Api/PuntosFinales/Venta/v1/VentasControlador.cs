@@ -17,14 +17,8 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 [ValidarPaginacion]
 [Route("api/ventas/v1")]
 [Produces("application/json")]
-public class VentasControlador : ControllerBase
+public class VentasControlador : VentasControladorBase
 {
-    private const string ClaveLogMensaje = "Mensaje";
-    private const string MensajeErrorAutorizacion = "Error de autorización";
-    private const string ContentTypeExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    private const string NombreArchivoExcel = "ventas_exportacion.xlsx";
-
-    private readonly ILoggerPort _loggerEventGrid;
     private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
     private readonly IExportarVentasExcelServicio _exportarVentasExcelServicio;
     private readonly ObtenerVentaCompletaPorIdCasoDeUso _obtenerVentaCompletaPorIdCasoDeUso;
@@ -34,8 +28,8 @@ public class VentasControlador : ControllerBase
         ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
         IExportarVentasExcelServicio exportarVentasExcelServicio,
         ObtenerVentaCompletaPorIdCasoDeUso obtenerVentaCompletaPorIdCasoDeUso)
+        : base(loggerEventGrid)
     {
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
         _exportarVentasExcelServicio = exportarVentasExcelServicio ?? throw new ArgumentNullException(nameof(exportarVentasExcelServicio));
         _obtenerVentaCompletaPorIdCasoDeUso = obtenerVentaCompletaPorIdCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerVentaCompletaPorIdCasoDeUso));
@@ -83,15 +77,11 @@ public class VentasControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al consultar ventas", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
+            return ManejarErrorAutorizacion(ex, "consultar ventas");
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar ventas", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.ErrorDesdeExcepcion(ex, "Error al consultar ventas");
+            return ManejarErrorGeneral(ex, "consultar ventas");
         }
     }
 
@@ -130,19 +120,12 @@ public class VentasControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al obtener venta completa", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
+            return ManejarErrorAutorizacion(ex, "obtener venta completa");
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener venta completa por ID", ex,
-                new Dictionary<string, string> 
-                { 
-                    { ClaveLogMensaje, ex.Message },
-                    { "IdVenta", idVenta.ToString() }
-                });
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener venta completa por ID");
+            return ManejarErrorGeneral(ex, "obtener venta completa por ID", 
+                new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
         }
     }
 
@@ -174,11 +157,13 @@ public class VentasControlador : ControllerBase
 
             var idCompania = User.ObtenerIdCompania();
 
-            // Obtener todas las ventas sin paginación para la exportación
+            // Obtener todas las ventas sin paginación para la exportación completa
+            // Al pasar null en ambos parámetros de paginación, el caso de uso ejecuta ConsultarTodosAsync
+            // que retorna todos los registros que coincidan con los filtros aplicados
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
-                pagina: null, // Sin paginación para exportar todo
+                pagina: null,
                 tamanoPagina: null,
                 cancellationToken);
 
@@ -198,15 +183,11 @@ public class VentasControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al exportar ventas", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
+            return ManejarErrorAutorizacion(ex, "exportar ventas");
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al exportar ventas a Excel", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.ErrorDesdeExcepcion(ex, "Error al exportar ventas a Excel");
+            return ManejarErrorGeneral(ex, "exportar ventas a Excel");
         }
     }
 
