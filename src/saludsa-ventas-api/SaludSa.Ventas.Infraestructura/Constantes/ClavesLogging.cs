@@ -28,4 +28,7 @@ public static class ClavesLogging
     public const string CodigoGenero = "CodigoGenero";
     public const string CodigoTipoCuenta = "CodigoTipoCuenta";
     public const string HttpError = "HttpError";
+    public const string CodigoCatalogo = "CodigoCatalogo";
+    public const string IdCatalogoDetalles = "IdCatalogoDetalles";
+    public const string IdNumerico = "IdNumerico";
 }

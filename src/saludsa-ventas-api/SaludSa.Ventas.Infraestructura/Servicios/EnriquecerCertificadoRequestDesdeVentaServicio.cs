@@ -33,6 +33,11 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private const string CodigoCatalogoProvincias = "PROVINCIAS";
     private const string CodigoCatalogoCiudades = "CIUDADES";
     
+    private static readonly JsonSerializerOptions JsonSerializerOptionsCaseInsensitive = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+    
     private readonly DependenciasRepositoriosVenta _repositorios;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly DependenciasGrpcClientes _grpcClientes;
@@ -502,7 +507,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Consulta el endpoint de planes-con-precios
     /// </summary>
-    private async Task<string?> ConsultarPlanesConPreciosAsync(
+    private static async Task<string?> ConsultarPlanesConPreciosAsync(
         HttpClient httpClient,
         long idSponsor,
         int idGrupoProducto,
@@ -784,7 +789,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// Extrae el array de planes/productos de la respuesta JSON del servicio de catálogos
     /// Soporta múltiples estructuras: data.planes, data.productos, data (array), datos.planes, datos.productos, datos (array), raíz (array)
     /// </summary>
-    private JsonElement? ExtraerArrayPlanes(JsonElement planesResponse)
+    private static JsonElement? ExtraerArrayPlanes(JsonElement planesResponse)
     {
         // Si la respuesta es directamente un array, retornarlo
         if (planesResponse.ValueKind == JsonValueKind.Array)
@@ -949,7 +954,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca un plan en estructura simple (planId directo en el elemento)
     /// </summary>
-    private (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnEstructuraSimple(JsonElement plan, int idPlan)
+    private static (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnEstructuraSimple(JsonElement plan, int idPlan)
     {
         // Buscar por "id" o "plan_id" según la estructura
         long? planId = null;
@@ -1051,7 +1056,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca un plan en una periodicidad específica (mensual/anual)
     /// </summary>
-    private (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnPeriodicidad(
+    private static (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnPeriodicidad(
         JsonElement varianteElement,
         string periodicidad,
         JsonElement planAgrupado,
@@ -1412,7 +1417,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var response = await httpClient.PostAsync("/api/catalogos/v1/catalogo/planes", content, cancellationToken);
             
             var (responseContent, usarGetSinFiltro) = await ProcesarRespuestaPostPlanesAsync(
-                response, idSponsor, idProducto, idPlan, cancellationToken);
+                response, cancellationToken);
 
             // Si necesitamos usar GET sin filtro (porque el POST falló con "No se encontraron resultados")
             var contenidoFinal = await ObtenerContenidoConGetSiEsNecesarioAsync(
@@ -1508,11 +1513,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Procesa la respuesta POST del servicio de catálogos para obtener planes
     /// </summary>
-    private async Task<(string responseContent, bool usarGetSinFiltro)> ProcesarRespuestaPostPlanesAsync(
+    private static async Task<(string responseContent, bool usarGetSinFiltro)> ProcesarRespuestaPostPlanesAsync(
         HttpResponseMessage response,
-        long idSponsor,
-        int idProducto,
-        int idPlan,
         CancellationToken cancellationToken)
     {
         if (response.IsSuccessStatusCode)
@@ -1675,13 +1677,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
 
         // Si es un número, podría ser directamente el ID de Affinity
-        if (int.TryParse(codigoProvincia, out var idAffinityDirecto))
+        if (int.TryParse(codigoProvincia, out var idAffinityDirecto) && idAffinityDirecto > 0)
         {
-            // Validar que el ID sea positivo
-            if (idAffinityDirecto > 0)
-            {
-                return idAffinityDirecto;
-            }
+            return idAffinityDirecto;
         }
 
         try
@@ -1697,7 +1695,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             // Iterar sobre la lista de provincias
             // El campo 'id' que viene del catálogo ES el IdAffinity que necesitamos
             // Nota: El JSON puede venir con 'id' como long, pero Affinity espera int en los requests
-            return BuscarProvinciaEnLista(respuesta.Datos, codigoNormalizado, codigoProvincia);
+            return BuscarProvinciaEnLista(respuesta.Datos, codigoNormalizado);
         }
         catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
         {
@@ -1732,10 +1730,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca una provincia en la lista de provincias del catálogo
     /// </summary>
-    private int? BuscarProvinciaEnLista(
+    private static int? BuscarProvinciaEnLista(
         List<AffinityDtos.ProvinciaDto> provincias,
-        string codigoNormalizado,
-        string codigoProvincia)
+        string codigoNormalizado)
     {
         var provinciasEncontradas = new List<string>();
 
@@ -1787,13 +1784,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
 
         // Si es un número, podría ser directamente el ID de Affinity
-        if (int.TryParse(codigoCiudad, out var idAffinityDirecto))
+        if (int.TryParse(codigoCiudad, out var idAffinityDirecto) && idAffinityDirecto > 0)
         {
-            // Validar que el ID sea positivo
-            if (idAffinityDirecto > 0)
-            {
-                return idAffinityDirecto;
-            }
+            return idAffinityDirecto;
         }
 
         try
@@ -1856,7 +1849,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca una ciudad en la lista de ciudades del catálogo
     /// </summary>
-    private int? BuscarCiudadEnLista(
+    private static int? BuscarCiudadEnLista(
         List<AffinityDtos.CiudadDto> ciudades,
         string codigoNormalizado)
     {
@@ -1916,7 +1909,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             // Iterar sobre la lista de géneros
             // El campo 'id' que viene del catálogo ES el IdAffinity que necesitamos
             // Nota: El JSON puede venir con 'id' como long o double, pero Affinity espera int en los requests
-            var resultado = BuscarGeneroEnLista(respuesta.Datos, codigoNormalizado, codigoGenero);
+            var resultado = BuscarGeneroEnLista(respuesta.Datos, codigoNormalizado);
             if (resultado.HasValue)
             {
                 return resultado.Value;
@@ -1949,10 +1942,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca un género en la lista de géneros del catálogo
     /// </summary>
-    private int? BuscarGeneroEnLista(
+    private static int? BuscarGeneroEnLista(
         List<AffinityDtos.GeneroDto> generos,
-        string codigoNormalizado,
-        string codigoGenero)
+        string codigoNormalizado)
     {
         foreach (var genero in generos)
         {
@@ -2224,7 +2216,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             // El campo que debe usarse para Affinity es account_type_category_id (no account_type_id)
             foreach (var tipoCuenta in respuesta.Datos)
             {
-                var resultado = BuscarTipoCuentaEnCatalogo(tipoCuenta, codigoTipoCuenta, codigoNormalizado);
+                var resultado = BuscarTipoCuentaEnCatalogo(tipoCuenta, codigoNormalizado);
                 if (resultado.HasValue)
                 {
                     return resultado.Value;
@@ -2246,9 +2238,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca un tipo de cuenta en el catálogo por código, nombre o ID
     /// </summary>
-    private int? BuscarTipoCuentaEnCatalogo(
+    private static int? BuscarTipoCuentaEnCatalogo(
         AffinityDtos.TipoCuentaDto tipoCuenta,
-        string codigoTipoCuenta,
         string codigoNormalizado)
     {
         var accountTypeCode = tipoCuenta.AccountTypeCode;
@@ -2502,15 +2493,14 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 intervinienteFacturacion, clienteTitular, cancellationToken);
             
             var (codigoProvincia, codigoCiudad) = await PrepararDatosUbicacionAsync(
-                intervinienteTitular, venta, cancellationToken);
+                intervinienteTitular, cancellationToken);
             
             var codigoGenero = PrepararDatosGenero(clienteTitular);
             
             var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ConvertirCodigosAIdsAffinityAsync(
                 codigoProvincia, codigoCiudad, codigoGenero, cancellationToken);
             
-            var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync(
-                venta, cancellationToken);
+            var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync(venta);
             
             var (telefono, tipoTelefonoAcronimo, email) = await PrepararDatosContactoAsync(
                 intervinienteTitular, intervinienteFacturacion, venta, cancellationToken);
@@ -2518,7 +2508,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var (_, numeroCuenta, tipoCuentaIdAffinity) = await PrepararDatosMetodoPagoAsync(
                 metodoPagoActivo, cancellationToken);
             
-            ValidarDatosRequeridosPersona(intervinienteTitular, datosTitular);
+            ValidarDatosRequeridosPersona(datosTitular);
             
             
             var datosUbicacion = new DatosUbicacionAffinity(provinciaIdAffinity, ciudadIdAffinity);
@@ -2584,7 +2574,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// </summary>
     private async Task<(string codigoProvincia, string codigoCiudad)> PrepararDatosUbicacionAsync(
         Interviniente intervinienteTitular,
-        Venta venta,
         CancellationToken cancellationToken)
     {
         var codigoProvincia = await ConvertirCodigoProvinciaDesdeOriginalAsync(
@@ -2765,7 +2754,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             // Deserializar el catálogo completo
             var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(
                 respuesta.DatosJson,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                JsonSerializerOptionsCaseInsensitive);
 
             if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
             {
@@ -2795,8 +2784,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 jsonEx,
                 new Dictionary<string, string>
                 {
-                    { "CodigoCatalogo", codigoCatalogo },
-                    { "IdCatalogoDetalles", idCatalogoDetalles.ToString() }
+                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLogging.IdCatalogoDetalles, idCatalogoDetalles.ToString() }
                 });
             return null;
         }
@@ -2807,8 +2796,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 rpcEx,
                 new Dictionary<string, string>
                 {
-                    { "CodigoCatalogo", codigoCatalogo },
-                    { "IdCatalogoDetalles", idCatalogoDetalles.ToString() },
+                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLogging.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
                     { ClavesLogging.StatusCode, rpcEx.StatusCode.ToString() },
                     { ClavesLogging.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
                 });
@@ -2821,8 +2810,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "CodigoCatalogo", codigoCatalogo },
-                    { "IdCatalogoDetalles", idCatalogoDetalles.ToString() }
+                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLogging.IdCatalogoDetalles, idCatalogoDetalles.ToString() }
                 });
             return null;
         }
@@ -2852,7 +2841,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             // Deserializar el catálogo completo
             var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(
                 respuesta.DatosJson,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                JsonSerializerOptionsCaseInsensitive);
 
             if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
             {
@@ -2883,8 +2872,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 jsonEx,
                 new Dictionary<string, string>
                 {
-                    { "CodigoCatalogo", codigoCatalogo },
-                    { "IdNumerico", idNumerico.ToString() }
+                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLogging.IdNumerico, idNumerico.ToString() }
                 });
             return null;
         }
@@ -2895,8 +2884,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 rpcEx,
                 new Dictionary<string, string>
                 {
-                    { "CodigoCatalogo", codigoCatalogo },
-                    { "IdNumerico", idNumerico.ToString() },
+                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLogging.IdNumerico, idNumerico.ToString() },
                     { ClavesLogging.StatusCode, rpcEx.StatusCode.ToString() },
                     { ClavesLogging.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
                 });
@@ -2909,8 +2898,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "CodigoCatalogo", codigoCatalogo },
-                    { "IdNumerico", idNumerico.ToString() }
+                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLogging.IdNumerico, idNumerico.ToString() }
                 });
             return null;
         }
@@ -2953,12 +2942,11 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Obtiene los IDs de vendedor y zona de Affinity
     /// </summary>
-    private async Task<(int vendedorId, int? zonificacionId)> ObtenerIdsVendedorYZonaAsync(
-        Venta venta,
-        CancellationToken cancellationToken)
+    private static async Task<(int vendedorId, int? zonificacionId)> ObtenerIdsVendedorYZonaAsync(
+        Venta venta)
     {
         var vendedorIdNullable = await ObtenerIdAffinityVendedorAsync();
-        var vendedorId = vendedorIdNullable ?? ObtenerVendedorIdConFallback(venta.IdVendedor);
+        var vendedorId = vendedorIdNullable ?? ObtenerVendedorIdConFallback();
 
         var zonificacionId = await ObtenerIdAffinityZonaAsync();
         return (vendedorId, zonificacionId);
@@ -2967,7 +2955,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Obtiene el ID del vendedor con fallback si no se pudo obtener desde el servicio
     /// </summary>
-    private static int ObtenerVendedorIdConFallback(Guid idVendedor)
+    private static int ObtenerVendedorIdConFallback()
     {
         return ValoresAdicionales.VendedorIdAffinityFallback;
     }
@@ -3037,7 +3025,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// Valida que todos los datos requeridos para registrar persona estén presentes
     /// </summary>
     private static void ValidarDatosRequeridosPersona(
-        Interviniente intervinienteTitular,
         DatosCliente datosTitular)
     {
         // La dirección se maneja en ConstruirRequestRegistrarPersona con valor por defecto si está vacía
@@ -3139,18 +3126,18 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var inmueble = await ObtenerInmuebleDeVentaAsync(venta.IdVentas, cancellationToken);
             
             var (codigoProvincia, codigoCiudad) = await NormalizarCodigosUbicacionAsync(
-                inmueble, intervinienteTitular, venta.IdVentas, cancellationToken);
+                inmueble, intervinienteTitular, cancellationToken);
             var (provinciaIdAffinity, ciudadIdAffinity) = await ConvertirCodigosUbicacionAIdsAsync(
-                codigoProvincia, codigoCiudad, venta.IdVentas, cancellationToken);
-            var vendedorIdAffinity = await ObtenerVendedorIdAffinityConFallbackAsync(venta.IdVendedor, cancellationToken);
+                codigoProvincia, codigoCiudad, cancellationToken);
+            var vendedorIdAffinity = await ObtenerVendedorIdAffinityConFallbackAsync();
             var (telefono, tipoTelefonoId) = ObtenerDatosTelefonoParaBienes(intervinienteTitular);
             var email = await ObtenerEmailConFallbackAsync(
                 intervinienteTitular, intervinienteFacturacion, venta.IdClienteTipoTitular, venta.IdVentas, cancellationToken);
             var direccion = ConstruirDireccionDesdeInmueble(inmueble);
-            var (tipoCuenta, numeroCuenta, tipoCuentaIdAffinity) = await PrepararDatosMetodoPagoParaBienesAsync(
-                metodoPagoActivo, venta.IdVentas, cancellationToken);
+            var (_, _, tipoCuentaIdAffinity) = await PrepararDatosMetodoPagoParaBienesAsync(
+                metodoPagoActivo, cancellationToken);
             var codigoIdentificacion = await ObtenerCodigoIdentificacionConFallbackAsync(
-                datosTitular.TipoIdentificacion, venta.IdVentas, cancellationToken);
+                datosTitular.TipoIdentificacion, cancellationToken);
             var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
             var tieneCoberturaContenido = true; // Por defecto, los bienes tienen cobertura de contenido
 
@@ -3219,7 +3206,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private async Task<(string codigoProvincia, string codigoCiudad)> NormalizarCodigosUbicacionAsync(
         Inmueble inmueble,
         Interviniente intervinienteTitular,
-        Guid idVentas,
         CancellationToken cancellationToken)
     {
         var codigoProvincia = await ConvertirCodigoProvinciaDesdeOriginalAsync(
@@ -3263,11 +3249,10 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private async Task<(int provinciaIdAffinity, int ciudadIdAffinity)> ConvertirCodigosUbicacionAIdsAsync(
         string codigoProvincia,
         string codigoCiudad,
-        Guid idVentas,
         CancellationToken cancellationToken)
     {
         // Validar que no se esté pasando un GUID directamente
-        if (Guid.TryParse(codigoProvincia, out var guidProvincia))
+        if (Guid.TryParse(codigoProvincia, out _))
         {
             throw new InvalidOperationException(
                 $"No se puede convertir un GUID de provincia directamente a ID de Affinity. " +
@@ -3304,7 +3289,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Obtiene el ID de vendedor de Affinity con fallback
     /// </summary>
-    private async Task<int> ObtenerVendedorIdAffinityConFallbackAsync(Guid idVendedor, CancellationToken cancellationToken)
+    private static async Task<int> ObtenerVendedorIdAffinityConFallbackAsync()
     {
         var vendedorIdAffinityNullable = await ObtenerIdAffinityVendedorAsync();
         
@@ -3356,7 +3341,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// </summary>
     private async Task<(string? tipoCuenta, string numeroCuenta, int tipoCuentaIdAffinity)> PrepararDatosMetodoPagoParaBienesAsync(
         MetodoPagoCliente? metodoPagoActivo,
-        Guid idVentas,
         CancellationToken cancellationToken)
     {
         var (_, tipoCuenta, numeroCuenta, _) = ExtraerDatosMetodoPago(metodoPagoActivo);
@@ -3386,7 +3370,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// </summary>
     private async Task<string> ObtenerCodigoIdentificacionConFallbackAsync(
         string? tipoIdentificacion,
-        Guid idVentas,
         CancellationToken cancellationToken)
     {
         var codigoIdentificacion = ValoresAdicionales.Cedula;
