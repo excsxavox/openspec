@@ -132,31 +132,39 @@ public class CompaniaControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene las relaciones de negocio activas filtradas por ID de código de rol con información de compañía
+    /// Obtiene las relaciones de negocio activas filtradas por ID de código de rol con información de compañía y paginación
     /// Solo retorna las relaciones de negocio que pertenecen a la jerarquía del usuario autenticado
     /// </summary>
     /// <remarks>
-    /// Retorna todas las relaciones de negocio activas asociadas a un rol específico (IdCodigoRol)
+    /// Retorna las relaciones de negocio activas asociadas a un rol específico (IdCodigoRol)
     /// que pertenecen a la jerarquía del usuario autenticado (desde su compañía hacia abajo).
     /// Realiza un join con la tabla Compania para incluir información de la compañía asociada.
     /// El token debe incluirse en el header: Authorization: Bearer {token}
+    /// 
+    /// Ejemplos de uso:
+    /// - Listar primera página: GET /negocios/por-rol/{idCodigoRol}?page=1&pageSize=10
+    /// - Listar segunda página: GET /negocios/por-rol/{idCodigoRol}?page=2&pageSize=20
     /// </remarks>
     /// <param name="idCodigoRol">ID del código de rol para filtrar las relaciones de negocio</param>
+    /// <param name="page">Número de página (mínimo 1)</param>
+    /// <param name="pageSize">Tamaño de página (entre 1 y 100)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de relaciones de negocio activas para el rol especificado con información de compañía</returns>
-    /// <response code="200">Lista de relaciones de negocio obtenida exitosamente (puede estar vacía)</response>
-    /// <response code="400">ID de código de rol inválido</response>
+    /// <returns>Respuesta paginada de relaciones de negocio activas para el rol especificado con información de compañía</returns>
+    /// <response code="200">Lista paginada de relaciones de negocio obtenida exitosamente</response>
+    /// <response code="400">ID de código de rol inválido o parámetros de paginación inválidos</response>
     /// <response code="401">Token inválido o no proporcionado</response>
     /// <response code="404">No se encontró la relación de negocio (tenant) o la compañía del usuario</response>
     /// <response code="500">Error interno del servidor</response>
     [HttpGet("negocios/por-rol/{idCodigoRol:guid}")]
-    [ProducesResponseType(typeof(RespuestaApi<List<CompaniaNegocioConCompaniaDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<NegociosPorRolPaginadosRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerNegociosPorRol(
-        Guid idCodigoRol,
+        [FromRoute] Guid idCodigoRol,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
         CancellationToken cancellationToken = default)
     {
         try
@@ -172,19 +180,38 @@ public class CompaniaControlador : ControllerBase
                 return this.BadRequest(MensajesError.TokenInvalido, MensajesError.NoInformacionTenant);
             }
 
+            // Crear solicitud con paginación
+            var solicitud = new ListarNegociosPorRolSolicitud(
+                IdCodigoRol: idCodigoRol,
+                Page: page,
+                PageSize: pageSize
+            );
+
+            // Validar parámetros de paginación
+            var errorValidacion = ValidarParametrosPaginacion(solicitud);
+            if (errorValidacion != null)
+            {
+                return errorValidacion;
+            }
+
             LogInfo(MensajesLogging.SolicitudRelacionesNegocioPorRol, new Dictionary<string, string>
             {
                 { ClavesLogging.Accion, MensajesLogging.AccionObtenerNegociosPorRol },
                 { ClavesLogging.IdCodigoRol, idCodigoRol.ToString() },
-                { ClavesLogging.IdTenant, idTenant.Value.ToString() }
+                { ClavesLogging.IdTenant, idTenant.Value.ToString() },
+                { "Page", solicitud.Page.ToString() },
+                { "PageSize", solicitud.PageSize.ToString() }
             });
 
-            var resultado = await _obtenerNegociosPorRolCasoDeUso.EjecutarAsync(idTenant.Value, idCodigoRol, cancellationToken);
+            var resultado = await _obtenerNegociosPorRolCasoDeUso.EjecutarAsync(idTenant.Value, solicitud, cancellationToken);
 
             LogInfo(MensajesLogging.RelacionesNegocioObtenidasExitosamente, new Dictionary<string, string>
             {
                 { ClavesLogging.IdCodigoRol, idCodigoRol.ToString() },
-                { ClavesLogging.TotalNegocios, resultado.Count.ToString() }
+                { ClavesLogging.TotalNegocios, resultado.TotalRegistros.ToString() },
+                { "Page", resultado.NumeroPagina.ToString() },
+                { "PageSize", resultado.TamanoPagina.ToString() },
+                { "TotalPages", resultado.TotalPaginas.ToString() }
             });
 
             return this.Ok(resultado, $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol}");
@@ -297,6 +324,25 @@ public class CompaniaControlador : ControllerBase
         {
             return this.ErrorDesdeExcepcion(ex, MensajesError.ErrorObtenerRelacionesNegocio);
         }
+    }
+
+    private IActionResult? ValidarParametrosPaginacion(ListarNegociosPorRolSolicitud solicitud)
+    {
+        if (solicitud.Page < 1)
+        {
+            return this.BadRequest(
+                "El número de página debe ser mayor a 0",
+                "Parámetro 'page' inválido");
+        }
+
+        if (solicitud.PageSize < 1 || solicitud.PageSize > 100)
+        {
+            return this.BadRequest(
+                "El tamaño de página debe estar entre 1 y 100",
+                "Parámetro 'pageSize' inválido");
+        }
+
+        return null;
     }
 
     private Guid? ObtenerIdTenantDelToken()
