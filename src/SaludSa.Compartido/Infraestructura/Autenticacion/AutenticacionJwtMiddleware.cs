@@ -51,6 +51,9 @@ public class AutenticacionJwtMiddleware
 
         if (principal == null)
         {
+            _loggerEventGrid.Warning(
+                $"Token inválido o expirado en petición a: {path}",
+                new Dictionary<string, string> { { "Path", path }, { "Method", context.Request.Method } });
             context.Response.StatusCode = 401;
             await ResponderNoAutorizadoAsync(
                 context,
@@ -120,6 +123,11 @@ public class AutenticacionJwtMiddleware
         {
             var idUsuario = principal.ObtenerIdUsuario();
             var idSesion = principal.ObtenerIdSesion();
+            
+            _loggerEventGrid.Info(
+                $"Validando sesión activa para usuario: {idUsuario}, sesión: {idSesion?.ToString() ?? "null"}",
+                new Dictionary<string, string> { { "Path", path }, { "IdUsuario", idUsuario.ToString() } });
+            
             var tieneSesionActiva = await servicioValidacionSesion.TieneSesionActivaAsync(idUsuario, idSesion);
 
             if (tieneSesionActiva)
@@ -127,6 +135,9 @@ public class AutenticacionJwtMiddleware
                 return true;
             }
 
+            _loggerEventGrid.Warning(
+                $"Sesión inactiva para usuario: {idUsuario} en petición a: {path}",
+                new Dictionary<string, string> { { "Path", path }, { "IdUsuario", idUsuario.ToString() }, { "IdSesion", idSesion?.ToString() ?? "null" } });
             context.Response.StatusCode = 401;
             await ResponderNoAutorizadoAsync(
                 context,
@@ -138,7 +149,7 @@ public class AutenticacionJwtMiddleware
         {
             _loggerEventGrid.Warning(
                 $"Error al extraer ID de usuario del token en petición a: {path}",
-                new Dictionary<string, string> { { "Excepcion", ex.Message } });
+                new Dictionary<string, string> { { "Excepcion", ex.Message }, { "Path", path } });
             context.Response.StatusCode = 401;
             await ResponderNoAutorizadoAsync(context, "Token inválido", "TOKEN_INVALIDO");
             return false;

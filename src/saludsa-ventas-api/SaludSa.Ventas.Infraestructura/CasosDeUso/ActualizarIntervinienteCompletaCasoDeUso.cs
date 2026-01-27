@@ -160,7 +160,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
     private static (string IdCatTipoIdentificacion, string? NumeroIdentificacion, string? Nombres, string? Apellidos,
         string? RazonSocial, string? NombreComercial, string? GiroNegocio, string IdCatProvincia, string IdCatCiudad,
-        string Direccion, string? Telefono, string? Celular, string? CorreoElectronico)
+        string Direccion, string Telefono, string? Celular, string CorreoElectronico)
         CombinarValoresInterviniente(ActualizarIntervinienteCompletaRequest request, Interviniente interviniente)
     {
         return (
@@ -171,12 +171,12 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             RazonSocial: request.RazonSocial ?? interviniente.RazonSocial,
             NombreComercial: request.NombreComercial ?? interviniente.NombreComercial,
             GiroNegocio: request.GiroNegocio ?? interviniente.GiroNegocio,
-            IdCatProvincia: request.IdCatProvincia ?? interviniente.IdCatProvincia,
-            IdCatCiudad: request.IdCatCiudad ?? interviniente.IdCatCiudad,
+            IdCatProvincia: (request.IdCatProvincia ?? interviniente.IdCatProvincia) ?? string.Empty,
+            IdCatCiudad: (request.IdCatCiudad ?? interviniente.IdCatCiudad) ?? string.Empty,
             Direccion: request.Direccion ?? interviniente.Direccion,
-            Telefono: request.Telefono ?? interviniente.Telefono,
+            Telefono: request.Telefono ?? interviniente.Telefono ?? string.Empty,
             Celular: request.Celular ?? interviniente.Celular,
-            CorreoElectronico: request.CorreoElectronico ?? interviniente.CorreoElectronico
+            CorreoElectronico: request.CorreoElectronico ?? interviniente.CorreoElectronico ?? string.Empty
         );
     }
 
@@ -314,8 +314,8 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             RazonSocial: interviniente.RazonSocial,
             NombreComercial: interviniente.NombreComercial,
             GiroNegocio: interviniente.GiroNegocio,
-            IdCatProvincia: interviniente.IdCatProvincia,
-            IdCatCiudad: interviniente.IdCatCiudad,
+            IdCatProvincia: interviniente.IdCatProvincia ?? string.Empty,
+            IdCatCiudad: interviniente.IdCatCiudad ?? string.Empty,
             Direccion: interviniente.Direccion,
             Telefono: interviniente.Telefono,
             Celular: interviniente.Celular,

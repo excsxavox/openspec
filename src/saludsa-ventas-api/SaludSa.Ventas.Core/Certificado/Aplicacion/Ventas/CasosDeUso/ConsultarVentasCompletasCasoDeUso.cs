@@ -346,10 +346,14 @@ public class ConsultarVentasCompletasCasoDeUso
         }
 
         var titular = await CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
+        var contratante = await CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
+        var facturacion = await CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
 
         return new VentaCompletaDto(
             Venta: ventaDto,
             Titular: titular,
+            Contratante: contratante,
+            Facturacion: facturacion,
             MetodosPago: new List<MetodoPagoDto>(), // Lista vacía ya que la tabla fue eliminada
             Documentos: documentos,
             Inmuebles: inmuebles);
@@ -544,6 +548,92 @@ public class ConsultarVentasCompletasCasoDeUso
                 CorreoElectronico: intervinienteTitular.CorreoElectronico,
                 Telefono: intervinienteTitular.Telefono,
                 Celular: intervinienteTitular.Celular);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Carga la información del contratante
+    /// </summary>
+    private async Task<ContratanteDto?> CargarContratanteAsync(
+        Guid idClienteContratante,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var clienteContratante = await _clienteRepositorio.ObtenerPorIdAsync(
+                idClienteContratante,
+                cancellationToken);
+
+            if (clienteContratante == null)
+                return null;
+
+            var intervinienteContratante = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                clienteContratante.IdIntervinientes,
+                cancellationToken);
+
+            if (intervinienteContratante == null)
+                return null;
+
+            var nombreCompleto = !string.IsNullOrWhiteSpace(intervinienteContratante.Nombres) ||
+                                !string.IsNullOrWhiteSpace(intervinienteContratante.Apellidos)
+                ? $"{intervinienteContratante.Nombres} {intervinienteContratante.Apellidos}".Trim()
+                : intervinienteContratante.RazonSocial;
+
+            return new ContratanteDto(
+                IdClientes: clienteContratante.IdClientes,
+                IdIntervinientes: intervinienteContratante.IdIntervinientes,
+                NumeroIdentificacion: intervinienteContratante.NumeroIdentificacion,
+                TipoIdentificacion: intervinienteContratante.IdCatTipoIdentificacion,
+                Nombres: intervinienteContratante.Nombres,
+                Apellidos: intervinienteContratante.Apellidos,
+                NombreCompleto: nombreCompleto,
+                RazonSocial: intervinienteContratante.RazonSocial,
+                CorreoElectronico: intervinienteContratante.CorreoElectronico,
+                Telefono: intervinienteContratante.Telefono,
+                Celular: intervinienteContratante.Celular);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Carga la información del facturador
+    /// </summary>
+    private async Task<FacturacionDto?> CargarFacturacionAsync(
+        Guid idIntervinienteFacturacion,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var intervinienteFacturacion = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                idIntervinienteFacturacion,
+                cancellationToken);
+
+            if (intervinienteFacturacion == null)
+                return null;
+
+            var nombreCompleto = !string.IsNullOrWhiteSpace(intervinienteFacturacion.Nombres) ||
+                                !string.IsNullOrWhiteSpace(intervinienteFacturacion.Apellidos)
+                ? $"{intervinienteFacturacion.Nombres} {intervinienteFacturacion.Apellidos}".Trim()
+                : intervinienteFacturacion.RazonSocial;
+
+            return new FacturacionDto(
+                IdIntervinientes: intervinienteFacturacion.IdIntervinientes,
+                NumeroIdentificacion: intervinienteFacturacion.NumeroIdentificacion,
+                TipoIdentificacion: intervinienteFacturacion.IdCatTipoIdentificacion,
+                Nombres: intervinienteFacturacion.Nombres,
+                Apellidos: intervinienteFacturacion.Apellidos,
+                NombreCompleto: nombreCompleto,
+                RazonSocial: intervinienteFacturacion.RazonSocial,
+                CorreoElectronico: intervinienteFacturacion.CorreoElectronico,
+                Telefono: intervinienteFacturacion.Telefono,
+                Celular: intervinienteFacturacion.Celular);
         }
         catch (Exception)
         {

@@ -139,7 +139,7 @@ public static class ValidacionVentaConClienteHelper
             camposFaltantes.Add("IdCatPeriodicidadPago");
         if (request.Monto <= 0)
             camposFaltantes.Add("Monto (debe ser mayor a cero)");
-        // IdMetodosPago es opcional, no se valida
+        // IdCatFormaPago ya no se usa: los métodos de pago se manejan a través del array MetodosPago
     }
 
     private static void ValidarCatalogosVenta(GuardarVentaCompletaRequest request, List<string> camposFaltantes)

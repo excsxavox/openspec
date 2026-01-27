@@ -53,7 +53,9 @@ public class ConsultarVentasCasoDeUso
                 MontoMinimo: request.MontoMinimo,
                 MontoMaximo: request.MontoMaximo,
                 FechaCreacionDesde: request.FechaCreacionDesde,
-                FechaCreacionHasta: request.FechaCreacionHasta);
+                FechaCreacionHasta: request.FechaCreacionHasta,
+                FechaVentaDesde: request.FechaVentaDesde,
+                FechaVentaHasta: request.FechaVentaHasta);
 
             RespuestaConsultaRepositorio<VentaDto> respuestaRepositorio;
 

@@ -55,11 +55,7 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
         builder.Property(v => v.IdMetodosPago)
                .HasColumnName("IdMetodosPago")
                .IsRequired(false)
-               .HasConversion(
-                   // Convertir de Guid? a string para escribir en BD
-                   guid => guid.HasValue ? guid.Value.ToString() : null,
-                   // Convertir de string a Guid? para leer de BD
-                   str => ConvertirStringAGuidNullable(str));
+               .HasMaxLength(1000); // JSON array puede ser largo
 
         builder.Property(v => v.IdCatEtapa)
                .HasMaxLength(100)
@@ -133,23 +129,5 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .WithOne(i => i.Venta)
                .HasForeignKey<Inmueble>(i => i.IdVentas)
                .OnDelete(DeleteBehavior.Restrict);
-    }
-
-    /// <summary>
-    /// Convierte un string a Guid? sin usar out parameters (requerido para conversores de EF Core)
-    /// </summary>
-    private static Guid? ConvertirStringAGuidNullable(string? str)
-    {
-        if (string.IsNullOrWhiteSpace(str))
-            return null;
-
-        try
-        {
-            return new Guid(str);
-        }
-        catch
-        {
-            return null;
-        }
     }
 }
