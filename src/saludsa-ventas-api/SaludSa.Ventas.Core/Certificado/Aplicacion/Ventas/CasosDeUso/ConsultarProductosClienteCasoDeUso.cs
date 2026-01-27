@@ -130,6 +130,8 @@ public class ConsultarProductosClienteCasoDeUso
                         Certificado = producto.NumeroCertificado ?? string.Empty,
                         Tarifa = FormatearTarifa(producto.Monto),
                         FechaCoberturaHasta = fechaCoberturaHasta,
+                        FechaVenta = FormatearFecha(producto.FechaVenta),
+                        FechaCreacion = FormatearFecha(producto.FechaCreacion),
                         Activo = producto.Activo,
                         Rol = rol
                     };
@@ -372,6 +374,8 @@ public class ConsultarProductosClienteCasoDeUso
             Certificado = p.Certificado,
             Tarifa = p.Tarifa,
             FechaCoberturaHasta = p.FechaCoberturaHasta,
+            FechaVenta = p.FechaVenta,
+            FechaCreacion = p.FechaCreacion,
             Activo = p.Activo,
             Rol = p.Rol,
             Dependientes = p.Dependientes.Select(d => new DependienteDto

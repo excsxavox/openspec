@@ -47,6 +47,16 @@ public record ProductoClienteDto
     public string FechaCoberturaHasta { get; init; } = string.Empty;
 
     /// <summary>
+    /// Fecha de venta (formateada como "dd-MM-yyyy")
+    /// </summary>
+    public string FechaVenta { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de creación (formateada como "dd-MM-yyyy")
+    /// </summary>
+    public string FechaCreacion { get; init; } = string.Empty;
+
+    /// <summary>
     /// Indica si el producto está activo
     /// </summary>
     public bool Activo { get; init; }

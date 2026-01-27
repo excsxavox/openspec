@@ -105,6 +105,7 @@ public class ServicioProductosCliente : IServicioProductosCliente
                     IdCatEstado = venta.IdCatEstado,
                     Activo = venta.Activo,
                     FechaCreacion = venta.FechaCreacion,
+                    FechaVenta = venta.FechaVenta,
                     IdClienteTipoContratante = venta.IdClienteTipoContratante,
                     IdClienteTipoTitular = venta.IdClienteTipoTitular,
                     IdClienteConsulta = idClienteConsulta.Value,
