@@ -190,12 +190,9 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
             
             if (relacionesPorPadre.TryGetValue(tenantActual, out var hijosIds))
             {
-                foreach (var hijoId in hijosIds)
+                foreach (var hijoId in hijosIds.Where(hijoId => todosLosTenantsEnJerarquia.Add(hijoId)))
                 {
-                    if (todosLosTenantsEnJerarquia.Add(hijoId))
-                    {
-                        tenantsPorProcesar.Enqueue(hijoId);
-                    }
+                    tenantsPorProcesar.Enqueue(hijoId);
                 }
             }
         }
@@ -275,13 +272,10 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
             if (relacionesPorPadre.TryGetValue(tenantActual, out var hijosIds))
             {
                 var siguienteNivel = nivelActual + 1;
-                foreach (var hijoId in hijosIds)
+                foreach (var hijoId in hijosIds.Where(hijoId => !nivelesPorTenant.ContainsKey(hijoId)))
                 {
-                    if (!nivelesPorTenant.ContainsKey(hijoId))
-                    {
-                        nivelesPorTenant[hijoId] = siguienteNivel;
-                        tenantsPorProcesar.Enqueue((hijoId, siguienteNivel));
-                    }
+                    nivelesPorTenant[hijoId] = siguienteNivel;
+                    tenantsPorProcesar.Enqueue((hijoId, siguienteNivel));
                 }
             }
         }

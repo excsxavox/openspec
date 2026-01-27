@@ -93,13 +93,11 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
             componentesPorTenant[dto.IdTenant] = componente;
 
             // Agregar al padre correspondiente
-            if (dto.IdCompaniaRelacionada.HasValue)
+            if (dto.IdCompaniaRelacionada.HasValue &&
+                componentesPorTenant.TryGetValue(dto.IdCompaniaRelacionada.Value, out var padre) &&
+                padre is CompaniaComposite compositePadre)
             {
-                if (componentesPorTenant.TryGetValue(dto.IdCompaniaRelacionada.Value, out var padre) &&
-                    padre is CompaniaComposite compositePadre)
-                {
-                    compositePadre.AgregarHijo(componente);
-                }
+                compositePadre.AgregarHijo(componente);
             }
         }
 
