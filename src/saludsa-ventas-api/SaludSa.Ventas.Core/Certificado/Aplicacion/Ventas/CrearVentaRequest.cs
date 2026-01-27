@@ -13,7 +13,7 @@ public record CrearVentaRequest(
     int IdPlan,
     string IdCatPeriodicidadPago,
     decimal Monto,
-    Guid? IdMetodosPago,
+    string? IdMetodosPago,  // JSON array de IDs de métodos de pago
     string IdCatEtapa,
     string IdCatTipoVenta,
     Guid IdVendedor,

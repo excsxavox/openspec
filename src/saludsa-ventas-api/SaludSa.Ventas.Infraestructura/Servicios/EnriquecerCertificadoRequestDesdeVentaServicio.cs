@@ -209,25 +209,45 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
     /// <summary>
     /// Obtiene el método de pago desde la tabla MetodosPago usando IdMetodosPago de Ventas
-    /// Si IdMetodosPago está presente, busca específicamente ese método de pago
-    /// Si no está presente o no se encuentra, busca métodos de pago del cliente contratante (o titular)
+    /// Si IdMetodosPago está presente (JSON array), busca específicamente esos métodos de pago
+    /// Si no está presente o no se encuentran, busca métodos de pago del cliente contratante (o titular)
     /// </summary>
     private async Task<List<MetodoPagoCliente>> ObtenerMetodosPagoAsync(
         Venta venta,
         CancellationToken cancellationToken)
     {
-        // Si IdMetodosPago está presente, buscar específicamente ese método de pago
-        if (venta.IdMetodosPago.HasValue)
+        // Si IdMetodosPago está presente (JSON array), buscar específicamente esos métodos de pago
+        if (!string.IsNullOrWhiteSpace(venta.IdMetodosPago))
         {
-            var metodoPago = await _repositorios.MetodoPagoClienteRepositorio.ObtenerPorIdAsync(
-                venta.IdMetodosPago.Value, cancellationToken);
-            
-            // Validar que el método de pago pertenezca al cliente contratante o titular
-            if (metodoPago != null && 
-                (metodoPago.IdClientes == venta.IdClienteTipoContratante || 
-                 metodoPago.IdClientes == venta.IdClienteTipoTitular))
+            try
             {
-                return new List<MetodoPagoCliente> { metodoPago };
+                var idsMetodosPago = JsonSerializer.Deserialize<List<Guid>>(venta.IdMetodosPago);
+                if (idsMetodosPago != null && idsMetodosPago.Count > 0)
+                {
+                    var metodosPagoEncontrados = new List<MetodoPagoCliente>();
+                    foreach (var idMetodoPago in idsMetodosPago)
+                    {
+                        var metodoPago = await _repositorios.MetodoPagoClienteRepositorio.ObtenerPorIdAsync(
+                            idMetodoPago, cancellationToken);
+                        
+                        // Validar que el método de pago pertenezca al cliente contratante o titular
+                        if (metodoPago != null && 
+                            (metodoPago.IdClientes == venta.IdClienteTipoContratante || 
+                             metodoPago.IdClientes == venta.IdClienteTipoTitular))
+                        {
+                            metodosPagoEncontrados.Add(metodoPago);
+                        }
+                    }
+                    
+                    if (metodosPagoEncontrados.Count > 0)
+                    {
+                        return metodosPagoEncontrados;
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+                // Si falla la deserialización, continuar con el fallback
             }
         }
 

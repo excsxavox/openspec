@@ -381,7 +381,6 @@ public class CreadorVentaCompletaHelper
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
             IdMetodosPago: venta.IdMetodosPago,
-            IdMetodosPago: venta.IdMetodosPago,
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado,
             IdCatTipoVenta: venta.IdCatTipoVenta,
