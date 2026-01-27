@@ -1,3 +1,4 @@
+using System.Linq;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -50,6 +51,18 @@ public class ConsultarVentasConClienteCasoDeUso
     {
         try
         {
+            // Determinar el estado a filtrar
+            // Si se consulta por cliente (IdCliente o IdsClientes) y no se especifica un estado,
+            // automáticamente filtrar por estado COMPLETADO
+            var idCatEstadoFiltro = request.IdCatEstado;
+            var consultaPorCliente = request.IdCliente.HasValue || 
+                                     (request.IdsClientes != null && request.IdsClientes.Any());
+            
+            if (consultaPorCliente && string.IsNullOrWhiteSpace(idCatEstadoFiltro))
+            {
+                idCatEstadoFiltro = "COMPLETADO";
+            }
+
             // Convertir request a filtros del repositorio
             // NOTA: Si idCompania viene del token (IdTenant de CompaniaNegocio), se filtrará por este valor
             var filtros = new ConsultarVentasFiltros(
@@ -59,7 +72,7 @@ public class ConsultarVentasConClienteCasoDeUso
                 IdsClientes: request.IdsClientes,
                 IdInterviniente: request.IdInterviniente,
                 IdCatEtapa: request.IdCatEtapa,
-                IdCatEstado: request.IdCatEstado,
+                IdCatEstado: idCatEstadoFiltro,
                 IdCatTipoVenta: request.IdCatTipoVenta,
                 IdVendedor: request.IdVendedor,
                 IdGrupoProducto: request.IdGrupoProducto,
@@ -77,9 +90,13 @@ public class ConsultarVentasConClienteCasoDeUso
             {
                 { LogKeyIdCompania, idCompania?.ToString() ?? "null" },
                 { "IdCompaniaFiltro", idCompania.HasValue ? "SÍ (filtrará por este idCompania)" : "NO (no filtrará por compañía)" },
-                { "IdCatEstado", request.IdCatEstado ?? "null" },
+                { "IdCatEstado", idCatEstadoFiltro ?? "null" },
+                { "IdCatEstadoOriginal", request.IdCatEstado ?? "null" },
+                { "FiltroAutomaticoCompletado", consultaPorCliente && string.IsNullOrWhiteSpace(request.IdCatEstado) ? "SÍ (aplicado automáticamente)" : "NO" },
+                { "ConsultaPorCliente", consultaPorCliente ? "SÍ" : "NO" },
                 { "IdVentas", request.IdVentas?.ToString() ?? "null" },
                 { "IdCliente", request.IdCliente?.ToString() ?? "null" },
+                { "IdsClientes", request.IdsClientes != null && request.IdsClientes.Any() ? string.Join(", ", request.IdsClientes.Select(id => id.ToString())) : "null" },
                 { "IdVendedor", request.IdVendedor?.ToString() ?? "null" },
                 { "FechaVentaDesde", request.FechaVentaDesde?.ToString("yyyy-MM-dd") ?? "null" },
                 { "FechaVentaHasta", request.FechaVentaHasta?.ToString("yyyy-MM-dd") ?? "null" },

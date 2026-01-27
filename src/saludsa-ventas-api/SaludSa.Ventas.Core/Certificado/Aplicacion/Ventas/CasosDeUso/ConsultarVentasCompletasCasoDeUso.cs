@@ -151,6 +151,17 @@ public class ConsultarVentasCompletasCasoDeUso
         var usarFiltroInterviniente = request.IdInterviniente.HasValue && !buscaPorNumeroIdentificacion;
         Guid? idCompaniaFiltro = buscaPorNumeroIdentificacion ? null : request.IdCompania;
 
+        // Determinar el estado a filtrar
+        // Si se consulta por cliente (IdsClientes) o por número de identificación y no se especifica un estado,
+        // automáticamente filtrar por estado COMPLETADO
+        var idCatEstadoFiltro = request.IdCatEstado;
+        var consultaPorCliente = idsClientes != null && idsClientes.Count > 0;
+        
+        if ((consultaPorCliente || buscaPorNumeroIdentificacion) && string.IsNullOrWhiteSpace(idCatEstadoFiltro))
+        {
+            idCatEstadoFiltro = "COMPLETADO";
+        }
+
         var consultarVentasRequest = new ConsultarVentasRequest(
             IdCompania: idCompaniaFiltro,
             IdVentas: request.IdVentas,
@@ -158,7 +169,7 @@ public class ConsultarVentasCompletasCasoDeUso
             IdsClientes: idsClientes,
             IdInterviniente: usarFiltroInterviniente ? idInterviniente : null,
             IdCatEtapa: request.IdCatEtapa,
-            IdCatEstado: request.IdCatEstado,
+            IdCatEstado: idCatEstadoFiltro,
             IdCatTipoVenta: request.IdCatTipoVenta,
             IdVendedor: request.IdVendedor,
             IdGrupoProducto: request.IdGrupoProducto,
