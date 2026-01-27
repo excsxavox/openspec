@@ -21,3 +21,48 @@ extends:
     appNameTest: 'app-seguridad-nexsa-test'
     environmentDev: 'app-seguridad-dev'
     environmentTest: 'app-seguridad-nexsa-test'
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'seguridad-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+            - test
+
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Seguridad API'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-seguridad-dev'
+    appNameTest: 'app-seguridad-nexsa-test'
+    environmentDev: 'app-seguridad-dev'
+    environmentTest: 'app-seguridad-nexsa-test'
+
+# Despliegue adicional a app-seguridad-nexsa-dev
+stages:
+  - stage: Deploy_Dev_Nexsa
+    displayName: 'Deploy to Dev Nexsa'
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+    dependsOn: Deploy_Dev
+    jobs:
+      - job: Deploy_Dev_Nexsa
+        displayName: 'Deploy Dev Nexsa'
+        steps:
+          - download: ci
+            artifact: drop
+            patterns: '**/*.zip'
+
+          - task: AzureWebApp@1
+            displayName: 'Deploy web app (Dev Nexsa)'
+            inputs:
+              azureSubscription: 'Nexsa dev'
+              appType: 'webAppLinux'
+              appName: 'app-seguridad-nexsa-dev'
+              package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'

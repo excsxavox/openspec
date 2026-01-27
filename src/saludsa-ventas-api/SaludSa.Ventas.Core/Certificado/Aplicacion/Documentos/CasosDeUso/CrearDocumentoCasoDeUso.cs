@@ -54,6 +54,11 @@ public class CrearDocumentoCasoDeUso
                 return Resultado<CrearDocumentoResponse>.Fallo(urlRepositorioResultado.Error);
             }
 
+            if (string.IsNullOrWhiteSpace(urlRepositorioResultado.Valor))
+            {
+                return Resultado<CrearDocumentoResponse>.Fallo("No se pudo obtener la URL del repositorio");
+            }
+
             var validacionVentaResultado = await ValidarVentaAsync(request.IdVentas, cancellationToken);
             if (validacionVentaResultado != null)
             {

@@ -24,6 +24,10 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 [Produces("application/json")]
 public class DigitalizacionControlador : VentasControladorBase
 {
+    private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
+    private const string ClaveLogCantidadIntervinientes = "CantidadIntervinientes";
+    private const string ClaveLogCantidadClientes = "CantidadClientes";
+
     private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
@@ -339,15 +343,15 @@ public class DigitalizacionControlador : VentasControladorBase
             if (idsIntervinientes.Count == 0)
             {
                 LoggerEventGrid.Info("No se encontraron intervinientes con el número de identificación proporcionado",
-                    new Dictionary<string, string> { { "NumeroIdentificacion", numeroIdentificacion } });
+                    new Dictionary<string, string> { { ClaveLogNumeroIdentificacion, numeroIdentificacion } });
                 return new List<Guid>();
             }
 
             LoggerEventGrid.Info("Búsqueda de intervinientes por número de identificación completada",
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion },
-                    { "CantidadIntervinientes", idsIntervinientes.Count.ToString() }
+                    { ClaveLogNumeroIdentificacion, numeroIdentificacion },
+                    { ClaveLogCantidadIntervinientes, idsIntervinientes.Count.ToString() }
                 });
 
             // Buscar TODOS los clientes de TODOS los intervinientes encontrados
@@ -366,8 +370,8 @@ public class DigitalizacionControlador : VentasControladorBase
             LoggerEventGrid.Info("Búsqueda de clientes asociados completada",
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion },
-                    { "CantidadClientes", idsClientes.Count.ToString() }
+                    { ClaveLogNumeroIdentificacion, numeroIdentificacion },
+                    { ClaveLogCantidadClientes, idsClientes.Count.ToString() }
                 });
 
             return idsClientes;
@@ -375,7 +379,7 @@ public class DigitalizacionControlador : VentasControladorBase
         catch (Exception ex)
         {
             LoggerEventGrid.Error("Error al buscar clientes por número de identificación del titular", ex,
-                new Dictionary<string, string> { { "NumeroIdentificacion", numeroIdentificacion } });
+                new Dictionary<string, string> { { ClaveLogNumeroIdentificacion, numeroIdentificacion } });
             throw;
         }
     }
