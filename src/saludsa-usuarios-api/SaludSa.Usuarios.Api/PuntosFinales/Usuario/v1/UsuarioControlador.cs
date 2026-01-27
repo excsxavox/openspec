@@ -78,7 +78,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     {
         try
         {
-            solicitud = MapearPerfilAIdPerfiles(solicitud, perfil);
+            solicitud = UsuarioConsultaControlador.MapearPerfilAIdPerfiles(solicitud, perfil);
 
             var errorValidacion = ValidarParametrosPaginacion(solicitud);
             if (errorValidacion != null)
@@ -114,7 +114,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
         }
     }
 
-    private ListarUsuariosSolicitud MapearPerfilAIdPerfiles(ListarUsuariosSolicitud solicitud, Guid? perfil)
+    private static ListarUsuariosSolicitud MapearPerfilAIdPerfiles(ListarUsuariosSolicitud solicitud, Guid? perfil)
     {
         if (!perfil.HasValue || perfil.Value == Guid.Empty)
         {
