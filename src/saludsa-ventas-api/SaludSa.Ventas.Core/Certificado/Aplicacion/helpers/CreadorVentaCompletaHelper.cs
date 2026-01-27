@@ -131,9 +131,7 @@ public class CreadorVentaCompletaHelper
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            // IdMetodosPago se inicializa como array JSON vacío y se actualizará después de procesar los métodos de pago
-            IdMetodosPago = "[]",
-            // IdCatFormaPago ya no se usa: los métodos de pago se manejan a través del array MetodosPago
+            IdMetodosPago = request.IdMetodosPago,
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
