@@ -233,7 +233,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
     /// <summary>
     /// Agrega un plan rechazado a la lista con información detallada
     /// </summary>
-    private void AgregarPlanRechazado(JsonElement plan, string razonRechazo, List<(long? planId, long? productId, string razon)> planesRechazados)
+    private static void AgregarPlanRechazado(JsonElement plan, string razonRechazo, List<(long? planId, long? productId, string razon)> planesRechazados)
     {
         var planId = ExtraerPlanId(plan);
         var productId = ExtraerProductId(plan);
