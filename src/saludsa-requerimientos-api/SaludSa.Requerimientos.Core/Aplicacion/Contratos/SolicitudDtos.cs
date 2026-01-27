@@ -62,3 +62,46 @@ public record SolicitudCreadaDto(
     DateTime FechaCreacion,
     int TotalTelefonosContacto
 );
+
+/// <summary>
+/// DTO para respuesta completa de solicitud con todos sus datos
+/// </summary>
+public record SolicitudDetalleDto(
+    Guid IdSolicitudes,
+    Guid IdClientes,
+    string IdCatTipoSolicitud,
+    string IdCatTipoSolicitante,
+    string? NombreSolicitante,
+    string? RelacionConTitular,
+    string? Observacion,
+    string IdCatEstadoSolicitud,
+    Guid? IdUsuarioAsignado,
+    Guid? IdProducto,
+    int? IdProductoAffinity,
+    Guid? IdPlan,
+    int? IdPlanAffinity,
+    int? IdAffinity,
+    DateTime? FechaResolucion,
+    string? ObservacionResolucion,
+    DateTime FechaCreacion,
+    DateTime? FechaModificacion,
+    string? UsuarioCreacion,
+    string? UsuarioModificacion,
+    List<TelefonoContactoDetalleDto> TelefonosContacto
+);
+
+/// <summary>
+/// DTO para teléfono de contacto con todos sus datos
+/// </summary>
+public record TelefonoContactoDetalleDto(
+    Guid IdTelefonosContacto,
+    Guid IdSolicitudes,
+    string IdCatTipoContacto,
+    string CodigoPais,
+    string NumeroTelefono,
+    bool EsPrincipal,
+    DateTime FechaCreacion,
+    DateTime? FechaModificacion,
+    string? UsuarioCreacion,
+    string? UsuarioModificacion
+);

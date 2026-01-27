@@ -19,22 +19,28 @@ namespace SaludSa.Requerimientos.Api.PuntosFinales.Requerimientos.v1;
 public class RequerimientosControlador : ControllerBase
 {
     private readonly CrearSolicitudCasoDeUso _crearSolicitudCasoDeUso;
+    private readonly ObtenerSolicitudPorIdCasoDeUso _obtenerSolicitudPorIdCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     private const string ClaveAccion = "Accion";
     private const string ClaveMensaje = "Mensaje";
     private const string ClaveError = "Error";
+    private const string ClaveIdSolicitud = "IdSolicitud";
 
     private const string AccionCrearRequerimiento = "CrearRequerimiento";
+    private const string AccionObtenerRequerimiento = "ObtenerRequerimientoPorId";
     private const string ErrorValidacion = "ErrorValidacion";
     private const string ErrorAutenticacion = "ErrorAutenticacion";
     private const string ErrorGeneral = "ErrorGeneral";
+    private const string ErrorNoEncontrado = "ErrorNoEncontrado";
 
     public RequerimientosControlador(
         CrearSolicitudCasoDeUso crearSolicitudCasoDeUso,
+        ObtenerSolicitudPorIdCasoDeUso obtenerSolicitudPorIdCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
         _crearSolicitudCasoDeUso = crearSolicitudCasoDeUso ?? throw new ArgumentNullException(nameof(crearSolicitudCasoDeUso));
+        _obtenerSolicitudPorIdCasoDeUso = obtenerSolicitudPorIdCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerSolicitudPorIdCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -116,6 +122,82 @@ public class RequerimientosControlador : ControllerBase
                     { ClaveMensaje, mensaje }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al crear el requerimiento");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene un requerimiento por su ID con todos sus datos relacionados (teléfonos de contacto, etc.)
+    /// </summary>
+    /// <remarks>
+    /// Requiere autenticación mediante token JWT en el header: Authorization: Bearer {token}
+    /// </remarks>
+    /// <param name="idSolicitud">ID de la solicitud a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Requerimiento completo con todos sus datos</returns>
+    /// <response code="200">Requerimiento obtenido exitosamente</response>
+    /// <response code="401">Token inválido o no proporcionado</response>
+    /// <response code="404">Requerimiento no encontrado</response>
+    /// <response code="500">Error interno del servidor</response>
+    [HttpGet("requerimientos")]
+    [ProducesResponseType(typeof(RespuestaApi<SolicitudDetalleDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerRequerimientoPorId(
+        [FromQuery] Guid idSolicitud,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var resultado = await _obtenerSolicitudPorIdCasoDeUso.EjecutarAsync(
+                idSolicitud,
+                cancellationToken);
+
+            return this.Ok(resultado, "Requerimiento obtenido exitosamente");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            var mensaje = ex.Message;
+            _loggerEventGrid.Info(
+                "Error de autenticación al obtener requerimiento",
+                new Dictionary<string, string>
+                {
+                    { ClaveAccion, AccionObtenerRequerimiento },
+                    { ClaveError, ErrorAutenticacion },
+                    { ClaveMensaje, mensaje },
+                    { ClaveIdSolicitud, idSolicitud.ToString() }
+                });
+            var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { mensaje });
+            return this.Respuesta(respuesta);
+        }
+        catch (EntidadNoEncontradaExcepcion ex)
+        {
+            var mensaje = ex.Message;
+            _loggerEventGrid.Info(
+                "Requerimiento no encontrado",
+                new Dictionary<string, string>
+                {
+                    { ClaveAccion, AccionObtenerRequerimiento },
+                    { ClaveError, ErrorNoEncontrado },
+                    { ClaveMensaje, mensaje },
+                    { ClaveIdSolicitud, idSolicitud.ToString() }
+                });
+            return this.NotFound("Requerimiento no encontrado", new List<string> { mensaje });
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            _loggerEventGrid.Error(
+                "Error al obtener requerimiento",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveAccion, AccionObtenerRequerimiento },
+                    { ClaveError, ErrorGeneral },
+                    { ClaveMensaje, mensaje },
+                    { ClaveIdSolicitud, idSolicitud.ToString() }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener el requerimiento");
         }
     }
 

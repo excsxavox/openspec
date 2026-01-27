@@ -82,6 +82,37 @@
             "description": "Ejemplo de creación de requerimiento cuando el tipo de solicitante es 'Otro'. En este caso, 'nombreSolicitante' y 'relacionConTitular' son campos requeridos. También incluye ejemplos de campos opcionales relacionados con productos y planes de Affinity."
           },
           "response": []
+        },
+        {
+          "name": "Obtener Requerimiento por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/requerimientos/v1/requerimientos?idSolicitud={{solicitud_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "requerimientos", "v1", "requerimientos"],
+              "query": [
+                {
+                  "key": "idSolicitud",
+                  "value": "{{solicitud_id}}",
+                  "description": "ID de la solicitud a obtener"
+                }
+              ]
+            },
+            "description": "Obtiene un requerimiento por su ID con todos sus datos relacionados. Retorna información completa de la solicitud incluyendo: idSolicitudes, idClientes, idCatTipoSolicitud, idCatTipoSolicitante, nombreSolicitante, relacionConTitular, observacion, idCatEstadoSolicitud, idUsuarioAsignado, idProducto, idProductoAffinity, idPlan, idPlanAffinity, idAffinity, fechaResolucion, observacionResolucion, fechas de auditoría (fechaCreacion, fechaModificacion), usuarios de auditoría (usuarioCreacion, usuarioModificacion), y todos los teléfonos de contacto relacionados con sus datos completos. Requiere autenticación JWT."
+          },
+          "response": []
         }
       ],
       "description": "Endpoints para gestión de requerimientos de atención al cliente"
