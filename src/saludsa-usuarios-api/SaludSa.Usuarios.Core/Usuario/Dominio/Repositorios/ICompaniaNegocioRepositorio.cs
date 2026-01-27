@@ -115,6 +115,18 @@ public interface ICompaniaNegocioRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene relaciones de negocio por rol con paginación usando LINQ
+    /// Retorna solo los datos de la página solicitada y el total de registros
+    /// La paginación se realiza en la base de datos usando Skip/Take
+    /// </summary>
+    /// <param name="opciones">Opciones de consulta con parámetros de paginación</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con lista de negocios paginados y total de registros</returns>
+    Task<(List<JerarquiaCompletaDto> Negocios, int Total)> ObtenerJerarquiaPorRolConPaginacionAsync(
+        ObtenerNegociosPorRolOpciones opciones,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Guarda los cambios pendientes
     /// </summary>
     Task<int> GuardarCambiosAsync(CancellationToken cancellationToken = default);
