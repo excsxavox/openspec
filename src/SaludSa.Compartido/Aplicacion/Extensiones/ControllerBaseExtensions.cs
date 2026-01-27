@@ -1,6 +1,8 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Compartido.Aplicacion.Extensiones;
 
@@ -232,6 +234,39 @@ public static class ControllerBaseExtensions
 
         // Fallback (no debería llegar aquí)
         return controller.InternalServerError("Error inesperado al construir la respuesta");
+    }
+
+    /// <summary>
+    /// Retorna una respuesta de health check estándar para el servicio
+    /// Encapsula la lógica común de logging y construcción de respuesta
+    /// </summary>
+    /// <param name="controller">Instancia del controlador</param>
+    /// <param name="loggerEventGrid">Logger de Event Grid para registrar el health check</param>
+    /// <param name="mensajeServicio">Mensaje personalizado del servicio (ej: "API Requerimientos SaludSa funcionando correctamente")</param>
+    /// <param name="version">Versión del servicio (opcional, por defecto "1.0.0")</param>
+    /// <returns>Respuesta OK con información del health check</returns>
+    public static IActionResult HealthCheck(
+        this ControllerBase controller,
+        ILoggerPort loggerEventGrid,
+        string mensajeServicio,
+        string version = "1.0.0")
+    {
+        var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
+        var endpoint = controller.HttpContext.Request.Path.Value ?? "/";
+
+        loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
+        {
+            { "Servicio", servicioNombre },
+            { "Endpoint", endpoint }
+        });
+
+        return new OkObjectResult(new
+        {
+            mensaje = mensajeServicio,
+            timestamp = DateTime.UtcNow,
+            version = version,
+            servicio = servicioNombre
+        });
     }
 }
 

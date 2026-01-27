@@ -9,6 +9,7 @@ using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
+using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -116,13 +117,20 @@ public static class InyeccionDependencias
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
         // Registrar dependencias agrupadas para EnriquecerCertificadoRequestDesdeVentaServicio
-        services.AddScoped<EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasRepositoriosVenta>(sp =>
-            new EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasRepositoriosVenta(
+        services.AddScoped<DependenciasRepositoriosVenta>(sp =>
+            new DependenciasRepositoriosVenta(
                 sp.GetRequiredService<IVentaRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<IDocumentoRepositorio>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio>()));
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio>(),
+                sp.GetRequiredService<IInmuebleRepositorio>()));
+        
+        services.AddScoped<DependenciasGrpcClientes>(sp =>
+            new DependenciasGrpcClientes(
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.ICatalogosGrpcClient>()));
         
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, EnriquecerCertificadoRequestDesdeVentaServicio>();
         

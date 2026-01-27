@@ -14,7 +14,7 @@ public record ActualizarVentaRequest(
     int IdPlan,
     string IdCatPeriodicidadPago,
     decimal Monto,
-    string IdCatFormaPago,
+    Guid? IdMetodosPago,
     string IdCatEtapa,
     string IdCatEstado,
     string IdCatTipoVenta,

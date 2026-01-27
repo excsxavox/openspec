@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Utilities;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Collections.Generic;
+using SaludSa.Ventas.Infraestructura.Constantes;
 
 namespace SaludSa.Ventas.Infraestructura.Clientes;
 
@@ -91,7 +92,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                 Encoding.UTF8,
                 "application/json");
 
-            var authenticateEndpoint = Constantes.Affinity.AuthenticateEndpoint.TrimStart('/');
+            var authenticateEndpoint = AffinityConstantes.AuthenticateEndpoint.TrimStart('/');
             var response = await _httpClient.PostAsync(authenticateEndpoint, content, cancellationToken);
             
             if (!response.IsSuccessStatusCode)

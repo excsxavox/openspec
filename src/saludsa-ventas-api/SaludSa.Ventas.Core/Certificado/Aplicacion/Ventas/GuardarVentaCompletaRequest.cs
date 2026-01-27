@@ -18,6 +18,7 @@ public record GuardarVentaCompletaRequest(
     int IdPlan,
     string IdCatPeriodicidadPago,
     decimal Monto,
+    Guid? IdMetodosPago,
     string IdCatEtapa,
     string IdCatTipoVenta,
     Guid IdVendedor,

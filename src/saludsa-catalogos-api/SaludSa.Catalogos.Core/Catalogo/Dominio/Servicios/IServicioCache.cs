@@ -36,6 +36,14 @@ public interface IServicioCache
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>JSON string sin procesar, o null si no existe</returns>
     Task<string?> ObtenerRawAsync(string clave, CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// Limpia todas las claves de Redis que coincidan con el patrón especificado
+    /// </summary>
+    /// <param name="patron">Patrón de claves a eliminar (ej: "affinity:catalogos:*" o "*" para todas). Usa * como comodín</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Número de claves eliminadas</returns>
+    Task<long> LimpiarPorPatronAsync(string patron, CancellationToken cancellationToken = default);
 }
 
 

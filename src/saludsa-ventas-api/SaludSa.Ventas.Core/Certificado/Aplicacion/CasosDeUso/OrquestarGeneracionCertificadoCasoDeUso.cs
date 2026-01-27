@@ -235,4 +235,31 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
             return RetornarError($"Error al generar certificado desde venta: {ex.Message}");
         }
     }
+
+    /// <summary>
+    /// Orquesta el ciclo completo desde una venta existente con registro en Affinity.
+    /// Consulta el catálogo de planes para determinar si usar registrar-persona o registrar-bienes.
+    /// Obtiene el número de certificado y el id de contrato desde Affinity.
+    /// </summary>
+    public async Task<OrquestarGeneracionCertificadoResponse> EjecutarDesdeVentaConRegistroAsync(
+        GenerarCertificadoDesdeVentaRequest request,
+        Guid? idUsuario,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // 1. Enriquecer el request desde la venta con registro en Affinity
+            var requestEnriquecido = await _enriquecerRequestServicio.EnriquecerDesdeVentaConRegistroAsync(
+                request,
+                idUsuario,
+                cancellationToken);
+
+            // 2. Ejecutar el flujo normal con el request enriquecido
+            return await EjecutarAsync(requestEnriquecido, null, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return RetornarError($"Error al generar certificado desde venta con registro: {ex.Message}");
+        }
+    }
 }

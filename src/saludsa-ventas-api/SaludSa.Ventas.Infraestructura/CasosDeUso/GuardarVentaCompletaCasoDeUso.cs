@@ -114,7 +114,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            IdMetodosPago = null, // Se llenará después de guardar los métodos de pago
+            IdMetodosPago = request.IdMetodosPago,
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -172,7 +172,7 @@ public class GuardarVentaCompletaCasoDeUso
         venta.IdPlan = request.IdPlan;
         venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
         venta.Monto = request.Monto;
-        // IdMetodosPago se actualizará después de procesar los métodos de pago en ProcesarRelacionesAsync
+        venta.IdMetodosPago = request.IdMetodosPago;
         venta.IdCatEtapa = request.IdCatEtapa;
         venta.IdCatEstado = request.IdCatEstado ?? "PENDIENTE";
         venta.IdCatTipoVenta = request.IdCatTipoVenta;

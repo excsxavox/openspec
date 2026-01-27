@@ -83,6 +83,8 @@ public class CatalogoDetalleDto
     public string UsuarioModificacion { get; set; } = string.Empty;
     public string? UsuarioEliminacion { get; set; }
     public string? CodigoCatalogo { get; set; }
+    public string? CodigoAffinity { get; set; }
+    public string? JsonAffinity { get; set; }
 }
 
 #endregion
