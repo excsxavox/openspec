@@ -18,12 +18,26 @@ public interface IRepositorioSolicitud
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene una solicitud por su ID incluyendo sus teléfonos de contacto
+    /// Consulta requerimientos con los filtros especificados (paginado)
     /// </summary>
-    /// <param name="idSolicitud">ID de la solicitud a obtener</param>
+    /// <param name="request">Filtros de la consulta</param>
+    /// <param name="pagina">Número de página (inicia en 1)</param>
+    /// <param name="tamanoPagina">Tamaño de página</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Solicitud con teléfonos relacionados, o null si no existe</returns>
-    Task<Solicitud?> ObtenerPorIdAsync(
-        Guid idSolicitud,
+    /// <returns>Tupla con lista de requerimientos y total de registros</returns>
+    Task<(List<Solicitud> Datos, int TotalRegistros)> ConsultarRequerimientosAsync(
+        Aplicacion.Contratos.ConsultarRequerimientosRequest request,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Consulta requerimientos con los filtros especificados (sin paginación)
+    /// </summary>
+    /// <param name="request">Filtros de la consulta</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista completa de requerimientos</returns>
+    Task<List<Solicitud>> ConsultarRequerimientosSinPaginacionAsync(
+        Aplicacion.Contratos.ConsultarRequerimientosRequest request,
         CancellationToken cancellationToken = default);
 }
