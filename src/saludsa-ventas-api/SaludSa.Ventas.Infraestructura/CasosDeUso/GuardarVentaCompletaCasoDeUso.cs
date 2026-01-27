@@ -114,7 +114,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            IdCatFormaPago = request.IdCatFormaPago,
+            IdMetodosPago = request.IdMetodosPago,
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -172,7 +172,7 @@ public class GuardarVentaCompletaCasoDeUso
         venta.IdPlan = request.IdPlan;
         venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
         venta.Monto = request.Monto;
-        venta.IdCatFormaPago = request.IdCatFormaPago;
+        venta.IdMetodosPago = request.IdMetodosPago;
         venta.IdCatEtapa = request.IdCatEtapa;
         venta.IdCatEstado = request.IdCatEstado ?? "PENDIENTE";
         venta.IdCatTipoVenta = request.IdCatTipoVenta;
@@ -692,7 +692,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan: venta.IdPlan,
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
-            IdCatFormaPago: venta.IdCatFormaPago,
+            IdMetodosPago: venta.IdMetodosPago,
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado ?? string.Empty,
             IdCatTipoVenta: venta.IdCatTipoVenta,
