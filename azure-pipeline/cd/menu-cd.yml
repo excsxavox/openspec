@@ -1,3 +1,6 @@
+trigger: none
+pr: none
+
 resources:
   pipelines:
     - pipeline: ci
@@ -18,3 +21,4 @@ extends:
     appNameTest: 'app-menu-nexsa-test'
     environmentDev: 'app-menu-dev'
     environmentTest: 'app-menu-nexsa-test'
+    requireDevApproval: true

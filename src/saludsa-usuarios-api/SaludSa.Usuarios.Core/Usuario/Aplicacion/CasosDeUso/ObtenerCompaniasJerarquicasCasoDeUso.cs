@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para obtener todas las compañías de la jerarquía desde una compañía raíz
+/// Caso de uso para obtener todas las compañías de la jerarquía desde un tenant raíz
 /// </summary>
 public class ObtenerCompaniasJerarquicasCasoDeUso
 {
@@ -22,18 +22,25 @@ public class ObtenerCompaniasJerarquicasCasoDeUso
         _logger = logger;
     }
 
+    /// <summary>
+    /// Obtiene todas las compañías de la jerarquía desde un tenant raíz
+    /// </summary>
+    /// <param name="idCompaniaRaiz">ID del tenant raíz (IdTenant de CompaniaNegocio)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de todas las compañías de la jerarquía</returns>
     public async Task<List<CompaniaItemDto>> EjecutarAsync(
         Guid idCompaniaRaiz,
         CancellationToken cancellationToken = default)
     {
         if (idCompaniaRaiz == Guid.Empty)
         {
-            throw new ArgumentException("El ID de compañía es requerido", nameof(idCompaniaRaiz));
+            throw new ArgumentException("El ID del tenant es requerido", nameof(idCompaniaRaiz));
         }
 
         try
         {
             // Construir la jerarquía usando el servicio de dominio
+            // NOTA: idCompaniaRaiz es realmente un IdTenant
             var jerarquia = await _servicioJerarquiaCompania.ConstruirJerarquiaAsync(idCompaniaRaiz, cancellationToken);
 
             // Obtener todas las compañías (incluyendo la raíz y todas las descendientes)
@@ -53,9 +60,9 @@ public class ObtenerCompaniasJerarquicasCasoDeUso
         {
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning(ex, "No se encontró la compañía con ID: {IdCompania}", idCompaniaRaiz);
+                _logger.LogWarning(ex, "No se encontró la relación de negocio (tenant) con ID: {IdTenant}", idCompaniaRaiz);
             }
-            throw new EntidadNoEncontradaExcepcion("Compañía", idCompaniaRaiz);
+            throw new EntidadNoEncontradaExcepcion("Relación de Negocio (Tenant)", idCompaniaRaiz);
         }
     }
 }

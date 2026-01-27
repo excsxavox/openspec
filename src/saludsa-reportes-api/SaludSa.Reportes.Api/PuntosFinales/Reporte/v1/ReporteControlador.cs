@@ -1677,4 +1677,144 @@ public class ReporteControlador : ControllerBase
     }
 
     #endregion
+
+    #region Endpoints - Reporte de Siniestros
+
+    /// <summary>
+    /// Consulta el Reporte de Siniestros con los filtros especificados. Y parametros de paginación opcionales.
+    /// </summary>
+    [HttpPost("siniestros/consultar")]
+    [Tags("Siniestros")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteSiniestrosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteSiniestrosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteSiniestros(
+        [FromBody] ReporteSiniestrosConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutarConsultaReporteAsync(
+            request,
+            async (req, pag, tamPag, ct) => await _casosDeUso.Siniestros.ConsultarSiniestros.EjecutarAsync(req, pag, tamPag, ct),
+            "Reporte de Siniestros",
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Siniestros a Excel
+    /// </summary>
+    [HttpPost("siniestros/exportar")]
+    [Tags("Siniestros")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteSiniestros(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutarExportacionReporteAsync<ReporteSiniestrosExportarRequest, ReporteSiniestrosItemDto>(
+            request,
+            TipoReporte.Siniestros,
+            "Reporte de Siniestros",
+            cancellationToken);
+    }
+
+    #endregion
+
+    #region Métodos Helper para Eliminar Duplicación
+
+    /// <summary>
+    /// Maneja la consulta de un reporte con manejo de errores estándar
+    /// </summary>
+    private async Task<IActionResult> EjecutarConsultaReporteAsync<TRequest, TItem>(
+        TRequest request,
+        Func<TRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<TItem>>> ejecutarConsulta,
+        string nombreReporte,
+        int? pagina = null,
+        int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuestaRepositorio = await ejecutarConsulta(request, pagina, tamanoPagina, cancellationToken);
+            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Warning($"Validación fallida en consulta de {nombreReporte}", new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error($"Error al consultar {nombreReporte}", ex);
+            return this.ErrorDesdeExcepcion(ex, $"Error al consultar el {nombreReporte}");
+        }
+    }
+
+    
+    /// <summary>
+    /// Maneja la exportación de un reporte con manejo de errores estándar
+    /// </summary>
+    private async Task<IActionResult> EjecutarExportacionReporteAsync<TRequest, TItem>(
+        ExportarReporteRequest request,
+        TipoReporte tipoReporte,
+        string nombreReporte,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info($"Exportación de {nombreReporte} iniciada", new Dictionary<string, string>
+            {
+                { ClaveReporte, nombreReporte },
+                { ClaveAccion, AccionExportar },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
+            });
+
+            var validacion = ValidarRequestExportacion(request);
+            if (validacion != null)
+            {
+                return validacion;
+            }
+
+            var archivoBytes = await _exportService.ExportAsync<TRequest, TItem>(
+                tipoReporte,
+                request,
+                cancellationToken);
+
+            _loggerEventGrid.Info($"Exportación de {nombreReporte} completada", new Dictionary<string, string>
+            {
+                { ClaveReporte, nombreReporte },
+                { ClaveNombreArchivo, request.NombreArchivo },
+                { ClaveTamanoBytes, archivoBytes.Length.ToString() }
+            });
+
+            return File(
+                archivoBytes,
+                ContentTypeExcel,
+                request.NombreArchivo);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error($"Error al exportar {nombreReporte}", ex);
+            return this.ErrorDesdeExcepcion(ex, $"Error al exportar el {nombreReporte}");
+        }
+    }
+
+    #endregion
 }

@@ -57,7 +57,12 @@ public enum TipoReporte
     /// <summary>
     /// Reporte de Movimiento de Agencias
     /// </summary>
-    MovimientoAgencias
+    MovimientoAgencias,
+
+    /// <summary>
+    /// Reporte de Siniestros
+    /// </summary>
+    Siniestros
 }
 
 /// <summary>
