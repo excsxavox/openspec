@@ -1027,7 +1027,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca un plan en una variante específica (contenido, estructura, contenidoEstructura)
     /// </summary>
-    private (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnVariante(
+    private static (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnVariante(
         JsonElement variantesElement, 
         string tipoVariante, 
         JsonElement planAgrupado, 
@@ -1232,7 +1232,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca un plan en un array y determina si es de tipo persona
     /// </summary>
-    private bool? BuscarTipoPlanEnArray(JsonElement planesArray, int idPlan)
+    private static bool? BuscarTipoPlanEnArray(JsonElement planesArray, int idPlan)
     {
         foreach (var plan in planesArray.EnumerateArray())
         {
@@ -2500,7 +2500,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ConvertirCodigosAIdsAffinityAsync(
                 codigoProvincia, codigoCiudad, codigoGenero, cancellationToken);
             
-            var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync(venta);
+            var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync();
             
             var (telefono, tipoTelefonoAcronimo, email) = await PrepararDatosContactoAsync(
                 intervinienteTitular, intervinienteFacturacion, venta, cancellationToken);
@@ -2942,8 +2942,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Obtiene los IDs de vendedor y zona de Affinity
     /// </summary>
-    private static async Task<(int vendedorId, int? zonificacionId)> ObtenerIdsVendedorYZonaAsync(
-        Venta venta)
+    private static async Task<(int vendedorId, int? zonificacionId)> ObtenerIdsVendedorYZonaAsync()
     {
         var vendedorIdNullable = await ObtenerIdAffinityVendedorAsync();
         var vendedorId = vendedorIdNullable ?? ObtenerVendedorIdConFallback();
@@ -3132,7 +3131,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var vendedorIdAffinity = await ObtenerVendedorIdAffinityConFallbackAsync();
             var (telefono, tipoTelefonoId) = ObtenerDatosTelefonoParaBienes(intervinienteTitular);
             var email = await ObtenerEmailConFallbackAsync(
-                intervinienteTitular, intervinienteFacturacion, venta.IdClienteTipoTitular, venta.IdVentas, cancellationToken);
+                intervinienteTitular, intervinienteFacturacion, venta.IdClienteTipoTitular, cancellationToken);
             var direccion = ConstruirDireccionDesdeInmueble(inmueble);
             var (_, _, tipoCuentaIdAffinity) = await PrepararDatosMetodoPagoParaBienesAsync(
                 metodoPagoActivo, cancellationToken);
@@ -3317,7 +3316,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         Interviniente intervinienteTitular,
         Interviniente? intervinienteFacturacion,
         Guid idClienteTipoTitular,
-        Guid idVentas,
         CancellationToken cancellationToken)
     {
         var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
