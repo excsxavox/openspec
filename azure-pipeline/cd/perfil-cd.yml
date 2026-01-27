@@ -1,0 +1,23 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'perfil-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+            - test
+
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Perfil API'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-perfil-dev'
+    appNameTest: 'app-perfil-nexsa-test'
+    environmentDev: 'app-perfil-dev'
+    environmentTest: 'app-perfil-nexsa-test'

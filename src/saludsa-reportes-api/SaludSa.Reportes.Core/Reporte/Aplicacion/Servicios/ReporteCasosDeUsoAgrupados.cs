@@ -14,19 +14,22 @@ public class ReporteCasosDeUsoAgrupados
     public ReporteCasosDeUsoCuotasCobradas CuotasCobradas { get; }
     public ReporteCasosDeUsoAlertas Alertas { get; }
     public ReporteCasosDeUsoMovimientoAgencias MovimientoAgencias { get; }
+    public ReporteCasosDeUsoSiniestros Siniestros { get; }
 
     public ReporteCasosDeUsoAgrupados(
         ReporteCasosDeUsoVentas ventas,
         ReporteCasosDeUsoDesempeno desempeno,
         ReporteCasosDeUsoCuotasCobradas cuotasCobradas,
         ReporteCasosDeUsoAlertas alertas,
-        ReporteCasosDeUsoMovimientoAgencias movimientoAgencias)
+        ReporteCasosDeUsoMovimientoAgencias movimientoAgencias,
+        ReporteCasosDeUsoSiniestros siniestros)
     {
         Ventas = ventas ?? throw new ArgumentNullException(nameof(ventas));
         Desempeno = desempeno ?? throw new ArgumentNullException(nameof(desempeno));
         CuotasCobradas = cuotasCobradas ?? throw new ArgumentNullException(nameof(cuotasCobradas));
         Alertas = alertas ?? throw new ArgumentNullException(nameof(alertas));
         MovimientoAgencias = movimientoAgencias ?? throw new ArgumentNullException(nameof(movimientoAgencias));
+        Siniestros = siniestros ?? throw new ArgumentNullException(nameof(siniestros));
     }
 }
 
@@ -121,5 +124,19 @@ public class ReporteCasosDeUsoMovimientoAgencias
         ConsultarMovimientoAgenciasCasoDeUso consultar)
     {
         Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
+    }
+}
+
+/// <summary>
+/// Agrupa los casos de uso de reportes de siniestros
+/// </summary>
+public class ReporteCasosDeUsoSiniestros
+{
+    public ConsultarSiniestrosCasoDeUso ConsultarSiniestros { get; }
+
+    public ReporteCasosDeUsoSiniestros(
+        ConsultarSiniestrosCasoDeUso consultarSiniestros)
+    {
+        ConsultarSiniestros = consultarSiniestros ?? throw new ArgumentNullException(nameof(consultarSiniestros));
     }
 }

@@ -1,6 +1,7 @@
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
@@ -32,61 +33,38 @@ public class ConsultarInmueblesCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        try
+        // Convertir request a filtros del repositorio
+        var filtros = new ConsultarInmueblesFiltros(
+            IdVentas: request.IdVentas,
+            IdCatTipoBien: request.IdCatTipoBien,
+            IdCatProvincia: request.IdCatProvincia,
+            IdCatCiudad: request.IdCatCiudad,
+            Sector: request.Sector,
+            CumpleValidaciones: request.CumpleValidaciones);
+
+        var configuracionConsulta = new ConsultarConPaginacionHelper.ConfiguracionConsulta<ConsultarInmueblesFiltros>
         {
-            // Convertir request a filtros del repositorio
-            var filtros = new ConsultarInmueblesFiltros(
-                IdVentas: request.IdVentas,
-                IdCatTipoBien: request.IdCatTipoBien,
-                IdCatProvincia: request.IdCatProvincia,
-                IdCatCiudad: request.IdCatCiudad,
-                Sector: request.Sector,
-                CumpleValidaciones: request.CumpleValidaciones);
+            Filtros = filtros,
+            Pagina = pagina,
+            TamanoPagina = tamanoPagina
+        };
 
-            RespuestaConsultaRepositorio<InmuebleDto> respuestaRepositorio;
+        var funcionesConsulta = ConsultarConPaginacionHelper.FuncionesConsultaFactory.Crear<Inmueble, InmuebleDto, ConsultarInmueblesFiltros>(
+            consultarPaginado: (f, p, t, ct) => _repositorio.ConsultarAsync(f, p, t, ct),
+            consultarTodos: (f, ct) => _repositorio.ConsultarTodosAsync(f, ct),
+            mapearADto: MapearADto);
 
-            if (pagina.HasValue && tamanoPagina.HasValue)
-            {
-                // Consulta paginada
-                var (inmuebles, totalRegistros) = await _repositorio.ConsultarAsync(
-                    filtros,
-                    pagina.Value,
-                    tamanoPagina.Value,
-                    cancellationToken);
-
-                var inmueblesDto = inmuebles.Select(i => MapearADto(i)).ToList();
-
-                respuestaRepositorio = RespuestaConsultaRepositorio<InmuebleDto>.ConPaginacion(
-                    datos: inmueblesDto,
-                    totalRegistros: totalRegistros,
-                    pagina: pagina.Value,
-                    tamanoPagina: tamanoPagina.Value);
-            }
-            else
-            {
-                // Consulta sin paginación (todos los registros)
-                var inmuebles = await _repositorio.ConsultarTodosAsync(
-                    filtros,
-                    cancellationToken);
-
-                var inmueblesDto = inmuebles.Select(i => MapearADto(i)).ToList();
-
-                respuestaRepositorio = RespuestaConsultaRepositorio<InmuebleDto>.SinPaginacion(inmueblesDto);
-            }
-
-            return respuestaRepositorio;
-        }
-        catch (Exception ex)
+        var loggingContext = new ConsultarConPaginacionHelper.LoggingContext
         {
-            _loggerEventGrid.Error(
-                "Error al consultar inmuebles",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message }
-                });
-            throw;
-        }
+            Logger = _loggerEventGrid,
+            NombreEntidad = "inmuebles"
+        };
+
+        return await ConsultarConPaginacionHelper.EjecutarConsultaAsync<Inmueble, InmuebleDto, ConsultarInmueblesFiltros>(
+            configuracionConsulta: configuracionConsulta,
+            funcionesConsulta: funcionesConsulta,
+            loggingContext: loggingContext,
+            cancellationToken: cancellationToken);
     }
 
     private static InmuebleDto MapearADto(Inmueble inmueble)

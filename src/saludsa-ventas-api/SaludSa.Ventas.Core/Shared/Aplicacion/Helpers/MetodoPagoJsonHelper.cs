@@ -10,16 +10,28 @@ namespace SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 public static class MetodoPagoJsonHelper
 {
     /// <summary>
-    /// Serializa la información específica del método de pago a JSON
+    /// Opciones de serialización JSON reutilizables para métodos de pago
+    /// Cacheadas para evitar crear nuevas instancias en cada serialización
+    /// </summary>
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = null, // Mantener PascalCase para propiedades específicas
+        WriteIndented = false
+    };
+
+    /// <summary>
+    /// Serializa la información específica del método de pago a JSON con formato estructurado
     /// </summary>
     /// <param name="tarjetaCredito">Datos de tarjeta de crédito (opcional)</param>
     /// <param name="transferenciaBancaria">Datos de transferencia bancaria (opcional)</param>
+    /// <param name="idCatTipoMetodoPago">Código del tipo de método de pago (ej: "TARJETA_CREDITO", "TRANSFERENCIA_BANCARIA")</param>
     /// <param name="ultimos4DigitosTarjeta">Últimos 4 dígitos de la tarjeta sin cifrar (opcional, requerido para tarjetas)</param>
     /// <param name="ultimos4DigitosCuenta">Últimos 4 dígitos de la cuenta sin cifrar (opcional, requerido para transferencias)</param>
-    /// <returns>JSON string con la información del método de pago</returns>
+    /// <returns>JSON string con la información del método de pago en formato estructurado</returns>
     public static string SerializarInformacionMetodoPago(
         TarjetaCreditoRequest? tarjetaCredito,
         TransferenciaBancariaRequest? transferenciaBancaria,
+        string? idCatTipoMetodoPago = null,
         string? ultimos4DigitosTarjeta = null,
         string? ultimos4DigitosCuenta = null)
     {
@@ -27,32 +39,90 @@ public static class MetodoPagoJsonHelper
         {
             // Extraer últimos 4 dígitos si no se proporcionaron
             var ultimos4 = ultimos4DigitosTarjeta ?? ExtraerUltimos4Digitos(tarjetaCredito.NumeroTarjeta);
-            var tarjetaInfo = new
+            
+            // Mapear IdCatTipoMetodoPago a idTipoPago numérico
+            // Por ahora, usar un mapeo simple. Si necesitas otro mapeo, ajusta aquí.
+            var idTipoPago = MapearIdTipoPago(idCatTipoMetodoPago);
+            
+            // El número de tarjeta ya viene encriptado con RSA desde el frontend
+            var estructura = new
             {
-                NumeroTarjeta = tarjetaCredito.NumeroTarjeta,
-                TitularTarjeta = tarjetaCredito.TitularTarjeta,
-                FechaExpiracion = tarjetaCredito.FechaExpiracion,
-                TipoTarjeta = tarjetaCredito.TipoTarjeta,
-                Ultimos4Digitos = ultimos4
+                meta = new
+                {
+                    version = "1.0",
+                    source = "nexsa-api",
+                    encryption = new
+                    {
+                        enabled = true,
+                        algorithm = "AES-256-GCM"
+                    }
+                },
+                payload = new
+                {
+                    NumeroTarjeta = tarjetaCredito.NumeroTarjeta, // Ya viene encriptado
+                    TipoTarjeta = tarjetaCredito.TipoTarjeta,
+                    idTipoPago = idTipoPago,
+                    Ultimos4Digitos = ultimos4
+                }
             };
-            return JsonSerializer.Serialize(tarjetaInfo);
+            
+            return JsonSerializer.Serialize(estructura, JsonOptions);
         }
         
         if (transferenciaBancaria != null)
         {
             // Extraer últimos 4 dígitos si no se proporcionaron
             var ultimos4 = ultimos4DigitosCuenta ?? ExtraerUltimos4Digitos(transferenciaBancaria.NumeroCuenta);
-            var transferenciaInfo = new
+            
+            // Mapear IdCatTipoMetodoPago a idTipoPago numérico
+            var idTipoPago = MapearIdTipoPago(idCatTipoMetodoPago);
+            
+            // El número de cuenta ya viene encriptado con RSA desde el frontend
+            var estructura = new
             {
-                NombreBanco = transferenciaBancaria.NombreBanco,
-                NumeroCuenta = transferenciaBancaria.NumeroCuenta,
-                TipoCuenta = transferenciaBancaria.TipoCuenta,
-                Ultimos4Digitos = ultimos4
+                meta = new
+                {
+                    version = "1.0",
+                    source = "nexsa-api",
+                    encryption = new
+                    {
+                        enabled = true,
+                        algorithm = "AES-256-GCM"
+                    }
+                },
+                payload = new
+                {
+                    NumeroCuenta = transferenciaBancaria.NumeroCuenta, // Ya viene encriptado
+                    NombreBanco = transferenciaBancaria.NombreBanco,
+                    TipoCuenta = transferenciaBancaria.TipoCuenta,
+                    idTipoPago = idTipoPago,
+                    Ultimos4Digitos = ultimos4
+                }
             };
-            return JsonSerializer.Serialize(transferenciaInfo);
+            
+            return JsonSerializer.Serialize(estructura, JsonOptions);
         }
 
         return string.Empty;
+    }
+    
+    /// <summary>
+    /// Mapea el código del catálogo de tipo de método de pago a un ID numérico
+    /// </summary>
+    private static int MapearIdTipoPago(string? idCatTipoMetodoPago)
+    {
+        if (string.IsNullOrWhiteSpace(idCatTipoMetodoPago))
+            return 0;
+            
+        // Mapeo de códigos de catálogo a IDs numéricos
+        return idCatTipoMetodoPago.ToUpperInvariant() switch
+        {
+            "TARJETA_CREDITO" or "TARJETA_DE_CREDITO" => 1,
+            "TRANSFERENCIA_BANCARIA" or "TRANSFERENCIA" => 2,
+            "EFECTIVO" => 3,
+            "CHEQUE" => 4,
+            _ => 0 // Valor por defecto si no se encuentra el mapeo
+        };
     }
 
     /// <summary>

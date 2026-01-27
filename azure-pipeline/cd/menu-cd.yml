@@ -1,0 +1,24 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'menu-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+            - test
+
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Menu API'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-menu-dev'
+    appNameTest: 'app-menu-nexsa-test'
+    environmentDev: 'app-menu-dev'
+    environmentTest: 'app-menu-nexsa-test'
+    requireDevApproval: true

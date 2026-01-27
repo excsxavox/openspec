@@ -19,6 +19,7 @@ public static class InyeccionDependencias
         services.AddAutoMapper(typeof(ReporteVentasMappingProfile), typeof(ReporteCancelacionesMappingProfile));
         services.AddAutoMapper(typeof(ReporteVentasMappingProfile), typeof(ReporteVentasDesempenoMappingProfile));
         services.AddAutoMapper(typeof(ReporteMovimientoAgenciasMappingProfile));
+        services.AddAutoMapper(typeof(ReporteSiniestrosMappingProfile));
 
         // Registrar DbContext factory para Entity Framework
         services.AgregarFabricDbContext<ReportesDbContext>(options => new ReportesDbContext(options));
@@ -31,6 +32,7 @@ public static class InyeccionDependencias
         services.AddScoped<ICuotasCobradasRepositorio, CuotasCobradasRepositorio>();
         services.AddScoped<IAlertasRepositorio, AlertasRepositorio>();
         services.AddScoped<IMovimientoAgenciasRepositorio, MovimientoAgenciasRepositorio>();
+        services.AddScoped<ISiniestrosRepositorio, SiniestrosRepositorio>();
         
         // Registrar servicios de infraestructura
         services.AddScoped<IBlobStorageService, BlobStorageService>();

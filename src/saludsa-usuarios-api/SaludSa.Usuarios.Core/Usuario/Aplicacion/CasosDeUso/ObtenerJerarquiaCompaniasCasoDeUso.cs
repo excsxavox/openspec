@@ -2,6 +2,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -32,11 +33,13 @@ public class ObtenerJerarquiaCompaniasCasoDeUso : IObtenerJerarquiaCompaniasCaso
         Guid idTenant,
         CancellationToken cancellationToken = default)
     {
-        var idCompaniaReal = await CompaniaNegocioValidador.ObtenerIdCompaniaDesdeTenantAsync(
+        // Validar que el tenant existe y está activo
+        await CompaniaNegocioValidador.ObtenerIdTenantValidadoAsync(
             _companiaNegocioRepositorio,
             idTenant,
             cancellationToken);
 
-        return await _obtenerCompaniasJerarquicasCasoDeUso.EjecutarAsync(idCompaniaReal, cancellationToken);
+        // Pasar directamente el IdTenant (el parámetro idCompaniaRaiz será tratado como IdTenant)
+        return await _obtenerCompaniasJerarquicasCasoDeUso.EjecutarAsync(idTenant, cancellationToken);
     }
 }

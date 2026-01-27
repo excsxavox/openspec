@@ -113,7 +113,7 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
     {
         var affinityRequest = new AffinityPropiedadRequest
         {
-            IdentificationType = TipoIdentificacionMapper.ObtenerCodigo(request.TipoIdentificacionId),
+            IdentificationType = request.CodigoIdentificacion,
             Identification = request.Identificacion,
             Firstname = request.Nombre,
             Lastname = request.Apellido,
@@ -136,7 +136,7 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
             Numbering = request.Numeracion,
             Telephones = new List<AffinityTelephoneRequest>
             {
-                new AffinityTelephoneRequest(request.TipoTelefonoId ?? 1, request.Telefono)
+                new AffinityTelephoneRequest(request.TipoTelefonoId, request.Telefono)
             }
         };
 
@@ -145,7 +145,7 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
         {
             affinityRequest.SaleBilling = new AffinityBillingRequest
             {
-                IdentificationType = TipoIdentificacionMapper.ObtenerCodigo(request.Facturacion.TipoIdentificacionId),
+                IdentificationType = request.Facturacion.CodigoIdentificacion,
                 Identification = request.Facturacion.Identificacion,
                 Firstname = request.Facturacion.Nombre,
                 Lastname = request.Facturacion.Apellido,

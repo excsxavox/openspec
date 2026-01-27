@@ -1,0 +1,25 @@
+trigger:
+  branches:
+    include:
+      - develop
+      - test
+
+pr:
+  branches:
+    include:
+      - develop
+      - test
+  paths:
+    include:
+      - src/saludsa-seguridad-api/**
+      - src/SaludSa.Compartido/**
+      - azure-pipeline/ci/seguridad-ci.yml
+      - azure-pipeline/templates/**
+
+extends:
+  template: ../templates/ci-dotnet.yml
+  parameters:
+    serviceName: 'Seguridad API'
+    projectPath: 'src/saludsa-seguridad-api'
+    projectPattern: '*.Api.csproj'
+    artifactName: 'seguridad'

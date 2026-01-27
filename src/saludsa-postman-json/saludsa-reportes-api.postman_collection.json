@@ -1502,7 +1502,7 @@
 								}
 							]
 						},
-						"description": "Consulta cualquier tipo de Reporte de Alertas usando un endpoint unificado.\n\n**IMPORTANTE:**\nEl tipo de reporte se especifica mediante el campo `tipoReporte` en el body usando los **códigos del catálogo**.\n\n**Códigos válidos del catálogo para `tipoReporte`:**\n- `\"REVENTAS\"` - Reporte de Re-ventas\n- `\"CANCELACIONES_CUOTA_01\"` - Reporte de Cancelaciones Cuota 0 y 1\n- `\"CANCELACIONES_VENDEDOR\"` - Reporte de Cancelaciones por Vendedor\n- `\"DEVOLUCIONES\"` - Reporte de Devoluciones\n\n**También acepta nombres descriptivos (compatibilidad):**\n- `\"Re-ventas\"`, `\"Cancelaciones Cuota 0 y 1\"`, `\"Cancelaciones por Vendedor\"`, `\"Devoluciones\"`\n\n**Ejemplos de uso con códigos del catálogo:**\n\n**1. Re-ventas:**\n```json\n{\n  \"tipoReporte\": \"REVENTAS\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**2. Cancelaciones Cuota 0 y 1:**\n```json\n{\n  \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": [\"1\"],\n  \"productos\": [\"5\"],\n  \"planes\": [\"26\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**3. Cancelaciones por Vendedor:**\n```json\n{\n  \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": [\"1234567890\", \"0987654321\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**4. Devoluciones:**\n```json\n{\n  \"tipoReporte\": \"DEVOLUCIONES\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**Paginación:**\n- Si se proporcionan query params `?pagina=1&tamanoPagina=25`, la respuesta será paginada.\n- Si NO se proporcionan, se retornan todos los datos sin paginación.\n\n**Filtros dinámicos:**\nPuede incluir `zona`, `sucursal`, `agencia`, `region`, `provincia`, `ciudad` según la estructura del ID_JSON."
+						"description": "Consulta cualquier tipo de Reporte de Alertas usando un endpoint unificado.\n\n**IMPORTANTE:**\nEl tipo de reporte se especifica mediante el campo `tipoReporte` en el body usando los **códigos del catálogo**.\n\n**Códigos válidos del catálogo para `tipoReporte`:**\n- `\"REVENTAS\"` - Reporte de Re-ventas\n- `\"CANCELACIONES_CUOTA_01\"` - Reporte de Cancelaciones Cuota 0 y 1\n- `\"CANCELACIONES_VENDEDOR\"` - Reporte de Cancelaciones por Vendedor\n- `\"DEVOLUCIONES\"` - Reporte de Devoluciones\n\n**También acepta nombres descriptivos (compatibilidad):**\n- `\"Re-ventas\"`, `\"Cancelaciones Cuota 0 y 1\"`, `\"Cancelaciones por Vendedor\"`, `\"Devoluciones\"`\n\n**Ejemplos de uso con códigos del catálogo:**\n\n**1. Re-ventas:**\n```json\n{\n  \"tipoReporte\": \"REVENTAS\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**2. Cancelaciones Cuota 0 y 1:**\n```json\n{\n  \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": [\"1\"],\n  \"productos\": [\"5\"],\n  \"planes\": [\"26\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**3. Cancelaciones por Vendedor:**\n```json\n{\n  \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": [\"1234567890\", \"0987654321\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**Nota importante para Cancelaciones por Vendedor:**\n- Las fechas `fechaDesde` y `fechaHasta` se usan como FILTROS del período de análisis\n- El período seleccionado se mostrará en el encabezado del Excel como \"Periodo seleccionado\"\n- Las fechas NO aparecen como columnas en el reporte (es un reporte agregado por vendedor con métricas)\n- Campos del reporte: GRUPO PRODUCTO, PRODUCTO, PLAN, IDENTIFICACIÓN VENDEDOR, NOMBRE VENDEDOR, SUCURSAL, NUM. VENTAS, CANCELACIONES 0-2 CUOTAS, %, CANCELACIONES 3+ CUOTAS, %\n\n**4. Devoluciones:**\n```json\n{\n  \"tipoReporte\": \"DEVOLUCIONES\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**Paginación:**\n- Si se proporcionan query params `?pagina=1&tamanoPagina=25`, la respuesta será paginada.\n- Si NO se proporcionan, se retornan todos los datos sin paginación.\n\n**Filtros dinámicos:**\nPuede incluir `zona`, `sucursal`, `agencia`, `region`, `provincia`, `ciudad` según la estructura del ID_JSON."
 					},
 					"response": []
 				},
@@ -1550,7 +1550,7 @@
 							]
 						}
 					},
-					"description": "Exporta cualquier tipo de Reporte de Alertas a Excel usando un endpoint unificado.\n\n**IMPORTANTE:**\nEl tipo de reporte se especifica mediante el campo `tipoReporte` en el body (tanto en el nivel raíz como dentro de `filtros`) usando los **códigos del catálogo**.\n\n**Códigos válidos del catálogo para `tipoReporte`:**\n- `\"REVENTAS\"` - Reporte de Re-ventas\n- `\"CANCELACIONES_CUOTA_01\"` - Reporte de Cancelaciones Cuota 0 y 1\n- `\"CANCELACIONES_VENDEDOR\"` - Reporte de Cancelaciones por Vendedor\n- `\"DEVOLUCIONES\"` - Reporte de Devoluciones\n\n**También acepta nombres descriptivos (compatibilidad):**\n- `\"Re-ventas\"`, `\"Cancelaciones Cuota 0 y 1\"`, `\"Cancelaciones por Vendedor\"`, `\"Devoluciones\"`\n\n**Nomenclatura del archivo:**\n`RptAlertas[TipoReporte]_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplos:\n- `RptAlertasReventas_BancoInternacional_aleon_13012026_001.xlsx`\n- `RptAlertasCancelacionesVendedor_BancoInternacional_aleon_13012026_001.xlsx`",
+					"description": "Exporta cualquier tipo de Reporte de Alertas a Excel usando un endpoint unificado.\n\n**IMPORTANTE:**\nEl tipo de reporte se especifica mediante el campo `tipoReporte` en el body (tanto en el nivel raíz como dentro de `filtros`) usando los **códigos del catálogo**.\n\n**Códigos válidos del catálogo para `tipoReporte`:**\n- `\"REVENTAS\"` - Reporte de Re-ventas\n- `\"CANCELACIONES_CUOTA_01\"` - Reporte de Cancelaciones Cuota 0 y 1\n- `\"CANCELACIONES_VENDEDOR\"` - Reporte de Cancelaciones por Vendedor\n- `\"DEVOLUCIONES\"` - Reporte de Devoluciones\n\n**También acepta nombres descriptivos (compatibilidad):**\n- `\"Re-ventas\"`, `\"Cancelaciones Cuota 0 y 1\"`, `\"Cancelaciones por Vendedor\"`, `\"Devoluciones\"`\n\n**Nomenclatura del archivo:**\n`RptAlertas[TipoReporte]_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplos:\n- `RptAlertasReventas_BancoInternacional_aleon_13012026_001.xlsx`\n- `RptAlertasCancelacionesVendedor_BancoInternacional_aleon_13012026_001.xlsx`\n\n**Nota sobre Cancelaciones por Vendedor:**\n- Las fechas `fechaDesde` y `fechaHasta` son filtros del período (no columnas en el reporte)\n- El período se muestra en el encabezado del Excel como \"Periodo seleccionado\"\n- Este reporte es agregado por vendedor y muestra métricas de cancelación, sin fechas individuales",
 					"response": []
 				},
 				{
@@ -1908,7 +1908,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Alertas - Cancelaciones por Vendedor con paginación.\n\n**Propósito:**\nIdentificar el porcentaje de cancelaciones por vendedor dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"CANCELACIONES_VENDEDOR\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (obligatorio)\n- `fechaHasta\": \"31/12/2025\" (obligatorio)\n- `sponsors\": [\"9\"] (Banco Internacional)\n- `vendedores\": [\"1234567890\", \"0987654321\"] (identificaciones de vendedores)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Paginación:**\n- Página 1 con 25 registros por página\n\n**Nota:** Este reporte requiere el filtro `vendedores` para funcionar correctamente."
+						"description": "Consulta el Reporte de Alertas - Cancelaciones por Vendedor con paginación.\n\n**Propósito:**\nIdentificar el porcentaje de cancelaciones por vendedor dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"CANCELACIONES_VENDEDOR\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (opcional - filtra desde esta fecha)\n- `fechaHasta`: \"31/12/2025\" (obligatorio - filtra hasta esta fecha)\n- `sponsors`: [\"9\"] (Banco Internacional)\n- `vendedores`: [\"1234567890\", \"0987654321\"] (identificaciones de vendedores - opcional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Importante sobre las fechas:**\n- Las fechas `fechaDesde` y `fechaHasta` se usan como FILTROS del período de análisis\n- El período seleccionado se mostrará en el encabezado del Excel como \"Periodo seleccionado\"\n- Las fechas NO aparecen como columnas en el reporte (es un reporte agregado por vendedor)\n- El filtro se aplica usando `FechaCarga` de la tabla agregada\n\n**Paginación:**\n- Página 1 con 25 registros por página\n\n**Campos del reporte:**\n- GRUPO PRODUCTO, PRODUCTO, PLAN\n- IDENTIFICACIÓN VENDEDOR, NOMBRE VENDEDOR, SUCURSAL\n- NUM. VENTAS\n- NUM. CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n- % CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n- NUM. CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS\n- % CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS"
 					},
 					"response": []
 				},
@@ -1955,7 +1955,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte de Alertas - Cancelaciones por Vendedor SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
+						"description": "Consulta el Reporte de Alertas - Cancelaciones por Vendedor SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**Filtros aplicados:**\n- `tipoReporte`: \"CANCELACIONES_VENDEDOR\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (opcional - filtra desde esta fecha)\n- `fechaHasta`: \"31/12/2025\" (obligatorio - filtra hasta esta fecha)\n- `sponsors`: [\"9\"] (Banco Internacional)\n- `vendedores`: [\"1234567890\", \"0987654321\"] (identificaciones de vendedores - opcional)\n\n**Importante sobre las fechas:**\n- Las fechas `fechaDesde` y `fechaHasta` se usan como FILTROS del período de análisis\n- El período seleccionado se mostrará en el encabezado del Excel como \"Periodo seleccionado\"\n- Las fechas NO aparecen como columnas en el reporte (es un reporte agregado por vendedor)\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
 					},
 					"response": []
 				},
@@ -2002,7 +2002,7 @@
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte de Alertas - Cancelaciones por Vendedor a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasCancelacionesVendedor_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasCancelacionesVendedor_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Filtros aplicados:**\n- `sponsors`: [\"9\"] (Banco Internacional)\n- `vendedores`: [\"1234567890\", \"0987654321\"] (identificaciones de vendedores)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
+						"description": "Exporta el Reporte de Alertas - Cancelaciones por Vendedor a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasCancelacionesVendedor_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasCancelacionesVendedor_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Filtros aplicados:**\n- `tipoReporte`: \"CANCELACIONES_VENDEDOR\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (opcional - filtra desde esta fecha)\n- `fechaHasta`: \"31/12/2025\" (obligatorio - filtra hasta esta fecha)\n- `sponsors`: [\"9\"] (Banco Internacional)\n- `vendedores`: [\"1234567890\", \"0987654321\"] (identificaciones de vendedores - opcional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Importante sobre las fechas:**\n- Las fechas `fechaDesde` y `fechaHasta` se usan como FILTROS del período de análisis\n- El período seleccionado se mostrará en el encabezado del Excel como \"Periodo seleccionado\"\n- Las fechas NO aparecen como columnas en el reporte (es un reporte agregado por vendedor)\n- El filtro se aplica usando `FechaCarga` de la tabla agregada\n\n**Campos del reporte (según documento):**\n- GRUPO PRODUCTO, PRODUCTO, PLAN\n- IDENTIFICACIÓN VENDEDOR, NOMBRE VENDEDOR, SUCURSAL\n- NUM. VENTAS\n- NUM. CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n- % CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n- NUM. CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS\n- % CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
 					},
 					"response": []
 				},
@@ -2316,6 +2316,163 @@
 				}
 			],
 			"description": "Endpoints relacionados con el Reporte de Movimiento de Agencias.\n\n**Propósito:**\nPermitir a los sponsor y áreas de control visualizar y auditar los movimientos históricos de personal (perfiles que realicen ventas) entre agencias/sucursales, indicando desde cuándo y hasta cuándo una persona estuvo asignada a una oficina y bajo qué perfil.\n\n**Características:**\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación\n- ✅ Control de acceso por perfil de usuario\n- ✅ Log de auditoría para cada consulta y exportación\n- ✅ Búsqueda por nombre de usuario\n\n**Perfiles soportados:**\n1. **TPA:** Sponsor editable, acceso total\n2. **Sponsor Administrador:** Sponsor bloqueado (autocargado)\n3. **Gerencia/Jefatura:** Sponsor bloqueado, zonificación según jerarquía\n4. **Asesor Comercial:** Sponsor bloqueado, zonificación bloqueada, solo ve sus propios movimientos\n5. **Aseguradora:** Sponsor editable (solo sponsors con negocio)\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Exportar a Excel para análisis completo"
+		},
+		{
+			"name": "Reporte de Siniestros",
+			"item": [
+				{
+					"name": "Consultar Siniestros - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"identificacionTitular\": null,\n  \"nombreTitular\": null,\n  \"estadoSiniestro\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/siniestros/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"siniestros",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Siniestros con paginación.\n\n**Propósito:**\nProveer un listado consolidado de siniestros que permita consultar el estado de los siniestros enviados a aseguradoras, realizar seguimiento administrativo y de control.\n\n**Filtros obligatorios:**\n- `fechaHasta`: Fecha final del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Filtra por FECHA_SINIESTRO\n\n**Filtros opcionales:**\n- `fechaDesde`: Fecha inicial del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Si no se envía, no se aplica filtro de fecha desde. Filtra por FECHA_SINIESTRO\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `gruposProducto`: Lista de IDs de grupos de producto (filtra por ID_GRUPO_PRODUCTO)\n- `productos`: Lista de nombres de productos (filtra por PRODUCTO)\n- `planes`: Lista de nombres de planes (filtra por PLAN)\n- `identificacionTitular`: Identificación del titular (debe ser numérico y exactamente 10 caracteres) - búsqueda exacta\n- `nombreTitular`: Búsqueda de texto en nombre del titular (LIKE en NOMBRE_TITULAR)\n- `estadoSiniestro`: Estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa con LIKE\n\n**28 Campos del reporte:**\n1. NÚMERO DE SINIESTRO\n2. SPONSOR\n3. PÓLIZA\n4. GRUPO DE PRODUCTO\n5. PRODUCTO\n6. PLAN\n7. PROVINCIA SINIESTRO\n8. CIUDAD SINIESTRO\n9. NUM. CERTIFICADO\n10. IDENTIFICACIÓN TITULAR\n11. NOMBRE TITULAR\n12. FECHA DE NOTIFICACIÓN SINIESTRO\n13. FECHA SINIESTRO\n14. TIPO COBERTURA\n15. COBERTURA\n16. DIAGNÓSTICO\n17. NUM. LIQUIDACIÓN\n18. FECHA ENTREGA DOCUMENTOS\n19. VALOR SINIESTRO\n20. VALOR DEDUCIBLE\n21. VALOR A PAGAR\n22. VALOR PAGADO\n23. VALOR PENDIENTE DE PAGO\n24. ESTADO SINIESTRO\n25. FECHA ÚLTIMO PAGO\n26. NUM. DÍAS ASEGURADORA\n27. IDENTIFICACIÓN CONTRATANTE\n28. NOMBRE CONTRATANTE\n\n**Validaciones:**\n- `identificacionTitular`: Debe ser numérico y tener exactamente 10 caracteres\n\n**Reglas de negocio:**\n- El filtro de fechas se aplica SOLO sobre FECHA_SINIESTRO (no sobre FECHA_NOTIFICACION_SINIESTRO)\n- El filtro `estadoSiniestro` realiza una búsqueda LIKE (coincidencias parciales) en el campo ESTADO_SINIESTRO"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Siniestros - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"identificacionTitular\": \"1710052540\",\n  \"estadoSiniestro\": \"Pagado Cerrado\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/siniestros/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"siniestros",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Siniestros sin paginación (retorna todos los registros).\n\n**Uso:**\nCuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que coincidan con los filtros aplicados.\n\n**Ejemplo de filtros:**\n- Búsqueda por identificación de titular (numérico, 10 caracteres)\n- Filtro por estado de siniestro (búsqueda LIKE)\n- Búsqueda por nombre de titular (texto parcial)\n\n**Nota:**\nPara exportaciones grandes, es recomendable usar el endpoint de exportación directamente."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Siniestros",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE SINIESTROS\",\n  \"nombreArchivo\": \"RptSiniestros_BancoInternacional_aleon_19122025_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"identificacionTitular\": null,\n    \"nombreTitular\": null,\n    \"estadoSiniestro\": \"Pagado Cerrado\"\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/siniestros/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"siniestros",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Siniestros a Excel.\n\n**Nomenclatura del archivo:**\n`RptSiniestros_[NombreSponsor]_[usuario]_[fechadeconsulta]_[numsecuencial].xlsx`\n\nEjemplo: `RptSiniestros_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Estructura del Excel exportado:**\n- Encabezado con logo Nexsa y logo Sponsor (si está configurado)\n- Título del reporte: \"REPORTE DE SINIESTROS\"\n- Texto de filtros aplicados:\n  - Periodo seleccionado: {FechaDesde} - {FechaHasta}\n  - Estado Siniestro: {EstadoSiniestro}\n- Tabla con las 28 columnas del reporte\n\n**Campos exportados:**\nLos 28 campos del reporte en el orden especificado (ver endpoint de consulta).\n\n**Nota:**\nEl nombre del archivo debe ser generado por el frontend y enviado en el campo `nombreArchivo`."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Siniestros.\n\n**Propósito:**\nProveer un listado consolidado de siniestros que permita consultar el estado de los siniestros enviados a aseguradoras, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 28 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Validación específica: Identificación Titular (numérico, 10 caracteres)\n- ✅ Búsqueda por nombre de titular (LIKE)\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_SINIESTRO (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `gruposProducto`: Lista de IDs de grupos de producto (filtra por ID_GRUPO_PRODUCTO)\n- `productos`: Lista de nombres de productos (filtra por PRODUCTO)\n- `planes`: Lista de nombres de planes (filtra por PLAN)\n- `identificacionTitular`: Identificación del titular (numérico, 10 caracteres) - búsqueda exacta\n- `nombreTitular`: Nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)\n- `estadoSiniestro`: Estado del siniestro (búsqueda LIKE en ESTADO_SINIESTRO)\n\n**Validaciones:**\n- `identificacionTitular`: Debe ser numérico y tener exactamente 10 caracteres\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
 		}
 	],
 	"event": [
