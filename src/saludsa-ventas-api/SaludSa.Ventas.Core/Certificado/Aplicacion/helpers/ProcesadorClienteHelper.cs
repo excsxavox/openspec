@@ -62,6 +62,11 @@ public class ProcesadorClienteHelper
         // Caso 2: Cliente nuevo (se envía IntervinienteCompleto)
         var intervinienteRequest = request.IntervinienteCompleto!;
 
+        // Usar el IdCompania del intervinienteRequest si está presente, sino usar el del parámetro (del token)
+        var idCompaniaParaValidar = intervinienteRequest.IdCompania != Guid.Empty 
+            ? intervinienteRequest.IdCompania 
+            : idCompania;
+
         // Buscar por cédula para ver si ya existe (solo si se proporciona número de identificación)
         Interviniente? intervinienteExistente = null;
         if (!string.IsNullOrWhiteSpace(intervinienteRequest.NumeroIdentificacion))
@@ -73,7 +78,7 @@ public class ProcesadorClienteHelper
 
         if (intervinienteExistente != null && intervinienteExistente.Activo)
         {
-            if (intervinienteExistente.IdCompania != idCompania)
+            if (intervinienteExistente.IdCompania != idCompaniaParaValidar)
             {
                 return Resultado<ClienteInfo>.Fallo(
                     $"El interviniente del {tipo} no pertenece a la compañía especificada");
@@ -183,12 +188,17 @@ public class ProcesadorClienteHelper
         Guid idCompania,
         CancellationToken cancellationToken)
     {
+        // Usar el IdCompania del intervinienteRequest si está presente, sino usar el del parámetro (del token)
+        var idCompaniaParaValidar = intervinienteRequest.IdCompania != Guid.Empty 
+            ? intervinienteRequest.IdCompania 
+            : idCompania;
+
         var intervinienteExistente = await BuscarIntervinientePorIdentificacionAsync(
             intervinienteRequest.NumeroIdentificacion, cancellationToken);
 
         if (intervinienteExistente != null && intervinienteExistente.Activo)
         {
-            if (intervinienteExistente.IdCompania != idCompania)
+            if (intervinienteExistente.IdCompania != idCompaniaParaValidar)
             {
                 return Resultado<ClienteInfo>.Fallo(
                     "El interviniente de facturación no pertenece a la compañía especificada");

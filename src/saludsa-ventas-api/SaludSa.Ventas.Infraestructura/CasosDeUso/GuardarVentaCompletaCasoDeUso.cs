@@ -115,7 +115,8 @@ public class GuardarVentaCompletaCasoDeUso
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
             // IdMetodosPago se llena después de procesar los métodos de pago (ver línea 762)
-            IdMetodosPago = null, // Se serializará como JSON después de guardar los métodos de pago
+            // Inicializar con array JSON vacío para evitar NULL en la base de datos
+            IdMetodosPago = "[]", // Se actualizará con los IDs reales después de guardar los métodos de pago
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
