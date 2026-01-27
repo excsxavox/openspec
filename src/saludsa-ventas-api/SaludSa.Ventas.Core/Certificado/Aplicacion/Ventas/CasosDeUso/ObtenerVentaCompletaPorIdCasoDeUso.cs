@@ -73,7 +73,9 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             var titular = await CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
             var contratante = await CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
             var facturacion = await CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
-            var metodosPago = await CargarMetodosPagoAsync(ventaDto.IdMetodosPago, ventaDto.IdClienteTipoContratante, cancellationToken);
+            // Convertir List<Guid>? a JSON string para CargarMetodosPagoAsync
+            var idMetodosPagoJson = ventaDto.IdMetodosPago != null ? JsonSerializer.Serialize(ventaDto.IdMetodosPago) : null;
+            var metodosPago = await CargarMetodosPagoAsync(idMetodosPagoJson, ventaDto.IdClienteTipoContratante, cancellationToken);
 
             // Construir la venta completa
             var ventaCompleta = new VentaCompletaDto(
@@ -120,7 +122,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             IdPlan: venta.IdPlan,
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
-            IdMetodosPago: venta.IdMetodosPago,
+            IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear JSON string a List<Guid>?
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado,
             IdCatTipoVenta: venta.IdCatTipoVenta,
@@ -465,5 +467,27 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                !string.IsNullOrWhiteSpace(interviniente.Apellidos)
             ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
             : interviniente.RazonSocial;
+    }
+
+    /// <summary>
+    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
+    /// </summary>
+    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
+    {
+        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+            return ids;
+        }
+        catch
+        {
+            // Si falla el parseo, retornar null
+            return null;
+        }
     }
 }

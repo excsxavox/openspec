@@ -131,7 +131,8 @@ public class CreadorVentaCompletaHelper
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            IdMetodosPago = request.IdMetodosPago,
+            // IdMetodosPago se serializa a JSON string (se llena después de procesar los métodos de pago)
+            IdMetodosPago = request.IdMetodosPago != null ? JsonSerializer.Serialize(request.IdMetodosPago) : null,
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -378,7 +379,7 @@ public class CreadorVentaCompletaHelper
             IdPlan: venta.IdPlan,
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
-            IdMetodosPago: venta.IdMetodosPago,
+            IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear JSON string a List<Guid>?
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado,
             IdCatTipoVenta: venta.IdCatTipoVenta,
@@ -393,6 +394,28 @@ public class CreadorVentaCompletaHelper
             UsuarioCreacion: venta.UsuarioCreacion,
             UsuarioModificacion: venta.UsuarioModificacion,
             UsuarioEliminacion: venta.UsuarioEliminacion);
+    }
+
+    /// <summary>
+    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
+    /// </summary>
+    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
+    {
+        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+            return ids;
+        }
+        catch
+        {
+            // Si falla el parseo, retornar null
+            return null;
+        }
     }
 
     #endregion

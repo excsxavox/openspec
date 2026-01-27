@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
@@ -118,7 +119,7 @@ public class ConsultarVentasCasoDeUso
             IdPlan: venta.IdPlan,
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
-            IdMetodosPago: venta.IdMetodosPago,
+            IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear JSON string a List<Guid>?
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado,
             IdCatTipoVenta: venta.IdCatTipoVenta,
@@ -133,5 +134,27 @@ public class ConsultarVentasCasoDeUso
             UsuarioCreacion: venta.UsuarioCreacion,
             UsuarioModificacion: venta.UsuarioModificacion,
             UsuarioEliminacion: venta.UsuarioEliminacion);
+    }
+
+    /// <summary>
+    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
+    /// </summary>
+    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
+    {
+        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+            return ids;
+        }
+        catch
+        {
+            // Si falla el parseo, retornar null
+            return null;
+        }
     }
 }

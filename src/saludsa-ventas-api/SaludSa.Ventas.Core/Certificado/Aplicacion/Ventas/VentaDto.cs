@@ -16,7 +16,7 @@ public record VentaDto(
     int IdPlan,
     string IdCatPeriodicidadPago,
     decimal Monto,
-    Guid? IdMetodosPago,
+    List<Guid>? IdMetodosPago,  // Lista de IDs de métodos de pago (parseada desde JSON)
     string IdCatEtapa,
     string IdCatEstado,
     string IdCatTipoVenta,
