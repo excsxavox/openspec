@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -54,12 +55,13 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
 
         builder.Property(v => v.IdMetodosPago)
                .HasColumnName("IdMetodosPago")
+               .HasMaxLength(1000) // Suficiente para un array JSON de GUIDs
                .IsRequired(false)
                .HasConversion(
-                   // Convertir de Guid? a string para escribir en BD
-                   guid => guid.HasValue ? guid.Value.ToString() : null,
-                   // Convertir de string a Guid? para leer de BD
-                   str => ConvertirStringAGuidNullable(str));
+                   // Convertir de Guid? a JSON string para escribir en BD: [guid] o null
+                   guid => guid.HasValue ? $"[{guid.Value}]" : null,
+                   // Convertir de JSON string a Guid? para leer de BD (extrae el primer GUID del array)
+                   str => ConvertirJsonStringAGuidNullable(str));
 
         builder.Property(v => v.IdCatEtapa)
                .HasMaxLength(100)
@@ -136,16 +138,34 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
     }
 
     /// <summary>
-    /// Convierte un string a Guid? sin usar out parameters (requerido para conversores de EF Core)
+    /// Convierte un JSON string (array de GUIDs) a Guid nullable
+    /// Extrae el primer GUID del array JSON, o parsea un GUID simple
     /// </summary>
-    private static Guid? ConvertirStringAGuidNullable(string? str)
+    private static Guid? ConvertirJsonStringAGuidNullable(string? str)
     {
         if (string.IsNullOrWhiteSpace(str))
             return null;
 
         try
         {
-            return new Guid(str);
+            // Intentar parsear como JSON array: ["guid1", "guid2", ...]
+            if (str.TrimStart().StartsWith("["))
+            {
+                using var doc = JsonDocument.Parse(str);
+                var root = doc.RootElement;
+                
+                if (root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0)
+                {
+                    var firstElement = root[0];
+                    if (firstElement.ValueKind == JsonValueKind.String)
+                    {
+                        return Guid.Parse(firstElement.GetString()!);
+                    }
+                }
+            }
+            
+            // Si no es un array JSON, intentar parsear como GUID simple
+            return Guid.Parse(str);
         }
         catch
         {

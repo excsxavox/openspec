@@ -76,10 +76,11 @@ public class CreadorVentaCompletaHelper
             // Crear métodos de pago y obtener sus IDs
             var idsMetodosPago = await CrearMetodosPagoAsync(request, usuarioAuditoria, cancellationToken);
             
-            // Actualizar la venta con los IDs de los métodos de pago guardados
+            // Actualizar la venta con el primer ID de método de pago (la conversión de EF Core guardará como JSON)
+            // Nota: Se guarda solo el primer GUID, pero EF Core lo convertirá a formato JSON array [guid] en la BD
             if (idsMetodosPago.Count > 0)
             {
-                ventaGuardada.IdMetodosPago = JsonSerializer.Serialize(idsMetodosPago);
+                ventaGuardada.IdMetodosPago = idsMetodosPago[0];
                 ventaGuardada = await _ventaRepositorio.ActualizarAsync(ventaGuardada, cancellationToken);
             }
 

@@ -472,6 +472,27 @@ public class ConsultarProductosClienteCasoDeUso
     }
 
     /// <summary>
+    /// Formatea una fecha como string "dd-MM-yyyy"
+    /// </summary>
+    private static string FormatearFecha(DateTime? fecha)
+    {
+        if (!fecha.HasValue)
+        {
+            return string.Empty;
+        }
+
+        return fecha.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Formatea una fecha como string "dd-MM-yyyy"
+    /// </summary>
+    private static string FormatearFecha(DateTime fecha)
+    {
+        return fecha.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
     /// Calcula la fecha de cobertura hasta basándose en la periodicidad de pago
     /// </summary>
     private static string CalcularFechaCoberturaHasta(DateTime fechaCreacion, string idCatPeriodicidadPago)

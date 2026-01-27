@@ -757,9 +757,13 @@ public class GuardarVentaCompletaCasoDeUso
             return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Fallo(resultadoMetodosPago.Error);
         }
 
-        // Actualizar la venta con los IDs de los métodos de pago guardados
+        // Actualizar la venta con el primer ID de método de pago (la conversión de EF Core guardará como JSON)
+        // Nota: Se guarda solo el primer GUID, pero EF Core lo convertirá a formato JSON array [guid] en la BD
         var idsMetodosPago = resultadoMetodosPago.Valor!.Select(mp => mp.IdMetodosPago).ToList();
-        venta.IdMetodosPago = JsonSerializer.Serialize(idsMetodosPago);
+        if (idsMetodosPago.Count > 0)
+        {
+            venta.IdMetodosPago = idsMetodosPago[0];
+        }
 
         var resultadoDocumentos = await ProcesarDocumentosAsync(request.Documentos, venta, usuarioAuditoria, cancellationToken);
         if (!resultadoDocumentos.EsExitoso)
