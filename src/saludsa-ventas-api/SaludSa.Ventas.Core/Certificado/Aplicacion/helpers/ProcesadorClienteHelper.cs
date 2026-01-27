@@ -62,7 +62,8 @@ public class ProcesadorClienteHelper
         // Caso 2: Cliente nuevo (se envía IntervinienteCompleto)
         var intervinienteRequest = request.IntervinienteCompleto!;
 
-        // Usar el IdCompania del intervinienteRequest si está presente, sino usar el del parámetro (del token)
+        // Priorizar siempre el IdCompania que viene en el request sobre el del token
+        // Si el request tiene un IdCompania válido (no Guid.Empty), usarlo; sino usar el del token
         var idCompaniaParaValidar = intervinienteRequest.IdCompania != Guid.Empty 
             ? intervinienteRequest.IdCompania 
             : idCompania;
@@ -78,10 +79,13 @@ public class ProcesadorClienteHelper
 
         if (intervinienteExistente != null && intervinienteExistente.Activo)
         {
+            // Validar que el interviniente existente pertenezca a la compañía especificada en el request
             if (intervinienteExistente.IdCompania != idCompaniaParaValidar)
             {
                 return Resultado<ClienteInfo>.Fallo(
-                    $"El interviniente del {tipo} no pertenece a la compañía especificada");
+                    $"El interviniente del {tipo} con número de identificación '{intervinienteRequest.NumeroIdentificacion}' " +
+                    $"ya existe pero pertenece a otra compañía (IdCompania: {intervinienteExistente.IdCompania}). " +
+                    $"El IdCompania especificado en el request es: {idCompaniaParaValidar}");
             }
 
             var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
