@@ -2349,70 +2349,140 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
         try
         {
-            var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerTiposIdentificacionAsync<JsonElement>(cancellationToken);
-            if (!respuesta.Exito || respuesta.Datos == null)
+            var tiposIdentificacion = await ObtenerTiposIdentificacionDesdeCatalogoAsync(cancellationToken);
+            if (tiposIdentificacion == null)
             {
                 return null;
             }
 
-            foreach (var tipoIdentificacion in respuesta.Datos)
-            {
-                // Buscar por código (comparación case-insensitive)
-                if (tipoIdentificacion.TryGetProperty(ClavesJson.Code, out var codeElement))
-                {
-                    var codeValue = codeElement.GetString();
-                    if (codeValue?.Equals(codigoTipoIdentificacion, StringComparison.OrdinalIgnoreCase) == true)
-                    {
-                        // Retornar el código de Affinity (que puede ser el mismo o diferente)
-                        return codeValue;
-                    }
-                }
-                
-                // También buscar por nombre como alternativa
-                if (tipoIdentificacion.TryGetProperty(ClavesJson.Name, out var nameElement))
-                {
-                    var nameValue = nameElement.GetString();
-                    if (nameValue?.Equals(codigoTipoIdentificacion, StringComparison.OrdinalIgnoreCase) == true)
-                    {
-                        // Si encontramos por nombre, retornar el código
-                        if (tipoIdentificacion.TryGetProperty(ClavesJson.Code, out var codeFromName))
-                        {
-                            return codeFromName.GetString();
-                        }
-                    }
-                }
-            }
-
-            return null;
+            return BuscarCodigoIdentificacionEnLista(tiposIdentificacion, codigoTipoIdentificacion);
         }
         catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
         {
-            _loggerEventGrid.Warning(
-                MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
-                new Dictionary<string, string>
-                {
-                    { ClavesLogging.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty },
-                    { ClavesLogging.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLogging.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
-                });
+            LogWarningServicioNoDisponible(codigoTipoIdentificacion, rpcEx);
             return null;
         }
         catch (JsonException jsonEx)
         {
-            _loggerEventGrid.Error(
-                MensajesLogging.ErrorDeserializarJsonTiposIdentificacion,
-                jsonEx,
-                new Dictionary<string, string> { { ClavesLogging.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty } });
+            LogErrorDeserializacion(codigoTipoIdentificacion, jsonEx);
             return null;
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                MensajesLogging.ErrorObtenerCodigoIdentificacion,
-                ex,
-                new Dictionary<string, string> { { ClavesLogging.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty } });
+            LogErrorObtenerCodigo(codigoTipoIdentificacion, ex);
             return null;
         }
+    }
+
+    /// <summary>
+    /// Obtiene la lista de tipos de identificación desde el catálogo
+    /// </summary>
+    private async Task<List<JsonElement>?> ObtenerTiposIdentificacionDesdeCatalogoAsync(CancellationToken cancellationToken)
+    {
+        var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerTiposIdentificacionAsync<JsonElement>(cancellationToken);
+        
+        if (!respuesta.Exito || respuesta.Datos == null)
+        {
+            return null;
+        }
+        
+        return respuesta.Datos;
+    }
+
+    /// <summary>
+    /// Busca el código de identificación en la lista de tipos de identificación
+    /// </summary>
+    private static string? BuscarCodigoIdentificacionEnLista(List<JsonElement> tiposIdentificacion, string codigoBuscado)
+    {
+        foreach (var tipoIdentificacion in tiposIdentificacion)
+        {
+            var codigoEncontrado = BuscarPorCodigo(tipoIdentificacion, codigoBuscado) 
+                                   ?? BuscarPorNombre(tipoIdentificacion, codigoBuscado);
+            if (codigoEncontrado != null)
+            {
+                return codigoEncontrado;
+            }
+        }
+        
+        return null;
+    }
+
+    /// <summary>
+    /// Busca el código de identificación por código
+    /// </summary>
+    private static string? BuscarPorCodigo(JsonElement tipoIdentificacion, string codigoBuscado)
+    {
+        if (!tipoIdentificacion.TryGetProperty(ClavesJson.Code, out var codeElement))
+        {
+            return null;
+        }
+        
+        var codeValue = codeElement.GetString();
+        return codeValue?.Equals(codigoBuscado, StringComparison.OrdinalIgnoreCase) == true 
+            ? codeValue 
+            : null;
+    }
+
+    /// <summary>
+    /// Busca el código de identificación por nombre
+    /// </summary>
+    private static string? BuscarPorNombre(JsonElement tipoIdentificacion, string codigoBuscado)
+    {
+        if (!tipoIdentificacion.TryGetProperty(ClavesJson.Name, out var nameElement))
+        {
+            return null;
+        }
+        
+        var nameValue = nameElement.GetString();
+        if (nameValue?.Equals(codigoBuscado, StringComparison.OrdinalIgnoreCase) != true)
+        {
+            return null;
+        }
+        
+        // Si encontramos por nombre, retornar el código
+        if (tipoIdentificacion.TryGetProperty(ClavesJson.Code, out var codeFromName))
+        {
+            return codeFromName.GetString();
+        }
+        
+        return null;
+    }
+
+    /// <summary>
+    /// Registra un warning cuando el servicio de catálogos no está disponible
+    /// </summary>
+    private void LogWarningServicioNoDisponible(string? codigoTipoIdentificacion, RpcException rpcEx)
+    {
+        _loggerEventGrid.Warning(
+            MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
+            new Dictionary<string, string>
+            {
+                { ClavesLogging.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty },
+                { ClavesLogging.StatusCode, rpcEx.StatusCode.ToString() },
+                { ClavesLogging.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
+            });
+    }
+
+    /// <summary>
+    /// Registra un error al deserializar JSON
+    /// </summary>
+    private void LogErrorDeserializacion(string? codigoTipoIdentificacion, JsonException jsonEx)
+    {
+        _loggerEventGrid.Error(
+            MensajesLogging.ErrorDeserializarJsonTiposIdentificacion,
+            jsonEx,
+            new Dictionary<string, string> { { ClavesLogging.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty } });
+    }
+
+    /// <summary>
+    /// Registra un error al obtener código de identificación
+    /// </summary>
+    private void LogErrorObtenerCodigo(string? codigoTipoIdentificacion, Exception ex)
+    {
+        _loggerEventGrid.Error(
+            MensajesLogging.ErrorObtenerCodigoIdentificacion,
+            ex,
+            new Dictionary<string, string> { { ClavesLogging.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty } });
     }
 
     /// <summary>
@@ -2517,117 +2587,135 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         Venta venta,
         CancellationToken cancellationToken)
     {
-        var codigoProvinciaOriginal = intervinienteTitular.IdCatProvincia;
+        var codigoProvincia = await ConvertirCodigoProvinciaDesdeOriginalAsync(
+            intervinienteTitular.IdCatProvincia, cancellationToken);
         
-        // Si es un GUID, obtener el CodigoAffinity desde el catálogo
-        string codigoProvincia;
+        var codigoCiudad = await ConvertirCodigoCiudadDesdeOriginalAsync(
+            intervinienteTitular.IdCatCiudad, cancellationToken);
+        
+        AplicarValidacionesYFallbacksUbicacion(ref codigoProvincia, ref codigoCiudad);
+        
+        return (codigoProvincia, codigoCiudad);
+    }
+
+    /// <summary>
+    /// Convierte un código de provincia original a código de Affinity
+    /// </summary>
+    private async Task<string> ConvertirCodigoProvinciaDesdeOriginalAsync(
+        string? codigoProvinciaOriginal,
+        CancellationToken cancellationToken)
+    {
         if (Guid.TryParse(codigoProvinciaOriginal, out var guidProvincia))
         {
-            var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(guidProvincia, CodigoCatalogoProvincias, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(codigoAffinity))
-            {
-                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
-                if (int.TryParse(codigoAffinity, out _))
-                {
-                    codigoProvincia = codigoAffinity; // Usar directamente como ID de Affinity
-                }
-                else
-                {
-                    // Si no es número, normalizar como código de provincia (ej: "PIC", "GUAY")
-                    codigoProvincia = NormalizarCodigoProvincia(codigoAffinity);
-                }
-            }
-            else
-            {
-                // Si no se pudo obtener el código, usar valor por defecto
-                codigoProvincia = CodigosProvincia.Pic;
-            }
+            return await ConvertirProvinciaDesdeGuidAsync(guidProvincia, cancellationToken);
         }
-        else if (int.TryParse(codigoProvinciaOriginal, out var idNumerico))
-        {
-            // Si es un ID numérico, intentar obtener el CodigoAffinity desde el catálogo usando el código como ID
-            var codigoAffinity = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumerico, CodigoCatalogoProvincias, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(codigoAffinity))
-            {
-                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
-                if (int.TryParse(codigoAffinity, out _))
-                {
-                    codigoProvincia = codigoAffinity; // Usar directamente como ID de Affinity
-                }
-                else
-                {
-                    // Si no es número, normalizar como código de provincia
-                    codigoProvincia = NormalizarCodigoProvincia(codigoAffinity);
-                }
-            }
-            else
-            {
-                // Si no se pudo obtener el código desde el catálogo, asumir que es directamente el ID de Affinity
-                codigoProvincia = codigoProvinciaOriginal;
-            }
-        }
-        else
-        {
-            // Si no es GUID ni número, normalizar directamente (código de provincia como "PIC", "GUAY", etc.)
-            codigoProvincia = NormalizarCodigoProvincia(codigoProvinciaOriginal);
-            
-        }
-
-        var codigoCiudadOriginal = intervinienteTitular.IdCatCiudad;
-        string codigoCiudad;
         
-        // Si es un GUID, obtener el CodigoAffinity desde el catálogo
+        if (int.TryParse(codigoProvinciaOriginal, out var idNumerico))
+        {
+            return await ConvertirProvinciaDesdeIdNumericoAsync(idNumerico, cancellationToken);
+        }
+        
+        return NormalizarCodigoProvincia(codigoProvinciaOriginal);
+    }
+
+    /// <summary>
+    /// Convierte un código de ciudad original a código de Affinity
+    /// </summary>
+    private async Task<string> ConvertirCodigoCiudadDesdeOriginalAsync(
+        string? codigoCiudadOriginal,
+        CancellationToken cancellationToken)
+    {
         if (Guid.TryParse(codigoCiudadOriginal, out var guidCiudad))
         {
-            var codigoAffinityCiudad = await ObtenerCodigoAffinityDesdeGuidAsync(guidCiudad, CodigoCatalogoCiudades, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(codigoAffinityCiudad))
-            {
-                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
-                if (int.TryParse(codigoAffinityCiudad, out _))
-                {
-                    codigoCiudad = codigoAffinityCiudad; // Usar directamente como ID de Affinity
-                }
-                else
-                {
-                    // Si no es número, usar directamente como código de ciudad (ej: "UIO", "GYE")
-                    codigoCiudad = codigoAffinityCiudad;
-                }
-            }
-            else
-            {
-                // Si no se pudo obtener el código, usar valor por defecto si aplica
-                codigoCiudad = codigoCiudadOriginal ?? string.Empty;
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(codigoCiudadOriginal) && int.TryParse(codigoCiudadOriginal, out var idNumericoCiudad))
-        {
-            // Si es un ID numérico, intentar obtener el CodigoAffinity desde el catálogo
-            var codigoAffinityCiudad = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumericoCiudad, CodigoCatalogoCiudades, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(codigoAffinityCiudad))
-            {
-                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
-                if (int.TryParse(codigoAffinityCiudad, out _))
-                {
-                    codigoCiudad = codigoAffinityCiudad; // Usar directamente como ID de Affinity
-                }
-                else
-                {
-                    // Si no es número, usar directamente como código de ciudad
-                    codigoCiudad = codigoAffinityCiudad;
-                }
-            }
-            else
-            {
-                // Si no se pudo obtener el código desde el catálogo, asumir que es directamente el ID de Affinity
-                codigoCiudad = codigoCiudadOriginal;
-            }
-        }
-        else
-        {
-            // Si no es GUID ni número, usar directamente como código de ciudad (ej: "UIO", "GYE")
-            codigoCiudad = codigoCiudadOriginal ?? string.Empty;
+            return await ConvertirCiudadDesdeGuidAsync(guidCiudad, cancellationToken);
         }
         
+        if (!string.IsNullOrWhiteSpace(codigoCiudadOriginal) && 
+            int.TryParse(codigoCiudadOriginal, out var idNumericoCiudad))
+        {
+            return await ConvertirCiudadDesdeIdNumericoAsync(idNumericoCiudad, cancellationToken);
+        }
+        
+        return codigoCiudadOriginal ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Convierte una provincia desde GUID a código de Affinity
+    /// </summary>
+    private async Task<string> ConvertirProvinciaDesdeGuidAsync(
+        Guid guidProvincia,
+        CancellationToken cancellationToken)
+    {
+        var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(guidProvincia, CodigoCatalogoProvincias, cancellationToken);
+        
+        if (string.IsNullOrWhiteSpace(codigoAffinity))
+        {
+            return CodigosProvincia.Pic; // Valor por defecto
+        }
+        
+        return ProcesarCodigoAffinity(codigoAffinity, NormalizarCodigoProvincia);
+    }
+
+    /// <summary>
+    /// Convierte una provincia desde ID numérico a código de Affinity
+    /// </summary>
+    private async Task<string> ConvertirProvinciaDesdeIdNumericoAsync(
+        int idNumerico,
+        CancellationToken cancellationToken)
+    {
+        var codigoAffinity = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumerico, CodigoCatalogoProvincias, cancellationToken);
+        
+        if (string.IsNullOrWhiteSpace(codigoAffinity))
+        {
+            return idNumerico.ToString();
+        }
+        
+        return ProcesarCodigoAffinity(codigoAffinity, NormalizarCodigoProvincia);
+    }
+
+    /// <summary>
+    /// Convierte una ciudad desde GUID a código de Affinity
+    /// </summary>
+    private async Task<string> ConvertirCiudadDesdeGuidAsync(
+        Guid guidCiudad,
+        CancellationToken cancellationToken)
+    {
+        var codigoAffinityCiudad = await ObtenerCodigoAffinityDesdeGuidAsync(guidCiudad, CodigoCatalogoCiudades, cancellationToken);
+        
+        return string.IsNullOrWhiteSpace(codigoAffinityCiudad) 
+            ? string.Empty 
+            : codigoAffinityCiudad;
+    }
+
+    /// <summary>
+    /// Convierte una ciudad desde ID numérico a código de Affinity
+    /// </summary>
+    private async Task<string> ConvertirCiudadDesdeIdNumericoAsync(
+        int idNumericoCiudad,
+        CancellationToken cancellationToken)
+    {
+        var codigoAffinityCiudad = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumericoCiudad, CodigoCatalogoCiudades, cancellationToken);
+        
+        return string.IsNullOrWhiteSpace(codigoAffinityCiudad) 
+            ? idNumericoCiudad.ToString() 
+            : codigoAffinityCiudad;
+    }
+
+    /// <summary>
+    /// Procesa un código de Affinity: si es número lo retorna, si no aplica la función de normalización
+    /// </summary>
+    private static string ProcesarCodigoAffinity(string codigoAffinity, Func<string, string> normalizar)
+    {
+        return int.TryParse(codigoAffinity, out _) 
+            ? codigoAffinity 
+            : normalizar(codigoAffinity);
+    }
+
+    /// <summary>
+    /// Aplica validaciones y fallbacks para códigos de ubicación
+    /// </summary>
+    private static void AplicarValidacionesYFallbacksUbicacion(ref string codigoProvincia, ref string codigoCiudad)
+    {
         // Validación y fallback para Pichincha
         if (codigoProvincia == CodigosProvincia.Pic && 
             (string.IsNullOrWhiteSpace(codigoCiudad) || 
@@ -2640,8 +2728,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         {
             throw new InvalidOperationException("No se puede registrar: la ciudad del interviniente es requerida");
         }
-        
-        return (codigoProvincia, codigoCiudad);
     }
 
     /// <summary>
@@ -2881,7 +2967,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Obtiene el ID del vendedor con fallback si no se pudo obtener desde el servicio
     /// </summary>
-    private int ObtenerVendedorIdConFallback(Guid idVendedor)
+    private static int ObtenerVendedorIdConFallback(Guid idVendedor)
     {
         return ValoresAdicionales.VendedorIdAffinityFallback;
     }
@@ -3136,61 +3222,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         Guid idVentas,
         CancellationToken cancellationToken)
     {
-        var codigoProvinciaOriginal = inmueble.IdCatProvincia;
+        var codigoProvincia = await ConvertirCodigoProvinciaDesdeOriginalAsync(
+            inmueble.IdCatProvincia, cancellationToken);
         
-        // Si es un GUID, obtener el CodigoAffinity desde el catálogo
-        string codigoProvincia;
-        if (Guid.TryParse(codigoProvinciaOriginal, out var guidProvincia))
-        {
-            var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(guidProvincia, CodigoCatalogoProvincias, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(codigoAffinity))
-            {
-                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
-                if (int.TryParse(codigoAffinity, out _))
-                {
-                    codigoProvincia = codigoAffinity; // Usar directamente como ID de Affinity
-                }
-                else
-                {
-                    // Si no es número, normalizar como código de provincia (ej: "PIC", "GUAY")
-                    codigoProvincia = NormalizarCodigoProvincia(codigoAffinity);
-                }
-            }
-            else
-            {
-                // Si no se pudo obtener el código, usar valor por defecto
-                codigoProvincia = CodigosProvincia.Pic;
-            }
-        }
-        else if (int.TryParse(codigoProvinciaOriginal, out var idNumerico))
-        {
-            // Si es un ID numérico, intentar obtener el CodigoAffinity desde el catálogo usando el código como ID
-            var codigoAffinity = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumerico, CodigoCatalogoProvincias, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(codigoAffinity))
-            {
-                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
-                if (int.TryParse(codigoAffinity, out _))
-                {
-                    codigoProvincia = codigoAffinity; // Usar directamente como ID de Affinity
-                }
-                else
-                {
-                    // Si no es número, normalizar como código de provincia
-                    codigoProvincia = NormalizarCodigoProvincia(codigoAffinity);
-                }
-            }
-            else
-            {
-                // Si no se pudo obtener el código desde el catálogo, asumir que es directamente el ID de Affinity
-                codigoProvincia = codigoProvinciaOriginal;
-            }
-        }
-        else
-        {
-            // Si no es GUID ni número, normalizar directamente (código de provincia como "PIC", "GUAY", etc.)
-            codigoProvincia = NormalizarCodigoProvincia(codigoProvinciaOriginal);
-        }
-
         // Para bienes: la ciudad DEBE venir del INMUEBLE, no del interviniente
         var codigoCiudadOriginal = inmueble.IdCatCiudad;
         
@@ -3202,59 +3236,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 $"IdCatCiudad del interviniente: '{intervinienteTitular.IdCatCiudad ?? "null"}' (no se usa como fallback para bienes).");
         }
         
-        string codigoCiudad;
-        
-        // Si es un GUID, obtener el CodigoAffinity desde el catálogo
-        if (Guid.TryParse(codigoCiudadOriginal, out var guidCiudad))
-        {
-            var codigoAffinityCiudad = await ObtenerCodigoAffinityDesdeGuidAsync(guidCiudad, CodigoCatalogoCiudades, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(codigoAffinityCiudad))
-            {
-                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
-                if (int.TryParse(codigoAffinityCiudad, out _))
-                {
-                    codigoCiudad = codigoAffinityCiudad; // Usar directamente como ID de Affinity
-                }
-                else
-                {
-                    // Si no es número, usar directamente como código de ciudad (ej: "UIO", "GYE")
-                    codigoCiudad = codigoAffinityCiudad;
-                }
-            }
-            else
-            {
-                // Si no se pudo obtener el código, usar valor por defecto si aplica
-                codigoCiudad = codigoCiudadOriginal;
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(codigoCiudadOriginal) && int.TryParse(codigoCiudadOriginal, out var idNumericoCiudad))
-        {
-            // Si es un ID numérico, intentar obtener el CodigoAffinity desde el catálogo
-            var codigoAffinityCiudad = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumericoCiudad, CodigoCatalogoCiudades, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(codigoAffinityCiudad))
-            {
-                // Si CodigoAffinity es un número, ya es el ID de Affinity - usarlo directamente
-                if (int.TryParse(codigoAffinityCiudad, out _))
-                {
-                    codigoCiudad = codigoAffinityCiudad; // Usar directamente como ID de Affinity
-                }
-                else
-                {
-                    // Si no es número, usar directamente como código de ciudad
-                    codigoCiudad = codigoAffinityCiudad;
-                }
-            }
-            else
-            {
-                // Si no se pudo obtener el código desde el catálogo, asumir que es directamente el ID de Affinity
-                codigoCiudad = codigoCiudadOriginal;
-            }
-        }
-        else
-        {
-            // Si no es GUID ni número, usar directamente como código de ciudad (ej: "UIO", "GYE")
-            codigoCiudad = codigoCiudadOriginal;
-        }
+        var codigoCiudad = await ConvertirCodigoCiudadDesdeOriginalAsync(
+            codigoCiudadOriginal, cancellationToken);
         
         // Validación y fallback para Pichincha
         if (codigoProvincia == CodigosProvincia.Pic && 
