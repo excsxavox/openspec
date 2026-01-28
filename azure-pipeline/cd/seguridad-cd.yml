@@ -21,25 +21,3 @@ extends:
     appNameTest: 'app-seguridad-nexsa-test'
     environmentDev: 'app-seguridad-nexsa-dev'
     environmentTest: 'app-seguridad-nexsa-test'
-
-# Despliegue adicional a app-seguridad-nexsa-dev
-stages:
-  - stage: Deploy_Dev_Nexsa
-    displayName: 'Deploy to Dev Nexsa'
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
-    dependsOn: Deploy_Dev
-    jobs:
-      - job: Deploy_Dev_Nexsa
-        displayName: 'Deploy Dev Nexsa'
-        steps:
-          - download: ci
-            artifact: drop
-            patterns: '**/*.zip'
-
-          - task: AzureWebApp@1
-            displayName: 'Deploy web app (Dev Nexsa)'
-            inputs:
-              azureSubscription: 'Nexsa dev'
-              appType: 'webAppLinux'
-              appName: 'app-seguridad-nexsa-dev'
-              package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'

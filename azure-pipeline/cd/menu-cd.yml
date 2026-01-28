@@ -22,25 +22,3 @@ extends:
     environmentDev: 'app-menu-nexsa-dev'
     environmentTest: 'app-menu-nexsa-test'
     requireDevApproval: true
-
-# Despliegue adicional a app-menu-nexsa-dev
-stages:
-  - stage: Deploy_Dev_Nexsa
-    displayName: 'Deploy to Dev Nexsa'
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
-    dependsOn: Deploy_Dev
-    jobs:
-      - job: Deploy_Dev_Nexsa
-        displayName: 'Deploy Dev Nexsa'
-        steps:
-          - download: ci
-            artifact: drop
-            patterns: '**/*.zip'
-
-          - task: AzureWebApp@1
-            displayName: 'Deploy web app (Dev Nexsa)'
-            inputs:
-              azureSubscription: 'Nexsa dev'
-              appType: 'webAppLinux'
-              appName: 'app-menu-nexsa-dev'
-              package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
