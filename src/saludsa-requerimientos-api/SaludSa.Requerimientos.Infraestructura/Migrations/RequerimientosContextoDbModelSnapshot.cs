@@ -75,25 +75,22 @@ namespace SaludSa.Requerimientos.Infraestructura.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("IdClientes");
 
-                    b.Property<Guid?>("IdPlan")
+                    b.Property<Guid?>("IdEjecutivoCallCenter")
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdPlan");
+                        .HasColumnName("IdEjecutivoCallCenter");
 
-                    b.Property<int?>("IdPlanAffinity")
-                        .HasColumnType("int")
-                        .HasColumnName("IdPlanAffinity");
-
-                    b.Property<Guid?>("IdProducto")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdProducto");
-
-                    b.Property<int?>("IdProductoAffinity")
-                        .HasColumnType("int")
-                        .HasColumnName("IdProductoAffinity");
+                    b.Property<string>("IdEjecutivoCallCenterAffinity")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("IdEjecutivoCallCenterAffinity");
 
                     b.Property<Guid?>("IdUsuarioAsignado")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("IdUsuarioAsignado");
+
+                    b.Property<Guid?>("IdVenta")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdVenta");
 
                     b.Property<string>("NombreSolicitante")
                         .HasMaxLength(255)
@@ -158,12 +155,6 @@ namespace SaludSa.Requerimientos.Infraestructura.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("Activo");
 
-                    b.Property<string>("CodigoPais")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)")
-                        .HasColumnName("CodigoPais");
-
                     b.Property<bool>("EsPrincipal")
                         .HasColumnType("bit")
                         .HasColumnName("EsPrincipal");
@@ -179,6 +170,12 @@ namespace SaludSa.Requerimientos.Infraestructura.Migrations
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
+
+                    b.Property<string>("IdCatCodigoPais")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("IdCatCodigoPais");
 
                     b.Property<string>("IdCatTipoContacto")
                         .IsRequired()

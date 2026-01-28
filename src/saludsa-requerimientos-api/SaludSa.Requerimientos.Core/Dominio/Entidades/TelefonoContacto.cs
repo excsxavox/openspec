@@ -10,7 +10,7 @@ public class TelefonoContacto : EntidadAuditable
     public Guid IdTelefonosContacto { get; private set; }
     public Guid IdSolicitudes { get; private set; }
     public string IdCatTipoContacto { get; private set; } = string.Empty;
-    public string CodigoPais { get; private set; } = string.Empty;
+    public string IdCatCodigoPais { get; private set; } = string.Empty;
     public string NumeroTelefono { get; private set; } = string.Empty;
     public bool EsPrincipal { get; private set; }
 
@@ -23,7 +23,7 @@ public class TelefonoContacto : EntidadAuditable
     public TelefonoContacto(
         Guid idSolicitudes,
         string idCatTipoContacto,
-        string codigoPais,
+        string idCatCodigoPais,
         string numeroTelefono,
         bool esPrincipal,
         string usuarioAuditoria)
@@ -31,7 +31,7 @@ public class TelefonoContacto : EntidadAuditable
         IdTelefonosContacto = Guid.NewGuid();
         IdSolicitudes = idSolicitudes;
         IdCatTipoContacto = idCatTipoContacto;
-        CodigoPais = codigoPais;
+        IdCatCodigoPais = idCatCodigoPais;
         NumeroTelefono = numeroTelefono;
         EsPrincipal = esPrincipal;
 
