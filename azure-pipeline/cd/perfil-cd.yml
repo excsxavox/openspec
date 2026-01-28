@@ -1,3 +1,6 @@
+trigger: none
+pr: none
+
 resources:
   pipelines:
     - pipeline: ci
@@ -14,7 +17,7 @@ extends:
     serviceName: 'Perfil API'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-perfil-dev'
+    appNameDev: 'app-perfil-nexsa-dev'
     appNameTest: 'app-perfil-nexsa-test'
-    environmentDev: 'app-perfil-dev'
+    environmentDev: 'app-perfil-nexsa-dev'
     environmentTest: 'app-perfil-nexsa-test'

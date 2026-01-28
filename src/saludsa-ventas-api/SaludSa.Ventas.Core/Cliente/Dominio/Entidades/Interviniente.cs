@@ -11,8 +11,8 @@ public record DatosInterviniente(
     string? NumeroIdentificacion,
     string? Nombres,
     string? Apellidos,
-    string IdCatProvincia,
-    string IdCatCiudad,
+    string? IdCatProvincia,
+    string? IdCatCiudad,
     string Direccion,
     string? RazonSocial = null,
     string? NombreComercial = null,
@@ -36,8 +36,8 @@ public class Interviniente : EntidadAuditable
     public string? RazonSocial { get; private set; } // Para empresas
     public string? NombreComercial { get; private set; } // Para empresas
     public string? GiroNegocio { get; private set; } // Para empresas
-    public string IdCatProvincia { get; private set; } = string.Empty;
-    public string IdCatCiudad { get; private set; } = string.Empty;
+    public string? IdCatProvincia { get; private set; }
+    public string? IdCatCiudad { get; private set; }
     public string Direccion { get; private set; } = string.Empty;
     public string Telefono { get; private set; } = string.Empty;
     public string? Celular { get; private set; }
@@ -65,8 +65,8 @@ public class Interviniente : EntidadAuditable
         RazonSocial = datos.RazonSocial?.Trim();
         NombreComercial = datos.NombreComercial?.Trim();
         GiroNegocio = datos.GiroNegocio?.Trim();
-        IdCatProvincia = datos.IdCatProvincia;
-        IdCatCiudad = datos.IdCatCiudad;
+        IdCatProvincia = datos.IdCatProvincia?.Trim();
+        IdCatCiudad = datos.IdCatCiudad?.Trim();
         Direccion = datos.Direccion?.Trim() ?? string.Empty;
         Telefono = datos.Telefono?.Trim() ?? string.Empty;
         Celular = datos.Celular?.Trim();
@@ -90,8 +90,8 @@ public class Interviniente : EntidadAuditable
         RazonSocial = datos.RazonSocial?.Trim();
         NombreComercial = datos.NombreComercial?.Trim();
         GiroNegocio = datos.GiroNegocio?.Trim();
-        IdCatProvincia = datos.IdCatProvincia;
-        IdCatCiudad = datos.IdCatCiudad;
+        IdCatProvincia = datos.IdCatProvincia?.Trim();
+        IdCatCiudad = datos.IdCatCiudad?.Trim();
         Direccion = datos.Direccion?.Trim() ?? string.Empty;
         Telefono = datos.Telefono?.Trim() ?? string.Empty;
         Celular = datos.Celular?.Trim();

@@ -74,7 +74,7 @@ public class ObtenerVentaCasoDeUso
             IdPlan: venta.IdPlan,
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
-            IdCatFormaPago: venta.IdCatFormaPago,
+            IdMetodosPago: venta.IdMetodosPago,
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado,
             IdCatTipoVenta: venta.IdCatTipoVenta,

@@ -8,9 +8,9 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 public interface IServicioJerarquiaCompania
 {
     /// <summary>
-    /// Construye la jerarquía de compañías desde una compañía raíz hacia abajo
+    /// Construye la jerarquía de compañías desde un tenant raíz hacia abajo
     /// </summary>
-    /// <param name="idCompaniaRaiz">ID de la compañía raíz</param>
+    /// <param name="idCompaniaRaiz">ID del tenant raíz (IdTenant de CompaniaNegocio)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Componente Composite con la jerarquía completa</returns>
     Task<ICompaniaComponente> ConstruirJerarquiaAsync(Guid idCompaniaRaiz, CancellationToken cancellationToken = default);

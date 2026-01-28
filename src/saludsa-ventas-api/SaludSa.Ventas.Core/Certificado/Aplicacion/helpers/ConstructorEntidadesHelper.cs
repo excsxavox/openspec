@@ -71,9 +71,6 @@ public static class ConstructorEntidadesHelper
             return clienteExistente;
         }
 
-        // Determinar si es cliente jurídico (empresa)
-        bool esClienteJuridico = EsClienteJuridico(request);
-
         // Creación nueva - TODOS LOS CAMPOS SON OPCIONALES
         // Usar fecha por defecto si FechaNacimiento es null (la BD requiere un valor)
         var fechaNacimientoPorDefecto = new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);

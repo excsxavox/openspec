@@ -13,7 +13,8 @@ public interface ICompaniaNegocioRepositorio
     Task<CompaniaNegocio?> ObtenerPorIdAsync(Guid idTenant, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene todas las relaciones de negocio de una compañía principal
+    /// Obtiene todas las relaciones de negocio de un tenant
+    /// NOTA: El parámetro idCompania es realmente un IdTenant
     /// </summary>
     Task<List<CompaniaNegocio>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 
@@ -84,9 +85,46 @@ public interface ICompaniaNegocioRepositorio
 
     /// <summary>
     /// Verifica si existe una relación de negocio
+    /// NOTA: El parámetro idCompania es realmente un IdTenant
     /// NOTA: idCompaniaRelacionada ahora representa IdTenant de otra CompaniaNegocio
     /// </summary>
     Task<bool> ExisteAsync(Guid idCompania, Guid idCodigoRol, Guid? idCompaniaRelacionada = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene toda la jerarquía de CompaniaNegocio y Compania desde un tenant raíz
+    /// Carga todos los datos necesarios de una vez para evitar el problema N+1
+    /// </summary>
+    /// <param name="idTenantRaiz">IdTenant raíz desde donde comenzar la carga</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Diccionario con todos los CompaniaNegocio y Compania necesarios para construir la jerarquía</returns>
+    Task<Dictionary<Guid, (CompaniaNegocio Negocio, Compania Compania)>> ObtenerJerarquiaCompletaAsync(
+        Guid idTenantRaiz,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene toda la jerarquía usando LINQ con expansión en memoria
+    /// Retorna los datos ordenados por nivel para facilitar la construcción del composite
+    /// </summary>
+    /// <param name="idTenantRaiz">IdTenant raíz desde donde comenzar la carga</param>
+    /// <param name="idCodigoRol">Filtro opcional por ID de código de rol. Si se proporciona, solo se incluyen negocios con este rol en la jerarquía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de resultados ordenados por nivel con todos los datos necesarios</returns>
+    Task<List<JerarquiaCompletaDto>> ObtenerJerarquiaCompletaRecursivaAsync(
+        Guid idTenantRaiz,
+        Guid? idCodigoRol = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene relaciones de negocio por rol con paginación usando LINQ
+    /// Retorna solo los datos de la página solicitada y el total de registros
+    /// La paginación se realiza en la base de datos usando Skip/Take
+    /// </summary>
+    /// <param name="opciones">Opciones de consulta con parámetros de paginación</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con lista de negocios paginados y total de registros</returns>
+    Task<(List<JerarquiaCompletaDto> Negocios, int Total)> ObtenerJerarquiaPorRolConPaginacionAsync(
+        ObtenerNegociosPorRolOpciones opciones,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Guarda los cambios pendientes

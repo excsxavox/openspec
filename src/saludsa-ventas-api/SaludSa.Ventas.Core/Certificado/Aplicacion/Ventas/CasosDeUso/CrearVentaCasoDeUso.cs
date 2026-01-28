@@ -75,7 +75,7 @@ public class CrearVentaCasoDeUso
                 IdPlan = request.IdPlan,
                 IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
                 Monto = request.Monto,
-                IdCatFormaPago = request.IdCatFormaPago,
+                IdMetodosPago = request.IdMetodosPago,
                 IdCatEtapa = request.IdCatEtapa,
                 IdCatEstado = estadoVenta,
                 IdCatTipoVenta = request.IdCatTipoVenta,

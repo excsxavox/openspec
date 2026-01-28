@@ -1,6 +1,0 @@
-## Deprecated
-#
-# Esta definicion fue reemplazada por:
-# - CI: azure-pipeline/ci/perfil-ci.yml
-# - CD: azure-pipeline/cd/perfil-cd.yml
-# Dejalo sin uso o elimina el archivo del repositorio.

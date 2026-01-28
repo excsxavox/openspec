@@ -190,8 +190,9 @@ public class CrearVentaConClienteCasoDeUso
                 contratanteInfo, intervinienteCargado, TipoCliente.Titular));
         }
 
+        var titular = request.Titular ?? throw new ArgumentNullException(nameof(request));
         return await ProcesarTitularAsync(
-            request.Titular, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
+            titular, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
     }
 
     /// <summary>
@@ -212,8 +213,9 @@ public class CrearVentaConClienteCasoDeUso
                 contratanteInfo, intervinienteCargado, TipoCliente.Facturacion));
         }
 
+        var facturacion = request.Facturacion ?? throw new ArgumentNullException(nameof(request));
         return await ProcesarFacturacionAsync(
-            request.Facturacion, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
+            facturacion, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
     }
 
     /// <summary>
@@ -899,7 +901,7 @@ public class CrearVentaConClienteCasoDeUso
             IdPlan: ventaRequest.IdPlan,
             IdCatPeriodicidadPago: ventaRequest.IdCatPeriodicidadPago,
             Monto: ventaRequest.Monto,
-            IdCatFormaPago: ventaRequest.IdCatFormaPago,
+            IdMetodosPago: ventaRequest.IdMetodosPago,
             IdCatEtapa: ventaRequest.IdCatEtapa,
             IdCatEstado: ventaRequest.IdCatEstado,
             IdCatTipoVenta: ventaRequest.IdCatTipoVenta,
@@ -1295,7 +1297,7 @@ public class CrearVentaConClienteCasoDeUso
     {
         foreach (var contactoRequest in contactos)
         {
-            var validacionContacto = ValidarContacto(contactoRequest);
+            var validacionContacto = ValidarContacto();
             if (validacionContacto != null)
             {
                 return Resultado<ClienteInfo>.Fallo(validacionContacto);
@@ -1503,7 +1505,7 @@ public class CrearVentaConClienteCasoDeUso
     }
 
     // Validación de campos obligatorios de contacto eliminada - solo se validan existencias
-    private static string? ValidarContacto(ContactoCompletoRequest request)
+    private static string? ValidarContacto()
     {
         // No se validan campos obligatorios - solo se verifica existencia si viene ID
         return null;
@@ -1535,53 +1537,6 @@ public class CrearVentaConClienteCasoDeUso
         });
     }
 
-    private async Task<Resultado<ClienteInfo>> GuardarIntervinienteAsync(
-        GuardarIntervinienteCompletaRequest request,
-        ClienteInfo intervinienteInfo,
-        Guid idCompania,
-        string usuarioAuditoria,
-        CancellationToken cancellationToken)
-    {
-        // Validaciones de campos obligatorios eliminadas - solo se validan existencias
-        // Si viene Cliente en facturación, simplemente se ignora (facturación solo usa interviniente)
-
-        // Obtener o crear interviniente (solo crear, no actualizar)
-        var interviniente = intervinienteInfo.IntervinienteExistente;
-        if (interviniente == null)
-        {
-            // Verificación adicional: buscar por número de identificación y compañía antes de crear
-            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
-            {
-                var intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-                    request.NumeroIdentificacion, cancellationToken);
-
-                if (intervinienteExistente != null && intervinienteExistente.Activo && intervinienteExistente.IdCompania == idCompania)
-                {
-                    // El interviniente ya existe, usar el existente
-                    interviniente = intervinienteExistente;
-                }
-            }
-
-            // Solo crear si realmente no existe
-            if (interviniente == null)
-            {
-                interviniente = ConstructorEntidadesHelper.ConstruirInterviniente(
-                    request, idCompania, null, usuarioAuditoria);
-                interviniente = await _intervinienteRepositorio.CrearAsync(interviniente, cancellationToken);
-            }
-        }
-        // Si interviniente existe, no actualizar, solo usar el existente
-
-        return Resultado<ClienteInfo>.Exito(new ClienteInfo
-        {
-            IdCliente = Guid.Empty, // Facturación no tiene cliente
-            IdInterviniente = interviniente.IdIntervinientes,
-            ClienteCreado = intervinienteInfo.ClienteCreado,
-            EsActualizacion = false, // Nunca se actualiza, solo se crea o usa existente
-            IntervinienteExistente = interviniente,
-            Tipo = TipoCliente.Facturacion
-        });
-    }
 
     private static Resultado<CrearVentaConClienteResponse> CrearRespuestaSoloClientes(
         ClienteInfo? contratanteInfo,

@@ -3,6 +3,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -11,69 +12,82 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
 {
-    private readonly ObtenerCompaniasJerarquicasCasoDeUso _obtenerCompaniasJerarquicasCasoDeUso;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
 
     public ObtenerNegociosPorRolCasoDeUso(
-        ObtenerCompaniasJerarquicasCasoDeUso obtenerCompaniasJerarquicasCasoDeUso,
         ICompaniaNegocioRepositorio companiaNegocioRepositorio)
     {
-        _obtenerCompaniasJerarquicasCasoDeUso = obtenerCompaniasJerarquicasCasoDeUso;
         _companiaNegocioRepositorio = companiaNegocioRepositorio;
     }
 
     /// <summary>
-    /// Obtiene las relaciones de negocio activas filtradas por ID de código de rol
+    /// Obtiene las relaciones de negocio activas filtradas por ID de código de rol con paginación
     /// Solo retorna las relaciones de negocio que pertenecen a la jerarquía del usuario autenticado
     /// </summary>
     /// <param name="idTenant">IdTenant del usuario autenticado (obtenido del token JWT)</param>
-    /// <param name="idCodigoRol">ID del código de rol para filtrar las relaciones de negocio</param>
+    /// <param name="solicitud">Solicitud con parámetros de filtro y paginación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de relaciones de negocio activas para el rol especificado con información de compañía</returns>
+    /// <returns>Respuesta paginada de relaciones de negocio activas para el rol especificado con información de compañía</returns>
     /// <exception cref="ArgumentException">Si el IdTenant o IdCodigoRol son inválidos</exception>
     /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentra el CompaniaNegocio o no está activo</exception>
-    public async Task<List<CompaniaNegocioConCompaniaDto>> EjecutarAsync(
+    public async Task<NegociosPorRolPaginadosRespuesta> EjecutarAsync(
         Guid idTenant,
-        Guid idCodigoRol,
+        ListarNegociosPorRolSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        if (idCodigoRol == Guid.Empty)
+        // Validar parámetros de entrada
+        if (solicitud.IdCodigoRol == Guid.Empty)
         {
-            throw new ArgumentException("El ID de código de rol es requerido", nameof(idCodigoRol));
+            throw new ArgumentException("El ID de código de rol es requerido", nameof(solicitud));
         }
 
-        var idCompaniaReal = await CompaniaNegocioValidador.ObtenerIdCompaniaDesdeTenantAsync(
+        // Las validaciones de paginación se realizan automáticamente mediante [ValidarPaginacion]
+        // en el controlador antes de que este método se ejecute
+
+        // Validar que el tenant existe y está activo
+        await CompaniaNegocioValidador.ObtenerIdTenantValidadoAsync(
             _companiaNegocioRepositorio,
             idTenant,
             cancellationToken);
 
-        var companiasJerarquia = await _obtenerCompaniasJerarquicasCasoDeUso.EjecutarAsync(idCompaniaReal, cancellationToken);
-        var idsCompaniasJerarquia = companiasJerarquia.Select(c => c.IdCompania).ToHashSet();
+        // Crear opciones de paginación para el repositorio
+        var opciones = new ObtenerNegociosPorRolOpciones(
+            IdTenantRaiz: idTenant,
+            IdCodigoRol: solicitud.IdCodigoRol,
+            NumeroPagina: solicitud.Page,
+            TamanoPagina: solicitud.PageSize
+        );
 
-        var negociosConCompania = await _companiaNegocioRepositorio.ObtenerPorRolConCompaniaAsync(idCodigoRol, cancellationToken);
+        // Obtener datos paginados del repositorio (paginación realizada con LINQ en la base de datos)
+        var (negociosDto, total) = await _companiaNegocioRepositorio
+            .ObtenerJerarquiaPorRolConPaginacionAsync(opciones, cancellationToken);
 
-        return FiltrarNegociosPorJerarquia(negociosConCompania, idsCompaniasJerarquia);
-    }
-
-    private static List<CompaniaNegocioConCompaniaDto> FiltrarNegociosPorJerarquia(
-        List<(CompaniaNegocio Negocio, Compania Compania)> negociosConCompania,
-        HashSet<Guid> idsCompaniasJerarquia)
-    {
-        return negociosConCompania
-            .Where(tuple => idsCompaniasJerarquia.Contains(tuple.Negocio.IdCompania))
-            .Select(tuple => new CompaniaNegocioConCompaniaDto(
-                tuple.Negocio.IdTenant,
-                tuple.Negocio.IdCompania,
-                tuple.Negocio.IdCompaniaRelacionada,
-                tuple.Negocio.IdCodigoRol,
-                tuple.Negocio.CodigoRol,
-                tuple.Negocio.NombreRol,
-                tuple.Negocio.Activo,
-                tuple.Negocio.FechaCreacion,
-                tuple.Negocio.FechaModificacion,
-                tuple.Compania.CodigoCompania,
-                tuple.Compania.RazonSocial,
-                (int)tuple.Compania.TipoCompania))
+        // Convertir DTOs del repositorio a DTOs de respuesta
+        var negocios = negociosDto.Select(dto => new CompaniaNegocioConCompaniaDto(
+            dto.IdTenant,
+            dto.IdCompania,
+            dto.IdCompaniaRelacionada,
+            dto.IdCodigoRol,
+            dto.CodigoRol,
+            dto.NombreRol,
+            dto.Activo,
+            dto.FechaCreacion,
+            dto.FechaModificacion,
+            dto.CodigoCompania ?? string.Empty,
+            dto.RazonSocial,
+            dto.TipoCompania))
             .ToList();
+
+        // Calcular total de páginas
+        var totalPaginas = total > 0 ? (int)Math.Ceiling(total / (double)solicitud.PageSize) : 0;
+
+        return new NegociosPorRolPaginadosRespuesta(
+            Negocios: negocios,
+            TotalRegistros: total,
+            NumeroPagina: solicitud.Page,
+            TamanoPagina: solicitud.PageSize,
+            TotalPaginas: totalPaginas
+        );
     }
+
 }

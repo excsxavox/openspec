@@ -52,9 +52,10 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .HasPrecision(18, 2)
                .IsRequired();
 
-        builder.Property(v => v.IdCatFormaPago)
-               .HasMaxLength(100)
-               .IsRequired();
+        builder.Property(v => v.IdMetodosPago)
+               .HasColumnName("IdMetodosPago")
+               .IsRequired(false)
+               .HasMaxLength(1000); // JSON array puede ser largo
 
         builder.Property(v => v.IdCatEtapa)
                .HasMaxLength(100)

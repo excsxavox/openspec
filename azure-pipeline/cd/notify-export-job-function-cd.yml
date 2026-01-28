@@ -1,3 +1,6 @@
+trigger: none
+pr: none
+
 resources:
   pipelines:
     - pipeline: ci
@@ -14,7 +17,7 @@ extends:
     serviceName: 'Notify Export Job Function'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
-    functionAppDev: 'notificaciones'
+    functionAppDev: 'fn-notificaciones-nexsa-dev'
     functionAppTest: 'fn-notifyexport-nexsa-test'
-    environmentDev: 'notificaciones'
+    environmentDev: 'fn-notificaciones-nexsa-dev'
     environmentTest: 'fn-notifyexport-nexsa-test'

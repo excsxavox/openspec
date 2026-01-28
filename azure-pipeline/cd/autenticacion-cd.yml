@@ -1,3 +1,6 @@
+trigger: none
+pr: none
+
 resources:
   pipelines:
     - pipeline: ci
@@ -14,7 +17,7 @@ extends:
     serviceName: 'Autenticacion API'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-autenticacion-dev'
+    appNameDev: 'app-autenticacion-nexsa-dev'
     appNameTest: 'app-autenticacion-nexsa-test'
-    environmentDev: 'app-autenticacion-dev'
+    environmentDev: 'app-autenticacion-nexsa-dev'
     environmentTest: 'app-autenticacion-nexsa-test'

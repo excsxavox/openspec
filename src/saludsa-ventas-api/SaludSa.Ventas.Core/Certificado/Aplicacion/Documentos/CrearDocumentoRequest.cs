@@ -7,7 +7,7 @@ public record CrearDocumentoRequest(
     Guid IdVentas,
     string IdCatTipoDocumento,
     string? NumeroCertificado,
-    string Repositorio,
+    string? Repositorio, // Opcional: si se proporciona ContenidoArchivo, se subirá a blob storage y se generará la URL
     string NombreArchivo,
     string Extension,
     int Tamanio,
@@ -16,4 +16,5 @@ public record CrearDocumentoRequest(
     DateTime? FechaGeneracion,
     string? ReferenciaExterna,
     int? IdContratoAffinity = null,
-    string? CodigoDigitalizacion = null);
+    string? CodigoDigitalizacion = null,
+    byte[]? ContenidoArchivo = null); // Opcional: contenido del archivo para subir a blob storage

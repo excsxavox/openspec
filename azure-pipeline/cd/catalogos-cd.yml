@@ -1,3 +1,6 @@
+trigger: none
+pr: none
+
 resources:
   pipelines:
     - pipeline: ci
@@ -14,7 +17,7 @@ extends:
     serviceName: 'Catalogos API'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-catalogos-dev'
+    appNameDev: 'app-catalogos-nexsa-dev'
     appNameTest: 'app-catalogos-nexsa-test'
-    environmentDev: 'app-catalogos-dev'
+    environmentDev: 'app-catalogos-nexsa-dev'
     environmentTest: 'app-catalogos-nexsa-test'

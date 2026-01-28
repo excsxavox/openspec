@@ -1,3 +1,6 @@
+trigger: none
+pr: none
+
 resources:
   pipelines:
     - pipeline: ci
@@ -14,7 +17,7 @@ extends:
     serviceName: 'Logging Function'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
-    functionAppDev: 'fn-auditoria-dev'
+    functionAppDev: 'fn-auditoria-nexsa-dev'
     functionAppTest: 'fn-auditoria-nexsa-test'
-    environmentDev: 'fn-auditoria-dev'
+    environmentDev: 'fn-auditoria-nexsa-dev'
     environmentTest: 'fn-auditoria-nexsa-test'

@@ -1,35 +1,31 @@
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
 using Microsoft.Extensions.Configuration;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
 /// <summary>
-/// Implementación del servicio de Azure Blob Storage para certificados
+/// Implementación del servicio de Azure Blob Storage para certificados usando gRPC
 /// </summary>
 public class ServicioBlobStorage : IServicioBlobStorage
 {
-    private const string NombreSecretoConnectionString = "AzureStorage--ConnectionString";
-    private const string ClaveConfiguracionUrlBase = "BlobStorage:CertificadosUrlBase";
+    private const string NombreSecretoConnectionString = "AzureStorage--BlobStorage--ConnectionString";
     private const string NombreContenedor = "certificados";
     private const string RutaCertificados = "CERTIFICADOS/DESTINO";
     private const string ExtensionPdf = ".pdf";
     private const string ContentTypePdf = "application/pdf";
 
-    private readonly IServicioKeyVault _servicioKeyVault;
+    private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly IConfiguration _configuration;
     private readonly ILoggerPort _loggerEventGrid;
-    private string? _connectionStringCache;
 
     public ServicioBlobStorage(
-        IServicioKeyVault servicioKeyVault,
+        IBlobStorageGrpcClient blobStorageGrpcClient,
         IConfiguration configuration,
         ILoggerPort loggerEventGrid)
     {
-        _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
+        _blobStorageGrpcClient = blobStorageGrpcClient ?? throw new ArgumentNullException(nameof(blobStorageGrpcClient));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
@@ -48,41 +44,29 @@ public class ServicioBlobStorage : IServicioBlobStorage
 
         try
         {
-            var connectionString = await ObtenerConnectionStringAsync();
-            var blobServiceClient = new BlobServiceClient(connectionString);
-            var containerClient = blobServiceClient.GetBlobContainerClient(NombreContenedor);
-
-            // Asegurar que el contenedor existe
-            await containerClient.CreateIfNotExistsAsync(
-                PublicAccessType.None, 
-                cancellationToken: cancellationToken);
-
             // Construir la ruta completa del blob
             var nombreBlobCompleto = $"{RutaCertificados}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
-            var blobClient = containerClient.GetBlobClient(nombreBlobCompleto);
 
-            // Subir el archivo
-            using var stream = new MemoryStream(pdfBytes);
-            var blobHttpHeaders = new BlobHttpHeaders
-            {
-                ContentType = ContentTypePdf
-            };
-
-            await blobClient.UploadAsync(
-                stream,
-                new BlobUploadOptions { HttpHeaders = blobHttpHeaders },
+            // Subir el archivo usando gRPC
+            var uri = await _blobStorageGrpcClient.CrearBlobAsync(
+                NombreContenedor,
+                nombreBlobCompleto,
+                pdfBytes,
+                ContentTypePdf,
+                metadatos: new Dictionary<string, string>
+                {
+                    { "nombreArchivo", nombreArchivo },
+                    { "tipo", "certificado" }
+                },
+                nombreConexion: NombreSecretoConnectionString,
                 cancellationToken);
 
-            // Construir y retornar la URL del blob
-            var urlBase = ObtenerUrlBase();
-            var urlCompleta = $"{urlBase.TrimEnd('/')}/{nombreBlobCompleto}";
-
-            return urlCompleta;
+            return uri;
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al subir certificado PDF a Blob Storage",
+                "Error al subir certificado PDF a Blob Storage vía gRPC",
                 ex,
                 new Dictionary<string, string>
                 {
@@ -104,20 +88,21 @@ public class ServicioBlobStorage : IServicioBlobStorage
 
         try
         {
-            var connectionString = await ObtenerConnectionStringAsync();
-            var blobServiceClient = new BlobServiceClient(connectionString);
-            var containerClient = blobServiceClient.GetBlobContainerClient(NombreContenedor);
-
             var nombreBlobCompleto = $"{RutaCertificados}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
-            var blobClient = containerClient.GetBlobClient(nombreBlobCompleto);
 
-            var exists = await blobClient.ExistsAsync(cancellationToken);
-            return exists.Value;
+            // Intentar obtener el blob para verificar si existe
+            var contenido = await _blobStorageGrpcClient.ObtenerBlobAsync(
+                NombreContenedor,
+                nombreBlobCompleto,
+                NombreSecretoConnectionString,
+                cancellationToken);
+
+            return contenido != null;
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al verificar existencia de certificado en Blob Storage",
+                "Error al verificar existencia de certificado en Blob Storage vía gRPC",
                 ex,
                 new Dictionary<string, string>
                 {
@@ -138,10 +123,6 @@ public class ServicioBlobStorage : IServicioBlobStorage
 
         try
         {
-            var connectionString = await ObtenerConnectionStringAsync();
-            var blobServiceClient = new BlobServiceClient(connectionString);
-            var containerClient = blobServiceClient.GetBlobContainerClient(NombreContenedor);
-
             // Extraer el nombre del blob de la URL
             var nombreBlob = ExtraerNombreBlobDeUrl(urlRepositorio);
             if (string.IsNullOrEmpty(nombreBlob))
@@ -149,24 +130,19 @@ public class ServicioBlobStorage : IServicioBlobStorage
                 return null;
             }
 
-            var blobClient = containerClient.GetBlobClient(nombreBlob);
+            // Descargar el contenido usando gRPC
+            var contenido = await _blobStorageGrpcClient.ObtenerBlobAsync(
+                NombreContenedor,
+                nombreBlob,
+                NombreSecretoConnectionString,
+                cancellationToken);
 
-            // Verificar si existe
-            var exists = await blobClient.ExistsAsync(cancellationToken);
-            if (!exists.Value)
-            {
-                return null;
-            }
-
-            // Descargar el contenido
-            using var memoryStream = new MemoryStream();
-            await blobClient.DownloadToAsync(memoryStream, cancellationToken);
-            return memoryStream.ToArray();
+            return contenido;
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al descargar certificado PDF desde Blob Storage",
+                "Error al descargar certificado PDF desde Blob Storage vía gRPC",
                 ex,
                 new Dictionary<string, string>
                 {
@@ -200,30 +176,6 @@ public class ServicioBlobStorage : IServicioBlobStorage
         // y unir el resto
         var blobPath = string.Join("", segments.Skip(2));
         return Uri.UnescapeDataString(blobPath);
-    }
-
-    private async Task<string> ObtenerConnectionStringAsync()
-    {
-        if (!string.IsNullOrEmpty(_connectionStringCache))
-        {
-            return _connectionStringCache;
-        }
-
-        _connectionStringCache = await _servicioKeyVault.ObtenerSecretoAsync(NombreSecretoConnectionString);
-        return _connectionStringCache;
-    }
-
-    private string ObtenerUrlBase()
-    {
-        var urlBase = _configuration[ClaveConfiguracionUrlBase];
-        
-        if (string.IsNullOrWhiteSpace(urlBase))
-        {
-            // URL por defecto si no está configurada
-            return "https://blnexsadev.blob.core.windows.net/certificados/";
-        }
-
-        return urlBase;
     }
 
     /// <summary>

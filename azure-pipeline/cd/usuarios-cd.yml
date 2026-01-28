@@ -1,3 +1,6 @@
+trigger: none
+pr: none
+
 resources:
   pipelines:
     - pipeline: ci
@@ -14,7 +17,7 @@ extends:
     serviceName: 'Usuarios API'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-usuarios-dev'
+    appNameDev: 'app-usuarios-nexsa-dev'
     appNameTest: 'app-usuarios-nexsa-test'
-    environmentDev: 'app-usuarios-dev'
+    environmentDev: 'app-usuarios-nexsa-dev'
     environmentTest: 'app-usuarios-nexsa-test'
