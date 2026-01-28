@@ -317,8 +317,71 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             if (!respuesta.IsSuccessStatusCode)
             {
+                // Intentar extraer el mensaje de error de Affinity del contenido de la respuesta
+                var mensajeError = contenidoRespuesta;
+                try
+                {
+                    // Si el contenido es un JSON, intentar extraer el mensaje de error
+                    if (!string.IsNullOrWhiteSpace(contenidoRespuesta) && contenidoRespuesta.TrimStart().StartsWith("{"))
+                    {
+                        var errorJson = JsonSerializer.Deserialize<JsonElement>(contenidoRespuesta, _opcionesJson);
+                        
+                        // Buscar el mensaje en diferentes propiedades posibles de Affinity
+                        if (errorJson.TryGetProperty("errors", out var errorsElement) || 
+                            errorJson.TryGetProperty("error", out var errorElement))
+                        {
+                            // Es un error de validación de Affinity, devolver el JSON completo
+                            mensajeError = contenidoRespuesta;
+                        }
+                        else if (errorJson.TryGetProperty("message", out var messageElement))
+                        {
+                            var messageValue = messageElement.GetString();
+                            // Si el mensaje es un JSON de error de Affinity, usarlo directamente
+                            if (!string.IsNullOrWhiteSpace(messageValue) && 
+                                messageValue.TrimStart().StartsWith("{") && 
+                                (messageValue.Contains("\"errors\"") || messageValue.Contains("\"error\"")))
+                            {
+                                mensajeError = messageValue;
+                            }
+                            else if (!string.IsNullOrWhiteSpace(messageValue))
+                            {
+                                mensajeError = messageValue;
+                            }
+                            else
+                            {
+                                // Si el mensaje está vacío pero el contenido tiene estructura de error de Affinity, usar el contenido completo
+                                mensajeError = contenidoRespuesta;
+                            }
+                        }
+                        else
+                        {
+                            // Si no hay mensaje específico pero el contenido es JSON, devolver el contenido completo
+                            mensajeError = contenidoRespuesta;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Si no se puede parsear, usar el contenido completo
+                    mensajeError = contenidoRespuesta ?? $"Error HTTP {(int)respuesta.StatusCode}: {respuesta.StatusCode}";
+                }
+                
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "POST", jsonBody, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
-                return (false, contenidoRespuesta, $"Error HTTP {(int)respuesta.StatusCode}: {respuesta.StatusCode}");
+                
+                // Siempre devolver el contenido completo de Affinity si está disponible y tiene estructura de error
+                // Si el mensaje está vacío pero el contenido tiene "errors" o "error", devolver el contenido completo
+                if (string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error" || mensajeError.StartsWith("Error HTTP"))
+                {
+                    if (!string.IsNullOrWhiteSpace(contenidoRespuesta) && 
+                        contenidoRespuesta.TrimStart().StartsWith("{") &&
+                        (contenidoRespuesta.Contains("\"errors\"") || contenidoRespuesta.Contains("\"error\"")))
+                    {
+                        // El contenido tiene estructura de error de Affinity, usarlo como mensaje
+                        mensajeError = contenidoRespuesta;
+                    }
+                }
+                
+                return (false, contenidoRespuesta, !string.IsNullOrWhiteSpace(mensajeError) ? mensajeError : contenidoRespuesta ?? $"Error HTTP {(int)respuesta.StatusCode}: {respuesta.StatusCode}");
             }
 
             // Deserializar para verificar status de Affinity

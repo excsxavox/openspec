@@ -22,4 +22,20 @@ internal sealed record DatosRequestRegistrarPropiedad(
     string Telefono,
     int TipoTelefonoId,
     Inmueble Inmueble,
-    string CodigoIdentificacion);
+    string CodigoIdentificacion,
+    DatosFacturacionAffinity? DatosFacturacion = null,
+    string? NumeroCuenta = null);
+
+/// <summary>
+/// Datos de facturación convertidos a IDs de Affinity
+/// </summary>
+internal sealed record DatosFacturacionAffinity(
+    string CodigoIdentificacion,
+    string Identificacion,
+    string Nombre,
+    string Apellido,
+    int CiudadIdAffinity,
+    string Direccion,
+    string Email,
+    int? ProvinciaTelefonoIdAffinity,
+    string Telefono);

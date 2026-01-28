@@ -5,7 +5,7 @@ namespace SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 /// </summary>
 public static class ValoresAdicionales
 {
-    public const string Cedula = "CEDULA";
+    public const string Cedula = "CED";
     public const string Cel = "CEL";
     public const string Tel = "TEL";
     public const string Null = "null";

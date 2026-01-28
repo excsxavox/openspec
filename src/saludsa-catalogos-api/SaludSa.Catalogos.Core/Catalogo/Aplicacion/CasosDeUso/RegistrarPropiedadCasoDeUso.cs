@@ -70,7 +70,8 @@ public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
 
                 return new RegistrarPropiedadResultado(
                     Exitoso: false,
-                    MensajeError: mensajeError ?? "Error al registrar propiedad en Affinity"
+                    MensajeError: mensajeError ?? "Error al registrar propiedad en Affinity",
+                    JsonRespuesta: jsonRespuesta  // Incluir el contenido completo de la respuesta para errores
                 );
             }
 

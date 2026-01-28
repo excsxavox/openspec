@@ -31,4 +31,5 @@ public static class ClavesLogging
     public const string CodigoCatalogo = "CodigoCatalogo";
     public const string IdCatalogoDetalles = "IdCatalogoDetalles";
     public const string IdNumerico = "IdNumerico";
+    public const string IdInterviniente = "IdInterviniente";
 }

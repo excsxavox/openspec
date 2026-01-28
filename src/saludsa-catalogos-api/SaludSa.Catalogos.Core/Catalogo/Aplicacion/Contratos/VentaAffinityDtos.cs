@@ -207,6 +207,7 @@ public record RegistrarPropiedadRequest(
     int ProvinciaId,
     int CiudadId,
     int TipoCuentaId,
+    string NumeroCuenta,
     bool TieneCoberturaContenido,
     bool TieneCoberturaEstructura,
     int? EstructuraId,
@@ -294,8 +295,8 @@ public class AffinityPropiedadRequest
     [JsonPropertyName("city_id")]
     public int CityId { get; set; }
     
-    [JsonPropertyName("account_type_id")]
-    public int AccountTypeId { get; set; }
+    [JsonPropertyName("account")]
+    public AffinityAccountRequest? Account { get; set; }
     
     [JsonPropertyName("has_content_coverage")]
     public bool HasContentCoverage { get; set; }
@@ -339,6 +340,17 @@ public class AffinityPropiedadRequest
     [JsonPropertyName("sale_subsidiary")]
     [Required]
     public List<AffinitySubsidiaryRequest> SaleSubsidiary { get; set; } = new();
+}
+
+public class AffinityAccountRequest
+{
+    [JsonPropertyName("account_type_id")]
+    [Required]
+    public int AccountTypeId { get; set; }
+    
+    [JsonPropertyName("account_number")]
+    [Required]
+    public string AccountNumber { get; set; } = string.Empty;
 }
 
 public class AffinityTelephoneRequest
@@ -438,7 +450,8 @@ public record RegistrarPropiedadResultado(
     bool Exitoso,
     RegistrarPropiedadResponse? Data = null,
     string? MensajeError = null,
-    List<string>? Errores = null
+    List<string>? Errores = null,
+    string? JsonRespuesta = null  // Contenido completo de la respuesta de Affinity para errores
 );
 
 #endregion

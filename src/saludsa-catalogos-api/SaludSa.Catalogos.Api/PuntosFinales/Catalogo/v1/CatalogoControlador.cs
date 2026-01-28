@@ -335,7 +335,43 @@ public class CatalogoControlador : ControllerBase
         {
             _loggerEventGrid.Warning($"Error al registrar propiedad: {resultado.MensajeError}");
 
-            var respuestaError = new RespuestaError(resultado.MensajeError ?? "Error", "AFFINITY_ERROR")
+            // Si el mensaje de error es un JSON de error de Affinity, devolverlo directamente
+            var mensajeError = resultado.MensajeError ?? "Error";
+            
+            // Si el mensaje está vacío pero tenemos contenido de respuesta, usar ese contenido
+            if (string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error")
+            {
+                // Intentar obtener el contenido de respuesta si está disponible
+                if (resultado is RegistrarPropiedadResultado resultadoPropiedad && 
+                    !string.IsNullOrWhiteSpace(resultadoPropiedad.JsonRespuesta))
+                {
+                    var jsonRespuesta = resultadoPropiedad.JsonRespuesta;
+                    // Si el contenido de respuesta es un JSON de error de Affinity, usarlo directamente
+                    if (jsonRespuesta.TrimStart().StartsWith("{") && 
+                        (jsonRespuesta.Contains("\"errors\"") || jsonRespuesta.Contains("\"error\"")) && 
+                        jsonRespuesta.Contains("\"status\""))
+                    {
+                        return BadRequest(System.Text.Json.JsonSerializer.Deserialize<object>(jsonRespuesta));
+                    }
+                    // Si no es un JSON de error pero tiene contenido, usarlo como mensaje
+                    if (!string.IsNullOrWhiteSpace(jsonRespuesta))
+                    {
+                        mensajeError = jsonRespuesta;
+                    }
+                }
+            }
+            
+            // Si el mensaje es un JSON de error de Affinity, devolverlo directamente
+            if (!string.IsNullOrWhiteSpace(mensajeError) && 
+                mensajeError.TrimStart().StartsWith("{") && 
+                (mensajeError.Contains("\"errors\"") || mensajeError.Contains("\"error\"")) && 
+                mensajeError.Contains("\"status\""))
+            {
+                // Es un error de validación de Affinity, devolverlo directamente como JSON
+                return BadRequest(System.Text.Json.JsonSerializer.Deserialize<object>(mensajeError));
+            }
+
+            var respuestaError = new RespuestaError(mensajeError, "AFFINITY_ERROR")
             {
                 IdTraza = Activity.Current?.TraceId.ToString() ?? _serviciosInfraestructura.ProveedorIdTrace.ObtenerIdTrace()
             };
