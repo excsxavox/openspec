@@ -326,8 +326,8 @@ public class ConsultarVentasConClienteCasoDeUso
         var tareasZonificacion = sponsorIdsUnicos.Select(async sponsorId =>
         {
             // Usar el idCompania correspondiente al sponsorId desde el diccionario inverso
-            var idCompaniaParaZonificacion = sponsorIdCompaniaDict.ContainsKey(sponsorId) 
-                ? sponsorIdCompaniaDict[sponsorId] 
+            var idCompaniaParaZonificacion = sponsorIdCompaniaDict.TryGetValue(sponsorId, out var idCompania)
+                ? idCompania
                 : idsCompaniasUnicos.FirstOrDefault();
             var zonificacion = await ObtenerNombresZonificacionAsync(ventas, idCompaniaParaZonificacion, sponsorId, cancellationToken);
             return (sponsorId, zonificacion);

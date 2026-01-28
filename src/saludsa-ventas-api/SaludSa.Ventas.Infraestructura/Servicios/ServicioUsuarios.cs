@@ -16,6 +16,11 @@ public class ServicioUsuarios : IServicioUsuarios
 {
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogIdCompania = "IdCompania";
+    private const string ClaveLogIdZona = "IdZona";
+    private const string ClaveLogIdLugar = "IdLugar";
+    private const string ClaveLogStatusCode = "StatusCode";
+    private const string ClaveLogAuthorization = "Authorization";
+    private const string ClaveLogIdUsuario = "IdUsuario";
     
     private readonly HttpClient? _httpClient;
     private readonly IUsuariosGrpcClient? _usuariosGrpcClient;
@@ -59,7 +64,7 @@ public class ServicioUsuarios : IServicioUsuarios
             {
                 _loggerEventGrid.Warning("Error al obtener zona por gRPC, intentando HTTP", new Dictionary<string, string>
                 {
-                    { "IdZona", idZona.ToString() },
+                    { ClaveLogIdZona, idZona.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
             }
@@ -87,7 +92,7 @@ public class ServicioUsuarios : IServicioUsuarios
             {
                 _loggerEventGrid.Warning("Error al obtener lugar por gRPC, intentando HTTP", new Dictionary<string, string>
                 {
-                    { "IdLugar", idLugar.ToString() },
+                    { ClaveLogIdLugar, idLugar.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
             }
@@ -117,50 +122,67 @@ public class ServicioUsuarios : IServicioUsuarios
             return new Dictionary<Guid, string>();
         }
 
-        // Si hay pocas zonas y gRPC está disponible, usar gRPC (más eficiente)
-        if (idsZonasList.Count <= 10 && _usuariosGrpcClient != null)
+        var nombresPorGrpc = await IntentarObtenerZonasPorGrpcAsync(idsZonasList, cancellationToken);
+        if (nombresPorGrpc != null)
+            return nombresPorGrpc;
+
+        return await ObtenerZonasPorHttpAsync(idsZonasList, idCompania, cancellationToken);
+    }
+
+    private async Task<Dictionary<Guid, string>?> IntentarObtenerZonasPorGrpcAsync(
+        List<Guid> idsZonasList,
+        CancellationToken cancellationToken)
+    {
+        if (idsZonasList.Count > 10 || _usuariosGrpcClient == null)
         {
-            try
+            if (_usuariosGrpcClient == null)
             {
-                _loggerEventGrid.Info("Intentando obtener zonas por gRPC", new Dictionary<string, string>
-                {
-                    { "TotalZonas", idsZonasList.Count.ToString() }
-                });
-                
-                var nombresPorGrpc = await ObtenerNombresZonasPorGrpcAsync(idsZonasList, cancellationToken);
-                if (nombresPorGrpc.Count == idsZonasList.Count)
-                {
-                    _loggerEventGrid.Info("Zonas obtenidas exitosamente por gRPC", new Dictionary<string, string>
-                    {
-                        { "TotalZonasObtenidas", nombresPorGrpc.Count.ToString() }
-                    });
-                    return nombresPorGrpc;
-                }
-                else
-                {
-                    _loggerEventGrid.Warning("gRPC no devolvió todas las zonas solicitadas, usando HTTP como fallback", new Dictionary<string, string>
-                    {
-                        { "ZonasSolicitadas", idsZonasList.Count.ToString() },
-                        { "ZonasObtenidas", nombresPorGrpc.Count.ToString() }
-                    });
-                }
+                _loggerEventGrid.Info("Cliente gRPC no disponible, usando HTTP directamente", new Dictionary<string, string>());
             }
-            catch (Exception ex)
-            {
-                _loggerEventGrid.Warning("Error al obtener zonas por gRPC, usando HTTP como fallback", new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message },
-                    { "TipoExcepcion", ex.GetType().Name },
-                    { "StackTrace", ex.StackTrace ?? "null" }
-                });
-            }
-        }
-        else if (_usuariosGrpcClient == null)
-        {
-            _loggerEventGrid.Info("Cliente gRPC no disponible, usando HTTP directamente", new Dictionary<string, string>());
+            return null;
         }
 
-        // Fallback a HTTP para obtener jerarquía completa
+        try
+        {
+            _loggerEventGrid.Info("Intentando obtener zonas por gRPC", new Dictionary<string, string>
+            {
+                { "TotalZonas", idsZonasList.Count.ToString() }
+            });
+            
+            var nombresPorGrpc = await ObtenerNombresZonasPorGrpcAsync(idsZonasList, cancellationToken);
+            if (nombresPorGrpc.Count == idsZonasList.Count)
+            {
+                _loggerEventGrid.Info("Zonas obtenidas exitosamente por gRPC", new Dictionary<string, string>
+                {
+                    { "TotalZonasObtenidas", nombresPorGrpc.Count.ToString() }
+                });
+                return nombresPorGrpc;
+            }
+            
+            _loggerEventGrid.Warning("gRPC no devolvió todas las zonas solicitadas, usando HTTP como fallback", new Dictionary<string, string>
+            {
+                { "ZonasSolicitadas", idsZonasList.Count.ToString() },
+                { "ZonasObtenidas", nombresPorGrpc.Count.ToString() }
+            });
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning("Error al obtener zonas por gRPC, usando HTTP como fallback", new Dictionary<string, string>
+            {
+                { ClaveLogMensaje, ex.Message },
+                { "TipoExcepcion", ex.GetType().Name },
+                { "StackTrace", ex.StackTrace ?? "null" }
+            });
+        }
+
+        return null;
+    }
+
+    private async Task<Dictionary<Guid, string>> ObtenerZonasPorHttpAsync(
+        List<Guid> idsZonasList,
+        Guid? idCompania,
+        CancellationToken cancellationToken)
+    {
         try
         {
             _loggerEventGrid.Info("Obteniendo jerarquía de zonas por HTTP", new Dictionary<string, string>
@@ -169,63 +191,15 @@ public class ServicioUsuarios : IServicioUsuarios
                 { "TotalZonasSolicitadas", idsZonasList.Count.ToString() }
             });
             
-            // Obtener la jerarquía completa de zonas desde la API de usuarios
             var jerarquiaZonas = await ObtenerJerarquiaZonasAsync(idCompania, cancellationToken);
             
             if (jerarquiaZonas == null || jerarquiaZonas.Zonas == null || jerarquiaZonas.Zonas.Count == 0)
             {
-                _loggerEventGrid.Warning("No se encontraron zonas en la jerarquía HTTP", new Dictionary<string, string>
-                {
-                    { ClaveLogIdCompania, idCompania?.ToString() ?? "null" },
-                    { "JerarquiaNull", (jerarquiaZonas == null).ToString() },
-                    { "ZonasNull", (jerarquiaZonas?.Zonas == null).ToString() },
-                    { "TotalZonas", jerarquiaZonas?.Zonas?.Count.ToString() ?? "0" }
-                });
+                LogJerarquiaZonasVacia(idCompania, jerarquiaZonas);
                 return new Dictionary<Guid, string>();
             }
 
-            // Buscar los nombres de las zonas solicitadas en la jerarquía
-            var nombresDict = new Dictionary<Guid, string>();
-            
-            // Obtener todos los IDs de zonas disponibles en la jerarquía para debugging
-            var idsZonasDisponibles = ObtenerTodosIdsZonas(jerarquiaZonas.Zonas);
-            _loggerEventGrid.Info("IDs de zonas disponibles en la jerarquía", new Dictionary<string, string>
-            {
-                { "TotalZonasDisponibles", idsZonasDisponibles.Count.ToString() },
-                { "IdsZonasDisponibles", string.Join(", ", idsZonasDisponibles.Take(10).Select(id => id.ToString())) }
-            });
-            
-            foreach (var idZona in idsZonasList)
-            {
-                var nombreZona = BuscarNombreZonaEnJerarquia(jerarquiaZonas.Zonas, idZona);
-                if (!string.IsNullOrWhiteSpace(nombreZona))
-                {
-                    nombresDict[idZona] = nombreZona;
-                    _loggerEventGrid.Info("Zona encontrada en jerarquía", new Dictionary<string, string>
-                    {
-                        { "IdZona", idZona.ToString() },
-                        { "NombreZona", nombreZona }
-                    });
-                }
-                else
-                {
-                    _loggerEventGrid.Warning("Zona no encontrada en jerarquía", new Dictionary<string, string>
-                    {
-                        { "IdZona", idZona.ToString() },
-                        { "IdZonaExisteEnJerarquia", idsZonasDisponibles.Contains(idZona).ToString() }
-                    });
-                }
-            }
-
-            _loggerEventGrid.Info("Zonas obtenidas por HTTP", new Dictionary<string, string>
-            {
-                { "TotalZonasSolicitadas", idsZonasList.Count.ToString() },
-                { "TotalZonasEncontradas", nombresDict.Count.ToString() },
-                { "ZonasNoEncontradas", (idsZonasList.Count - nombresDict.Count).ToString() },
-                { "IdsZonasSolicitadas", string.Join(", ", idsZonasList.Select(id => id.ToString())) }
-            });
-
-            return nombresDict;
+            return BuscarNombresZonasEnJerarquia(idsZonasList, jerarquiaZonas.Zonas);
         }
         catch (Exception ex)
         {
@@ -239,6 +213,80 @@ public class ServicioUsuarios : IServicioUsuarios
                 });
             return new Dictionary<Guid, string>();
         }
+    }
+
+    private void LogJerarquiaZonasVacia(Guid? idCompania, JerarquiaZonasDto? jerarquiaZonas)
+    {
+        _loggerEventGrid.Warning("No se encontraron zonas en la jerarquía HTTP", new Dictionary<string, string>
+        {
+            { ClaveLogIdCompania, idCompania?.ToString() ?? "null" },
+            { "JerarquiaNull", (jerarquiaZonas == null).ToString() },
+            { "ZonasNull", (jerarquiaZonas?.Zonas == null).ToString() },
+            { "TotalZonas", jerarquiaZonas?.Zonas?.Count.ToString() ?? "0" }
+        });
+    }
+
+    private Dictionary<Guid, string> BuscarNombresZonasEnJerarquia(List<Guid> idsZonasList, List<ZonaDto> zonas)
+    {
+        var nombresDict = new Dictionary<Guid, string>();
+        var idsZonasDisponibles = ObtenerTodosIdsZonas(zonas);
+        
+        LogIdsZonasDisponibles(idsZonasDisponibles);
+        
+        foreach (var idZona in idsZonasList)
+        {
+            var nombreZona = BuscarNombreZonaEnJerarquia(zonas, idZona);
+            if (!string.IsNullOrWhiteSpace(nombreZona))
+            {
+                nombresDict[idZona] = nombreZona;
+                LogZonaEncontrada(idZona, nombreZona);
+            }
+            else
+            {
+                LogZonaNoEncontrada(idZona, idsZonasDisponibles);
+            }
+        }
+
+        LogResumenZonasObtenidas(idsZonasList, nombresDict);
+        return nombresDict;
+    }
+
+    private void LogIdsZonasDisponibles(List<Guid> idsZonasDisponibles)
+    {
+        _loggerEventGrid.Info("IDs de zonas disponibles en la jerarquía", new Dictionary<string, string>
+        {
+            { "TotalZonasDisponibles", idsZonasDisponibles.Count.ToString() },
+            { "IdsZonasDisponibles", string.Join(", ", idsZonasDisponibles.Take(10).Select(id => id.ToString())) }
+        });
+    }
+
+    private void LogZonaEncontrada(Guid idZona, string nombreZona)
+    {
+        _loggerEventGrid.Info("Zona encontrada en jerarquía", new Dictionary<string, string>
+        {
+            { ClaveLogIdZona, idZona.ToString() },
+            { "NombreZona", nombreZona }
+        });
+    }
+
+    private void LogZonaNoEncontrada(Guid idZona, List<Guid> idsZonasDisponibles)
+    {
+        _loggerEventGrid.Warning("Zona no encontrada en jerarquía", new Dictionary<string, string>
+        {
+            { ClaveLogIdZona, idZona.ToString() },
+            { "IdZonaExisteEnJerarquia", idsZonasDisponibles.Contains(idZona).ToString() }
+        });
+    }
+
+    private void LogResumenZonasObtenidas(List<Guid> idsZonasList, Dictionary<Guid, string> nombresDict)
+    {
+        _loggerEventGrid.Info("Zonas obtenidas por HTTP", new Dictionary<string, string>
+        {
+            { "TotalZonasSolicitadas", idsZonasList.Count.ToString() },
+            { "TotalZonasEncontradas", nombresDict.Count.ToString() },
+            { "ZonasNoEncontradas", (idsZonasList.Count - nombresDict.Count).ToString() },
+            { "IdsZonasSolicitadas", string.Join(", ", idsZonasList.Select(id => id.ToString())) }
+        });
     }
 
     public async Task<Dictionary<Guid, string>> ObtenerNombresLugaresAsync(
@@ -260,50 +308,67 @@ public class ServicioUsuarios : IServicioUsuarios
             return new Dictionary<Guid, string>();
         }
 
-        // Si hay pocos lugares y gRPC está disponible, usar gRPC (más eficiente)
-        if (idsLugaresList.Count <= 10 && _usuariosGrpcClient != null)
+        var nombresPorGrpc = await IntentarObtenerLugaresPorGrpcAsync(idsLugaresList, cancellationToken);
+        if (nombresPorGrpc != null)
+            return nombresPorGrpc;
+
+        return await ObtenerLugaresPorHttpAsync(idsLugaresList, idCompania, cancellationToken);
+    }
+
+    private async Task<Dictionary<Guid, string>?> IntentarObtenerLugaresPorGrpcAsync(
+        List<Guid> idsLugaresList,
+        CancellationToken cancellationToken)
+    {
+        if (idsLugaresList.Count > 10 || _usuariosGrpcClient == null)
         {
-            try
+            if (_usuariosGrpcClient == null)
             {
-                _loggerEventGrid.Info("Intentando obtener lugares por gRPC", new Dictionary<string, string>
-                {
-                    { "TotalLugares", idsLugaresList.Count.ToString() }
-                });
-                
-                var nombresPorGrpc = await ObtenerNombresLugaresPorGrpcAsync(idsLugaresList, cancellationToken);
-                if (nombresPorGrpc.Count == idsLugaresList.Count)
-                {
-                    _loggerEventGrid.Info("Lugares obtenidos exitosamente por gRPC", new Dictionary<string, string>
-                    {
-                        { "TotalLugaresObtenidos", nombresPorGrpc.Count.ToString() }
-                    });
-                    return nombresPorGrpc;
-                }
-                else
-                {
-                    _loggerEventGrid.Warning("gRPC no devolvió todos los lugares solicitados, usando HTTP como fallback", new Dictionary<string, string>
-                    {
-                        { "LugaresSolicitados", idsLugaresList.Count.ToString() },
-                        { "LugaresObtenidos", nombresPorGrpc.Count.ToString() }
-                    });
-                }
+                _loggerEventGrid.Info("Cliente gRPC no disponible, usando HTTP directamente", new Dictionary<string, string>());
             }
-            catch (Exception ex)
-            {
-                _loggerEventGrid.Warning("Error al obtener lugares por gRPC, usando HTTP como fallback", new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message },
-                    { "TipoExcepcion", ex.GetType().Name },
-                    { "StackTrace", ex.StackTrace ?? "null" }
-                });
-            }
-        }
-        else if (_usuariosGrpcClient == null)
-        {
-            _loggerEventGrid.Info("Cliente gRPC no disponible, usando HTTP directamente", new Dictionary<string, string>());
+            return null;
         }
 
-        // Fallback a HTTP para obtener jerarquía completa
+        try
+        {
+            _loggerEventGrid.Info("Intentando obtener lugares por gRPC", new Dictionary<string, string>
+            {
+                { "TotalLugares", idsLugaresList.Count.ToString() }
+            });
+            
+            var nombresPorGrpc = await ObtenerNombresLugaresPorGrpcAsync(idsLugaresList, cancellationToken);
+            if (nombresPorGrpc.Count == idsLugaresList.Count)
+            {
+                _loggerEventGrid.Info("Lugares obtenidos exitosamente por gRPC", new Dictionary<string, string>
+                {
+                    { "TotalLugaresObtenidos", nombresPorGrpc.Count.ToString() }
+                });
+                return nombresPorGrpc;
+            }
+            
+            _loggerEventGrid.Warning("gRPC no devolvió todos los lugares solicitados, usando HTTP como fallback", new Dictionary<string, string>
+            {
+                { "LugaresSolicitados", idsLugaresList.Count.ToString() },
+                { "LugaresObtenidos", nombresPorGrpc.Count.ToString() }
+            });
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning("Error al obtener lugares por gRPC, usando HTTP como fallback", new Dictionary<string, string>
+            {
+                { ClaveLogMensaje, ex.Message },
+                { "TipoExcepcion", ex.GetType().Name },
+                { "StackTrace", ex.StackTrace ?? "null" }
+            });
+        }
+
+        return null;
+    }
+
+    private async Task<Dictionary<Guid, string>> ObtenerLugaresPorHttpAsync(
+        List<Guid> idsLugaresList,
+        Guid? idCompania,
+        CancellationToken cancellationToken)
+    {
         try
         {
             _loggerEventGrid.Info("Obteniendo jerarquía de lugares por HTTP", new Dictionary<string, string>
@@ -312,63 +377,15 @@ public class ServicioUsuarios : IServicioUsuarios
                 { "TotalLugaresSolicitados", idsLugaresList.Count.ToString() }
             });
             
-            // Obtener la jerarquía completa de lugares desde la API de usuarios
             var jerarquiaLugares = await ObtenerJerarquiaLugaresAsync(idCompania, cancellationToken);
             
             if (jerarquiaLugares == null || jerarquiaLugares.Lugares == null || jerarquiaLugares.Lugares.Count == 0)
             {
-                _loggerEventGrid.Warning("No se encontraron lugares en la jerarquía HTTP", new Dictionary<string, string>
-                {
-                    { ClaveLogIdCompania, idCompania?.ToString() ?? "null" },
-                    { "JerarquiaNull", (jerarquiaLugares == null).ToString() },
-                    { "LugaresNull", (jerarquiaLugares?.Lugares == null).ToString() },
-                    { "TotalLugares", jerarquiaLugares?.Lugares?.Count.ToString() ?? "0" }
-                });
+                LogJerarquiaLugaresVacia(idCompania, jerarquiaLugares);
                 return new Dictionary<Guid, string>();
             }
 
-            // Buscar los nombres de los lugares solicitados en la jerarquía
-            var nombresDict = new Dictionary<Guid, string>();
-            
-            // Obtener todos los IDs de lugares disponibles en la jerarquía para debugging
-            var idsLugaresDisponibles = ObtenerTodosIdsLugares(jerarquiaLugares.Lugares);
-            _loggerEventGrid.Info("IDs de lugares disponibles en la jerarquía", new Dictionary<string, string>
-            {
-                { "TotalLugaresDisponibles", idsLugaresDisponibles.Count.ToString() },
-                { "IdsLugaresDisponibles", string.Join(", ", idsLugaresDisponibles.Take(10).Select(id => id.ToString())) }
-            });
-            
-            foreach (var idLugar in idsLugaresList)
-            {
-                var nombreLugar = BuscarNombreLugarEnJerarquia(jerarquiaLugares.Lugares, idLugar);
-                if (!string.IsNullOrWhiteSpace(nombreLugar))
-                {
-                    nombresDict[idLugar] = nombreLugar;
-                    _loggerEventGrid.Info("Lugar encontrado en jerarquía", new Dictionary<string, string>
-                    {
-                        { "IdLugar", idLugar.ToString() },
-                        { "NombreLugar", nombreLugar }
-                    });
-                }
-                else
-                {
-                    _loggerEventGrid.Warning("Lugar no encontrado en jerarquía", new Dictionary<string, string>
-                    {
-                        { "IdLugar", idLugar.ToString() },
-                        { "IdLugarExisteEnJerarquia", idsLugaresDisponibles.Contains(idLugar).ToString() }
-                    });
-                }
-            }
-
-            _loggerEventGrid.Info("Lugares obtenidos por HTTP", new Dictionary<string, string>
-            {
-                { "TotalLugaresSolicitados", idsLugaresList.Count.ToString() },
-                { "TotalLugaresEncontrados", nombresDict.Count.ToString() },
-                { "LugaresNoEncontrados", (idsLugaresList.Count - nombresDict.Count).ToString() },
-                { "IdsLugaresSolicitados", string.Join(", ", idsLugaresList.Select(id => id.ToString())) }
-            });
-
-            return nombresDict;
+            return BuscarNombresLugaresEnJerarquia(idsLugaresList, jerarquiaLugares.Lugares);
         }
         catch (Exception ex)
         {
@@ -382,6 +399,80 @@ public class ServicioUsuarios : IServicioUsuarios
                 });
             return new Dictionary<Guid, string>();
         }
+    }
+
+    private void LogJerarquiaLugaresVacia(Guid? idCompania, JerarquiaLugaresRespuesta? jerarquiaLugares)
+    {
+        _loggerEventGrid.Warning("No se encontraron lugares en la jerarquía HTTP", new Dictionary<string, string>
+        {
+            { ClaveLogIdCompania, idCompania?.ToString() ?? "null" },
+            { "JerarquiaNull", (jerarquiaLugares == null).ToString() },
+            { "LugaresNull", (jerarquiaLugares?.Lugares == null).ToString() },
+            { "TotalLugares", jerarquiaLugares?.Lugares?.Count.ToString() ?? "0" }
+        });
+    }
+
+    private Dictionary<Guid, string> BuscarNombresLugaresEnJerarquia(List<Guid> idsLugaresList, List<LugarDto> lugares)
+    {
+        var nombresDict = new Dictionary<Guid, string>();
+        var idsLugaresDisponibles = ObtenerTodosIdsLugares(lugares);
+        
+        LogIdsLugaresDisponibles(idsLugaresDisponibles);
+        
+        foreach (var idLugar in idsLugaresList)
+        {
+            var nombreLugar = BuscarNombreLugarEnJerarquia(lugares, idLugar);
+            if (!string.IsNullOrWhiteSpace(nombreLugar))
+            {
+                nombresDict[idLugar] = nombreLugar;
+                LogLugarEncontrado(idLugar, nombreLugar);
+            }
+            else
+            {
+                LogLugarNoEncontrado(idLugar, idsLugaresDisponibles);
+            }
+        }
+
+        LogResumenLugaresObtenidos(idsLugaresList, nombresDict);
+        return nombresDict;
+    }
+
+    private void LogIdsLugaresDisponibles(List<Guid> idsLugaresDisponibles)
+    {
+        _loggerEventGrid.Info("IDs de lugares disponibles en la jerarquía", new Dictionary<string, string>
+        {
+            { "TotalLugaresDisponibles", idsLugaresDisponibles.Count.ToString() },
+            { "IdsLugaresDisponibles", string.Join(", ", idsLugaresDisponibles.Take(10).Select(id => id.ToString())) }
+        });
+    }
+
+    private void LogLugarEncontrado(Guid idLugar, string nombreLugar)
+    {
+        _loggerEventGrid.Info("Lugar encontrado en jerarquía", new Dictionary<string, string>
+        {
+            { ClaveLogIdLugar, idLugar.ToString() },
+            { "NombreLugar", nombreLugar }
+        });
+    }
+
+    private void LogLugarNoEncontrado(Guid idLugar, List<Guid> idsLugaresDisponibles)
+    {
+        _loggerEventGrid.Warning("Lugar no encontrado en jerarquía", new Dictionary<string, string>
+        {
+            { ClaveLogIdLugar, idLugar.ToString() },
+            { "IdLugarExisteEnJerarquia", idsLugaresDisponibles.Contains(idLugar).ToString() }
+        });
+    }
+
+    private void LogResumenLugaresObtenidos(List<Guid> idsLugaresList, Dictionary<Guid, string> nombresDict)
+    {
+        _loggerEventGrid.Info("Lugares obtenidos por HTTP", new Dictionary<string, string>
+        {
+            { "TotalLugaresSolicitados", idsLugaresList.Count.ToString() },
+            { "TotalLugaresEncontrados", nombresDict.Count.ToString() },
+            { "LugaresNoEncontrados", (idsLugaresList.Count - nombresDict.Count).ToString() },
+            { "IdsLugaresSolicitados", string.Join(", ", idsLugaresList.Select(id => id.ToString())) }
+        });
     }
 
     /// <summary>
@@ -429,7 +520,7 @@ public class ServicioUsuarios : IServicioUsuarios
             
             _loggerEventGrid.Info("Respuesta HTTP recibida para jerarquía de zonas", new Dictionary<string, string>
             {
-                { "StatusCode", response.StatusCode.ToString() },
+                { ClaveLogStatusCode, response.StatusCode.ToString() },
                 { "IsSuccessStatusCode", response.IsSuccessStatusCode.ToString() },
                 { "Url", url }
             });
@@ -439,7 +530,7 @@ public class ServicioUsuarios : IServicioUsuarios
                 var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
                 _loggerEventGrid.Warning("Error al obtener jerarquía de zonas", new Dictionary<string, string>
                 {
-                    { "StatusCode", response.StatusCode.ToString() },
+                    { ClaveLogStatusCode, response.StatusCode.ToString() },
                     { "Url", url },
                     { "ErrorContent", errorContent.Length > 500 ? errorContent.Substring(0, 500) + "..." : errorContent }
                 });
@@ -532,7 +623,7 @@ public class ServicioUsuarios : IServicioUsuarios
             
             _loggerEventGrid.Info("Respuesta HTTP recibida para jerarquía de lugares", new Dictionary<string, string>
             {
-                { "StatusCode", response.StatusCode.ToString() },
+                { ClaveLogStatusCode, response.StatusCode.ToString() },
                 { "IsSuccessStatusCode", response.IsSuccessStatusCode.ToString() },
                 { "Url", url }
             });
@@ -542,7 +633,7 @@ public class ServicioUsuarios : IServicioUsuarios
                 var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
                 _loggerEventGrid.Warning("Error al obtener jerarquía de lugares", new Dictionary<string, string>
                 {
-                    { "StatusCode", response.StatusCode.ToString() },
+                    { ClaveLogStatusCode, response.StatusCode.ToString() },
                     { "Url", url },
                     { "ErrorContent", errorContent.Length > 500 ? errorContent.Substring(0, 500) + "..." : errorContent }
                 });
@@ -695,7 +786,7 @@ public class ServicioUsuarios : IServicioUsuarios
             string? authorizationHeader = null;
             
             // Primero intentar desde Request.Headers.Authorization (formato parseado)
-            if (_httpContextAccessor.HttpContext.Request.Headers.TryGetValue("Authorization", out var authHeaderValues))
+            if (_httpContextAccessor.HttpContext.Request.Headers.TryGetValue(ClaveLogAuthorization, out var authHeaderValues))
             {
                 authorizationHeader = authHeaderValues.FirstOrDefault();
             }
@@ -703,7 +794,7 @@ public class ServicioUsuarios : IServicioUsuarios
             // Si no está disponible, intentar desde el header directo
             if (string.IsNullOrEmpty(authorizationHeader))
             {
-                authorizationHeader = _httpContextAccessor.HttpContext.Request.Headers["Authorization"].FirstOrDefault();
+                authorizationHeader = _httpContextAccessor.HttpContext.Request.Headers[ClaveLogAuthorization].FirstOrDefault();
             }
             
             if (!string.IsNullOrEmpty(authorizationHeader))
@@ -714,7 +805,7 @@ public class ServicioUsuarios : IServicioUsuarios
                     authorizationHeader = $"Bearer {authorizationHeader}";
                 }
                 
-                request.Headers.Add("Authorization", authorizationHeader);
+                request.Headers.Add(ClaveLogAuthorization, authorizationHeader);
                 _loggerEventGrid.Info("Token de autenticación agregado a la solicitud HTTP", new Dictionary<string, string>
                 {
                     { "TokenLength", authorizationHeader.Length.ToString() },
@@ -763,7 +854,7 @@ public class ServicioUsuarios : IServicioUsuarios
             {
                 _loggerEventGrid.Warning("Error al obtener zona por gRPC", new Dictionary<string, string>
                 {
-                    { "IdZona", idZona.ToString() },
+                    { ClaveLogIdZona, idZona.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
             }
@@ -797,7 +888,7 @@ public class ServicioUsuarios : IServicioUsuarios
             {
                 _loggerEventGrid.Warning("Error al obtener lugar por gRPC", new Dictionary<string, string>
                 {
-                    { "IdLugar", idLugar.ToString() },
+                    { ClaveLogIdLugar, idLugar.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
             }
@@ -885,80 +976,7 @@ public class ServicioUsuarios : IServicioUsuarios
         // Consultar cada usuario individualmente (el API de usuarios no tiene endpoint batch)
         // Para optimizar, podríamos hacer las consultas en paralelo
         var tareasUsuarios = idsUsuariosList.Select(async idUsuario =>
-        {
-            try
-            {
-                var url = $"{usuariosApiUrl.TrimEnd('/')}/api/usuarios/v1/{idUsuario}";
-                var request = new HttpRequestMessage(HttpMethod.Get, url);
-                AgregarTokenAutenticacion(request);
-
-                var response = await _httpClient!.SendAsync(request, cancellationToken);
-                
-                if (response.IsSuccessStatusCode)
-                {
-                    var content = await response.Content.ReadAsStringAsync(cancellationToken);
-                    
-                    _loggerEventGrid.Info("Respuesta del API de usuarios recibida", new Dictionary<string, string>
-                    {
-                        { "IdUsuario", idUsuario.ToString() },
-                        { "ContentLength", content.Length.ToString() },
-                        { "ContentPreview", content.Length > 200 ? content.Substring(0, 200) + "..." : content }
-                    });
-                    
-                    var respuestaApi = JsonSerializer.Deserialize<RespuestaApi<UsuarioDto>>(content, JsonOptions);
-                    
-                    if (respuestaApi?.Data != null)
-                    {
-                        var usuario = respuestaApi.Data;
-                        // Usar NombreCompleto si está disponible, sino construir desde Nombre y Apellido
-                        var nombreCompleto = !string.IsNullOrWhiteSpace(usuario.NombreCompleto)
-                            ? usuario.NombreCompleto
-                            : $"{usuario.Nombre} {usuario.Apellido}".Trim();
-                        
-                        _loggerEventGrid.Info("Usuario obtenido exitosamente", new Dictionary<string, string>
-                        {
-                            { "IdUsuario", idUsuario.ToString() },
-                            { "NombreCompleto", nombreCompleto ?? "null" },
-                            { "Identificacion", usuario.Identificacion ?? "null" }
-                        });
-                        
-                        return (idUsuario, (nombreCompleto, usuario.Identificacion));
-                    }
-                    else
-                    {
-                        _loggerEventGrid.Warning("Respuesta del API no contiene datos", new Dictionary<string, string>
-                        {
-                            { "IdUsuario", idUsuario.ToString() },
-                            { "RespuestaNull", (respuestaApi == null).ToString() },
-                            { "DataNull", (respuestaApi?.Data == null).ToString() }
-                        });
-                    }
-                }
-                else
-                {
-                    var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-                    _loggerEventGrid.Warning("Error al obtener usuario", new Dictionary<string, string>
-                    {
-                        { "IdUsuario", idUsuario.ToString() },
-                        { "StatusCode", response.StatusCode.ToString() },
-                        { "ErrorContent", errorContent.Length > 500 ? errorContent.Substring(0, 500) + "..." : errorContent }
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                _loggerEventGrid.Error(
-                    "Error al obtener información de usuario",
-                    ex,
-                    new Dictionary<string, string>
-                    {
-                        { "IdUsuario", idUsuario.ToString() },
-                        { ClaveLogMensaje, ex.Message }
-                    });
-            }
-            
-            return (idUsuario, ((string?)null, (string?)null));
-        });
+            await ObtenerInformacionUsuarioIndividualAsync(idUsuario, usuariosApiUrl, cancellationToken));
 
         var resultados = await Task.WhenAll(tareasUsuarios);
         foreach (var (idUsuario, info) in resultados)
@@ -966,6 +984,126 @@ public class ServicioUsuarios : IServicioUsuarios
             usuariosDict[idUsuario] = info;
         }
 
+        LogResumenUsuariosObtenidos(idsUsuariosList, usuariosDict);
+        return usuariosDict;
+    }
+
+    private async Task<(Guid idUsuario, (string? nombreCompleto, string? numeroIdentificacion) info)> ObtenerInformacionUsuarioIndividualAsync(
+        Guid idUsuario,
+        string usuariosApiUrl,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var url = $"{usuariosApiUrl.TrimEnd('/')}/api/usuarios/v1/{idUsuario}";
+            var request = new HttpRequestMessage(HttpMethod.Get, url);
+            AgregarTokenAutenticacion(request);
+
+            var response = await _httpClient!.SendAsync(request, cancellationToken);
+            
+            if (response.IsSuccessStatusCode)
+            {
+                return await ProcesarRespuestaExitosaUsuarioAsync(idUsuario, response, cancellationToken);
+            }
+            
+            await ProcesarRespuestaErrorUsuarioAsync(idUsuario, response, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener información de usuario",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdUsuario, idUsuario.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+        }
+        
+        return (idUsuario, ((string?)null, (string?)null));
+    }
+
+    private async Task<(Guid idUsuario, (string? nombreCompleto, string? numeroIdentificacion) info)> ProcesarRespuestaExitosaUsuarioAsync(
+        Guid idUsuario,
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        var content = await response.Content.ReadAsStringAsync(cancellationToken);
+        
+        LogRespuestaApiUsuarioRecibida(idUsuario, content);
+        
+        var respuestaApi = JsonSerializer.Deserialize<RespuestaApi<UsuarioDto>>(content, JsonOptions);
+        
+        if (respuestaApi?.Data != null)
+        {
+            return ProcesarDatosUsuario(idUsuario, respuestaApi.Data);
+        }
+        
+        LogRespuestaSinDatos(idUsuario, respuestaApi);
+        return (idUsuario, ((string?)null, (string?)null));
+    }
+
+    private void LogRespuestaApiUsuarioRecibida(Guid idUsuario, string content)
+    {
+        _loggerEventGrid.Info("Respuesta del API de usuarios recibida", new Dictionary<string, string>
+        {
+            { ClaveLogIdUsuario, idUsuario.ToString() },
+            { "ContentLength", content.Length.ToString() },
+            { "ContentPreview", content.Length > 200 ? content.Substring(0, 200) + "..." : content }
+        });
+    }
+
+    private (Guid idUsuario, (string? nombreCompleto, string? numeroIdentificacion) info) ProcesarDatosUsuario(
+        Guid idUsuario,
+        UsuarioDto usuario)
+    {
+        var nombreCompleto = !string.IsNullOrWhiteSpace(usuario.NombreCompleto)
+            ? usuario.NombreCompleto
+            : $"{usuario.Nombre} {usuario.Apellido}".Trim();
+        
+        LogUsuarioObtenidoExitosamente(idUsuario, nombreCompleto, usuario.Identificacion);
+        
+        return (idUsuario, (nombreCompleto, usuario.Identificacion));
+    }
+
+    private void LogUsuarioObtenidoExitosamente(Guid idUsuario, string? nombreCompleto, string? identificacion)
+    {
+        _loggerEventGrid.Info("Usuario obtenido exitosamente", new Dictionary<string, string>
+        {
+            { ClaveLogIdUsuario, idUsuario.ToString() },
+            { "NombreCompleto", nombreCompleto ?? "null" },
+            { "Identificacion", identificacion ?? "null" }
+        });
+    }
+
+    private void LogRespuestaSinDatos(Guid idUsuario, RespuestaApi<UsuarioDto>? respuestaApi)
+    {
+        _loggerEventGrid.Warning("Respuesta del API no contiene datos", new Dictionary<string, string>
+        {
+            { ClaveLogIdUsuario, idUsuario.ToString() },
+            { "RespuestaNull", (respuestaApi == null).ToString() },
+            { "DataNull", (respuestaApi?.Data == null).ToString() }
+        });
+    }
+
+    private async Task ProcesarRespuestaErrorUsuarioAsync(
+        Guid idUsuario,
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+        _loggerEventGrid.Warning("Error al obtener usuario", new Dictionary<string, string>
+        {
+            { ClaveLogIdUsuario, idUsuario.ToString() },
+            { ClaveLogStatusCode, response.StatusCode.ToString() },
+            { "ErrorContent", errorContent.Length > 500 ? errorContent.Substring(0, 500) + "..." : errorContent }
+        });
+    }
+
+    private void LogResumenUsuariosObtenidos(
+        List<Guid> idsUsuariosList,
+        Dictionary<Guid, (string?, string?)> usuariosDict)
+    {
         _loggerEventGrid.Info("Información de usuarios obtenida por HTTP", new Dictionary<string, string>
         {
             { "TotalUsuariosSolicitados", idsUsuariosList.Count.ToString() },
@@ -973,8 +1111,6 @@ public class ServicioUsuarios : IServicioUsuarios
             { "UsuariosConNombre", usuariosDict.Count(kvp => !string.IsNullOrWhiteSpace(kvp.Value.Item1)).ToString() },
             { "UsuariosConIdentificacion", usuariosDict.Count(kvp => !string.IsNullOrWhiteSpace(kvp.Value.Item2)).ToString() }
         });
-
-        return usuariosDict;
     }
 
     // DTO para deserializar las respuestas de la API de usuarios

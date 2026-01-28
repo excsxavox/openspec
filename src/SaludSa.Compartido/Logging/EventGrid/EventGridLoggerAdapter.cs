@@ -40,10 +40,13 @@ public class EventGridLoggerAdapter : ILoggerPort
     public void Info(string message, Dictionary<string, string>? propiedades)
     {
         // Escribir también a la consola para debugging
-        var propiedadesStr = propiedades != null && propiedades.Count > 0
-            ? $" | {string.Join(", ", propiedades.Select(kvp => $"{kvp.Key}={kvp.Value}"))}"
-            : "";
-        _logger?.LogInformation("[INFO] {Message}{Propiedades}", message, propiedadesStr);
+        if (_logger?.IsEnabled(LogLevel.Information) == true)
+        {
+            var propiedadesStr = propiedades != null && propiedades.Count > 0
+                ? $" | {string.Join(", ", propiedades.Select(kvp => $"{kvp.Key}={kvp.Value}"))}"
+                : "";
+            _logger.LogInformation("[INFO] {Message}{Propiedades}", message, propiedadesStr);
+        }
         
         _ = PublicarLogAsync("INFO", message, null, propiedades).ContinueWith(t =>
         {
@@ -97,10 +100,13 @@ public class EventGridLoggerAdapter : ILoggerPort
     public void Debug(string message, Dictionary<string, string> propiedades)
     {
         // Escribir también a la consola para debugging
-        var propiedadesStr = propiedades != null && propiedades.Count > 0
-            ? $" | {string.Join(", ", propiedades.Select(kvp => $"{kvp.Key}={kvp.Value}"))}"
-            : "";
-        _logger?.LogDebug("[DEBUG] {Message}{Propiedades}", message, propiedadesStr);
+        if (_logger?.IsEnabled(LogLevel.Debug) == true)
+        {
+            var propiedadesStr = propiedades != null && propiedades.Count > 0
+                ? $" | {string.Join(", ", propiedades.Select(kvp => $"{kvp.Key}={kvp.Value}"))}"
+                : "";
+            _logger.LogDebug("[DEBUG] {Message}{Propiedades}", message, propiedadesStr);
+        }
         
         _ = PublicarLogAsync("DEBUG", message, null, propiedades).ContinueWith(t =>
         {
