@@ -21,6 +21,7 @@ public class ServicioUsuarios : IServicioUsuarios
     private const string ClaveLogStatusCode = "StatusCode";
     private const string ClaveLogAuthorization = "Authorization";
     private const string ClaveLogIdUsuario = "IdUsuario";
+    private const string ClaveLogContentPreview = "ContentPreview";
     
     private readonly HttpClient? _httpClient;
     private readonly IUsuariosGrpcClient? _usuariosGrpcClient;
@@ -534,7 +535,7 @@ public class ServicioUsuarios : IServicioUsuarios
                 {
                     { ClaveLogStatusCode, response.StatusCode.ToString() },
                     { "Url", url },
-                    { "ErrorContent", errorContent.Length > 500 ? errorContent.Substring(0, 500) + "..." : errorContent }
+                    { "ErrorContent", errorContent.Length > 500 ? string.Concat(errorContent.AsSpan(0, 500), "...") : errorContent }
                 });
                 return null;
             }
@@ -543,7 +544,7 @@ public class ServicioUsuarios : IServicioUsuarios
             _loggerEventGrid.Info("Contenido HTTP recibido para jerarquía de zonas", new Dictionary<string, string>
             {
                 { "ContentLength", content.Length.ToString() },
-                { "ContentPreview", content.Length > 200 ? content.Substring(0, 200) + "..." : content }
+                { ClaveLogContentPreview, content.Length > 200 ? string.Concat(content.AsSpan(0, 200), "...") : content }
             });
             
             var respuestaApi = JsonSerializer.Deserialize<RespuestaApi<JerarquiaZonasRespuesta>>(content, JsonOptions);
@@ -637,7 +638,7 @@ public class ServicioUsuarios : IServicioUsuarios
                 {
                     { ClaveLogStatusCode, response.StatusCode.ToString() },
                     { "Url", url },
-                    { "ErrorContent", errorContent.Length > 500 ? errorContent.Substring(0, 500) + "..." : errorContent }
+                    { "ErrorContent", errorContent.Length > 500 ? string.Concat(errorContent.AsSpan(0, 500), "...") : errorContent }
                 });
                 return null;
             }
@@ -646,7 +647,7 @@ public class ServicioUsuarios : IServicioUsuarios
             _loggerEventGrid.Info("Contenido HTTP recibido para jerarquía de lugares", new Dictionary<string, string>
             {
                 { "ContentLength", content.Length.ToString() },
-                { "ContentPreview", content.Length > 200 ? content.Substring(0, 200) + "..." : content }
+                { ClaveLogContentPreview, content.Length > 200 ? string.Concat(content.AsSpan(0, 200), "...") : content }
             });
             
             var respuestaApi = JsonSerializer.Deserialize<RespuestaApi<JerarquiaLugaresRespuesta>>(content, JsonOptions);
@@ -811,7 +812,7 @@ public class ServicioUsuarios : IServicioUsuarios
                 _loggerEventGrid.Info("Token de autenticación agregado a la solicitud HTTP", new Dictionary<string, string>
                 {
                     { "TokenLength", authorizationHeader.Length.ToString() },
-                    { "TokenPreview", authorizationHeader.Length > 30 ? authorizationHeader.Substring(0, 30) + "..." : authorizationHeader },
+                    { "TokenPreview", authorizationHeader.Length > 30 ? string.Concat(authorizationHeader.AsSpan(0, 30), "...") : authorizationHeader },
                     { "HasBearerPrefix", authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase).ToString() }
                 });
             }
@@ -1083,7 +1084,7 @@ public class ServicioUsuarios : IServicioUsuarios
                 new Dictionary<string, string>
                 {
                     { ClaveLogIdUsuario, idUsuario.ToString() },
-                    { "ContentPreview", content.Length > 500 ? content.Substring(0, 500) + "..." : content }
+                    { ClaveLogContentPreview, content.Length > 500 ? string.Concat(content.AsSpan(0, 500), "...") : content }
                 });
         }
         
@@ -1096,7 +1097,7 @@ public class ServicioUsuarios : IServicioUsuarios
         {
             { ClaveLogIdUsuario, idUsuario.ToString() },
             { "ContentLength", content.Length.ToString() },
-            { "ContentPreview", content.Length > 200 ? content.Substring(0, 200) + "..." : content }
+            { ClaveLogContentPreview, content.Length > 200 ? string.Concat(content.AsSpan(0, 200), "...") : content }
         });
     }
 
@@ -1143,7 +1144,7 @@ public class ServicioUsuarios : IServicioUsuarios
         {
             { ClaveLogIdUsuario, idUsuario.ToString() },
             { ClaveLogStatusCode, response.StatusCode.ToString() },
-            { "ErrorContent", errorContent.Length > 500 ? errorContent.Substring(0, 500) + "..." : errorContent }
+            { "ErrorContent", errorContent.Length > 500 ? string.Concat(errorContent.AsSpan(0, 500), "...") : errorContent }
         });
     }
 
