@@ -114,7 +114,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            IdMetodosPago = request.IdMetodosPago,
+            IdMetodosPago = null, // Se actualizará después con los IDs serializados como JSON
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -172,7 +172,7 @@ public class GuardarVentaCompletaCasoDeUso
         venta.IdPlan = request.IdPlan;
         venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
         venta.Monto = request.Monto;
-        venta.IdMetodosPago = request.IdMetodosPago;
+        // IdMetodosPago se actualizará después con los IDs serializados como JSON
         venta.IdCatEtapa = request.IdCatEtapa;
         venta.IdCatEstado = request.IdCatEstado ?? "PENDIENTE";
         venta.IdCatTipoVenta = request.IdCatTipoVenta;
@@ -756,6 +756,10 @@ public class GuardarVentaCompletaCasoDeUso
         {
             return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Fallo(resultadoMetodosPago.Error);
         }
+
+        // Actualizar la venta con los IDs de los métodos de pago guardados
+        var idsMetodosPago = resultadoMetodosPago.Valor!.Select(mp => mp.IdMetodosPago).ToList();
+        venta.IdMetodosPago = JsonSerializer.Serialize(idsMetodosPago);
 
         var resultadoDocumentos = await ProcesarDocumentosAsync(request.Documentos, venta, usuarioAuditoria, cancellationToken);
         if (!resultadoDocumentos.EsExitoso)

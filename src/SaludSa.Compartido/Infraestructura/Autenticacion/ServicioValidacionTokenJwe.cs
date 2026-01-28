@@ -65,7 +65,7 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
                 ValidAudience = _audience,
                 IssuerSigningKey = signingKey,
                 TokenDecryptionKey = decryptionKey,
-                ClockSkew = TimeSpan.Zero
+                ClockSkew = TimeSpan.FromMinutes(5) // Permitir 5 minutos de diferencia de reloj entre servidores
             };
 
             // Validar y desencriptar
@@ -124,20 +124,56 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
             return _jwtSecretCache;
         }
 
-        // Obtener el nombre del secreto desde configuración
-        var secretName = _configuration["KeyVault:JwtSecretKey"] 
-            ?? throw new InvalidOperationException("KeyVault:JwtSecretKey no está configurado");
-
-
-        // Obtener desde Key Vault
-        _jwtSecretCache = _keyVault.ObtenerSecretoAsync(secretName).GetAwaiter().GetResult();
-
-        if (string.IsNullOrEmpty(_jwtSecretCache))
+        // Primero intentar obtener desde configuración local (desarrollo)
+        var secretLocal = _configuration["Jwt:SecretKey"];
+        if (!string.IsNullOrEmpty(secretLocal))
         {
-            throw new InvalidOperationException($"No se pudo obtener el secreto {secretName} desde Key Vault");
+            _jwtSecretCache = secretLocal;
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("JWT Secret obtenido desde configuración local (Jwt:SecretKey)");
+            }
+            return _jwtSecretCache;
         }
 
-        return _jwtSecretCache;
+        // Si no está en configuración local, intentar obtener desde Key Vault
+        try
+        {
+            var secretName = _configuration["KeyVault:JwtSecretKey"] 
+                ?? throw new InvalidOperationException("KeyVault:JwtSecretKey no está configurado y Jwt:SecretKey tampoco está disponible");
+
+            // Obtener desde Key Vault
+            _jwtSecretCache = _keyVault.ObtenerSecretoAsync(secretName).GetAwaiter().GetResult();
+
+            if (string.IsNullOrEmpty(_jwtSecretCache))
+            {
+                throw new InvalidOperationException($"No se pudo obtener el secreto {secretName} desde Key Vault");
+            }
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("JWT Secret obtenido desde Key Vault");
+            }
+
+            return _jwtSecretCache;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error al obtener JWT Secret desde Key Vault. Intentando usar configuración local como fallback.");
+            
+            // Fallback final: intentar obtener desde configuración local con otro nombre
+            var fallbackSecret = _configuration["Jwt:SecretKey"];
+            if (!string.IsNullOrEmpty(fallbackSecret))
+            {
+                _jwtSecretCache = fallbackSecret;
+                _logger.LogWarning("Usando JWT Secret desde configuración local como fallback");
+                return _jwtSecretCache;
+            }
+
+            throw new InvalidOperationException(
+                "No se pudo obtener el JWT Secret ni desde Key Vault ni desde configuración local. " +
+                "Configure Jwt:SecretKey en appsettings.json para desarrollo local.", ex);
+        }
     }
 
     private static byte[] DerivarClave256Bits(string clave)

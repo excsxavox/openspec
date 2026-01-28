@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SaludSa.Requerimientos.Core.Aplicacion.Contratos;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace SaludSa.Requerimientos.Core.Aplicacion.Contratos;
 /// </summary>
 public record TelefonoContactoDto(
     string IdCatTipoContacto,
-    string CodigoPais,
+    string IdCatCodigoPais,
     string NumeroTelefono,
     bool EsPrincipal
 );
@@ -22,10 +24,9 @@ public record CrearSolicitudSolicitud(
     string? Observacion,
     string? IdCatEstadoSolicitud,
     Guid? IdUsuarioAsignado,
-    Guid? IdProducto,
-    int? IdProductoAffinity,
-    Guid? IdPlan,
-    int? IdPlanAffinity,
+    Guid? IdVenta,
+    Guid? IdEjecutivoCallCenter,
+    string? IdEjecutivoCallCenterAffinity,
     int? IdAffinity,
     List<TelefonoContactoDto> TelefonosContacto
 );
@@ -45,10 +46,9 @@ public record SolicitudDatosCreacion
     public string? RelacionConTitular { get; init; }
     public string? Observacion { get; init; }
     public Guid? IdUsuarioAsignado { get; init; }
-    public Guid? IdProducto { get; init; }
-    public int? IdProductoAffinity { get; init; }
-    public Guid? IdPlan { get; init; }
-    public int? IdPlanAffinity { get; init; }
+    public Guid? IdVenta { get; init; }
+    public Guid? IdEjecutivoCallCenter { get; init; }
+    public string? IdEjecutivoCallCenterAffinity { get; init; }
     public int? IdAffinity { get; init; }
 }
 
@@ -76,10 +76,9 @@ public record SolicitudDetalleDto(
     string? Observacion,
     string IdCatEstadoSolicitud,
     Guid? IdUsuarioAsignado,
-    Guid? IdProducto,
-    int? IdProductoAffinity,
-    Guid? IdPlan,
-    int? IdPlanAffinity,
+    Guid? IdVenta,
+    Guid? IdEjecutivoCallCenter,
+    string? IdEjecutivoCallCenterAffinity,
     int? IdAffinity,
     DateTime? FechaResolucion,
     string? ObservacionResolucion,
@@ -97,7 +96,7 @@ public record TelefonoContactoDetalleDto(
     Guid IdTelefonosContacto,
     Guid IdSolicitudes,
     string IdCatTipoContacto,
-    string CodigoPais,
+    string IdCatCodigoPais,
     string NumeroTelefono,
     bool EsPrincipal,
     DateTime FechaCreacion,
@@ -136,10 +135,9 @@ public record RequerimientoReporteItemDto(
     string? Observacion,
     string IdCatEstadoSolicitud,
     Guid? IdUsuarioAsignado,
-    Guid? IdProducto,
-    int? IdProductoAffinity,
-    Guid? IdPlan,
-    int? IdPlanAffinity,
+    Guid? IdVenta,
+    Guid? IdEjecutivoCallCenter,
+    string? IdEjecutivoCallCenterAffinity,
     int? IdAffinity,
     DateTime? FechaResolucion,
     string? ObservacionResolucion,

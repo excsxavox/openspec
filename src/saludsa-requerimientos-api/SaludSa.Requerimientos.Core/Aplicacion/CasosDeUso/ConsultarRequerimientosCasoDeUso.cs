@@ -95,7 +95,7 @@ public class ConsultarRequerimientosCasoDeUso
             .Where(t => t.Activo && t.FechaEliminacion == null)
             .Select(t => new TelefonoContactoDto(
                 IdCatTipoContacto: t.IdCatTipoContacto,
-                CodigoPais: t.CodigoPais,
+                IdCatCodigoPais: t.IdCatCodigoPais,
                 NumeroTelefono: t.NumeroTelefono,
                 EsPrincipal: t.EsPrincipal
             ))
@@ -111,10 +111,9 @@ public class ConsultarRequerimientosCasoDeUso
             Observacion: solicitud.Observacion,
             IdCatEstadoSolicitud: solicitud.IdCatEstadoSolicitud,
             IdUsuarioAsignado: solicitud.IdUsuarioAsignado,
-            IdProducto: solicitud.IdProducto,
-            IdProductoAffinity: solicitud.IdProductoAffinity,
-            IdPlan: solicitud.IdPlan,
-            IdPlanAffinity: solicitud.IdPlanAffinity,
+            IdVenta: solicitud.IdVenta,
+            IdEjecutivoCallCenter: solicitud.IdEjecutivoCallCenter,
+            IdEjecutivoCallCenterAffinity: solicitud.IdEjecutivoCallCenterAffinity,
             IdAffinity: solicitud.IdAffinity,
             FechaResolucion: solicitud.FechaResolucion,
             ObservacionResolucion: solicitud.ObservacionResolucion,

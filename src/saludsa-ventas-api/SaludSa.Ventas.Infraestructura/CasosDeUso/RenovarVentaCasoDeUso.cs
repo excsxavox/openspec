@@ -147,7 +147,7 @@ public class RenovarVentaCasoDeUso
             IdPlan: ventaPadre.Venta.IdPlan,
             IdCatPeriodicidadPago: ventaPadre.Venta.IdCatPeriodicidadPago,
             Monto: ventaPadre.Venta.Monto,
-            IdMetodosPago: ventaPadre.Venta.IdMetodosPago,
+            IdMetodosPago: ParsearIdMetodosPago(ventaPadre.Venta.IdMetodosPago),
             IdCatEtapa: ventaPadre.Venta.IdCatEtapa,
             IdCatEstado: ventaPadre.Venta.IdCatEstado,
             IdCatTipoVenta: ventaPadre.Venta.IdCatTipoVenta,
@@ -252,5 +252,27 @@ public class RenovarVentaCasoDeUso
             TarjetaCredito: tarjetaCredito,
             TransferenciaBancaria: transferenciaBancaria,
             Observaciones: metodoPagoDto.Observaciones);
+    }
+
+    /// <summary>
+    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
+    /// </summary>
+    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
+    {
+        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            var guids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+            return guids;
+        }
+        catch
+        {
+            // Si falla la deserialización, retornar null
+            return null;
+        }
     }
 }
