@@ -136,9 +136,9 @@ public class CrearSolicitudCasoDeUso
             throw new ValidacionDominioExcepcion("El IdCatTipoContacto es requerido para todos los teléfonos");
         }
 
-        if (string.IsNullOrWhiteSpace(telefono.CodigoPais))
+        if (string.IsNullOrWhiteSpace(telefono.IdCatCodigoPais))
         {
-            throw new ValidacionDominioExcepcion("El CodigoPais es requerido para todos los teléfonos");
+            throw new ValidacionDominioExcepcion("El IdCatCodigoPais es requerido para todos los teléfonos");
         }
 
         if (string.IsNullOrWhiteSpace(telefono.NumeroTelefono))
@@ -161,10 +161,9 @@ public class CrearSolicitudCasoDeUso
             RelacionConTitular = solicitud.RelacionConTitular,
             Observacion = solicitud.Observacion,
             IdUsuarioAsignado = solicitud.IdUsuarioAsignado,
-            IdProducto = solicitud.IdProducto,
-            IdProductoAffinity = solicitud.IdProductoAffinity,
-            IdPlan = solicitud.IdPlan,
-            IdPlanAffinity = solicitud.IdPlanAffinity,
+            IdVenta = solicitud.IdVenta,
+            IdEjecutivoCallCenter = solicitud.IdEjecutivoCallCenter,
+            IdEjecutivoCallCenterAffinity = solicitud.IdEjecutivoCallCenterAffinity,
             IdAffinity = solicitud.IdAffinity
         };
 
@@ -178,7 +177,7 @@ public class CrearSolicitudCasoDeUso
         string usuarioAuditoria)
     {
         var telefonos = solicitud.TelefonosContacto.Select(t =>
-            (t.IdCatTipoContacto, t.CodigoPais, t.NumeroTelefono, t.EsPrincipal)).ToList();
+            (t.IdCatTipoContacto, t.IdCatCodigoPais, t.NumeroTelefono, t.EsPrincipal)).ToList();
 
         entidadSolicitud.AgregarTelefonosContacto(telefonos, usuarioAuditoria);
     }
