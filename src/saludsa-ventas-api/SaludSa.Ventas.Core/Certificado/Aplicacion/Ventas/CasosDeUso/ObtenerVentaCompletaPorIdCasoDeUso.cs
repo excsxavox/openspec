@@ -75,7 +75,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             var facturacion = await CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
             // Convertir List<Guid>? a JSON string para CargarMetodosPagoAsync
             var idMetodosPagoJson = ventaDto.IdMetodosPago != null ? JsonSerializer.Serialize(ventaDto.IdMetodosPago) : null;
-            var metodosPago = await CargarMetodosPagoAsync(idMetodosPagoJson, ventaDto.IdClienteTipoContratante, cancellationToken);
+            var metodosPago = await CargarMetodosPagoAsync(idMetodosPagoJson, ventaDto.IdClienteTipoContratante, ventaDto.IdVentas, cancellationToken);
 
             // Construir la venta completa
             var ventaCompleta = new VentaCompletaDto(
@@ -262,7 +262,24 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                     NombreCompleto: nombreCompleto,
                     CorreoElectronico: intervinienteTitular.CorreoElectronico,
                     Telefono: intervinienteTitular.Telefono,
-                    Celular: intervinienteTitular.Celular);
+                    Celular: intervinienteTitular.Celular,
+                    // Datos del cliente
+                    IdCatGenero: clienteTitular.IdCatGenero,
+                    IdCatEstadoCivil: clienteTitular.IdCatEstadoCivil,
+                    IdCatNacionalidad: clienteTitular.IdCatNacionalidad,
+                    IdCatProvinciaNacimiento: clienteTitular.IdCatProvinciaNacimiento,
+                    FechaNacimiento: clienteTitular.FechaNacimiento,
+                    IdCatProvinciaResidencia: clienteTitular.IdCatProvinciaResidencia,
+                    IdCatCiudadResidencia: clienteTitular.IdCatCiudadResidencia,
+                    IdCatOcupacion: clienteTitular.IdCatOcupacion,
+                    NombreEmpresaTrabajo: clienteTitular.NombreEmpresaTrabajo,
+                    IdCatProvinciaTrabajo: clienteTitular.IdCatProvinciaTrabajo,
+                    IdCatCiudadTrabajo: clienteTitular.IdCatCiudadTrabajo,
+                    TelefonoTrabajo: clienteTitular.TelefonoTrabajo,
+                    // Datos adicionales del interviniente
+                    IdCatProvincia: intervinienteTitular.IdCatProvincia,
+                    IdCatCiudad: intervinienteTitular.IdCatCiudad,
+                    Direccion: intervinienteTitular.Direccion);
             },
             "cargar titular de la venta",
             new Dictionary<string, string> { { "IdClienteTitular", idClienteTitular.ToString() } },
@@ -378,6 +395,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     private async Task<List<MetodoPagoDto>> CargarMetodosPagoAsync(
         string? idMetodosPagoJson,
         Guid idCliente,
+        Guid idVentas,
         CancellationToken cancellationToken)
     {
         return await EjecutarConManejoErrorAsync(
@@ -410,7 +428,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                         if (metodoPagoCliente != null && metodoPagoCliente.Activo)
                         {
                             // Convertir el método de pago del cliente al DTO
-                            var metodoPagoDto = ConvertirMetodoPagoClienteADto(metodoPagoCliente);
+                            var metodoPagoDto = ConvertirMetodoPagoClienteADto(metodoPagoCliente, idVentas);
                             metodosPago.Add(metodoPagoDto);
                         }
                     }
@@ -433,6 +451,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             new Dictionary<string, string> 
             { 
                 { "IdCliente", idCliente.ToString() },
+                { "IdVentas", idVentas.ToString() },
                 { "IdMetodosPagoJson", idMetodosPagoJson ?? "null" }
             },
             defaultValue: new List<MetodoPagoDto>());
@@ -442,12 +461,12 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     /// Convierte un método de pago del cliente a DTO
     /// Nota: La información específica está en JSON y requiere procesamiento adicional
     /// </summary>
-    private static MetodoPagoDto ConvertirMetodoPagoClienteADto(EntidadesCliente.MetodoPagoCliente metodoPagoCliente)
+    private static MetodoPagoDto ConvertirMetodoPagoClienteADto(EntidadesCliente.MetodoPagoCliente metodoPagoCliente, Guid idVentas)
     {
         return new MetodoPagoDto
         {
             IdMetodosPago = metodoPagoCliente.IdMetodosPago,
-            IdVentas = Guid.Empty, // No aplica para métodos de pago de clientes
+            IdVentas = idVentas, // Asignar el ID de la venta para que el frontend pueda identificar a qué venta pertenece
             IdCatTipoMetodoPago = metodoPagoCliente.IdCatTipoMetodoPago,
             InformacionMetodoPago = metodoPagoCliente.InformacionMetodoPago,
             Observaciones = metodoPagoCliente.Observaciones,
