@@ -28,6 +28,8 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
     private readonly ILoggerPort _loggerEventGrid;
 
+    private const string ClaveIdVentas = "IdVentas";
+
     public ObtenerVentaCompletaPorIdCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
@@ -96,7 +98,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdVentas", idVentas.ToString() },
+                    { ClaveIdVentas, idVentas.ToString() },
                     { "Mensaje", ex.Message }
                 });
             return Resultado<VentaCompletaDto>.Fallo(
@@ -167,7 +169,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 return respuestaDocumentos.Datos ?? new List<DocumentoDto>();
             },
             "cargar documentos de la venta",
-            new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } },
+            new Dictionary<string, string> { { ClaveIdVentas, idVentas.ToString() } },
             defaultValue: new List<DocumentoDto>());
     }
 
@@ -188,7 +190,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 return inmueblesEntidades.Select(ConvertirInmuebleADto).ToList();
             },
             "cargar inmuebles de la venta",
-            new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } },
+            new Dictionary<string, string> { { ClaveIdVentas, idVentas.ToString() } },
             defaultValue: new List<InmuebleDto>());
     }
 
@@ -323,7 +325,24 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                     RazonSocial: intervinienteContratante.RazonSocial,
                     CorreoElectronico: intervinienteContratante.CorreoElectronico,
                     Telefono: intervinienteContratante.Telefono,
-                    Celular: intervinienteContratante.Celular);
+                    Celular: intervinienteContratante.Celular,
+                    // Datos del cliente
+                    IdCatGenero: clienteContratante.IdCatGenero,
+                    IdCatEstadoCivil: clienteContratante.IdCatEstadoCivil,
+                    IdCatNacionalidad: clienteContratante.IdCatNacionalidad,
+                    IdCatProvinciaNacimiento: clienteContratante.IdCatProvinciaNacimiento,
+                    FechaNacimiento: clienteContratante.FechaNacimiento,
+                    IdCatProvinciaResidencia: clienteContratante.IdCatProvinciaResidencia,
+                    IdCatCiudadResidencia: clienteContratante.IdCatCiudadResidencia,
+                    IdCatOcupacion: clienteContratante.IdCatOcupacion,
+                    NombreEmpresaTrabajo: clienteContratante.NombreEmpresaTrabajo,
+                    IdCatProvinciaTrabajo: clienteContratante.IdCatProvinciaTrabajo,
+                    IdCatCiudadTrabajo: clienteContratante.IdCatCiudadTrabajo,
+                    TelefonoTrabajo: clienteContratante.TelefonoTrabajo,
+                    // Datos adicionales del interviniente
+                    IdCatProvincia: intervinienteContratante.IdCatProvincia,
+                    IdCatCiudad: intervinienteContratante.IdCatCiudad,
+                    Direccion: intervinienteContratante.Direccion);
             },
             "cargar contratante de la venta",
             new Dictionary<string, string> { { "IdClienteContratante", idClienteContratante.ToString() } },
@@ -451,7 +470,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             new Dictionary<string, string> 
             { 
                 { "IdCliente", idCliente.ToString() },
-                { "IdVentas", idVentas.ToString() },
+                { ClaveIdVentas, idVentas.ToString() },
                 { "IdMetodosPagoJson", idMetodosPagoJson ?? "null" }
             },
             defaultValue: new List<MetodoPagoDto>());

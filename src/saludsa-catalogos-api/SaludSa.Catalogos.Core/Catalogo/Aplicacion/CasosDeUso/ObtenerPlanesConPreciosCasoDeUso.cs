@@ -180,7 +180,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     {
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            var preview = jsonPlanes.Length > 200 ? jsonPlanes.Substring(0, 200) + "..." : jsonPlanes;
+            var preview = jsonPlanes.Length > 200 ? string.Concat(jsonPlanes.AsSpan(0, 200), "...") : jsonPlanes;
             _logger.LogDebug("Planes obtenidos del caché (preview): {Preview}", preview);
         }
     }
