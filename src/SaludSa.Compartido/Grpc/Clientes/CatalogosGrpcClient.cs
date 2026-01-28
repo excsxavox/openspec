@@ -183,6 +183,119 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
             TotalRegistros: respuesta.TotalRegistros
         );
     }
+
+    /// <inheritdoc />
+    public async Task<CatalogoRespuestaDto> ObtenerPlanesConPreciosAsync(
+        long idSponsor,
+        List<long>? idGruposProducto = null,
+        string? periodicidad = null,
+        int? tipoIdentificacion = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ObtenerPlanesConPreciosSolicitud
+            {
+                IdSponsor = idSponsor,
+                Periodicidad = periodicidad ?? string.Empty,
+                TipoIdentificacion = tipoIdentificacion ?? 0
+            };
+
+            if (idGruposProducto != null && idGruposProducto.Count > 0)
+            {
+                solicitud.IdGruposProducto.AddRange(idGruposProducto);
+            }
+
+            var respuesta = await _cliente.ObtenerPlanesConPreciosAsync(solicitud, cancellationToken: cancellationToken);
+
+            return new CatalogoRespuestaDto(
+                Exito: respuesta.Exito,
+                Mensaje: respuesta.Mensaje,
+                DatosJson: respuesta.DatosJson,
+                TotalRegistros: respuesta.TotalRegistros
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener planes con precios",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdSponsor", idSponsor.ToString() },
+                    { "Status", ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<CatalogoRespuestaDto> RegistrarPersonaAsync(
+        string datosJson,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new RegistrarPersonaSolicitud
+            {
+                DatosJson = datosJson
+            };
+
+            var respuesta = await _cliente.RegistrarPersonaAsync(solicitud, cancellationToken: cancellationToken);
+
+            return new CatalogoRespuestaDto(
+                Exito: respuesta.Exito,
+                Mensaje: respuesta.Mensaje,
+                DatosJson: respuesta.DatosJson,
+                TotalRegistros: respuesta.TotalRegistros
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al registrar persona",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Status", ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<CatalogoRespuestaDto> RegistrarPropiedadAsync(
+        string datosJson,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new RegistrarPropiedadSolicitud
+            {
+                DatosJson = datosJson
+            };
+
+            var respuesta = await _cliente.RegistrarPropiedadAsync(solicitud, cancellationToken: cancellationToken);
+
+            return new CatalogoRespuestaDto(
+                Exito: respuesta.Exito,
+                Mensaje: respuesta.Mensaje,
+                DatosJson: respuesta.DatosJson,
+                TotalRegistros: respuesta.TotalRegistros
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al registrar propiedad",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Status", ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+    }
 }
 
 

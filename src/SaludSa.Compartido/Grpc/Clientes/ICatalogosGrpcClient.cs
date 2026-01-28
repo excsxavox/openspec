@@ -71,6 +71,30 @@ public interface ICatalogosGrpcClient
     /// Obtiene un catálogo maestro con detalles por código (ej: TIPOS_IDENTIFICACION)
     /// </summary>
     Task<CatalogoRespuestaDto> ObtenerCatalogoPorCodigoAsync(string codigoCatalogo, Guid? idEmpresa = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene planes con precios organizados jerárquicamente
+    /// </summary>
+    Task<CatalogoRespuestaDto> ObtenerPlanesConPreciosAsync(
+        long idSponsor,
+        List<long>? idGruposProducto = null,
+        string? periodicidad = null,
+        int? tipoIdentificacion = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Registra una persona/venta en Affinity
+    /// </summary>
+    Task<CatalogoRespuestaDto> RegistrarPersonaAsync(
+        string datosJson,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Registra una propiedad/venta en Affinity
+    /// </summary>
+    Task<CatalogoRespuestaDto> RegistrarPropiedadAsync(
+        string datosJson,
+        CancellationToken cancellationToken = default);
 }
 
 

@@ -14,6 +14,15 @@ service CatalogosGrpc {
   
   // Ejecuta la precarga de todos los catálogos en Redis
   rpc PrecargarCatalogos (PrecargarSolicitud) returns (PrecargarRespuesta);
+  
+  // Obtiene planes con precios organizados jerárquicamente
+  rpc ObtenerPlanesConPrecios (ObtenerPlanesConPreciosSolicitud) returns (CatalogoRespuesta);
+  
+  // Registra una persona/venta en Affinity
+  rpc RegistrarPersona (RegistrarPersonaSolicitud) returns (CatalogoRespuesta);
+  
+  // Registra una propiedad/venta en Affinity
+  rpc RegistrarPropiedad (RegistrarPropiedadSolicitud) returns (CatalogoRespuesta);
 }
 
 // Solicitud para obtener un catálogo específico
@@ -55,6 +64,24 @@ message PrecargarRespuesta {
   int32 catalogos_actualizados = 3;
   repeated string catalogos = 4;
   string fecha_precarga = 5;
+}
+
+// Solicitud para obtener planes con precios
+message ObtenerPlanesConPreciosSolicitud {
+  int64 id_sponsor = 1;
+  repeated int64 id_grupos_producto = 2;
+  string periodicidad = 3;
+  int32 tipo_identificacion = 4;
+}
+
+// Solicitud para registrar persona (JSON serializado)
+message RegistrarPersonaSolicitud {
+  string datos_json = 1;  // JSON serializado de RegistrarPersonaRequest
+}
+
+// Solicitud para registrar propiedad (JSON serializado)
+message RegistrarPropiedadSolicitud {
+  string datos_json = 1;  // JSON serializado de RegistrarPropiedadRequest
 }
 
 
