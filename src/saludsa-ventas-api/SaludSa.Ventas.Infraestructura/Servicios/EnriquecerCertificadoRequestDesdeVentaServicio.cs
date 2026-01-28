@@ -242,25 +242,97 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             }
         }
 
-        // Fallback: buscar métodos de pago del cliente contratante (o titular si no hay del contratante)
-        var filtros = new ConsultarMetodosPagoClienteFiltros
+        // Fallback: buscar métodos de pago del cliente
+        return await ObtenerMetodosPagoDelClienteAsync(venta, cancellationToken);
+    }
+
+    /// <summary>
+    /// Obtiene métodos de pago desde el JSON almacenado en IdMetodosPago
+    /// </summary>
+    private async Task<List<MetodoPagoCliente>?> ObtenerMetodosPagoDesdeJsonAsync(
+        Venta venta,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(venta.IdMetodosPago))
         {
-            IdClientes = venta.IdClienteTipoContratante,
-            Activo = true
-        };
+            return null;
+        }
 
-        var metodosPago = (await _repositorios.MetodoPagoClienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken))
-            .ToList();
+        try
+        {
+            var idsMetodosPago = JsonSerializer.Deserialize<List<Guid>>(venta.IdMetodosPago);
+            if (idsMetodosPago == null || idsMetodosPago.Count == 0)
+            {
+                return null;
+            }
 
-        // Si no hay métodos de pago del contratante, intentar con el titular
+            var metodosPagoEncontrados = new List<MetodoPagoCliente>();
+            foreach (var idMetodoPago in idsMetodosPago)
+            {
+                var metodoPago = await _repositorios.MetodoPagoClienteRepositorio.ObtenerPorIdAsync(
+                    idMetodoPago, cancellationToken);
+                
+                if (EsMetodoPagoValido(metodoPago, venta))
+                {
+                    // EsMetodoPagoValido garantiza que metodoPago no es null cuando retorna true
+                    metodosPagoEncontrados.Add(metodoPago!);
+                }
+            }
+
+            return metodosPagoEncontrados.Count > 0 ? metodosPagoEncontrados : null;
+        }
+        catch (JsonException)
+        {
+            // Si falla la deserialización, retornar null para usar el fallback
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Valida que el método de pago pertenezca al cliente contratante o titular
+    /// </summary>
+    private static bool EsMetodoPagoValido(MetodoPagoCliente? metodoPago, Venta venta)
+    {
+        return metodoPago != null && 
+               (metodoPago.IdClientes == venta.IdClienteTipoContratante || 
+                metodoPago.IdClientes == venta.IdClienteTipoTitular);
+    }
+
+    /// <summary>
+    /// Obtiene métodos de pago del cliente contratante, o del titular si no hay del contratante
+    /// </summary>
+    private async Task<List<MetodoPagoCliente>> ObtenerMetodosPagoDelClienteAsync(
+        Venta venta,
+        CancellationToken cancellationToken)
+    {
+        var metodosPago = await BuscarMetodosPagoPorClienteAsync(
+            venta.IdClienteTipoContratante, cancellationToken);
+
+        // Si no hay métodos de pago del contratante y es diferente del titular, intentar con el titular
         if (metodosPago.Count == 0 && venta.IdClienteTipoContratante != venta.IdClienteTipoTitular)
         {
-            filtros.IdClientes = venta.IdClienteTipoTitular;
-            metodosPago = (await _repositorios.MetodoPagoClienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken))
-                .ToList();
+            metodosPago = await BuscarMetodosPagoPorClienteAsync(
+                venta.IdClienteTipoTitular, cancellationToken);
         }
 
         return metodosPago;
+    }
+
+    /// <summary>
+    /// Busca métodos de pago activos de un cliente específico
+    /// </summary>
+    private async Task<List<MetodoPagoCliente>> BuscarMetodosPagoPorClienteAsync(
+        Guid idCliente,
+        CancellationToken cancellationToken)
+    {
+        var filtros = new ConsultarMetodosPagoClienteFiltros
+        {
+            IdClientes = idCliente,
+            Activo = true
+        };
+
+        return (await _repositorios.MetodoPagoClienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken))
+            .ToList();
     }
 
     /// <summary>

@@ -35,3 +35,4 @@ DEFINICION DE DOMINIOS  GRPC            HTTP
 6. CATALOGOS:           5006            7006
 7. BLOB STORAGE:        5007            7007
 8. SEGURIDAD:           5009            7009
+9. REQUERIMIENTOS:      5010            7010

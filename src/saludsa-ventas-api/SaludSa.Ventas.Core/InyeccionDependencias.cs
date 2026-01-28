@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
@@ -109,8 +108,7 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<IInmuebleRepositorio>(),
                 sp.GetRequiredService<IMetodoPagoClienteRepositorio>(),
                 sp.GetRequiredService<IAgregarMetodoPagoClienteCasoDeUso>(),
-                sp.GetRequiredService<ISeguridadGrpcClient>(),
-                sp.GetRequiredService<ILogger<CreadorVentaCompletaHelper>>());
+                sp.GetRequiredService<ISeguridadGrpcClient>());
             return new CreadorVentaCompletaHelper(context);
         });
         

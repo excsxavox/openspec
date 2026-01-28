@@ -1,6 +1,5 @@
 using System.Linq;
 using System.Text.Json;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
@@ -26,8 +25,7 @@ public sealed record CreadorVentaCompletaContext(
     IInmuebleRepositorio InmuebleRepositorio,
     IMetodoPagoClienteRepositorio MetodoPagoClienteRepositorio,
     IAgregarMetodoPagoClienteCasoDeUso AgregarMetodoPagoClienteCasoDeUso,
-    ISeguridadGrpcClient SeguridadGrpcClient,
-    ILogger<CreadorVentaCompletaHelper> Logger);
+    ISeguridadGrpcClient SeguridadGrpcClient);
 
 /// <summary>
 /// Helper para crear una venta completa con todas sus relaciones
@@ -40,7 +38,6 @@ public class CreadorVentaCompletaHelper
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
     private readonly IAgregarMetodoPagoClienteCasoDeUso _agregarMetodoPagoClienteCasoDeUso;
-    private readonly ILogger<CreadorVentaCompletaHelper> _logger;
 
     public CreadorVentaCompletaHelper(CreadorVentaCompletaContext context)
     {
@@ -51,7 +48,6 @@ public class CreadorVentaCompletaHelper
         _inmuebleRepositorio = context.InmuebleRepositorio ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.InmuebleRepositorio)} no puede ser null.");
         _metodoPagoClienteRepositorio = context.MetodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.MetodoPagoClienteRepositorio)} no puede ser null.");
         _agregarMetodoPagoClienteCasoDeUso = context.AgregarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.AgregarMetodoPagoClienteCasoDeUso)} no puede ser null.");
-        _logger = context.Logger ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.Logger)} no puede ser null.");
     }
 
     public async Task<Resultado<VentaDto>> CrearVentaCompletaAsync(
@@ -101,7 +97,6 @@ public class CreadorVentaCompletaHelper
                 mensajeError = $"{ex.Message} | Detalles: {ex.InnerException.Message}";
             }
             
-            _logger.LogError(ex, "Error al crear venta completa. InnerException: {InnerException}", innerException);
             return Resultado<VentaDto>.Fallo($"Error al crear venta: {mensajeError}");
         }
     }
@@ -237,8 +232,6 @@ public class CreadorVentaCompletaHelper
 
         if (!ValidarClienteDisponible(request))
         {
-            _logger.LogWarning(
-                "No se puede crear métodos de pago porque no hay cliente contratante ni titular disponible");
             return idsMetodosPago;
         }
 
@@ -254,10 +247,9 @@ public class CreadorVentaCompletaHelper
                     idsMetodosPago.Add(idMetodoPago.Value);
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                _logger.LogError(ex,
-                    "Error al procesar método de pago. Continuando con el siguiente.");
+                // Continuar con el siguiente método de pago si hay un error
             }
         }
 
@@ -355,9 +347,6 @@ public class CreadorVentaCompletaHelper
 
         if (resultadoMetodoPagoCliente.EsFallido)
         {
-            _logger.LogError(
-                "Error al crear método de pago del cliente: {Errores}",
-                string.Join(", ", resultadoMetodoPagoCliente.Errores));
             return null;
         }
 

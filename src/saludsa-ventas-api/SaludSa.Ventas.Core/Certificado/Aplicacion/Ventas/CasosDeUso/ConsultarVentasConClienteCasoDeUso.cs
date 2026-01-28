@@ -49,88 +49,22 @@ public class ConsultarVentasConClienteCasoDeUso
     {
         try
         {
-            // Determinar el estado a filtrar
-            // Si se consulta por cliente (IdCliente o IdsClientes) y no se especifica un estado,
-            // automáticamente filtrar por estado COMPLETADO
-            var idCatEstadoFiltro = request.IdCatEstado;
-            var consultaPorCliente = request.IdCliente.HasValue || 
-                                     (request.IdsClientes != null && request.IdsClientes.Any());
-            
-            if (consultaPorCliente && string.IsNullOrWhiteSpace(idCatEstadoFiltro))
-            {
-                idCatEstadoFiltro = "COMPLETADO";
-            }
+            var idCatEstadoFiltro = DeterminarEstadoFiltro(request);
+            var filtros = CrearFiltros(request, idCompania, idCatEstadoFiltro);
 
-            // Convertir request a filtros del repositorio
-            // NOTA: Si idCompania viene del token (IdTenant de CompaniaNegocio), se filtrará por este valor
-            var filtros = new ConsultarVentasFiltros(
-                IdCompania: idCompania, // IdTenant del token - si tiene valor, filtra las ventas por esta compañía
-                IdVentas: request.IdVentas,
-                IdCliente: request.IdCliente,
-                IdsClientes: request.IdsClientes,
-                IdInterviniente: request.IdInterviniente,
-                IdCatEtapa: request.IdCatEtapa,
-                IdCatEstado: idCatEstadoFiltro,
-                IdCatTipoVenta: request.IdCatTipoVenta,
-                IdVendedor: request.IdVendedor,
-                IdGrupoProducto: request.IdGrupoProducto,
-                IdProducto: request.IdProducto,
-                IdPlan: request.IdPlan,
-                MontoMinimo: request.MontoMinimo,
-                MontoMaximo: request.MontoMaximo,
-                FechaCreacionDesde: request.FechaCreacionDesde,
-                FechaCreacionHasta: request.FechaCreacionHasta,
-                FechaVentaDesde: request.FechaVentaDesde,
-                FechaVentaHasta: request.FechaVentaHasta);
+            LogConsultaInicio(idCompania, idCatEstadoFiltro, request);
 
-            // Logging simplificado de filtros aplicados
-            LoggingHelper.LogInfo(_loggerEventGrid, "Consultando ventas",
-                (LogKeyIdCompania, idCompania?.ToString() ?? "null"),
-                ("IdCatEstado", idCatEstadoFiltro ?? "null"),
-                ("TotalClientes", consultaPorCliente ? (request.IdsClientes?.Count() ?? (request.IdCliente.HasValue ? 1 : 0)).ToString() : "0"));
+            var (ventas, totalRegistros) = await ConsultarVentasAsync(
+                filtros,
+                pagina,
+                tamanoPagina,
+                cancellationToken);
 
-            List<EntidadesVenta.Venta> ventas;
-            int totalRegistros = 0;
-
-            if (pagina.HasValue && tamanoPagina.HasValue)
-            {
-                // Consulta paginada
-                var resultado = await _ventaRepositorio.ConsultarAsync(
-                    filtros,
-                    pagina.Value,
-                    tamanoPagina.Value,
-                    cancellationToken);
-                ventas = resultado.Datos;
-                totalRegistros = resultado.TotalRegistros;
-            }
-            else
-            {
-                // Consulta sin paginación
-                ventas = await _ventaRepositorio.ConsultarTodosAsync(
-                    filtros,
-                    cancellationToken);
-                totalRegistros = ventas.Count;
-            }
-
-            // Obtener información de clientes para todas las ventas (optimizado)
             var ventasConCliente = await MapearVentasConClienteAsync(ventas, cancellationToken);
             
-            LoggingHelper.LogInfo(_loggerEventGrid, "Consulta de ventas completada",
-                ("TotalVentas", ventasConCliente.Count.ToString()),
-                ("TotalRegistros", totalRegistros.ToString()));
+            LogConsultaCompletada(ventasConCliente.Count, totalRegistros);
 
-            if (pagina.HasValue && tamanoPagina.HasValue)
-            {
-                return RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
-                    datos: ventasConCliente,
-                    totalRegistros: totalRegistros,
-                    pagina: pagina.Value,
-                    tamanoPagina: tamanoPagina.Value);
-            }
-            else
-            {
-                return RespuestaConsultaRepositorio<VentaConClienteDto>.SinPaginacion(ventasConCliente);
-            }
+            return CrearRespuesta(ventasConCliente, totalRegistros, pagina, tamanoPagina);
         }
         catch (Exception ex)
         {
@@ -140,6 +74,146 @@ public class ConsultarVentasConClienteCasoDeUso
                 ("Mensaje", ex.Message));
             throw;
         }
+    }
+
+    /// <summary>
+    /// Determina el estado a filtrar según la consulta
+    /// </summary>
+    private static string? DeterminarEstadoFiltro(ConsultarVentasRequest request)
+    {
+        var idCatEstadoFiltro = request.IdCatEstado;
+        var consultaPorCliente = EsConsultaPorCliente(request);
+        
+        if (consultaPorCliente && string.IsNullOrWhiteSpace(idCatEstadoFiltro))
+        {
+            return "COMPLETADO";
+        }
+
+        return idCatEstadoFiltro;
+    }
+
+    /// <summary>
+    /// Verifica si la consulta es por cliente
+    /// </summary>
+    private static bool EsConsultaPorCliente(ConsultarVentasRequest request)
+    {
+        return request.IdCliente.HasValue || 
+               (request.IdsClientes != null && request.IdsClientes.Any());
+    }
+
+    /// <summary>
+    /// Crea los filtros del repositorio a partir del request
+    /// </summary>
+    private static ConsultarVentasFiltros CrearFiltros(
+        ConsultarVentasRequest request,
+        Guid? idCompania,
+        string? idCatEstadoFiltro)
+    {
+        return new ConsultarVentasFiltros(
+            IdCompania: idCompania,
+            IdVentas: request.IdVentas,
+            IdCliente: request.IdCliente,
+            IdsClientes: request.IdsClientes,
+            IdInterviniente: request.IdInterviniente,
+            IdCatEtapa: request.IdCatEtapa,
+            IdCatEstado: idCatEstadoFiltro,
+            IdCatTipoVenta: request.IdCatTipoVenta,
+            IdVendedor: request.IdVendedor,
+            IdGrupoProducto: request.IdGrupoProducto,
+            IdProducto: request.IdProducto,
+            IdPlan: request.IdPlan,
+            MontoMinimo: request.MontoMinimo,
+            MontoMaximo: request.MontoMaximo,
+            FechaCreacionDesde: request.FechaCreacionDesde,
+            FechaCreacionHasta: request.FechaCreacionHasta,
+            FechaVentaDesde: request.FechaVentaDesde,
+            FechaVentaHasta: request.FechaVentaHasta);
+    }
+
+    /// <summary>
+    /// Calcula el total de clientes para logging
+    /// </summary>
+    private static string CalcularTotalClientes(ConsultarVentasRequest request)
+    {
+        if (request.IdsClientes != null)
+        {
+            return request.IdsClientes.Count().ToString();
+        }
+
+        return request.IdCliente.HasValue ? "1" : "0";
+    }
+
+    /// <summary>
+    /// Registra el inicio de la consulta
+    /// </summary>
+    private void LogConsultaInicio(
+        Guid? idCompania,
+        string? idCatEstadoFiltro,
+        ConsultarVentasRequest request)
+    {
+        var consultaPorCliente = EsConsultaPorCliente(request);
+        var totalClientes = consultaPorCliente 
+            ? CalcularTotalClientes(request) 
+            : "0";
+
+        LoggingHelper.LogInfo(_loggerEventGrid, "Consultando ventas",
+            (LogKeyIdCompania, idCompania?.ToString() ?? "null"),
+            ("IdCatEstado", idCatEstadoFiltro ?? "null"),
+            ("TotalClientes", totalClientes));
+    }
+
+    /// <summary>
+    /// Consulta las ventas (paginada o sin paginación)
+    /// </summary>
+    private async Task<(List<EntidadesVenta.Venta> Ventas, int TotalRegistros)> ConsultarVentasAsync(
+        ConsultarVentasFiltros filtros,
+        int? pagina,
+        int? tamanoPagina,
+        CancellationToken cancellationToken)
+    {
+        if (pagina.HasValue && tamanoPagina.HasValue)
+        {
+            var resultado = await _ventaRepositorio.ConsultarAsync(
+                filtros,
+                pagina.Value,
+                tamanoPagina.Value,
+                cancellationToken);
+            return (resultado.Datos, resultado.TotalRegistros);
+        }
+
+        var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
+        return (ventas, ventas.Count);
+    }
+
+    /// <summary>
+    /// Registra la finalización de la consulta
+    /// </summary>
+    private void LogConsultaCompletada(int totalVentas, int totalRegistros)
+    {
+        LoggingHelper.LogInfo(_loggerEventGrid, "Consulta de ventas completada",
+            ("TotalVentas", totalVentas.ToString()),
+            ("TotalRegistros", totalRegistros.ToString()));
+    }
+
+    /// <summary>
+    /// Crea la respuesta con o sin paginación
+    /// </summary>
+    private static RespuestaConsultaRepositorio<VentaConClienteDto> CrearRespuesta(
+        List<VentaConClienteDto> ventasConCliente,
+        int totalRegistros,
+        int? pagina,
+        int? tamanoPagina)
+    {
+        if (pagina.HasValue && tamanoPagina.HasValue)
+        {
+            return RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
+                datos: ventasConCliente,
+                totalRegistros: totalRegistros,
+                pagina: pagina.Value,
+                tamanoPagina: tamanoPagina.Value);
+        }
+
+        return RespuestaConsultaRepositorio<VentaConClienteDto>.SinPaginacion(ventasConCliente);
     }
 
     /// <summary>
@@ -272,15 +346,20 @@ public class ConsultarVentasConClienteCasoDeUso
             var (productosDict, gruposProductoDict, planesCompletosDict) = catalogosPorSponsor[sponsorIdVenta];
             var (nombresZonasDict, nombresLugaresDict) = zonificacionPorSponsor[sponsorIdVenta];
 
+            var catalogosContext = new CatalogosContext(
+                productosDict,
+                gruposProductoDict,
+                planesCompletosDict);
+            var zonificacionContext = new ZonificacionContext(
+                nombresZonasDict,
+                nombresLugaresDict);
+
             return MapearVentaIndividual(
                 venta,
                 clientesDict,
                 vendedoresDict,
-                productosDict,
-                gruposProductoDict,
-                planesCompletosDict,
-                nombresZonasDict,
-                nombresLugaresDict);
+                catalogosContext,
+                zonificacionContext);
         }).ToList();
 
         return ventasMapeadas;
@@ -389,27 +468,39 @@ public class ConsultarVentasConClienteCasoDeUso
     }
 
     /// <summary>
+    /// Contexto de catálogos para mapeo de ventas
+    /// </summary>
+    private sealed record CatalogosContext(
+        Dictionary<int, string> ProductosDict,
+        Dictionary<int, string> GruposProductoDict,
+        Dictionary<int, PlanCompletoInfo> PlanesCompletosDict);
+
+    /// <summary>
+    /// Contexto de zonificación para mapeo de ventas
+    /// </summary>
+    private sealed record ZonificacionContext(
+        Dictionary<Guid, string> NombresZonasDict,
+        Dictionary<Guid, string> NombresLugaresDict);
+
+    /// <summary>
     /// Mapea una venta individual agregando información de clientes, vendedores, catálogos, zonas y lugares
     /// </summary>
     private static VentaConClienteDto MapearVentaIndividual(
         EntidadesVenta.Venta venta,
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
         Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)> vendedoresDict,
-        Dictionary<int, string> productosDict,
-        Dictionary<int, string> gruposProductoDict,
-        Dictionary<int, PlanCompletoInfo> planesCompletosDict,
-        Dictionary<Guid, string> nombresZonasDict,
-        Dictionary<Guid, string> nombresLugaresDict)
+        CatalogosContext catalogosContext,
+        ZonificacionContext zonificacionContext)
     {
         var cliente = clientesDict.GetValueOrDefault(venta.IdClienteTipoTitular);
         var nombreCliente = ObtenerNombreCliente(cliente);
         var numeroIdentificacionCliente = cliente?.Interviniente?.NumeroIdentificacion;
 
-        var nombreProducto = MappingHelper.ObtenerNombreProducto(venta.IdProducto, productosDict);
-        var nombreGrupoProducto = MappingHelper.ObtenerNombreGrupoProducto(venta.IdGrupoProducto, gruposProductoDict);
-        var nombrePlan = MappingHelper.ObtenerNombrePlan(venta.IdPlan, planesCompletosDict);
-        var nombreZona = MappingHelper.ObtenerNombreZona(venta.IdJerarquiaZona, nombresZonasDict);
-        var nombreLugar = MappingHelper.ObtenerNombreLugar(venta.IdLugar, nombresLugaresDict);
+        var nombreProducto = MappingHelper.ObtenerNombreProducto(venta.IdProducto, catalogosContext.ProductosDict);
+        var nombreGrupoProducto = MappingHelper.ObtenerNombreGrupoProducto(venta.IdGrupoProducto, catalogosContext.GruposProductoDict);
+        var nombrePlan = MappingHelper.ObtenerNombrePlan(venta.IdPlan, catalogosContext.PlanesCompletosDict);
+        var nombreZona = MappingHelper.ObtenerNombreZona(venta.IdJerarquiaZona, zonificacionContext.NombresZonasDict);
+        var nombreLugar = MappingHelper.ObtenerNombreLugar(venta.IdLugar, zonificacionContext.NombresLugaresDict);
 
         // Obtener información del vendedor desde el diccionario
         var (nombreVendedorCompleto, numeroIdentificacionVendedor) = vendedoresDict.GetValueOrDefault(venta.IdVendedor);

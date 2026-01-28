@@ -59,6 +59,10 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:UsuariosUrl
         services.AgregarClienteGrpcUsuarios(configuration);
 
+        // Cliente gRPC para consumir el microservicio de Blob Storage
+        // Usa la configuración compartida: gRPC:BlobStorageUrl
+        services.AgregarClienteGrpcBlobStorage(configuration);
+
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
         var affinityBaseUrl = configuration["Affinity:BaseUrl"];
