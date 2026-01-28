@@ -76,7 +76,7 @@ public class CreadorVentaCompletaHelper
             // Nota: Se guarda solo el primer GUID, pero EF Core lo convertirá a formato JSON array [guid] en la BD
             if (idsMetodosPago.Count > 0)
             {
-                ventaGuardada.IdMetodosPago = idsMetodosPago[0];
+                //ventaGuardada.IdMetodosPago = idsMetodosPago[0];
                 ventaGuardada = await _ventaRepositorio.ActualizarAsync(ventaGuardada, cancellationToken);
             }
 
@@ -236,23 +236,23 @@ public class CreadorVentaCompletaHelper
             return idsMetodosPago;
         }
 
-        foreach (var metodoPagoRequest in metodosPago)
-        {
-            try
-            {
-                var idMetodoPago = await ProcesarMetodoPagoAsync(
-                    metodoPagoRequest, request, usuarioAuditoria, cancellationToken);
+        //foreach (var metodoPagoRequest in metodosPago)
+        //{
+        //    try
+        //    {
+        //        var idMetodoPago = await ProcesarMetodoPagoAsync(
+        //            metodoPagoRequest, request, usuarioAuditoria, cancellationToken);
                 
-                if (idMetodoPago.HasValue)
-                {
-                    idsMetodosPago.Add(idMetodoPago.Value);
-                }
-            }
-            catch (Exception)
-            {
-                // Continuar con el siguiente método de pago si hay un error
-            }
-        }
+        //        if (idMetodoPago.HasValue)
+        //        {
+        //            idsMetodosPago.Add(idMetodoPago.Value);
+        //        }
+        //    }
+        //    catch (Exception)
+        //    {
+        //        // Continuar con el siguiente método de pago si hay un error
+        //    }
+        //}
 
         return idsMetodosPago;
     }

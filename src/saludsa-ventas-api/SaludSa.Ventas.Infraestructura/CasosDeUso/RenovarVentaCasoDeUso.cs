@@ -147,7 +147,6 @@ public class RenovarVentaCasoDeUso
             IdPlan: ventaPadre.Venta.IdPlan,
             IdCatPeriodicidadPago: ventaPadre.Venta.IdCatPeriodicidadPago,
             Monto: ventaPadre.Venta.Monto,
-            IdMetodosPago: ParsearIdMetodosPago(ventaPadre.Venta.IdMetodosPago),
             IdCatEtapa: ventaPadre.Venta.IdCatEtapa,
             IdCatEstado: ventaPadre.Venta.IdCatEstado,
             IdCatTipoVenta: ventaPadre.Venta.IdCatTipoVenta,

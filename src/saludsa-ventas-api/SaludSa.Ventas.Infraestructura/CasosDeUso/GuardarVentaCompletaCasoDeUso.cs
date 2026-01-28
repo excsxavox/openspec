@@ -762,7 +762,7 @@ public class GuardarVentaCompletaCasoDeUso
         var idsMetodosPago = resultadoMetodosPago.Valor!.Select(mp => mp.IdMetodosPago).ToList();
         if (idsMetodosPago.Count > 0)
         {
-            venta.IdMetodosPago = idsMetodosPago[0];
+            //venta.IdMetodosPago = idsMetodosPago[0];
         }
 
         var resultadoDocumentos = await ProcesarDocumentosAsync(request.Documentos, venta, usuarioAuditoria, cancellationToken);

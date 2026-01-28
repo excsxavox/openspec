@@ -67,6 +67,16 @@ public record ProductoClienteDto
     public string Rol { get; init; } = string.Empty;
 
     /// <summary>
+    /// Nombre de la provincia del cliente (desde catálogo)
+    /// </summary>
+    public string Provincia { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Nombre de la ciudad del cliente (desde catálogo)
+    /// </summary>
+    public string Ciudad { get; init; } = string.Empty;
+
+    /// <summary>
     /// Lista de dependientes asociados al producto
     /// </summary>
     public List<DependienteDto> Dependientes { get; init; } = new();

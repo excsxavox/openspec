@@ -15,6 +15,7 @@ public class ConsultarProductosClienteCasoDeUso
 {
     private readonly IServicioProductosCliente _servicio;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IServicioInfoCliente _servicioInfoCliente;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMemoryCache _cache;
 
@@ -37,11 +38,13 @@ public class ConsultarProductosClienteCasoDeUso
     public ConsultarProductosClienteCasoDeUso(
         IServicioProductosCliente servicio,
         IServicioCatalogos servicioCatalogos,
+        IServicioInfoCliente servicioInfoCliente,
         ILoggerPort loggerEventGrid,
         IMemoryCache cache)
     {
         _servicio = servicio ?? throw new ArgumentNullException(nameof(servicio));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _servicioInfoCliente = servicioInfoCliente ?? throw new ArgumentNullException(nameof(servicioInfoCliente));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
     }
@@ -103,6 +106,21 @@ public class ConsultarProductosClienteCasoDeUso
                     request.SoloActivos,
                     cancellationToken);
 
+                // Obtener información del cliente para provincia y ciudad
+                var infoCliente = await _servicioInfoCliente.ObtenerInfoAsync(
+                    request.NumeroIdentificacion,
+                    request.IdCliente,
+                    cancellationToken);
+
+                // Obtener nombres de provincia y ciudad desde catálogos
+                var nombreProvincia = await ObtenerNombreProvinciaAsync(
+                    infoCliente?.IdCatProvinciaResidencia,
+                    cancellationToken);
+                
+                var nombreCiudad = await ObtenerNombreCiudadAsync(
+                    infoCliente?.IdCatCiudadResidencia,
+                    cancellationToken);
+
                 // Transformar a DTOs de aplicación
                 var productosDto = new List<ProductoClienteDto>();
 
@@ -133,7 +151,9 @@ public class ConsultarProductosClienteCasoDeUso
                         FechaVenta = FormatearFecha(producto.FechaVenta),
                         FechaCreacion = FormatearFecha(producto.FechaCreacion),
                         Activo = producto.Activo,
-                        Rol = rol
+                        Rol = rol,
+                        Provincia = nombreProvincia ?? string.Empty,
+                        Ciudad = nombreCiudad ?? string.Empty
                     };
 
                     productosDto.Add(productoDto);
@@ -184,6 +204,98 @@ public class ConsultarProductosClienteCasoDeUso
                     { ClaveLogMensaje, ex.Message }
                 });
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de la provincia desde el catálogo usando el código
+    /// </summary>
+    private async Task<string?> ObtenerNombreProvinciaAsync(
+        string? codigoProvincia,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoProvincia))
+        {
+            return null;
+        }
+
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("provincias", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+            {
+                return null;
+            }
+
+            // Normalizar el código de búsqueda
+            var codigoNormalizado = codigoProvincia.Trim().ToUpperInvariant();
+            
+            // Buscar la variable que coincida con el código
+            // El código puede venir como GUID o como código de catálogo
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva && 
+                    (v.CodigoVariable.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", "").Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     codigoNormalizado.Equals(v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", ""), StringComparison.OrdinalIgnoreCase)));
+
+            return variable?.Descripcion;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener nombre de provincia desde catálogo",
+                new Dictionary<string, string>
+                {
+                    { "CodigoProvincia", codigoProvincia ?? "null" },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de la ciudad desde el catálogo usando el código
+    /// </summary>
+    private async Task<string?> ObtenerNombreCiudadAsync(
+        string? codigoCiudad,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoCiudad))
+        {
+            return null;
+        }
+
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+            {
+                return null;
+            }
+
+            // Normalizar el código de búsqueda
+            var codigoNormalizado = codigoCiudad.Trim().ToUpperInvariant();
+            
+            // Buscar la variable que coincida con el código
+            // El código puede venir como GUID o como código de catálogo
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva && 
+                    (v.CodigoVariable.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", "").Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     codigoNormalizado.Equals(v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", ""), StringComparison.OrdinalIgnoreCase)));
+
+            return variable?.Descripcion;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener nombre de ciudad desde catálogo",
+                new Dictionary<string, string>
+                {
+                    { "CodigoCiudad", codigoCiudad ?? "null" },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return null;
         }
     }
 
@@ -378,6 +490,8 @@ public class ConsultarProductosClienteCasoDeUso
             FechaCreacion = p.FechaCreacion,
             Activo = p.Activo,
             Rol = p.Rol,
+            Provincia = p.Provincia,
+            Ciudad = p.Ciudad,
             Dependientes = p.Dependientes.Select(d => new DependienteDto
             {
                 Nombres = d.Nombres,
