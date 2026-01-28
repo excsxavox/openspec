@@ -9,8 +9,6 @@ resources:
         branches:
           include:
             - develop
-            - test
-
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
@@ -22,3 +20,5 @@ extends:
     environmentDev: 'app-ventas-nexsa-dev'
     environmentTest: 'app-ventas-nexsa-test'
     startUpCommand: 'bash startup.sh'
+    enableDev: true
+    enableTest: false

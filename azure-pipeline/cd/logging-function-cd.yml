@@ -9,8 +9,6 @@ resources:
         branches:
           include:
             - develop
-            - test
-
 extends:
   template: ../templates/cd-function.yml
   parameters:
@@ -21,3 +19,5 @@ extends:
     functionAppTest: 'fn-auditoria-nexsa-test'
     environmentDev: 'fn-auditoria-nexsa-dev'
     environmentTest: 'fn-auditoria-nexsa-test'
+    enableDev: true
+    enableTest: false

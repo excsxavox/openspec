@@ -9,8 +9,6 @@ resources:
         branches:
           include:
             - develop
-            - test
-
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
@@ -21,3 +19,5 @@ extends:
     appNameTest: 'app-seguridad-nexsa-test'
     environmentDev: 'app-seguridad-nexsa-dev'
     environmentTest: 'app-seguridad-nexsa-test'
+    enableDev: true
+    enableTest: false
