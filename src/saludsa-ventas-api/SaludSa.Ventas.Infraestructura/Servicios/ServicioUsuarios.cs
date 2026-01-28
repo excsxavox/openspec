@@ -226,7 +226,7 @@ public class ServicioUsuarios : IServicioUsuarios
         });
     }
 
-    private Dictionary<Guid, string> BuscarNombresZonasEnJerarquia(List<Guid> idsZonasList, List<ZonaDto> zonas)
+    private Dictionary<Guid, string> BuscarNombresZonasEnJerarquia(List<Guid> idsZonasList, List<JerarquiaZonaDto> zonas)
     {
         var nombresDict = new Dictionary<Guid, string>();
         var idsZonasDisponibles = ObtenerTodosIdsZonas(zonas);
@@ -412,7 +412,7 @@ public class ServicioUsuarios : IServicioUsuarios
         });
     }
 
-    private Dictionary<Guid, string> BuscarNombresLugaresEnJerarquia(List<Guid> idsLugaresList, List<LugarDto> lugares)
+    private Dictionary<Guid, string> BuscarNombresLugaresEnJerarquia(List<Guid> idsLugaresList, List<JerarquiaLugarDto> lugares)
     {
         var nombresDict = new Dictionary<Guid, string>();
         var idsLugaresDisponibles = ObtenerTodosIdsLugares(lugares);
