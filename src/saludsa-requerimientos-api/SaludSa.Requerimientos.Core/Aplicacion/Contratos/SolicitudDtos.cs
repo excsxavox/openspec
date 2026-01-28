@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SaludSa.Requerimientos.Core.Aplicacion.Contratos;
 
 /// <summary>
