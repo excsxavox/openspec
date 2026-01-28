@@ -622,7 +622,24 @@ public class ConsultarVentasCompletasCasoDeUso
                 RazonSocial: intervinienteContratante.RazonSocial,
                 CorreoElectronico: intervinienteContratante.CorreoElectronico,
                 Telefono: intervinienteContratante.Telefono,
-                Celular: intervinienteContratante.Celular);
+                Celular: intervinienteContratante.Celular,
+                // Datos del cliente
+                IdCatGenero: clienteContratante.IdCatGenero,
+                IdCatEstadoCivil: clienteContratante.IdCatEstadoCivil,
+                IdCatNacionalidad: clienteContratante.IdCatNacionalidad,
+                IdCatProvinciaNacimiento: clienteContratante.IdCatProvinciaNacimiento,
+                FechaNacimiento: clienteContratante.FechaNacimiento,
+                IdCatProvinciaResidencia: clienteContratante.IdCatProvinciaResidencia,
+                IdCatCiudadResidencia: clienteContratante.IdCatCiudadResidencia,
+                IdCatOcupacion: clienteContratante.IdCatOcupacion,
+                NombreEmpresaTrabajo: clienteContratante.NombreEmpresaTrabajo,
+                IdCatProvinciaTrabajo: clienteContratante.IdCatProvinciaTrabajo,
+                IdCatCiudadTrabajo: clienteContratante.IdCatCiudadTrabajo,
+                TelefonoTrabajo: clienteContratante.TelefonoTrabajo,
+                // Datos adicionales del interviniente
+                IdCatProvincia: intervinienteContratante.IdCatProvincia,
+                IdCatCiudad: intervinienteContratante.IdCatCiudad,
+                Direccion: intervinienteContratante.Direccion);
         }
         catch (Exception)
         {
