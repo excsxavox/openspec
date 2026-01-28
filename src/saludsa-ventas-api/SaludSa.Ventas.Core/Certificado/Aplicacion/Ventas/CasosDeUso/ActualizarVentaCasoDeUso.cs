@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
@@ -72,10 +71,8 @@ public class ActualizarVentaCasoDeUso
             ventaParaActualizar.IdPlan = request.IdPlan;
             ventaParaActualizar.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
             ventaParaActualizar.Monto = request.Monto;
-            // Convertir Guid? a JSON string (array con un solo elemento o null)
-            ventaParaActualizar.IdMetodosPago = request.IdMetodosPago.HasValue 
-                ? JsonSerializer.Serialize(new List<Guid> { request.IdMetodosPago.Value }) 
-                : null;
+            // IdMetodosPago ya viene como JSON string desde el request
+            ventaParaActualizar.IdMetodosPago = request.IdMetodosPago;
             ventaParaActualizar.IdCatEtapa = request.IdCatEtapa;
             ventaParaActualizar.IdCatEstado = request.IdCatEstado;
             ventaParaActualizar.IdCatTipoVenta = request.IdCatTipoVenta;
