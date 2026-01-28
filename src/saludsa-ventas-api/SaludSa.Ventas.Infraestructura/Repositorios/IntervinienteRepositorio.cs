@@ -351,7 +351,15 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         try
         {
             // La entidad ya debe estar siendo trackeada cuando llega aquí
-            // Solo guardar cambios
+            // Marcar explícitamente como modificada para asegurar que se guarde
+            var entry = _contexto.Entry(interviniente);
+            if (entry.State == Microsoft.EntityFrameworkCore.EntityState.Detached)
+            {
+                _contexto.Intervinientes.Attach(interviniente);
+            }
+            entry.State = Microsoft.EntityFrameworkCore.EntityState.Modified;
+            
+            // Guardar cambios
             await _contexto.SaveChangesAsync(cancellationToken);
             return interviniente;
         }
