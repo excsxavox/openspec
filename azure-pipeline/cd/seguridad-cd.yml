@@ -17,9 +17,9 @@ extends:
     serviceName: 'Seguridad API'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-seguridad-dev'
+    appNameDev: 'app-seguridad-nexsa-dev'
     appNameTest: 'app-seguridad-nexsa-test'
-    environmentDev: 'app-seguridad-dev'
+    environmentDev: 'app-seguridad-nexsa-dev'
     environmentTest: 'app-seguridad-nexsa-test'
 
 # Despliegue adicional a app-seguridad-nexsa-dev
