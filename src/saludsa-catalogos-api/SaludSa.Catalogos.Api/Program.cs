@@ -65,20 +65,29 @@ var logger = app.Services.GetRequiredService<ILogger<Program>>();
 // ============================================
 if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
 {
-    using var scope = app.Services.CreateScope();
-    var cache = scope.ServiceProvider.GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios.IServicioCache>();
-    var precargaEstado = app.Services.GetRequiredService<IServicioEstadoPrecarga>();
-
-    // Verificar si Redis ya tiene datos (clave de referencia)
-    var tieneData = await cache.ExisteAsync("affinity:catalogos:provincias", CancellationToken.None);
-
-    if (!tieneData)
+    try
     {
-        await EjecutarPrecargaConLockAsync(scope, cache, precargaEstado, logger);
+        using var scope = app.Services.CreateScope();
+        var cache = scope.ServiceProvider.GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios.IServicioCache>();
+        var precargaEstado = app.Services.GetRequiredService<IServicioEstadoPrecarga>();
+
+        // Verificar si Redis ya tiene datos (clave de referencia)
+        var tieneData = await cache.ExisteAsync("affinity:catalogos:provincias", CancellationToken.None);
+
+        if (!tieneData)
+        {
+            var ejecutorPrecarga = new EjecutorPrecargaInicialServicio(scope, cache, precargaEstado, logger);
+            await ejecutorPrecarga.EjecutarPrecargaConLockAsync(CancellationToken.None);
+        }
+        else
+        {
+            precargaEstado.MarcarCompletada();
+        }
     }
-    else
+    catch (Exception ex)
     {
-        precargaEstado.MarcarCompletada();
+        // La precarga falló, pero el microservicio debe seguir iniciando
+        logger.LogError(ex, "Error durante la precarga inicial. El microservicio continuará iniciando sin precarga.");
     }
 }
 
@@ -99,78 +108,6 @@ app.MapControllers();
 app.MapGrpcService<CatalogosServicioGrpc>();
 
 await app.RunAsync();
-
-static async Task EjecutarPrecargaConLockAsync(
-    IServiceScope scope,
-    SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios.IServicioCache cache,
-    IServicioEstadoPrecarga precargaEstado,
-    ILogger logger)
-{
-    logger.LogInformation("========================================\nRedis vacio. Ejecutando precarga inicial con lock distribuido...\n========================================");
-
-    // Intentar obtener lock distribuido (solo un pod precargará)
-    var lockKey = "affinity:precarga:lock";
-    var lockValue = Guid.NewGuid().ToString();
-    var lockExpiracion = TimeSpan.FromMinutes(5); // Lock expira en 5 min (por si el pod falla)
-
-    var obtuveLock = await cache.IntentarObtenerLockAsync(lockKey, lockValue, lockExpiracion, CancellationToken.None);
-
-    if (obtuveLock)
-    {
-        await EjecutarPrecargaConLockObtenidoAsync(scope, cache, precargaEstado, lockKey, lockValue);
-    }
-    else
-    {
-        await EsperarPrecargaDeOtroPodAsync(cache, precargaEstado);
-    }
-}
-
-static async Task EjecutarPrecargaConLockObtenidoAsync(
-    IServiceScope scope,
-    SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios.IServicioCache cache,
-    IServicioEstadoPrecarga precargaEstado,
-    string lockKey,
-    string lockValue)
-{
-    try
-    {
-        // Este pod ganó el lock, él hace la precarga
-        var precargaCasoDeUso = scope.ServiceProvider
-            .GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos.IPrecargarCatalogosCasoDeUso>();
-
-        var solicitudPrecarga = new object();
-        await precargaCasoDeUso.EjecutarAsync(solicitudPrecarga, CancellationToken.None);
-
-        precargaEstado.MarcarCompletada();
-    }
-    finally
-    {
-        // Liberar el lock
-        await cache.LiberarLockAsync(lockKey, lockValue, CancellationToken.None);
-    }
-}
-
-static async Task EsperarPrecargaDeOtroPodAsync(
-    SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios.IServicioCache cache,
-    IServicioEstadoPrecarga precargaEstado)
-{
-    // Otro pod está precargando, esperamos a que termine
-    var intentos = 0;
-    var maxIntentos = 40; // 40 intentos * 5s = 200 segundos (3.3 minutos)
-
-    while (intentos < maxIntentos)
-    {
-        await Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None);
-
-        if (await cache.ExisteAsync("affinity:catalogos:provincias", CancellationToken.None))
-        {
-            precargaEstado.MarcarCompletada();
-            break;
-        }
-
-        intentos++;
-    }
-}
 
 static void ValidarConfiguracionCache(CacheOptions cacheOptions)
 {

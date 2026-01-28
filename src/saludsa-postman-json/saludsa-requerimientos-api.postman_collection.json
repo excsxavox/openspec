@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "requerimientos-api-collection-v1",
     "name": "SaludSa Requerimientos API",
-    "description": "Colección de endpoints para el microservicio de Requerimientos de SaludSa. Este microservicio maneja la gestión de solicitudes de atención al cliente con sus teléfonos de contacto relacionados. Todos los endpoints requieren autenticación JWT.",
+    "description": "Colección de endpoints para el microservicio de Requerimientos de SaludSa. Este microservicio maneja la gestión de solicitudes de atención al cliente con sus teléfonos de contacto relacionados. Los endpoints de requerimientos requieren autenticación JWT, excepto el endpoint de salud.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -30,7 +30,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoSolicitud\": \"T_SOLICITUD_CONSULTA\",\n  \"idCatTipoSolicitante\": \"T_STNTE_TITULAR\",\n  \"nombreSolicitante\": null,\n  \"relacionConTitular\": null,\n  \"observacion\": \"Cliente solicita información sobre su póliza\",\n  \"idCatEstadoSolicitud\": null,\n  \"idUsuarioAsignado\": null,\n  \"idProducto\": null,\n  \"idProductoAffinity\": null,\n  \"idPlan\": null,\n  \"idPlanAffinity\": null,\n  \"idAffinity\": null,\n  \"telefonosContacto\": [\n    {\n      \"idCatTipoContacto\": \"T_CONTACTO_CELULAR\",\n      \"codigoPais\": \"502\",\n      \"numeroTelefono\": \"12345678\",\n      \"esPrincipal\": true\n    },\n    {\n      \"idCatTipoContacto\": \"T_CONTACTO_FIJO\",\n      \"codigoPais\": \"502\",\n      \"numeroTelefono\": \"22345678\",\n      \"esPrincipal\": false\n    }\n  ]\n}",
+              "raw": "{\n  \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoSolicitud\": \"T_SOLICITUD_CONSULTA\",\n  \"idCatTipoSolicitante\": \"T_STNTE_TITULAR\",\n  \"nombreSolicitante\": null,\n  \"relacionConTitular\": null,\n  \"observacion\": \"Cliente solicita información sobre su póliza\",\n  \"idCatEstadoSolicitud\": null,\n  \"idUsuarioAsignado\": null,\n  \"idVenta\": null,\n  \"idEjecutivoCallCenter\": null,\n  \"idEjecutivoCallCenterAffinity\": null,\n  \"idAffinity\": null,\n  \"telefonosContacto\": [\n    {\n      \"idCatTipoContacto\": \"T_CONTACTO_CELULAR\",\n      \"idCatCodigoPais\": \"502\",\n      \"numeroTelefono\": \"12345678\",\n      \"esPrincipal\": true\n    },\n    {\n      \"idCatTipoContacto\": \"T_CONTACTO_FIJO\",\n      \"idCatCodigoPais\": \"502\",\n      \"numeroTelefono\": \"22345678\",\n      \"esPrincipal\": false\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -67,7 +67,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoSolicitud\": \"T_SOLICITUD_RECLAMO\",\n  \"idCatTipoSolicitante\": \"T_STNTE_OTRO\",\n  \"nombreSolicitante\": \"María González\",\n  \"relacionConTitular\": \"Esposa\",\n  \"observacion\": \"Solicitud realizada por familiar del titular\",\n  \"idCatEstadoSolicitud\": null,\n  \"idUsuarioAsignado\": null,\n  \"idProducto\": \"00000000-0000-0000-0000-000000000001\",\n  \"idProductoAffinity\": 12345,\n  \"idPlan\": \"00000000-0000-0000-0000-000000000002\",\n  \"idPlanAffinity\": 67890,\n  \"idAffinity\": 11111,\n  \"telefonosContacto\": [\n    {\n      \"idCatTipoContacto\": \"T_CONTACTO_CELULAR\",\n      \"codigoPais\": \"502\",\n      \"numeroTelefono\": \"98765432\",\n      \"esPrincipal\": true\n    }\n  ]\n}",
+              "raw": "{\n  \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoSolicitud\": \"T_SOLICITUD_RECLAMO\",\n  \"idCatTipoSolicitante\": \"T_STNTE_OTRO\",\n  \"nombreSolicitante\": \"María González\",\n  \"relacionConTitular\": \"Esposa\",\n  \"observacion\": \"Solicitud realizada por familiar del titular\",\n  \"idCatEstadoSolicitud\": null,\n  \"idUsuarioAsignado\": null,\n  \"idVenta\": \"00000000-0000-0000-0000-000000000001\",\n  \"idEjecutivoCallCenter\": \"00000000-0000-0000-0000-000000000002\",\n  \"idEjecutivoCallCenterAffinity\": \"AFF123\",\n  \"idAffinity\": 11111,\n  \"telefonosContacto\": [\n    {\n      \"idCatTipoContacto\": \"T_CONTACTO_CELULAR\",\n      \"idCatCodigoPais\": \"502\",\n      \"numeroTelefono\": \"98765432\",\n      \"esPrincipal\": true\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -79,7 +79,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "requerimientos", "v1", "requerimientos"]
             },
-            "description": "Ejemplo de creación de requerimiento cuando el tipo de solicitante es 'Otro'. En este caso, 'nombreSolicitante' y 'relacionConTitular' son campos requeridos. También incluye ejemplos de campos opcionales relacionados con productos y planes de Affinity."
+            "description": "Ejemplo de creación de requerimiento cuando el tipo de solicitante es 'Otro'. En este caso, 'nombreSolicitante' y 'relacionConTitular' son campos requeridos. También incluye ejemplos de campos opcionales relacionados con ventas y ejecutivos de Affinity."
           },
           "response": []
         },
@@ -171,6 +171,31 @@
         }
       ],
       "description": "Endpoints para gestión de requerimientos de atención al cliente"
+    },
+    {
+      "name": "Salud",
+      "item": [
+        {
+          "name": "Verificar Salud",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/requerimientos/v1/salud",
+              "host": ["{{base_url}}"],
+              "path": ["api", "requerimientos", "v1", "salud"]
+            },
+            "description": "Endpoint de health check para verificar que el servicio de Requerimientos está funcionando correctamente. No requiere autenticación."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints de salud y monitoreo del servicio"
     }
   ]
 }
