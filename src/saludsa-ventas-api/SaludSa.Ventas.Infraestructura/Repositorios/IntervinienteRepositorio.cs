@@ -200,7 +200,40 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                                      p.NumeroIdentificacion.Contains(numeroBusqueda));
         }
 
+        // Búsqueda combinada: número de identificación (exacto/LIKE) O nombres/apellidos (LIKE)
+        if (!string.IsNullOrWhiteSpace(filtros.TextoBusquedaCombinada))
+        {
+            query = AplicarFiltroBusquedaCombinada(query, filtros.TextoBusquedaCombinada);
+        }
+
         return query;
+    }
+
+    /// <summary>
+    /// Aplica filtro de búsqueda combinada: número de identificación (exacto/LIKE) O nombres/apellidos (LIKE)
+    /// </summary>
+    private static IQueryable<Interviniente> AplicarFiltroBusquedaCombinada(
+        IQueryable<Interviniente> query,
+        string textoBusqueda)
+    {
+        var textoBusquedaTrimmed = textoBusqueda.Trim();
+        
+        // Buscar por:
+        // 1. Número de identificación exacto
+        // 2. Número de identificación parcial (LIKE)
+        // 3. Nombres/apellidos combinados (LIKE)
+        return query.Where(p =>
+            // Número de identificación exacto
+            (p.NumeroIdentificacion != null && p.NumeroIdentificacion == textoBusquedaTrimmed) ||
+            // Número de identificación parcial (LIKE)
+            (p.NumeroIdentificacion != null && p.NumeroIdentificacion.Contains(textoBusquedaTrimmed)) ||
+            // Nombres (LIKE)
+            (p.Nombres != null && p.Nombres.Contains(textoBusquedaTrimmed)) ||
+            // Apellidos (LIKE)
+            (p.Apellidos != null && p.Apellidos.Contains(textoBusquedaTrimmed)) ||
+            // Nombres + Apellidos combinados (LIKE)
+            (p.Nombres != null && p.Apellidos != null &&
+             (p.Nombres + " " + p.Apellidos).Contains(textoBusquedaTrimmed)));
     }
 
     /// <summary>

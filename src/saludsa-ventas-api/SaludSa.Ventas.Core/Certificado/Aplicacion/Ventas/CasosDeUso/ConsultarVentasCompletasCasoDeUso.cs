@@ -222,8 +222,8 @@ public class ConsultarVentasCompletasCasoDeUso
     }
 
     /// <summary>
-    /// Resuelve todos los IdsClientes asociados a un número de identificación
-    /// Busca TODOS los intervinientes con esa cédula y TODOS sus clientes
+    /// Resuelve todos los IdsClientes asociados a un número de identificación o nombres/apellidos
+    /// Busca TODOS los intervinientes que coincidan (por número de identificación exacto, parcial o nombres/apellidos) y TODOS sus clientes
     /// </summary>
     private async Task<(Guid? idInterviniente, List<Guid>? idsClientes)> ResolverIntervinienteYClientesAsync(
         ConsultarVentasCompletasRequest request,
@@ -232,7 +232,8 @@ public class ConsultarVentasCompletasCasoDeUso
         Guid? idInterviniente = request.IdInterviniente;
         List<Guid>? idsClientes = null;
 
-        // Buscar por número de identificación: obtener TODOS los intervinientes con esa cédula
+        // Buscar por número de identificación o nombres/apellidos: obtener TODOS los intervinientes que coincidan
+        // La búsqueda incluye: número de identificación exacto, número de identificación parcial (LIKE) y nombres/apellidos (LIKE)
         if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
         {
             try
@@ -241,7 +242,7 @@ public class ConsultarVentasCompletasCasoDeUso
                     request.NumeroIdentificacion,
                     cancellationToken);
 
-                _loggerEventGrid.Info("Búsqueda de intervinientes por número de identificación completada", 
+                _loggerEventGrid.Info("Búsqueda de intervinientes por número de identificación o nombres completada", 
                     new Dictionary<string, string> 
                     { 
                         { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion },
@@ -276,7 +277,7 @@ public class ConsultarVentasCompletasCasoDeUso
             }
             catch (Exception ex)
             {
-                _loggerEventGrid.Error("Error al buscar intervinientes o clientes por número de identificación", ex,
+                _loggerEventGrid.Error("Error al buscar intervinientes o clientes por número de identificación o nombres", ex,
                     new Dictionary<string, string> 
                     { 
                         { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion }
@@ -300,25 +301,24 @@ public class ConsultarVentasCompletasCasoDeUso
     }
 
     /// <summary>
-    /// Busca TODOS los intervinientes por número de identificación
+    /// Busca TODOS los intervinientes por número de identificación o por nombres/apellidos
+    /// Usa el filtro TextoBusquedaCombinada del repositorio que busca por número exacto, número LIKE y nombres/apellidos
     /// (puede haber duplicados en la base de datos)
     /// </summary>
     private async Task<List<Guid>> BuscarTodosIntervinientesPorNumeroAsync(
-        string numeroIdentificacion,
+        string textoBusqueda,
         CancellationToken cancellationToken)
     {
-        // Buscar TODOS los intervinientes con este número de identificación
-        // porque puede haber duplicados en la base de datos
-        var filtrosInterviniente = new ConsultarIntervinientesFiltros(
+        // Usar el filtro TextoBusquedaCombinada del repositorio que maneja toda la lógica de búsqueda
+        var filtros = new ConsultarIntervinientesFiltros(
             IdCompania: null, // Buscar en todas las compañías
-            NumeroIdentificacion: numeroIdentificacion);
+            TextoBusquedaCombinada: textoBusqueda.Trim());
 
         var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
-            filtrosInterviniente,
+            filtros,
             cancellationToken);
 
         return intervinientes
-            .Where(p => p.Activo)
             .Select(p => p.IdIntervinientes)
             .ToList();
     }

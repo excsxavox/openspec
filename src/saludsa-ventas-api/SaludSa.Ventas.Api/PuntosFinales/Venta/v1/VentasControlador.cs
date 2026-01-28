@@ -202,10 +202,11 @@ public class VentasControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Consulta ventas completas por número de identificación del cliente
+    /// Consulta ventas completas por número de identificación o nombres/apellidos del cliente
+    /// El campo numeroIdentificacion busca por: número de identificación exacto, número de identificación parcial (LIKE) y nombres/apellidos combinados (LIKE)
     /// Incluye validaciones y paginación
     /// </summary>
-    /// <param name="request">Request con número de identificación e ID de sponsor opcional</param>
+    /// <param name="request">Request con número de identificación o nombres/apellidos e ID de sponsor opcional</param>
     /// <param name="pagina">Número de página para paginación (opcional)</param>
     /// <param name="tamanoPagina">Tamaño de página para paginación (opcional)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
@@ -224,7 +225,7 @@ public class VentasControlador : VentasControladorBase
         {
             if (request == null || string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
             {
-                return this.BadRequest("El número de identificación es requerido");
+                return this.BadRequest("El número de identificación o nombres/apellidos es requerido");
             }
 
             var idCompaniaNullable = User.ObtenerIdCompania();
