@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Grpc.BlobStorage;
+using SaludSa.Compartido.Grpc.Digitalizacion;
 using SaludSa.Compartido.Grpc.Catalogos;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;

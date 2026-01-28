@@ -1,0 +1,483 @@
+using Google.Protobuf;
+using Grpc.Core;
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Api.Grpc;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+
+namespace SaludSa.Ventas.Api.Grpc;
+
+/// <summary>
+/// Implementación del servicio gRPC de Digitalización
+/// </summary>
+public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcBase
+{
+    private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
+    private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
+    private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
+    private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
+    private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly ILoggerPort _logger;
+
+    public DigitalizacionServicioGrpc(
+        ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
+        ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
+        CrearDocumentoCasoDeUso crearDocumentoCasoDeUso,
+        EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso,
+        IIntervinienteRepositorio intervinienteRepositorio,
+        IClienteRepositorio clienteRepositorio,
+        ILoggerPort logger)
+    {
+        _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
+        _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
+        _crearDocumentoCasoDeUso = crearDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(crearDocumentoCasoDeUso));
+        _eliminarDocumentoCasoDeUso = eliminarDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(eliminarDocumentoCasoDeUso));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    public override async Task<ConsultarDigitalizacionRespuesta> ConsultarDigitalizacion(
+        ConsultarDigitalizacionSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            // Buscar clientes por número de identificación del titular si se proporciona
+            List<Guid>? idsClientes = null;
+            if (!string.IsNullOrWhiteSpace(request.IdentificacionTitular))
+            {
+                idsClientes = await BuscarClientesPorIdentificacionTitularAsync(
+                    request.IdentificacionTitular,
+                    context.CancellationToken);
+            }
+
+            // Construir el request con los filtros disponibles
+            DateTime? fechaDesde = null;
+            DateTime? fechaHasta = null;
+            
+            if (!string.IsNullOrWhiteSpace(request.FechaDesde) && DateTime.TryParse(request.FechaDesde, out var fechaDesdeParsed))
+            {
+                fechaDesde = fechaDesdeParsed;
+            }
+            
+            if (!string.IsNullOrWhiteSpace(request.FechaHasta) && DateTime.TryParse(request.FechaHasta, out var fechaHastaParsed))
+            {
+                fechaHasta = fechaHastaParsed;
+            }
+
+            var consultarVentasRequest = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(
+                idCatEstado: string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
+                idGrupoProducto: request.GrupoProducto > 0 ? request.GrupoProducto : null,
+                fechaVentaDesde: fechaDesde,
+                fechaVentaHasta: fechaHasta,
+                idsClientes: idsClientes);
+
+            // Obtener idCompania desde el sponsor o del contexto
+            Guid? idCompania = null;
+            if (!string.IsNullOrWhiteSpace(request.Sponsor) && Guid.TryParse(request.Sponsor, out var sponsorGuid))
+            {
+                idCompania = sponsorGuid;
+            }
+
+            var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
+                consultarVentasRequest,
+                idCompania,
+                request.Pagina > 0 ? request.Pagina : null,
+                request.TamanoPagina > 0 ? request.TamanoPagina : null,
+                context.CancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                return new ConsultarDigitalizacionRespuesta
+                {
+                    Exito = false,
+                    Mensaje = resultado.Error ?? "Error al consultar digitalización"
+                };
+            }
+
+            var respuesta = new ConsultarDigitalizacionRespuesta
+            {
+                Exito = true,
+                Mensaje = "Digitalización consultada exitosamente"
+            };
+
+            // Mapear ventas
+            if (resultado.Valor?.Items != null)
+            {
+                foreach (var venta in resultado.Valor.Items)
+                {
+                    respuesta.Ventas.Add(MapearVentaConClienteDto(venta));
+                }
+            }
+
+            // Mapear paginación
+            if (resultado.Valor?.Paginacion != null)
+            {
+                respuesta.Paginacion = MapearPaginacionDto(resultado.Valor.Paginacion);
+            }
+
+            return respuesta;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Error al consultar digitalización vía gRPC", ex, new Dictionary<string, string>());
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al consultar digitalización: {ex.Message}"));
+        }
+    }
+
+    public override async Task<ConsultarDocumentosPorVentaRespuesta> ConsultarDocumentosPorVenta(
+        ConsultarDocumentosPorVentaSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (!Guid.TryParse(request.IdVenta, out var idVenta))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "El ID de venta no es válido"));
+            }
+
+            var consultarRequest = new ConsultarDocumentosRequest(
+                IdVentas: idVenta,
+                IdCatTipoDocumento: null,
+                IdCatEstadoDocumento: null,
+                NumeroCertificado: null,
+                IdGeneradoPorUsuario: null,
+                FechaGeneracionDesde: null,
+                FechaGeneracionHasta: null);
+
+            var resultado = await _consultarDocumentosCasoDeUso.EjecutarAsync(
+                consultarRequest,
+                request.Pagina > 0 ? request.Pagina : null,
+                request.TamanoPagina > 0 ? request.TamanoPagina : null,
+                context.CancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                return new ConsultarDocumentosPorVentaRespuesta
+                {
+                    Exito = false,
+                    Mensaje = resultado.Error ?? "Error al consultar documentos"
+                };
+            }
+
+            var respuesta = new ConsultarDocumentosPorVentaRespuesta
+            {
+                Exito = true,
+                Mensaje = "Documentos consultados exitosamente"
+            };
+
+            // Mapear documentos
+            if (resultado.Valor?.Items != null)
+            {
+                foreach (var documento in resultado.Valor.Items)
+                {
+                    respuesta.Documentos.Add(MapearDocumentoDto(documento));
+                }
+            }
+
+            // Mapear paginación
+            if (resultado.Valor?.Paginacion != null)
+            {
+                respuesta.Paginacion = MapearPaginacionDto(resultado.Valor.Paginacion);
+            }
+
+            return respuesta;
+        }
+        catch (RpcException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Error al consultar documentos por venta vía gRPC", ex, new Dictionary<string, string>
+            {
+                { "IdVenta", request.IdVenta }
+            });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al consultar documentos: {ex.Message}"));
+        }
+    }
+
+    public override async Task<CrearDocumentoRespuesta> CrearDocumento(
+        CrearDocumentoSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (!Guid.TryParse(request.IdVenta, out var idVenta))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "El ID de venta no es válido"));
+            }
+
+            if (request.ContenidoArchivo == null || request.ContenidoArchivo.Length == 0)
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "El contenido del archivo es requerido"));
+            }
+
+            // Obtener ID del usuario desde el contexto gRPC (metadata)
+            var usuarioAuditoria = ObtenerUsuarioDesdeContexto(context);
+
+            var crearRequest = new CrearDocumentoRequest(
+                IdVentas: idVenta,
+                IdCatTipoDocumento: request.IdCatTipoDocumento,
+                NumeroCertificado: string.IsNullOrWhiteSpace(request.NumeroCertificado) ? null : request.NumeroCertificado,
+                Repositorio: null, // Se generará al subir a blob storage
+                NombreArchivo: request.NombreArchivo,
+                Extension: request.Extension,
+                Tamanio: request.Tamanio,
+                IdCatEstadoDocumento: request.IdCatEstadoDocumento,
+                IdGeneradoPorUsuario: Guid.Parse(usuarioAuditoria),
+                FechaGeneracion: DateTime.UtcNow,
+                ReferenciaExterna: string.IsNullOrWhiteSpace(request.ReferenciaExterna) ? null : request.ReferenciaExterna,
+                IdContratoAffinity: request.IdContratoAffinity > 0 ? request.IdContratoAffinity : null,
+                CodigoDigitalizacion: string.IsNullOrWhiteSpace(request.CodigoDigitalizacion) ? null : request.CodigoDigitalizacion,
+                ContenidoArchivo: request.ContenidoArchivo.ToByteArray());
+
+            var resultado = await _crearDocumentoCasoDeUso.EjecutarAsync(
+                crearRequest,
+                usuarioAuditoria,
+                context.CancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                return new CrearDocumentoRespuesta
+                {
+                    Exito = false,
+                    Mensaje = resultado.Error ?? "Error al crear documento"
+                };
+            }
+
+            return new CrearDocumentoRespuesta
+            {
+                Exito = true,
+                Mensaje = "Documento creado exitosamente",
+                Documento = MapearDocumentoDto(resultado.Valor!)
+            };
+        }
+        catch (RpcException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Error al crear documento vía gRPC", ex, new Dictionary<string, string>
+            {
+                { "IdVenta", request.IdVenta }
+            });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al crear documento: {ex.Message}"));
+        }
+    }
+
+    public override async Task<EliminarDocumentoRespuesta> EliminarDocumento(
+        EliminarDocumentoSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (!Guid.TryParse(request.IdDocumento, out var idDocumento))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "El ID del documento no es válido"));
+            }
+
+            var eliminarRequest = new EliminarDocumentoRequest(IdDocumentos: idDocumento);
+
+            // Obtener ID del usuario desde el contexto gRPC (metadata)
+            var usuarioAuditoria = ObtenerUsuarioDesdeContexto(context);
+
+            var resultado = await _eliminarDocumentoCasoDeUso.EjecutarAsync(
+                eliminarRequest,
+                usuarioAuditoria,
+                context.CancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                return new EliminarDocumentoRespuesta
+                {
+                    Exito = false,
+                    Mensaje = resultado.Error ?? "Error al eliminar documento"
+                };
+            }
+
+            return new EliminarDocumentoRespuesta
+            {
+                Exito = true,
+                Mensaje = "Documento eliminado exitosamente",
+                IdDocumento = request.IdDocumento
+            };
+        }
+        catch (RpcException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Error al eliminar documento vía gRPC", ex, new Dictionary<string, string>
+            {
+                { "IdDocumento", request.IdDocumento }
+            });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al eliminar documento: {ex.Message}"));
+        }
+    }
+
+    private async Task<List<Guid>> BuscarClientesPorIdentificacionTitularAsync(
+        string numeroIdentificacion,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Buscar TODOS los intervinientes con este número de identificación
+            // porque puede haber duplicados en la base de datos
+            var filtrosInterviniente = new ConsultarIntervinientesFiltros(
+                IdCompania: null, // Buscar en todas las compañías
+                NumeroIdentificacion: numeroIdentificacion);
+
+            var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
+                filtrosInterviniente,
+                cancellationToken);
+
+            var idsIntervinientes = intervinientes
+                .Where(p => p.Activo)
+                .Select(p => p.IdIntervinientes)
+                .ToList();
+
+            if (idsIntervinientes.Count == 0)
+            {
+                _logger.Info("No se encontraron intervinientes con el número de identificación proporcionado",
+                    new Dictionary<string, string> { { "NumeroIdentificacion", numeroIdentificacion } });
+                return new List<Guid>();
+            }
+
+            _logger.Info("Búsqueda de intervinientes por número de identificación completada",
+                new Dictionary<string, string>
+                {
+                    { "NumeroIdentificacion", numeroIdentificacion },
+                    { "CantidadIntervinientes", idsIntervinientes.Count.ToString() }
+                });
+
+            // Buscar TODOS los clientes de TODOS los intervinientes encontrados
+            var idsClientes = new List<Guid>();
+            foreach (var idInterviniente in idsIntervinientes)
+            {
+                var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente);
+                var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
+                var clientesActivos = clientes.Where(c => c.Activo).Select(c => c.IdClientes);
+                idsClientes.AddRange(clientesActivos);
+            }
+
+            // Eliminar duplicados
+            idsClientes = idsClientes.Distinct().ToList();
+
+            _logger.Info("Búsqueda de clientes asociados completada",
+                new Dictionary<string, string>
+                {
+                    { "NumeroIdentificacion", numeroIdentificacion },
+                    { "CantidadClientes", idsClientes.Count.ToString() }
+                });
+
+            return idsClientes;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Error al buscar clientes por número de identificación del titular", ex,
+                new Dictionary<string, string> { { "NumeroIdentificacion", numeroIdentificacion } });
+            throw;
+        }
+    }
+
+    private static VentaConClienteDto MapearVentaConClienteDto(Core.Certificado.Aplicacion.Ventas.VentaConClienteDto venta)
+    {
+        return new VentaConClienteDto
+        {
+            IdVentas = venta.IdVentas.ToString(),
+            IdProducto = venta.IdProducto ?? 0,
+            NombreProducto = venta.NombreProducto ?? string.Empty,
+            FechaVenta = venta.FechaVenta?.ToString("O") ?? string.Empty,
+            FechaCreacion = venta.FechaCreacion.ToString("O"),
+            IdGrupoProducto = venta.IdGrupoProducto ?? 0,
+            NombreGrupoProducto = venta.NombreGrupoProducto ?? string.Empty,
+            IdPlan = venta.IdPlan ?? 0,
+            NombrePlan = venta.NombrePlan ?? string.Empty,
+            IdVendedor = venta.IdVendedor.ToString(),
+            NombreVendedor = venta.NombreVendedor ?? string.Empty,
+            IdCliente = venta.IdCliente.ToString(),
+            NombreCliente = venta.NombreCliente ?? string.Empty,
+            IdCatEstado = venta.IdCatEstado,
+            IdJerarquiaZona = venta.IdJerarquiaZona.ToString(),
+            NombreJerarquiaZona = venta.NombreJerarquiaZona ?? string.Empty,
+            IdLugar = venta.IdLugar.ToString(),
+            NombreLugar = venta.NombreLugar ?? string.Empty,
+            Sucursal = venta.Sucursal ?? string.Empty
+        };
+    }
+
+    private static DocumentoDto MapearDocumentoDto(Core.Certificado.Aplicacion.Documentos.DocumentoDto documento)
+    {
+        return new DocumentoDto
+        {
+            IdDocumentos = documento.IdDocumentos.ToString(),
+            IdVentas = documento.IdVentas.ToString(),
+            IdCatTipoDocumento = documento.IdCatTipoDocumento,
+            NumeroCertificado = documento.NumeroCertificado ?? string.Empty,
+            Repositorio = documento.Repositorio,
+            NombreArchivo = documento.NombreArchivo,
+            Extension = documento.Extension,
+            Tamanio = documento.Tamanio,
+            IdCatEstadoDocumento = documento.IdCatEstadoDocumento,
+            IdGeneradoPorUsuario = documento.IdGeneradoPorUsuario.ToString(),
+            FechaGeneracion = documento.FechaGeneracion?.ToString("O") ?? string.Empty,
+            ReferenciaExterna = documento.ReferenciaExterna ?? string.Empty,
+            IdContratoAffinity = documento.IdContratoAffinity ?? 0,
+            CodigoDigitalizacion = documento.CodigoDigitalizacion ?? string.Empty,
+            Activo = documento.Activo,
+            FechaCreacion = documento.FechaCreacion.ToString("O"),
+            FechaModificacion = documento.FechaModificacion?.ToString("O") ?? string.Empty,
+            FechaEliminacion = documento.FechaEliminacion?.ToString("O") ?? string.Empty,
+            UsuarioCreacion = documento.UsuarioCreacion,
+            UsuarioModificacion = documento.UsuarioModificacion ?? string.Empty,
+            UsuarioEliminacion = documento.UsuarioEliminacion ?? string.Empty
+        };
+    }
+
+    private static PaginacionDto MapearPaginacionDto(Compartido.Aplicacion.Contratos.PaginacionDto paginacion)
+    {
+        return new PaginacionDto
+        {
+            PaginaActual = paginacion.PaginaActual,
+            TamanoPagina = paginacion.TamanoPagina,
+            TotalRegistros = paginacion.TotalRegistros,
+            TotalPaginas = paginacion.TotalPaginas,
+            TienePaginaAnterior = paginacion.TienePaginaAnterior,
+            TienePaginaSiguiente = paginacion.TienePaginaSiguiente
+        };
+    }
+
+    private static string ObtenerUsuarioDesdeContexto(ServerCallContext context)
+    {
+        // Obtener el HttpContext desde el ServerCallContext
+        var httpContext = context.GetHttpContext();
+        var user = httpContext.User;
+
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            throw new RpcException(new Status(StatusCode.Unauthenticated, "Usuario no autenticado"));
+        }
+
+        try
+        {
+            var idUsuario = user.ObtenerIdUsuario();
+            return idUsuario.ToString();
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            throw new RpcException(new Status(StatusCode.Unauthenticated, $"No se pudo obtener el ID del usuario: {ex.Message}"));
+        }
+    }
+}
