@@ -248,7 +248,7 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
         // Paso 5: Filtrar solo los negocios de la jerarquía y construir DTOs ordenados por nivel
         // Si hay filtro por rol, aplicar el filtro aquí en los resultados finales
         var resultados = negociosConCompania
-            .Where(x => nivelesPorTenant.ContainsKey(x.Negocio.IdTenant))
+            //.Where(x => nivelesPorTenant.ContainsKey(x.Negocio.IdTenant))
             // Si hay filtro por rol, aplicar el filtro aquí
             .Where(x => !idCodigoRol.HasValue || x.Negocio.IdCodigoRol == idCodigoRol.Value)
             .Select(x => CrearJerarquiaCompletaDto(x, nivelesPorTenant[x.Negocio.IdTenant]))
@@ -335,10 +335,21 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
             .ToDictionary(g => g.Key, g => g.Select(x => x.Negocio.IdTenant).ToList());
 
         // Paso 3: Expandir jerarquía y calcular niveles en memoria
-        var nivelesPorTenant = new Dictionary<Guid, int> { { idTenantRaiz, 0 } };
+        // NO incluir el tenant raíz, solo sus hijos y descendientes
+        var nivelesPorTenant = new Dictionary<Guid, int>();
         var tenantsPorProcesar = new Queue<(Guid TenantId, int Nivel)>();
-        tenantsPorProcesar.Enqueue((idTenantRaiz, 0));
 
+        // Solo agregar los hijos directos del raíz (nivel 1), NO el raíz mismo
+        if (relacionesPorPadre.TryGetValue(idTenantRaiz, out var hijosRaiz))
+        {
+            foreach (var hijoId in hijosRaiz)
+            {
+                nivelesPorTenant[hijoId] = 1;
+                tenantsPorProcesar.Enqueue((hijoId, 1));
+            }
+        }
+
+        // Expandir la jerarquía desde los hijos del raíz hacia abajo
         while (tenantsPorProcesar.Count > 0)
         {
             var (tenantActual, nivelActual) = tenantsPorProcesar.Dequeue();
