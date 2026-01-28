@@ -16,27 +16,5 @@ extends:
     serviceName: 'Requerimientos API'
     enableTest: false
     azureSubscriptionDev: 'Nexsa dev'
-    appNameDev: 'app-requerimientos-dev'
-    environmentDev: 'app-requerimientos-dev'
-
-# Despliegue adicional a app-requerimientos-nexsa-dev
-stages:
-  - stage: Deploy_Dev_Nexsa
-    displayName: 'Deploy to Dev Nexsa'
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
-    dependsOn: Deploy_Dev
-    jobs:
-      - job: Deploy_Dev_Nexsa
-        displayName: 'Deploy Dev Nexsa'
-        steps:
-          - download: ci
-            artifact: drop
-            patterns: '**/*.zip'
-
-          - task: AzureWebApp@1
-            displayName: 'Deploy web app (Dev Nexsa)'
-            inputs:
-              azureSubscription: 'Nexsa dev'
-              appType: 'webAppLinux'
-              appName: 'app-requerimientos-nexsa-dev'
-              package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+    appNameDev: 'app-requerimientos-nexsa-dev'
+    environmentDev: 'app-requerimientos-nexsa-dev'
