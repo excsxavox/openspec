@@ -60,7 +60,7 @@ public class ConsultarVentasConClienteCasoDeUso
                 tamanoPagina,
                 cancellationToken);
 
-            var ventasConCliente = await MapearVentasConClienteAsync(ventas, cancellationToken);
+            var ventasConCliente = await MapearVentasConClienteAsync(ventas, idCompania, cancellationToken);
             
             LogConsultaCompletada(ventasConCliente.Count, totalRegistros);
 
@@ -224,6 +224,7 @@ public class ConsultarVentasConClienteCasoDeUso
     /// </summary>
     private async Task<List<VentaConClienteDto>> MapearVentasConClienteAsync(
         List<EntidadesVenta.Venta> ventas,
+        Guid? idCompaniaUsuario,
         CancellationToken cancellationToken)
     {
         if (ventas.Count == 0)
@@ -295,12 +296,33 @@ public class ConsultarVentasConClienteCasoDeUso
             .Distinct()
             .ToList();
         
-        var idCompaniaParaUsuarios = idsCompaniasUnicos.FirstOrDefault();
+        // Usar el idCompania del usuario autenticado para obtener información de vendedores
+        // Si no está disponible, usar el primer idCompania de las ventas como fallback
+        Guid? idCompaniaParaUsuarios = idCompaniaUsuario;
+        if (!idCompaniaParaUsuarios.HasValue && idsCompaniasUnicos.Count > 0)
+        {
+            var idCompaniaFallback = idsCompaniasUnicos.FirstOrDefault();
+            if (idCompaniaFallback != Guid.Empty)
+            {
+                idCompaniaParaUsuarios = idCompaniaFallback;
+            }
+        }
+        
+        LoggingHelper.LogInfo(_loggerEventGrid, "Obteniendo información de vendedores",
+            ("TotalVendedores", idsVendedores.Count.ToString()),
+            ("IdCompaniaUsuario", idCompaniaUsuario?.ToString() ?? "null"),
+            ("IdCompaniaParaUsuarios", idCompaniaParaUsuarios?.ToString() ?? "null"),
+            ("IdsVendedores", string.Join(", ", idsVendedores.Take(5).Select(id => id.ToString()))));
         
         var vendedoresDict = await _servicioUsuarios.ObtenerInformacionUsuariosAsync(
             idsVendedores,
             idCompaniaParaUsuarios,
             cancellationToken);
+        
+        LoggingHelper.LogInfo(_loggerEventGrid, "Información de vendedores obtenida",
+            ("TotalVendedoresSolicitados", idsVendedores.Count.ToString()),
+            ("TotalVendedoresObtenidos", vendedoresDict.Count.ToString()),
+            ("VendedoresConNombre", vendedoresDict.Count(kvp => !string.IsNullOrWhiteSpace(kvp.Value.NombreCompleto)).ToString()));
         
         // Consultar catálogos para cada sponsorId único
         var catalogosPorSponsor = new Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)>();

@@ -20,6 +20,8 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 [Produces("application/json")]
 public class VentasControlador : VentasControladorBase
 {
+    private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
+
     private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
     private readonly IExportarVentasExcelServicio _exportarVentasExcelServicio;
     private readonly ObtenerVentaCompletaPorIdCasoDeUso _obtenerVentaCompletaPorIdCasoDeUso;
@@ -68,7 +70,9 @@ public class VentasControlador : VentasControladorBase
                 fechaVentaDesde: fechaVentaDesde,
                 fechaVentaHasta: fechaVentaHasta);
 
-            var idCompania = User.ObtenerIdCompania();
+            // CORRECCIÓN: Usar el mismo patrón que VentasClienteControlador para mantener consistencia
+            // Si el token no tiene IdCompania, usar GuidDefaultDesarrollo para que coincida con la creación
+            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
 
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
                 request,
@@ -159,7 +163,9 @@ public class VentasControlador : VentasControladorBase
                 fechaVentaDesde: fechaVentaDesde,
                 fechaVentaHasta: fechaVentaHasta);
 
-            var idCompania = User.ObtenerIdCompania();
+            // CORRECCIÓN: Usar el mismo patrón que VentasClienteControlador para mantener consistencia
+            // Si el token no tiene IdCompania, usar GuidDefaultDesarrollo para que coincida con la creación
+            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
 
             // Obtener todas las ventas sin paginación para la exportación completa
             // Al pasar null en ambos parámetros de paginación, el caso de uso ejecuta ConsultarTodosAsync

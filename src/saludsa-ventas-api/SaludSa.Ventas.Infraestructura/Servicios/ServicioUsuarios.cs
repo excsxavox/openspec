@@ -215,7 +215,7 @@ public class ServicioUsuarios : IServicioUsuarios
         }
     }
 
-    private void LogJerarquiaZonasVacia(Guid? idCompania, JerarquiaZonasDto? jerarquiaZonas)
+    private void LogJerarquiaZonasVacia(Guid? idCompania, JerarquiaZonasRespuesta? jerarquiaZonas)
     {
         _loggerEventGrid.Warning("No se encontraron zonas en la jerarquía HTTP", new Dictionary<string, string>
         {
@@ -230,8 +230,9 @@ public class ServicioUsuarios : IServicioUsuarios
     {
         var nombresDict = new Dictionary<Guid, string>();
         var idsZonasDisponibles = ObtenerTodosIdsZonas(zonas);
+        var idsZonasDisponiblesList = idsZonasDisponibles.ToList();
         
-        LogIdsZonasDisponibles(idsZonasDisponibles);
+        LogIdsZonasDisponibles(idsZonasDisponiblesList);
         
         foreach (var idZona in idsZonasList)
         {
@@ -243,7 +244,7 @@ public class ServicioUsuarios : IServicioUsuarios
             }
             else
             {
-                LogZonaNoEncontrada(idZona, idsZonasDisponibles);
+                LogZonaNoEncontrada(idZona, idsZonasDisponiblesList);
             }
         }
 
@@ -416,8 +417,9 @@ public class ServicioUsuarios : IServicioUsuarios
     {
         var nombresDict = new Dictionary<Guid, string>();
         var idsLugaresDisponibles = ObtenerTodosIdsLugares(lugares);
+        var idsLugaresDisponiblesList = idsLugaresDisponibles.ToList();
         
-        LogIdsLugaresDisponibles(idsLugaresDisponibles);
+        LogIdsLugaresDisponibles(idsLugaresDisponiblesList);
         
         foreach (var idLugar in idsLugaresList)
         {
@@ -429,7 +431,7 @@ public class ServicioUsuarios : IServicioUsuarios
             }
             else
             {
-                LogLugarNoEncontrado(idLugar, idsLugaresDisponibles);
+                LogLugarNoEncontrado(idLugar, idsLugaresDisponiblesList);
             }
         }
 
@@ -976,7 +978,7 @@ public class ServicioUsuarios : IServicioUsuarios
         // Consultar cada usuario individualmente (el API de usuarios no tiene endpoint batch)
         // Para optimizar, podríamos hacer las consultas en paralelo
         var tareasUsuarios = idsUsuariosList.Select(async idUsuario =>
-            await ObtenerInformacionUsuarioIndividualAsync(idUsuario, usuariosApiUrl, cancellationToken));
+            await ObtenerInformacionUsuarioIndividualAsync(idUsuario, usuariosApiUrl, idCompania, cancellationToken));
 
         var resultados = await Task.WhenAll(tareasUsuarios);
         foreach (var (idUsuario, info) in resultados)
@@ -991,15 +993,35 @@ public class ServicioUsuarios : IServicioUsuarios
     private async Task<(Guid idUsuario, (string? nombreCompleto, string? numeroIdentificacion) info)> ObtenerInformacionUsuarioIndividualAsync(
         Guid idUsuario,
         string usuariosApiUrl,
+        Guid? idCompania,
         CancellationToken cancellationToken)
     {
         try
         {
             var url = $"{usuariosApiUrl.TrimEnd('/')}/api/usuarios/v1/{idUsuario}";
+            if (idCompania.HasValue)
+            {
+                url += $"?idCompania={idCompania.Value}";
+            }
+            
+            _loggerEventGrid.Info("Consultando información de usuario individual", new Dictionary<string, string>
+            {
+                { ClaveLogIdUsuario, idUsuario.ToString() },
+                { ClaveLogIdCompania, idCompania?.ToString() ?? "null" },
+                { "Url", url }
+            });
+            
             var request = new HttpRequestMessage(HttpMethod.Get, url);
             AgregarTokenAutenticacion(request);
 
             var response = await _httpClient!.SendAsync(request, cancellationToken);
+            
+            _loggerEventGrid.Info("Respuesta recibida para usuario individual", new Dictionary<string, string>
+            {
+                { ClaveLogIdUsuario, idUsuario.ToString() },
+                { ClaveLogStatusCode, response.StatusCode.ToString() },
+                { "IsSuccessStatusCode", response.IsSuccessStatusCode.ToString() }
+            });
             
             if (response.IsSuccessStatusCode)
             {
@@ -1016,6 +1038,7 @@ public class ServicioUsuarios : IServicioUsuarios
                 new Dictionary<string, string>
                 {
                     { ClaveLogIdUsuario, idUsuario.ToString() },
+                    { ClaveLogIdCompania, idCompania?.ToString() ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
         }
@@ -1032,14 +1055,38 @@ public class ServicioUsuarios : IServicioUsuarios
         
         LogRespuestaApiUsuarioRecibida(idUsuario, content);
         
-        var respuestaApi = JsonSerializer.Deserialize<RespuestaApi<UsuarioDto>>(content, JsonOptions);
-        
-        if (respuestaApi?.Data != null)
+        try
         {
-            return ProcesarDatosUsuario(idUsuario, respuestaApi.Data);
+            var respuestaApi = JsonSerializer.Deserialize<RespuestaApi<UsuarioDto>>(content, JsonOptions);
+            
+            if (respuestaApi?.Data != null)
+            {
+                _loggerEventGrid.Info("Datos de usuario deserializados correctamente", new Dictionary<string, string>
+                {
+                    { ClaveLogIdUsuario, idUsuario.ToString() },
+                    { "NombreCompleto", respuestaApi.Data.NombreCompleto ?? "null" },
+                    { "Nombre", respuestaApi.Data.Nombre ?? "null" },
+                    { "Apellido", respuestaApi.Data.Apellido ?? "null" },
+                    { "Identificacion", respuestaApi.Data.Identificacion ?? "null" }
+                });
+                
+                return ProcesarDatosUsuario(idUsuario, respuestaApi.Data);
+            }
+            
+            LogRespuestaSinDatos(idUsuario, respuestaApi);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al deserializar respuesta de usuario",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdUsuario, idUsuario.ToString() },
+                    { "ContentPreview", content.Length > 500 ? content.Substring(0, 500) + "..." : content }
+                });
         }
         
-        LogRespuestaSinDatos(idUsuario, respuestaApi);
         return (idUsuario, ((string?)null, (string?)null));
     }
 
