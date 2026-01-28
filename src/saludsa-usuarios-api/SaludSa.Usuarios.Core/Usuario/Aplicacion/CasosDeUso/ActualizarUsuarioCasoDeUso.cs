@@ -1,4 +1,5 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
@@ -29,6 +30,7 @@ public partial class ActualizarUsuarioCasoDeUso
     private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly ILogger<ActualizarUsuarioCasoDeUso> _logger;
+    private readonly JerarquiaHelper _jerarquiaHelper;
 
     public ActualizarUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
@@ -37,7 +39,8 @@ public partial class ActualizarUsuarioCasoDeUso
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
         IUsuarioLugarRepositorio usuarioLugarRepositorio,
         IServicioPerfilUsuario servicioPerfilUsuario,
-        ILogger<ActualizarUsuarioCasoDeUso> logger)
+        ILogger<ActualizarUsuarioCasoDeUso> logger,
+        JerarquiaHelper jerarquiaHelper)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
@@ -46,6 +49,7 @@ public partial class ActualizarUsuarioCasoDeUso
         _usuarioLugarRepositorio = usuarioLugarRepositorio;
         _servicioPerfilUsuario = servicioPerfilUsuario;
         _logger = logger;
+        _jerarquiaHelper = jerarquiaHelper;
     }
 
     public async Task<UsuarioRespuesta> EjecutarAsync(
@@ -134,7 +138,7 @@ public partial class ActualizarUsuarioCasoDeUso
         var usuarioZonaActualizada = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(usuario.IdUsuario, cancellationToken);
         if (usuarioZonaActualizada != null && usuarioZonaActualizada.Activo)
         {
-            zonaJerarquia = await ConstruirJerarquiaZonaHaciaArribaAsync(usuarioZonaActualizada.IdZona, cancellationToken);
+            zonaJerarquia = await _jerarquiaHelper.ConstruirJerarquiaZonaHaciaArribaAsync(usuarioZonaActualizada.IdZona, cancellationToken);
         }
 
         var lugaresJerarquia = new List<LugarJerarquiaDto>();
@@ -143,7 +147,7 @@ public partial class ActualizarUsuarioCasoDeUso
         
         foreach (var usuarioLugar in lugaresActivos)
         {
-            var lugarJerarquia = await ConstruirJerarquiaLugarDesdeRaizAsync(usuarioLugar.IdLugar, usuarioLugar.FechaCreacion, cancellationToken);
+            var lugarJerarquia = await _jerarquiaHelper.ConstruirJerarquiaLugarDesdeRaizAsync(usuarioLugar.IdLugar, usuarioLugar.FechaCreacion, cancellationToken);
             if (lugarJerarquia != null)
             {
                 lugaresJerarquia.Add(lugarJerarquia);
@@ -175,135 +179,6 @@ public partial class ActualizarUsuarioCasoDeUso
     /// <summary>
     /// Construye la jerarquía de zona hacia arriba desde la hoja hasta la raíz
     /// </summary>
-    private async Task<ZonaJerarquiaDto?> ConstruirJerarquiaZonaHaciaArribaAsync(
-        Guid idZona,
-        CancellationToken cancellationToken)
-    {
-        var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(idZona, cancellationToken);
-        
-        if (zona == null || !zona.Activo)
-        {
-            return null;
-        }
-
-        var dto = new ZonaJerarquiaDto(
-            IdZona: zona.IdZona,
-            TipoZona: zona.TipoZona,
-            NombreZona: zona.NombreZona,
-            RutaZona: zona.RutaZona,
-            Nivel: zona.Nivel,
-            ZonaPadre: null
-        );
-
-        // Si tiene padre, construir recursivamente hacia arriba
-        if (zona.IdZonaPadre.HasValue)
-        {
-            dto = dto with { ZonaPadre = await ConstruirJerarquiaZonaHaciaArribaAsync(zona.IdZonaPadre.Value, cancellationToken) };
-        }
-
-        return dto;
-    }
-
-    /// <summary>
-    /// Construye la jerarquía de lugar desde la raíz hacia la hoja
-    /// Primero encuentra la raíz subiendo por los padres, luego construye hacia abajo hasta la hoja original
-    /// </summary>
-    private async Task<LugarJerarquiaDto?> ConstruirJerarquiaLugarDesdeRaizAsync(
-        Guid idLugarHoja,
-        DateTime? fechaCreacion,
-        CancellationToken cancellationToken)
-    {
-        // Paso 1: Encontrar la raíz subiendo por todos los padres
-        var lugarActual = await _lugarRepositorio.ObtenerPorIdAsync(idLugarHoja, cancellationToken);
-        if (lugarActual == null || !lugarActual.Activo)
-        {
-            return null;
-        }
-
-        // Construir lista de lugares desde la hoja hasta la raíz
-        var lugaresHaciaRaiz = new List<Lugar>();
-        var lugar = lugarActual;
-        
-        while (lugar != null)
-        {
-            lugaresHaciaRaiz.Add(lugar);
-            if (lugar.IdLugarPadre.HasValue)
-            {
-                lugar = await _lugarRepositorio.ObtenerPorIdAsync(lugar.IdLugarPadre.Value, cancellationToken);
-                if (lugar == null || !lugar.Activo)
-                {
-                    break;
-                }
-            }
-            else
-            {
-                break; // Llegamos a la raíz
-            }
-        }
-
-        // Si solo hay un lugar, retornar sin padre
-        if (lugaresHaciaRaiz.Count == 1)
-        {
-            var lugarUnico = lugaresHaciaRaiz[0];
-            return new LugarJerarquiaDto(
-                IdLugar: lugarUnico.IdLugar,
-                IdZona: lugarUnico.IdZona,
-                CodigoLugar: lugarUnico.CodigoLugar,
-                NombreLugar: lugarUnico.NombreLugar,
-                LugarPadre: null,
-                FechaCreacion: fechaCreacion
-            );
-        }
-
-        // Paso 2: Construir desde la hoja hacia la raíz, luego invertir para retornar la raíz
-        // La lista tiene: [Hoja (índice 0), Padre (índice 1), ..., Raíz (último índice)]
-        // Primero construimos: Hoja -> Padre -> ... -> Raíz
-        // Luego invertimos para que la raíz tenga a sus hijos como "padres" y retornamos la raíz
-        
-        // Construir desde la hoja hacia la raíz
-        LugarJerarquiaDto? hoja = null;
-        for (int i = 0; i < lugaresHaciaRaiz.Count; i++)
-        {
-            var lugarDto = lugaresHaciaRaiz[i];
-            hoja = new LugarJerarquiaDto(
-                IdLugar: lugarDto.IdLugar,
-                IdZona: lugarDto.IdZona,
-                CodigoLugar: lugarDto.CodigoLugar,
-                NombreLugar: lugarDto.NombreLugar,
-                LugarPadre: hoja, // El elemento anterior es el padre
-                FechaCreacion: null // Los niveles anidados no tienen FechaCreacion
-            );
-        }
-        
-        // Recopilar todos los elementos desde la hoja hasta la raíz
-        var elementos = new List<LugarJerarquiaDto>();
-        var temp = hoja;
-        while (temp != null)
-        {
-            elementos.Add(temp);
-            temp = temp.LugarPadre;
-        }
-        
-        // Construir desde la raíz (último elemento) hacia la hoja (primer elemento)
-        // Cada elemento apunta al siguiente como "padre" para que la raíz se muestre primero
-        LugarJerarquiaDto? raiz = null;
-        for (int i = elementos.Count - 1; i >= 0; i--)
-        {
-            var elemento = elementos[i];
-            // Solo el nivel raíz (último elemento) tiene FechaCreacion, los demás tienen null
-            var esRaiz = i == elementos.Count - 1;
-            raiz = new LugarJerarquiaDto(
-                IdLugar: elemento.IdLugar,
-                IdZona: elemento.IdZona,
-                CodigoLugar: elemento.CodigoLugar,
-                NombreLugar: elemento.NombreLugar,
-                LugarPadre: raiz, // El elemento anterior será el "padre" (aunque sea hijo conceptualmente)
-                FechaCreacion: esRaiz ? fechaCreacion : null
-            );
-        }
-
-        return raiz;
-    }
 
     /// <summary>
     /// Actualiza el estado del usuario si ha cambiado
