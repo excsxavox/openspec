@@ -109,7 +109,7 @@ public partial class CrearUsuarioCasoDeUso
         await InvitarEntraExternoSiAplicaAsync(compania.TipoCompania, solicitud, cancellationToken);
 
         var zonaJerarquia = await ObtenerJerarquiaZonaAsync(solicitud.IdZonaJerarquia, cancellationToken);
-        var lugaresJerarquia = await ObtenerJerarquiasLugarAsync(solicitud.Lugares, cancellationToken);
+        var lugaresJerarquia = await ObtenerJerarquiasLugarAsync(usuario.IdUsuario, solicitud.Lugares, cancellationToken);
 
         return CrearRespuesta(usuario, solicitud, zonaJerarquia, lugaresJerarquia);
     }
@@ -448,6 +448,7 @@ public partial class CrearUsuarioCasoDeUso
     }
 
     private async Task<List<LugarJerarquiaDto>> ObtenerJerarquiasLugarAsync(
+        Guid idUsuario,
         List<LugarSolicitud>? lugares,
         CancellationToken cancellationToken)
     {
@@ -457,10 +458,18 @@ public partial class CrearUsuarioCasoDeUso
             return lugaresJerarquia;
         }
 
+        // Obtener UsuarioLugares desde la base de datos para obtener FechaCreacion
+        var usuarioLugares = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
+        var usuarioLugaresDict = usuarioLugares.ToDictionary(ul => ul.IdLugar, ul => ul.FechaCreacion);
+
         foreach (var lugarSolicitud in lugares)
         {
+            // Obtener FechaCreacion desde la base de datos
+            var fechaCreacion = usuarioLugaresDict.TryGetValue(lugarSolicitud.IdLugar, out var fecha) ? fecha : (DateTime?)null;
+            
             var lugarJerarquia = await ConstruirJerarquiaLugarDesdeRaizAsync(
                 lugarSolicitud.IdLugar,
+                fechaCreacion,
                 cancellationToken);
             if (lugarJerarquia != null)
             {
@@ -605,6 +614,7 @@ public partial class CrearUsuarioCasoDeUso
     /// </summary>
     private async Task<LugarJerarquiaDto?> ConstruirJerarquiaLugarDesdeRaizAsync(
         Guid idLugarHoja,
+        DateTime? fechaCreacion,
         CancellationToken cancellationToken)
     {
         // Paso 1: Encontrar la raíz subiendo por todos los padres
@@ -644,7 +654,8 @@ public partial class CrearUsuarioCasoDeUso
                 IdZona: lugarUnico.IdZona,
                 CodigoLugar: lugarUnico.CodigoLugar,
                 NombreLugar: lugarUnico.NombreLugar,
-                LugarPadre: null
+                LugarPadre: null,
+                FechaCreacion: fechaCreacion
             );
         }
 
@@ -663,7 +674,8 @@ public partial class CrearUsuarioCasoDeUso
                 IdZona: lugarDto.IdZona,
                 CodigoLugar: lugarDto.CodigoLugar,
                 NombreLugar: lugarDto.NombreLugar,
-                LugarPadre: hoja // El elemento anterior es el padre
+                LugarPadre: hoja, // El elemento anterior es el padre
+                FechaCreacion: null // Los niveles anidados no tienen FechaCreacion
             );
         }
         
@@ -682,12 +694,15 @@ public partial class CrearUsuarioCasoDeUso
         for (int i = elementos.Count - 1; i >= 0; i--)
         {
             var elemento = elementos[i];
+            // Solo el nivel raíz (último elemento) tiene FechaCreacion, los demás tienen null
+            var esRaiz = i == elementos.Count - 1;
             raiz = new LugarJerarquiaDto(
                 IdLugar: elemento.IdLugar,
                 IdZona: elemento.IdZona,
                 CodigoLugar: elemento.CodigoLugar,
                 NombreLugar: elemento.NombreLugar,
-                LugarPadre: raiz // El elemento anterior será el "padre" (aunque sea hijo conceptualmente)
+                LugarPadre: raiz, // El elemento anterior será el "padre" (aunque sea hijo conceptualmente)
+                FechaCreacion: esRaiz ? fechaCreacion : null
             );
         }
 

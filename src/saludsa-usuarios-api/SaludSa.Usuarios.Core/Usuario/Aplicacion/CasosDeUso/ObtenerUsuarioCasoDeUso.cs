@@ -62,7 +62,7 @@ public class ObtenerUsuarioCasoDeUso
         
         foreach (var usuarioLugar in lugaresActivos)
         {
-            var lugarJerarquia = await ConstruirJerarquiaLugarDesdeRaizAsync(usuarioLugar.IdLugar, cancellationToken);
+            var lugarJerarquia = await ConstruirJerarquiaLugarDesdeRaizAsync(usuarioLugar.IdLugar, usuarioLugar.FechaCreacion, cancellationToken);
             if (lugarJerarquia != null)
             {
                 lugaresJerarquia.Add(lugarJerarquia);
@@ -132,6 +132,7 @@ public class ObtenerUsuarioCasoDeUso
     /// </summary>
     private async Task<LugarJerarquiaDto?> ConstruirJerarquiaLugarDesdeRaizAsync(
         Guid idLugarHoja,
+        DateTime? fechaCreacion,
         CancellationToken cancellationToken)
     {
         // Paso 1: Encontrar la raíz subiendo por todos los padres
@@ -171,7 +172,8 @@ public class ObtenerUsuarioCasoDeUso
                 IdZona: lugarUnico.IdZona,
                 CodigoLugar: lugarUnico.CodigoLugar,
                 NombreLugar: lugarUnico.NombreLugar,
-                LugarPadre: null
+                LugarPadre: null,
+                FechaCreacion: fechaCreacion
             );
         }
 
@@ -190,7 +192,8 @@ public class ObtenerUsuarioCasoDeUso
                 IdZona: lugarDto.IdZona,
                 CodigoLugar: lugarDto.CodigoLugar,
                 NombreLugar: lugarDto.NombreLugar,
-                LugarPadre: hoja // El elemento anterior es el padre
+                LugarPadre: hoja, // El elemento anterior es el padre
+                FechaCreacion: null // Los niveles anidados no tienen FechaCreacion
             );
         }
         
@@ -209,12 +212,15 @@ public class ObtenerUsuarioCasoDeUso
         for (int i = elementos.Count - 1; i >= 0; i--)
         {
             var elemento = elementos[i];
+            // Solo el nivel raíz (último elemento) tiene FechaCreacion, los demás tienen null
+            var esRaiz = i == elementos.Count - 1;
             raiz = new LugarJerarquiaDto(
                 IdLugar: elemento.IdLugar,
                 IdZona: elemento.IdZona,
                 CodigoLugar: elemento.CodigoLugar,
                 NombreLugar: elemento.NombreLugar,
-                LugarPadre: raiz // El elemento anterior será el "padre" (aunque sea hijo conceptualmente)
+                LugarPadre: raiz, // El elemento anterior será el "padre" (aunque sea hijo conceptualmente)
+                FechaCreacion: esRaiz ? fechaCreacion : null
             );
         }
 
