@@ -1,7 +1,12 @@
 using System.Globalization;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
+using Interviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente;
+using Cliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -12,19 +17,28 @@ public class ConsultarInfoClienteCasoDeUso
 {
     private const string KeyMensaje = "Mensaje";
 
-    private readonly IServicioInfoCliente _servicio;
-    private readonly IServicioDatosClientePorSponsor _servicioDatosClientePorSponsor;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
+    private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly IContactoRepositorio _contactoRepositorio;
+    private readonly IClienteDireccionRepositorio _clienteDireccionRepositorio;
+    private readonly ConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarInfoClienteCasoDeUso(
-        IServicioInfoCliente servicio,
-        IServicioDatosClientePorSponsor servicioDatosClientePorSponsor,
+        IIntervinienteRepositorio intervinienteRepositorio,
+        IClienteRepositorio clienteRepositorio,
+        IContactoRepositorio contactoRepositorio,
+        IClienteDireccionRepositorio clienteDireccionRepositorio,
+        ConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
         IServicioCatalogos servicioCatalogos,
         ILoggerPort loggerEventGrid)
     {
-        _servicio = servicio ?? throw new ArgumentNullException(nameof(servicio));
-        _servicioDatosClientePorSponsor = servicioDatosClientePorSponsor ?? throw new ArgumentNullException(nameof(servicioDatosClientePorSponsor));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
+        _clienteDireccionRepositorio = clienteDireccionRepositorio ?? throw new ArgumentNullException(nameof(clienteDireccionRepositorio));
+        _consultarDatosClientePorSponsorCasoDeUso = consultarDatosClientePorSponsorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDatosClientePorSponsorCasoDeUso));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
@@ -38,8 +52,8 @@ public class ConsultarInfoClienteCasoDeUso
     {
         try
         {
-            // Obtener información del cliente desde el servicio del dominio
-            var infoCliente = await _servicio.ObtenerInfoAsync(
+            // Obtener información del cliente desde los repositorios
+            var infoCliente = await ObtenerInfoAsync(
                 request.NumeroIdentificacion,
                 request.IdCliente,
                 cancellationToken);
@@ -89,6 +103,225 @@ public class ConsultarInfoClienteCasoDeUso
                 });
             throw;
         }
+    }
+
+    /// <summary>
+    /// Obtiene información completa del cliente incluyendo datos generales, contactos y direcciones
+    /// </summary>
+    private async Task<InfoClienteDominio?> ObtenerInfoAsync(
+        string? numeroIdentificacion,
+        Guid? idCliente,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var (interviniente, cliente) = await ObtenerIntervinienteYClienteAsync(
+                numeroIdentificacion, idCliente, cancellationToken);
+
+            if (interviniente == null || cliente == null)
+            {
+                return null;
+            }
+
+            var contactos = await ObtenerContactosAsync(cliente.IdClientes, cancellationToken);
+            var direcciones = await ObtenerDireccionesAsync(cliente.IdClientes, cancellationToken);
+
+            return ConstruirInfoClienteDominio(interviniente, cliente, contactos, direcciones);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener información del cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
+                    { "IdCliente", idCliente?.ToString() ?? "null" },
+                    { KeyMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el interviniente y cliente según los parámetros proporcionados
+    /// </summary>
+    private async Task<(Interviniente? Interviniente, Cliente.Dominio.Entidades.Cliente? Cliente)> ObtenerIntervinienteYClienteAsync(
+        string? numeroIdentificacion,
+        Guid? idCliente,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(numeroIdentificacion))
+        {
+            return await ObtenerPorNumeroIdentificacionAsync(numeroIdentificacion, cancellationToken);
+        }
+
+        if (idCliente.HasValue)
+        {
+            return await ObtenerPorIdClienteAsync(idCliente.Value, cancellationToken);
+        }
+
+        return (null, null);
+    }
+
+    /// <summary>
+    /// Obtiene interviniente y cliente por número de identificación
+    /// </summary>
+    private async Task<(Interviniente? Interviniente, Cliente.Dominio.Entidades.Cliente? Cliente)> ObtenerPorNumeroIdentificacionAsync(
+        string numeroIdentificacion,
+        CancellationToken cancellationToken)
+    {
+        var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+            numeroIdentificacion.Trim(), cancellationToken);
+
+        if (interviniente == null || !interviniente.Activo)
+        {
+            return (null, null);
+        }
+
+        var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+            interviniente.IdIntervinientes, cancellationToken);
+
+        if (cliente == null || !cliente.Activo)
+        {
+            return (null, null);
+        }
+
+        return (interviniente, cliente);
+    }
+
+    /// <summary>
+    /// Obtiene interviniente y cliente por ID de cliente
+    /// </summary>
+    private async Task<(Interviniente? Interviniente, Cliente.Dominio.Entidades.Cliente? Cliente)> ObtenerPorIdClienteAsync(
+        Guid idCliente,
+        CancellationToken cancellationToken)
+    {
+        var cliente = await _clienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
+
+        if (cliente == null || !cliente.Activo)
+        {
+            return (null, null);
+        }
+
+        var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(
+            cliente.IdIntervinientes, cancellationToken);
+
+        return (interviniente, cliente);
+    }
+
+    /// <summary>
+    /// Obtiene los contactos activos del cliente
+    /// </summary>
+    private async Task<List<Contacto>> ObtenerContactosAsync(
+        Guid idCliente,
+        CancellationToken cancellationToken)
+    {
+        var contactos = await _contactoRepositorio.ConsultarTodosAsync(
+            idCliente,
+            new ConsultarContactosFiltros(),
+            cancellationToken);
+
+        return contactos.Where(c => c.Activo).ToList();
+    }
+
+    /// <summary>
+    /// Obtiene las direcciones activas del cliente
+    /// </summary>
+    private async Task<List<ClienteDireccion>> ObtenerDireccionesAsync(
+        Guid idCliente,
+        CancellationToken cancellationToken)
+    {
+        return await _clienteDireccionRepositorio.ConsultarActivasPorClienteAsync(
+            idCliente,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Construye el objeto InfoClienteDominio desde las entidades obtenidas
+    /// </summary>
+    private InfoClienteDominio ConstruirInfoClienteDominio(
+        Interviniente interviniente,
+        Cliente.Dominio.Entidades.Cliente cliente,
+        List<Contacto> contactos,
+        List<ClienteDireccion> direcciones)
+    {
+        var direccionDomicilio = ObtenerDireccionPorTipo(direcciones, "RESIDENCIA", "DOMICILIO");
+        var direccionLaboral = ObtenerDireccionPorTipo(direcciones, "TRABAJO", "LABORAL");
+
+        return new InfoClienteDominio
+        {
+            IdInterviniente = interviniente.IdIntervinientes,
+            Nombres = interviniente.Nombres,
+            Apellidos = interviniente.Apellidos,
+            NumeroIdentificacion = interviniente.NumeroIdentificacion ?? string.Empty,
+            IdCatProvincia = interviniente.IdCatProvincia ?? string.Empty,
+            IdCatCiudad = interviniente.IdCatCiudad ?? string.Empty,
+            CorreoElectronico = interviniente.CorreoElectronico,
+            IdCliente = cliente.IdClientes,
+            IdCatGenero = cliente.IdCatGenero,
+            IdCatEstadoCivil = cliente.IdCatEstadoCivil,
+            IdCatNacionalidad = cliente.IdCatNacionalidad,
+            IdCatProvinciaNacimiento = cliente.IdCatProvinciaNacimiento,
+            FechaNacimiento = cliente.FechaNacimiento,
+            IdCatProvinciaResidencia = cliente.IdCatProvinciaResidencia,
+            IdCatCiudadResidencia = cliente.IdCatCiudadResidencia,
+            IdCatProvinciaTrabajo = cliente.IdCatProvinciaTrabajo,
+            IdCatCiudadTrabajo = cliente.IdCatCiudadTrabajo,
+            Contactos = ConstruirContactosInfo(contactos),
+            DireccionDomicilio = ConstruirDireccionDominio(direccionDomicilio),
+            DireccionLaboral = ConstruirDireccionDominio(direccionLaboral)
+        };
+    }
+
+    /// <summary>
+    /// Obtiene una dirección por tipo (busca por palabras clave)
+    /// </summary>
+    private static ClienteDireccion? ObtenerDireccionPorTipo(
+        List<ClienteDireccion> direcciones,
+        params string[] tipos)
+    {
+        return direcciones.FirstOrDefault(d =>
+            tipos.Any(tipo => d.IdCatTipoDireccion.Contains(tipo, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>
+    /// Construye la lista de ContactoInfoDominio desde los contactos
+    /// </summary>
+    private List<ContactoInfoDominio> ConstruirContactosInfo(List<Contacto> contactos)
+    {
+        return contactos.Select(c =>
+        {
+            var (telefono1, telefono2, telefono3) = TelefonosJsonHelper.ParsearTelefonos(c.Telefonos, _loggerEventGrid);
+            return new ContactoInfoDominio
+            {
+                IdContacto = c.IdContactos,
+                IdCatTipoContacto = c.IdCatTipoContacto,
+                Telefono = telefono1 ?? string.Empty,
+                Telefono2 = telefono2,
+                Telefono3 = telefono3
+            };
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Construye un DireccionDominio desde ClienteDireccion
+    /// </summary>
+    private static DireccionDominio? ConstruirDireccionDominio(ClienteDireccion? direccion)
+    {
+        if (direccion == null)
+        {
+            return null;
+        }
+
+        return new DireccionDominio
+        {
+            CallePrincipal = direccion.CallePrincipal,
+            CalleSecundaria = direccion.CalleSecundaria,
+            NumeroCasa = direccion.NumeroCasa,
+            Sector = direccion.Sector,
+            Referencia = direccion.Referencia
+        };
     }
 
     /// <summary>
@@ -178,7 +411,7 @@ public class ConsultarInfoClienteCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene datos por sponsor usando el servicio existente
+    /// Obtiene datos por sponsor usando el caso de uso
     /// </summary>
     private async Task<List<ClientePorSponsorDto>> ObtenerDatosPorSponsorAsync(
         string numeroIdentificacion,
@@ -186,14 +419,17 @@ public class ConsultarInfoClienteCasoDeUso
     {
         try
         {
-            var datosDominio = await _servicioDatosClientePorSponsor.ObtenerDatosAsync(
-                numeroIdentificacion,
-                null,
-                cancellationToken);
+            var request = new ConsultarDatosClientePorSponsorRequest
+            {
+                NumeroIdentificacion = numeroIdentificacion,
+                IdSponsor = null
+            };
+
+            var response = await _consultarDatosClientePorSponsorCasoDeUso.EjecutarAsync(request, cancellationToken);
 
             var resultados = new List<ClientePorSponsorDto>();
 
-            foreach (var d in datosDominio)
+            foreach (var d in response.ClientesPorSponsor)
             {
                 // Extraer ID de ciudad desde la ubicación (formato: "GUID_CIUDAD, GUID_PROVINCIA - Ecuador")
                 var idCiudad = ExtraerIdCiudadDesdeUbicacion(d.Ubicacion);
@@ -206,20 +442,13 @@ public class ConsultarInfoClienteCasoDeUso
 
                 resultados.Add(new ClientePorSponsorDto
                 {
-                    Id = d.IdSponsor.ToString(),
-                    Nombre = d.NombreSponsor,
-                    Identificacion = d.NumeroIdentificacion,
+                    Id = d.Id,
+                    Nombre = d.Nombre,
+                    Identificacion = d.Identificacion,
                     Ubicacion = ubicacion,
                     IdUbicacion = idCiudad ?? string.Empty,
                     Email = d.Email,
                     Contactos = d.Contactos
-                        .Select(c => new ContactoClienteDto
-                        {
-                            Tipo = MapearTipoContacto(c.TipoContacto),
-                            TipoTelefono = DeterminarTipoTelefono(c.Telefono),
-                            Numero = FormatearTelefono(c.Telefono)
-                        })
-                        .ToList()
                 });
             }
 

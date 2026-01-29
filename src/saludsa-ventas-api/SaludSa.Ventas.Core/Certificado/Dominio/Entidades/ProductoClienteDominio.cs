@@ -1,24 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-
-namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-
-/// <summary>
-/// Servicio de dominio para obtener productos (planes/pólizas) de un cliente
-/// </summary>
-public interface IServicioProductosCliente
-{
-    /// <summary>
-    /// Obtiene los productos (ventas) de un cliente
-    /// </summary>
-    Task<IEnumerable<ProductoClienteDominio>> ObtenerProductosAsync(
-        string? numeroIdentificacion,
-        Guid? idCliente,
-        bool soloActivos,
-        CancellationToken cancellationToken = default);
-}
+namespace SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 
 /// <summary>
 /// Entidad de dominio que representa un producto del cliente

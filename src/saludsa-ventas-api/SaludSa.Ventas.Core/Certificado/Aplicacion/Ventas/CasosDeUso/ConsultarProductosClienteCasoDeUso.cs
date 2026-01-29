@@ -2,7 +2,10 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Microsoft.Extensions.Caching.Memory;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -12,9 +15,12 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// </summary>
 public class ConsultarProductosClienteCasoDeUso
 {
-    private readonly IServicioProductosCliente _servicio;
+    private readonly IVentaRepositorio _ventaRepositorio;
+    private readonly IDocumentoRepositorio _documentoRepositorio;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
+    private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IServicioCatalogos _servicioCatalogos;
-    private readonly IServicioInfoCliente _servicioInfoCliente;
+    private readonly ConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMemoryCache _cache;
 
@@ -35,15 +41,21 @@ public class ConsultarProductosClienteCasoDeUso
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
     public ConsultarProductosClienteCasoDeUso(
-        IServicioProductosCliente servicio,
+        IVentaRepositorio ventaRepositorio,
+        IDocumentoRepositorio documentoRepositorio,
+        IIntervinienteRepositorio intervinienteRepositorio,
+        IClienteRepositorio clienteRepositorio,
         IServicioCatalogos servicioCatalogos,
-        IServicioInfoCliente servicioInfoCliente,
+        ConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
         ILoggerPort loggerEventGrid,
         IMemoryCache cache)
     {
-        _servicio = servicio ?? throw new ArgumentNullException(nameof(servicio));
+        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
+        _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
-        _servicioInfoCliente = servicioInfoCliente ?? throw new ArgumentNullException(nameof(servicioInfoCliente));
+        _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
     }
@@ -98,26 +110,32 @@ public class ConsultarProductosClienteCasoDeUso
                     return CrearCopiaRespuesta(respuestaCache);
                 }
 
-                // Obtener productos desde el servicio del dominio
-                var productosDominio = await _servicio.ObtenerProductosAsync(
+                // Obtener productos desde los repositorios
+                var productosDominio = await ObtenerProductosAsync(
                     request.NumeroIdentificacion,
                     request.IdCliente,
                     request.SoloActivos,
                     cancellationToken);
 
                 // Obtener información del cliente para provincia y ciudad
-                var infoCliente = await _servicioInfoCliente.ObtenerInfoAsync(
-                    request.NumeroIdentificacion,
-                    request.IdCliente,
+                var infoClienteRequest = new ConsultarInfoClienteRequest
+                {
+                    NumeroIdentificacion = request.NumeroIdentificacion,
+                    IdCliente = request.IdCliente,
+                    IncluirOpcionesSelects = false
+                };
+                
+                var infoClienteResponse = await _consultarInfoClienteCasoDeUso.EjecutarAsync(
+                    infoClienteRequest,
                     cancellationToken);
 
                 // Obtener nombres de provincia y ciudad desde catálogos
                 var nombreProvincia = await ObtenerNombreProvinciaAsync(
-                    infoCliente?.IdCatProvinciaResidencia,
+                    infoClienteResponse.DatosGenerales.IdProvincia,
                     cancellationToken);
                 
                 var nombreCiudad = await ObtenerNombreCiudadAsync(
-                    infoCliente?.IdCatCiudadResidencia,
+                    infoClienteResponse.DatosGenerales.IdCiudad,
                     cancellationToken);
 
                 // Transformar a DTOs de aplicación
@@ -200,6 +218,111 @@ public class ConsultarProductosClienteCasoDeUso
                 {
                     { "NumeroIdentificacion", request.NumeroIdentificacion ?? "null" },
                     { "IdCliente", request.IdCliente?.ToString() ?? "null" },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene los productos del cliente desde los repositorios
+    /// </summary>
+    private async Task<IEnumerable<ProductoClienteDominio>> ObtenerProductosAsync(
+        string? numeroIdentificacion,
+        Guid? idCliente,
+        bool soloActivos,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            Guid? idClienteConsulta = null;
+
+            // Si se proporciona número de identificación, buscar el cliente
+            if (!string.IsNullOrWhiteSpace(numeroIdentificacion))
+            {
+                var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                    numeroIdentificacion.Trim(), cancellationToken);
+
+                if (interviniente != null && interviniente.Activo)
+                {
+                    var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+                        interviniente.IdIntervinientes, cancellationToken);
+
+                    if (cliente != null && cliente.Activo)
+                    {
+                        idClienteConsulta = cliente.IdClientes;
+                    }
+                }
+            }
+            else if (idCliente.HasValue)
+            {
+                idClienteConsulta = idCliente.Value;
+            }
+
+            if (!idClienteConsulta.HasValue)
+            {
+                return Enumerable.Empty<ProductoClienteDominio>();
+            }
+
+            // Consultar ventas donde el cliente es contratante o titular
+            var filtros = new ConsultarVentasFiltros(
+                IdCliente: idClienteConsulta.Value
+            );
+
+            var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
+
+            // Filtrar por activas si se solicita
+            if (soloActivos)
+            {
+                ventas = ventas.Where(v => v.Activo).ToList();
+            }
+
+            // Obtener documentos (certificados) para cada venta
+            var productos = new List<ProductoClienteDominio>();
+
+            foreach (var venta in ventas)
+            {
+                // Obtener el primer certificado de la venta
+                var documentos = await _documentoRepositorio.ObtenerPorIdVentasAsync(
+                    venta.IdVentas, cancellationToken);
+
+                var documento = documentos
+                    .Where(d => d.Activo)
+                    .OrderByDescending(d => d.FechaCreacion)
+                    .FirstOrDefault();
+
+                var producto = new ProductoClienteDominio
+                {
+                    IdVenta = venta.IdVentas,
+                    IdPlan = venta.IdPlan,
+                    IdCompania = venta.IdCompania,
+                    Monto = venta.Monto,
+                    IdCatPeriodicidadPago = venta.IdCatPeriodicidadPago,
+                    IdCatEstado = venta.IdCatEstado,
+                    Activo = venta.Activo,
+                    FechaCreacion = venta.FechaCreacion,
+                    FechaVenta = venta.FechaVenta,
+                    IdClienteTipoContratante = venta.IdClienteTipoContratante,
+                    IdClienteTipoTitular = venta.IdClienteTipoTitular,
+                    IdClienteConsulta = idClienteConsulta.Value,
+                    NumeroCertificado = documento?.NumeroCertificado
+                };
+
+                productos.Add(producto);
+            }
+
+            return productos.OrderByDescending(p => p.FechaCreacion);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener productos del cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
+                    { "IdCliente", idCliente?.ToString() ?? "null" },
+                    { "SoloActivos", soloActivos.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
             throw;
