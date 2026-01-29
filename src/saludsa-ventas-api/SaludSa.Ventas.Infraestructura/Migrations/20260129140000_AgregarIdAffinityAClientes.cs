@@ -13,17 +13,48 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             // Agregar campo IdAffinity a Clientes.Clientes
-            migrationBuilder.AddColumn<Guid>(
+            migrationBuilder.AddColumn<string>(
                 name: "IdAffinity",
                 table: "Clientes",
                 schema: "Clientes",
-                type: "uniqueidentifier",
+                type: "nvarchar(100)",
+                maxLength: 100,
+                nullable: true);
+
+            // Agregar campo IdAffinity a Clientes.Intervinientes
+            migrationBuilder.AddColumn<string>(
+                name: "IdAffinity",
+                table: "Intervinientes",
+                schema: "Clientes",
+                type: "nvarchar(100)",
+                maxLength: 100,
+                nullable: true);
+
+            // Agregar campo IdAffinity a Clientes.Contactos
+            migrationBuilder.AddColumn<string>(
+                name: "IdAffinity",
+                table: "Contactos",
+                schema: "Clientes",
+                type: "nvarchar(100)",
+                maxLength: 100,
                 nullable: true);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Eliminar campo IdAffinity de Clientes.Contactos
+            migrationBuilder.DropColumn(
+                name: "IdAffinity",
+                table: "Contactos",
+                schema: "Clientes");
+
+            // Eliminar campo IdAffinity de Clientes.Intervinientes
+            migrationBuilder.DropColumn(
+                name: "IdAffinity",
+                table: "Intervinientes",
+                schema: "Clientes");
+
             // Eliminar campo IdAffinity de Clientes.Clientes
             migrationBuilder.DropColumn(
                 name: "IdAffinity",

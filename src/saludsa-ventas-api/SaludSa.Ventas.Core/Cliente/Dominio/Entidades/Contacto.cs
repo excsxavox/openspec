@@ -15,6 +15,7 @@ public class Contacto : EntidadAuditable
     public string Apellidos { get; private set; } = string.Empty;
     public string Correo { get; private set; } = string.Empty;
     public string Telefonos { get; private set; } = string.Empty; // Mantener por compatibilidad
+    public string? IdAffinity { get; private set; }
 
     // Navegación
     public Cliente Cliente { get; private set; } = null!;
@@ -44,6 +45,7 @@ public class Contacto : EntidadAuditable
         Apellidos = configuracion.Apellidos.Trim();
         Correo = configuracion.Correo.Trim();
         Telefonos = configuracion.Telefonos.Trim();
+        IdAffinity = configuracion.IdAffinity;
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -79,6 +81,7 @@ public class Contacto : EntidadAuditable
         Apellidos = configuracion.Apellidos.Trim();
         Correo = configuracion.Correo.Trim();
         Telefonos = configuracion.Telefonos.Trim();
+        IdAffinity = configuracion.IdAffinity;
 
         MarcarModificacion(usuarioAuditoria);
     }
@@ -117,5 +120,6 @@ public class Contacto : EntidadAuditable
         public string Apellidos { get; set; } = string.Empty;
         public string Correo { get; set; } = string.Empty;
         public string Telefonos { get; set; } = string.Empty;
+        public string? IdAffinity { get; set; }
     }
 }
