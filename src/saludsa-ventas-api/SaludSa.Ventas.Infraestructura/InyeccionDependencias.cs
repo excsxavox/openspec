@@ -6,7 +6,9 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
+using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
@@ -62,6 +64,10 @@ public static class InyeccionDependencias
         // Cliente gRPC para consumir el microservicio de Blob Storage
         // Usa la configuración compartida: gRPC:BlobStorageUrl
         services.AgregarClienteGrpcBlobStorage(configuration);
+
+        // Registrar IVentasUnidadTrabajo para abstraer el acceso a DbContext en casos de uso
+        // VentasDbContext ya está registrado en Program.cs, aquí solo registramos la interfaz
+        services.AddScoped<IVentasUnidadTrabajo>(sp => sp.GetRequiredService<VentasDbContext>());
 
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
@@ -178,14 +184,17 @@ public static class InyeccionDependencias
         services.AddScoped<IExportarVentasExcelServicio, ExportarVentasExcelServicio>();
 
         // Casos de uso orquestados (requieren DbContext directamente)
-        services.AddScoped<CasosDeUso.GuardarVentaCompletaCasoDeUso>();
-        services.AddScoped<CasosDeUso.GuardarIntervinienteCompletaCasoDeUso>();
-        services.AddScoped<CasosDeUso.ActualizarIntervinienteCompletaCasoDeUso>();
-        services.AddScoped<CasosDeUso.RenovarVentaCasoDeUso>();
-        services.AddScoped<CasosDeUso.ConsultarDireccionesBienesActivasCasoDeUso>();
+        // Casos de uso de Ventas (Certificado)
+        services.AddScoped<Core.Certificado.Aplicacion.Ventas.CasosDeUso.GuardarVentaCompletaCasoDeUso>();
+        services.AddScoped<Core.Certificado.Aplicacion.Ventas.CasosDeUso.RenovarVentaCasoDeUso>();
+        services.AddScoped<Core.Certificado.Aplicacion.Ventas.CasosDeUso.ConsultarDireccionesBienesActivasCasoDeUso>();
+        
+        // Casos de uso de Intervinientes (Cliente)
+        services.AddScoped<Core.Cliente.Aplicacion.Intervinientes.CasosDeUso.GuardarIntervinienteCompletaCasoDeUso>();
+        services.AddScoped<Core.Cliente.Aplicacion.Intervinientes.CasosDeUso.ActualizarIntervinienteCompletaCasoDeUso>();
         
         // Caso de uso orquestado con interfaz (Puerto)
-        services.AddScoped<IConsultarVentasCompletasCasoDeUso, CasosDeUso.ConsultarVentasCompletasOrquestadoCasoDeUso>();
+        services.AddScoped<IConsultarVentasCompletasCasoDeUso, Core.Certificado.Aplicacion.Ventas.CasosDeUso.ConsultarVentasCompletasOrquestadoCasoDeUso>();
 
         return services;
     }

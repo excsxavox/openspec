@@ -16,10 +16,9 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
-using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoDesencriptacionHelper;
-using SaludSa.Ventas.Infraestructura.DbContext;
+using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 
-namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para guardar una venta completa con todas sus relaciones (crear o actualizar)
@@ -29,20 +28,20 @@ public class GuardarVentaCompletaCasoDeUso
 {
     private const string CLAVE_LOG_ID_VENTAS = "IdVentas";
 
-    private readonly VentasDbContext _context;
+    private readonly IVentasUnidadTrabajo _unidadTrabajo;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
     private readonly ISeguridadGrpcClient _seguridadGrpcClient;
     private readonly ILogger<GuardarVentaCompletaCasoDeUso> _logger;
 
     public GuardarVentaCompletaCasoDeUso(
-        VentasDbContext context,
+        IVentasUnidadTrabajo unidadTrabajo,
         ILoggerPort loggerEventGrid,
         IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
         ISeguridadGrpcClient seguridadGrpcClient,
         ILogger<GuardarVentaCompletaCasoDeUso> logger)
     {
-        _context = context ?? throw new ArgumentNullException(nameof(context));
+        _unidadTrabajo = unidadTrabajo ?? throw new ArgumentNullException(nameof(unidadTrabajo));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
         _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
@@ -96,7 +95,7 @@ public class GuardarVentaCompletaCasoDeUso
         // Si tiene venta padre, verificar si el padre tiene inmuebles (hereda el requerimiento)
         if (request.IdVentasPadre.HasValue && request.IdVentasPadre.Value != Guid.Empty)
         {
-            var padreConInmuebles = await _context.Inmuebles
+            var padreConInmuebles = await _unidadTrabajo.Inmuebles
                 .AsNoTracking()
                 .AnyAsync(i => i.IdVentas == request.IdVentasPadre.Value && i.Activo, cancellationToken);
 
@@ -155,7 +154,7 @@ public class GuardarVentaCompletaCasoDeUso
 
         // Solo agregar al contexto, NO guardar aún.
         // El SaveChangesAsync se hará al final de la transacción para garantizar atomicidad.
-        await _context.Ventas.AddAsync(venta, cancellationToken);
+        await _unidadTrabajo.Ventas.AddAsync(venta, cancellationToken);
 
         return venta;
     }
@@ -173,7 +172,7 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         var idVenta = request.IdVentas!.Value;
-        var venta = await _context.Ventas
+        var venta = await _unidadTrabajo.Ventas
             .FirstOrDefaultAsync(v => v.IdVentas == idVenta && v.Activo, cancellationToken);
 
         if (venta == null)
@@ -338,50 +337,14 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        // Los últimos 4 dígitos ahora vienen desde el frontend en el request
-        // Solo intentar desencriptar si no están presentes en el request
-        string? ultimos4DigitosTarjeta = null;
-        string? ultimos4DigitosCuenta = null;
-
-        if (metodoPagoRequest.TarjetaCredito != null && string.IsNullOrWhiteSpace(metodoPagoRequest.TarjetaCredito.Ultimos4Digitos))
-        {
-            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
-            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
-                metodoPagoRequest.TarjetaCredito,
-                null,
-                _seguridadGrpcClient,
-                _logger,
-                cancellationToken);
-            ultimos4DigitosTarjeta = ultimos4Digitos.Tarjeta;
-        }
-        else if (metodoPagoRequest.TarjetaCredito != null)
-        {
-            ultimos4DigitosTarjeta = metodoPagoRequest.TarjetaCredito.Ultimos4Digitos;
-        }
-
-        if (metodoPagoRequest.TransferenciaBancaria != null && string.IsNullOrWhiteSpace(metodoPagoRequest.TransferenciaBancaria.Ultimos4Digitos))
-        {
-            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
-            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
-                null,
-                metodoPagoRequest.TransferenciaBancaria,
-                _seguridadGrpcClient,
-                _logger,
-                cancellationToken);
-            ultimos4DigitosCuenta = ultimos4Digitos.Cuenta;
-        }
-        else if (metodoPagoRequest.TransferenciaBancaria != null)
-        {
-            ultimos4DigitosCuenta = metodoPagoRequest.TransferenciaBancaria.Ultimos4Digitos;
-        }
-
-        // Serializar información específica a JSON usando helper compartido con los últimos 4 dígitos
-        var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+        // Procesar y serializar método de pago usando helper compartido
+        var informacionJson = await MetodoPagoProcesamientoHelper.ProcesarYSerializarMetodoPagoAsync(
             metodoPagoRequest.TarjetaCredito,
             metodoPagoRequest.TransferenciaBancaria,
             metodoPagoRequest.IdCatTipoMetodoPago,
-            ultimos4DigitosTarjeta,
-            ultimos4DigitosCuenta);
+            _seguridadGrpcClient,
+            _logger,
+            cancellationToken);
 
         var metodoPagoCliente = new MetodoPagoCliente
         {
@@ -395,7 +358,7 @@ public class GuardarVentaCompletaCasoDeUso
             UsuarioCreacion = usuarioAuditoria
         };
 
-        await _context.MetodosPagoClientes.AddAsync(metodoPagoCliente, cancellationToken);
+        await _unidadTrabajo.MetodosPagoClientes.AddAsync(metodoPagoCliente, cancellationToken);
         return Resultado<MetodoPagoCliente>.Exito(metodoPagoCliente);
     }
 
@@ -417,50 +380,14 @@ public class GuardarVentaCompletaCasoDeUso
 
         var metodoPagoCliente = resultadoBusqueda.Valor!;
         
-        // Los últimos 4 dígitos ahora vienen desde el frontend en el request
-        // Solo intentar desencriptar si no están presentes en el request
-        string? ultimos4DigitosTarjeta = null;
-        string? ultimos4DigitosCuenta = null;
-
-        if (metodoPagoRequest.TarjetaCredito != null && string.IsNullOrWhiteSpace(metodoPagoRequest.TarjetaCredito.Ultimos4Digitos))
-        {
-            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
-            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
-                metodoPagoRequest.TarjetaCredito,
-                null,
-                _seguridadGrpcClient,
-                _logger,
-                cancellationToken);
-            ultimos4DigitosTarjeta = ultimos4Digitos.Tarjeta;
-        }
-        else if (metodoPagoRequest.TarjetaCredito != null)
-        {
-            ultimos4DigitosTarjeta = metodoPagoRequest.TarjetaCredito.Ultimos4Digitos;
-        }
-
-        if (metodoPagoRequest.TransferenciaBancaria != null && string.IsNullOrWhiteSpace(metodoPagoRequest.TransferenciaBancaria.Ultimos4Digitos))
-        {
-            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
-            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
-                null,
-                metodoPagoRequest.TransferenciaBancaria,
-                _seguridadGrpcClient,
-                _logger,
-                cancellationToken);
-            ultimos4DigitosCuenta = ultimos4Digitos.Cuenta;
-        }
-        else if (metodoPagoRequest.TransferenciaBancaria != null)
-        {
-            ultimos4DigitosCuenta = metodoPagoRequest.TransferenciaBancaria.Ultimos4Digitos;
-        }
-
-        // Serializar información específica a JSON usando helper compartido con los últimos 4 dígitos
-        var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+        // Procesar y serializar método de pago usando helper compartido
+        var informacionJson = await MetodoPagoProcesamientoHelper.ProcesarYSerializarMetodoPagoAsync(
             metodoPagoRequest.TarjetaCredito,
             metodoPagoRequest.TransferenciaBancaria,
             metodoPagoRequest.IdCatTipoMetodoPago,
-            ultimos4DigitosTarjeta,
-            ultimos4DigitosCuenta);
+            _seguridadGrpcClient,
+            _logger,
+            cancellationToken);
 
         metodoPagoCliente.IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago;
         metodoPagoCliente.InformacionMetodoPago = informacionJson;
@@ -476,7 +403,7 @@ public class GuardarVentaCompletaCasoDeUso
         Venta venta,
         CancellationToken cancellationToken)
     {
-        var metodoPagoEncontrado = await _context.MetodosPagoClientes
+        var metodoPagoEncontrado = await _unidadTrabajo.MetodosPagoClientes
             .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodosPago &&
                 (mp.IdClientes == venta.IdClienteTipoContratante || mp.IdClientes == venta.IdClienteTipoTitular) &&
                 mp.Activo, cancellationToken);
@@ -596,7 +523,7 @@ public class GuardarVentaCompletaCasoDeUso
             UsuarioCreacion = usuarioAuditoria
         };
 
-        await _context.Documentos.AddAsync(documento, cancellationToken);
+        await _unidadTrabajo.Documentos.AddAsync(documento, cancellationToken);
         return Resultado<Documento>.Exito(documento);
     }
 
@@ -607,7 +534,7 @@ public class GuardarVentaCompletaCasoDeUso
         CancellationToken cancellationToken)
     {
         var idDocumento = documentoRequest.IdDocumentos!.Value;
-        var documento = await _context.Documentos
+        var documento = await _unidadTrabajo.Documentos
             .FirstOrDefaultAsync(d => d.IdDocumentos == idDocumento, cancellationToken);
 
         if (documento == null)
@@ -738,12 +665,12 @@ public class GuardarVentaCompletaCasoDeUso
                     FechaCreacion = DateTime.UtcNow,
                     UsuarioCreacion = usuarioAuditoria
                 };
-                await _context.Inmuebles.AddAsync(inmueble, cancellationToken);
+                await _unidadTrabajo.Inmuebles.AddAsync(inmueble, cancellationToken);
             }
             else
             {
                 var idInmueble = inmuebleRequest.IdInmuebles!.Value;
-                var inmuebleEncontrado = await _context.Inmuebles
+                var inmuebleEncontrado = await _unidadTrabajo.Inmuebles
                     .FirstOrDefaultAsync(i => i.IdInmuebles == idInmueble, cancellationToken);
 
                 if (inmuebleEncontrado == null)
@@ -937,7 +864,7 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var ventaPadre = await _context.Ventas
+        var ventaPadre = await _unidadTrabajo.Ventas
             .FirstOrDefaultAsync(v => v.IdVentas == idVentasPadre, cancellationToken);
 
         if (ventaPadre == null)
@@ -953,7 +880,7 @@ public class GuardarVentaCompletaCasoDeUso
         // Desactivar los métodos de pago del cliente asociado a la venta padre
         // Nota: Los métodos de pago están asociados al cliente, no directamente a la venta
         // Se desactivan los métodos de pago del cliente contratante o titular de la venta padre
-        var metodosPagoClientePadre = await _context.MetodosPagoClientes
+        var metodosPagoClientePadre = await _unidadTrabajo.MetodosPagoClientes
             .Where(mp => (mp.IdClientes == ventaPadre.IdClienteTipoContratante ||
                          mp.IdClientes == ventaPadre.IdClienteTipoTitular) &&
                          mp.Activo)
@@ -966,7 +893,7 @@ public class GuardarVentaCompletaCasoDeUso
             metodoPagoCliente.UsuarioModificacion = usuarioAuditoria;
         }
 
-        var documentosPadre = await _context.Documentos
+        var documentosPadre = await _unidadTrabajo.Documentos
             .Where(d => d.IdVentas == idVentasPadre && d.Activo)
             .ToListAsync(cancellationToken);
 
@@ -977,7 +904,7 @@ public class GuardarVentaCompletaCasoDeUso
             documento.UsuarioModificacion = usuarioAuditoria;
         }
 
-        var inmueblesPadre = await _context.Inmuebles
+        var inmueblesPadre = await _unidadTrabajo.Inmuebles
             .Where(i => i.IdVentas == idVentasPadre && i.Activo)
             .ToListAsync(cancellationToken);
 
@@ -997,7 +924,7 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await _unidadTrabajo.BeginTransactionAsync(cancellationToken);
 
         try
         {
@@ -1184,7 +1111,7 @@ public class GuardarVentaCompletaCasoDeUso
         CancellationToken cancellationToken)
     {
         // Solo aquí se persisten todos los cambios de forma atómica
-        var cambiosMetodosPago = _context.ChangeTracker.Entries<SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente>()
+        var cambiosMetodosPago = _unidadTrabajo.ChangeTracker.Entries<SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente>()
             .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added)
             .ToList();
 
@@ -1199,7 +1126,7 @@ public class GuardarVentaCompletaCasoDeUso
 
         try
         {
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unidadTrabajo.SaveChangesAsync(cancellationToken);
             _loggerEventGrid.Info(
                 "SaveChangesAsync completado exitosamente",
                 new Dictionary<string, string>
@@ -1260,7 +1187,7 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        var strategy = _context.Database.CreateExecutionStrategy();
+        var strategy = _unidadTrabajo.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(() => EjecutarTransaccionAsync(request, idCompania, usuarioAuditoria, cancellationToken));
     }
 
@@ -1384,7 +1311,7 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         // Obtener el cliente contratante para verificar si es natural
-        var clienteContratante = await _context.Clientes
+        var clienteContratante = await _unidadTrabajo.Clientes
             .AsNoTracking()
             .Include(c => c.Interviniente)
             .FirstOrDefaultAsync(c => c.IdClientes == request.IdClienteTipoContratante && c.Activo, cancellationToken);
@@ -1402,7 +1329,7 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         // Consultar ventas activas del cliente que sean de tipo bienes
-        var ventasActivasBienes = await _context.Ventas
+        var ventasActivasBienes = await _unidadTrabajo.Ventas
             .AsNoTracking()
             .Where(v => v.Activo &&
                        v.IdCompania == idCompania &&
@@ -1421,7 +1348,7 @@ public class GuardarVentaCompletaCasoDeUso
         var idsVentasActivas = ventasActivasBienes.Select(v => v.IdVentas).ToList();
 
         // Obtener todos los inmuebles de las ventas activas
-        var inmueblesExistentes = await _context.Inmuebles
+        var inmueblesExistentes = await _unidadTrabajo.Inmuebles
             .AsNoTracking()
             .Where(i => i.Activo && idsVentasActivas.Contains(i.IdVentas))
             .ToListAsync(cancellationToken);

@@ -1,6 +1,5 @@
 using System.Threading;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Grpc.Clientes;
@@ -10,13 +9,13 @@ using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
-using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoDesencriptacionHelper;
-using SaludSa.Ventas.Infraestructura.DbContext;
+using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
+using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using ActualizarClienteRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.ActualizarClienteRequest;
 using ActualizarContactoRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.ActualizarContactoRequest;
 using ActualizarMetodoPagoClienteIntervinienteRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.ActualizarMetodoPagoClienteIntervinienteRequest;
 
-namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
+namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para actualización parcial de un interviniente completo
@@ -26,21 +25,18 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 /// </summary>
 public class ActualizarIntervinienteCompletaCasoDeUso
 {
-    private readonly VentasDbContext _context;
+    private readonly IVentasUnidadTrabajo _unidadTrabajo;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly ISeguridadGrpcClient _seguridadGrpcClient;
-    private readonly ILogger<ActualizarIntervinienteCompletaCasoDeUso> _logger;
 
     public ActualizarIntervinienteCompletaCasoDeUso(
-        VentasDbContext context,
+        IVentasUnidadTrabajo unidadTrabajo,
         ILoggerPort loggerEventGrid,
-        ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger<ActualizarIntervinienteCompletaCasoDeUso> logger)
+        ISeguridadGrpcClient seguridadGrpcClient)
     {
-        _context = context ?? throw new ArgumentNullException(nameof(context));
+        _unidadTrabajo = unidadTrabajo ?? throw new ArgumentNullException(nameof(unidadTrabajo));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -65,11 +61,11 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         }
 
         // Usar ExecutionStrategy para manejar errores transitorios y reintentos
-        var strategy = _context.Database.CreateExecutionStrategy();
+        var strategy = _unidadTrabajo.Database.CreateExecutionStrategy();
 
         return await strategy.ExecuteAsync(async () =>
         {
-            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            await using var transaction = await _unidadTrabajo.BeginTransactionAsync(cancellationToken);
             try
             {
                 var interviniente = await ObtenerYValidarIntervinienteAsync(request, cancellationToken);
@@ -83,7 +79,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                 if (clienteInfo.EsFallido)
                     return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(clienteInfo.Errores);
 
-                await _context.SaveChangesAsync(cancellationToken);
+                await _unidadTrabajo.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
                 return CrearRespuestaExito(intervinienteEntidad, clienteInfo.Valor!);
@@ -115,7 +111,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         ActualizarIntervinienteCompletaRequest request,
         CancellationToken cancellationToken)
     {
-        var interviniente = await _context.Intervinientes
+        var interviniente = await _unidadTrabajo.Intervinientes
             .FirstOrDefaultAsync(p => p.IdIntervinientes == request.IdIntervinientes && p.Activo, cancellationToken);
 
         if (interviniente == null)
@@ -196,7 +192,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         Guid idIntervinienteActual,
         CancellationToken cancellationToken)
     {
-        var intervinienteConMismoNumero = await _context.Intervinientes
+        var intervinienteConMismoNumero = await _unidadTrabajo.Intervinientes
             .AsNoTracking()
             .FirstOrDefaultAsync(p =>
                 p.NumeroIdentificacion == numeroIdentificacion &&
@@ -257,7 +253,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         Interviniente interviniente,
         CancellationToken cancellationToken)
     {
-        var clienteExistente = await _context.Clientes
+        var clienteExistente = await _unidadTrabajo.Clientes
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.IdIntervinientes == interviniente.IdIntervinientes && c.Activo, cancellationToken);
 
@@ -277,7 +273,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
     private async Task<List<ContactoDto>> CargarContactosAsync(Guid idCliente, CancellationToken cancellationToken)
     {
-        var contactos = await _context.Contactos
+        var contactos = await _unidadTrabajo.Contactos
             .AsNoTracking()
             .Where(c => c.IdClientes == idCliente && c.Activo)
             .ToListAsync(cancellationToken);
@@ -302,7 +298,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
     private async Task<List<MetodoPagoClienteDto>> CargarMetodosPagoAsync(Guid idCliente, CancellationToken cancellationToken)
     {
-        var metodosPago = await _context.MetodosPagoClientes
+        var metodosPago = await _unidadTrabajo.MetodosPagoClientes
             .AsNoTracking()
             .Where(mp => mp.IdClientes == idCliente && mp.Activo)
             .ToListAsync(cancellationToken);
@@ -373,7 +369,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         CancellationToken cancellationToken)
     {
         var idCliente = request.IdClientes!.Value;
-        var cliente = await _context.Clientes
+        var cliente = await _unidadTrabajo.Clientes
             .FirstOrDefaultAsync(c => c.IdClientes == idCliente, cancellationToken);
 
         if (cliente == null)
@@ -387,7 +383,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         }
 
         var valoresActualizados = CombinarValoresCliente(request, cliente);
-        var configuracion = new Cliente.ClienteConfiguracion
+            var configuracion = new ClienteEntity.ClienteConfiguracion
         {
             IdCatGenero = valoresActualizados.IdCatGenero,
             IdCatEstadoCivil = valoresActualizados.IdCatEstadoCivil,
@@ -426,7 +422,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             return Resultado<ClienteDto>.Fallo(validacion);
         }
 
-        var configuracion = new Cliente.ClienteConfiguracion
+            var configuracion = new ClienteEntity.ClienteConfiguracion
         {
             IdCatGenero = request.IdCatGenero!,
             IdCatEstadoCivil = request.IdCatEstadoCivil!,
@@ -442,9 +438,9 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             TelefonoTrabajo = request.TelefonoTrabajo
         };
         
-        var cliente = new Cliente(idIntervinientes, configuracion, usuarioAuditoria);
+        var cliente = new ClienteEntity(idIntervinientes, configuracion, usuarioAuditoria);
 
-        await _context.Clientes.AddAsync(cliente, cancellationToken);
+        await _unidadTrabajo.Clientes.AddAsync(cliente, cancellationToken);
 
         var resultadoRelaciones = await ProcesarRelacionesClienteAsync(request, cliente, usuarioAuditoria, cancellationToken);
         if (resultadoRelaciones.EsFallido)
@@ -458,7 +454,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
     private static (string IdCatGenero, string IdCatEstadoCivil, string IdCatNacionalidad, string IdCatProvinciaNacimiento,
         DateTime FechaNacimiento, string IdCatProvinciaResidencia, string IdCatCiudadResidencia, string IdCatOcupacion,
         string? NombreEmpresaTrabajo, string? IdCatProvinciaTrabajo, string? IdCatCiudadTrabajo, string? TelefonoTrabajo)
-        CombinarValoresCliente(ActualizarClienteRequest request, Cliente cliente)
+        CombinarValoresCliente(ActualizarClienteRequest request, ClienteEntity cliente)
     {
         DateTime? fechaNacimiento = request.FechaNacimiento.HasValue ? request.FechaNacimiento.Value : cliente.FechaNacimiento;
         
@@ -509,7 +505,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
     private async Task<Resultado> ProcesarRelacionesClienteAsync(
         ActualizarClienteRequest request,
-        Cliente cliente,
+        ClienteEntity cliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
@@ -536,7 +532,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
     private async Task<Resultado> ProcesarContactosClienteAsync(
         List<ActualizarContactoRequest> contactos,
-        Cliente cliente,
+        ClienteEntity cliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
@@ -559,7 +555,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
     private async Task<Resultado> ProcesarMetodosPagoClienteAsync(
         List<ActualizarMetodoPagoClienteIntervinienteRequest> metodosPago,
-        Cliente cliente,
+        ClienteEntity cliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
@@ -580,7 +576,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         return Resultado.Exito();
     }
 
-    private static Resultado<ClienteDto> MapearClienteADto(Cliente cliente)
+    private static Resultado<ClienteDto> MapearClienteADto(ClienteEntity cliente)
     {
         return Resultado<ClienteDto>.Exito(new ClienteDto(
             IdClientes: cliente.IdClientes,
@@ -633,7 +629,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var contacto = await _context.Contactos
+        var contacto = await _unidadTrabajo.Contactos
             .FirstOrDefaultAsync(c => c.IdContactos == request.IdContactos!.Value, cancellationToken);
 
         if (contacto == null)
@@ -686,7 +682,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         
         var contacto = new Contacto(idClientes, configuracion, usuarioAuditoria);
 
-        await _context.Contactos.AddAsync(contacto, cancellationToken);
+        await _unidadTrabajo.Contactos.AddAsync(contacto, cancellationToken);
         return MapearContactoADto(contacto);
     }
 
@@ -774,7 +770,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var metodoPago = await _context.MetodosPagoClientes
+        var metodoPago = await _unidadTrabajo.MetodosPagoClientes
             .FirstOrDefaultAsync(mp => mp.IdMetodosPago == request.IdMetodosPago!.Value, cancellationToken);
 
         if (metodoPago == null)
@@ -811,50 +807,14 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             return Resultado<MetodoPagoClienteDto>.Fallo(validacion);
         }
 
-        // Los últimos 4 dígitos ahora vienen desde el frontend en el request
-        // Solo intentar desencriptar si no están presentes en el request
-        string? ultimos4DigitosTarjeta = null;
-        string? ultimos4DigitosCuenta = null;
-
-        if (request.TarjetaCredito != null && string.IsNullOrWhiteSpace(request.TarjetaCredito.Ultimos4Digitos))
-        {
-            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
-            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
-                request.TarjetaCredito,
-                null,
-                _seguridadGrpcClient,
-                _logger,
-                cancellationToken);
-            ultimos4DigitosTarjeta = ultimos4Digitos.Tarjeta;
-        }
-        else if (request.TarjetaCredito != null)
-        {
-            ultimos4DigitosTarjeta = request.TarjetaCredito.Ultimos4Digitos;
-        }
-
-        if (request.TransferenciaBancaria != null && string.IsNullOrWhiteSpace(request.TransferenciaBancaria.Ultimos4Digitos))
-        {
-            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
-            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
-                null,
-                request.TransferenciaBancaria,
-                _seguridadGrpcClient,
-                _logger,
-                cancellationToken);
-            ultimos4DigitosCuenta = ultimos4Digitos.Cuenta;
-        }
-        else if (request.TransferenciaBancaria != null)
-        {
-            ultimos4DigitosCuenta = request.TransferenciaBancaria.Ultimos4Digitos;
-        }
-
-        // Serializar información específica a JSON usando helper compartido con los últimos 4 dígitos
-        var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+        // Procesar y serializar método de pago usando helper compartido
+        var informacionJson = await MetodoPagoProcesamientoHelper.ProcesarYSerializarMetodoPagoAsync<ActualizarIntervinienteCompletaCasoDeUso>(
             request.TarjetaCredito,
             request.TransferenciaBancaria,
             request.IdCatTipoMetodoPago,
-            ultimos4DigitosTarjeta,
-            ultimos4DigitosCuenta);
+            _seguridadGrpcClient,
+            null,
+            cancellationToken);
 
         var metodoPago = new MetodoPagoCliente
         {
@@ -868,7 +828,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             UsuarioCreacion = usuarioAuditoria
         };
 
-        await _context.MetodosPagoClientes.AddAsync(metodoPago, cancellationToken);
+        await _unidadTrabajo.MetodosPagoClientes.AddAsync(metodoPago, cancellationToken);
         return Resultado<MetodoPagoClienteDto>.Exito(MapearMetodoPagoClienteADto(metodoPago));
     }
 
@@ -892,49 +852,14 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             // Usar el IdCatTipoMetodoPago del request si viene, sino del método de pago existente
             var idCatTipoMetodoPago = request.IdCatTipoMetodoPago ?? metodoPago.IdCatTipoMetodoPago;
             
-            // Los últimos 4 dígitos ahora vienen desde el frontend en el request
-            // Solo intentar desencriptar si no están presentes en el request
-            string? ultimos4DigitosTarjeta = null;
-            string? ultimos4DigitosCuenta = null;
-
-            if (request.TarjetaCredito != null && string.IsNullOrWhiteSpace(request.TarjetaCredito.Ultimos4Digitos))
-            {
-                // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
-                var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
-                    request.TarjetaCredito,
-                    null,
-                    _seguridadGrpcClient,
-                    _logger,
-                    cancellationToken);
-                ultimos4DigitosTarjeta = ultimos4Digitos.Tarjeta;
-            }
-            else if (request.TarjetaCredito != null)
-            {
-                ultimos4DigitosTarjeta = request.TarjetaCredito.Ultimos4Digitos;
-            }
-
-            if (request.TransferenciaBancaria != null && string.IsNullOrWhiteSpace(request.TransferenciaBancaria.Ultimos4Digitos))
-            {
-                // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
-                var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
-                    null,
-                    request.TransferenciaBancaria,
-                    _seguridadGrpcClient,
-                    _logger,
-                    cancellationToken);
-                ultimos4DigitosCuenta = ultimos4Digitos.Cuenta;
-            }
-            else if (request.TransferenciaBancaria != null)
-            {
-                ultimos4DigitosCuenta = request.TransferenciaBancaria.Ultimos4Digitos;
-            }
-
-            return MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+            // Procesar y serializar método de pago usando helper compartido
+            return await MetodoPagoProcesamientoHelper.ProcesarYSerializarMetodoPagoAsync<ActualizarIntervinienteCompletaCasoDeUso>(
                 request.TarjetaCredito,
                 request.TransferenciaBancaria,
                 idCatTipoMetodoPago,
-                ultimos4DigitosTarjeta,
-                ultimos4DigitosCuenta);
+                _seguridadGrpcClient,
+                null,
+                cancellationToken);
         }
 
         return metodoPago.InformacionMetodoPago;
