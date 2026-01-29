@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
-using SaludSa.Ventas.Infraestructura.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
