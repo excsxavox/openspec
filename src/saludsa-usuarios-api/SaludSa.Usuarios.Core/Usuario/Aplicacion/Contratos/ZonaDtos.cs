@@ -43,7 +43,8 @@ public record JerarquiaLugarDto(
 public record JerarquiaLugaresRespuesta(
     Guid IdCompania,
     int? IdAffinity,
-    List<JerarquiaLugarDto> Lugares
+    List<JerarquiaLugarDto> Lugares,
+    List<JerarquiaZonaDto> Zonas
 );
 
 /// <summary>

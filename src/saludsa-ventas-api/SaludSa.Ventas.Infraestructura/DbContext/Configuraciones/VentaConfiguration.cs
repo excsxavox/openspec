@@ -55,7 +55,7 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
         builder.Property(v => v.IdMetodosPago)
                .HasColumnName("IdMetodosPago")
                .IsRequired(false)
-               .HasMaxLength(1000); // JSON array puede ser largo
+               .HasMaxLength(1000); // JSON array de IDs puede ser largo
 
         builder.Property(v => v.IdCatEtapa)
                .HasMaxLength(100)

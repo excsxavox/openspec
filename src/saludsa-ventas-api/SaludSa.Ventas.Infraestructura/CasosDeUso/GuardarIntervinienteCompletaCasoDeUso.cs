@@ -108,8 +108,8 @@ public class GuardarIntervinienteCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
+        // Buscar interviniente existente por número de identificación
         var intervinienteExistente = await _context.Intervinientes
-            .AsNoTracking()
             .FirstOrDefaultAsync(p =>
                 p.NumeroIdentificacion == request.NumeroIdentificacion &&
                 p.IdCompania == idCompania &&
@@ -118,10 +118,22 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
         if (intervinienteExistente != null)
         {
-            return Resultado<Interviniente>.Fallo(
-                $"Ya existe un interviniente activo con el número de identificación {request.NumeroIdentificacion}");
+            // Si existe, actualizar con los datos del request (solo campos que vengan con valor)
+            var datosIntervinienteActualizados = CombinacionDatosHelper.CombinarDatosInterviniente(request, intervinienteExistente);
+            intervinienteExistente.Actualizar(datosIntervinienteActualizados, usuarioAuditoria);
+            
+            _loggerEventGrid.Info(
+                "Interviniente existente actualizado por número de identificación",
+                new Dictionary<string, string>
+                {
+                    { "IdInterviniente", intervinienteExistente.IdIntervinientes.ToString() },
+                    { "NumeroIdentificacion", request.NumeroIdentificacion ?? string.Empty }
+                });
+            
+            return Resultado<Interviniente>.Exito(intervinienteExistente);
         }
 
+        // Si no existe, crear nuevo interviniente
         var datosInterviniente = new DatosInterviniente(
             IdCompania: idCompania,
             IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
@@ -143,6 +155,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         await _context.Intervinientes.AddAsync(interviniente, cancellationToken);
         return Resultado<Interviniente>.Exito(interviniente);
     }
+
 
     private async Task<Resultado<Interviniente>> ActualizarIntervinienteAsync(
         GuardarIntervinienteCompletaRequest request,
@@ -278,6 +291,31 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
         if (esCreacion)
         {
+            // Buscar si ya existe un cliente para este interviniente
+            var clienteExistente = await _context.Clientes
+                .FirstOrDefaultAsync(c => 
+                    c.IdIntervinientes == interviniente.IdIntervinientes && 
+                    c.Activo, 
+                    cancellationToken);
+
+            if (clienteExistente != null)
+            {
+                // Si existe, actualizar con los datos del request (solo campos que vengan con valor)
+                var configuracionActualizada = CombinacionDatosHelper.CombinarConfiguracionCliente(request, clienteExistente);
+                clienteExistente.Actualizar(configuracionActualizada, usuarioAuditoria);
+                
+                _loggerEventGrid.Info(
+                    "Cliente existente actualizado para interviniente",
+                    new Dictionary<string, string>
+                    {
+                        { "IdCliente", clienteExistente.IdClientes.ToString() },
+                        { "IdInterviniente", interviniente.IdIntervinientes.ToString() }
+                    });
+                
+                return Resultado<Cliente>.Exito(clienteExistente);
+            }
+
+            // Si no existe, crear nuevo cliente
             var configuracion = new Cliente.ClienteConfiguracion
             {
                 IdCatGenero = request.IdCatGenero ?? string.Empty,
@@ -314,27 +352,14 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 return Resultado<Cliente>.Fallo("El cliente no pertenece a este interviniente");
             }
 
-            var configuracion = new Cliente.ClienteConfiguracion
-            {
-                IdCatGenero = request.IdCatGenero ?? string.Empty,
-                IdCatEstadoCivil = request.IdCatEstadoCivil ?? string.Empty,
-                IdCatNacionalidad = request.IdCatNacionalidad ?? string.Empty,
-                IdCatProvinciaNacimiento = request.IdCatProvinciaNacimiento ?? string.Empty,
-                FechaNacimiento = request.FechaNacimiento,
-                IdCatProvinciaResidencia = request.IdCatProvinciaResidencia ?? string.Empty,
-                IdCatCiudadResidencia = request.IdCatCiudadResidencia ?? string.Empty,
-                IdCatOcupacion = request.IdCatOcupacion ?? string.Empty,
-                NombreEmpresaTrabajo = request.NombreEmpresaTrabajo,
-                IdCatProvinciaTrabajo = request.IdCatProvinciaTrabajo,
-                IdCatCiudadTrabajo = request.IdCatCiudadTrabajo,
-                TelefonoTrabajo = request.TelefonoTrabajo
-            };
-            
-            cliente.Actualizar(configuracion, usuarioAuditoria);
+            // Actualizar con los datos del request (solo campos que vengan con valor)
+            var configuracionActualizada = CombinacionDatosHelper.CombinarConfiguracionCliente(request, cliente);
+            cliente.Actualizar(configuracionActualizada, usuarioAuditoria);
 
             return Resultado<Cliente>.Exito(cliente);
         }
     }
+
 
     private async Task<Resultado<List<ContactoDto>>> ProcesarContactosAsync(
         List<ContactoCompletoRequest>? contactosRequest,

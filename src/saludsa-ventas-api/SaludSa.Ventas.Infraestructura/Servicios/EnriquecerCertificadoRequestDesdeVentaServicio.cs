@@ -209,18 +209,37 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
     /// <summary>
     /// Obtiene el método de pago desde la tabla MetodosPago usando IdMetodosPago de Ventas
-    /// Si IdMetodosPago está presente (JSON array), busca específicamente esos métodos de pago
-    /// Si no está presente o no se encuentran, busca métodos de pago del cliente contratante (o titular)
+    /// Si IdMetodosPago está presente (JSON array de IDs), busca específicamente esos métodos de pago
+    /// Si no está presente o no se encuentra, busca métodos de pago del cliente contratante (o titular)
     /// </summary>
     private async Task<List<MetodoPagoCliente>> ObtenerMetodosPagoAsync(
         Venta venta,
         CancellationToken cancellationToken)
     {
-        // Intentar obtener métodos de pago desde JSON primero
-        var metodosPagoDesdeJson = await ObtenerMetodosPagoDesdeJsonAsync(venta, cancellationToken);
-        if (metodosPagoDesdeJson != null && metodosPagoDesdeJson.Count > 0)
+        // Si IdMetodosPago está presente (JSON array), buscar específicamente esos métodos de pago
+        var idsMetodosPago = ParsearIdMetodosPago(venta.IdMetodosPago);
+        if (idsMetodosPago != null && idsMetodosPago.Count > 0)
         {
-            return metodosPagoDesdeJson;
+            var metodosPagoEncontrados = new List<MetodoPagoCliente>();
+            
+            foreach (var idMetodoPago in idsMetodosPago)
+            {
+                var metodoPago = await _repositorios.MetodoPagoClienteRepositorio.ObtenerPorIdAsync(
+                    idMetodoPago, cancellationToken);
+                
+                // Validar que el método de pago pertenezca al cliente contratante o titular
+                if (metodoPago != null && 
+                    (metodoPago.IdClientes == venta.IdClienteTipoContratante || 
+                     metodoPago.IdClientes == venta.IdClienteTipoTitular))
+                {
+                    metodosPagoEncontrados.Add(metodoPago);
+                }
+            }
+            
+            if (metodosPagoEncontrados.Count > 0)
+            {
+                return metodosPagoEncontrados;
+            }
         }
 
         // Fallback: buscar métodos de pago del cliente
@@ -3672,4 +3691,25 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         return string.Join(", ", partesDireccion);
     }
 
+    /// <summary>
+    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
+    /// </summary>
+    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
+    {
+        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+            return ids;
+        }
+        catch
+        {
+            // Si falla el parseo, retornar null
+            return null;
+        }
+    }
 }

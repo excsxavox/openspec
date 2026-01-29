@@ -75,6 +75,7 @@ public class CrearVentaCasoDeUso
                 IdPlan = request.IdPlan,
                 IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
                 Monto = request.Monto,
+                // IdMetodosPago ya viene como JSON string desde el request
                 IdMetodosPago = request.IdMetodosPago,
                 IdCatEtapa = request.IdCatEtapa,
                 IdCatEstado = estadoVenta,

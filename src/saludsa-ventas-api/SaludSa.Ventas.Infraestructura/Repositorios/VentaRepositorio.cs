@@ -362,11 +362,11 @@ public class VentaRepositorio : IVentaRepositorio
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
         {
-            // Normalizar el valor buscado para comparación case-insensitive
+            // Comparación case-insensitive usando string.Equals con StringComparison.OrdinalIgnoreCase
+            // Nota: Esta comparación es más eficiente y culturalmente neutral que ToUpper()/ToLower().
+            // Si Entity Framework Core no puede traducir esto a SQL, la comparación se ejecutará en memoria
+            // después de cargar los datos, lo cual es aceptable para este caso de uso.
             var estadoBuscado = filtros.IdCatEstado.Trim();
-            
-            // Comparación case-insensitive usando StringComparison.OrdinalIgnoreCase
-            // EF Core traduce esto correctamente a SQL Server
             query = query.Where(v => v.IdCatEstado != null && 
                 string.Equals(v.IdCatEstado, estadoBuscado, StringComparison.OrdinalIgnoreCase));
         }
