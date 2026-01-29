@@ -1,3 +1,5 @@
+using System;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -13,6 +15,25 @@ namespace SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 /// </summary>
 public static class MetodoPagoProcesamientoHelper
 {
+    /// <summary>
+    /// Verifica si un string parece estar encriptado (Base64) en lugar de ser los últimos 4 dígitos sin encriptar
+    /// </summary>
+    private static bool PareceEncriptado(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+            return false;
+
+        // Si es exactamente 4 dígitos, no está encriptado
+        if (Regex.IsMatch(valor, @"^\d{4}$"))
+            return false;
+
+        // Si contiene caracteres Base64 típicos y tiene más de 4 caracteres, probablemente está encriptado
+        if (valor.Length > 4 && Regex.IsMatch(valor, @"^[A-Za-z0-9+/=]+$"))
+            return true;
+
+        return false;
+    }
+
     /// <summary>
     /// Procesa un método de pago: extrae los últimos 4 dígitos (si es necesario) y serializa la información a JSON
     /// </summary>
@@ -32,46 +53,114 @@ public static class MetodoPagoProcesamientoHelper
         CancellationToken cancellationToken = default)
     {
         // Los últimos 4 dígitos ahora vienen desde el frontend en el request
-        // Solo intentar desencriptar si no están presentes en el request
+        // Verificar si están presentes y si están encriptados
         string? ultimos4DigitosTarjeta = null;
         string? ultimos4DigitosCuenta = null;
 
-        if (tarjetaCredito != null && string.IsNullOrWhiteSpace(tarjetaCredito.Ultimos4Digitos))
+        if (tarjetaCredito != null)
         {
-            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
-            if (seguridadGrpcClient != null && logger != null)
+            if (string.IsNullOrWhiteSpace(tarjetaCredito.Ultimos4Digitos))
             {
-                var ultimos4Digitos = await MetodoPagoDesencriptacionHelper.ExtraerUltimos4DigitosAsync(
-                    tarjetaCredito,
-                    null,
-                    seguridadGrpcClient,
-                    logger,
-                    cancellationToken);
-                ultimos4DigitosTarjeta = ultimos4Digitos.Tarjeta;
+                // Si no vienen los últimos 4 dígitos, desencriptar el número de tarjeta para extraerlos
+                if (seguridadGrpcClient != null && logger != null)
+                {
+                    var ultimos4Digitos = await MetodoPagoDesencriptacionHelper.ExtraerUltimos4DigitosAsync(
+                        tarjetaCredito,
+                        null,
+                        seguridadGrpcClient,
+                        logger,
+                        cancellationToken);
+                    ultimos4DigitosTarjeta = ultimos4Digitos.Tarjeta;
+                }
             }
-        }
-        else if (tarjetaCredito != null)
-        {
-            ultimos4DigitosTarjeta = tarjetaCredito.Ultimos4Digitos;
+            else if (PareceEncriptado(tarjetaCredito.Ultimos4Digitos))
+            {
+                // Si los últimos 4 dígitos parecen estar encriptados, desencriptar el número de tarjeta para extraerlos
+                if (seguridadGrpcClient != null && logger != null)
+                {
+                    try
+                    {
+                        var ultimos4Digitos = await MetodoPagoDesencriptacionHelper.ExtraerUltimos4DigitosAsync(
+                            tarjetaCredito,
+                            null,
+                            seguridadGrpcClient,
+                            logger,
+                            cancellationToken);
+                        ultimos4DigitosTarjeta = ultimos4Digitos.Tarjeta;
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarning(ex, 
+                            "No se pudo desencriptar el número de tarjeta para extraer los últimos 4 dígitos. " +
+                            "Se usará el valor proporcionado tal cual.");
+                        // Si falla la desencriptación, usar el valor proporcionado (aunque esté encriptado)
+                        ultimos4DigitosTarjeta = tarjetaCredito.Ultimos4Digitos;
+                    }
+                }
+                else
+                {
+                    // Si no hay cliente de seguridad disponible, usar el valor proporcionado
+                    ultimos4DigitosTarjeta = tarjetaCredito.Ultimos4Digitos;
+                }
+            }
+            else
+            {
+                // Los últimos 4 dígitos vienen sin encriptar (4 dígitos)
+                ultimos4DigitosTarjeta = tarjetaCredito.Ultimos4Digitos;
+            }
         }
 
-        if (transferenciaBancaria != null && string.IsNullOrWhiteSpace(transferenciaBancaria.Ultimos4Digitos))
+        if (transferenciaBancaria != null)
         {
-            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
-            if (seguridadGrpcClient != null && logger != null)
+            if (string.IsNullOrWhiteSpace(transferenciaBancaria.Ultimos4Digitos))
             {
-                var ultimos4Digitos = await MetodoPagoDesencriptacionHelper.ExtraerUltimos4DigitosAsync(
-                    null,
-                    transferenciaBancaria,
-                    seguridadGrpcClient,
-                    logger,
-                    cancellationToken);
-                ultimos4DigitosCuenta = ultimos4Digitos.Cuenta;
+                // Si no vienen los últimos 4 dígitos, desencriptar el número de cuenta para extraerlos
+                if (seguridadGrpcClient != null && logger != null)
+                {
+                    var ultimos4Digitos = await MetodoPagoDesencriptacionHelper.ExtraerUltimos4DigitosAsync(
+                        null,
+                        transferenciaBancaria,
+                        seguridadGrpcClient,
+                        logger,
+                        cancellationToken);
+                    ultimos4DigitosCuenta = ultimos4Digitos.Cuenta;
+                }
             }
-        }
-        else if (transferenciaBancaria != null)
-        {
-            ultimos4DigitosCuenta = transferenciaBancaria.Ultimos4Digitos;
+            else if (PareceEncriptado(transferenciaBancaria.Ultimos4Digitos))
+            {
+                // Si los últimos 4 dígitos parecen estar encriptados, desencriptar el número de cuenta para extraerlos
+                if (seguridadGrpcClient != null && logger != null)
+                {
+                    try
+                    {
+                        var ultimos4Digitos = await MetodoPagoDesencriptacionHelper.ExtraerUltimos4DigitosAsync(
+                            null,
+                            transferenciaBancaria,
+                            seguridadGrpcClient,
+                            logger,
+                            cancellationToken);
+                        ultimos4DigitosCuenta = ultimos4Digitos.Cuenta;
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarning(ex, 
+                            "No se pudo desencriptar el número de cuenta para extraer los últimos 4 dígitos. " +
+                            "Se usará el valor proporcionado tal cual.");
+                        // Si falla la desencriptación, usar el valor proporcionado (aunque esté encriptado)
+                        ultimos4DigitosCuenta = transferenciaBancaria.Ultimos4Digitos;
+                    }
+                }
+                else
+                {
+                    // Si no hay cliente de seguridad disponible, usar el valor proporcionado
+                    ultimos4DigitosCuenta = transferenciaBancaria.Ultimos4Digitos;
+                }
+            }
+            else
+            {
+                // Los últimos 4 dígitos vienen sin encriptar (4 dígitos)
+                ultimos4DigitosCuenta = transferenciaBancaria.Ultimos4Digitos;
+            }
         }
 
         // Serializar información específica a JSON usando helper compartido con los últimos 4 dígitos
