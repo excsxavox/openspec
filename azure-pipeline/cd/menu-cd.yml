@@ -9,8 +9,6 @@ resources:
         branches:
           include:
             - develop
-            - test
-
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
@@ -22,3 +20,5 @@ extends:
     environmentDev: 'app-menu-nexsa-dev'
     environmentTest: 'app-menu-nexsa-test'
     requireDevApproval: true
+    enableDev: true
+    enableTest: false

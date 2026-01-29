@@ -18,3 +18,4 @@ extends:
     azureSubscriptionDev: 'Nexsa dev'
     appNameDev: 'app-requerimientos-nexsa-dev'
     environmentDev: 'app-requerimientos-nexsa-dev'
+    enableDev: true
