@@ -19,7 +19,8 @@ public record DatosInterviniente(
     string? GiroNegocio = null,
     string? Telefono = null,
     string? CorreoElectronico = null,
-    string? Celular = null);
+    string? Celular = null,
+    int? IdAffinity = null);
 
 /// <summary>
 /// Entidad que representa un interviniente según el esquema Clientes_Intervinientes
@@ -72,6 +73,7 @@ public class Interviniente : EntidadAuditable
         Telefono = datos.Telefono?.Trim() ?? string.Empty;
         Celular = datos.Celular?.Trim();
         CorreoElectronico = datos.CorreoElectronico?.Trim() ?? string.Empty;
+        IdAffinity = datos.IdAffinity;
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -97,6 +99,7 @@ public class Interviniente : EntidadAuditable
         Telefono = datos.Telefono?.Trim() ?? string.Empty;
         Celular = datos.Celular?.Trim();
         CorreoElectronico = datos.CorreoElectronico?.Trim() ?? string.Empty;
+        IdAffinity = datos.IdAffinity;
 
         MarcarModificacion(usuarioAuditoria);
     }

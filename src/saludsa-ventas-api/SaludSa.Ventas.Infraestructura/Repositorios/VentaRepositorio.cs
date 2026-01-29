@@ -364,9 +364,13 @@ public class VentaRepositorio : IVentaRepositorio
         {
             // Comparación case-insensitive usando ToUpper() que Entity Framework Core puede traducir a SQL
             // EF Core traduce ToUpper() a UPPER() en SQL Server, permitiendo comparaciones case-insensitive
+            // NOTA: Aunque el IDE sugiere usar string.Equals con StringComparison.OrdinalIgnoreCase,
+            // esa opción NO puede ser traducida por EF Core a SQL. Por lo tanto, ToUpper() es la solución correcta aquí.
             var estadoBuscado = filtros.IdCatEstado.Trim().ToUpper();
+#pragma warning disable CA1308 // Normalize strings to uppercase - EF Core requiere ToUpper() para traducción SQL
             query = query.Where(v => v.IdCatEstado != null && 
                 v.IdCatEstado.ToUpper() == estadoBuscado);
+#pragma warning restore CA1308
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
