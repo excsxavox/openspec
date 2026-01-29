@@ -5,6 +5,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
@@ -187,46 +188,13 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                     idVentas,
                     cancellationToken);
 
-                return inmueblesEntidades.Select(ConvertirInmuebleADto).ToList();
+                return inmueblesEntidades.Select(VentaCompletaHelper.ConvertirInmuebleADto).ToList();
             },
             "cargar inmuebles de la venta",
             new Dictionary<string, string> { { ClaveIdVentas, idVentas.ToString() } },
             defaultValue: new List<InmuebleDto>());
     }
 
-    /// <summary>
-    /// Convierte una entidad Inmueble a DTO
-    /// </summary>
-    private static InmuebleDto ConvertirInmuebleADto(Certificado.Entidades.Inmueble inmueble)
-    {
-        return new InmuebleDto(
-            IdInmuebles: inmueble.IdInmuebles,
-            IdVentas: inmueble.IdVentas,
-            IdCatTipoBien: inmueble.IdCatTipoBien,
-            IdCatProvincia: inmueble.IdCatProvincia,
-            IdCatCiudad: inmueble.IdCatCiudad,
-            CallePrincipal: inmueble.CallePrincipal,
-            CalleSecundaria: inmueble.CalleSecundaria,
-            Sector: inmueble.Sector,
-            NombreConjunto: inmueble.NombreConjunto,
-            NumeroManzana: inmueble.NumeroManzana,
-            NumeroCasa: inmueble.NumeroCasa,
-            AnioConstruccion: inmueble.AnioConstruccion,
-            NumeroPisos: inmueble.NumeroPisos,
-            DistanciaMarMetros: inmueble.DistanciaMarMetros,
-            EsRegionInsular: inmueble.EsRegionInsular,
-            EsZonaUrbana: inmueble.EsZonaUrbana,
-            CumpleValidaciones: inmueble.CumpleValidaciones,
-            Observaciones: inmueble.Observaciones,
-            DetalleEstructura: inmueble.DetalleEstructura,
-            Activo: inmueble.Activo,
-            FechaCreacion: inmueble.FechaCreacion,
-            FechaModificacion: inmueble.FechaModificacion,
-            FechaEliminacion: inmueble.FechaEliminacion,
-            UsuarioCreacion: inmueble.UsuarioCreacion,
-            UsuarioModificacion: inmueble.UsuarioModificacion,
-            UsuarioEliminacion: inmueble.UsuarioEliminacion);
-    }
 
     /// <summary>
     /// Carga la información del titular
@@ -252,36 +220,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 if (intervinienteTitular == null)
                     return null;
 
-                var nombreCompleto = ConstruirNombreCompleto(intervinienteTitular);
-
-                return new TitularDto(
-                    IdClientes: clienteTitular.IdClientes,
-                    IdIntervinientes: intervinienteTitular.IdIntervinientes,
-                    NumeroIdentificacion: intervinienteTitular.NumeroIdentificacion,
-                    TipoIdentificacion: intervinienteTitular.IdCatTipoIdentificacion,
-                    Nombres: intervinienteTitular.Nombres,
-                    Apellidos: intervinienteTitular.Apellidos,
-                    NombreCompleto: nombreCompleto,
-                    CorreoElectronico: intervinienteTitular.CorreoElectronico,
-                    Telefono: intervinienteTitular.Telefono,
-                    Celular: intervinienteTitular.Celular,
-                    // Datos del cliente
-                    IdCatGenero: clienteTitular.IdCatGenero,
-                    IdCatEstadoCivil: clienteTitular.IdCatEstadoCivil,
-                    IdCatNacionalidad: clienteTitular.IdCatNacionalidad,
-                    IdCatProvinciaNacimiento: clienteTitular.IdCatProvinciaNacimiento,
-                    FechaNacimiento: clienteTitular.FechaNacimiento,
-                    IdCatProvinciaResidencia: clienteTitular.IdCatProvinciaResidencia,
-                    IdCatCiudadResidencia: clienteTitular.IdCatCiudadResidencia,
-                    IdCatOcupacion: clienteTitular.IdCatOcupacion,
-                    NombreEmpresaTrabajo: clienteTitular.NombreEmpresaTrabajo,
-                    IdCatProvinciaTrabajo: clienteTitular.IdCatProvinciaTrabajo,
-                    IdCatCiudadTrabajo: clienteTitular.IdCatCiudadTrabajo,
-                    TelefonoTrabajo: clienteTitular.TelefonoTrabajo,
-                    // Datos adicionales del interviniente
-                    IdCatProvincia: intervinienteTitular.IdCatProvincia,
-                    IdCatCiudad: intervinienteTitular.IdCatCiudad,
-                    Direccion: intervinienteTitular.Direccion);
+                return VentaCompletaHelper.CrearTitularDto(clienteTitular, intervinienteTitular);
             },
             "cargar titular de la venta",
             new Dictionary<string, string> { { "IdClienteTitular", idClienteTitular.ToString() } },
@@ -312,37 +251,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 if (intervinienteContratante == null)
                     return null;
 
-                var nombreCompleto = ConstruirNombreCompleto(intervinienteContratante);
-
-                return new ContratanteDto(
-                    IdClientes: clienteContratante.IdClientes,
-                    IdIntervinientes: intervinienteContratante.IdIntervinientes,
-                    NumeroIdentificacion: intervinienteContratante.NumeroIdentificacion,
-                    TipoIdentificacion: intervinienteContratante.IdCatTipoIdentificacion,
-                    Nombres: intervinienteContratante.Nombres,
-                    Apellidos: intervinienteContratante.Apellidos,
-                    NombreCompleto: nombreCompleto,
-                    RazonSocial: intervinienteContratante.RazonSocial,
-                    CorreoElectronico: intervinienteContratante.CorreoElectronico,
-                    Telefono: intervinienteContratante.Telefono,
-                    Celular: intervinienteContratante.Celular,
-                    // Datos del cliente
-                    IdCatGenero: clienteContratante.IdCatGenero,
-                    IdCatEstadoCivil: clienteContratante.IdCatEstadoCivil,
-                    IdCatNacionalidad: clienteContratante.IdCatNacionalidad,
-                    IdCatProvinciaNacimiento: clienteContratante.IdCatProvinciaNacimiento,
-                    FechaNacimiento: clienteContratante.FechaNacimiento,
-                    IdCatProvinciaResidencia: clienteContratante.IdCatProvinciaResidencia,
-                    IdCatCiudadResidencia: clienteContratante.IdCatCiudadResidencia,
-                    IdCatOcupacion: clienteContratante.IdCatOcupacion,
-                    NombreEmpresaTrabajo: clienteContratante.NombreEmpresaTrabajo,
-                    IdCatProvinciaTrabajo: clienteContratante.IdCatProvinciaTrabajo,
-                    IdCatCiudadTrabajo: clienteContratante.IdCatCiudadTrabajo,
-                    TelefonoTrabajo: clienteContratante.TelefonoTrabajo,
-                    // Datos adicionales del interviniente
-                    IdCatProvincia: intervinienteContratante.IdCatProvincia,
-                    IdCatCiudad: intervinienteContratante.IdCatCiudad,
-                    Direccion: intervinienteContratante.Direccion);
+                return VentaCompletaHelper.CrearContratanteDto(clienteContratante, intervinienteContratante);
             },
             "cargar contratante de la venta",
             new Dictionary<string, string> { { "IdClienteContratante", idClienteContratante.ToString() } },
@@ -366,19 +275,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 if (intervinienteFacturacion == null)
                     return null;
 
-                var nombreCompleto = ConstruirNombreCompleto(intervinienteFacturacion);
-
-                return new FacturacionDto(
-                    IdIntervinientes: intervinienteFacturacion.IdIntervinientes,
-                    NumeroIdentificacion: intervinienteFacturacion.NumeroIdentificacion,
-                    TipoIdentificacion: intervinienteFacturacion.IdCatTipoIdentificacion,
-                    Nombres: intervinienteFacturacion.Nombres,
-                    Apellidos: intervinienteFacturacion.Apellidos,
-                    NombreCompleto: nombreCompleto,
-                    RazonSocial: intervinienteFacturacion.RazonSocial,
-                    CorreoElectronico: intervinienteFacturacion.CorreoElectronico,
-                    Telefono: intervinienteFacturacion.Telefono,
-                    Celular: intervinienteFacturacion.Celular);
+                return VentaCompletaHelper.CrearFacturacionDto(intervinienteFacturacion);
             },
             "cargar facturacion de la venta",
             new Dictionary<string, string> { { "IdIntervinienteFacturacion", idIntervinienteFacturacion.ToString() } },
@@ -496,19 +393,6 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         };
     }
 
-    /// <summary>
-    /// Construye el nombre completo a partir de nombres, apellidos o razón social
-    /// </summary>
-    private static string ConstruirNombreCompleto(EntidadesCliente.Interviniente interviniente)
-    {
-        if (!string.IsNullOrWhiteSpace(interviniente.Nombres) ||
-            !string.IsNullOrWhiteSpace(interviniente.Apellidos))
-        {
-            return $"{interviniente.Nombres} {interviniente.Apellidos}".Trim();
-        }
-
-        return interviniente.RazonSocial ?? string.Empty;
-    }
 
     /// <summary>
     /// Parsea IdMetodosPago (JSON string) a List<Guid>?

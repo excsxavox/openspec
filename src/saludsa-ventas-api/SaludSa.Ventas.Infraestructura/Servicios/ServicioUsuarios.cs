@@ -23,6 +23,10 @@ public class ServicioUsuarios : IServicioUsuarios
     private const string ClaveLogAuthorization = "Authorization";
     private const string ClaveLogIdUsuario = "IdUsuario";
     private const string ClaveLogContentPreview = "ContentPreview";
+    private const string TipoEntidadZonasSingular = "zonas";
+    private const string TipoEntidadZonasPlural = "Zonas";
+    private const string TipoEntidadLugaresSingular = "lugares";
+    private const string TipoEntidadLugaresPlural = "Lugares";
     
     private readonly HttpClient? _httpClient;
     private readonly IUsuariosGrpcClient? _usuariosGrpcClient;
@@ -137,8 +141,7 @@ public class ServicioUsuarios : IServicioUsuarios
     {
         return await IntentarObtenerPorGrpcAsync(
             idsZonasList,
-            "zonas",
-            "Zonas",
+            TipoEntidadZonasPlural,
             ObtenerNombresZonasPorGrpcAsync,
             cancellationToken);
     }
@@ -151,8 +154,8 @@ public class ServicioUsuarios : IServicioUsuarios
         return await ObtenerPorHttpAsync(
             idsZonasList,
             idCompania,
-            "zonas",
-            "Zonas",
+            TipoEntidadZonasSingular,
+            TipoEntidadZonasPlural,
             ObtenerJerarquiaZonasAsync,
             j => j?.Zonas,
             LogJerarquiaZonasVacia,
@@ -162,7 +165,7 @@ public class ServicioUsuarios : IServicioUsuarios
 
     private void LogJerarquiaZonasVacia(Guid? idCompania, JerarquiaZonasRespuesta? jerarquiaZonas)
     {
-        LogJerarquiaVacia(idCompania, jerarquiaZonas, "zonas", "Zonas", j => j?.Zonas);
+        LogJerarquiaVacia(idCompania, jerarquiaZonas, TipoEntidadZonasPlural, j => j?.Zonas);
     }
 
     private Dictionary<Guid, string> BuscarNombresZonasEnJerarquia(List<Guid> idsZonasList, List<JerarquiaZonaDto> zonas)
@@ -170,32 +173,12 @@ public class ServicioUsuarios : IServicioUsuarios
         return BuscarNombresEnJerarquia(
             idsZonasList,
             zonas,
-            "zonas",
-            "Zonas",
+            TipoEntidadZonasPlural,
             ClaveLogIdZona,
             ObtenerTodosIdsZonas,
             BuscarNombreZonaEnJerarquia);
     }
 
-    private void LogIdsZonasDisponibles(List<Guid> idsZonasDisponibles)
-    {
-        LogIdsDisponibles(idsZonasDisponibles, "zonas", "Zonas");
-    }
-
-    private void LogZonaEncontrada(Guid idZona, string nombreZona)
-    {
-        LogEntidadEncontrada(idZona, nombreZona, "Zona", ClaveLogIdZona, "NombreZona");
-    }
-
-    private void LogZonaNoEncontrada(Guid idZona, List<Guid> idsZonasDisponibles)
-    {
-        LogEntidadNoEncontrada(idZona, idsZonasDisponibles, "Zona", ClaveLogIdZona, "IdZonaExisteEnJerarquia");
-    }
-
-    private void LogResumenZonasObtenidas(List<Guid> idsZonasList, Dictionary<Guid, string> nombresDict)
-    {
-        LogResumenObtenidas(idsZonasList, nombresDict, "Zonas");
-    }
 
     public async Task<Dictionary<Guid, string>> ObtenerNombresLugaresAsync(
         IEnumerable<Guid> idsLugares,
@@ -229,8 +212,7 @@ public class ServicioUsuarios : IServicioUsuarios
     {
         return await IntentarObtenerPorGrpcAsync(
             idsLugaresList,
-            "lugares",
-            "Lugares",
+            TipoEntidadLugaresPlural,
             ObtenerNombresLugaresPorGrpcAsync,
             cancellationToken);
     }
@@ -240,7 +222,6 @@ public class ServicioUsuarios : IServicioUsuarios
     /// </summary>
     private async Task<Dictionary<Guid, string>?> IntentarObtenerPorGrpcAsync(
         List<Guid> idsList,
-        string tipoEntidadSingular,
         string tipoEntidadPlural,
         Func<IEnumerable<Guid>, CancellationToken, Task<Dictionary<Guid, string>>> obtenerPorGrpc,
         CancellationToken cancellationToken)
@@ -298,8 +279,7 @@ public class ServicioUsuarios : IServicioUsuarios
         return await ObtenerPorHttpAsync(
             idsLugaresList,
             idCompania,
-            "lugares",
-            "Lugares",
+            TipoEntidadLugaresPlural,
             ObtenerJerarquiaLugaresAsync,
             j => j?.Lugares,
             LogJerarquiaLugaresVacia,
@@ -313,7 +293,6 @@ public class ServicioUsuarios : IServicioUsuarios
     private async Task<Dictionary<Guid, string>> ObtenerPorHttpAsync<TJerarquia, TItem>(
         List<Guid> idsList,
         Guid? idCompania,
-        string tipoEntidadSingular,
         string tipoEntidadPlural,
         Func<Guid?, CancellationToken, Task<TJerarquia?>> obtenerJerarquia,
         Func<TJerarquia?, List<TItem>?> obtenerItems,
@@ -356,7 +335,7 @@ public class ServicioUsuarios : IServicioUsuarios
 
     private void LogJerarquiaLugaresVacia(Guid? idCompania, JerarquiaLugaresRespuesta? jerarquiaLugares)
     {
-        LogJerarquiaVacia(idCompania, jerarquiaLugares, "lugares", "Lugares", j => j?.Lugares);
+        LogJerarquiaVacia(idCompania, jerarquiaLugares, TipoEntidadLugaresPlural, j => j?.Lugares);
     }
 
     private Dictionary<Guid, string> BuscarNombresLugaresEnJerarquia(List<Guid> idsLugaresList, List<JerarquiaLugarDto> lugares)
@@ -364,32 +343,13 @@ public class ServicioUsuarios : IServicioUsuarios
         return BuscarNombresEnJerarquia(
             idsLugaresList,
             lugares,
-            "lugares",
-            "Lugares",
+            TipoEntidadLugaresSingular,
+            TipoEntidadLugaresPlural,
             ClaveLogIdLugar,
             ObtenerTodosIdsLugares,
             BuscarNombreLugarEnJerarquia);
     }
 
-    private void LogIdsLugaresDisponibles(List<Guid> idsLugaresDisponibles)
-    {
-        LogIdsDisponibles(idsLugaresDisponibles, "lugares", "Lugares");
-    }
-
-    private void LogLugarEncontrado(Guid idLugar, string nombreLugar)
-    {
-        LogEntidadEncontrada(idLugar, nombreLugar, "Lugar", ClaveLogIdLugar, "NombreLugar");
-    }
-
-    private void LogLugarNoEncontrado(Guid idLugar, List<Guid> idsLugaresDisponibles)
-    {
-        LogEntidadNoEncontrada(idLugar, idsLugaresDisponibles, "Lugar", ClaveLogIdLugar, "IdLugarExisteEnJerarquia");
-    }
-
-    private void LogResumenLugaresObtenidos(List<Guid> idsLugaresList, Dictionary<Guid, string> nombresDict)
-    {
-        LogResumenObtenidas(idsLugaresList, nombresDict, "Lugares");
-    }
 
     // Métodos genéricos helper para reducir duplicación
     private void LogJerarquiaVacia<T>(
@@ -411,7 +371,6 @@ public class ServicioUsuarios : IServicioUsuarios
     private Dictionary<Guid, string> BuscarNombresEnJerarquia<T>(
         List<Guid> idsList,
         List<T> items,
-        string tipoEntidadSingular,
         string tipoEntidadPlural,
         string claveLogId,
         Func<List<T>, HashSet<Guid>> obtenerTodosIds,
@@ -421,7 +380,7 @@ public class ServicioUsuarios : IServicioUsuarios
         var idsDisponibles = obtenerTodosIds(items);
         var idsDisponiblesList = idsDisponibles.ToList();
         
-        LogIdsDisponibles(idsDisponiblesList, tipoEntidadSingular, tipoEntidadPlural);
+        LogIdsDisponibles(idsDisponiblesList, tipoEntidadPlural);
         
         foreach (var id in idsList)
         {
@@ -441,7 +400,7 @@ public class ServicioUsuarios : IServicioUsuarios
         return nombresDict;
     }
 
-    private void LogIdsDisponibles(List<Guid> idsDisponibles, string tipoEntidadSingular, string tipoEntidadPlural)
+    private void LogIdsDisponibles(List<Guid> idsDisponibles, string tipoEntidadPlural)
     {
         _loggerEventGrid.Info($"IDs de {tipoEntidadPlural} disponibles en la jerarquía", new Dictionary<string, string>
         {
@@ -488,8 +447,7 @@ public class ServicioUsuarios : IServicioUsuarios
     {
         return await ObtenerJerarquiaAsync<JerarquiaZonasRespuesta>(
             idCompania,
-            "zonas",
-            "zonas",
+            TipoEntidadZonasPlural,
             "Zonas",
             cancellationToken);
     }
@@ -503,8 +461,7 @@ public class ServicioUsuarios : IServicioUsuarios
     {
         return await ObtenerJerarquiaAsync<JerarquiaLugaresRespuesta>(
             idCompania,
-            "lugares",
-            "lugares",
+            TipoEntidadLugaresPlural,
             "Lugares",
             cancellationToken);
     }
@@ -514,7 +471,6 @@ public class ServicioUsuarios : IServicioUsuarios
     /// </summary>
     private async Task<T?> ObtenerJerarquiaAsync<T>(
         Guid? idCompania,
-        string tipoEntidad,
         string tipoEntidadPlural,
         string propiedadContador,
         CancellationToken cancellationToken) where T : class

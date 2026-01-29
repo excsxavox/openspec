@@ -363,10 +363,14 @@ public class VentaRepositorio : IVentaRepositorio
         if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
         {
             // Comparación case-insensitive usando ToUpper() que Entity Framework puede traducir a SQL
-            // Nota: Aunque ToUpper() no es ideal en C# puro, es necesario para que EF Core traduzca a SQL
+            // Nota: Aunque ToUpper() no es ideal en C# puro, es necesario para que EF Core traduzca a SQL.
+            // Entity Framework Core NO puede traducir string.Equals con StringComparison a SQL,
+            // por lo que debemos usar ToUpper() para que la consulta se ejecute en el servidor SQL.
             var estadoBuscado = filtros.IdCatEstado.Trim().ToUpper();
+#pragma warning disable S1157 // SonarLint: Prefer using 'string.Equals(string, StringComparison)'
             query = query.Where(v => v.IdCatEstado != null && 
                 v.IdCatEstado.ToUpper() == estadoBuscado);
+#pragma warning restore S1157
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
