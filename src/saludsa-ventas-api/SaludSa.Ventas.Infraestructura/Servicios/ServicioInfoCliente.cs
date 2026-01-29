@@ -51,9 +51,7 @@ public class ServicioInfoCliente : IServicioInfoCliente
             }
 
             var contactos = await ObtenerContactosAsync(cliente.IdClientes, cancellationToken);
-            // ClienteDirecciones: No se consulta, se envía vacío
-            // var direcciones = await ObtenerDireccionesAsync(cliente.IdClientes, cancellationToken);
-            var direcciones = new List<ClienteDireccion>(); // Lista vacía
+            var direcciones = await ObtenerDireccionesAsync(cliente.IdClientes, cancellationToken);
 
             return ConstruirInfoClienteDominio(interviniente, cliente, contactos, direcciones);
         }

@@ -72,11 +72,10 @@ public class CreadorVentaCompletaHelper
             // Crear métodos de pago y obtener sus IDs
             var idsMetodosPago = await CrearMetodosPagoAsync(request, usuarioAuditoria, cancellationToken);
             
-            // Actualizar la venta con el primer ID de método de pago (la conversión de EF Core guardará como JSON)
-            // Nota: Se guarda solo el primer GUID, pero EF Core lo convertirá a formato JSON array [guid] en la BD
+            // Actualizar la venta con los IDs de los métodos de pago guardados
             if (idsMetodosPago.Count > 0)
             {
-                //ventaGuardada.IdMetodosPago = idsMetodosPago[0];
+                ventaGuardada.IdMetodosPago = JsonSerializer.Serialize(idsMetodosPago);
                 ventaGuardada = await _ventaRepositorio.ActualizarAsync(ventaGuardada, cancellationToken);
             }
 
@@ -236,23 +235,23 @@ public class CreadorVentaCompletaHelper
             return idsMetodosPago;
         }
 
-        //foreach (var metodoPagoRequest in metodosPago)
-        //{
-        //    try
-        //    {
-        //        var idMetodoPago = await ProcesarMetodoPagoAsync(
-        //            metodoPagoRequest, request, usuarioAuditoria, cancellationToken);
-                
-        //        if (idMetodoPago.HasValue)
-        //        {
-        //            idsMetodosPago.Add(idMetodoPago.Value);
-        //        }
-        //    }
-        //    catch (Exception)
-        //    {
-        //        // Continuar con el siguiente método de pago si hay un error
-        //    }
-        //}
+        foreach (var metodoPagoRequest in request.MetodosPago)
+        {
+            try
+            {
+                var idMetodoPago = await ProcesarMetodoPagoAsync(
+                    metodoPagoRequest, request, usuarioAuditoria, cancellationToken);
+
+                if (idMetodoPago.HasValue)
+                {
+                    idsMetodosPago.Add(idMetodoPago.Value);
+                }
+            }
+            catch (Exception)
+            {
+                // Continuar con el siguiente método de pago si hay un error
+            }
+        }
 
         return idsMetodosPago;
     }

@@ -11,6 +11,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// </summary>
 public class ConsultarInfoClienteCasoDeUso
 {
+    private const string KeyMensaje = "Mensaje";
+
     private readonly IServicioInfoCliente _servicio;
     private readonly IServicioDatosClientePorSponsor _servicioDatosClientePorSponsor;
     private readonly IServicioCatalogos _servicioCatalogos;
@@ -84,7 +86,7 @@ public class ConsultarInfoClienteCasoDeUso
                 {
                     { "NumeroIdentificacion", request.NumeroIdentificacion ?? "null" },
                     { "IdCliente", request.IdCliente?.ToString() ?? "null" },
-                    { "Mensaje", ex.Message }
+                    { KeyMensaje, ex.Message }
                 });
             throw;
         }
@@ -177,26 +179,6 @@ public class ConsultarInfoClienteCasoDeUso
     }
 
     /// <summary>
-    /// Mapea una dirección del dominio a DTO
-    /// </summary>
-    private static DireccionDto MapearDireccion(DireccionDominio? direccion)
-    {
-        if (direccion == null)
-        {
-            return new DireccionDto();
-        }
-
-        return new DireccionDto
-        {
-            CallePrincipal = direccion.CallePrincipal,
-            CalleSecundaria = direccion.CalleSecundaria ?? string.Empty,
-            NumeroCasa = direccion.NumeroCasa,
-            Sector = direccion.Sector,
-            Referencia = direccion.Referencia ?? string.Empty
-        };
-    }
-
-    /// <summary>
     /// Obtiene datos por sponsor usando el servicio existente
     /// </summary>
     private async Task<List<ClientePorSponsorDto>> ObtenerDatosPorSponsorAsync(
@@ -251,7 +233,7 @@ public class ConsultarInfoClienteCasoDeUso
                 new Dictionary<string, string>
                 {
                     { "NumeroIdentificacion", numeroIdentificacion },
-                    { "Mensaje", ex.Message }
+                    { KeyMensaje, ex.Message }
                 });
             return new List<ClientePorSponsorDto>();
         }
@@ -316,7 +298,7 @@ public class ConsultarInfoClienteCasoDeUso
                 "Error al obtener opciones de selects",
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { KeyMensaje, ex.Message }
                 });
             // Retornar opciones vacías en caso de error
             return new OpcionesSelectsDto();
@@ -408,7 +390,7 @@ public class ConsultarInfoClienteCasoDeUso
                 new Dictionary<string, string>
                 {
                     { "CodigoProvincia", codigoProvincia ?? "null" },
-                    { "Mensaje", ex.Message }
+                    { KeyMensaje, ex.Message }
                 });
             return null;
         }
@@ -464,7 +446,7 @@ public class ConsultarInfoClienteCasoDeUso
                 new Dictionary<string, string>
                 {
                     { "CodigoCiudad", codigoCiudad ?? "null" },
-                    { "Mensaje", ex.Message }
+                    { KeyMensaje, ex.Message }
                 });
             return null;
         }
@@ -520,7 +502,7 @@ public class ConsultarInfoClienteCasoDeUso
                 new Dictionary<string, string>
                 {
                     { "CodigoGenero", codigoGenero ?? "null" },
-                    { "Mensaje", ex.Message }
+                    { KeyMensaje, ex.Message }
                 });
             return null;
         }
@@ -576,7 +558,7 @@ public class ConsultarInfoClienteCasoDeUso
                 new Dictionary<string, string>
                 {
                     { "CodigoEstadoCivil", codigoEstadoCivil ?? "null" },
-                    { "Mensaje", ex.Message }
+                    { KeyMensaje, ex.Message }
                 });
             return null;
         }
@@ -632,7 +614,7 @@ public class ConsultarInfoClienteCasoDeUso
                 new Dictionary<string, string>
                 {
                     { "CodigoPaisOrigen", codigoPaisOrigen ?? "null" },
-                    { "Mensaje", ex.Message }
+                    { KeyMensaje, ex.Message }
                 });
             return null;
         }

@@ -30,7 +30,6 @@ public class FichaClienteControlador : ControllerBase
     private readonly ConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
     private readonly ConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly ConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
-    private readonly IServicioCatalogos _servicioCatalogos;
 
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
@@ -38,8 +37,7 @@ public class FichaClienteControlador : ControllerBase
         ConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
         ConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
         ConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
-        ConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso,
-        IServicioCatalogos servicioCatalogos)
+        ConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _consultarActividadRecienteCasoDeUso = consultarActividadRecienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarActividadRecienteCasoDeUso));
@@ -47,7 +45,6 @@ public class FichaClienteControlador : ControllerBase
         _consultarProductosClienteCasoDeUso = consultarProductosClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarProductosClienteCasoDeUso));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
         _consultarClientesListadoCasoDeUso = consultarClientesListadoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarClientesListadoCasoDeUso));
-        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
     }
 
     /// <summary>
