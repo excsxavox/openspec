@@ -107,6 +107,7 @@ public class Contacto : EntidadAuditable
         public string Apellidos { get; set; } = string.Empty;
         public string Correo { get; set; } = string.Empty;
         public string Telefonos { get; set; } = string.Empty;
+        public int? IdAffinity { get; set; }
     }
 
     /// <summary>
