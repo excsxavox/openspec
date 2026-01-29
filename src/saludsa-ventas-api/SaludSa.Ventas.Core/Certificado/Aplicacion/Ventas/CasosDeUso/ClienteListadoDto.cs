@@ -1,4 +1,4 @@
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
 /// DTO que representa un cliente en listados con información resumida

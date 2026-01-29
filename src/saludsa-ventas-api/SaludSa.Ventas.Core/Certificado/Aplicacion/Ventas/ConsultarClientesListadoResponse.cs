@@ -1,4 +1,5 @@
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 

@@ -1,6 +1,5 @@
 using System.Globalization;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 

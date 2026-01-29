@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
 
 /// <summary>
 /// Response con la actividad reciente

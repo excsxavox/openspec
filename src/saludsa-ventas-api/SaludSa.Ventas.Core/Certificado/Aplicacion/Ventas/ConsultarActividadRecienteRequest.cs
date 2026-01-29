@@ -1,4 +1,4 @@
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
 
 /// <summary>
 /// Request para consultar actividad reciente de un cliente
