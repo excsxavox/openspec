@@ -108,7 +108,8 @@ public record LugarJerarquiaDto(
     Guid IdZona,
     string CodigoLugar,
     string NombreLugar,
-    LugarJerarquiaDto? LugarPadre // null si es raíz
+    LugarJerarquiaDto? LugarPadre, // null si es raíz
+    DateTime? FechaCreacion // Fecha de creación desde UsuarioLugares (solo en el nivel raíz, null en niveles anidados)
 );
 
 /// <summary>

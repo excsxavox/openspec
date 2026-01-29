@@ -9,37 +9,15 @@ resources:
         branches:
           include:
             - develop
-            - test
-
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
     serviceName: 'Usuarios API'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-usuarios-dev'
+    appNameDev: 'app-usuarios-nexsa-dev'
     appNameTest: 'app-usuarios-nexsa-test'
-    environmentDev: 'app-usuarios-dev'
+    environmentDev: 'app-usuarios-nexsa-dev'
     environmentTest: 'app-usuarios-nexsa-test'
-
-# Despliegue adicional a app-usuarios-nexsa-dev
-stages:
-  - stage: Deploy_Dev_Nexsa
-    displayName: 'Deploy to Dev Nexsa'
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
-    dependsOn: Deploy_Dev
-    jobs:
-      - job: Deploy_Dev_Nexsa
-        displayName: 'Deploy Dev Nexsa'
-        steps:
-          - download: ci
-            artifact: drop
-            patterns: '**/*.zip'
-
-          - task: AzureWebApp@1
-            displayName: 'Deploy web app (Dev Nexsa)'
-            inputs:
-              azureSubscription: 'Nexsa dev'
-              appType: 'webAppLinux'
-              appName: 'app-usuarios-nexsa-dev'
-              package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+    enableDev: true
+    enableTest: false

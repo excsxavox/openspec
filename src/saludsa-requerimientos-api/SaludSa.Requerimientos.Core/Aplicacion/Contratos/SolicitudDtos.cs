@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SaludSa.Requerimientos.Core.Aplicacion.Contratos;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace SaludSa.Requerimientos.Core.Aplicacion.Contratos;
 /// </summary>
 public record TelefonoContactoDto(
     string IdCatTipoContacto,
-    string CodigoPais,
+    string IdCatCodigoPais,
     string NumeroTelefono,
     bool EsPrincipal
 );
@@ -22,10 +24,9 @@ public record CrearSolicitudSolicitud(
     string? Observacion,
     string? IdCatEstadoSolicitud,
     Guid? IdUsuarioAsignado,
-    Guid? IdProducto,
-    int? IdProductoAffinity,
-    Guid? IdPlan,
-    int? IdPlanAffinity,
+    Guid? IdVenta,
+    Guid? IdEjecutivoCallCenter,
+    string? IdEjecutivoCallCenterAffinity,
     int? IdAffinity,
     List<TelefonoContactoDto> TelefonosContacto
 );
@@ -45,10 +46,9 @@ public record SolicitudDatosCreacion
     public string? RelacionConTitular { get; init; }
     public string? Observacion { get; init; }
     public Guid? IdUsuarioAsignado { get; init; }
-    public Guid? IdProducto { get; init; }
-    public int? IdProductoAffinity { get; init; }
-    public Guid? IdPlan { get; init; }
-    public int? IdPlanAffinity { get; init; }
+    public Guid? IdVenta { get; init; }
+    public Guid? IdEjecutivoCallCenter { get; init; }
+    public string? IdEjecutivoCallCenterAffinity { get; init; }
     public int? IdAffinity { get; init; }
 }
 
@@ -62,3 +62,90 @@ public record SolicitudCreadaDto(
     DateTime FechaCreacion,
     int TotalTelefonosContacto
 );
+
+/// <summary>
+/// DTO para respuesta completa de solicitud con todos sus datos
+/// </summary>
+public record SolicitudDetalleDto(
+    Guid IdSolicitudes,
+    Guid IdClientes,
+    string IdCatTipoSolicitud,
+    string IdCatTipoSolicitante,
+    string? NombreSolicitante,
+    string? RelacionConTitular,
+    string? Observacion,
+    string IdCatEstadoSolicitud,
+    Guid? IdUsuarioAsignado,
+    Guid? IdVenta,
+    Guid? IdEjecutivoCallCenter,
+    string? IdEjecutivoCallCenterAffinity,
+    int? IdAffinity,
+    DateTime? FechaResolucion,
+    string? ObservacionResolucion,
+    DateTime FechaCreacion,
+    DateTime? FechaModificacion,
+    string? UsuarioCreacion,
+    string? UsuarioModificacion,
+    List<TelefonoContactoDetalleDto> TelefonosContacto
+);
+
+/// <summary>
+/// DTO para teléfono de contacto con todos sus datos
+/// </summary>
+public record TelefonoContactoDetalleDto(
+    Guid IdTelefonosContacto,
+    Guid IdSolicitudes,
+    string IdCatTipoContacto,
+    string IdCatCodigoPais,
+    string NumeroTelefono,
+    bool EsPrincipal,
+    DateTime FechaCreacion,
+    DateTime? FechaModificacion,
+    string? UsuarioCreacion,
+    string? UsuarioModificacion
+);
+
+#region DTOs para Reporte de Requerimientos
+
+/// <summary>
+/// Request para consultar requerimientos con filtros (solo filtros, sin paginación)
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ConsultarRequerimientosRequest(
+    Guid? IdSolicitudes = null,                // Filtro opcional: ID de la solicitud
+    string? IdCatEstadoSolicitud = null,      // Filtro opcional: estado de la solicitud
+    string? FechaDesde = null,                 // Filtro opcional: fecha desde (formato: dd/MM/yyyy)
+    string? FechaHasta = null,                // Filtro opcional: fecha hasta (formato: dd/MM/yyyy)
+    Guid? IdClientes = null,                   // Filtro opcional: ID del cliente
+    string? IdCatTipoSolicitud = null,         // Filtro opcional: tipo de solicitud
+    Guid? IdUsuarioAsignado = null             // Filtro opcional: usuario asignado
+);
+
+/// <summary>
+/// Item individual de resultado de Reporte de Requerimientos
+/// Contiene los campos necesarios para el reporte
+/// </summary>
+public record RequerimientoReporteItemDto(
+    Guid IdSolicitudes,
+    Guid IdClientes,
+    string IdCatTipoSolicitud,
+    string IdCatTipoSolicitante,
+    string? NombreSolicitante,
+    string? RelacionConTitular,
+    string? Observacion,
+    string IdCatEstadoSolicitud,
+    Guid? IdUsuarioAsignado,
+    Guid? IdVenta,
+    Guid? IdEjecutivoCallCenter,
+    string? IdEjecutivoCallCenterAffinity,
+    int? IdAffinity,
+    DateTime? FechaResolucion,
+    string? ObservacionResolucion,
+    DateTime FechaCreacion,
+    DateTime? FechaModificacion,
+    string? UsuarioCreacion,
+    string? UsuarioModificacion,
+    List<TelefonoContactoDto> TelefonosContacto
+);
+
+#endregion

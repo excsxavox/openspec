@@ -30,9 +30,9 @@ public class TelefonoContactoMapeoConfigurador : IEntityTypeConfiguration<Telefo
             .HasMaxLength(100)
             .IsRequired();
 
-        builder.Property(t => t.CodigoPais)
-            .HasColumnName("CodigoPais")
-            .HasMaxLength(10)
+        builder.Property(t => t.IdCatCodigoPais)
+            .HasColumnName("IdCatCodigoPais")
+            .HasMaxLength(100)
             .IsRequired();
 
         builder.Property(t => t.NumeroTelefono)
