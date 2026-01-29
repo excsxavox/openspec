@@ -53,6 +53,20 @@ public class GuardarVentaCompletaCasoDeUso
                 "Los métodos de pago son obligatorios en la creación");
         }
 
+        // Filtrar métodos de pago con tipo "OTRO" y idMetodosPago null (indica que no se envió método de pago)
+        // Si después del filtro no quedan métodos válidos, se permite continuar sin métodos de pago
+        var metodosPagoValidos = request.MetodosPago
+            .Where(mp => !(mp.IdCatTipoMetodoPago == "OTRO" && 
+                          (mp.IdMetodosPago == null || mp.IdMetodosPago == Guid.Empty)))
+            .ToList();
+
+        if (metodosPagoValidos.Count == 0)
+        {
+            // Si todos los métodos son "OTRO" con id null, se permite continuar sin métodos de pago
+            // Esto significa que no se registró método de pago y se omite
+            return null;
+        }
+
         // Nota: La validación de inmuebles se hace en ValidarInmueblesSegunTipoProducto
         // basándose en si el producto es tipo BIENES (requiere inmuebles) o PERSONA (no requiere)
 
@@ -114,7 +128,9 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            IdMetodosPago = null, // Se actualizará después con los IDs serializados como JSON
+            // IdMetodosPago se llena después de procesar los métodos de pago (ver línea 762)
+            // Inicializar con array JSON vacío para evitar NULL en la base de datos
+            IdMetodosPago = "[]", // Se actualizará con los IDs reales después de guardar los métodos de pago
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -172,7 +188,8 @@ public class GuardarVentaCompletaCasoDeUso
         venta.IdPlan = request.IdPlan;
         venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
         venta.Monto = request.Monto;
-        // IdMetodosPago se actualizará después con los IDs serializados como JSON
+        // IdMetodosPago se actualiza después de procesar los métodos de pago (ver línea 762)
+        // No se actualiza aquí porque viene como List<Guid>? y necesita serializarse a JSON
         venta.IdCatEtapa = request.IdCatEtapa;
         venta.IdCatEstado = request.IdCatEstado ?? "PENDIENTE";
         venta.IdCatTipoVenta = request.IdCatTipoVenta;
@@ -208,9 +225,36 @@ public class GuardarVentaCompletaCasoDeUso
             return Resultado<List<MetodoPagoDto>>.Exito(metodosPagoDto);
         }
 
+        // Filtrar métodos de pago con tipo "OTRO" y idMetodosPago null (indica que no se envió método de pago)
+        var metodosPagoValidos = metodosPagoRequest
+            .Where(mp => !(mp.IdCatTipoMetodoPago == "OTRO" && 
+                          (mp.IdMetodosPago == null || mp.IdMetodosPago == Guid.Empty)))
+            .ToList();
+
+        if (metodosPagoValidos.Count == 0)
+        {
+            _loggerEventGrid.Info(
+                "Todos los métodos de pago fueron filtrados (tipo OTRO con id null). No se procesarán métodos de pago.",
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                    { "CantidadMetodosPagoOriginal", metodosPagoRequest.Count.ToString() }
+                });
+            return Resultado<List<MetodoPagoDto>>.Exito(metodosPagoDto);
+        }
+
+        _loggerEventGrid.Info(
+            "Métodos de pago después del filtro",
+            new Dictionary<string, string>
+            {
+                { "CantidadMetodosPagoValidos", metodosPagoValidos.Count.ToString() },
+                { "CantidadMetodosPagoOriginal", metodosPagoRequest.Count.ToString() },
+                { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() }
+            });
+
         var idCliente = venta.IdClienteTipoContratante;
 
-        foreach (var metodoPagoRequest in metodosPagoRequest)
+        foreach (var metodoPagoRequest in metodosPagoValidos)
         {
             _loggerEventGrid.Info(
                 "Procesando método de pago individual",
@@ -692,7 +736,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan: venta.IdPlan,
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
-            IdMetodosPago: venta.IdMetodosPago,
+            IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear JSON string a List<Guid>?
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado ?? string.Empty,
             IdCatTipoVenta: venta.IdCatTipoVenta,
@@ -1380,6 +1424,28 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         return direccion;
+    }
+
+    /// <summary>
+    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
+    /// </summary>
+    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
+    {
+        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+            return ids;
+        }
+        catch
+        {
+            // Si falla el parseo, retornar null
+            return null;
+        }
     }
 
     #endregion

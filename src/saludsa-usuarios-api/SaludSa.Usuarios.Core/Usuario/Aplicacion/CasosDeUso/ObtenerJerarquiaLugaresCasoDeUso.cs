@@ -15,15 +15,18 @@ public class ObtenerJerarquiaLugaresCasoDeUso
 {
     private readonly IServicioJerarquiaLugar _servicioJerarquiaLugar;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
+    private readonly ObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
     private readonly ILogger<ObtenerJerarquiaLugaresCasoDeUso> _logger;
 
     public ObtenerJerarquiaLugaresCasoDeUso(
         IServicioJerarquiaLugar servicioJerarquiaLugar,
         ICompaniaNegocioRepositorio companiaNegocioRepositorio,
+        ObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso,
         ILogger<ObtenerJerarquiaLugaresCasoDeUso> logger)
     {
         _servicioJerarquiaLugar = servicioJerarquiaLugar;
         _companiaNegocioRepositorio = companiaNegocioRepositorio;
+        _obtenerJerarquiaZonasCasoDeUso = obtenerJerarquiaZonasCasoDeUso;
         _logger = logger;
     }
 
@@ -38,7 +41,7 @@ public class ObtenerJerarquiaLugaresCasoDeUso
 
         try
         {
-            // Construir la jerarquía usando el servicio de dominio
+            // Construir la jerarquía de lugares usando el servicio de dominio
             var componentesLugar = await _servicioJerarquiaLugar.ConstruirJerarquiaPorCompaniaAsync(
                 idCompania,
                 cancellationToken);
@@ -48,6 +51,11 @@ public class ObtenerJerarquiaLugaresCasoDeUso
                 .Select(c => MapearComponenteADto(c))
                 .ToList();
 
+            // Obtener jerarquía de zonas
+            var jerarquiaZonasRespuesta = await _obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(
+                idCompania,
+                cancellationToken);
+
             // Obtener IdAffinity de CompaniaNegocio
             var companiaNegocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
             var idAffinity = companiaNegocio?.IdAffinity;
@@ -55,7 +63,8 @@ public class ObtenerJerarquiaLugaresCasoDeUso
             return new JerarquiaLugaresRespuesta(
                 IdCompania: idCompania,
                 IdAffinity: idAffinity,
-                Lugares: lugaresDto
+                Lugares: lugaresDto,
+                Zonas: jerarquiaZonasRespuesta.Zonas
             );
         }
         catch (InvalidOperationException ex)
