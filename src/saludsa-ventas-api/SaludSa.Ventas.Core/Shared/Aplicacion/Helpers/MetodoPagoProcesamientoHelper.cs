@@ -213,7 +213,7 @@ public static partial class MetodoPagoProcesamientoHelper
                 seguridadGrpcClient,
                 logger,
                 cancellationToken);
-            return ultimos4Digitos.Cuenta ?? transferenciaBancaria.Ultimos4Digitos;
+            return ultimos4Digitos.Cuenta ?? transferenciaBancaria.Ultimos4Digitos ?? string.Empty;
         }
         catch (Exception ex)
         {
