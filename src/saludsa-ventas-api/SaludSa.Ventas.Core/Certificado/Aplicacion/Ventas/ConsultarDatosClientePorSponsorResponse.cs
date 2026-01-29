@@ -36,9 +36,14 @@ public record ClientePorSponsorDto
     public string Identificacion { get; init; } = string.Empty;
 
     /// <summary>
-    /// Ubicación del cliente (ciudad, provincia - país)
+    /// Ubicación del cliente (nombre de la ciudad)
     /// </summary>
     public string Ubicacion { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID de ubicación (GUID de la ciudad)
+    /// </summary>
+    public string IdUbicacion { get; init; } = string.Empty;
 
     /// <summary>
     /// Email del cliente

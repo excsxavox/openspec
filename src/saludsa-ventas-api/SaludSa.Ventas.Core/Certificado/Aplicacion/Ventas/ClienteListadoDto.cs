@@ -25,9 +25,14 @@ public record ClienteListadoDto(
     string TipoIdentificador,
     
     /// <summary>
-    /// Ubicación del cliente (ciudad, provincia)
+    /// Ubicación del cliente (nombre de la ciudad)
     /// </summary>
     string Ubicacion,
+    
+    /// <summary>
+    /// ID de ubicación (GUID de la ciudad)
+    /// </summary>
+    string IdUbicacion,
     
     /// <summary>
     /// Rol del cliente (Titular, Contratante, etc.)

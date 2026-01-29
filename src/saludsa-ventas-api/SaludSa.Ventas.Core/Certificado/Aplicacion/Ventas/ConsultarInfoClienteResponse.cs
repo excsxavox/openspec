@@ -23,14 +23,19 @@ public record DatosGeneralesDto
 {
     public string Nombres { get; init; } = string.Empty;
     public string Apellidos { get; init; } = string.Empty;
+    public string IdProvincia { get; init; } = string.Empty;
     public string Provincia { get; init; } = string.Empty;
+    public string IdCiudad { get; init; } = string.Empty;
     public string Ciudad { get; init; } = string.Empty;
     public string? Parroquia { get; init; }
+    public string IdGenero { get; init; } = string.Empty;
     public string Genero { get; init; } = string.Empty;
     public string FechaNacimiento { get; init; } = string.Empty;
+    public string IdEstadoCivil { get; init; } = string.Empty;
     public string EstadoCivil { get; init; } = string.Empty;
     public string Identificacion { get; init; } = string.Empty;
     public string FechaFallecimiento { get; init; } = string.Empty;
+    public string IdPaisOrigen { get; init; } = string.Empty;
     public string PaisOrigen { get; init; } = string.Empty;
     public string NumeroHijos { get; init; } = "0";
 }

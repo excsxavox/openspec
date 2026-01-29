@@ -62,7 +62,7 @@ public class ConsultarInfoClienteCasoDeUso
             // Construir respuesta
             var respuesta = new ConsultarInfoClienteResponse
             {
-                DatosGenerales = MapearDatosGenerales(infoCliente),
+                DatosGenerales = await MapearDatosGeneralesAsync(infoCliente, cancellationToken),
                 DatosContacto = MapearDatosContacto(infoCliente),
                 // ClienteDirecciones: Se envía vacío (no se consulta de BD)
                 DireccionDomicilio = new DireccionDto(), // Objeto vacío
@@ -91,23 +91,37 @@ public class ConsultarInfoClienteCasoDeUso
     }
 
     /// <summary>
-    /// Mapea datos generales del dominio a DTO
+    /// Mapea datos generales del dominio a DTO obteniendo nombres desde catálogos
     /// </summary>
-    private static DatosGeneralesDto MapearDatosGenerales(InfoClienteDominio info)
+    private async Task<DatosGeneralesDto> MapearDatosGeneralesAsync(
+        InfoClienteDominio info,
+        CancellationToken cancellationToken)
     {
+        // Obtener nombres desde catálogos
+        var nombreProvincia = await ObtenerNombreProvinciaAsync(info.IdCatProvinciaResidencia, cancellationToken);
+        var nombreCiudad = await ObtenerNombreCiudadAsync(info.IdCatCiudadResidencia, cancellationToken);
+        var nombreGenero = await ObtenerNombreGeneroAsync(info.IdCatGenero, cancellationToken);
+        var nombreEstadoCivil = await ObtenerNombreEstadoCivilAsync(info.IdCatEstadoCivil, cancellationToken);
+        var nombrePaisOrigen = await ObtenerNombrePaisOrigenAsync(info.IdCatNacionalidad, cancellationToken);
+
         return new DatosGeneralesDto
         {
             Nombres = info.Nombres ?? string.Empty,
             Apellidos = info.Apellidos ?? string.Empty,
-            Provincia = info.IdCatProvinciaResidencia, // Por ahora usar ID, se puede mejorar consultando catálogo
-            Ciudad = info.IdCatCiudadResidencia, // Por ahora usar ID, se puede mejorar consultando catálogo
+            IdProvincia = info.IdCatProvinciaResidencia ?? string.Empty,
+            Provincia = nombreProvincia ?? string.Empty,
+            IdCiudad = info.IdCatCiudadResidencia ?? string.Empty,
+            Ciudad = nombreCiudad ?? string.Empty,
             Parroquia = null, // No está en el modelo actual
-            Genero = info.IdCatGenero, // Por ahora usar ID, se puede mejorar consultando catálogo
+            IdGenero = info.IdCatGenero ?? string.Empty,
+            Genero = nombreGenero ?? string.Empty,
             FechaNacimiento = info.FechaNacimiento?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty,
-            EstadoCivil = info.IdCatEstadoCivil, // Por ahora usar ID, se puede mejorar consultando catálogo
-            Identificacion = info.NumeroIdentificacion,
+            IdEstadoCivil = info.IdCatEstadoCivil ?? string.Empty,
+            EstadoCivil = nombreEstadoCivil ?? string.Empty,
+            Identificacion = info.NumeroIdentificacion ?? string.Empty,
             FechaFallecimiento = string.Empty, // No está en el modelo actual
-            PaisOrigen = info.IdCatNacionalidad, // Por ahora usar ID, se puede mejorar consultando catálogo
+            IdPaisOrigen = info.IdCatNacionalidad ?? string.Empty,
+            PaisOrigen = nombrePaisOrigen ?? string.Empty,
             NumeroHijos = "0" // No está en el modelo actual
         };
     }
@@ -196,13 +210,26 @@ public class ConsultarInfoClienteCasoDeUso
                 null,
                 cancellationToken);
 
-            return datosDominio
-                .Select(d => new ClientePorSponsorDto
+            var resultados = new List<ClientePorSponsorDto>();
+
+            foreach (var d in datosDominio)
+            {
+                // Extraer ID de ciudad desde la ubicación (formato: "GUID_CIUDAD, GUID_PROVINCIA - Ecuador")
+                var idCiudad = ExtraerIdCiudadDesdeUbicacion(d.Ubicacion);
+                
+                // Obtener nombre de la ciudad desde el catálogo
+                var nombreCiudad = await ObtenerNombreCiudadAsync(idCiudad, cancellationToken);
+                
+                // Construir ubicación solo con el nombre de la ciudad (o cadena vacía si no se encuentra)
+                var ubicacion = !string.IsNullOrWhiteSpace(nombreCiudad) ? nombreCiudad : string.Empty;
+
+                resultados.Add(new ClientePorSponsorDto
                 {
                     Id = d.IdSponsor.ToString(),
                     Nombre = d.NombreSponsor,
                     Identificacion = d.NumeroIdentificacion,
-                    Ubicacion = d.Ubicacion,
+                    Ubicacion = ubicacion,
+                    IdUbicacion = idCiudad ?? string.Empty,
                     Email = d.Email,
                     Contactos = d.Contactos
                         .Select(c => new ContactoClienteDto
@@ -212,8 +239,10 @@ public class ConsultarInfoClienteCasoDeUso
                             Numero = FormatearTelefono(c.Telefono)
                         })
                         .ToList()
-                })
-                .ToList();
+                });
+            }
+
+            return resultados;
         }
         catch (Exception ex)
         {
@@ -226,6 +255,33 @@ public class ConsultarInfoClienteCasoDeUso
                 });
             return new List<ClientePorSponsorDto>();
         }
+    }
+
+    /// <summary>
+    /// Extrae el ID de la ciudad desde el string de ubicación
+    /// Formato esperado: "GUID_CIUDAD, GUID_PROVINCIA - Ecuador"
+    /// </summary>
+    private static string? ExtraerIdCiudadDesdeUbicacion(string ubicacion)
+    {
+        if (string.IsNullOrWhiteSpace(ubicacion))
+        {
+            return null;
+        }
+
+        // El formato es: "GUID_CIUDAD, GUID_PROVINCIA - Ecuador"
+        // Extraer el primer GUID antes de la coma
+        var partes = ubicacion.Split(',');
+        if (partes.Length > 0)
+        {
+            var idCiudad = partes[0].Trim();
+            // Validar que sea un GUID válido
+            if (Guid.TryParse(idCiudad, out _))
+            {
+                return idCiudad;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -300,6 +356,286 @@ public class ConsultarInfoClienteCasoDeUso
                 Label = v.Descripcion
             })
             .ToList();
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de la provincia desde el catálogo usando el código o GUID
+    /// </summary>
+    private async Task<string?> ObtenerNombreProvinciaAsync(
+        string? codigoProvincia,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoProvincia))
+        {
+            return null;
+        }
+
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("provincias", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+            {
+                return null;
+            }
+
+            // Intentar parsear como GUID primero
+            if (Guid.TryParse(codigoProvincia, out var guidProvincia))
+            {
+                var variablePorGuid = catalogo.Variables
+                    .FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guidProvincia);
+                
+                if (variablePorGuid != null)
+                {
+                    return variablePorGuid.Descripcion;
+                }
+            }
+
+            // Si no es GUID o no se encontró por GUID, buscar por código
+            var codigoNormalizado = codigoProvincia.Trim().ToUpperInvariant();
+            
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva && 
+                    (v.CodigoVariable.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", "").Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     codigoNormalizado.Equals(v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", ""), StringComparison.OrdinalIgnoreCase)));
+
+            return variable?.Descripcion;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener nombre de provincia desde catálogo",
+                new Dictionary<string, string>
+                {
+                    { "CodigoProvincia", codigoProvincia ?? "null" },
+                    { "Mensaje", ex.Message }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de la ciudad desde el catálogo usando el código o GUID
+    /// </summary>
+    private async Task<string?> ObtenerNombreCiudadAsync(
+        string? codigoCiudad,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoCiudad))
+        {
+            return null;
+        }
+
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+            {
+                return null;
+            }
+
+            // Intentar parsear como GUID primero
+            if (Guid.TryParse(codigoCiudad, out var guidCiudad))
+            {
+                var variablePorGuid = catalogo.Variables
+                    .FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guidCiudad);
+                
+                if (variablePorGuid != null)
+                {
+                    return variablePorGuid.Descripcion;
+                }
+            }
+
+            // Si no es GUID o no se encontró por GUID, buscar por código
+            var codigoNormalizado = codigoCiudad.Trim().ToUpperInvariant();
+            
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva && 
+                    (v.CodigoVariable.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", "").Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     codigoNormalizado.Equals(v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", ""), StringComparison.OrdinalIgnoreCase)));
+
+            return variable?.Descripcion;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener nombre de ciudad desde catálogo",
+                new Dictionary<string, string>
+                {
+                    { "CodigoCiudad", codigoCiudad ?? "null" },
+                    { "Mensaje", ex.Message }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el nombre del género desde el catálogo usando el código o GUID
+    /// </summary>
+    private async Task<string?> ObtenerNombreGeneroAsync(
+        string? codigoGenero,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoGenero))
+        {
+            return null;
+        }
+
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("generos", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+            {
+                return null;
+            }
+
+            // Intentar parsear como GUID primero
+            if (Guid.TryParse(codigoGenero, out var guidGenero))
+            {
+                var variablePorGuid = catalogo.Variables
+                    .FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guidGenero);
+                
+                if (variablePorGuid != null)
+                {
+                    return variablePorGuid.Descripcion;
+                }
+            }
+
+            // Si no es GUID o no se encontró por GUID, buscar por código
+            var codigoNormalizado = codigoGenero.Trim().ToUpperInvariant();
+            
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva && 
+                    (v.CodigoVariable.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", "").Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     codigoNormalizado.Equals(v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", ""), StringComparison.OrdinalIgnoreCase)));
+
+            return variable?.Descripcion;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener nombre de género desde catálogo",
+                new Dictionary<string, string>
+                {
+                    { "CodigoGenero", codigoGenero ?? "null" },
+                    { "Mensaje", ex.Message }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el nombre del estado civil desde el catálogo usando el código o GUID
+    /// </summary>
+    private async Task<string?> ObtenerNombreEstadoCivilAsync(
+        string? codigoEstadoCivil,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoEstadoCivil))
+        {
+            return null;
+        }
+
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("estadosCiviles", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+            {
+                return null;
+            }
+
+            // Intentar parsear como GUID primero
+            if (Guid.TryParse(codigoEstadoCivil, out var guidEstadoCivil))
+            {
+                var variablePorGuid = catalogo.Variables
+                    .FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guidEstadoCivil);
+                
+                if (variablePorGuid != null)
+                {
+                    return variablePorGuid.Descripcion;
+                }
+            }
+
+            // Si no es GUID o no se encontró por GUID, buscar por código
+            var codigoNormalizado = codigoEstadoCivil.Trim().ToUpperInvariant();
+            
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva && 
+                    (v.CodigoVariable.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", "").Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     codigoNormalizado.Equals(v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", ""), StringComparison.OrdinalIgnoreCase)));
+
+            return variable?.Descripcion;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener nombre de estado civil desde catálogo",
+                new Dictionary<string, string>
+                {
+                    { "CodigoEstadoCivil", codigoEstadoCivil ?? "null" },
+                    { "Mensaje", ex.Message }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el nombre del país de origen desde el catálogo usando el código o GUID
+    /// </summary>
+    private async Task<string?> ObtenerNombrePaisOrigenAsync(
+        string? codigoPaisOrigen,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoPaisOrigen))
+        {
+            return null;
+        }
+
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("nacionalidades", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+            {
+                return null;
+            }
+
+            // Intentar parsear como GUID primero
+            if (Guid.TryParse(codigoPaisOrigen, out var guidPaisOrigen))
+            {
+                var variablePorGuid = catalogo.Variables
+                    .FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guidPaisOrigen);
+                
+                if (variablePorGuid != null)
+                {
+                    return variablePorGuid.Descripcion;
+                }
+            }
+
+            // Si no es GUID o no se encontró por GUID, buscar por código
+            var codigoNormalizado = codigoPaisOrigen.Trim().ToUpperInvariant();
+            
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva && 
+                    (v.CodigoVariable.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", "").Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     codigoNormalizado.Equals(v.CodigoVariable.Replace("@", "").Replace("prm", "").Replace("_", ""), StringComparison.OrdinalIgnoreCase)));
+
+            return variable?.Descripcion;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener nombre de país de origen desde catálogo",
+                new Dictionary<string, string>
+                {
+                    { "CodigoPaisOrigen", codigoPaisOrigen ?? "null" },
+                    { "Mensaje", ex.Message }
+                });
+            return null;
+        }
     }
 
     /// <summary>
