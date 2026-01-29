@@ -1,12 +1,16 @@
+using System.Threading;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
+using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoDesencriptacionHelper;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
 namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
@@ -20,13 +24,19 @@ public class GuardarIntervinienteCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly ISeguridadGrpcClient _seguridadGrpcClient;
+    private readonly ILogger<GuardarIntervinienteCompletaCasoDeUso> _logger;
 
     public GuardarIntervinienteCompletaCasoDeUso(
         VentasDbContext context,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        ISeguridadGrpcClient seguridadGrpcClient,
+        ILogger<GuardarIntervinienteCompletaCasoDeUso> logger)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -489,10 +499,50 @@ public class GuardarIntervinienteCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
+        // Los últimos 4 dígitos ahora vienen desde el frontend en el request
+        // Solo intentar desencriptar si no están presentes en el request
+        string? ultimos4DigitosTarjeta = null;
+        string? ultimos4DigitosCuenta = null;
+
+        if (request.TarjetaCredito != null && string.IsNullOrWhiteSpace(request.TarjetaCredito.Ultimos4Digitos))
+        {
+            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
+            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
+                request.TarjetaCredito,
+                null,
+                _seguridadGrpcClient,
+                _logger,
+                cancellationToken);
+            ultimos4DigitosTarjeta = ultimos4Digitos.Tarjeta;
+        }
+        else if (request.TarjetaCredito != null)
+        {
+            ultimos4DigitosTarjeta = request.TarjetaCredito.Ultimos4Digitos;
+        }
+
+        if (request.TransferenciaBancaria != null && string.IsNullOrWhiteSpace(request.TransferenciaBancaria.Ultimos4Digitos))
+        {
+            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
+            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
+                null,
+                request.TransferenciaBancaria,
+                _seguridadGrpcClient,
+                _logger,
+                cancellationToken);
+            ultimos4DigitosCuenta = ultimos4Digitos.Cuenta;
+        }
+        else if (request.TransferenciaBancaria != null)
+        {
+            ultimos4DigitosCuenta = request.TransferenciaBancaria.Ultimos4Digitos;
+        }
+
+        // Serializar información específica a JSON usando helper compartido con los últimos 4 dígitos
         var informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,
             request.TransferenciaBancaria,
-            request.IdCatTipoMetodoPago);
+            request.IdCatTipoMetodoPago,
+            ultimos4DigitosTarjeta,
+            ultimos4DigitosCuenta);
 
         var esCreacion = request.IdMetodosPago == null || request.IdMetodosPago == Guid.Empty;
 

@@ -41,21 +41,50 @@ public class AgregarMetodoPagoClienteCasoDeUso : IAgregarMetodoPagoClienteCasoDe
             return Resultado<AgregarMetodoPagoClienteResponse>.Fallo(errorValidacion);
         }
 
-        // Extraer últimos 4 dígitos desencriptando si es necesario
-        var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
-            request.TarjetaCredito,
-            request.TransferenciaBancaria,
-            _seguridadGrpcClient,
-            _logger,
-            cancellationToken);
+        // Los últimos 4 dígitos ahora vienen desde el frontend en el request
+        // Solo intentar desencriptar si no están presentes en el request
+        string? ultimos4DigitosTarjeta = null;
+        string? ultimos4DigitosCuenta = null;
+
+        if (request.TarjetaCredito != null && string.IsNullOrWhiteSpace(request.TarjetaCredito.Ultimos4Digitos))
+        {
+            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
+            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
+                request.TarjetaCredito,
+                null,
+                _seguridadGrpcClient,
+                _logger,
+                cancellationToken);
+            ultimos4DigitosTarjeta = ultimos4Digitos.Tarjeta;
+        }
+        else if (request.TarjetaCredito != null)
+        {
+            ultimos4DigitosTarjeta = request.TarjetaCredito.Ultimos4Digitos;
+        }
+
+        if (request.TransferenciaBancaria != null && string.IsNullOrWhiteSpace(request.TransferenciaBancaria.Ultimos4Digitos))
+        {
+            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
+            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
+                null,
+                request.TransferenciaBancaria,
+                _seguridadGrpcClient,
+                _logger,
+                cancellationToken);
+            ultimos4DigitosCuenta = ultimos4Digitos.Cuenta;
+        }
+        else if (request.TransferenciaBancaria != null)
+        {
+            ultimos4DigitosCuenta = request.TransferenciaBancaria.Ultimos4Digitos;
+        }
 
         // Serializar información específica a JSON usando helper compartido con los últimos 4 dígitos
         string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,
             request.TransferenciaBancaria,
             request.IdCatTipoMetodoPago,
-            ultimos4Digitos.Tarjeta,
-            ultimos4Digitos.Cuenta);
+            ultimos4DigitosTarjeta,
+            ultimos4DigitosCuenta);
 
         // Crear entidad MetodoPagoCliente
         var metodoPago = new MetodoPagoCliente

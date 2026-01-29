@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
@@ -13,6 +16,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
+using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoDesencriptacionHelper;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
 namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
@@ -28,15 +32,21 @@ public class GuardarVentaCompletaCasoDeUso
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
+    private readonly ISeguridadGrpcClient _seguridadGrpcClient;
+    private readonly ILogger<GuardarVentaCompletaCasoDeUso> _logger;
 
     public GuardarVentaCompletaCasoDeUso(
         VentasDbContext context,
         ILoggerPort loggerEventGrid,
-        IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio)
+        IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
+        ISeguridadGrpcClient seguridadGrpcClient,
+        ILogger<GuardarVentaCompletaCasoDeUso> logger)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
+        _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     #region Métodos Auxiliares para Refactorización
@@ -328,10 +338,51 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
+        // Los últimos 4 dígitos ahora vienen desde el frontend en el request
+        // Solo intentar desencriptar si no están presentes en el request
+        string? ultimos4DigitosTarjeta = null;
+        string? ultimos4DigitosCuenta = null;
+
+        if (metodoPagoRequest.TarjetaCredito != null && string.IsNullOrWhiteSpace(metodoPagoRequest.TarjetaCredito.Ultimos4Digitos))
+        {
+            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
+            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
+                metodoPagoRequest.TarjetaCredito,
+                null,
+                _seguridadGrpcClient,
+                _logger,
+                cancellationToken);
+            ultimos4DigitosTarjeta = ultimos4Digitos.Tarjeta;
+        }
+        else if (metodoPagoRequest.TarjetaCredito != null)
+        {
+            ultimos4DigitosTarjeta = metodoPagoRequest.TarjetaCredito.Ultimos4Digitos;
+        }
+
+        if (metodoPagoRequest.TransferenciaBancaria != null && string.IsNullOrWhiteSpace(metodoPagoRequest.TransferenciaBancaria.Ultimos4Digitos))
+        {
+            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
+            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
+                null,
+                metodoPagoRequest.TransferenciaBancaria,
+                _seguridadGrpcClient,
+                _logger,
+                cancellationToken);
+            ultimos4DigitosCuenta = ultimos4Digitos.Cuenta;
+        }
+        else if (metodoPagoRequest.TransferenciaBancaria != null)
+        {
+            ultimos4DigitosCuenta = metodoPagoRequest.TransferenciaBancaria.Ultimos4Digitos;
+        }
+
+        // Serializar información específica a JSON usando helper compartido con los últimos 4 dígitos
         var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             metodoPagoRequest.TarjetaCredito,
             metodoPagoRequest.TransferenciaBancaria,
-            metodoPagoRequest.IdCatTipoMetodoPago);
+            metodoPagoRequest.IdCatTipoMetodoPago,
+            ultimos4DigitosTarjeta,
+            ultimos4DigitosCuenta);
+
         var metodoPagoCliente = new MetodoPagoCliente
         {
             IdMetodosPago = Guid.NewGuid(),
@@ -365,10 +416,51 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         var metodoPagoCliente = resultadoBusqueda.Valor!;
+        
+        // Los últimos 4 dígitos ahora vienen desde el frontend en el request
+        // Solo intentar desencriptar si no están presentes en el request
+        string? ultimos4DigitosTarjeta = null;
+        string? ultimos4DigitosCuenta = null;
+
+        if (metodoPagoRequest.TarjetaCredito != null && string.IsNullOrWhiteSpace(metodoPagoRequest.TarjetaCredito.Ultimos4Digitos))
+        {
+            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
+            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
+                metodoPagoRequest.TarjetaCredito,
+                null,
+                _seguridadGrpcClient,
+                _logger,
+                cancellationToken);
+            ultimos4DigitosTarjeta = ultimos4Digitos.Tarjeta;
+        }
+        else if (metodoPagoRequest.TarjetaCredito != null)
+        {
+            ultimos4DigitosTarjeta = metodoPagoRequest.TarjetaCredito.Ultimos4Digitos;
+        }
+
+        if (metodoPagoRequest.TransferenciaBancaria != null && string.IsNullOrWhiteSpace(metodoPagoRequest.TransferenciaBancaria.Ultimos4Digitos))
+        {
+            // Solo desencriptar si no vienen los últimos 4 dígitos desde el frontend
+            var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
+                null,
+                metodoPagoRequest.TransferenciaBancaria,
+                _seguridadGrpcClient,
+                _logger,
+                cancellationToken);
+            ultimos4DigitosCuenta = ultimos4Digitos.Cuenta;
+        }
+        else if (metodoPagoRequest.TransferenciaBancaria != null)
+        {
+            ultimos4DigitosCuenta = metodoPagoRequest.TransferenciaBancaria.Ultimos4Digitos;
+        }
+
+        // Serializar información específica a JSON usando helper compartido con los últimos 4 dígitos
         var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             metodoPagoRequest.TarjetaCredito,
             metodoPagoRequest.TransferenciaBancaria,
-            metodoPagoRequest.IdCatTipoMetodoPago);
+            metodoPagoRequest.IdCatTipoMetodoPago,
+            ultimos4DigitosTarjeta,
+            ultimos4DigitosCuenta);
 
         metodoPagoCliente.IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago;
         metodoPagoCliente.InformacionMetodoPago = informacionJson;
