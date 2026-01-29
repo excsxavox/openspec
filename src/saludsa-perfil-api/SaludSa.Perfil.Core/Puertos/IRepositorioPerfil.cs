@@ -205,5 +205,39 @@ public interface IRepositorioPerfil
         string? descripcionPerfil,
         string usuarioAuditoria,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza el estado del perfil (activo/inactivo) sin modificar otros campos.
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a actualizar</param>
+    /// <param name="activo">True para activar, False para inactivar</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil actualizado</returns>
+    Task<PerfilEntidad> ActualizarEstadoAsync(
+        Guid idPerfil,
+        bool activo,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza el perfil completo: datos básicos, estado y componentes UI en una sola operación transaccional.
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a actualizar</param>
+    /// <param name="nombrePerfil">Nuevo nombre del perfil</param>
+    /// <param name="descripcionPerfil">Nueva descripción del perfil (puede ser null)</param>
+    /// <param name="activo">Estado activo/inactivo</param>
+    /// <param name="componentesUI">Lista de componentes UI con su visibilidad</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con el perfil actualizado y estadísticas de componentes</returns>
+    Task<(PerfilEntidad perfil, int componentesActivos, int componentesCreados, int componentesActualizados)> ActualizarPerfilCompletoAsync(
+        Guid idPerfil,
+        string nombrePerfil,
+        string? descripcionPerfil,
+        bool activo,
+        List<(Guid idComponenteUI, bool esVisible)> componentesUI,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken = default);
 }
 
