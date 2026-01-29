@@ -701,16 +701,4 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
     }
 
 
-    private static long? ObtenerPlanIdDelElemento(JsonElement plan)
-    {
-        if (plan.TryGetProperty(ClavesJson.Id, out var planIdElement))
-        {
-            return planIdElement.GetInt64();
-        }
-        if (plan.TryGetProperty(ClavesJson.PlanIdAlt, out var planIdElement2))
-        {
-            return planIdElement2.GetInt64();
-        }
-        return null;
-    }
 }

@@ -78,7 +78,7 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
         return new DatosFacturacionAffinity(
             codigoIdentificacion,
             intervinienteFacturacion.NumeroIdentificacion ?? string.Empty,
-            nombre,
+            nombre ?? string.Empty,
             apellido,
             ciudadIdFacturacionNullable.Value,
             intervinienteFacturacion.Direccion ?? string.Empty,
