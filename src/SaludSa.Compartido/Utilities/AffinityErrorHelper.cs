@@ -44,7 +44,7 @@ public static class AffinityErrorHelper
                 return ObtenerMensajeNoJson(contenidoRespuesta, mensajeErrorPorDefecto);
             }
 
-            return ExtraerMensajeDesdeJson(contenidoRespuesta, opcionesJson ?? OpcionesJsonPorDefecto, mensajeErrorPorDefecto);
+            return ExtraerMensajeDesdeJson(contenidoRespuesta, opcionesJson ?? OpcionesJsonPorDefecto);
         }
         catch
         {
@@ -57,7 +57,7 @@ public static class AffinityErrorHelper
         return !string.IsNullOrWhiteSpace(contenidoRespuesta) ? contenidoRespuesta : mensajeErrorPorDefecto ?? "Error";
     }
 
-    private static string ExtraerMensajeDesdeJson(string contenidoRespuesta, JsonSerializerOptions opciones, string? mensajeErrorPorDefecto)
+    private static string ExtraerMensajeDesdeJson(string contenidoRespuesta, JsonSerializerOptions opciones)
     {
         var errorJson = JsonSerializer.Deserialize<JsonElement>(contenidoRespuesta, opciones);
         
@@ -116,7 +116,7 @@ public static class AffinityErrorHelper
         // Si no es JSON válido o hay error al parsear, verificar si es error de Affinity antes de devolver
         if (EsJsonErrorAffinity(contenidoRespuesta))
         {
-            return contenidoRespuesta;
+            return contenidoRespuesta ?? string.Empty;
         }
         
         // Devolver el contenido original o el mensaje por defecto
