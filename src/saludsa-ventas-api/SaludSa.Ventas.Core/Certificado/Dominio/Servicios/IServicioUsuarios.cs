@@ -43,4 +43,13 @@ public interface IServicioUsuarios
     Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene información de múltiples usuarios/vendedores por sus IDs
+    /// Retorna un diccionario con IdUsuario como clave y tupla (NombreCompleto, NumeroIdentificacion) como valor
+    /// </summary>
+    Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)>> ObtenerInformacionUsuariosAsync(
+        IEnumerable<Guid> idsUsuarios,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default);
 }

@@ -1,0 +1,19 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'requerimientos-ci'
+      trigger:
+        branches:
+          include:
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Requerimientos API'
+    enableTest: false
+    azureSubscriptionDev: 'Nexsa dev'
+    appNameDev: 'app-requerimientos-nexsa-dev'
+    environmentDev: 'app-requerimientos-nexsa-dev'
+    enableDev: false

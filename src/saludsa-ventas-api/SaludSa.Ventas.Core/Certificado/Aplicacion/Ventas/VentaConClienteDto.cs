@@ -1,8 +1,34 @@
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 /// <summary>
+/// DTO simple para cliente en ventas pendientes
+/// </summary>
+public record ClienteVentaDto(
+    Guid IdCliente,
+    string? NombreCliente,
+    string? NumeroIdentificacion);
+
+/// <summary>
+/// DTO simple para vendedor en ventas pendientes
+/// </summary>
+public record VendedorVentaDto(
+    Guid IdVendedor,
+    string? NombreVendedor,
+    string? NumeroIdentificacion);
+
+/// <summary>
+/// DTO simple para lugar en ventas pendientes
+/// </summary>
+public record LugarVentaDto(
+    Guid IdLugar,
+    string? NombreLugar,
+    Guid IdJerarquiaZona,
+    string? NombreJerarquiaZona);
+
+/// <summary>
 /// DTO de venta con información de cliente para listados
 /// Solo incluye los campos necesarios para la tabla de ventas
+/// Ahora incluye objetos completos para cliente, vendedor y lugar
 /// </summary>
 public record VentaConClienteDto(
     Guid IdVentas,
@@ -14,13 +40,16 @@ public record VentaConClienteDto(
     string? NombreGrupoProducto,   // Nombre del grupo de producto (obtenido del catálogo)
     int? IdPlan,                   // ID del catálogo Plan
     string? NombrePlan,            // Nombre del plan (obtenido del catálogo)
-    Guid IdVendedor,              // ID del vendedor
-    string? NombreVendedor,        // Nombre del vendedor (si existe relación)
-    Guid IdCliente,                // ID del cliente
-    string? NombreCliente,         // Nombre del cliente (si existe relación)
+    Guid IdVendedor,              // ID del vendedor (mantenido para compatibilidad)
+    string? NombreVendedor,        // Nombre del vendedor (mantenido para compatibilidad)
+    VendedorVentaDto? Vendedor,    // Objeto completo del vendedor
+    Guid IdCliente,                // ID del cliente (mantenido para compatibilidad)
+    string? NombreCliente,         // Nombre del cliente (mantenido para compatibilidad)
+    ClienteVentaDto? Cliente,      // Objeto completo del cliente
     string IdCatEstado,           // Estado de la venta
-    Guid IdJerarquiaZona,         // ID de jerarquía de zona
-    string? NombreJerarquiaZona,  // Nombre de jerarquía de zona (obtenido del servicio de usuarios)
-    Guid IdLugar,                 // ID de lugar
-    string? NombreLugar,          // Nombre del lugar (obtenido del servicio de usuarios)
+    Guid IdJerarquiaZona,         // ID de jerarquía de zona (mantenido para compatibilidad)
+    string? NombreJerarquiaZona,  // Nombre de jerarquía de zona (mantenido para compatibilidad)
+    Guid IdLugar,                 // ID de lugar (mantenido para compatibilidad)
+    string? NombreLugar,          // Nombre del lugar (mantenido para compatibilidad)
+    LugarVentaDto? Lugar,         // Objeto completo del lugar
     string? Sucursal);             // Nombre de la sucursal (alias de NombreLugar para compatibilidad con frontend)

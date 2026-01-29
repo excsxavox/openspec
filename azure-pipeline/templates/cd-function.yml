@@ -3,43 +3,50 @@ parameters:
     type: string
   - name: azureSubscriptionDev
     type: string
+    default: ''
   - name: azureSubscriptionTest
     type: string
     default: ''
   - name: functionAppDev
     type: string
+    default: ''
   - name: functionAppTest
     type: string
     default: ''
   - name: environmentDev
     type: string
+    default: ''
   - name: environmentTest
     type: string
     default: ''
+  - name: enableDev
+    type: boolean
+    default: true
   - name: enableTest
     type: boolean
     default: true
 
 stages:
-  - stage: Deploy_Dev
-    displayName: 'Deploy to Dev'
-    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
-    jobs:
-      - job: Deploy_Dev
-        displayName: 'Deploy Dev'
-        steps:
-          - download: ci
-            artifact: drop
-            patterns: '**/*.zip'
+  - ${{ if eq(parameters.enableDev, true) }}:
+      - stage: Deploy_Dev
+        displayName: 'Deploy to Dev'
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+        jobs:
+          - job: Deploy_Dev
+            displayName: 'Deploy Dev'
+            steps:
+              - download: ci
+                artifact: drop
+                patterns: '**/*.zip'
 
-          - task: AzureFunctionApp@2
-            displayName: 'Deploy function app (Dev)'
-            inputs:
-              connectedServiceNameARM: ${{ parameters.azureSubscriptionDev }}
-              appType: 'functionAppLinux'
-              appName: ${{ parameters.functionAppDev }}
-              package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
-              deploymentMethod: 'auto'
+              - task: AzureFunctionApp@2
+                displayName: 'Deploy function app (Dev)'
+                inputs:
+                  connectedServiceNameARM: ${{ parameters.azureSubscriptionDev }}
+                  appType: 'functionAppLinux'
+                  appName: ${{ parameters.functionAppDev }}
+                  package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+                  deploymentMethod: 'auto'
 
   - ${{ if eq(parameters.enableTest, true) }}:
       - stage: Deploy_Test
