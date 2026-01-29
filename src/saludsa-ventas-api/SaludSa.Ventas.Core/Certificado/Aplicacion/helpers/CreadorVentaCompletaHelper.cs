@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Text.Json;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
@@ -11,6 +10,7 @@ using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
+using System.Text.Json;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
@@ -79,7 +79,7 @@ public class CreadorVentaCompletaHelper
                 ventaGuardada = await _ventaRepositorio.ActualizarAsync(ventaGuardada, cancellationToken);
             }
 
-            var ventaDto = MapearAVentaDto(ventaGuardada);
+            var ventaDto = VentaMapperHelper.MapearADto(ventaGuardada);
             return Resultado<VentaDto>.Exito(ventaDto);
         }
         catch (Exception ex)
@@ -126,9 +126,9 @@ public class CreadorVentaCompletaHelper
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            // IdMetodosPago se inicializa como array JSON vacío y se actualizará después de procesar los métodos de pago
-            IdMetodosPago = "[]",
-            // IdCatFormaPago ya no se usa: los métodos de pago se manejan a través del array MetodosPago
+            // IdMetodosPago se serializa a JSON string (se llena después de procesar los métodos de pago)
+            // Inicializar con array JSON vacío para evitar NULL en la base de datos
+            IdMetodosPago = request.IdMetodosPago != null ? JsonSerializer.Serialize(request.IdMetodosPago) : "[]",
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -354,37 +354,6 @@ public class CreadorVentaCompletaHelper
         return resultadoMetodoPagoCliente.Valor?.IdMetodosPago;
     }
 
-    private static VentaDto MapearAVentaDto(Venta venta)
-    {
-        return new VentaDto(
-            IdVentas: venta.IdVentas,
-            IdVentasPadre: venta.IdVentasPadre,
-            IdCompania: venta.IdCompania,
-            IdClienteTipoContratante: venta.IdClienteTipoContratante,
-            IdClienteTipoTitular: venta.IdClienteTipoTitular,
-            IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
-            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
-            IdGrupoProducto: venta.IdGrupoProducto,
-            IdProducto: venta.IdProducto,
-            IdPlan: venta.IdPlan,
-            IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
-            Monto: venta.Monto,
-            IdMetodosPago: venta.IdMetodosPago,
-            IdCatEtapa: venta.IdCatEtapa,
-            IdCatEstado: venta.IdCatEstado,
-            IdCatTipoVenta: venta.IdCatTipoVenta,
-            IdVendedor: venta.IdVendedor,
-            IdJerarquiaZona: venta.IdJerarquiaZona,
-            IdLugar: venta.IdLugar,
-            FechaVenta: venta.FechaVenta,
-            Activo: venta.Activo,
-            FechaCreacion: venta.FechaCreacion,
-            FechaModificacion: venta.FechaModificacion,
-            FechaEliminacion: venta.FechaEliminacion,
-            UsuarioCreacion: venta.UsuarioCreacion,
-            UsuarioModificacion: venta.UsuarioModificacion,
-            UsuarioEliminacion: venta.UsuarioEliminacion);
-    }
 
     #endregion
 }

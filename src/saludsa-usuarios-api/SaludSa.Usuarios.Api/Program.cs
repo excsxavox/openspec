@@ -43,6 +43,16 @@ if (builder.Environment.IsDevelopment())
 builder.Services.AddMemoryCache();
 builder.Services.Configure<SaludSa.Compartido.Logging.KeyVault.OpcionesKeyVault>(
     builder.Configuration.GetSection("KeyVault"));
+    
+// PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
+builder.Services.PostConfigure<SaludSa.Compartido.Logging.KeyVault.OpcionesKeyVault>(options =>
+{
+    if (string.IsNullOrEmpty(options.UrlKeyVault))
+    {
+        options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
+    }
+});
+
 builder.Services.AddSingleton<SaludSa.Compartido.Logging.KeyVault.IServicioKeyVault, 
     SaludSa.Compartido.Logging.KeyVault.ServicioKeyVault>();
 
