@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Text.Json;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
@@ -11,6 +10,7 @@ using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
+using System.Text.Json;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
@@ -354,59 +354,6 @@ public class CreadorVentaCompletaHelper
         return resultadoMetodoPagoCliente.Valor?.IdMetodosPago;
     }
 
-    private static VentaDto MapearAVentaDto(Venta venta)
-    {
-        return new VentaDto(
-            IdVentas: venta.IdVentas,
-            IdVentasPadre: venta.IdVentasPadre,
-            IdCompania: venta.IdCompania,
-            IdClienteTipoContratante: venta.IdClienteTipoContratante,
-            IdClienteTipoTitular: venta.IdClienteTipoTitular,
-            IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
-            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
-            IdGrupoProducto: venta.IdGrupoProducto,
-            IdProducto: venta.IdProducto,
-            IdPlan: venta.IdPlan,
-            IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
-            Monto: venta.Monto,
-            IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear JSON string a List<Guid>?
-            IdCatEtapa: venta.IdCatEtapa,
-            IdCatEstado: venta.IdCatEstado,
-            IdCatTipoVenta: venta.IdCatTipoVenta,
-            IdVendedor: venta.IdVendedor,
-            IdJerarquiaZona: venta.IdJerarquiaZona,
-            IdLugar: venta.IdLugar,
-            FechaVenta: venta.FechaVenta,
-            Activo: venta.Activo,
-            FechaCreacion: venta.FechaCreacion,
-            FechaModificacion: venta.FechaModificacion,
-            FechaEliminacion: venta.FechaEliminacion,
-            UsuarioCreacion: venta.UsuarioCreacion,
-            UsuarioModificacion: venta.UsuarioModificacion,
-            UsuarioEliminacion: venta.UsuarioEliminacion);
-    }
-
-    /// <summary>
-    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
-    /// </summary>
-    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
-    {
-        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
-        {
-            return null;
-        }
-
-        try
-        {
-            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
-            return ids;
-        }
-        catch
-        {
-            // Si falla el parseo, retornar null
-            return null;
-        }
-    }
 
     #endregion
 }
