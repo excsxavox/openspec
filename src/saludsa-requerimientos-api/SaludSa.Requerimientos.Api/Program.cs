@@ -38,7 +38,12 @@ builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 // ============================================
 // SERVICIOS DE APLICACIÓN
 // ============================================
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
+    });
 builder.Services.AddEndpointsApiExplorer();
 
 // Registrar Core y Infraestructura

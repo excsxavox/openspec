@@ -18,10 +18,9 @@ public class Solicitud : EntidadAuditable
     public string? Observacion { get; private set; }
     public string IdCatEstadoSolicitud { get; private set; } = string.Empty;
     public Guid? IdUsuarioAsignado { get; private set; }
-    public Guid? IdProducto { get; private set; }
-    public int? IdProductoAffinity { get; private set; }
-    public Guid? IdPlan { get; private set; }
-    public int? IdPlanAffinity { get; private set; }
+    public Guid? IdVenta { get; private set; }
+    public Guid? IdEjecutivoCallCenter { get; private set; }
+    public string? IdEjecutivoCallCenterAffinity { get; private set; }
     public int? IdAffinity { get; private set; }
     public DateTime? FechaResolucion { get; }
     public string? ObservacionResolucion { get; }
@@ -49,10 +48,9 @@ public class Solicitud : EntidadAuditable
         RelacionConTitular = datos.RelacionConTitular;
         Observacion = datos.Observacion;
         IdUsuarioAsignado = datos.IdUsuarioAsignado;
-        IdProducto = datos.IdProducto;
-        IdProductoAffinity = datos.IdProductoAffinity;
-        IdPlan = datos.IdPlan;
-        IdPlanAffinity = datos.IdPlanAffinity;
+        IdVenta = datos.IdVenta;
+        IdEjecutivoCallCenter = datos.IdEjecutivoCallCenter;
+        IdEjecutivoCallCenterAffinity = datos.IdEjecutivoCallCenterAffinity;
         IdAffinity = datos.IdAffinity;
 
         // Inicializar estado: si viene un código de catálogo, usarlo; si no, usar PROCESO por defecto
@@ -104,15 +102,15 @@ public class Solicitud : EntidadAuditable
     /// Agrega teléfonos de contacto a la solicitud
     /// </summary>
     public void AgregarTelefonosContacto(
-        List<(string idCatTipoContacto, string codigoPais, string numeroTelefono, bool esPrincipal)> telefonos,
+        List<(string idCatTipoContacto, string idCatCodigoPais, string numeroTelefono, bool esPrincipal)> telefonos,
         string usuarioAuditoria)
     {
-        foreach (var (idCatTipoContacto, codigoPais, numeroTelefono, esPrincipal) in telefonos)
+        foreach (var (idCatTipoContacto, idCatCodigoPais, numeroTelefono, esPrincipal) in telefonos)
         {
             var telefono = new TelefonoContacto(
                 IdSolicitudes,
                 idCatTipoContacto,
-                codigoPais,
+                idCatCodigoPais,
                 numeroTelefono,
                 esPrincipal,
                 usuarioAuditoria);

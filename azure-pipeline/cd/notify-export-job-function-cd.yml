@@ -9,8 +9,6 @@ resources:
         branches:
           include:
             - develop
-            - test
-
 extends:
   template: ../templates/cd-function.yml
   parameters:
@@ -21,3 +19,5 @@ extends:
     functionAppTest: 'fn-notifyexport-nexsa-test'
     environmentDev: 'fn-notificaciones-nexsa-dev'
     environmentTest: 'fn-notifyexport-nexsa-test'
+    enableDev: true
+    enableTest: false
