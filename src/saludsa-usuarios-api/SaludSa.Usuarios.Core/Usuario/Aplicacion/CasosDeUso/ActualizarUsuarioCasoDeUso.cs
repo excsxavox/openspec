@@ -32,24 +32,18 @@ public partial class ActualizarUsuarioCasoDeUso
     private readonly ILogger<ActualizarUsuarioCasoDeUso> _logger;
     private readonly JerarquiaHelper _jerarquiaHelper;
 
-    public ActualizarUsuarioCasoDeUso(
-        IUsuarioRepositorio usuarioRepositorio,
-        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
-        ILugarRepositorio lugarRepositorio,
-        IUsuarioZonaRepositorio usuarioZonaRepositorio,
-        IUsuarioLugarRepositorio usuarioLugarRepositorio,
-        IServicioPerfilUsuario servicioPerfilUsuario,
-        ILogger<ActualizarUsuarioCasoDeUso> logger,
-        JerarquiaHelper jerarquiaHelper)
+    public ActualizarUsuarioCasoDeUso(DatosActualizarUsuarioCasoDeUso datos)
     {
-        _usuarioRepositorio = usuarioRepositorio;
-        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
-        _lugarRepositorio = lugarRepositorio;
-        _usuarioZonaRepositorio = usuarioZonaRepositorio;
-        _usuarioLugarRepositorio = usuarioLugarRepositorio;
-        _servicioPerfilUsuario = servicioPerfilUsuario;
-        _logger = logger;
-        _jerarquiaHelper = jerarquiaHelper;
+        ArgumentNullException.ThrowIfNull(datos);
+
+        _usuarioRepositorio = datos.UsuarioRepositorio;
+        _jerarquiaZonaRepositorio = datos.JerarquiaZonaRepositorio;
+        _lugarRepositorio = datos.LugarRepositorio;
+        _usuarioZonaRepositorio = datos.UsuarioZonaRepositorio;
+        _usuarioLugarRepositorio = datos.UsuarioLugarRepositorio;
+        _servicioPerfilUsuario = datos.ServicioPerfilUsuario;
+        _logger = datos.Logger;
+        _jerarquiaHelper = datos.JerarquiaHelper;
     }
 
     public async Task<UsuarioRespuesta> EjecutarAsync(
@@ -510,3 +504,16 @@ public partial class ActualizarUsuarioCasoDeUso
         }
     }
 }
+
+/// <summary>
+/// Datos de dependencias para ActualizarUsuarioCasoDeUso
+/// </summary>
+public sealed record DatosActualizarUsuarioCasoDeUso(
+    IUsuarioRepositorio UsuarioRepositorio,
+    IJerarquiaZonaRepositorio JerarquiaZonaRepositorio,
+    ILugarRepositorio LugarRepositorio,
+    IUsuarioZonaRepositorio UsuarioZonaRepositorio,
+    IUsuarioLugarRepositorio UsuarioLugarRepositorio,
+    IServicioPerfilUsuario ServicioPerfilUsuario,
+    ILogger<ActualizarUsuarioCasoDeUso> Logger,
+    JerarquiaHelper JerarquiaHelper);

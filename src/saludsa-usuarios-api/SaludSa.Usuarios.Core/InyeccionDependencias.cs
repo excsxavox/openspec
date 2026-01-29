@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
@@ -45,7 +46,17 @@ public static class InyeccionDependencias
         services.AddScoped<ObtenerUsuarioCasoDeUso>();
         services.AddScoped<ObtenerPorCorreoCasoDeUso>();
         services.AddScoped<ObtenerIdAffinityPorCompaniaCasoDeUso>();
-        services.AddScoped<ActualizarUsuarioCasoDeUso>();
+        services.AddScoped(sp => new DatosActualizarUsuarioCasoDeUso(
+            sp.GetRequiredService<IUsuarioRepositorio>(),
+            sp.GetRequiredService<IJerarquiaZonaRepositorio>(),
+            sp.GetRequiredService<ILugarRepositorio>(),
+            sp.GetRequiredService<IUsuarioZonaRepositorio>(),
+            sp.GetRequiredService<IUsuarioLugarRepositorio>(),
+            sp.GetRequiredService<IServicioPerfilUsuario>(),
+            sp.GetRequiredService<ILogger<ActualizarUsuarioCasoDeUso>>(),
+            sp.GetRequiredService<JerarquiaHelper>()));
+        services.AddScoped<ActualizarUsuarioCasoDeUso>(sp =>
+            new ActualizarUsuarioCasoDeUso(sp.GetRequiredService<DatosActualizarUsuarioCasoDeUso>()));
         services.AddScoped<CambiarEstadoUsuarioCasoDeUso>();
         services.AddScoped<ListarUsuariosCasoDeUso>();
         services.AddScoped<ExportarUsuariosCasoDeUso>();
