@@ -43,7 +43,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
     /// <returns>Usuario creado</returns>
     /// <response code="201">Usuario creado exitosamente</response>
     /// <response code="400">Error de validación</response>
-    /// <response code="409">El usuario ya existe (correo o identificación duplicados)</response>
+    /// <response code="409">El usuario con el correo {correo} ya existe (correo o identificación duplicados)</response>
     [HttpPost]
     [ProducesResponseType(typeof(RespuestaApi<UsuarioRespuesta>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
@@ -105,7 +105,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
                 { ClaveError, ErrorUsuarioYaExiste },
                 { ClaveMensaje, ex.Message }
             });
-            var respuesta = RespuestaApi.Error(409, "El usuario ya existe", new List<string> { ex.Message });
+            var respuesta = RespuestaApi.Error(409, $"El usuario con el correo {dto.Correo} ya existe", new List<string> { ex.Message });
             return new ObjectResult(respuesta) { StatusCode = 409 };
         }
         catch (EntidadNoEncontradaExcepcion ex)
