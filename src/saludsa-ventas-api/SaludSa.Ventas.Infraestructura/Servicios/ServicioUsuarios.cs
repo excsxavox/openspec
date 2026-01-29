@@ -23,9 +23,7 @@ public class ServicioUsuarios : IServicioUsuarios
     private const string ClaveLogAuthorization = "Authorization";
     private const string ClaveLogIdUsuario = "IdUsuario";
     private const string ClaveLogContentPreview = "ContentPreview";
-    private const string TipoEntidadZonasSingular = "zonas";
     private const string TipoEntidadZonasPlural = "Zonas";
-    private const string TipoEntidadLugaresSingular = "lugares";
     private const string TipoEntidadLugaresPlural = "Lugares";
     
     private readonly HttpClient? _httpClient;
@@ -146,25 +144,31 @@ public class ServicioUsuarios : IServicioUsuarios
             cancellationToken);
     }
 
+#pragma warning disable S2325 // Método no puede ser estático porque usa campos de instancia indirectamente (_loggerEventGrid a través de ObtenerPorHttpAsync)
     private async Task<Dictionary<Guid, string>> ObtenerZonasPorHttpAsync(
         List<Guid> idsZonasList,
         Guid? idCompania,
         CancellationToken cancellationToken)
+#pragma warning restore S2325
     {
         return await ObtenerPorHttpAsync(
             idsZonasList,
             idCompania,
-            TipoEntidadZonasSingular,
             TipoEntidadZonasPlural,
-            ObtenerJerarquiaZonasAsync,
-            j => j?.Zonas,
+            async (idComp, ct) =>
+            {
+                var jerarquia = await ObtenerJerarquiaZonasAsync(idComp, ct);
+                return (jerarquia, jerarquia?.Zonas);
+            },
             LogJerarquiaZonasVacia,
             BuscarNombresZonasEnJerarquia,
             cancellationToken);
     }
 
+#pragma warning disable S2325 // Método no puede ser estático porque usa campos de instancia indirectamente (_loggerEventGrid a través de LogJerarquiaVacia)
     private void LogJerarquiaZonasVacia(Guid? idCompania, JerarquiaZonasRespuesta? jerarquiaZonas)
     {
+#pragma warning restore S2325
         LogJerarquiaVacia(idCompania, jerarquiaZonas, TipoEntidadZonasPlural, j => j?.Zonas);
     }
 
@@ -280,8 +284,11 @@ public class ServicioUsuarios : IServicioUsuarios
             idsLugaresList,
             idCompania,
             TipoEntidadLugaresPlural,
-            ObtenerJerarquiaLugaresAsync,
-            j => j?.Lugares,
+            async (idComp, ct) =>
+            {
+                var jerarquia = await ObtenerJerarquiaLugaresAsync(idComp, ct);
+                return (jerarquia, jerarquia?.Lugares);
+            },
             LogJerarquiaLugaresVacia,
             BuscarNombresLugaresEnJerarquia,
             cancellationToken);
@@ -294,11 +301,10 @@ public class ServicioUsuarios : IServicioUsuarios
         List<Guid> idsList,
         Guid? idCompania,
         string tipoEntidadPlural,
-        Func<Guid?, CancellationToken, Task<TJerarquia?>> obtenerJerarquia,
-        Func<TJerarquia?, List<TItem>?> obtenerItems,
+        Func<Guid?, CancellationToken, Task<(TJerarquia? jerarquia, List<TItem>? items)>> obtenerJerarquiaYItems,
         Action<Guid?, TJerarquia?> logJerarquiaVacia,
         Func<List<Guid>, List<TItem>, Dictionary<Guid, string>> buscarNombres,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) where TJerarquia : class
     {
         try
         {
@@ -308,10 +314,9 @@ public class ServicioUsuarios : IServicioUsuarios
                 { $"Total{tipoEntidadPlural}Solicitados", idsList.Count.ToString() }
             });
             
-            var jerarquia = await obtenerJerarquia(idCompania, cancellationToken);
+            var (jerarquia, items) = await obtenerJerarquiaYItems(idCompania, cancellationToken);
             
-            var items = obtenerItems(jerarquia);
-            if (jerarquia == null || items == null || items.Count == 0)
+            if (jerarquia == default || items == null || items.Count == 0)
             {
                 logJerarquiaVacia(idCompania, jerarquia);
                 return new Dictionary<Guid, string>();
@@ -338,12 +343,13 @@ public class ServicioUsuarios : IServicioUsuarios
         LogJerarquiaVacia(idCompania, jerarquiaLugares, TipoEntidadLugaresPlural, j => j?.Lugares);
     }
 
+#pragma warning disable S2325 // Método no puede ser estático porque usa campos de instancia indirectamente (_loggerEventGrid a través de BuscarNombresEnJerarquia)
     private Dictionary<Guid, string> BuscarNombresLugaresEnJerarquia(List<Guid> idsLugaresList, List<JerarquiaLugarDto> lugares)
     {
+#pragma warning restore S2325
         return BuscarNombresEnJerarquia(
             idsLugaresList,
             lugares,
-            TipoEntidadLugaresSingular,
             TipoEntidadLugaresPlural,
             ClaveLogIdLugar,
             ObtenerTodosIdsLugares,
@@ -355,14 +361,13 @@ public class ServicioUsuarios : IServicioUsuarios
     private void LogJerarquiaVacia<T>(
         Guid? idCompania,
         T? jerarquia,
-        string tipoEntidadSingular,
         string tipoEntidadPlural,
-        Func<T?, System.Collections.ICollection?> obtenerColeccion)
+        Func<T?, System.Collections.ICollection?> obtenerColeccion) where T : class
     {
         _loggerEventGrid.Warning($"No se encontraron {tipoEntidadPlural} en la jerarquía HTTP", new Dictionary<string, string>
         {
             { ClaveLogIdCompania, idCompania?.ToString() ?? "null" },
-            { "JerarquiaNull", (jerarquia == null).ToString() },
+            { "JerarquiaNull", (jerarquia == default).ToString() },
             { $"{tipoEntidadPlural}Null", (obtenerColeccion(jerarquia) == null).ToString() },
             { $"Total{tipoEntidadPlural}", obtenerColeccion(jerarquia)?.Count.ToString() ?? "0" }
         });
@@ -448,7 +453,6 @@ public class ServicioUsuarios : IServicioUsuarios
         return await ObtenerJerarquiaAsync<JerarquiaZonasRespuesta>(
             idCompania,
             TipoEntidadZonasPlural,
-            "Zonas",
             cancellationToken);
     }
 
@@ -462,7 +466,6 @@ public class ServicioUsuarios : IServicioUsuarios
         return await ObtenerJerarquiaAsync<JerarquiaLugaresRespuesta>(
             idCompania,
             TipoEntidadLugaresPlural,
-            "Lugares",
             cancellationToken);
     }
 
@@ -472,7 +475,6 @@ public class ServicioUsuarios : IServicioUsuarios
     private async Task<T?> ObtenerJerarquiaAsync<T>(
         Guid? idCompania,
         string tipoEntidadPlural,
-        string propiedadContador,
         CancellationToken cancellationToken) where T : class
     {
         if (_httpClient == null)
@@ -537,7 +539,8 @@ public class ServicioUsuarios : IServicioUsuarios
             
             if (respuestaApi?.Data != null)
             {
-                var countProperty = typeof(T).GetProperty(propiedadContador);
+                // Obtener el contador usando reflexión basado en el nombre del tipo de entidad
+                var countProperty = typeof(T).GetProperty(tipoEntidadPlural);
                 var count = countProperty?.GetValue(respuestaApi.Data) as System.Collections.ICollection;
                 _loggerEventGrid.Info($"Jerarquía de {tipoEntidadPlural} deserializada exitosamente", new Dictionary<string, string>
                 {
