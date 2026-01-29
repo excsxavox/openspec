@@ -340,7 +340,7 @@ public class CatalogoControlador : ControllerBase
         return Ok(RespuestaApi<RegistrarPropiedadResponse>.Exito(resultado.Data!, "Propiedad registrada exitosamente"));
     }
 
-    private IActionResult ManejarErrorRegistroPropiedad(RegistrarPropiedadResultado resultado)
+    private BadRequestObjectResult ManejarErrorRegistroPropiedad(RegistrarPropiedadResultado resultado)
     {
         _loggerEventGrid.Warning($"Error al registrar propiedad: {resultado.MensajeError}");
 
@@ -371,22 +371,20 @@ public class CatalogoControlador : ControllerBase
     {
         var mensajeError = resultado.MensajeError ?? "Error";
         
-        if (string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error")
+        if ((string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error") &&
+            resultado is RegistrarPropiedadResultado resultadoPropiedad && 
+            !string.IsNullOrWhiteSpace(resultadoPropiedad.JsonRespuesta))
         {
-            if (resultado is RegistrarPropiedadResultado resultadoPropiedad && 
-                !string.IsNullOrWhiteSpace(resultadoPropiedad.JsonRespuesta))
+            var jsonRespuesta = resultadoPropiedad.JsonRespuesta;
+            
+            if (EsJsonErrorAffinity(jsonRespuesta))
             {
-                var jsonRespuesta = resultadoPropiedad.JsonRespuesta;
-                
-                if (EsJsonErrorAffinity(jsonRespuesta))
-                {
-                    return jsonRespuesta;
-                }
-                
-                if (!string.IsNullOrWhiteSpace(jsonRespuesta))
-                {
-                    return jsonRespuesta;
-                }
+                return jsonRespuesta;
+            }
+            
+            if (!string.IsNullOrWhiteSpace(jsonRespuesta))
+            {
+                return jsonRespuesta;
             }
         }
         

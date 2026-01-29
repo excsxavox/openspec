@@ -210,7 +210,7 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
         return ciudadId;
     }
 
-    private static (string Nombre, string Apellido) ObtenerNombreYApellido(Interviniente intervinienteFacturacion)
+    private static (string? Nombre, string Apellido) ObtenerNombreYApellido(Interviniente intervinienteFacturacion)
     {
         var esEmpresa = !string.IsNullOrWhiteSpace(intervinienteFacturacion.RazonSocial);
         

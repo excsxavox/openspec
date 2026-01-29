@@ -700,18 +700,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         return null;
     }
 
-    private static bool? BuscarTipoPlanEnArray(JsonElement planesArray, int idPlan)
-    {
-        foreach (var plan in planesArray.EnumerateArray())
-        {
-            var planId = ObtenerPlanIdDelElemento(plan);
-            if (planId.HasValue && planId.Value == (long)idPlan)
-            {
-                return BuscarTipoPlanEnPlan(plan);
-            }
-        }
-        return null;
-    }
 
     private static long? ObtenerPlanIdDelElemento(JsonElement plan)
     {

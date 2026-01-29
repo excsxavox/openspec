@@ -317,34 +317,9 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             if (!respuesta.IsSuccessStatusCode)
             {
-                // Intentar extraer el mensaje de error de Affinity del contenido de la respuesta
-                var mensajeError = contenidoRespuesta;
-                try
-                {
-                    // Si el contenido es un JSON, intentar extraer el mensaje de error
-                    if (!string.IsNullOrWhiteSpace(contenidoRespuesta) && contenidoRespuesta.TrimStart().StartsWith('{'))
-                    {
-                        mensajeError = ExtraerMensajeErrorDesdeJson(contenidoRespuesta);
-                    }
-                }
-                catch
-                {
-                    // Si no se puede parsear, usar el contenido completo
-                    mensajeError = contenidoRespuesta ?? $"Error HTTP {(int)respuesta.StatusCode}: {respuesta.StatusCode}";
-                }
-                
+                var mensajeError = ObtenerMensajeErrorDesdeRespuesta(contenidoRespuesta, respuesta.StatusCode);
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "POST", jsonBody, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
-                
-                // Siempre devolver el contenido completo de Affinity si está disponible y tiene estructura de error
-                if (string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error" || mensajeError.StartsWith("Error HTTP"))
-                {
-                    if (EsJsonErrorAffinity(contenidoRespuesta))
-                    {
-                        mensajeError = contenidoRespuesta;
-                    }
-                }
-                
-                return (false, contenidoRespuesta, !string.IsNullOrWhiteSpace(mensajeError) ? mensajeError : contenidoRespuesta ?? $"Error HTTP {(int)respuesta.StatusCode}: {respuesta.StatusCode}");
+                return (false, contenidoRespuesta, mensajeError);
             }
 
             // Deserializar para verificar status de Affinity
@@ -551,5 +526,30 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         var contenidoTrimmed = contenido.TrimStart();
         return contenidoTrimmed.StartsWith('{') &&
                (contenido.Contains("\"errors\"") || contenido.Contains("\"error\""));
+    }
+
+    private string ObtenerMensajeErrorDesdeRespuesta(string? contenidoRespuesta, System.Net.HttpStatusCode statusCode)
+    {
+        var mensajeError = contenidoRespuesta;
+        
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(contenidoRespuesta) && contenidoRespuesta.TrimStart().StartsWith('{'))
+            {
+                mensajeError = ExtraerMensajeErrorDesdeJson(contenidoRespuesta);
+            }
+        }
+        catch
+        {
+            mensajeError = contenidoRespuesta ?? $"Error HTTP {(int)statusCode}: {statusCode}";
+        }
+        
+        if ((string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error" || mensajeError.StartsWith("Error HTTP")) &&
+            EsJsonErrorAffinity(contenidoRespuesta))
+        {
+            mensajeError = contenidoRespuesta;
+        }
+        
+        return !string.IsNullOrWhiteSpace(mensajeError) ? mensajeError : contenidoRespuesta ?? $"Error HTTP {(int)statusCode}: {statusCode}";
     }
 }
