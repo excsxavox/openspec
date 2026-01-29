@@ -60,6 +60,9 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
         builder.Property(c => c.TelefonoTrabajo)
                .HasMaxLength(20);
 
+        builder.Property(c => c.IdAffinity)
+               .IsRequired(false);
+
         builder.Property(c => c.Activo)
                .IsRequired()
                .HasDefaultValue(true);

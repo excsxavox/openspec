@@ -65,6 +65,7 @@ BEGIN
         [IdCatProvinciaTrabajo] uniqueidentifier NULL,
         [IdCatCiudadTrabajo] uniqueidentifier NULL,
         [TelefonoTrabajo] nvarchar(20) NULL,
+        [IdAffinity] uniqueidentifier NULL,
         [Activo] bit NOT NULL DEFAULT 1,
         [FechaCreacion] datetime2 NOT NULL,
         [FechaModificacion] datetime2 NULL,
