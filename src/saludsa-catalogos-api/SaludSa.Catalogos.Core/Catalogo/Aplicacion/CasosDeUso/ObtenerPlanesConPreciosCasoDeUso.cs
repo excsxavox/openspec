@@ -232,7 +232,6 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         List<string> periodicidadesDisponibles)
     {
         var respuesta = CrearRespuestaExitoso(request, validacionSponsor, gruposProducto, planesAgrupados, idGruposProducto, periodicidadesDisponibles);
-        LogResultadoExitoso(gruposProducto, planesAgrupados);
         return new ObtenerPlanesConPreciosResultado(Exitoso: true, Data: respuesta);
     }
 
