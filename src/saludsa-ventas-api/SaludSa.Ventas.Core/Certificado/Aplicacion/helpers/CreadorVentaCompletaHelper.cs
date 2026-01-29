@@ -79,7 +79,7 @@ public class CreadorVentaCompletaHelper
                 ventaGuardada = await _ventaRepositorio.ActualizarAsync(ventaGuardada, cancellationToken);
             }
 
-            var ventaDto = MapearAVentaDto(ventaGuardada);
+            var ventaDto = VentaMapperHelper.MapearADto(ventaGuardada);
             return Resultado<VentaDto>.Exito(ventaDto);
         }
         catch (Exception ex)
