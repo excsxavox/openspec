@@ -5,6 +5,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities;
 using System.Diagnostics;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
@@ -346,7 +347,7 @@ public class CatalogoControlador : ControllerBase
 
         var mensajeError = ObtenerMensajeError(resultado);
         
-        if (EsJsonErrorAffinity(mensajeError))
+        if (AffinityErrorHelper.EsJsonErrorAffinity(mensajeError))
         {
             return BadRequest(System.Text.Json.JsonSerializer.Deserialize<object>(mensajeError));
         }
@@ -375,32 +376,11 @@ public class CatalogoControlador : ControllerBase
             resultado is RegistrarPropiedadResultado resultadoPropiedad && 
             !string.IsNullOrWhiteSpace(resultadoPropiedad.JsonRespuesta))
         {
-            var jsonRespuesta = resultadoPropiedad.JsonRespuesta;
-            
-            if (EsJsonErrorAffinity(jsonRespuesta))
-            {
-                return jsonRespuesta;
-            }
-            
-            if (!string.IsNullOrWhiteSpace(jsonRespuesta))
-            {
-                return jsonRespuesta;
-            }
+            return AffinityErrorHelper.ObtenerMensajeErrorAffinity(
+                resultadoPropiedad.JsonRespuesta,
+                mensajeError);
         }
         
         return mensajeError;
-    }
-
-    private static bool EsJsonErrorAffinity(string? mensaje)
-    {
-        if (string.IsNullOrWhiteSpace(mensaje))
-        {
-            return false;
-        }
-
-        var mensajeTrimmed = mensaje.TrimStart();
-        return mensajeTrimmed.StartsWith('{') && 
-               (mensaje.Contains("\"errors\"") || mensaje.Contains("\"error\"")) && 
-               mensaje.Contains("\"status\"");
     }
 }

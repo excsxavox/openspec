@@ -317,7 +317,10 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             if (!respuesta.IsSuccessStatusCode)
             {
-                var mensajeError = ObtenerMensajeErrorDesdeRespuesta(contenidoRespuesta, respuesta.StatusCode);
+                var mensajeError = AffinityErrorHelper.ObtenerMensajeErrorAffinity(
+                    contenidoRespuesta,
+                    $"Error HTTP {(int)respuesta.StatusCode}: {respuesta.StatusCode}",
+                    _opcionesJson);
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "POST", jsonBody, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
                 return (false, contenidoRespuesta, mensajeError);
             }
@@ -477,79 +480,5 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         public string? Token { get; set; }
     }
 
-    private string ExtraerMensajeErrorDesdeJson(string contenidoRespuesta)
-    {
-        try
-        {
-            var errorJson = JsonSerializer.Deserialize<JsonElement>(contenidoRespuesta, _opcionesJson);
-            
-            // Buscar el mensaje en diferentes propiedades posibles de Affinity
-            if (errorJson.TryGetProperty("errors", out _) || errorJson.TryGetProperty("error", out _))
-            {
-                // Es un error de validación de Affinity, devolver el JSON completo
-                return contenidoRespuesta;
-            }
-            
-            if (errorJson.TryGetProperty("message", out var messageElement))
-            {
-                var messageValue = messageElement.GetString();
-                
-                if (!string.IsNullOrWhiteSpace(messageValue))
-                {
-                    // Si el mensaje es un JSON de error de Affinity, usarlo directamente
-                    if (messageValue.TrimStart().StartsWith('{') && 
-                        (messageValue.Contains("\"errors\"") || messageValue.Contains("\"error\"")))
-                    {
-                        return messageValue;
-                    }
-                    
-                    return messageValue;
-                }
-            }
-            
-            // Si no hay mensaje específico pero el contenido es JSON, devolver el contenido completo
-            return contenidoRespuesta;
-        }
-        catch
-        {
-            return contenidoRespuesta;
-        }
-    }
 
-    private static bool EsJsonErrorAffinity(string? contenido)
-    {
-        if (string.IsNullOrWhiteSpace(contenido))
-        {
-            return false;
-        }
-
-        var contenidoTrimmed = contenido.TrimStart();
-        return contenidoTrimmed.StartsWith('{') &&
-               (contenido.Contains("\"errors\"") || contenido.Contains("\"error\""));
-    }
-
-    private string ObtenerMensajeErrorDesdeRespuesta(string? contenidoRespuesta, System.Net.HttpStatusCode statusCode)
-    {
-        var mensajeError = contenidoRespuesta;
-        
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(contenidoRespuesta) && contenidoRespuesta.TrimStart().StartsWith('{'))
-            {
-                mensajeError = ExtraerMensajeErrorDesdeJson(contenidoRespuesta);
-            }
-        }
-        catch
-        {
-            mensajeError = contenidoRespuesta ?? $"Error HTTP {(int)statusCode}: {statusCode}";
-        }
-        
-        if ((string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error" || mensajeError.StartsWith("Error HTTP")) &&
-            EsJsonErrorAffinity(contenidoRespuesta))
-        {
-            mensajeError = contenidoRespuesta;
-        }
-        
-        return !string.IsNullOrWhiteSpace(mensajeError) ? mensajeError : contenidoRespuesta ?? $"Error HTTP {(int)statusCode}: {statusCode}";
-    }
 }
