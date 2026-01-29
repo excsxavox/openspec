@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Servicios;
@@ -21,6 +23,9 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioJerarquiaZona, ServicioJerarquiaZona>();
         services.AddScoped<IServicioJerarquiaLugar, ServicioJerarquiaLugar>();
 
+        // Helpers compartidos
+        services.AddScoped<JerarquiaHelper>();
+
         // Casos de uso
         services.AddScoped(sp => new DatosCrearUsuarioCasoDeUso(
             sp.GetRequiredService<IUsuarioRepositorio>(),
@@ -34,13 +39,24 @@ public static class InyeccionDependencias
             sp.GetRequiredService<IServicioPerfilUsuario>(),
             sp.GetRequiredService<IServicioExternalEntraId>(),
             sp.GetRequiredService<IServicioInternalEntraId>(),
-            sp.GetRequiredService<ILoggerPort>()));
+            sp.GetRequiredService<ILoggerPort>(),
+            sp.GetRequiredService<JerarquiaHelper>()));
         services.AddScoped(sp => FabricaCrearUsuarioCasoDeUso.Crear(
             sp.GetRequiredService<DatosCrearUsuarioCasoDeUso>()));
         services.AddScoped<ObtenerUsuarioCasoDeUso>();
         services.AddScoped<ObtenerPorCorreoCasoDeUso>();
         services.AddScoped<ObtenerIdAffinityPorCompaniaCasoDeUso>();
-        services.AddScoped<ActualizarUsuarioCasoDeUso>();
+        services.AddScoped(sp => new DatosActualizarUsuarioCasoDeUso(
+            sp.GetRequiredService<IUsuarioRepositorio>(),
+            sp.GetRequiredService<IJerarquiaZonaRepositorio>(),
+            sp.GetRequiredService<ILugarRepositorio>(),
+            sp.GetRequiredService<IUsuarioZonaRepositorio>(),
+            sp.GetRequiredService<IUsuarioLugarRepositorio>(),
+            sp.GetRequiredService<IServicioPerfilUsuario>(),
+            sp.GetRequiredService<ILogger<ActualizarUsuarioCasoDeUso>>(),
+            sp.GetRequiredService<JerarquiaHelper>()));
+        services.AddScoped<ActualizarUsuarioCasoDeUso>(sp =>
+            new ActualizarUsuarioCasoDeUso(sp.GetRequiredService<DatosActualizarUsuarioCasoDeUso>()));
         services.AddScoped<CambiarEstadoUsuarioCasoDeUso>();
         services.AddScoped<ListarUsuariosCasoDeUso>();
         services.AddScoped<ExportarUsuariosCasoDeUso>();
