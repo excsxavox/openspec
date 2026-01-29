@@ -947,5 +947,52 @@ public class RepositorioPerfil : IRepositorioPerfil
             throw new InvalidOperationException("Error al sincronizar componentes", ex);
         }
     }
+
+    public async Task<PerfilEntidad> ActualizarDatosBasicosAsync(
+        Guid idPerfil,
+        string nombrePerfil,
+        string? descripcionPerfil,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await _contexto.Perfiles
+                .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+            if (perfil == null)
+            {
+                throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
+            }
+
+            // Actualizar solo nombre y descripción, manteniendo el IdCompania existente
+            perfil.Actualizar(
+                nombrePerfil,
+                perfil.IdCompania,
+                descripcionPerfil,
+                usuarioAuditoria);
+
+            await _contexto.SaveChangesAsync(cancellationToken);
+
+            return perfil;
+        }
+        catch (EntidadNoEncontradaExcepcion)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar datos básicos del perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, idPerfil.ToString() },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al actualizar datos básicos del perfil", ex);
+        }
+    }
 }
 

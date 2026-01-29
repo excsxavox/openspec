@@ -44,15 +44,20 @@ public class ActualizarPerfilCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        var idCompania = ValidarIdCompaniaDelToken(idCompaniaDelToken);
-        
         var perfil = await ObtenerYValidarPerfilAsync(solicitud.IdPerfil, cancellationToken);
         
-        await ValidarNombreDuplicadoAsync(solicitud, idCompania, cancellationToken);
+        // Usar el IdCompania del perfil existente para validaciones
+        await ValidarNombreDuplicadoAsync(solicitud, perfil.IdCompania, cancellationToken);
         
         await ValidarComponentesAsync(solicitud, cancellationToken);
 
-        ActualizarDatosBasicos(perfil, solicitud, idCompania, usuarioAuditoria);
+        // Actualizar datos básicos en el repositorio (sin modificar IdCompania)
+        perfil = await _repositorio.ActualizarDatosBasicosAsync(
+            solicitud.IdPerfil,
+            solicitud.NombrePerfil,
+            solicitud.DescripcionPerfil,
+            usuarioAuditoria,
+            cancellationToken);
         
         ActualizarEstadoPerfil(perfil, solicitud, usuarioAuditoria);
 
@@ -71,26 +76,6 @@ public class ActualizarPerfilCasoDeUso
             cancellationToken);
 
         return CrearRespuesta(perfil, estadisticas);
-    }
-
-    private Guid ValidarIdCompaniaDelToken(Guid? idCompaniaDelToken)
-    {
-        if (!idCompaniaDelToken.HasValue || idCompaniaDelToken.Value == Guid.Empty)
-        {
-            LogIdCompaniaNoEncontrado();
-            throw new ValidacionDominioExcepcion(
-                "El IdCompania es requerido y debe estar presente en el token de autenticación");
-        }
-
-        return idCompaniaDelToken.Value;
-    }
-
-    private void LogIdCompaniaNoEncontrado()
-    {
-        if (_logger.IsEnabled(LogLevel.Error))
-        {
-            _logger.LogError("No se encontró IdCompania en el token de autenticación");
-        }
     }
 
     private async Task<PerfilEntidad> ObtenerYValidarPerfilAsync(
@@ -214,19 +199,6 @@ public class ActualizarPerfilCasoDeUso
                 "El componente {Codigo} no está visible pero se solicitó como visible",
                 codigo);
         }
-    }
-
-    private static void ActualizarDatosBasicos(
-        PerfilEntidad perfil,
-        ActualizarPerfilSolicitud solicitud,
-        Guid idCompania,
-        string usuarioAuditoria)
-    {
-        perfil.Actualizar(
-            solicitud.NombrePerfil,
-            idCompania,
-            solicitud.DescripcionPerfil,
-            usuarioAuditoria);
     }
 
     private static void ActualizarEstadoPerfil(

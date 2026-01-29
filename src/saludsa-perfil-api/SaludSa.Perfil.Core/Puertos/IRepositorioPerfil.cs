@@ -189,5 +189,21 @@ public interface IRepositorioPerfil
     Task SincronizarComponentesAsync(
         PerfilEntidad perfil,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza solo los datos básicos del perfil (nombre y descripción) sin modificar el IdCompania.
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a actualizar</param>
+    /// <param name="nombrePerfil">Nuevo nombre del perfil</param>
+    /// <param name="descripcionPerfil">Nueva descripción del perfil (puede ser null)</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil actualizado</returns>
+    Task<PerfilEntidad> ActualizarDatosBasicosAsync(
+        Guid idPerfil,
+        string nombrePerfil,
+        string? descripcionPerfil,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken = default);
 }
 
