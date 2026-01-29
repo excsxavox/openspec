@@ -1,4 +1,5 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
@@ -38,6 +39,7 @@ public partial class CrearUsuarioCasoDeUso
     private readonly IServicioExternalEntraId _servicioExternalEntraId;
     private readonly IServicioInternalEntraId _servicioInternalEntraId;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly JerarquiaHelper _jerarquiaHelper;
 
     public CrearUsuarioCasoDeUso(DatosCrearUsuarioCasoDeUso datos)
     {
@@ -54,6 +56,7 @@ public partial class CrearUsuarioCasoDeUso
         _servicioExternalEntraId = datos.ServicioExternalEntraId;
         _servicioInternalEntraId = datos.ServicioInternalEntraId;
         _loggerEventGrid = datos.Logger;
+        _jerarquiaHelper = datos.JerarquiaHelper;
     }
 
     public Task<UsuarioRespuesta> EjecutarAsync(
@@ -109,7 +112,7 @@ public partial class CrearUsuarioCasoDeUso
         await InvitarEntraExternoSiAplicaAsync(compania.TipoCompania, solicitud, cancellationToken);
 
         var zonaJerarquia = await ObtenerJerarquiaZonaAsync(solicitud.IdZonaJerarquia, cancellationToken);
-        var lugaresJerarquia = await ObtenerJerarquiasLugarAsync(solicitud.Lugares, cancellationToken);
+        var lugaresJerarquia = await ObtenerJerarquiasLugarAsync(usuario.IdUsuario, solicitud.Lugares, cancellationToken);
 
         return CrearRespuesta(usuario, solicitud, zonaJerarquia, lugaresJerarquia);
     }
@@ -444,10 +447,11 @@ public partial class CrearUsuarioCasoDeUso
             return null;
         }
 
-        return await ConstruirJerarquiaZonaHaciaArribaAsync(idZonaJerarquia.Value, cancellationToken);
+        return await _jerarquiaHelper.ConstruirJerarquiaZonaHaciaArribaAsync(idZonaJerarquia.Value, cancellationToken);
     }
 
     private async Task<List<LugarJerarquiaDto>> ObtenerJerarquiasLugarAsync(
+        Guid idUsuario,
         List<LugarSolicitud>? lugares,
         CancellationToken cancellationToken)
     {
@@ -457,10 +461,18 @@ public partial class CrearUsuarioCasoDeUso
             return lugaresJerarquia;
         }
 
+        // Obtener UsuarioLugares desde la base de datos para obtener FechaCreacion
+        var usuarioLugares = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
+        var usuarioLugaresDict = usuarioLugares.ToDictionary(ul => ul.IdLugar, ul => ul.FechaCreacion);
+
         foreach (var lugarSolicitud in lugares)
         {
-            var lugarJerarquia = await ConstruirJerarquiaLugarDesdeRaizAsync(
+            // Obtener FechaCreacion desde la base de datos
+            var fechaCreacion = usuarioLugaresDict.TryGetValue(lugarSolicitud.IdLugar, out var fecha) ? fecha : (DateTime?)null;
+            
+            var lugarJerarquia = await _jerarquiaHelper.ConstruirJerarquiaLugarDesdeRaizAsync(
                 lugarSolicitud.IdLugar,
+                fechaCreacion,
                 cancellationToken);
             if (lugarJerarquia != null)
             {
@@ -567,132 +579,6 @@ public partial class CrearUsuarioCasoDeUso
         }
     }
 
-    /// <summary>
-    /// Construye la jerarquía de zona hacia arriba desde la hoja hasta la raíz
-    /// </summary>
-    private async Task<ZonaJerarquiaDto?> ConstruirJerarquiaZonaHaciaArribaAsync(
-        Guid idZona,
-        CancellationToken cancellationToken)
-    {
-        var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(idZona, cancellationToken);
-        
-        if (zona == null || !zona.Activo)
-        {
-            return null;
-        }
-
-        var dto = new ZonaJerarquiaDto(
-            IdZona: zona.IdZona,
-            TipoZona: zona.TipoZona,
-            NombreZona: zona.NombreZona,
-            RutaZona: zona.RutaZona,
-            Nivel: zona.Nivel,
-            ZonaPadre: null
-        );
-
-        // Si tiene padre, construir recursivamente hacia arriba
-        if (zona.IdZonaPadre.HasValue)
-        {
-            dto = dto with { ZonaPadre = await ConstruirJerarquiaZonaHaciaArribaAsync(zona.IdZonaPadre.Value, cancellationToken) };
-        }
-
-        return dto;
-    }
-
-    /// <summary>
-    /// Construye la jerarquía de lugar desde la raíz hacia la hoja
-    /// Primero encuentra la raíz subiendo por los padres, luego construye hacia abajo hasta la hoja original
-    /// </summary>
-    private async Task<LugarJerarquiaDto?> ConstruirJerarquiaLugarDesdeRaizAsync(
-        Guid idLugarHoja,
-        CancellationToken cancellationToken)
-    {
-        // Paso 1: Encontrar la raíz subiendo por todos los padres
-        var lugarActual = await _lugarRepositorio.ObtenerPorIdAsync(idLugarHoja, cancellationToken);
-        if (lugarActual == null || !lugarActual.Activo)
-        {
-            return null;
-        }
-
-        // Construir lista de lugares desde la hoja hasta la raíz
-        var lugaresHaciaRaiz = new List<Lugar>();
-        var lugar = lugarActual;
-        
-        while (lugar != null)
-        {
-            lugaresHaciaRaiz.Add(lugar);
-            if (lugar.IdLugarPadre.HasValue)
-            {
-                lugar = await _lugarRepositorio.ObtenerPorIdAsync(lugar.IdLugarPadre.Value, cancellationToken);
-                if (lugar == null || !lugar.Activo)
-                {
-                    break;
-                }
-            }
-            else
-            {
-                break; // Llegamos a la raíz
-            }
-        }
-
-        // Si solo hay un lugar, retornar sin padre
-        if (lugaresHaciaRaiz.Count == 1)
-        {
-            var lugarUnico = lugaresHaciaRaiz[0];
-            return new LugarJerarquiaDto(
-                IdLugar: lugarUnico.IdLugar,
-                IdZona: lugarUnico.IdZona,
-                CodigoLugar: lugarUnico.CodigoLugar,
-                NombreLugar: lugarUnico.NombreLugar,
-                LugarPadre: null
-            );
-        }
-
-        // Paso 2: Construir desde la hoja hacia la raíz, luego invertir para retornar la raíz
-        // La lista tiene: [Hoja (índice 0), Padre (índice 1), ..., Raíz (último índice)]
-        // Primero construimos: Hoja -> Padre -> ... -> Raíz
-        // Luego invertimos para que la raíz tenga a sus hijos como "padres" y retornamos la raíz
-        
-        // Construir desde la hoja hacia la raíz
-        LugarJerarquiaDto? hoja = null;
-        for (int i = 0; i < lugaresHaciaRaiz.Count; i++)
-        {
-            var lugarDto = lugaresHaciaRaiz[i];
-            hoja = new LugarJerarquiaDto(
-                IdLugar: lugarDto.IdLugar,
-                IdZona: lugarDto.IdZona,
-                CodigoLugar: lugarDto.CodigoLugar,
-                NombreLugar: lugarDto.NombreLugar,
-                LugarPadre: hoja // El elemento anterior es el padre
-            );
-        }
-        
-        // Recopilar todos los elementos desde la hoja hasta la raíz
-        var elementos = new List<LugarJerarquiaDto>();
-        var temp = hoja;
-        while (temp != null)
-        {
-            elementos.Add(temp);
-            temp = temp.LugarPadre;
-        }
-        
-        // Construir desde la raíz (último elemento) hacia la hoja (primer elemento)
-        // Cada elemento apunta al siguiente como "padre" para que la raíz se muestre primero
-        LugarJerarquiaDto? raiz = null;
-        for (int i = elementos.Count - 1; i >= 0; i--)
-        {
-            var elemento = elementos[i];
-            raiz = new LugarJerarquiaDto(
-                IdLugar: elemento.IdLugar,
-                IdZona: elemento.IdZona,
-                CodigoLugar: elemento.CodigoLugar,
-                NombreLugar: elemento.NombreLugar,
-                LugarPadre: raiz // El elemento anterior será el "padre" (aunque sea hijo conceptualmente)
-            );
-        }
-
-        return raiz;
-    }
 }
 
 public sealed record DatosCrearUsuarioCasoDeUso(
@@ -707,7 +593,8 @@ public sealed record DatosCrearUsuarioCasoDeUso(
     IServicioPerfilUsuario ServicioPerfilUsuario,
     IServicioExternalEntraId ServicioExternalEntraId,
     IServicioInternalEntraId ServicioInternalEntraId,
-    ILoggerPort Logger);
+    ILoggerPort Logger,
+    JerarquiaHelper JerarquiaHelper);
 
 public sealed record CrearUsuarioComando(CrearUsuarioSolicitud Solicitud);
 
