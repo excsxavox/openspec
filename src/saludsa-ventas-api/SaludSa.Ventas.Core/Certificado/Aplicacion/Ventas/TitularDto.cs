@@ -1,10 +1,9 @@
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 /// <summary>
-/// DTO con información del titular de la venta
-/// Incluye datos del interviniente y del cliente completo
+/// DTO base con información común de interviniente y cliente
 /// </summary>
-public record TitularDto(
+public record ClienteIntervinienteDtoBase(
     Guid IdClientes,
     Guid IdIntervinientes,
     string? NumeroIdentificacion,
@@ -32,3 +31,59 @@ public record TitularDto(
     string? IdCatProvincia = null,
     string? IdCatCiudad = null,
     string? Direccion = null);
+
+/// <summary>
+/// DTO con información del titular de la venta
+/// Incluye datos del interviniente y del cliente completo
+/// </summary>
+public record TitularDto(
+    Guid IdClientes,
+    Guid IdIntervinientes,
+    string? NumeroIdentificacion,
+    string? TipoIdentificacion,
+    string? Nombres,
+    string? Apellidos,
+    string? NombreCompleto,
+    string? CorreoElectronico,
+    string? Telefono,
+    string? Celular,
+    string? IdCatGenero = null,
+    string? IdCatEstadoCivil = null,
+    string? IdCatNacionalidad = null,
+    string? IdCatProvinciaNacimiento = null,
+    DateTime? FechaNacimiento = null,
+    string? IdCatProvinciaResidencia = null,
+    string? IdCatCiudadResidencia = null,
+    string? IdCatOcupacion = null,
+    string? NombreEmpresaTrabajo = null,
+    string? IdCatProvinciaTrabajo = null,
+    string? IdCatCiudadTrabajo = null,
+    string? TelefonoTrabajo = null,
+    string? IdCatProvincia = null,
+    string? IdCatCiudad = null,
+    string? Direccion = null) : ClienteIntervinienteDtoBase(
+        IdClientes,
+        IdIntervinientes,
+        NumeroIdentificacion,
+        TipoIdentificacion,
+        Nombres,
+        Apellidos,
+        NombreCompleto,
+        CorreoElectronico,
+        Telefono,
+        Celular,
+        IdCatGenero,
+        IdCatEstadoCivil,
+        IdCatNacionalidad,
+        IdCatProvinciaNacimiento,
+        FechaNacimiento,
+        IdCatProvinciaResidencia,
+        IdCatCiudadResidencia,
+        IdCatOcupacion,
+        NombreEmpresaTrabajo,
+        IdCatProvinciaTrabajo,
+        IdCatCiudadTrabajo,
+        TelefonoTrabajo,
+        IdCatProvincia,
+        IdCatCiudad,
+        Direccion);

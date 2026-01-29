@@ -61,15 +61,15 @@ public static class VentaCompletaHelper
     }
 
     /// <summary>
-    /// Crea un TitularDto a partir de un Cliente e Interviniente
+    /// Crea un ClienteIntervinienteDtoBase a partir de un Cliente e Interviniente
     /// </summary>
-    public static TitularDto CrearTitularDto(
+    private static ClienteIntervinienteDtoBase CrearClienteIntervinienteDtoBase(
         EntidadesCliente.Cliente cliente,
         EntidadesCliente.Interviniente interviniente)
     {
         var nombreCompleto = ConstruirNombreCompleto(interviniente);
 
-        return new TitularDto(
+        return new ClienteIntervinienteDtoBase(
             IdClientes: cliente.IdClientes,
             IdIntervinientes: interviniente.IdIntervinientes,
             NumeroIdentificacion: interviniente.NumeroIdentificacion,
@@ -100,43 +100,76 @@ public static class VentaCompletaHelper
     }
 
     /// <summary>
+    /// Crea un TitularDto a partir de un Cliente e Interviniente
+    /// </summary>
+    public static TitularDto CrearTitularDto(
+        EntidadesCliente.Cliente cliente,
+        EntidadesCliente.Interviniente interviniente)
+    {
+        var baseDto = CrearClienteIntervinienteDtoBase(cliente, interviniente);
+        return new TitularDto(
+            baseDto.IdClientes,
+            baseDto.IdIntervinientes,
+            baseDto.NumeroIdentificacion,
+            baseDto.TipoIdentificacion,
+            baseDto.Nombres,
+            baseDto.Apellidos,
+            baseDto.NombreCompleto,
+            baseDto.CorreoElectronico,
+            baseDto.Telefono,
+            baseDto.Celular,
+            baseDto.IdCatGenero,
+            baseDto.IdCatEstadoCivil,
+            baseDto.IdCatNacionalidad,
+            baseDto.IdCatProvinciaNacimiento,
+            baseDto.FechaNacimiento,
+            baseDto.IdCatProvinciaResidencia,
+            baseDto.IdCatCiudadResidencia,
+            baseDto.IdCatOcupacion,
+            baseDto.NombreEmpresaTrabajo,
+            baseDto.IdCatProvinciaTrabajo,
+            baseDto.IdCatCiudadTrabajo,
+            baseDto.TelefonoTrabajo,
+            baseDto.IdCatProvincia,
+            baseDto.IdCatCiudad,
+            baseDto.Direccion);
+    }
+
+    /// <summary>
     /// Crea un ContratanteDto a partir de un Cliente e Interviniente
     /// </summary>
     public static ContratanteDto CrearContratanteDto(
         EntidadesCliente.Cliente cliente,
         EntidadesCliente.Interviniente interviniente)
     {
-        var nombreCompleto = ConstruirNombreCompleto(interviniente);
-
+        var baseDto = CrearClienteIntervinienteDtoBase(cliente, interviniente);
         return new ContratanteDto(
-            IdClientes: cliente.IdClientes,
-            IdIntervinientes: interviniente.IdIntervinientes,
-            NumeroIdentificacion: interviniente.NumeroIdentificacion,
-            TipoIdentificacion: interviniente.IdCatTipoIdentificacion,
-            Nombres: interviniente.Nombres,
-            Apellidos: interviniente.Apellidos,
-            NombreCompleto: nombreCompleto,
-            RazonSocial: interviniente.RazonSocial,
-            CorreoElectronico: interviniente.CorreoElectronico,
-            Telefono: interviniente.Telefono,
-            Celular: interviniente.Celular,
-            // Datos del cliente
-            IdCatGenero: cliente.IdCatGenero,
-            IdCatEstadoCivil: cliente.IdCatEstadoCivil,
-            IdCatNacionalidad: cliente.IdCatNacionalidad,
-            IdCatProvinciaNacimiento: cliente.IdCatProvinciaNacimiento,
-            FechaNacimiento: cliente.FechaNacimiento,
-            IdCatProvinciaResidencia: cliente.IdCatProvinciaResidencia,
-            IdCatCiudadResidencia: cliente.IdCatCiudadResidencia,
-            IdCatOcupacion: cliente.IdCatOcupacion,
-            NombreEmpresaTrabajo: cliente.NombreEmpresaTrabajo,
-            IdCatProvinciaTrabajo: cliente.IdCatProvinciaTrabajo,
-            IdCatCiudadTrabajo: cliente.IdCatCiudadTrabajo,
-            TelefonoTrabajo: cliente.TelefonoTrabajo,
-            // Datos adicionales del interviniente
-            IdCatProvincia: interviniente.IdCatProvincia,
-            IdCatCiudad: interviniente.IdCatCiudad,
-            Direccion: interviniente.Direccion);
+            baseDto.IdClientes,
+            baseDto.IdIntervinientes,
+            baseDto.NumeroIdentificacion,
+            baseDto.TipoIdentificacion,
+            baseDto.Nombres,
+            baseDto.Apellidos,
+            baseDto.NombreCompleto,
+            interviniente.RazonSocial,
+            baseDto.CorreoElectronico,
+            baseDto.Telefono,
+            baseDto.Celular,
+            baseDto.IdCatGenero,
+            baseDto.IdCatEstadoCivil,
+            baseDto.IdCatNacionalidad,
+            baseDto.IdCatProvinciaNacimiento,
+            baseDto.FechaNacimiento,
+            baseDto.IdCatProvinciaResidencia,
+            baseDto.IdCatCiudadResidencia,
+            baseDto.IdCatOcupacion,
+            baseDto.NombreEmpresaTrabajo,
+            baseDto.IdCatProvinciaTrabajo,
+            baseDto.IdCatCiudadTrabajo,
+            baseDto.TelefonoTrabajo,
+            baseDto.IdCatProvincia,
+            baseDto.IdCatCiudad,
+            baseDto.Direccion);
     }
 
     /// <summary>

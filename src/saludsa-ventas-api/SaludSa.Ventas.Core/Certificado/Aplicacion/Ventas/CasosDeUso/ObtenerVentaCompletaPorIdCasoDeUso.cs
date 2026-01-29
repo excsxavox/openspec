@@ -76,8 +76,9 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             var titular = await CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
             var contratante = await CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
             var facturacion = await CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
-            // Convertir List<Guid>? a JSON string para CargarMetodosPagoAsync
-            var idMetodosPagoJson = ventaDto.IdMetodosPago != null ? JsonSerializer.Serialize(ventaDto.IdMetodosPago) : null;
+            // Usar directamente el valor JSON de la entidad en lugar de serializar de nuevo
+            // venta.IdMetodosPago ya es un string JSON desde la base de datos
+            var idMetodosPagoJson = venta.IdMetodosPago;
             var metodosPago = await CargarMetodosPagoAsync(idMetodosPagoJson, ventaDto.IdClienteTipoContratante, ventaDto.IdVentas, cancellationToken);
 
             // Construir la venta completa

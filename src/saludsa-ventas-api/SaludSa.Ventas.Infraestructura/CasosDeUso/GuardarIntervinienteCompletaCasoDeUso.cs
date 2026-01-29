@@ -119,7 +119,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         if (intervinienteExistente != null)
         {
             // Si existe, actualizar con los datos del request (solo campos que vengan con valor)
-            var datosIntervinienteActualizados = CombinarDatosInterviniente(request, intervinienteExistente);
+            var datosIntervinienteActualizados = CombinacionDatosHelper.CombinarDatosInterviniente(request, intervinienteExistente);
             intervinienteExistente.Actualizar(datosIntervinienteActualizados, usuarioAuditoria);
             
             _loggerEventGrid.Info(
@@ -156,50 +156,6 @@ public class GuardarIntervinienteCompletaCasoDeUso
         return Resultado<Interviniente>.Exito(interviniente);
     }
 
-    /// <summary>
-    /// Combina los datos del request con los datos existentes del interviniente
-    /// Solo actualiza los campos que vengan con valor en el request (no null/vacío)
-    /// </summary>
-    private static DatosInterviniente CombinarDatosInterviniente(
-        GuardarIntervinienteCompletaRequest request,
-        Interviniente intervinienteExistente)
-    {
-        return new DatosInterviniente(
-            IdCompania: intervinienteExistente.IdCompania,
-            IdCatTipoIdentificacion: !string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion) 
-                ? request.IdCatTipoIdentificacion 
-                : intervinienteExistente.IdCatTipoIdentificacion,
-            NumeroIdentificacion: !string.IsNullOrWhiteSpace(request.NumeroIdentificacion) 
-                ? request.NumeroIdentificacion 
-                : intervinienteExistente.NumeroIdentificacion,
-            Nombres: !string.IsNullOrWhiteSpace(request.Nombres) 
-                ? request.Nombres 
-                : intervinienteExistente.Nombres,
-            Apellidos: !string.IsNullOrWhiteSpace(request.Apellidos) 
-                ? request.Apellidos 
-                : intervinienteExistente.Apellidos,
-            IdCatProvincia: !string.IsNullOrWhiteSpace(request.IdCatProvincia) 
-                ? request.IdCatProvincia 
-                : intervinienteExistente.IdCatProvincia ?? string.Empty,
-            IdCatCiudad: !string.IsNullOrWhiteSpace(request.IdCatCiudad) 
-                ? request.IdCatCiudad 
-                : intervinienteExistente.IdCatCiudad ?? string.Empty,
-            Direccion: !string.IsNullOrWhiteSpace(request.Direccion) 
-                ? request.Direccion 
-                : intervinienteExistente.Direccion,
-            RazonSocial: request.RazonSocial ?? intervinienteExistente.RazonSocial,
-            NombreComercial: request.NombreComercial ?? intervinienteExistente.NombreComercial,
-            GiroNegocio: request.GiroNegocio ?? intervinienteExistente.GiroNegocio,
-            Telefono: !string.IsNullOrWhiteSpace(request.Telefono) 
-                ? request.Telefono 
-                : intervinienteExistente.Telefono,
-            CorreoElectronico: !string.IsNullOrWhiteSpace(request.CorreoElectronico) 
-                ? request.CorreoElectronico 
-                : intervinienteExistente.CorreoElectronico,
-            Celular: !string.IsNullOrWhiteSpace(request.Celular) 
-                ? request.Celular 
-                : intervinienteExistente.Celular);
-    }
 
     private async Task<Resultado<Interviniente>> ActualizarIntervinienteAsync(
         GuardarIntervinienteCompletaRequest request,
@@ -345,7 +301,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
             if (clienteExistente != null)
             {
                 // Si existe, actualizar con los datos del request (solo campos que vengan con valor)
-                var configuracionActualizada = CombinarConfiguracionCliente(request, clienteExistente);
+                var configuracionActualizada = CombinacionDatosHelper.CombinarConfiguracionCliente(request, clienteExistente);
                 clienteExistente.Actualizar(configuracionActualizada, usuarioAuditoria);
                 
                 _loggerEventGrid.Info(
@@ -397,59 +353,13 @@ public class GuardarIntervinienteCompletaCasoDeUso
             }
 
             // Actualizar con los datos del request (solo campos que vengan con valor)
-            var configuracionActualizada = CombinarConfiguracionCliente(request, cliente);
+            var configuracionActualizada = CombinacionDatosHelper.CombinarConfiguracionCliente(request, cliente);
             cliente.Actualizar(configuracionActualizada, usuarioAuditoria);
 
             return Resultado<Cliente>.Exito(cliente);
         }
     }
 
-    /// <summary>
-    /// Combina los datos del request con los datos existentes del cliente
-    /// Solo actualiza los campos que vengan con valor en el request (no null/vacío)
-    /// </summary>
-    private static Cliente.ClienteConfiguracion CombinarConfiguracionCliente(
-        ClienteCompletoRequest request,
-        Cliente clienteExistente)
-    {
-        return new Cliente.ClienteConfiguracion
-        {
-            IdCatGenero = !string.IsNullOrWhiteSpace(request.IdCatGenero) 
-                ? request.IdCatGenero 
-                : clienteExistente.IdCatGenero,
-            IdCatEstadoCivil = !string.IsNullOrWhiteSpace(request.IdCatEstadoCivil) 
-                ? request.IdCatEstadoCivil 
-                : clienteExistente.IdCatEstadoCivil,
-            IdCatNacionalidad = !string.IsNullOrWhiteSpace(request.IdCatNacionalidad) 
-                ? request.IdCatNacionalidad 
-                : clienteExistente.IdCatNacionalidad,
-            IdCatProvinciaNacimiento = !string.IsNullOrWhiteSpace(request.IdCatProvinciaNacimiento) 
-                ? request.IdCatProvinciaNacimiento 
-                : clienteExistente.IdCatProvinciaNacimiento,
-            FechaNacimiento = request.FechaNacimiento ?? clienteExistente.FechaNacimiento,
-            IdCatProvinciaResidencia = !string.IsNullOrWhiteSpace(request.IdCatProvinciaResidencia) 
-                ? request.IdCatProvinciaResidencia 
-                : clienteExistente.IdCatProvinciaResidencia,
-            IdCatCiudadResidencia = !string.IsNullOrWhiteSpace(request.IdCatCiudadResidencia) 
-                ? request.IdCatCiudadResidencia 
-                : clienteExistente.IdCatCiudadResidencia,
-            IdCatOcupacion = !string.IsNullOrWhiteSpace(request.IdCatOcupacion) 
-                ? request.IdCatOcupacion 
-                : clienteExistente.IdCatOcupacion,
-            NombreEmpresaTrabajo = !string.IsNullOrWhiteSpace(request.NombreEmpresaTrabajo) 
-                ? request.NombreEmpresaTrabajo 
-                : clienteExistente.NombreEmpresaTrabajo,
-            IdCatProvinciaTrabajo = !string.IsNullOrWhiteSpace(request.IdCatProvinciaTrabajo) 
-                ? request.IdCatProvinciaTrabajo 
-                : clienteExistente.IdCatProvinciaTrabajo,
-            IdCatCiudadTrabajo = !string.IsNullOrWhiteSpace(request.IdCatCiudadTrabajo) 
-                ? request.IdCatCiudadTrabajo 
-                : clienteExistente.IdCatCiudadTrabajo,
-            TelefonoTrabajo = !string.IsNullOrWhiteSpace(request.TelefonoTrabajo) 
-                ? request.TelefonoTrabajo 
-                : clienteExistente.TelefonoTrabajo
-        };
-    }
 
     private async Task<Resultado<List<ContactoDto>>> ProcesarContactosAsync(
         List<ContactoCompletoRequest>? contactosRequest,
