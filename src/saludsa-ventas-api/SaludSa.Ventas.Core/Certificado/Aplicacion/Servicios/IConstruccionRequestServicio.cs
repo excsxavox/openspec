@@ -12,33 +12,12 @@ public interface IConstruccionRequestServicio
     /// <summary>
     /// Construye el request enriquecido desde venta
     /// </summary>
-    GenerarCertificadoRequest ConstruirRequestDesdeVenta(
-        GenerarCertificadoDesdeVentaRequest request,
-        Venta venta,
-        int? idEmpresa,
-        long idTipoCliente,
-        DatosCliente datosTitular,
-        Interviniente? intervinienteFacturacion,
-        long idTipoPago,
-        string? tipoCuenta,
-        string? numeroCuenta,
-        string? nombrePlan,
-        string? numeroPoliza,
-        string? numeroCertificado,
-        Guid? idGeneradoPorUsuario);
+    GenerarCertificadoRequest ConstruirRequestDesdeVenta(DatosRequestEnriquecidoDesdeVenta datos);
 
     /// <summary>
     /// Construye el request enriquecido con registro en Affinity
     /// </summary>
-    GenerarCertificadoRequest ConstruirRequestConRegistro(
-        GenerarCertificadoDesdeVentaRequest request,
-        Venta venta,
-        int idEmpresa,
-        DatosRegistroAffinity datosRegistro,
-        string? numeroCertificado,
-        long? idContratoAffinity,
-        string? nombrePlan,
-        Guid? idUsuario);
+    GenerarCertificadoRequest ConstruirRequestConRegistro(DatosRequestEnriquecidoConRegistro datos);
 
     /// <summary>
     /// Construye el request para registrar persona en Affinity

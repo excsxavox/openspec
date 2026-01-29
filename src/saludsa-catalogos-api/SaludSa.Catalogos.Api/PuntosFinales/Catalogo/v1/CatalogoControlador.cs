@@ -333,61 +333,76 @@ public class CatalogoControlador : ControllerBase
 
         if (!resultado.Exitoso)
         {
-            _loggerEventGrid.Warning($"Error al registrar propiedad: {resultado.MensajeError}");
-
-            // Si el mensaje de error es un JSON de error de Affinity, devolverlo directamente
-            var mensajeError = resultado.MensajeError ?? "Error";
-            
-            // Si el mensaje está vacío pero tenemos contenido de respuesta, usar ese contenido
-            if (string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error")
-            {
-                // Intentar obtener el contenido de respuesta si está disponible
-                if (resultado is RegistrarPropiedadResultado resultadoPropiedad && 
-                    !string.IsNullOrWhiteSpace(resultadoPropiedad.JsonRespuesta))
-                {
-                    var jsonRespuesta = resultadoPropiedad.JsonRespuesta;
-                    // Si el contenido de respuesta es un JSON de error de Affinity, usarlo directamente
-                    if (jsonRespuesta.TrimStart().StartsWith("{") && 
-                        (jsonRespuesta.Contains("\"errors\"") || jsonRespuesta.Contains("\"error\"")) && 
-                        jsonRespuesta.Contains("\"status\""))
-                    {
-                        return BadRequest(System.Text.Json.JsonSerializer.Deserialize<object>(jsonRespuesta));
-                    }
-                    // Si no es un JSON de error pero tiene contenido, usarlo como mensaje
-                    if (!string.IsNullOrWhiteSpace(jsonRespuesta))
-                    {
-                        mensajeError = jsonRespuesta;
-                    }
-                }
-            }
-            
-            // Si el mensaje es un JSON de error de Affinity, devolverlo directamente
-            if (!string.IsNullOrWhiteSpace(mensajeError) && 
-                mensajeError.TrimStart().StartsWith("{") && 
-                (mensajeError.Contains("\"errors\"") || mensajeError.Contains("\"error\"")) && 
-                mensajeError.Contains("\"status\""))
-            {
-                // Es un error de validación de Affinity, devolverlo directamente como JSON
-                return BadRequest(System.Text.Json.JsonSerializer.Deserialize<object>(mensajeError));
-            }
-
-            var respuestaError = new RespuestaError(mensajeError, "AFFINITY_ERROR")
-            {
-                IdTraza = Activity.Current?.TraceId.ToString() ?? _serviciosInfraestructura.ProveedorIdTrace.ObtenerIdTrace()
-            };
-
-            if (resultado.Errores != null)
-            {
-                foreach (var error in resultado.Errores)
-                {
-                    respuestaError.Errores.Add(new ErrorDetalle(error, "ERROR_AFFINITY"));
-                }
-            }
-
-            return BadRequest(respuestaError);
+            return ManejarErrorRegistroPropiedad(resultado);
         }
 
         _loggerEventGrid.Info($"Propiedad registrada exitosamente - ContratoId: {resultado.Data?.ContratoId}");
         return Ok(RespuestaApi<RegistrarPropiedadResponse>.Exito(resultado.Data!, "Propiedad registrada exitosamente"));
+    }
+
+    private IActionResult ManejarErrorRegistroPropiedad(RegistrarPropiedadResultado resultado)
+    {
+        _loggerEventGrid.Warning($"Error al registrar propiedad: {resultado.MensajeError}");
+
+        var mensajeError = ObtenerMensajeError(resultado);
+        
+        if (EsJsonErrorAffinity(mensajeError))
+        {
+            return BadRequest(System.Text.Json.JsonSerializer.Deserialize<object>(mensajeError));
+        }
+
+        var respuestaError = new RespuestaError(mensajeError, "AFFINITY_ERROR")
+        {
+            IdTraza = Activity.Current?.TraceId.ToString() ?? _serviciosInfraestructura.ProveedorIdTrace.ObtenerIdTrace()
+        };
+
+        if (resultado.Errores != null)
+        {
+            foreach (var error in resultado.Errores)
+            {
+                respuestaError.Errores.Add(new ErrorDetalle(error, "ERROR_AFFINITY"));
+            }
+        }
+
+        return BadRequest(respuestaError);
+    }
+
+    private static string ObtenerMensajeError(RegistrarPropiedadResultado resultado)
+    {
+        var mensajeError = resultado.MensajeError ?? "Error";
+        
+        if (string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error")
+        {
+            if (resultado is RegistrarPropiedadResultado resultadoPropiedad && 
+                !string.IsNullOrWhiteSpace(resultadoPropiedad.JsonRespuesta))
+            {
+                var jsonRespuesta = resultadoPropiedad.JsonRespuesta;
+                
+                if (EsJsonErrorAffinity(jsonRespuesta))
+                {
+                    return jsonRespuesta;
+                }
+                
+                if (!string.IsNullOrWhiteSpace(jsonRespuesta))
+                {
+                    return jsonRespuesta;
+                }
+            }
+        }
+        
+        return mensajeError;
+    }
+
+    private static bool EsJsonErrorAffinity(string? mensaje)
+    {
+        if (string.IsNullOrWhiteSpace(mensaje))
+        {
+            return false;
+        }
+
+        var mensajeTrimmed = mensaje.TrimStart();
+        return mensajeTrimmed.StartsWith('{') && 
+               (mensaje.Contains("\"errors\"") || mensaje.Contains("\"error\"")) && 
+               mensaje.Contains("\"status\"");
     }
 }

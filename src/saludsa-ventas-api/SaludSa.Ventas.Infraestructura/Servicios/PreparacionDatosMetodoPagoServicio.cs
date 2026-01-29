@@ -26,7 +26,7 @@ public class PreparacionDatosMetodoPagoServicio : IPreparacionDatosMetodoPagoSer
         MetodoPagoCliente? metodoPagoActivo,
         CancellationToken cancellationToken = default)
     {
-        var (_, tipoCuenta, numeroCuenta, idAffinityDelJson) = _obtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
+        (long _, string? tipoCuenta, string? numeroCuenta, int? idAffinityDelJson) = _obtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
         
         if (string.IsNullOrWhiteSpace(numeroCuenta))
         {
@@ -58,7 +58,7 @@ public class PreparacionDatosMetodoPagoServicio : IPreparacionDatosMetodoPagoSer
         MetodoPagoCliente? metodoPagoActivo,
         CancellationToken cancellationToken = default)
     {
-        var (_, tipoCuenta, numeroCuenta, _) = _obtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
+        (long _, string? tipoCuenta, string? numeroCuenta, int? _) = _obtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
         
         if (string.IsNullOrWhiteSpace(numeroCuenta))
         {

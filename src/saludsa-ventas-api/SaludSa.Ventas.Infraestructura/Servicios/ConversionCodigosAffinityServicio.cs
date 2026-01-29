@@ -323,10 +323,10 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
     }
 
     public async Task<string?> ObtenerCodigoIdentificacionDesdeCatalogoAsync(
-        string? codigoTipoIdentificacion,
+        string? tipoIdentificacion,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(codigoTipoIdentificacion))
+        if (string.IsNullOrWhiteSpace(tipoIdentificacion))
         {
             return null;
         }
@@ -339,21 +339,21 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 return null;
             }
 
-            return BuscarCodigoIdentificacionEnLista(tiposIdentificacion, codigoTipoIdentificacion);
+            return BuscarCodigoIdentificacionEnLista(tiposIdentificacion, tipoIdentificacion);
         }
         catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
         {
-            LogWarningServicioNoDisponible(codigoTipoIdentificacion, rpcEx);
+            LogWarningServicioNoDisponible(tipoIdentificacion, rpcEx);
             return null;
         }
         catch (JsonException jsonEx)
         {
-            LogErrorDeserializacion(codigoTipoIdentificacion, jsonEx);
+            LogErrorDeserializacion(tipoIdentificacion, jsonEx);
             return null;
         }
         catch (Exception ex)
         {
-            LogErrorObtenerCodigo(codigoTipoIdentificacion, ex);
+            LogErrorObtenerCodigo(tipoIdentificacion, ex);
             return null;
         }
     }
@@ -684,7 +684,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
     public async Task<int?> ObtenerIdAffinityProvinciaDesdeGuidAsync(
         Guid guidProvincia,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(
             guidProvincia, CodigoCatalogoProvincias, cancellationToken);
@@ -705,7 +705,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
     public async Task<int?> ObtenerIdAffinityCiudadDesdeGuidAsync(
         Guid guidCiudad,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(
             guidCiudad, CodigoCatalogoCiudades, cancellationToken);
@@ -726,7 +726,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
     public async Task<int?> ObtenerIdAffinityGeneroDesdeGuidAsync(
         Guid guidGenero,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(
             guidGenero, CodigoCatalogoGeneros, cancellationToken);
@@ -748,7 +748,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
     public async Task<string?> ObtenerCodigoAffinityDesdeGuidAsync(
         Guid idCatalogoDetalles,
         string codigoCatalogo,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         try
         {

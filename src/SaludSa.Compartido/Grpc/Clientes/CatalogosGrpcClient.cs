@@ -14,6 +14,8 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 /// </summary>
 public class CatalogosGrpcClient : ICatalogosGrpcClient
 {
+    private const string CLAVE_STATUS = "Status";
+    
     private readonly CatalogosGrpc.CatalogosGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly JsonSerializerOptions _opcionesJson;
@@ -58,7 +60,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Status", ex.StatusCode.ToString() }
+                    { CLAVE_STATUS, ex.StatusCode.ToString() }
                 });
             throw;
         }
@@ -257,7 +259,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Status", ex.StatusCode.ToString() }
+                    { CLAVE_STATUS, ex.StatusCode.ToString() }
                 });
             throw;
         }
@@ -291,7 +293,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Status", ex.StatusCode.ToString() }
+                    { CLAVE_STATUS, ex.StatusCode.ToString() }
                 });
             throw;
         }

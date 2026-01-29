@@ -260,7 +260,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         catch (Exception ex)
         {
             // Si el error viene de Affinity (contiene JSON de error de validación), devolverlo directamente
-            if (ex.Message.TrimStart().StartsWith("{") && ex.Message.Contains("\"errors\"") && ex.Message.Contains("\"status\""))
+            if (ex.Message.TrimStart().StartsWith('{') && ex.Message.Contains("\"errors\"") && ex.Message.Contains("\"status\""))
             {
                 return RetornarError(ex.Message);
             }

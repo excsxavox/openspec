@@ -22,10 +22,7 @@ public class RegistroAffinityServicio : IRegistroAffinityServicio
     private readonly ILoggerPort _loggerEventGrid;
     private readonly DependenciasGrpcClientes _grpcClientes;
     private readonly IConversionCodigosAffinityServicio _conversionCodigosAffinityServicio;
-    private readonly IPreparacionDatosUbicacionServicio _preparacionDatosUbicacionServicio;
-    private readonly IPreparacionDatosContactoServicio _preparacionDatosContactoServicio;
-    private readonly IPreparacionDatosMetodoPagoServicio _preparacionDatosMetodoPagoServicio;
-    private readonly IPreparacionDatosFacturacionServicio _preparacionDatosFacturacionServicio;
+    private readonly DependenciasServiciosPreparacionDatos _serviciosPreparacionDatos;
     private readonly IConstruccionRequestServicio _construccionRequestServicio;
 
     public RegistroAffinityServicio(
@@ -33,20 +30,14 @@ public class RegistroAffinityServicio : IRegistroAffinityServicio
         ILoggerPort loggerEventGrid,
         DependenciasGrpcClientes grpcClientes,
         IConversionCodigosAffinityServicio conversionCodigosAffinityServicio,
-        IPreparacionDatosUbicacionServicio preparacionDatosUbicacionServicio,
-        IPreparacionDatosContactoServicio preparacionDatosContactoServicio,
-        IPreparacionDatosMetodoPagoServicio preparacionDatosMetodoPagoServicio,
-        IPreparacionDatosFacturacionServicio preparacionDatosFacturacionServicio,
+        DependenciasServiciosPreparacionDatos serviciosPreparacionDatos,
         IConstruccionRequestServicio construccionRequestServicio)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _grpcClientes = grpcClientes ?? throw new ArgumentNullException(nameof(grpcClientes));
         _conversionCodigosAffinityServicio = conversionCodigosAffinityServicio ?? throw new ArgumentNullException(nameof(conversionCodigosAffinityServicio));
-        _preparacionDatosUbicacionServicio = preparacionDatosUbicacionServicio ?? throw new ArgumentNullException(nameof(preparacionDatosUbicacionServicio));
-        _preparacionDatosContactoServicio = preparacionDatosContactoServicio ?? throw new ArgumentNullException(nameof(preparacionDatosContactoServicio));
-        _preparacionDatosMetodoPagoServicio = preparacionDatosMetodoPagoServicio ?? throw new ArgumentNullException(nameof(preparacionDatosMetodoPagoServicio));
-        _preparacionDatosFacturacionServicio = preparacionDatosFacturacionServicio ?? throw new ArgumentNullException(nameof(preparacionDatosFacturacionServicio));
+        _serviciosPreparacionDatos = serviciosPreparacionDatos ?? throw new ArgumentNullException(nameof(serviciosPreparacionDatos));
         _construccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
     }
 
@@ -84,12 +75,12 @@ public class RegistroAffinityServicio : IRegistroAffinityServicio
         Interviniente? intervinienteFacturacion,
         ClienteEntity? clienteTitular,
         MetodoPagoCliente? metodoPagoActivo,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         try
         {
             var intervinienteTitular = await ObtenerIntervinienteTitularAsync(
-                intervinienteFacturacion, clienteTitular, cancellationToken);
+                clienteTitular, cancellationToken);
             
             // Preparar datos de ubicación
             Guid? idProvincia = null;
@@ -103,7 +94,7 @@ public class RegistroAffinityServicio : IRegistroAffinityServicio
                 idCiudad = guidCiudad;
             }
             
-            var (codigoProvincia, codigoCiudad) = await _preparacionDatosUbicacionServicio.PrepararDatosUbicacionAsync(
+            var (codigoProvincia, codigoCiudad) = await _serviciosPreparacionDatos.PreparacionDatosUbicacionServicio.PrepararDatosUbicacionAsync(
                 idProvincia, idCiudad, cancellationToken);
             
             var codigoGenero = PrepararDatosGenero(clienteTitular);
@@ -113,10 +104,10 @@ public class RegistroAffinityServicio : IRegistroAffinityServicio
             
             var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync();
             
-            var (telefono, tipoTelefonoAcronimo, email) = await _preparacionDatosContactoServicio.PrepararDatosContactoAsync(
+            var (telefono, tipoTelefonoAcronimo, email) = await _serviciosPreparacionDatos.PreparacionDatosContactoServicio.PrepararDatosContactoAsync(
                 intervinienteTitular, intervinienteFacturacion, venta.IdClienteTipoTitular, cancellationToken);
             
-            var (_, numeroCuenta, tipoCuentaIdAffinity) = await _preparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoAsync(
+            (string? _, string numeroCuenta, int tipoCuentaIdAffinity) = await _serviciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoAsync(
                 metodoPagoActivo, cancellationToken);
             
             ValidarDatosRequeridosPersona(datosTitular);
@@ -156,12 +147,12 @@ public class RegistroAffinityServicio : IRegistroAffinityServicio
         Interviniente? intervinienteFacturacion,
         ClienteEntity? clienteTitular,
         MetodoPagoCliente? metodoPagoActivo,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         try
         {
             var intervinienteTitular = await ObtenerIntervinienteTitularAsync(
-                intervinienteFacturacion, clienteTitular, cancellationToken);
+                clienteTitular, cancellationToken);
             var inmueble = await ObtenerInmuebleDeVentaAsync(venta.IdVentas, cancellationToken);
             
             // Obtener IDs de Affinity directamente desde los GUIDs del inmueble usando CodigoAffinity
@@ -176,14 +167,14 @@ public class RegistroAffinityServicio : IRegistroAffinityServicio
                 idCiudad = guidCiudad;
             }
             
-            var (provinciaIdAffinity, ciudadIdAffinity) = await _preparacionDatosUbicacionServicio.ObtenerIdsAffinityDesdeInmuebleAsync(
+            var (provinciaIdAffinity, ciudadIdAffinity) = await _serviciosPreparacionDatos.PreparacionDatosUbicacionServicio.ObtenerIdsAffinityDesdeInmuebleAsync(
                 idProvincia, idCiudad, cancellationToken);
             var vendedorIdAffinity = await ObtenerVendedorIdAffinityConFallbackAsync();
             var (telefono, tipoTelefonoId) = ObtenerDatosTelefonoParaBienes(intervinienteTitular);
             var email = await ObtenerEmailConFallbackAsync(
                 intervinienteTitular, intervinienteFacturacion, venta.IdClienteTipoTitular, cancellationToken);
             var direccion = ConstruirDireccionDesdeInmueble(inmueble);
-            var (_, numeroCuenta, tipoCuentaIdAffinity) = await _preparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoParaBienesAsync(
+            (string? _, string numeroCuenta, int tipoCuentaIdAffinity) = await _serviciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoParaBienesAsync(
                 metodoPagoActivo, cancellationToken);
             var codigoIdentificacion = await ObtenerCodigoIdentificacionConFallbackAsync(
                 datosTitular.TipoIdentificacion, cancellationToken);
@@ -192,7 +183,7 @@ public class RegistroAffinityServicio : IRegistroAffinityServicio
 
             // Preparar datos de facturación si existe interviniente de facturación
             var datosFacturacion = intervinienteFacturacion != null
-                ? await _preparacionDatosFacturacionServicio.PrepararDatosFacturacionAsync(intervinienteFacturacion, cancellationToken)
+                ? await _serviciosPreparacionDatos.PreparacionDatosFacturacionServicio.PrepararDatosFacturacionAsync(intervinienteFacturacion, cancellationToken)
                 : null;
 
             var datosRequest = new DatosRequestRegistrarPropiedad(
@@ -221,12 +212,10 @@ public class RegistroAffinityServicio : IRegistroAffinityServicio
 
 
     private async Task<Interviniente> ObtenerIntervinienteTitularAsync(
-        Interviniente? intervinienteFacturacion,
         ClienteEntity? clienteTitular,
         CancellationToken cancellationToken)
     {
         // Siempre obtener el interviniente del cliente titular para business_name (RazonSocial)
-        // No usar intervinienteFacturacion porque puede ser diferente del titular
         if (clienteTitular == null)
         {
             throw new InvalidOperationException("No se puede registrar: el interviniente titular es requerido");

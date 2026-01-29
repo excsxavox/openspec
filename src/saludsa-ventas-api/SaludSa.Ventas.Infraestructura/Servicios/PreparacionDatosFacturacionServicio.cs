@@ -32,64 +32,19 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
             intervinienteFacturacion.IdCatTipoIdentificacion, cancellationToken);
 
         // Convertir códigos de ubicación a IDs de Affinity
-        // Si es GUID, obtener directamente CodigoAffinity desde CatalogoDetalles
-        int? provinciaIdFacturacionNullable = null;
-        
-        if (!string.IsNullOrWhiteSpace(intervinienteFacturacion.IdCatProvincia))
-        {
-            if (Guid.TryParse(intervinienteFacturacion.IdCatProvincia, out var guidProvinciaFacturacion))
-            {
-                // Es un GUID, obtener directamente CodigoAffinity desde CatalogoDetalles
-                provinciaIdFacturacionNullable = await ObtenerIdAffinityProvinciaDesdeGuidAsync(
-                    guidProvinciaFacturacion, cancellationToken);
-            }
-            else
-            {
-                // No es GUID, convertir como código normalmente
-                provinciaIdFacturacionNullable = await _conversionCodigosAffinityServicio.ConvertirCodigoProvinciaAIdAffinityAsync(
-                    intervinienteFacturacion.IdCatProvincia, cancellationToken);
-            }
-        }
+        var provinciaIdFacturacionNullable = await ConvertirProvinciaAIdAffinityAsync(
+            intervinienteFacturacion, cancellationToken);
         
         if (!provinciaIdFacturacionNullable.HasValue)
         {
-            _loggerEventGrid.Warning(
-                "No se pudo convertir código de provincia de facturación a ID de Affinity",
-                new Dictionary<string, string>
-                {
-                    { ClavesLogging.CodigoProvincia, intervinienteFacturacion.IdCatProvincia ?? "null" },
-                    { ClavesLogging.IdInterviniente, intervinienteFacturacion.IdIntervinientes.ToString() }
-                });
             return null; // Si no se puede convertir, no incluir facturación
         }
 
-        int? ciudadIdFacturacionNullable = null;
-        
-        if (!string.IsNullOrWhiteSpace(intervinienteFacturacion.IdCatCiudad))
-        {
-            if (Guid.TryParse(intervinienteFacturacion.IdCatCiudad, out var guidCiudadFacturacion))
-            {
-                // Es un GUID, obtener directamente CodigoAffinity desde CatalogoDetalles
-                ciudadIdFacturacionNullable = await ObtenerIdAffinityCiudadDesdeGuidAsync(
-                    guidCiudadFacturacion, cancellationToken);
-            }
-            else
-            {
-                // No es GUID, convertir como código normalmente
-                ciudadIdFacturacionNullable = await _conversionCodigosAffinityServicio.ConvertirCodigoCiudadAIdAffinityAsync(
-                    intervinienteFacturacion.IdCatCiudad, provinciaIdFacturacionNullable.Value, cancellationToken);
-            }
-        }
+        var ciudadIdFacturacionNullable = await ConvertirCiudadAIdAffinityAsync(
+            intervinienteFacturacion, provinciaIdFacturacionNullable.Value, cancellationToken);
 
         if (!ciudadIdFacturacionNullable.HasValue)
         {
-            _loggerEventGrid.Warning(
-                "No se pudo convertir código de ciudad de facturación a ID de Affinity",
-                new Dictionary<string, string>
-                {
-                    { ClavesLogging.CodigoCiudad, intervinienteFacturacion.IdCatCiudad ?? "null" },
-                    { ClavesLogging.IdInterviniente, intervinienteFacturacion.IdIntervinientes.ToString() }
-                });
             return null; // Si no se puede convertir, no incluir facturación
         }
 
@@ -118,16 +73,7 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
         }
 
         // Determinar nombre y apellido (puede ser persona o empresa)
-        var nombre = !string.IsNullOrWhiteSpace(intervinienteFacturacion.RazonSocial)
-            ? intervinienteFacturacion.RazonSocial
-            : intervinienteFacturacion.Nombres ?? string.Empty;
-        
-        // Affinity requiere que LastName siempre tenga un valor, incluso para empresas
-        var apellido = !string.IsNullOrWhiteSpace(intervinienteFacturacion.RazonSocial)
-            ? "-" // Si es empresa, usar "-" como valor por defecto para cumplir con el requerimiento de Affinity
-            : (!string.IsNullOrWhiteSpace(intervinienteFacturacion.Apellidos) 
-                ? intervinienteFacturacion.Apellidos 
-                : "-"); // Si no hay apellido, usar "-" como valor por defecto
+        var (nombre, apellido) = ObtenerNombreYApellido(intervinienteFacturacion);
 
         return new DatosFacturacionAffinity(
             codigoIdentificacion,
@@ -197,6 +143,92 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
     {
         return await _conversionCodigosAffinityServicio.ObtenerIdAffinityCiudadDesdeGuidAsync(
             guidCiudad, cancellationToken);
+    }
+
+    private async Task<int?> ConvertirProvinciaAIdAffinityAsync(
+        Interviniente intervinienteFacturacion,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(intervinienteFacturacion.IdCatProvincia))
+        {
+            return null;
+        }
+
+        if (Guid.TryParse(intervinienteFacturacion.IdCatProvincia, out var guidProvinciaFacturacion))
+        {
+            return await ObtenerIdAffinityProvinciaDesdeGuidAsync(
+                guidProvinciaFacturacion, cancellationToken);
+        }
+
+        var provinciaId = await _conversionCodigosAffinityServicio.ConvertirCodigoProvinciaAIdAffinityAsync(
+            intervinienteFacturacion.IdCatProvincia, cancellationToken);
+
+        if (!provinciaId.HasValue)
+        {
+            _loggerEventGrid.Warning(
+                "No se pudo convertir código de provincia de facturación a ID de Affinity",
+                new Dictionary<string, string>
+                {
+                    { ClavesLogging.CodigoProvincia, intervinienteFacturacion.IdCatProvincia },
+                    { ClavesLogging.IdInterviniente, intervinienteFacturacion.IdIntervinientes.ToString() }
+                });
+        }
+
+        return provinciaId;
+    }
+
+    private async Task<int?> ConvertirCiudadAIdAffinityAsync(
+        Interviniente intervinienteFacturacion,
+        int provinciaIdAffinity,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(intervinienteFacturacion.IdCatCiudad))
+        {
+            return null;
+        }
+
+        if (Guid.TryParse(intervinienteFacturacion.IdCatCiudad, out var guidCiudadFacturacion))
+        {
+            return await ObtenerIdAffinityCiudadDesdeGuidAsync(
+                guidCiudadFacturacion, cancellationToken);
+        }
+
+        var ciudadId = await _conversionCodigosAffinityServicio.ConvertirCodigoCiudadAIdAffinityAsync(
+            intervinienteFacturacion.IdCatCiudad, provinciaIdAffinity, cancellationToken);
+
+        if (!ciudadId.HasValue)
+        {
+            _loggerEventGrid.Warning(
+                "No se pudo convertir código de ciudad de facturación a ID de Affinity",
+                new Dictionary<string, string>
+                {
+                    { ClavesLogging.CodigoCiudad, intervinienteFacturacion.IdCatCiudad },
+                    { ClavesLogging.IdInterviniente, intervinienteFacturacion.IdIntervinientes.ToString() }
+                });
+        }
+
+        return ciudadId;
+    }
+
+    private static (string Nombre, string Apellido) ObtenerNombreYApellido(Interviniente intervinienteFacturacion)
+    {
+        var esEmpresa = !string.IsNullOrWhiteSpace(intervinienteFacturacion.RazonSocial);
+        
+        var nombre = esEmpresa
+            ? intervinienteFacturacion.RazonSocial
+            : intervinienteFacturacion.Nombres ?? string.Empty;
+        
+        // Affinity requiere que LastName siempre tenga un valor, incluso para empresas
+        var apellido = esEmpresa
+            ? "-" // Si es empresa, usar "-" como valor por defecto para cumplir con el requerimiento de Affinity
+            : ObtenerApellidoPersona(intervinienteFacturacion.Apellidos);
+
+        return (nombre, apellido);
+    }
+
+    private static string ObtenerApellidoPersona(string? apellidos)
+    {
+        return !string.IsNullOrWhiteSpace(apellidos) ? apellidos : "-";
     }
 
 }

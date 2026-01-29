@@ -12,85 +12,64 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ConstruccionRequestServicio : IConstruccionRequestServicio
 {
-    public GenerarCertificadoRequest ConstruirRequestDesdeVenta(
-        GenerarCertificadoDesdeVentaRequest request,
-        Venta venta,
-        int? idEmpresa,
-        long idTipoCliente,
-        DatosCliente datosTitular,
-        Interviniente? intervinienteFacturacion,
-        long idTipoPago,
-        string? tipoCuenta,
-        string? numeroCuenta,
-        string? nombrePlan,
-        string? numeroPoliza,
-        string? numeroCertificado,
-        Guid? idGeneradoPorUsuario)
+    public GenerarCertificadoRequest ConstruirRequestDesdeVenta(DatosRequestEnriquecidoDesdeVenta datos)
     {
         return new GenerarCertificadoRequest(
-            idEmpresa: idEmpresa.HasValue ? (long?)idEmpresa.Value : null,
-            idTipoCliente: idTipoCliente,
-            idPlan: venta.IdPlan,
-            idTipoPago: idTipoPago,
-            NombresCompletos: datosTitular.NombresCompletos,
-            SoloNombres: datosTitular.Nombres,
-            SoloApellidos: datosTitular.Apellidos,
-            NumeroIdentificacion: datosTitular.NumeroIdentificacion,
-            TipoIdentificacion: datosTitular.TipoIdentificacion,
-            TipoIdentificacion2: datosTitular.TipoIdentificacion2,
-            NumeroIdentificacion2: intervinienteFacturacion?.NumeroIdentificacion,
-            FechaNacimiento: datosTitular.FechaNacimiento,
-            NombrePlan: nombrePlan,
-            NumeroPoliza: numeroPoliza,
-            PrecioMensual: venta.Monto,
+            idEmpresa: datos.IdEmpresa.HasValue ? (long?)datos.IdEmpresa.Value : null,
+            idTipoCliente: datos.IdTipoCliente,
+            idPlan: datos.Venta.IdPlan,
+            idTipoPago: datos.IdTipoPago,
+            NombresCompletos: datos.DatosTitular.NombresCompletos,
+            SoloNombres: datos.DatosTitular.Nombres,
+            SoloApellidos: datos.DatosTitular.Apellidos,
+            NumeroIdentificacion: datos.DatosTitular.NumeroIdentificacion,
+            TipoIdentificacion: datos.DatosTitular.TipoIdentificacion,
+            TipoIdentificacion2: datos.DatosTitular.TipoIdentificacion2,
+            NumeroIdentificacion2: datos.IntervinienteFacturacion?.NumeroIdentificacion,
+            FechaNacimiento: datos.DatosTitular.FechaNacimiento,
+            NombrePlan: datos.NombrePlan,
+            NumeroPoliza: datos.NumeroPoliza,
+            PrecioMensual: datos.Venta.Monto,
             HtmlCoberturas: null,
-            TipoCuenta: tipoCuenta,
-            NumeroCuenta: numeroCuenta,
+            TipoCuenta: datos.TipoCuenta,
+            NumeroCuenta: datos.NumeroCuenta,
             DirectorioBase: null,
-            EstadoVentaCodigo: venta.IdCatEstado,
-            NumeroCertificado: numeroCertificado,
-            IdVentas: request.IdVentas,
-            IdGeneradoPorUsuario: idGeneradoPorUsuario);
+            EstadoVentaCodigo: datos.Venta.IdCatEstado,
+            NumeroCertificado: datos.NumeroCertificado,
+            IdVentas: datos.Request.IdVentas,
+            IdGeneradoPorUsuario: datos.IdGeneradoPorUsuario);
     }
 
-    public GenerarCertificadoRequest ConstruirRequestConRegistro(
-        GenerarCertificadoDesdeVentaRequest request,
-        Venta venta,
-        int idEmpresa,
-        DatosRegistroAffinity datosRegistro,
-        string? numeroCertificado,
-        long? idContratoAffinity,
-        string? nombrePlan,
-        Guid? idUsuario)
+    public GenerarCertificadoRequest ConstruirRequestConRegistro(DatosRequestEnriquecidoConRegistro datos)
     {
-        var numeroPoliza = idContratoAffinity?.ToString();
+        var numeroPoliza = datos.IdContratoAffinity?.ToString();
 
         return new GenerarCertificadoRequest(
-            idEmpresa: idEmpresa,
-            idTipoCliente: datosRegistro.IdTipoCliente,
-            idPlan: venta.IdPlan,
-            idTipoPago: datosRegistro.IdTipoPago,
-            NombresCompletos: datosRegistro.DatosTitular.NombresCompletos,
-            SoloNombres: datosRegistro.DatosTitular.Nombres,
-            SoloApellidos: datosRegistro.DatosTitular.Apellidos,
-            NumeroIdentificacion: datosRegistro.DatosTitular.NumeroIdentificacion,
-            TipoIdentificacion: datosRegistro.DatosTitular.TipoIdentificacion,
-            TipoIdentificacion2: datosRegistro.DatosTitular.TipoIdentificacion2,
-            NumeroIdentificacion2: datosRegistro.IntervinienteFacturacion?.NumeroIdentificacion,
-            FechaNacimiento: datosRegistro.DatosTitular.FechaNacimiento,
-            NombrePlan: nombrePlan,
+            idEmpresa: datos.IdEmpresa,
+            idTipoCliente: datos.DatosRegistro.IdTipoCliente,
+            idPlan: datos.Venta.IdPlan,
+            idTipoPago: datos.DatosRegistro.IdTipoPago,
+            NombresCompletos: datos.DatosRegistro.DatosTitular.NombresCompletos,
+            SoloNombres: datos.DatosRegistro.DatosTitular.Nombres,
+            SoloApellidos: datos.DatosRegistro.DatosTitular.Apellidos,
+            NumeroIdentificacion: datos.DatosRegistro.DatosTitular.NumeroIdentificacion,
+            TipoIdentificacion: datos.DatosRegistro.DatosTitular.TipoIdentificacion,
+            TipoIdentificacion2: datos.DatosRegistro.DatosTitular.TipoIdentificacion2,
+            NumeroIdentificacion2: datos.DatosRegistro.IntervinienteFacturacion?.NumeroIdentificacion,
+            FechaNacimiento: datos.DatosRegistro.DatosTitular.FechaNacimiento,
+            NombrePlan: datos.PlanNombre,
             NumeroPoliza: numeroPoliza,
-            PrecioMensual: venta.Monto,
+            PrecioMensual: datos.Venta.Monto,
             HtmlCoberturas: null,
-            TipoCuenta: datosRegistro.TipoCuentaValor,
-            NumeroCuenta: datosRegistro.NumeroCuentaValor,
+            TipoCuenta: datos.DatosRegistro.TipoCuentaValor,
+            NumeroCuenta: datos.DatosRegistro.NumeroCuentaValor,
             DirectorioBase: null,
-            EstadoVentaCodigo: venta.IdCatEstado,
-            NumeroCertificado: numeroCertificado,
-            IdVentas: request.IdVentas,
-            IdGeneradoPorUsuario: idUsuario,
-            IdContratoAffinity: idContratoAffinity.HasValue && idContratoAffinity.Value <= int.MaxValue && idContratoAffinity.Value >= int.MinValue 
-                ? (int?)idContratoAffinity.Value 
+            EstadoVentaCodigo: datos.Venta.IdCatEstado,
+            NumeroCertificado: datos.NumeroCertificado,
+            IdVentas: datos.Request.IdVentas,
+            IdGeneradoPorUsuario: datos.IdUsuario,
+            IdContratoAffinity: datos.IdContratoAffinity.HasValue && datos.IdContratoAffinity.Value <= int.MaxValue && datos.IdContratoAffinity.Value >= int.MinValue 
+                ? (int?)datos.IdContratoAffinity.Value 
                 : null);
     }
 

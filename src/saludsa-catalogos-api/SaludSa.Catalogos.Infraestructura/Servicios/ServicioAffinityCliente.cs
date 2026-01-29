@@ -322,42 +322,9 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 try
                 {
                     // Si el contenido es un JSON, intentar extraer el mensaje de error
-                    if (!string.IsNullOrWhiteSpace(contenidoRespuesta) && contenidoRespuesta.TrimStart().StartsWith("{"))
+                    if (!string.IsNullOrWhiteSpace(contenidoRespuesta) && contenidoRespuesta.TrimStart().StartsWith('{'))
                     {
-                        var errorJson = JsonSerializer.Deserialize<JsonElement>(contenidoRespuesta, _opcionesJson);
-                        
-                        // Buscar el mensaje en diferentes propiedades posibles de Affinity
-                        if (errorJson.TryGetProperty("errors", out var errorsElement) || 
-                            errorJson.TryGetProperty("error", out var errorElement))
-                        {
-                            // Es un error de validación de Affinity, devolver el JSON completo
-                            mensajeError = contenidoRespuesta;
-                        }
-                        else if (errorJson.TryGetProperty("message", out var messageElement))
-                        {
-                            var messageValue = messageElement.GetString();
-                            // Si el mensaje es un JSON de error de Affinity, usarlo directamente
-                            if (!string.IsNullOrWhiteSpace(messageValue) && 
-                                messageValue.TrimStart().StartsWith("{") && 
-                                (messageValue.Contains("\"errors\"") || messageValue.Contains("\"error\"")))
-                            {
-                                mensajeError = messageValue;
-                            }
-                            else if (!string.IsNullOrWhiteSpace(messageValue))
-                            {
-                                mensajeError = messageValue;
-                            }
-                            else
-                            {
-                                // Si el mensaje está vacío pero el contenido tiene estructura de error de Affinity, usar el contenido completo
-                                mensajeError = contenidoRespuesta;
-                            }
-                        }
-                        else
-                        {
-                            // Si no hay mensaje específico pero el contenido es JSON, devolver el contenido completo
-                            mensajeError = contenidoRespuesta;
-                        }
+                        mensajeError = ExtraerMensajeErrorDesdeJson(contenidoRespuesta);
                     }
                 }
                 catch
@@ -369,14 +336,10 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "POST", jsonBody, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
                 
                 // Siempre devolver el contenido completo de Affinity si está disponible y tiene estructura de error
-                // Si el mensaje está vacío pero el contenido tiene "errors" o "error", devolver el contenido completo
                 if (string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error" || mensajeError.StartsWith("Error HTTP"))
                 {
-                    if (!string.IsNullOrWhiteSpace(contenidoRespuesta) && 
-                        contenidoRespuesta.TrimStart().StartsWith("{") &&
-                        (contenidoRespuesta.Contains("\"errors\"") || contenidoRespuesta.Contains("\"error\"")))
+                    if (EsJsonErrorAffinity(contenidoRespuesta))
                     {
-                        // El contenido tiene estructura de error de Affinity, usarlo como mensaje
                         mensajeError = contenidoRespuesta;
                     }
                 }
@@ -537,5 +500,56 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             "S1144:Unused private types or members should be removed",
             Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
         public string? Token { get; set; }
+    }
+
+    private string ExtraerMensajeErrorDesdeJson(string contenidoRespuesta)
+    {
+        try
+        {
+            var errorJson = JsonSerializer.Deserialize<JsonElement>(contenidoRespuesta, _opcionesJson);
+            
+            // Buscar el mensaje en diferentes propiedades posibles de Affinity
+            if (errorJson.TryGetProperty("errors", out _) || errorJson.TryGetProperty("error", out _))
+            {
+                // Es un error de validación de Affinity, devolver el JSON completo
+                return contenidoRespuesta;
+            }
+            
+            if (errorJson.TryGetProperty("message", out var messageElement))
+            {
+                var messageValue = messageElement.GetString();
+                
+                if (!string.IsNullOrWhiteSpace(messageValue))
+                {
+                    // Si el mensaje es un JSON de error de Affinity, usarlo directamente
+                    if (messageValue.TrimStart().StartsWith('{') && 
+                        (messageValue.Contains("\"errors\"") || messageValue.Contains("\"error\"")))
+                    {
+                        return messageValue;
+                    }
+                    
+                    return messageValue;
+                }
+            }
+            
+            // Si no hay mensaje específico pero el contenido es JSON, devolver el contenido completo
+            return contenidoRespuesta;
+        }
+        catch
+        {
+            return contenidoRespuesta;
+        }
+    }
+
+    private static bool EsJsonErrorAffinity(string? contenido)
+    {
+        if (string.IsNullOrWhiteSpace(contenido))
+        {
+            return false;
+        }
+
+        var contenidoTrimmed = contenido.TrimStart();
+        return contenidoTrimmed.StartsWith('{') &&
+               (contenido.Contains("\"errors\"") || contenido.Contains("\"error\""));
     }
 }

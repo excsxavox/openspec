@@ -15,32 +15,18 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertificadoRequestDesdeVentaServicio
 {
     private readonly DependenciasRepositoriosVenta _repositorios;
-    
-    // Servicios refactorizados usando interfaces
-    private readonly IObtencionDatosVentaServicio _obtencionDatosVentaServicio;
-    private readonly IObtencionDatosEmpresaServicio _obtencionDatosEmpresaServicio;
-    private readonly IObtencionDatosClienteServicio _obtencionDatosClienteServicio;
-    private readonly IObtencionMetodosPagoServicio _obtencionMetodosPagoServicio;
-    private readonly IObtencionDatosPlanServicio _obtencionDatosPlanServicio;
+    private readonly DependenciasServiciosObtencionDatos _serviciosObtencionDatos;
     private readonly IRegistroAffinityServicio _registroAffinityServicio;
     private readonly IConstruccionRequestServicio _construccionRequestServicio;
 
     public EnriquecerCertificadoRequestDesdeVentaServicio(
         DependenciasRepositoriosVenta repositorios,
-        IObtencionDatosVentaServicio obtencionDatosVentaServicio,
-        IObtencionDatosEmpresaServicio obtencionDatosEmpresaServicio,
-        IObtencionDatosClienteServicio obtencionDatosClienteServicio,
-        IObtencionMetodosPagoServicio obtencionMetodosPagoServicio,
-        IObtencionDatosPlanServicio obtencionDatosPlanServicio,
+        DependenciasServiciosObtencionDatos serviciosObtencionDatos,
         IRegistroAffinityServicio registroAffinityServicio,
         IConstruccionRequestServicio construccionRequestServicio)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
-        _obtencionDatosVentaServicio = obtencionDatosVentaServicio ?? throw new ArgumentNullException(nameof(obtencionDatosVentaServicio));
-        _obtencionDatosEmpresaServicio = obtencionDatosEmpresaServicio ?? throw new ArgumentNullException(nameof(obtencionDatosEmpresaServicio));
-        _obtencionDatosClienteServicio = obtencionDatosClienteServicio ?? throw new ArgumentNullException(nameof(obtencionDatosClienteServicio));
-        _obtencionMetodosPagoServicio = obtencionMetodosPagoServicio ?? throw new ArgumentNullException(nameof(obtencionMetodosPagoServicio));
-        _obtencionDatosPlanServicio = obtencionDatosPlanServicio ?? throw new ArgumentNullException(nameof(obtencionDatosPlanServicio));
+        _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
         _registroAffinityServicio = registroAffinityServicio ?? throw new ArgumentNullException(nameof(registroAffinityServicio));
         _construccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
     }
@@ -50,16 +36,16 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         CancellationToken cancellationToken = default)
     {
         // 1. Obtener la venta usando el servicio refactorizado
-        var venta = await _obtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
+        var venta = await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
 
         // 2. Obtener idEmpresa (IdAffinity) desde CompaniaNegocio usando gRPC
-        var idEmpresa = await _obtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(venta.IdCompania, cancellationToken);
+        var idEmpresa = await _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(venta.IdCompania, cancellationToken);
 
         // 3. Calcular idTipoCliente
         var idTipoCliente = CalcularIdTipoCliente(venta);
 
         // 4. Obtener datos del cliente titular usando el servicio refactorizado
-        var datosTitular = await _obtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+        var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
         
         // 5. Obtener datos del interviniente de facturación
         var intervinienteFacturacion = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
@@ -71,11 +57,11 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             d.IdCatTipoDocumento == ValoresConstantes.IdCatTipoDocumentoCertificado && d.Activo);
 
         // 7. Obtener métodos de pago usando el servicio refactorizado
-        var metodosPago = await _obtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
+        var metodosPago = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
         var metodoPagoActivo = metodosPago.FirstOrDefault(mp => mp.Activo);
 
         // 8. Extraer datos del método de pago usando el servicio refactorizado
-        var (idTipoPago, tipoCuenta, numeroCuenta, _) = _obtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
+        var (idTipoPago, tipoCuenta, numeroCuenta, _) = _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
 
         // 9. Construir NumeroPoliza desde IdContratoAffinity (contract_id de Affinity)
         var numeroPoliza = documentoCertificado?.IdContratoAffinity.HasValue == true
@@ -83,23 +69,25 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             : null;
 
         // 10. Obtener nombre del plan usando el servicio refactorizado
-        var nombrePlan = await _obtencionDatosPlanServicio.ObtenerNombrePlanAsync(venta.IdPlan, idEmpresa, cancellationToken);
+        var nombrePlan = await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerNombrePlanAsync(venta.IdPlan, idEmpresa, cancellationToken);
 
         // 11. Construir el request enriquecido usando el servicio refactorizado
-        return _construccionRequestServicio.ConstruirRequestDesdeVenta(
-            request,
-            venta,
-            idEmpresa,
-            idTipoCliente,
-            datosTitular,
-            intervinienteFacturacion,
-            idTipoPago,
-            tipoCuenta,
-            numeroCuenta,
-            nombrePlan,
-            numeroPoliza,
-            documentoCertificado?.NumeroCertificado,
-            documentoCertificado?.IdGeneradoPorUsuario);
+        var datosRequest = new DatosRequestEnriquecidoDesdeVenta(
+            Request: request,
+            Venta: venta,
+            IdEmpresa: idEmpresa,
+            IdTipoCliente: idTipoCliente,
+            DatosTitular: datosTitular,
+            IntervinienteFacturacion: intervinienteFacturacion,
+            IdTipoPago: idTipoPago,
+            TipoCuenta: tipoCuenta,
+            NumeroCuenta: numeroCuenta,
+            NombrePlan: nombrePlan,
+            NumeroPoliza: numeroPoliza,
+            NumeroCertificado: documentoCertificado?.NumeroCertificado,
+            IdGeneradoPorUsuario: documentoCertificado?.IdGeneradoPorUsuario);
+        
+        return _construccionRequestServicio.ConstruirRequestDesdeVenta(datosRequest);
     }
 
     /// <summary>
@@ -113,11 +101,11 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         CancellationToken cancellationToken = default)
     {
         // 1. Obtener la venta usando el servicio refactorizado
-        var venta = await _obtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
+        var venta = await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
 
         int idEmpresa = 9;
 
-        (bool esPersona, string? nombrePlanDesdeCatalogo) = await _obtencionDatosPlanServicio.ObtenerTipoPlanYNombreDesdeCatalogoAsync(
+        (bool esPersona, string? nombrePlanDesdeCatalogo) = await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerTipoPlanYNombreDesdeCatalogoAsync(
             (long)idEmpresa, 
             venta.IdGrupoProducto, 
             venta.IdPlan,
@@ -132,18 +120,20 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             esPersona, venta, datosRegistro, cancellationToken);
 
         // 11. Obtener nombre del plan (usar el del catálogo o fallback)
-        var nombrePlan = nombrePlanDesdeCatalogo ?? await _obtencionDatosPlanServicio.ObtenerNombrePlanAsync(venta.IdPlan, (int?)idEmpresa, cancellationToken);
+        var nombrePlan = nombrePlanDesdeCatalogo ?? await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerNombrePlanAsync(venta.IdPlan, (int?)idEmpresa, cancellationToken);
 
         // 12. Construir el request enriquecido usando el servicio refactorizado
-        return _construccionRequestServicio.ConstruirRequestConRegistro(
-            request,
-            venta,
-            idEmpresa,
-            datosRegistro,
-            numeroCertificado,
-            idContratoAffinity,
-            nombrePlan,
-            idUsuario);
+        var datosRequestConRegistro = new DatosRequestEnriquecidoConRegistro(
+            Request: request,
+            Venta: venta,
+            IdEmpresa: idEmpresa,
+            DatosRegistro: datosRegistro,
+            NumeroCertificado: numeroCertificado,
+            IdContratoAffinity: idContratoAffinity,
+            PlanNombre: nombrePlan,
+            IdUsuario: idUsuario);
+        
+        return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
     }
 
     /// <summary>
@@ -151,12 +141,12 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// </summary>
     private async Task<DatosRegistroAffinity> ObtenerDatosParaRegistroAsync(Venta venta, CancellationToken cancellationToken)
     {
-        var datosTitular = await _obtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+        var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
         var intervinienteFacturacion = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
             venta.IdIntervinienteTipoFacturacion, cancellationToken);
-        var metodosPago = await _obtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
+        var metodosPago = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
         var metodoPagoActivo = metodosPago.FirstOrDefault(mp => mp.Activo);
-        var (idTipoPago, tipoCuenta, numeroCuenta, _) = _obtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
+        var (idTipoPago, tipoCuenta, numeroCuenta, _) = _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
         var idTipoCliente = CalcularIdTipoCliente(venta);
         var clienteTitular = await _repositorios.ClienteRepositorio.ObtenerPorIdAsync(
             venta.IdClienteTipoTitular, cancellationToken);

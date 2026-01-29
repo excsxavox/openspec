@@ -10,14 +10,11 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class PreparacionDatosUbicacionServicio : IPreparacionDatosUbicacionServicio
 {
-    private readonly ILoggerPort _loggerEventGrid;
     private readonly IConversionCodigosAffinityServicio _conversionCodigosAffinityServicio;
 
     public PreparacionDatosUbicacionServicio(
-        ILoggerPort loggerEventGrid,
         IConversionCodigosAffinityServicio conversionCodigosAffinityServicio)
     {
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _conversionCodigosAffinityServicio = conversionCodigosAffinityServicio ?? throw new ArgumentNullException(nameof(conversionCodigosAffinityServicio));
     }
 

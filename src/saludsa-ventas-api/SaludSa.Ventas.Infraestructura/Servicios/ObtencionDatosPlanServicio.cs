@@ -317,13 +317,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
     }
 
 
-    private static bool? BuscarTipoPlanEnRespuesta(JsonElement planesResponse, int idPlan)
-    {
-        var planesArray = ExtraerArrayPlanes(planesResponse);
-        return planesArray.HasValue ? BuscarTipoPlanEnArray(planesArray.Value, idPlan) : null;
-    }
-
-
     private static JsonElement? ExtraerArrayPlanes(JsonElement planesResponse)
     {
         // Si la respuesta es directamente un array, retornarlo
