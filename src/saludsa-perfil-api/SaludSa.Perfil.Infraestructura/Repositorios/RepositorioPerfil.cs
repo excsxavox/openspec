@@ -20,6 +20,7 @@ public class RepositorioPerfil : IRepositorioPerfil
     private const string ClaveIdCompania = "IdCompania";
     private const string ClaveIdPerfil = "IdPerfil";
     private const string ClaveCodigoPerfil = "CodigoPerfil";
+    private const string NombreEntidadPerfil = "Perfil";
 
     private readonly PerfilContextoDb _contexto;
     private readonly ILoggerPort _loggerEventGrid;
@@ -480,7 +481,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 
                 if (perfilDesdeDb == null)
                 {
-                    throw new EntidadNoEncontradaExcepcion("Perfil", perfil.IdPerfil);
+                    throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, perfil.IdPerfil);
                 }
                 
                 // Actualizar solo las propiedades del perfil usando los valores del perfil pasado
@@ -827,7 +828,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 
                 if (perfilDesdeDb == null)
                 {
-                    throw new EntidadNoEncontradaExcepcion("Perfil", perfil.IdPerfil);
+                    throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, perfil.IdPerfil);
                 }
                 
                 // Aplicar cambios desde el perfil en memoria
@@ -946,6 +947,291 @@ public class RepositorioPerfil : IRepositorioPerfil
                 });
             throw new InvalidOperationException("Error al sincronizar componentes", ex);
         }
+    }
+
+    public async Task<PerfilEntidad> ActualizarDatosBasicosAsync(
+        Guid idPerfil,
+        string nombrePerfil,
+        string? descripcionPerfil,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await _contexto.Perfiles
+                .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+            if (perfil == null)
+            {
+                throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
+            }
+
+            // Actualizar solo nombre y descripción, manteniendo el IdCompania existente
+            perfil.Actualizar(
+                nombrePerfil,
+                perfil.IdCompania,
+                descripcionPerfil,
+                usuarioAuditoria);
+
+            await _contexto.SaveChangesAsync(cancellationToken);
+
+            return perfil;
+        }
+        catch (Exception ex) when (!(ex is EntidadNoEncontradaExcepcion))
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar datos básicos del perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, idPerfil.ToString() },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al actualizar datos básicos del perfil", ex);
+        }
+    }
+
+    public async Task<PerfilEntidad> ActualizarEstadoAsync(
+        Guid idPerfil,
+        bool activo,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await _contexto.Perfiles
+                .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+            if (perfil == null)
+            {
+                throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
+            }
+
+            // Cambiar el estado solo si es diferente
+            if (perfil.Activo != activo)
+            {
+                if (activo)
+                {
+                    perfil.Reactivar(usuarioAuditoria);
+                }
+                else
+                {
+                    perfil.Eliminar(usuarioAuditoria);
+                }
+
+                await _contexto.SaveChangesAsync(cancellationToken);
+            }
+
+            return perfil;
+        }
+        catch (Exception ex) when (!(ex is EntidadNoEncontradaExcepcion))
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar estado del perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, idPerfil.ToString() },
+                    { "Activo", activo.ToString() },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al actualizar estado del perfil", ex);
+        }
+    }
+
+    public async Task<(PerfilEntidad perfil, int componentesActivos, int componentesCreados, int componentesActualizados)> ActualizarPerfilCompletoAsync(
+        Guid idPerfil,
+        string nombrePerfil,
+        string? descripcionPerfil,
+        bool activo,
+        List<(Guid idComponenteUI, bool esVisible)> componentesUI,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await ObtenerPerfilParaActualizarAsync(idPerfil, cancellationToken);
+            var componentesBd = await ObtenerComponentesExistentesAsync(idPerfil, cancellationToken);
+            
+            var (componentesCreados, componentesActualizados) = CalcularEstadisticasComponentes(
+                componentesUI, componentesBd);
+
+            ActualizarDatosBasicosYEstado(perfil, nombrePerfil, descripcionPerfil, activo, usuarioAuditoria);
+            
+            SincronizarComponentes(perfil, componentesUI, componentesBd, usuarioAuditoria);
+            
+            await _contexto.SaveChangesAsync(cancellationToken);
+
+            var (perfilActualizado, componentesActivos) = await ObtenerPerfilConEstadisticasAsync(
+                idPerfil, cancellationToken);
+
+            return (perfilActualizado ?? perfil, componentesActivos, componentesCreados, componentesActualizados);
+        }
+        catch (Exception ex) when (!(ex is EntidadNoEncontradaExcepcion))
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar perfil completo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, idPerfil.ToString() },
+                    { "NombrePerfil", nombrePerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al actualizar perfil completo", ex);
+        }
+    }
+
+    private async Task<PerfilEntidad> ObtenerPerfilParaActualizarAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken)
+    {
+        var perfil = await _contexto.Perfiles
+            .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+        if (perfil == null)
+        {
+            throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
+        }
+
+        return perfil;
+    }
+
+    private async Task<List<PerfilComponenteUI>> ObtenerComponentesExistentesAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken)
+    {
+        return await _contexto.Set<PerfilComponenteUI>()
+            .Where(x => x.IdPerfil == idPerfil)
+            .ToListAsync(cancellationToken);
+    }
+
+    private static (int componentesCreados, int componentesActualizados) CalcularEstadisticasComponentes(
+        List<(Guid idComponenteUI, bool esVisible)> componentesUI,
+        List<PerfilComponenteUI> componentesBd)
+    {
+        var componentesBdDict = componentesBd.ToDictionary(x => x.IdComponenteUI);
+        
+        var componentesCreados = componentesUI
+            .Count(c => !componentesBdDict.TryGetValue(c.idComponenteUI, out _));
+        var componentesActualizados = componentesUI
+            .Count(c => componentesBdDict.TryGetValue(c.idComponenteUI, out _));
+
+        return (componentesCreados, componentesActualizados);
+    }
+
+    private static void ActualizarDatosBasicosYEstado(
+        PerfilEntidad perfil,
+        string nombrePerfil,
+        string? descripcionPerfil,
+        bool activo,
+        string usuarioAuditoria)
+    {
+        perfil.Actualizar(nombrePerfil, perfil.IdCompania, descripcionPerfil, usuarioAuditoria);
+
+        if (perfil.Activo != activo)
+        {
+            if (activo)
+            {
+                perfil.Reactivar(usuarioAuditoria);
+            }
+            else
+            {
+                perfil.Eliminar(usuarioAuditoria);
+            }
+        }
+    }
+
+    private void SincronizarComponentes(
+        PerfilEntidad perfil,
+        List<(Guid idComponenteUI, bool esVisible)> componentesUI,
+        List<PerfilComponenteUI> componentesBd,
+        string usuarioAuditoria)
+    {
+        var componentesBdDict = componentesBd.ToDictionary(x => x.IdComponenteUI);
+        var idsComponentesNuevos = componentesUI.Select(c => c.idComponenteUI).ToHashSet();
+
+        ActualizarOCrearComponentes(perfil.IdPerfil, componentesUI, componentesBdDict, usuarioAuditoria);
+        DesactivarComponentesRemovidos(componentesBd, idsComponentesNuevos, usuarioAuditoria);
+    }
+
+    private void ActualizarOCrearComponentes(
+        Guid idPerfil,
+        List<(Guid idComponenteUI, bool esVisible)> componentesUI,
+        Dictionary<Guid, PerfilComponenteUI> componentesBdDict,
+        string usuarioAuditoria)
+    {
+        foreach (var (idComponenteUI, esVisible) in componentesUI)
+        {
+            if (componentesBdDict.TryGetValue(idComponenteUI, out var componenteExistente))
+            {
+                ActualizarComponenteExistente(componenteExistente, esVisible, usuarioAuditoria);
+            }
+            else
+            {
+                CrearNuevoComponente(idPerfil, idComponenteUI, esVisible, usuarioAuditoria);
+            }
+        }
+    }
+
+    private static void ActualizarComponenteExistente(
+        PerfilComponenteUI componenteExistente,
+        bool esVisible,
+        string usuarioAuditoria)
+    {
+        if (componenteExistente.Activo)
+        {
+            componenteExistente.ActualizarVisibilidad(esVisible, usuarioAuditoria);
+        }
+        else
+        {
+            componenteExistente.Reactivar(usuarioAuditoria);
+            componenteExistente.ActualizarVisibilidad(esVisible, usuarioAuditoria);
+        }
+    }
+
+    private void CrearNuevoComponente(
+        Guid idPerfil,
+        Guid idComponenteUI,
+        bool esVisible,
+        string usuarioAuditoria)
+    {
+        var nuevoComponente = new PerfilComponenteUI(
+            idPerfil,
+            idComponenteUI,
+            esVisible,
+            usuarioAuditoria);
+        _contexto.Add(nuevoComponente);
+    }
+
+    private static void DesactivarComponentesRemovidos(
+        List<PerfilComponenteUI> componentesBd,
+        HashSet<Guid> idsComponentesNuevos,
+        string usuarioAuditoria)
+    {
+        foreach (var componenteBd in componentesBd)
+        {
+            if (!idsComponentesNuevos.Contains(componenteBd.IdComponenteUI) && componenteBd.Activo)
+            {
+                componenteBd.Eliminar(usuarioAuditoria);
+            }
+        }
+    }
+
+    private async Task<(PerfilEntidad? perfil, int componentesActivos)> ObtenerPerfilConEstadisticasAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken)
+    {
+        var perfilActualizado = await _contexto.Perfiles
+            .Include(p => p.PerfilComponentesUI)
+            .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+        var componentesActivos = perfilActualizado?.PerfilComponentesUI.Count(pc => pc.Activo) ?? 0;
+
+        return (perfilActualizado, componentesActivos);
     }
 }
 
