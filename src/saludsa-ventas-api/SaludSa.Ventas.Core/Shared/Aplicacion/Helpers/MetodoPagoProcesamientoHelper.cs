@@ -172,7 +172,7 @@ public static partial class MetodoPagoProcesamientoHelper
         CancellationToken cancellationToken)
     {
         if (seguridadGrpcClient == null || logger == null)
-            return tarjetaCredito.Ultimos4Digitos;
+            return tarjetaCredito.Ultimos4Digitos ?? string.Empty;
 
         try
         {
@@ -182,14 +182,14 @@ public static partial class MetodoPagoProcesamientoHelper
                 seguridadGrpcClient,
                 logger,
                 cancellationToken);
-            return ultimos4Digitos.Tarjeta ?? tarjetaCredito.Ultimos4Digitos;
+            return ultimos4Digitos.Tarjeta ?? tarjetaCredito.Ultimos4Digitos ?? string.Empty;
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex,
                 "No se pudo desencriptar el número de tarjeta para extraer los últimos 4 dígitos. " +
                 "Se usará el valor proporcionado tal cual.");
-            return tarjetaCredito.Ultimos4Digitos;
+            return tarjetaCredito.Ultimos4Digitos ?? string.Empty;
         }
     }
 
@@ -203,7 +203,7 @@ public static partial class MetodoPagoProcesamientoHelper
         CancellationToken cancellationToken)
     {
         if (seguridadGrpcClient == null || logger == null)
-            return transferenciaBancaria.Ultimos4Digitos;
+            return transferenciaBancaria.Ultimos4Digitos ?? string.Empty;
 
         try
         {
@@ -220,7 +220,7 @@ public static partial class MetodoPagoProcesamientoHelper
             logger.LogWarning(ex,
                 "No se pudo desencriptar el número de cuenta para extraer los últimos 4 dígitos. " +
                 "Se usará el valor proporcionado tal cual.");
-            return transferenciaBancaria.Ultimos4Digitos;
+            return transferenciaBancaria.Ultimos4Digitos ?? string.Empty;
         }
     }
 }

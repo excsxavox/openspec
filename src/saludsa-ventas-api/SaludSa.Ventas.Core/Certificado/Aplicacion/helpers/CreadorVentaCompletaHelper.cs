@@ -63,7 +63,7 @@ public class CreadorVentaCompletaHelper
             var esActualizacion = request.IdVentas.HasValue && request.IdVentas.Value != Guid.Empty;
             
             var ventaGuardada = esActualizacion
-                ? await ActualizarVentaAsync(request, idCompania, usuarioAuditoria, cancellationToken)
+                ? await ActualizarVentaAsync(request, usuarioAuditoria, cancellationToken)
                 : await CrearVentaAsync(request, idCompania, usuarioAuditoria, cancellationToken);
             
             if (ventaGuardada == null)
@@ -156,7 +156,6 @@ public class CreadorVentaCompletaHelper
 
     private async Task<Venta?> ActualizarVentaAsync(
         GuardarVentaCompletaRequest request,
-        Guid idCompania, // Mantenido para consistencia con CrearVentaAsync, aunque no se usa en actualización
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
@@ -164,9 +163,6 @@ public class CreadorVentaCompletaHelper
         {
             throw new InvalidOperationException("El IdVentas es requerido para actualizar una venta");
         }
-        
-        // idCompania no se usa porque la venta existente ya tiene su IdCompania asignado
-        // Se mantiene el parámetro para consistencia con CrearVentaAsync
 
         var ventaExistente = await _ventaRepositorio.ObtenerPorIdConTrackingAsync(
             request.IdVentas.Value, cancellationToken);
