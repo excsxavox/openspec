@@ -1,7 +1,8 @@
 using System.Globalization;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -10,14 +11,15 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// </summary>
 public class ConsultarActividadRecienteCasoDeUso
 {
-    private readonly IServicioActividadReciente _servicio;
+    private readonly IVentaRepositorio _repositorio;
     private readonly ILoggerPort _loggerEventGrid;
+    private const string KeyMensaje = "Mensaje";
 
     public ConsultarActividadRecienteCasoDeUso(
-        IServicioActividadReciente servicio,
+        IVentaRepositorio repositorio,
         ILoggerPort loggerEventGrid)
     {
-        _servicio = servicio ?? throw new ArgumentNullException(nameof(servicio));
+        _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -30,12 +32,31 @@ public class ConsultarActividadRecienteCasoDeUso
     {
         try
         {
-            // Obtener actividades desde el servicio del dominio
-            var actividadesDominio = await _servicio.ObtenerActividadesAsync(
-                request.IdCliente,
-                request.IdVendedor,
-                request.Limite,
-                cancellationToken);
+            // Construir filtros según los parámetros recibidos
+            var filtros = new ConsultarVentasFiltros(
+                IdCliente: request.IdCliente,
+                IdVendedor: request.IdVendedor
+            );
+
+            // Consultar ventas más recientes
+            var ventas = await _repositorio.ConsultarTodosAsync(filtros, cancellationToken);
+
+            // Ordenar por fecha de creación descendente y tomar el límite
+            var ventasRecientes = ventas
+                .OrderByDescending(v => v.FechaCreacion)
+                .Take(request.Limite)
+                .ToList();
+
+            // Transformar entidades de venta a entidades de dominio de actividad
+            var actividadesDominio = ventasRecientes.Select(v => new ActividadReciente
+            {
+                IdVenta = v.IdVentas,
+                FechaCreacion = v.FechaCreacion,
+                IdCatEstado = v.IdCatEstado,
+                IdCatPeriodicidadPago = v.IdCatPeriodicidadPago,
+                IdPlan = v.IdPlan,
+                IdCompania = v.IdCompania
+            });
 
             // Transformar entidades de dominio a DTOs de aplicación
             var actividadesDto = actividadesDominio
@@ -56,7 +77,8 @@ public class ConsultarActividadRecienteCasoDeUso
                 {
                     { "IdCliente", request.IdCliente?.ToString() ?? "null" },
                     { "IdVendedor", request.IdVendedor?.ToString() ?? "null" },
-                    { "Mensaje", ex.Message }
+                    { "Limite", request.Limite.ToString() },
+                    { KeyMensaje, ex.Message }
                 });
             throw;
         }

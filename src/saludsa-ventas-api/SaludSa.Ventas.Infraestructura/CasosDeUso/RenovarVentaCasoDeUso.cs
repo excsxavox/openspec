@@ -147,7 +147,7 @@ public class RenovarVentaCasoDeUso
             IdPlan: ventaPadre.Venta.IdPlan,
             IdCatPeriodicidadPago: ventaPadre.Venta.IdCatPeriodicidadPago,
             Monto: ventaPadre.Venta.Monto,
-            IdMetodosPago: ventaPadre.Venta.IdMetodosPago,
+            // IdMetodosPago está comentado en GuardarVentaCompletaRequest porque se llena después de procesar los métodos de pago
             IdCatEtapa: ventaPadre.Venta.IdCatEtapa,
             IdCatEstado: ventaPadre.Venta.IdCatEstado,
             IdCatTipoVenta: ventaPadre.Venta.IdCatTipoVenta,

@@ -142,7 +142,6 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioVentaAffinity, ServicioVentaAffinity>();
 
         services.AddScoped<IServicioVentasRealizadas, ServicioVentasRealizadas>();
-        services.AddScoped<IServicioActividadReciente, ServicioActividadReciente>();
         services.AddScoped<IServicioDatosClientePorSponsor, ServicioDatosClientePorSponsor>();
         services.AddScoped<IServicioProductosCliente, ServicioProductosCliente>();
         services.AddScoped<IServicioInfoCliente, ServicioInfoCliente>();
