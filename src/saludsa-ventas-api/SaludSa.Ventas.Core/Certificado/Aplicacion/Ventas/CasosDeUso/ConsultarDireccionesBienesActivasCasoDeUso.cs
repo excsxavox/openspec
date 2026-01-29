@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Entidades;
-using SaludSa.Ventas.Infraestructura.DbContext;
+using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 
-namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para consultar direcciones de bienes con seguro activo para un cliente.
@@ -14,11 +14,11 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 /// </summary>
 public class ConsultarDireccionesBienesActivasCasoDeUso
 {
-    private readonly VentasDbContext _context;
+    private readonly IVentasUnidadTrabajo _unidadTrabajo;
 
-    public ConsultarDireccionesBienesActivasCasoDeUso(VentasDbContext context)
+    public ConsultarDireccionesBienesActivasCasoDeUso(IVentasUnidadTrabajo unidadTrabajo)
     {
-        _context = context ?? throw new ArgumentNullException(nameof(context));
+        _unidadTrabajo = unidadTrabajo ?? throw new ArgumentNullException(nameof(unidadTrabajo));
     }
 
     public async Task<Resultado<ConsultarDireccionesBienesActivasResponse>> EjecutarAsync(
@@ -40,7 +40,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
         try
         {
             // Buscar el interviniente por número de identificación
-            var interviniente = await _context.Intervinientes
+            var interviniente = await _unidadTrabajo.Intervinientes
                 .AsNoTracking()
                 .FirstOrDefaultAsync(
                     i => i.NumeroIdentificacion == request.NumeroIdentificacion.Trim() &&
@@ -62,7 +62,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
             var esClienteNatural = string.IsNullOrWhiteSpace(interviniente.RazonSocial);
             
             // Buscar el cliente asociado al interviniente
-            var cliente = await _context.Clientes
+            var cliente = await _unidadTrabajo.Clientes
                 .AsNoTracking()
                 .FirstOrDefaultAsync(
                     c => c.IdIntervinientes == interviniente.IdIntervinientes &&
@@ -81,7 +81,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
 
             // Consultar ventas activas del cliente
             // No filtramos por IdGrupoProducto - la presencia de inmuebles determina si es tipo BIENES
-            var ventasActivasCliente = await _context.Ventas
+            var ventasActivasCliente = await _unidadTrabajo.Ventas
                 .AsNoTracking()
                 .Where(v => v.Activo &&
                            v.IdCompania == request.IdCompania &&
@@ -103,7 +103,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
 
             // Obtener todos los inmuebles activos de las ventas activas del cliente
             // La presencia de inmuebles indica que es una venta de tipo BIENES
-            var inmueblesActivos = await _context.Inmuebles
+            var inmueblesActivos = await _unidadTrabajo.Inmuebles
                 .AsNoTracking()
                 .Where(i => i.Activo && ventasActivasCliente.Contains(i.IdVentas))
                 .ToListAsync(cancellationToken);
