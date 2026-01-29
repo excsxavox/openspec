@@ -247,16 +247,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
     /// <summary>
-    /// Valida que el método de pago pertenezca al cliente contratante o titular
-    /// </summary>
-    private static bool EsMetodoPagoValido(MetodoPagoCliente? metodoPago, Venta venta)
-    {
-        return metodoPago != null && 
-               (metodoPago.IdClientes == venta.IdClienteTipoContratante || 
-                metodoPago.IdClientes == venta.IdClienteTipoTitular);
-    }
-
-    /// <summary>
     /// Obtiene métodos de pago del cliente contratante, o del titular si no hay del contratante
     /// </summary>
     private async Task<List<MetodoPagoCliente>> ObtenerMetodosPagoDelClienteAsync(
