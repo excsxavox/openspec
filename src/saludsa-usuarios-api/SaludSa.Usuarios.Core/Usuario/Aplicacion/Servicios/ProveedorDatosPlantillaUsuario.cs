@@ -335,34 +335,10 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
         Dictionary<Guid, JerarquiaZona> diccionarioZonas,
         List<string> tiposZonaPorNivel)
     {
-        // Mapear lugares por IdZona usando el orden de niveles
-        // Cada lugar en lugaresPorNivel corresponde a un nivel específico en la jerarquía
-        var lugaresPorIdZona = MapearLugaresPorIdZona(lugaresPorNivel, diccionarioZonas);
-        return ConstruirFilaDesdeMapeoPorNivel(lugaresPorIdZona, lugaresPorNivel, diccionarioZonas, tiposZonaPorNivel);
-    }
-
-    private static Dictionary<Guid, (string Codigo, string Nombre)> MapearLugaresPorIdZona(
-        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
-        Dictionary<Guid, JerarquiaZona> diccionarioZonas)
-    {
-        var lugaresPorIdZona = new Dictionary<Guid, (string Codigo, string Nombre)>();
-
-        foreach (var lugar in lugaresPorNivel)
-        {
-            if (!diccionarioZonas.TryGetValue(lugar.IdZona, out _))
-            {
-                continue;
-            }
-
-            // Usar IdZona como clave principal
-            lugaresPorIdZona[lugar.IdZona] = (lugar.Codigo, lugar.Nombre);
-        }
-
-        return lugaresPorIdZona;
+        return ConstruirFilaDesdeMapeoPorNivel(lugaresPorNivel, diccionarioZonas, tiposZonaPorNivel);
     }
 
     private static List<string> ConstruirFilaDesdeMapeoPorNivel(
-        Dictionary<Guid, (string Codigo, string Nombre)> lugaresPorIdZona,
         List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
         Dictionary<Guid, JerarquiaZona> diccionarioZonas,
         List<string> tiposZonaPorNivel)
@@ -374,13 +350,10 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
         var lugaresPorNivelReal = new Dictionary<int, (string Codigo, string Nombre)>();
         foreach (var lugar in lugaresPorNivel)
         {
-            if (diccionarioZonas.TryGetValue(lugar.IdZona, out var zona))
+            // Usar el nivel como clave, pero solo si no existe ya (evitar sobrescribir)
+            if (diccionarioZonas.TryGetValue(lugar.IdZona, out var zona) && !lugaresPorNivelReal.ContainsKey(zona.Nivel))
             {
-                // Usar el nivel como clave, pero solo si no existe ya (evitar sobrescribir)
-                if (!lugaresPorNivelReal.ContainsKey(zona.Nivel))
-                {
-                    lugaresPorNivelReal[zona.Nivel] = (lugar.Codigo, lugar.Nombre);
-                }
+                lugaresPorNivelReal[zona.Nivel] = (lugar.Codigo, lugar.Nombre);
             }
         }
         
