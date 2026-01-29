@@ -20,6 +20,7 @@ public class RepositorioPerfil : IRepositorioPerfil
     private const string ClaveIdCompania = "IdCompania";
     private const string ClaveIdPerfil = "IdPerfil";
     private const string ClaveCodigoPerfil = "CodigoPerfil";
+    private const string NombreEntidadPerfil = "Perfil";
 
     private readonly PerfilContextoDb _contexto;
     private readonly ILoggerPort _loggerEventGrid;
@@ -480,7 +481,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 
                 if (perfilDesdeDb == null)
                 {
-                    throw new EntidadNoEncontradaExcepcion("Perfil", perfil.IdPerfil);
+                    throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, perfil.IdPerfil);
                 }
                 
                 // Actualizar solo las propiedades del perfil usando los valores del perfil pasado
@@ -827,7 +828,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 
                 if (perfilDesdeDb == null)
                 {
-                    throw new EntidadNoEncontradaExcepcion("Perfil", perfil.IdPerfil);
+                    throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, perfil.IdPerfil);
                 }
                 
                 // Aplicar cambios desde el perfil en memoria
@@ -962,7 +963,7 @@ public class RepositorioPerfil : IRepositorioPerfil
 
             if (perfil == null)
             {
-                throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
+                throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
             }
 
             // Actualizar solo nombre y descripción, manteniendo el IdCompania existente
@@ -1004,7 +1005,7 @@ public class RepositorioPerfil : IRepositorioPerfil
 
             if (perfil == null)
             {
-                throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
+                throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
             }
 
             // Cambiar el estado solo si es diferente
@@ -1093,7 +1094,7 @@ public class RepositorioPerfil : IRepositorioPerfil
 
         if (perfil == null)
         {
-            throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
+            throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
         }
 
         return perfil;
