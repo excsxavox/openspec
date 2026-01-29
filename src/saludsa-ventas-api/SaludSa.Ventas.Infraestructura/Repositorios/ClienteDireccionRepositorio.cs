@@ -14,6 +14,7 @@ public class ClienteDireccionRepositorio : IClienteDireccionRepositorio
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
     private const string ClaveLogMensaje = "Mensaje";
+    private const string ClaveLogIdClienteDireccion = "IdClienteDireccion";
 
     public ClienteDireccionRepositorio(
         VentasDbContext context,
@@ -71,7 +72,7 @@ public class ClienteDireccionRepositorio : IClienteDireccionRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdClienteDireccion", idClienteDireccion.ToString() },
+                    { ClaveLogIdClienteDireccion, idClienteDireccion.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
             throw;
@@ -97,7 +98,7 @@ public class ClienteDireccionRepositorio : IClienteDireccionRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdClienteDireccion", idClienteDireccion.ToString() },
+                    { ClaveLogIdClienteDireccion, idClienteDireccion.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
             throw;
@@ -124,7 +125,7 @@ public class ClienteDireccionRepositorio : IClienteDireccionRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdClienteDireccion", clienteDireccion.IdClienteDireccion.ToString() },
+                    { ClaveLogIdClienteDireccion, clienteDireccion.IdClienteDireccion.ToString() },
                     { "IdCliente", clienteDireccion.IdClientes.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
@@ -152,7 +153,7 @@ public class ClienteDireccionRepositorio : IClienteDireccionRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdClienteDireccion", clienteDireccion.IdClienteDireccion.ToString() },
+                    { ClaveLogIdClienteDireccion, clienteDireccion.IdClienteDireccion.ToString() },
                     { "IdCliente", clienteDireccion.IdClientes.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });

@@ -1,10 +1,11 @@
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
-namespace SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
 
 /// <summary>
 /// Dependencias agrupadas de repositorios para reducir parámetros del constructor
+/// Esta clase sigue el patrón de agrupación de dependencias para cumplir con la regla S107 (máximo 7 parámetros)
 /// </summary>
 public class DependenciasRepositoriosVenta
 {

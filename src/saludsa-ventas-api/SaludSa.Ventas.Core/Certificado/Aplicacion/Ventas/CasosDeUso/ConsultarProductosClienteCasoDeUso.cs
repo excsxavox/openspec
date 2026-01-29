@@ -6,6 +6,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -15,10 +16,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// </summary>
 public class ConsultarProductosClienteCasoDeUso
 {
-    private readonly IVentaRepositorio _ventaRepositorio;
-    private readonly IDocumentoRepositorio _documentoRepositorio;
-    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
-    private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly DependenciasRepositoriosVenta _repositorios;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
@@ -36,24 +34,20 @@ public class ConsultarProductosClienteCasoDeUso
     // Claves para logging
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogClaveCache = "ClaveCache";
+    private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
+    private const string ClaveLogIdCliente = "IdCliente";
 
     // Semáforos para evitar cache stampede (múltiples consultas simultáneas cuando expira el cache)
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
     public ConsultarProductosClienteCasoDeUso(
-        IVentaRepositorio ventaRepositorio,
-        IDocumentoRepositorio documentoRepositorio,
-        IIntervinienteRepositorio intervinienteRepositorio,
-        IClienteRepositorio clienteRepositorio,
+        DependenciasRepositoriosVenta repositorios,
         IServicioCatalogos servicioCatalogos,
         ConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
         ILoggerPort loggerEventGrid,
         IMemoryCache cache)
     {
-        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
-        _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
@@ -216,8 +210,8 @@ public class ConsultarProductosClienteCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", request.NumeroIdentificacion ?? "null" },
-                    { "IdCliente", request.IdCliente?.ToString() ?? "null" },
+                    { ClaveLogNumeroIdentificacion, request.NumeroIdentificacion ?? "null" },
+                    { ClaveLogIdCliente, request.IdCliente?.ToString() ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
             throw;
@@ -240,12 +234,12 @@ public class ConsultarProductosClienteCasoDeUso
             // Si se proporciona número de identificación, buscar el cliente
             if (!string.IsNullOrWhiteSpace(numeroIdentificacion))
             {
-                var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
                     numeroIdentificacion.Trim(), cancellationToken);
 
                 if (interviniente != null && interviniente.Activo)
                 {
-                    var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+                    var cliente = await _repositorios.ClienteRepositorio.ObtenerPorIdIntervinienteAsync(
                         interviniente.IdIntervinientes, cancellationToken);
 
                     if (cliente != null && cliente.Activo)
@@ -269,7 +263,7 @@ public class ConsultarProductosClienteCasoDeUso
                 IdCliente: idClienteConsulta.Value
             );
 
-            var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
+            var ventas = await _repositorios.VentaRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
 
             // Filtrar por activas si se solicita
             if (soloActivos)
@@ -283,7 +277,7 @@ public class ConsultarProductosClienteCasoDeUso
             foreach (var venta in ventas)
             {
                 // Obtener el primer certificado de la venta
-                var documentos = await _documentoRepositorio.ObtenerPorIdVentasAsync(
+                var documentos = await _repositorios.DocumentoRepositorio.ObtenerPorIdVentasAsync(
                     venta.IdVentas, cancellationToken);
 
                 var documento = documentos
@@ -320,8 +314,8 @@ public class ConsultarProductosClienteCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
-                    { "IdCliente", idCliente?.ToString() ?? "null" },
+                    { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
+                    { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
                     { "SoloActivos", soloActivos.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
@@ -512,8 +506,8 @@ public class ConsultarProductosClienteCasoDeUso
                     new Dictionary<string, string>
                     {
                         { ClaveLogClaveCache, clave },
-                        { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
-                        { "IdCliente", idCliente?.ToString() ?? "null" }
+                        { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
+                        { ClaveLogIdCliente, idCliente?.ToString() ?? "null" }
                     });
             }
         }
@@ -523,8 +517,8 @@ public class ConsultarProductosClienteCasoDeUso
                 "Error al invalidar cache de productos",
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
-                    { "IdCliente", idCliente?.ToString() ?? "null" },
+                    { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
+                    { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
         }
