@@ -247,58 +247,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
     /// <summary>
-    /// Obtiene métodos de pago desde el JSON almacenado en IdMetodosPago
-    /// </summary>
-    private async Task<List<MetodoPagoCliente>?> ObtenerMetodosPagoDesdeJsonAsync(
-        Venta venta,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(venta.IdMetodosPago))
-        {
-            return null;
-        }
-
-        try
-        {
-            var idsMetodosPago = JsonSerializer.Deserialize<List<Guid>>(venta.IdMetodosPago);
-            if (idsMetodosPago == null || idsMetodosPago.Count == 0)
-            {
-                return null;
-            }
-
-            var metodosPagoEncontrados = new List<MetodoPagoCliente>();
-            foreach (var idMetodoPago in idsMetodosPago)
-            {
-                var metodoPago = await _repositorios.MetodoPagoClienteRepositorio.ObtenerPorIdAsync(
-                    idMetodoPago, cancellationToken);
-                
-                if (EsMetodoPagoValido(metodoPago, venta))
-                {
-                    // EsMetodoPagoValido garantiza que metodoPago no es null cuando retorna true
-                    metodosPagoEncontrados.Add(metodoPago!);
-                }
-            }
-
-            return metodosPagoEncontrados.Count > 0 ? metodosPagoEncontrados : null;
-        }
-        catch (JsonException)
-        {
-            // Si falla la deserialización, retornar null para usar el fallback
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Valida que el método de pago pertenezca al cliente contratante o titular
-    /// </summary>
-    private static bool EsMetodoPagoValido(MetodoPagoCliente? metodoPago, Venta venta)
-    {
-        return metodoPago != null && 
-               (metodoPago.IdClientes == venta.IdClienteTipoContratante || 
-                metodoPago.IdClientes == venta.IdClienteTipoTitular);
-    }
-
-    /// <summary>
     /// Obtiene métodos de pago del cliente contratante, o del titular si no hay del contratante
     /// </summary>
     private async Task<List<MetodoPagoCliente>> ObtenerMetodosPagoDelClienteAsync(
