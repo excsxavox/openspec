@@ -42,7 +42,7 @@ public class Interviniente : EntidadAuditable
     public string Telefono { get; private set; } = string.Empty;
     public string? Celular { get; private set; }
     public string CorreoElectronico { get; private set; } = string.Empty;
-    public string? IdAffinity { get; private set; }
+    public int? IdAffinity { get; private set; }
 
     // Navegación
     public Cliente? Cliente { get; }

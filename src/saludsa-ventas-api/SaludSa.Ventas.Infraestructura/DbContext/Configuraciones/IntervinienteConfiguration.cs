@@ -64,7 +64,6 @@ public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente
                .IsRequired(false);  // Opcional
 
         builder.Property(p => p.IdAffinity)
-               .HasMaxLength(100)
                .IsRequired(false);
 
         builder.Property(p => p.Activo)

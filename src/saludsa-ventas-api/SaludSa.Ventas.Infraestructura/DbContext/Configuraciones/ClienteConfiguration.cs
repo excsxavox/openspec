@@ -61,7 +61,6 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
                .HasMaxLength(20);
 
         builder.Property(c => c.IdAffinity)
-               .HasMaxLength(100)
                .IsRequired(false);
 
         builder.Property(c => c.Activo)

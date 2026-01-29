@@ -21,7 +21,7 @@ public class Cliente : EntidadAuditable
     public string? IdCatProvinciaTrabajo { get; private set; }
     public string? IdCatCiudadTrabajo { get; private set; }
     public string? TelefonoTrabajo { get; private set; }
-    public string? IdAffinity { get; private set; }
+    public int? IdAffinity { get; private set; }
 
     // Navegación
     public Interviniente Interviniente { get; private set; } = null!;
@@ -121,6 +121,6 @@ public class Cliente : EntidadAuditable
         public string? IdCatProvinciaTrabajo { get; set; }
         public string? IdCatCiudadTrabajo { get; set; }
         public string? TelefonoTrabajo { get; set; }
-        public string? IdAffinity { get; set; }
+        public int? IdAffinity { get; set; }
     }
 }

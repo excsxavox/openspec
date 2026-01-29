@@ -1,8 +1,8 @@
 -- ============================================
 -- Script SQL para agregar campo IdAffinity a Clientes.Clientes, Clientes.Intervinientes y Clientes.Contactos
 -- Fecha: 2026-01-29
--- Descripción: Agrega el campo IdAffinity (nullable string) a las tablas Clientes.Clientes, Clientes.Intervinientes y Clientes.Contactos
---              Si el campo ya existe como uniqueidentifier, lo convierte a nvarchar(100)
+-- Descripción: Agrega el campo IdAffinity (nullable int) a las tablas Clientes.Clientes, Clientes.Intervinientes y Clientes.Contactos
+--              Si el campo ya existe como uniqueidentifier o nvarchar, lo convierte a int
 -- ============================================
 
 USE [DB-ventas-nexsa];
@@ -22,7 +22,7 @@ IF NOT EXISTS (
 BEGIN
     -- Campo no existe, agregarlo como nvarchar(100)
     ALTER TABLE [Clientes].[Clientes]
-    ADD [IdAffinity] nvarchar(100) NULL;
+    ADD [IdAffinity] int NULL;
     
     PRINT '   ✓ Campo IdAffinity agregado exitosamente a Clientes.Clientes';
 END
@@ -36,17 +36,17 @@ BEGIN
     WHERE c.object_id = OBJECT_ID('Clientes.Clientes')
     AND c.name = 'IdAffinity';
     
-    IF @TipoActualClientes = 'uniqueidentifier'
+    IF @TipoActualClientes = 'uniqueidentifier' OR @TipoActualClientes = 'nvarchar'
     BEGIN
-        -- Cambiar de uniqueidentifier a nvarchar(100)
+        -- Cambiar de uniqueidentifier o nvarchar a int
         ALTER TABLE [Clientes].[Clientes]
-        ALTER COLUMN [IdAffinity] nvarchar(100) NULL;
+        ALTER COLUMN [IdAffinity] int NULL;
         
-        PRINT '   ✓ Campo IdAffinity actualizado de uniqueidentifier a nvarchar(100) en Clientes.Clientes';
+        PRINT '   ✓ Campo IdAffinity actualizado a int en Clientes.Clientes';
     END
-    ELSE IF @TipoActualClientes = 'nvarchar'
+    ELSE IF @TipoActualClientes = 'int'
     BEGIN
-        PRINT '   ✓ El campo IdAffinity ya existe y es del tipo correcto (nvarchar) en Clientes.Clientes';
+        PRINT '   ✓ El campo IdAffinity ya existe y es del tipo correcto (int) en Clientes.Clientes';
     END
     ELSE
     BEGIN
@@ -69,7 +69,7 @@ IF NOT EXISTS (
 BEGIN
     -- Campo no existe, agregarlo como nvarchar(100)
     ALTER TABLE [Clientes].[Intervinientes]
-    ADD [IdAffinity] nvarchar(100) NULL;
+    ADD [IdAffinity] int NULL;
     
     PRINT '   ✓ Campo IdAffinity agregado exitosamente a Clientes.Intervinientes';
 END
@@ -83,17 +83,17 @@ BEGIN
     WHERE c.object_id = OBJECT_ID('Clientes.Intervinientes')
     AND c.name = 'IdAffinity';
     
-    IF @TipoActualIntervinientes = 'uniqueidentifier'
+    IF @TipoActualIntervinientes = 'uniqueidentifier' OR @TipoActualIntervinientes = 'nvarchar'
     BEGIN
-        -- Cambiar de uniqueidentifier a nvarchar(100)
+        -- Cambiar de uniqueidentifier o nvarchar a int
         ALTER TABLE [Clientes].[Intervinientes]
-        ALTER COLUMN [IdAffinity] nvarchar(100) NULL;
+        ALTER COLUMN [IdAffinity] int NULL;
         
-        PRINT '   ✓ Campo IdAffinity actualizado de uniqueidentifier a nvarchar(100) en Clientes.Intervinientes';
+        PRINT '   ✓ Campo IdAffinity actualizado a int en Clientes.Intervinientes';
     END
-    ELSE IF @TipoActualIntervinientes = 'nvarchar'
+    ELSE IF @TipoActualIntervinientes = 'int'
     BEGIN
-        PRINT '   ✓ El campo IdAffinity ya existe y es del tipo correcto (nvarchar) en Clientes.Intervinientes';
+        PRINT '   ✓ El campo IdAffinity ya existe y es del tipo correcto (int) en Clientes.Intervinientes';
     END
     ELSE
     BEGIN
@@ -116,7 +116,7 @@ IF NOT EXISTS (
 BEGIN
     -- Campo no existe, agregarlo como nvarchar(100)
     ALTER TABLE [Clientes].[Contactos]
-    ADD [IdAffinity] nvarchar(100) NULL;
+    ADD [IdAffinity] int NULL;
     
     PRINT '   ✓ Campo IdAffinity agregado exitosamente a Clientes.Contactos';
 END
@@ -130,17 +130,17 @@ BEGIN
     WHERE c.object_id = OBJECT_ID('Clientes.Contactos')
     AND c.name = 'IdAffinity';
     
-    IF @TipoActualContactos = 'uniqueidentifier'
+    IF @TipoActualContactos = 'uniqueidentifier' OR @TipoActualContactos = 'nvarchar'
     BEGIN
-        -- Cambiar de uniqueidentifier a nvarchar(100)
+        -- Cambiar de uniqueidentifier o nvarchar a int
         ALTER TABLE [Clientes].[Contactos]
-        ALTER COLUMN [IdAffinity] nvarchar(100) NULL;
+        ALTER COLUMN [IdAffinity] int NULL;
         
-        PRINT '   ✓ Campo IdAffinity actualizado de uniqueidentifier a nvarchar(100) en Clientes.Contactos';
+        PRINT '   ✓ Campo IdAffinity actualizado a int en Clientes.Contactos';
     END
-    ELSE IF @TipoActualContactos = 'nvarchar'
+    ELSE IF @TipoActualContactos = 'int'
     BEGIN
-        PRINT '   ✓ El campo IdAffinity ya existe y es del tipo correcto (nvarchar) en Clientes.Contactos';
+        PRINT '   ✓ El campo IdAffinity ya existe y es del tipo correcto (int) en Clientes.Contactos';
     END
     ELSE
     BEGIN

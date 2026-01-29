@@ -15,7 +15,7 @@ public class Contacto : EntidadAuditable
     public string Apellidos { get; private set; } = string.Empty;
     public string Correo { get; private set; } = string.Empty;
     public string Telefonos { get; private set; } = string.Empty; // Mantener por compatibilidad
-    public string? IdAffinity { get; private set; }
+    public int? IdAffinity { get; private set; }
 
     // Navegación
     public Cliente Cliente { get; private set; } = null!;
@@ -120,6 +120,6 @@ public class Contacto : EntidadAuditable
         public string Apellidos { get; set; } = string.Empty;
         public string Correo { get; set; } = string.Empty;
         public string Telefonos { get; set; } = string.Empty;
-        public string? IdAffinity { get; set; }
+        public int? IdAffinity { get; set; }
     }
 }
