@@ -9,7 +9,7 @@ using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
+using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -121,8 +121,8 @@ public static class InyeccionDependencias
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
         // Registrar dependencias agrupadas para EnriquecerCertificadoRequestDesdeVentaServicio
-        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias.DependenciasRepositoriosVenta>(sp =>
-            new SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias.DependenciasRepositoriosVenta(
+        services.AddScoped<DependenciasRepositoriosVenta>(sp =>
+            new DependenciasRepositoriosVenta(
                 sp.GetRequiredService<IVentaRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),

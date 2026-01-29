@@ -16,7 +16,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// </summary>
 public class ConsultarProductosClienteCasoDeUso
 {
-    private readonly DependenciasRepositoriosVenta _repositorios;
+    private readonly RepositoriosProductosCliente _repositorios;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
@@ -41,7 +41,7 @@ public class ConsultarProductosClienteCasoDeUso
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
     public ConsultarProductosClienteCasoDeUso(
-        DependenciasRepositoriosVenta repositorios,
+        RepositoriosProductosCliente repositorios,
         IServicioCatalogos servicioCatalogos,
         ConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
         ILoggerPort loggerEventGrid,

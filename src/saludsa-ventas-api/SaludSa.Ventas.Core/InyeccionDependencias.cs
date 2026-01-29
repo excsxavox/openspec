@@ -137,6 +137,14 @@ public static class InyeccionDependencias
         services.AddScoped<ActualizarZonificacionVentaCasoDeUso>();
         services.AddScoped<EliminarZonificacionVentaCasoDeUso>();
         services.AddScoped<ObtenerZonificacionesPorUsuarioCasoDeUso>();
+        
+        // Registrar dependencias agrupadas para ConsultarProductosClienteCasoDeUso
+        services.AddScoped<Certificado.Aplicacion.Dependencias.RepositoriosProductosCliente>(sp =>
+            new Certificado.Aplicacion.Dependencias.RepositoriosProductosCliente(
+                sp.GetRequiredService<IVentaRepositorio>(),
+                sp.GetRequiredService<IDocumentoRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>()));
 
         return services;
     }
