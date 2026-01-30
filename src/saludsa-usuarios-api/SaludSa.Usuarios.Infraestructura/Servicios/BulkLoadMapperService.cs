@@ -110,7 +110,7 @@ public class BulkLoadMapperService
     }
 
     /// <summary>
-    /// Obtiene la zona jerárquica de la fila, ya sea por ID o por código de zonificación
+    /// Obtiene la zona jerárquica de la fila usando el GUID de IdJerarquia
     /// </summary>
     /// <param name="fila">Fila con información de zona</param>
     /// <param name="idCompania">ID de la compañía</param>
@@ -118,22 +118,8 @@ public class BulkLoadMapperService
     /// <returns>ID de zona jerárquica si se encuentra, null en caso contrario</returns>
     private async Task<Guid?> ObtenerZonaJerarquicaAsync(FilaCargaMasivaDto fila, Guid idCompania, CancellationToken cancellationToken)
     {
-        // Si viene IdJerarquia, validar que existe y pertenece a la compañía
         if (fila.IdJerarquia.HasValue)
             return await ValidarYRetornarZonaAsync(fila.IdJerarquia.Value, idCompania, cancellationToken);
-        
-        // Si no viene IdJerarquia pero viene al menos un código de zonificación, buscar la zona por código
-        if (fila.CodigosZonificacion != null && fila.CodigosZonificacion.Count > 0)
-        {
-            // Buscar zona por código del primer nivel de zonificación
-            var zonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
-            var zona = zonas.FirstOrDefault(z => 
-                (z.NombreZona?.Equals(fila.CodigosZonificacion[0], StringComparison.OrdinalIgnoreCase) == true ||
-                 z.TipoZona?.Equals(fila.CodigosZonificacion[0], StringComparison.OrdinalIgnoreCase) == true) &&
-                z.Activo);
-            
-            return zona?.IdZona;
-        }
         
         return null;
     }
@@ -161,30 +147,29 @@ public class BulkLoadMapperService
     }
 
     /// <summary>
-    /// Mapea los lugares de zonificación, retornando solo el último nivel (el más específico).
-    /// Por ejemplo, si tiene [COD_PICHINCHA, COD_QUITO, COD_SECTOR], solo retorna COD_SECTOR.
+    /// Mapea los lugares de zonificación usando GUIDs, retornando solo el último nivel (el más específico).
     /// </summary>
-    /// <param name="fila">Fila con códigos de zonificación</param>
+    /// <param name="fila">Fila con IDs de lugares</param>
     /// <param name="idCompania">ID de la compañía</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista con el lugar más específico encontrado, o lista vacía si no se encuentra ninguno</returns>
     private async Task<List<LugarSolicitud>> MapearLugaresAsync(FilaCargaMasivaDto fila, Guid idCompania, CancellationToken cancellationToken)
     {
-        if (fila.CodigosZonificacion == null || fila.CodigosZonificacion.Count == 0)
+        if (fila.IdsLugares == null || fila.IdsLugares.Count == 0)
         {
             return new List<LugarSolicitud>();
         }
 
         // Recorrer los niveles de atrás hacia adelante (del más específico al menos específico)
         // para encontrar el último nivel con datos válidos
-        for (int i = fila.CodigosZonificacion.Count - 1; i >= 0; i--)
+        for (int i = fila.IdsLugares.Count - 1; i >= 0; i--)
         {
-            var codigoZonificacion = fila.CodigosZonificacion[i];
+            var idLugar = fila.IdsLugares[i];
 
-            // Buscar lugar por código
+            // Buscar lugar por GUID
             var lugares = await _lugarRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
             var lugar = lugares.FirstOrDefault(l => 
-                l.CodigoLugar?.Equals(codigoZonificacion, StringComparison.OrdinalIgnoreCase) == true &&
+                l.IdLugar == idLugar &&
                 l.Activo);
 
             if (lugar != null)
@@ -252,27 +237,6 @@ public class BulkLoadMapperService
         }
 
         return string.Empty;
-    }
-
-    private async Task<Guid?> ObtenerIdZonaPorCodigoAsync(string codigoZona, Guid idCompania, CancellationToken cancellationToken)
-    {
-        // Buscar zona por nombre en la compañía (JerarquiaZona no tiene CodigoZona, solo NombreZona)
-        var zonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
-        var zona = zonas.FirstOrDefault(z => 
-            z.NombreZona?.Equals(codigoZona, StringComparison.OrdinalIgnoreCase) == true ||
-            z.TipoZona?.Equals(codigoZona, StringComparison.OrdinalIgnoreCase) == true);
-        
-        return zona?.IdZona;
-    }
-
-    private async Task<Guid?> ObtenerIdLugarPorCodigoAsync(string codigoLugar, Guid idCompania, CancellationToken cancellationToken)
-    {
-        // Buscar lugar por código en la compañía
-        var lugares = await _lugarRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
-        var lugar = lugares.FirstOrDefault(l => 
-            l.CodigoLugar?.Equals(codigoLugar, StringComparison.OrdinalIgnoreCase) == true);
-        
-        return lugar?.IdLugar;
     }
 
     /// <summary>

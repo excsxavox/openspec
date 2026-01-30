@@ -260,7 +260,7 @@ public class BulkLoadWorker : BackgroundService
         IBulkLoadJobRepositorio JobRepositorio,
         BulkLoadServiceBusService ServiceBusService,
         Dictionary<Guid, int> NivelesPorIdZona, // Para validar jerarquía por GUID
-        Dictionary<string, JerarquiaLugarDto> LugaresPorCodigo, // Para validar zonificación por código
+        Dictionary<Guid, JerarquiaLugarDto> LugaresPorId, // Para validar zonificación por GUID
         HashSet<string> TiposIdentificacionValidos,
         List<ProgresoPasoDto> PasosProgreso,
         ILogger<BulkLoadWorker> Logger);
@@ -366,11 +366,11 @@ public class BulkLoadWorker : BackgroundService
         }
     }
 
-    private async Task<Dictionary<string, JerarquiaLugarDto>> ObtenerLugaresDisponiblesAsync(
+    private async Task<Dictionary<Guid, JerarquiaLugarDto>> ObtenerLugaresDisponiblesAsync(
         Guid idCompania,
         CancellationToken cancellationToken)
     {
-        var lugaresPorCodigo = new Dictionary<string, JerarquiaLugarDto>(StringComparer.OrdinalIgnoreCase);
+        var lugaresPorId = new Dictionary<Guid, JerarquiaLugarDto>();
 
         try
         {
@@ -378,16 +378,15 @@ public class BulkLoadWorker : BackgroundService
             var obtenerJerarquiaLugaresCasoDeUso = scopeLugares.ServiceProvider.GetRequiredService<ObtenerJerarquiaLugaresCasoDeUso>();
             var jerarquiaLugares = await obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
 
-            // Extraer todos los lugares activos y construir diccionario por código para validación
+            // Extraer todos los lugares activos y construir diccionario por GUID para validación
             void ProcesarLugar(JerarquiaLugarDto lugar)
             {
-                // Solo agregar lugares activos al diccionario por código
-                if (lugar.Activo && !string.IsNullOrWhiteSpace(lugar.CodigoLugar))
+                // Solo agregar lugares activos al diccionario por GUID
+                if (lugar.Activo)
                 {
-                    var codigo = lugar.CodigoLugar.Trim();
-                    if (!lugaresPorCodigo.ContainsKey(codigo))
+                    if (!lugaresPorId.ContainsKey(lugar.IdLugar))
                     {
-                        lugaresPorCodigo[codigo] = lugar;
+                        lugaresPorId[lugar.IdLugar] = lugar;
                     }
                 }
 
@@ -410,7 +409,7 @@ public class BulkLoadWorker : BackgroundService
             _logger.LogWarning(ex, "No se pudieron obtener los lugares disponibles para validación.");
         }
 
-        return lugaresPorCodigo;
+        return lugaresPorId;
     }
 
     private async Task<HashSet<string>> ObtenerTiposIdentificacionValidosAsync(CancellationToken cancellationToken)
@@ -803,7 +802,7 @@ public class BulkLoadWorker : BackgroundService
         }
     }
 
-    private async Task<(Dictionary<Guid, int> nivelesPorIdZona, Dictionary<string, JerarquiaLugarDto> lugaresPorCodigo, HashSet<string> tiposIdentificacion)> ObtenerDatosValidacionAsync(
+    private async Task<(Dictionary<Guid, int> nivelesPorIdZona, Dictionary<Guid, JerarquiaLugarDto> lugaresPorId, HashSet<string> tiposIdentificacion)> ObtenerDatosValidacionAsync(
         BulkLoadJob job,
         IBulkLoadJobRepositorio jobRepositorio,
         BulkLoadServiceBusService serviceBusService,
@@ -815,11 +814,11 @@ public class BulkLoadWorker : BackgroundService
         var nivelesPorIdZona = await ObtenerZonasDisponiblesAsync(job.IdCompania, cancellationToken);
 
         await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(26, "Obteniendo lugares disponibles de la compañía...", pasosProgreso, totalFilas), cancellationToken);
-        var lugaresPorCodigo = await ObtenerLugaresDisponiblesAsync(job.IdCompania, cancellationToken);
+        var lugaresPorId = await ObtenerLugaresDisponiblesAsync(job.IdCompania, cancellationToken);
 
         var tiposIdentificacionValidos = await ObtenerTiposIdentificacionValidosAsync(cancellationToken);
 
-        return (nivelesPorIdZona, lugaresPorCodigo, tiposIdentificacionValidos);
+        return (nivelesPorIdZona, lugaresPorId, tiposIdentificacionValidos);
     }
 
     private static async Task<List<ResultadoValidacionFila>?> ValidarFilasExcelAsync(
@@ -832,7 +831,7 @@ public class BulkLoadWorker : BackgroundService
         var resultadosValidacion = ExcelBulkLoadService.ValidarFilas(
             filas,
             context.NivelesPorIdZona,
-            context.LugaresPorCodigo,
+            context.LugaresPorId,
             context.TiposIdentificacionValidos);
 
         var filasConErroresExcel = resultadosValidacion.Where(r => !r.EsValida).ToList();
@@ -988,7 +987,7 @@ public class BulkLoadWorker : BackgroundService
 
             var filas = await DescargarYLeerExcelAsync(job, context.JobRepositorio, context.ExcelService, context.BlobStorageService, context.ServiceBusService, pasosProgreso, cancellationToken);
 
-            var (nivelesPorIdZona, lugaresPorCodigo, tiposIdentificacion) =
+            var (nivelesPorIdZona, lugaresPorId, tiposIdentificacion) =
                 await ObtenerDatosValidacionAsync(job, context.JobRepositorio, context.ServiceBusService, pasosProgreso, filas.Count, cancellationToken);
 
             var contextValidacion = new ValidarFilasExcelContext(
@@ -996,7 +995,7 @@ public class BulkLoadWorker : BackgroundService
                 context.JobRepositorio,
                 context.ServiceBusService,
                 nivelesPorIdZona,
-                lugaresPorCodigo,
+                lugaresPorId,
                 tiposIdentificacion,
                 pasosProgreso,
                 context.Logger);
