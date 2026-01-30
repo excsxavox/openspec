@@ -105,7 +105,7 @@ public class ExcelBulkLoadService
         throw new InvalidOperationException("No se encontró la fila de headers en el Excel");
     }
 
-    private List<FilaCargaMasivaDto> LeerFilasDatos(
+    private static List<FilaCargaMasivaDto> LeerFilasDatos(
         IXLWorksheet worksheet,
         int filaHeader,
         List<int> columnasZonificacion)
