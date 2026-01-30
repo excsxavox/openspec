@@ -223,9 +223,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         {
             TipoReporteCancelaciones.Consolidado => query,
             TipoReporteCancelaciones.Retenido => query.Where(c => c.Estado != null &&
-                c.Estado.Trim().ToUpperInvariant() == EstadoRetenidoNormalizado),
+                string.Equals(c.Estado.Trim(), EstadoRetenidoNormalizado, StringComparison.OrdinalIgnoreCase)),
             TipoReporteCancelaciones.Cancelado => query.Where(c => c.Estado == null ||
-                c.Estado.Trim().ToUpperInvariant() != EstadoRetenidoNormalizado),
+                !string.Equals(c.Estado.Trim(), EstadoRetenidoNormalizado, StringComparison.OrdinalIgnoreCase)),
             _ => query
         };
     }
