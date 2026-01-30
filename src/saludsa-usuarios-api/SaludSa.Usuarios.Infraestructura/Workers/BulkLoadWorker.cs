@@ -255,11 +255,8 @@ public class BulkLoadWorker : BackgroundService
         BulkLoadJob Job,
         IBulkLoadJobRepositorio JobRepositorio,
         BulkLoadServiceBusService ServiceBusService,
-        HashSet<string> TiposZonaDisponibles,
-        HashSet<string> NombresZonaDisponibles,
-        Dictionary<string, JerarquiaLugarDto> LugaresPorCodigo,
-        Dictionary<string, int> NivelesPorTipoZona,
-        Dictionary<string, int> NivelesPorNombreZona,
+        Dictionary<Guid, int> NivelesPorIdZona, // Para validar jerarquía por GUID
+        Dictionary<string, JerarquiaLugarDto> LugaresPorCodigo, // Para validar zonificación por código
         HashSet<string> TiposIdentificacionValidos,
         List<ProgresoPasoDto> PasosProgreso,
         ILogger<BulkLoadWorker> Logger);
@@ -299,27 +296,24 @@ public class BulkLoadWorker : BackgroundService
             new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), request.Progreso, request.TotalFilas, request.FilasExitosas, request.FilasConErrores, request.Mensaje, request.PasosProgreso), cancellationToken);
     }
 
-    private async Task<(HashSet<string> tiposZona, HashSet<string> nombresZona, Dictionary<string, int> nivelesPorTipo, Dictionary<string, int> nivelesPorNombre)> ObtenerZonasDisponiblesAsync(
+    private async Task<Dictionary<Guid, int>> ObtenerZonasDisponiblesAsync(
         Guid idCompania,
         CancellationToken cancellationToken)
     {
-        var tiposZonaDisponibles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var nombresZonaDisponibles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var nivelesPorTipoZona = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var nivelesPorNombreZona = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var nivelesPorIdZona = new Dictionary<Guid, int>();
 
         try
         {
             var jerarquiaZonas = await ObtenerJerarquiaZonasAsync(idCompania, cancellationToken);
-            ProcesarZonas(jerarquiaZonas, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
-            LogZonasObtenidas(tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona);
+            ProcesarZonasPorId(jerarquiaZonas, nivelesPorIdZona);
+            LogZonasObtenidas(nivelesPorIdZona);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "No se pudieron obtener las zonas disponibles para validación. Continuando con validación básica del Excel.");
         }
 
-        return (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+        return nivelesPorIdZona;
     }
 
     private async Task<JerarquiaZonasRespuesta> ObtenerJerarquiaZonasAsync(Guid idCompania, CancellationToken cancellationToken)
@@ -329,81 +323,41 @@ public class BulkLoadWorker : BackgroundService
         return await obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
     }
 
-    private static void ProcesarZonas(
+    private static void ProcesarZonasPorId(
         JerarquiaZonasRespuesta jerarquiaZonas,
-        HashSet<string> tiposZonaDisponibles,
-        HashSet<string> nombresZonaDisponibles,
-        Dictionary<string, int> nivelesPorTipoZona,
-        Dictionary<string, int> nivelesPorNombreZona)
+        Dictionary<Guid, int> nivelesPorIdZona)
     {
         foreach (var zona in jerarquiaZonas.Zonas)
         {
-            ExtraerZonasRecursivamente(zona, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+            ExtraerZonasPorIdRecursivamente(zona, nivelesPorIdZona);
         }
     }
 
-    private void LogZonasObtenidas(
-        HashSet<string> tiposZonaDisponibles,
-        HashSet<string> nombresZonaDisponibles,
-        Dictionary<string, int> nivelesPorTipoZona)
+    private void LogZonasObtenidas(Dictionary<Guid, int> nivelesPorIdZona)
     {
         if (_logger.IsEnabled(LogLevel.Information))
         {
-            _logger.LogInformation("Zonas disponibles obtenidas. Tipos: {TiposCount}, Nombres: {NombresCount}, Niveles: {NivelesCount}",
-                tiposZonaDisponibles.Count, nombresZonaDisponibles.Count, nivelesPorTipoZona.Count);
+            _logger.LogInformation("Zonas disponibles obtenidas. Total zonas: {ZonasCount}",
+                nivelesPorIdZona.Count);
         }
     }
 
-    private static void ExtraerZonasRecursivamente(
+    private static void ExtraerZonasPorIdRecursivamente(
         JerarquiaZonaDto zona,
-        HashSet<string> tiposZonaDisponibles,
-        HashSet<string> nombresZonaDisponibles,
-        Dictionary<string, int> nivelesPorTipoZona,
-        Dictionary<string, int> nivelesPorNombreZona)
+        Dictionary<Guid, int> nivelesPorIdZona)
     {
-        AgregarTipoZonaSiExiste(zona, tiposZonaDisponibles, nivelesPorTipoZona);
-        AgregarNombreZonaSiExiste(zona, nombresZonaDisponibles, nivelesPorNombreZona);
+        // Solo agregar zonas activas al diccionario
+        if (zona.Activo && !nivelesPorIdZona.ContainsKey(zona.IdZona))
+        {
+            nivelesPorIdZona[zona.IdZona] = zona.Nivel;
+        }
 
         if (zona.Hijos != null)
         {
             foreach (var hijo in zona.Hijos)
             {
-                ExtraerZonasRecursivamente(hijo, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+                ExtraerZonasPorIdRecursivamente(hijo, nivelesPorIdZona);
             }
-        }
-    }
-
-    private static void AgregarTipoZonaSiExiste(
-        JerarquiaZonaDto zona,
-        HashSet<string> tiposZonaDisponibles,
-        Dictionary<string, int> nivelesPorTipoZona)
-    {
-        if (string.IsNullOrWhiteSpace(zona.TipoZona))
-            return;
-
-        var tipoNormalizado = zona.TipoZona.Trim();
-        tiposZonaDisponibles.Add(tipoNormalizado);
-        
-        if (!nivelesPorTipoZona.ContainsKey(tipoNormalizado))
-        {
-            nivelesPorTipoZona[tipoNormalizado] = zona.Nivel;
-        }
-    }
-
-    private static void AgregarNombreZonaSiExiste(
-        JerarquiaZonaDto zona,
-        HashSet<string> nombresZonaDisponibles,
-        Dictionary<string, int> nivelesPorNombreZona)
-    {
-        if (string.IsNullOrWhiteSpace(zona.NombreZona))
-            return;
-
-        var nombreNormalizado = zona.NombreZona.Trim();
-        nombresZonaDisponibles.Add(nombreNormalizado);
-        
-        if (!nivelesPorNombreZona.TryGetValue(nombreNormalizado, out _))
-        {
-            nivelesPorNombreZona[nombreNormalizado] = zona.Nivel;
         }
     }
 
@@ -419,14 +373,14 @@ public class BulkLoadWorker : BackgroundService
             var obtenerJerarquiaLugaresCasoDeUso = scopeLugares.ServiceProvider.GetRequiredService<ObtenerJerarquiaLugaresCasoDeUso>();
             var jerarquiaLugares = await obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
 
-            // Extraer todos los lugares y construir diccionario por código para validación
+            // Extraer todos los lugares activos y construir diccionario por código para validación
             void ProcesarLugar(JerarquiaLugarDto lugar)
             {
-                // Agregar a diccionario por código (case-insensitive)
-                if (!string.IsNullOrWhiteSpace(lugar.CodigoLugar))
+                // Solo agregar lugares activos al diccionario por código
+                if (lugar.Activo && !string.IsNullOrWhiteSpace(lugar.CodigoLugar))
                 {
                     var codigo = lugar.CodigoLugar.Trim();
-                    if (!lugaresPorCodigo.TryGetValue(codigo, out _))
+                    if (!lugaresPorCodigo.ContainsKey(codigo))
                     {
                         lugaresPorCodigo[codigo] = lugar;
                     }
@@ -802,7 +756,7 @@ public class BulkLoadWorker : BackgroundService
         }
     }
 
-    private async Task<(HashSet<string> tiposZona, HashSet<string> nombresZona, Dictionary<string, int> nivelesPorTipo, Dictionary<string, int> nivelesPorNombre, Dictionary<string, JerarquiaLugarDto> lugares, HashSet<string> tiposIdentificacion)> ObtenerDatosValidacionAsync(
+    private async Task<(Dictionary<Guid, int> nivelesPorIdZona, Dictionary<string, JerarquiaLugarDto> lugaresPorCodigo, HashSet<string> tiposIdentificacion)> ObtenerDatosValidacionAsync(
         BulkLoadJob job,
         IBulkLoadJobRepositorio jobRepositorio,
         BulkLoadServiceBusService serviceBusService,
@@ -811,15 +765,14 @@ public class BulkLoadWorker : BackgroundService
         CancellationToken cancellationToken)
     {
         await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(25, "Obteniendo zonas disponibles de la compañía...", pasosProgreso, totalFilas), cancellationToken);
-        var (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona) =
-            await ObtenerZonasDisponiblesAsync(job.IdCompania, cancellationToken);
+        var nivelesPorIdZona = await ObtenerZonasDisponiblesAsync(job.IdCompania, cancellationToken);
 
         await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(26, "Obteniendo lugares disponibles de la compañía...", pasosProgreso, totalFilas), cancellationToken);
         var lugaresPorCodigo = await ObtenerLugaresDisponiblesAsync(job.IdCompania, cancellationToken);
 
         var tiposIdentificacionValidos = await ObtenerTiposIdentificacionValidosAsync(cancellationToken);
 
-        return (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona, lugaresPorCodigo, tiposIdentificacionValidos);
+        return (nivelesPorIdZona, lugaresPorCodigo, tiposIdentificacionValidos);
     }
 
     private static async Task<List<ResultadoValidacionFila>?> ValidarFilasExcelAsync(
@@ -831,11 +784,8 @@ public class BulkLoadWorker : BackgroundService
 
         var resultadosValidacion = ExcelBulkLoadService.ValidarFilas(
             filas,
-            context.TiposZonaDisponibles,
-            context.NombresZonaDisponibles,
+            context.NivelesPorIdZona,
             context.LugaresPorCodigo,
-            context.NivelesPorTipoZona,
-            context.NivelesPorNombreZona,
             context.TiposIdentificacionValidos);
 
         var filasConErroresExcel = resultadosValidacion.Where(r => !r.EsValida).ToList();
@@ -1007,18 +957,15 @@ public class BulkLoadWorker : BackgroundService
 
             var filas = await DescargarYLeerExcelAsync(job, context.JobRepositorio, context.ExcelService, context.BlobStorageService, context.ServiceBusService, pasosProgreso, cancellationToken);
 
-            var (tiposZona, nombresZona, nivelesPorTipo, nivelesPorNombre, lugares, tiposIdentificacion) =
+            var (nivelesPorIdZona, lugaresPorCodigo, tiposIdentificacion) =
                 await ObtenerDatosValidacionAsync(job, context.JobRepositorio, context.ServiceBusService, pasosProgreso, filas.Count, cancellationToken);
 
             var contextValidacion = new ValidarFilasExcelContext(
                 job,
                 context.JobRepositorio,
                 context.ServiceBusService,
-                tiposZona,
-                nombresZona,
-                lugares,
-                nivelesPorTipo,
-                nivelesPorNombre,
+                nivelesPorIdZona,
+                lugaresPorCodigo,
                 tiposIdentificacion,
                 pasosProgreso,
                 context.Logger);
