@@ -71,8 +71,10 @@ public static class MetodoPagoJsonHelper
         
         if (transferenciaBancaria != null)
         {
-            // Extraer últimos 4 dígitos si no se proporcionaron
-            var ultimos4 = ultimos4DigitosCuenta ?? ExtraerUltimos4Digitos(transferenciaBancaria.NumeroCuenta);
+            // Prioridad: 1) Ultimos4Digitos del request, 2) parámetro ultimos4DigitosCuenta, 3) extraer del número (no recomendado si está encriptado)
+            var ultimos4 = !string.IsNullOrWhiteSpace(transferenciaBancaria.Ultimos4Digitos) 
+                ? transferenciaBancaria.Ultimos4Digitos 
+                : (ultimos4DigitosCuenta ?? ExtraerUltimos4Digitos(transferenciaBancaria.NumeroCuenta));
             
             // Mapear IdCatTipoMetodoPago a idTipoPago numérico
             var idTipoPago = MapearIdTipoPago(idCatTipoMetodoPago);

@@ -120,7 +120,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                             Type = TipoTable,
                             Headers = new List<string> { "TipoZona", "NombreZona" },
                             Rows = datosPlantilla.Jerarquias
-                                .Select(j => new List<string> { j.TipoZona, j.NombreZona })
+                                .Select(j => new List<string> { j.IdZona.ToString(), j.NombreZona })
                                 .ToList()
                         },
                         new SectionConfig { Type = TipoSubtitle, Text = "Zonificación / Jerarquía" },
@@ -271,13 +271,13 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
         var perfil = datosPlantilla.Perfiles.FirstOrDefault();
         fila.Add(perfil.Codigo ?? ""); // Codigo ahora contiene el IdPerfil como string
 
-        // Jerarquía (usar TipoZona de Agencia si existe, sino el primero)
+        // Jerarquía (usar IdZona de Agencia si existe, sino el primero)
         var jerarquia = datosPlantilla.Jerarquias.FirstOrDefault(j => j.TipoZona.Equals("AGENCIA", StringComparison.OrdinalIgnoreCase));
-        if (string.IsNullOrEmpty(jerarquia.TipoZona))
+        if (jerarquia.IdZona == Guid.Empty && datosPlantilla.Jerarquias.Count > 0)
         {
             jerarquia = datosPlantilla.Jerarquias.FirstOrDefault();
         }
-        fila.Add(!string.IsNullOrEmpty(jerarquia.TipoZona) ? jerarquia.TipoZona : "");
+        fila.Add(jerarquia.IdZona != Guid.Empty ? jerarquia.IdZona.ToString() : "");
 
         // Valores de zonificación (usar la primera fila de zonificación si existe)
         if (datosPlantilla.ZonificacionFilas.Count > 0 && datosPlantilla.TiposZonaPorNivel.Count > 0)

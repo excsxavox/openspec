@@ -154,7 +154,7 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
         }
     }
 
-    private async Task<List<(string TipoZona, string NombreZona)>> ObtenerJerarquiasAsync(Guid idCompania, CancellationToken cancellationToken)
+    private async Task<List<(Guid IdZona, string TipoZona, string NombreZona)>> ObtenerJerarquiasAsync(Guid idCompania, CancellationToken cancellationToken)
     {
         try
         {
@@ -162,7 +162,7 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
 
             if (zonas.Count == 0)
             {
-                return new List<(string, string)>();
+                return new List<(Guid, string, string)>();
             }
 
             return ConvertirZonasEnJerarquias(zonas);
@@ -174,17 +174,22 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
                 { ClaveAccion, "ObtenerJerarquias" },
                 { ClaveIdCompania, idCompania.ToString() }
             });
-            return new List<(string, string)>();
+            return new List<(Guid, string, string)>();
         }
     }
 
-    private static List<(string TipoZona, string NombreZona)> ConvertirZonasEnJerarquias(List<JerarquiaZona> zonas)
+    private static List<(Guid IdZona, string TipoZona, string NombreZona)> ConvertirZonasEnJerarquias(List<JerarquiaZona> zonas)
     {
+        // Agrupar por nivel en lugar de por TipoZona para obtener todas las zonas de cada nivel
+        // Si hay múltiples zonas en el mismo nivel, tomamos la primera
         return zonas
-            .GroupBy(z => z.TipoZona)
-            .OrderBy(g => g.First().Nivel)
-            .Select(g => (TipoZona: g.Key, NombreZona: g.First().NombreZona))
-            .Distinct()
+            .GroupBy(z => z.Nivel)
+            .OrderBy(g => g.Key)
+            .Select(g => 
+            {
+                var primeraZona = g.First();
+                return (IdZona: primeraZona.IdZona, TipoZona: primeraZona.TipoZona, NombreZona: primeraZona.NombreZona);
+            })
             .ToList();
     }
 
@@ -228,10 +233,19 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
 
     private static List<string> ObtenerTiposZonaPorNivel(List<JerarquiaZona> zonas)
     {
+        // Obtener los tipos de zona por nivel para las cabeceras
+        // Usamos TipoZona si está disponible, sino usamos el nombre de la zona
         return zonas
             .GroupBy(z => z.Nivel)
             .OrderBy(g => g.Key)
-            .Select(g => g.First().TipoZona)
+            .Select(g => 
+            {
+                var primeraZona = g.First();
+                // Si TipoZona está vacío o null, usar NombreZona como fallback
+                return !string.IsNullOrWhiteSpace(primeraZona.TipoZona) 
+                    ? primeraZona.TipoZona 
+                    : primeraZona.NombreZona;
+            })
             .ToList();
     }
 
@@ -321,41 +335,40 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
         Dictionary<Guid, JerarquiaZona> diccionarioZonas,
         List<string> tiposZonaPorNivel)
     {
-        var lugaresPorTipoZona = MapearLugaresPorTipoZona(lugaresPorNivel, diccionarioZonas);
-        return ConstruirFilaDesdeMapeo(lugaresPorTipoZona, tiposZonaPorNivel);
+        return ConstruirFilaDesdeMapeoPorNivel(lugaresPorNivel, diccionarioZonas, tiposZonaPorNivel);
     }
 
-    private static Dictionary<string, (string Codigo, string Nombre)> MapearLugaresPorTipoZona(
+    private static List<string> ConstruirFilaDesdeMapeoPorNivel(
         List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
-        Dictionary<Guid, JerarquiaZona> diccionarioZonas)
-    {
-        var lugaresPorTipoZona = new Dictionary<string, (string Codigo, string Nombre)>();
-
-        foreach (var lugar in lugaresPorNivel)
-        {
-            if (!diccionarioZonas.TryGetValue(lugar.IdZona, out var zona))
-            {
-                continue;
-            }
-
-            if (!lugaresPorTipoZona.ContainsKey(zona.TipoZona))
-            {
-                lugaresPorTipoZona[zona.TipoZona] = (lugar.Codigo, lugar.Nombre);
-            }
-        }
-
-        return lugaresPorTipoZona;
-    }
-
-    private static List<string> ConstruirFilaDesdeMapeo(
-        Dictionary<string, (string Codigo, string Nombre)> lugaresPorTipoZona,
+        Dictionary<Guid, JerarquiaZona> diccionarioZonas,
         List<string> tiposZonaPorNivel)
     {
         var fila = new List<string>();
-
-        foreach (var tipoZona in tiposZonaPorNivel)
+        
+        // Mapear lugares por nivel real usando IdZona como identificador único
+        // Cada lugar en lugaresPorNivel corresponde a un nivel específico en la jerarquía
+        var lugaresPorNivelReal = new Dictionary<int, (string Codigo, string Nombre)>();
+        foreach (var lugar in lugaresPorNivel)
         {
-            if (lugaresPorTipoZona.TryGetValue(tipoZona, out var lugar))
+            // Usar el nivel como clave, pero solo si no existe ya (evitar sobrescribir)
+            if (diccionarioZonas.TryGetValue(lugar.IdZona, out var zona) && !lugaresPorNivelReal.ContainsKey(zona.Nivel))
+            {
+                lugaresPorNivelReal[zona.Nivel] = (lugar.Codigo, lugar.Nombre);
+            }
+        }
+        
+        // Obtener los niveles ordenados de todas las zonas disponibles para saber el orden correcto
+        var nivelesOrdenados = diccionarioZonas.Values
+            .Select(z => z.Nivel)
+            .Distinct()
+            .OrderBy(n => n)
+            .Take(tiposZonaPorNivel.Count)
+            .ToList();
+        
+        // Para cada nivel esperado, buscar el lugar correspondiente
+        foreach (var nivel in nivelesOrdenados)
+        {
+            if (lugaresPorNivelReal.TryGetValue(nivel, out var lugar))
             {
                 fila.Add(lugar.Codigo);
                 fila.Add(lugar.Nombre);

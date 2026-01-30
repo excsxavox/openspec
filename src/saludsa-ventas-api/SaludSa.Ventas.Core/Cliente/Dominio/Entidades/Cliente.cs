@@ -26,6 +26,7 @@ public class Cliente : EntidadAuditable
     // Navegación
     public Interviniente Interviniente { get; private set; } = null!;
     public ICollection<Contacto> Contactos { get; private set; } = new List<Contacto>();
+    public ICollection<ClienteDireccion> Direcciones { get; private set; } = new List<ClienteDireccion>();
 
     // Constructor privado para Entity Framework
     private Cliente() { }

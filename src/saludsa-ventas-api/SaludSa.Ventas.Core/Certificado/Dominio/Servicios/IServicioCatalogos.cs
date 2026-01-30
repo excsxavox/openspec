@@ -70,6 +70,11 @@ public record CatalogoVariable
     public string CodigoVariable { get; init; } = string.Empty;
 
     /// <summary>
+    /// ID del detalle del catálogo (GUID)
+    /// </summary>
+    public Guid? IdCatalogoDetalles { get; init; }
+
+    /// <summary>
     /// Descripción o valor de referencia
     /// </summary>
     public string Descripcion { get; init; } = string.Empty;

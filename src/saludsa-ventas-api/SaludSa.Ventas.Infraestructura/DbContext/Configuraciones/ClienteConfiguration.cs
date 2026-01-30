@@ -92,5 +92,11 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
                .WithOne(ct => ct.Cliente)
                .HasForeignKey(ct => ct.IdClientes)
                .OnDelete(DeleteBehavior.Restrict);
+
+        // Relación con Direcciones
+        builder.HasMany(c => c.Direcciones)
+               .WithOne(cd => cd.Cliente)
+               .HasForeignKey(cd => cd.IdClientes)
+               .OnDelete(DeleteBehavior.Restrict);
     }
 }
