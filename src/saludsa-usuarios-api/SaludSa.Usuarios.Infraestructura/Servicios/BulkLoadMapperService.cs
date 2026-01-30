@@ -56,6 +56,10 @@ public class BulkLoadMapperService
             var lugares = await MapearLugaresAsync(fila, idCompania, cancellationToken);
             var (tipoIdentificacion, codigoIdentificacion) = await MapearTipoIdentificacionAsync(fila, cancellationToken);
 
+            var codigoUsuario = !string.IsNullOrWhiteSpace(fila.CodUsuario) 
+                ? fila.CodUsuario 
+                : (!string.IsNullOrWhiteSpace(fila.Email) ? fila.Email : string.Empty);
+
             return new CrearUsuarioSolicitud(
                 Nombres: fila.Nombres ?? string.Empty,
                 Apellidos: fila.Apellidos ?? string.Empty,
@@ -67,7 +71,8 @@ public class BulkLoadMapperService
                 IdZonaJerarquia: idZonaJerarquia,
                 Lugares: lugares.Count > 0 ? lugares : null,
                 TipoIdentificacion: tipoIdentificacion,
-                CodigoIdentificacion: codigoIdentificacion
+                CodigoIdentificacion: codigoIdentificacion,
+                CodigoUsuario: codigoUsuario
             );
         }
         catch (Exception ex)

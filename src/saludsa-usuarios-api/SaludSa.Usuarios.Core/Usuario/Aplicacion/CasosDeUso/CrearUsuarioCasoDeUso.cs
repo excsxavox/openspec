@@ -265,9 +265,9 @@ public partial class CrearUsuarioCasoDeUso
         TipoUsuario tipoCompania,
         Guid idTenant)
     {
-        // Si CodigoUsuario es null, usar el correo como fallback
-        // Si CodigoUsuario viene vacío, guardar string.Empty
-        var nombreUsuario = solicitud.CodigoUsuario ?? string.Empty;
+        var nombreUsuario = !string.IsNullOrWhiteSpace(solicitud.CodigoUsuario) 
+            ? solicitud.CodigoUsuario 
+            : solicitud.Correo;
 
         return new UsuarioEntidad(new DatosUsuario(
             solicitud.Correo,

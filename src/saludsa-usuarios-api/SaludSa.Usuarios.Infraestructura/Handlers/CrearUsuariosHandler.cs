@@ -1,7 +1,7 @@
 using System.Text.Json;
+using System.Linq;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Infraestructura.Servicios;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Usuarios.Infraestructura.Handlers;
 
@@ -16,65 +16,69 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         ContextoProcesamiento contexto,
         CancellationToken cancellationToken)
     {
-        contexto.Logger.LogInformation("=== CREACIÓN DE USUARIOS HANDLER - INICIANDO ===");
-        contexto.Logger.LogInformation("Este handler SOLO debe ejecutarse si NO hay usuarios existentes.");
-        
-        // IMPORTANTE: Usar solo las filas validadas, no todas las filas
-        // Si no hay filas validadas especificadas, usar todas las filas (compatibilidad hacia atrás)
         var filasAProcesar = contexto.FilasValidadas ?? filas;
 
-        LogInicioProcesamiento(contexto, filasAProcesar, filas);
-
-        // Validación de seguridad: Si no hay filas validadas para procesar, retornar éxito vacío
         if (filasAProcesar.Count == 0)
         {
-            contexto.Logger.LogWarning("No hay filas validadas para procesar. Saltando creación de usuarios.");
+            
+            if (contexto.Job.Progreso < 90)
+            {
+                contexto.Job.Progreso = 90;
+                var mensajeProgresoSinFilas = "No hay filas válidas para procesar";
+                contexto.PasosProgreso.Add(new ProgresoPasoDto(90, mensajeProgresoSinFilas, DateTime.UtcNow));
+                await contexto.JobRepositorio.ActualizarAsync(contexto.Job, cancellationToken);
+                await contexto.ServiceBusService.PublicarEventoProgresoAsync(
+                    new PublicarEventoProgresoRequest(
+                        contexto.Job.Id,
+                        contexto.Job.Estado.ToString(),
+                        90,
+                        contexto.Job.TotalFilas,
+                        contexto.Job.FilasExitosas,
+                        contexto.Job.FilasConErrores,
+                        mensajeProgresoSinFilas,
+                        contexto.PasosProgreso),
+                    cancellationToken);
+            }
+            
             return new ResultadoProcesamiento(true, new List<ErrorValidacionDto>(), "No hay filas validadas para procesar");
         }
 
-        // Actualizar progreso inicial
         await ActualizarProgresoAsync(contexto, 50, 
             $"Procesando {filasAProcesar.Count} filas válidas...", 
             cancellationToken);
 
         var resultado = await ProcesarFilasAsync(filasAProcesar, contexto, cancellationToken);
         
+        contexto.Job.Progreso = 90;
+        var mensajeProgreso = $"Procesadas {filasAProcesar.Count} de {filasAProcesar.Count} filas";
+        
+        var yaExistePaso90 = contexto.PasosProgreso.Any(p => p.Porcentaje == 90);
+        if (!yaExistePaso90)
+        {
+            contexto.PasosProgreso.Add(new ProgresoPasoDto(90, mensajeProgreso, DateTime.UtcNow));
+        }
+        
+        await contexto.JobRepositorio.ActualizarAsync(contexto.Job, cancellationToken);
+        await contexto.ServiceBusService.PublicarEventoProgresoAsync(
+            new PublicarEventoProgresoRequest(
+                contexto.Job.Id,
+                contexto.Job.Estado.ToString(),
+                90,
+                contexto.Job.TotalFilas,
+                contexto.Job.FilasExitosas,
+                contexto.Job.FilasConErrores,
+                mensajeProgreso,
+                contexto.PasosProgreso),
+            cancellationToken);
+        
         ConsolidarErrores(contexto, resultado.Errores);
         contexto.Job.FilasExitosas = resultado.UsuariosCreados;
-        
-        // Asegurar que el progreso se actualice al 90% después de procesar todas las filas
-        // (por si acaso no se actualizó en la última iteración)
-        if (contexto.Job.Progreso < 90)
-        {
-            await ActualizarProgresoAsync(contexto, 90, 
-                $"Procesadas {filasAProcesar.Count} de {filasAProcesar.Count} filas", 
-                cancellationToken);
-        }
         
         var mensaje = resultado.Errores.Count > 0
             ? $"Proceso completado con errores. Exitosas: {resultado.UsuariosCreados}, Con errores: {resultado.Errores.Count}"
             : $"Proceso completado exitosamente. Usuarios creados: {resultado.UsuariosCreados}";
 
         return new ResultadoProcesamiento(resultado.Errores.Count == 0, resultado.Errores, mensaje);
-    }
-
-    private static void LogInicioProcesamiento(
-        ContextoProcesamiento contexto,
-        List<FilaCargaMasivaDto> filasAProcesar,
-        List<FilaCargaMasivaDto> filas)
-    {
-        if (!contexto.Logger.IsEnabled(LogLevel.Information))
-            return;
-
-        contexto.Logger.LogInformation("=== CREACIÓN DE USUARIOS INICIADA ===");
-        contexto.Logger.LogInformation("Total filas a procesar: {TotalFilas} (de {TotalFilasOriginales} filas originales)", 
-            filasAProcesar.Count, filas.Count);
-        
-        if (filasAProcesar.Count != filas.Count)
-        {
-            contexto.Logger.LogInformation("Usando solo filas validadas para creación. Filas validadas: {FilasValidadas}, Filas totales: {FilasTotales}",
-                filasAProcesar.Count, filas.Count);
-        }
     }
 
     private static async Task<(int UsuariosCreados, List<ErrorValidacionDto> Errores)> ProcesarFilasAsync(
@@ -139,7 +143,6 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         FilaCargaMasivaDto fila,
         ContextoProcesamiento contexto)
     {
-        contexto.Logger.LogWarning("No se pudo mapear la fila {Fila} a CrearUsuarioSolicitud", fila.NumeroFila);
         contexto.Job.FilasConErrores++;
         contexto.Job.FilasExitosas--;
 
@@ -156,7 +159,6 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         ContextoProcesamiento contexto,
         Exception ex)
     {
-        contexto.Logger.LogError(ex, "Error al procesar fila {Fila}: {Error}", fila.NumeroFila, ex.Message);
         contexto.Job.FilasConErrores++;
         contexto.Job.FilasExitosas--;
 
@@ -179,48 +181,22 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         contexto.Job.Progreso = progreso;
         contexto.Job.FilasExitosas = usuariosCreados;
 
-        // Actualizar progreso cada 10 filas o cuando se procesa la última fila
         if (procesadas % 10 == 0 || procesadas == totalFilas)
         {
             var mensajeProgreso = $"Procesadas {procesadas} de {totalFilas} filas";
             contexto.PasosProgreso.Add(new ProgresoPasoDto(contexto.Job.Progreso, mensajeProgreso, DateTime.UtcNow));
-            
-            if (contexto.Logger.IsEnabled(LogLevel.Information))
-            {
-                contexto.Logger.LogInformation("Actualizando progreso: {Progreso}%, Procesadas: {Procesadas}/{Total}", 
-                    contexto.Job.Progreso, procesadas, totalFilas);
-            }
-            
             await contexto.JobRepositorio.ActualizarAsync(contexto.Job, cancellationToken);
-            
-            try
-            {
-                await contexto.ServiceBusService.PublicarEventoProgresoAsync(
-                    new PublicarEventoProgresoRequest(
-                        contexto.Job.Id,
-                        contexto.Job.Estado.ToString(),
-                        contexto.Job.Progreso,
-                        contexto.Job.TotalFilas,
-                        contexto.Job.FilasExitosas,
-                        contexto.Job.FilasConErrores,
-                        mensajeProgreso,
-                        contexto.PasosProgreso),
-                    cancellationToken);
-                
-                if (contexto.Logger.IsEnabled(LogLevel.Information))
-                {
-                    contexto.Logger.LogInformation("Evento de progreso publicado exitosamente: {Progreso}%", contexto.Job.Progreso);
-                }
-            }
-            catch (Exception ex)
-            {
-                // Loggear el error pero no fallar el proceso
-                if (contexto.Logger.IsEnabled(LogLevel.Warning))
-                {
-                    contexto.Logger.LogWarning(ex, "Error al publicar evento de progreso. Continuando con el procesamiento. Progreso: {Progreso}%", 
-                        contexto.Job.Progreso);
-                }
-            }
+            await contexto.ServiceBusService.PublicarEventoProgresoAsync(
+                new PublicarEventoProgresoRequest(
+                    contexto.Job.Id,
+                    contexto.Job.Estado.ToString(),
+                    contexto.Job.Progreso,
+                    contexto.Job.TotalFilas,
+                    contexto.Job.FilasExitosas,
+                    contexto.Job.FilasConErrores,
+                    mensajeProgreso,
+                    contexto.PasosProgreso),
+                cancellationToken);
         }
     }
 

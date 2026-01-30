@@ -1,9 +1,8 @@
 using System.Text.Json.Serialization;
-using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Perfil.Api.Grpc;
-using SaludSa.Compartido.Logging.Abstractions;
 using System.Collections.Generic;
+using Grpc.Core;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
 
@@ -36,14 +35,11 @@ public record PerfilItemDtoLocal(
 public class PerfilApiService
 {
     private readonly IClientePerfilGrpc _clientePerfilGrpc;
-    private readonly ILoggerPort _loggerEventGrid;
 
     public PerfilApiService(
-        IClientePerfilGrpc clientePerfilGrpc,
-        ILoggerPort loggerEventGrid)
+        IClientePerfilGrpc clientePerfilGrpc)
     {
         _clientePerfilGrpc = clientePerfilGrpc ?? throw new ArgumentNullException(nameof(clientePerfilGrpc));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -72,12 +68,14 @@ public class PerfilApiService
             
             return perfiles;
         }
+        catch (Grpc.Core.RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable)
+        {
+            throw new InvalidOperationException(
+                $"El servicio de Perfil API no está disponible. Verifique que el servicio esté corriendo en la URL configurada en 'gRPC:PerfilUrl'. " +
+                $"Error: {rpcEx.Status.Detail}", rpcEx);
+        }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener perfiles para la compañía vía gRPC", ex, new Dictionary<string, string>
-            {
-                { "IdCompania", idCompania.ToString() }
-            });
             throw;
         }
     }
