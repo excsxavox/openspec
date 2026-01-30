@@ -49,5 +49,6 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         {
             return Database.BeginTransactionAsync(cancellationToken);
         }
+        public DbSet<ClienteDireccion> ClienteDirecciones { get; set; }
     }
 }

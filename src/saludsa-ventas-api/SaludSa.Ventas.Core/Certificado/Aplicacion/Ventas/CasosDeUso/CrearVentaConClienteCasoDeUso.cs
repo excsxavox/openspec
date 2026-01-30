@@ -903,7 +903,7 @@ public class CrearVentaConClienteCasoDeUso
             IdPlan: ventaRequest.IdPlan,
             IdCatPeriodicidadPago: ventaRequest.IdCatPeriodicidadPago,
             Monto: ventaRequest.Monto,
-            IdMetodosPago: ventaRequest.IdMetodosPago,
+            //IdMetodosPago: ventaRequest.IdMetodosPago,
             IdCatEtapa: ventaRequest.IdCatEtapa,
             IdCatEstado: ventaRequest.IdCatEstado,
             IdCatTipoVenta: ventaRequest.IdCatTipoVenta,

@@ -138,7 +138,7 @@ public class CreadorVentaCompletaHelper
             Monto = request.Monto,
             // IdMetodosPago se serializa a JSON string (se llena después de procesar los métodos de pago)
             // Inicializar con array JSON vacío para evitar NULL en la base de datos
-            IdMetodosPago = request.IdMetodosPago != null ? JsonSerializer.Serialize(request.IdMetodosPago) : "[]",
+            IdMetodosPago = "[]",
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -358,7 +358,7 @@ public class CreadorVentaCompletaHelper
             {
                 var idMetodoPago = await ProcesarMetodoPagoAsync(
                     metodoPagoRequest, request, usuarioAuditoria, cancellationToken);
-                
+
                 if (idMetodoPago.HasValue)
                 {
                     idsMetodosPago.Add(idMetodoPago.Value);
