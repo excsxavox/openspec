@@ -65,21 +65,13 @@ public class ValidarUsuariosExistentesHandler : ProcesamientoHandlerBase
     {
         var erroresFila = new List<ErrorValidacionDto>();
 
+        // Solo validar por email
         if (!string.IsNullOrWhiteSpace(fila.Email))
         {
             var errorEmail = await ValidarPorEmailAsync(fila, contexto, cancellationToken);
             if (errorEmail != null)
             {
                 erroresFila.Add(errorEmail);
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(fila.Identificacion))
-        {
-            var errorIdentificacion = await ValidarPorIdentificacionAsync(fila, contexto, cancellationToken);
-            if (errorIdentificacion != null)
-            {
-                erroresFila.Add(errorIdentificacion);
             }
         }
 
@@ -111,34 +103,6 @@ public class ValidarUsuariosExistentesHandler : ProcesamientoHandlerBase
         catch (Exception ex)
         {
             return ManejarErrorValidacion(fila, "email", fila.Email ?? string.Empty, ex, contexto);
-        }
-    }
-
-    private static async Task<ErrorValidacionDto?> ValidarPorIdentificacionAsync(
-        FilaCargaMasivaDto fila,
-        ContextoProcesamiento contexto,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var identificacionTrimmed = fila.Identificacion?.Trim() ?? string.Empty;
-            
-            LogDebugValidacion(contexto, "IDENTIFICACIÓN", fila.NumeroFila, identificacionTrimmed);
-            
-            var existePorIdentificacion = await contexto.UsuarioRepositorio.ExistePorIdentificacionAsync(
-                identificacionTrimmed, cancellationToken);
-
-            if (existePorIdentificacion)
-            {
-                return ManejarUsuarioExistentePorIdentificacion(fila, identificacionTrimmed, contexto);
-            }
-
-            LogDebugNoExiste(contexto, "IDENTIFICACIÓN", fila.NumeroFila, identificacionTrimmed);
-            return null;
-        }
-        catch (Exception ex)
-        {
-            return ManejarErrorValidacion(fila, "identificación", fila.Identificacion ?? string.Empty, ex, contexto);
         }
     }
 
@@ -176,18 +140,6 @@ public class ValidarUsuariosExistentesHandler : ProcesamientoHandlerBase
         var mensaje = $"El usuario con correo '{email}' ya existe en la base de datos";
         contexto.Logger.LogWarning("*** USUARIO EXISTENTE ENCONTRADO POR EMAIL *** Fila: {Fila}, Email: {Email}",
             fila.NumeroFila, email);
-        
-        return new ErrorValidacionDto(fila.NumeroFila, CampoErrorUsuarioExistente, mensaje);
-    }
-
-    private static ErrorValidacionDto ManejarUsuarioExistentePorIdentificacion(
-        FilaCargaMasivaDto fila,
-        string identificacion,
-        ContextoProcesamiento contexto)
-    {
-        var mensaje = $"El usuario con identificación '{identificacion}' ya existe en la base de datos";
-        contexto.Logger.LogWarning("*** USUARIO EXISTENTE ENCONTRADO POR IDENTIFICACIÓN *** Fila: {Fila}, Identificación: {Identificacion}",
-            fila.NumeroFila, identificacion);
         
         return new ErrorValidacionDto(fila.NumeroFila, CampoErrorUsuarioExistente, mensaje);
     }
