@@ -382,12 +382,9 @@ public class BulkLoadWorker : BackgroundService
             void ProcesarLugar(JerarquiaLugarDto lugar)
             {
                 // Solo agregar lugares activos al diccionario por GUID
-                if (lugar.Activo)
+                if (lugar.Activo && !lugaresPorId.ContainsKey(lugar.IdLugar))
                 {
-                    if (!lugaresPorId.ContainsKey(lugar.IdLugar))
-                    {
-                        lugaresPorId[lugar.IdLugar] = lugar;
-                    }
+                    lugaresPorId[lugar.IdLugar] = lugar;
                 }
 
                 if (lugar.Hijos != null)
