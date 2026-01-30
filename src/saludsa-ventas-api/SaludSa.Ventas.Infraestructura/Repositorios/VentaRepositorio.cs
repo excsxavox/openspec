@@ -267,9 +267,43 @@ public class VentaRepositorio : IVentaRepositorio
                 { "TotalDespuesFiltros", totalDespuesFiltros.ToString() }
             });
 
-            // Aplicar ordenamiento
+            // Aplicar ordenamiento y omitir IdCatFormaPago (no está en la entidad pero existe en BD)
             var resultados = await query
                 .OrderByDescending(v => v.FechaCreacion)
+                .Select(v => new Venta
+                {
+                    IdVentas = v.IdVentas,
+                    IdVentasPadre = v.IdVentasPadre,
+                    IdCompania = v.IdCompania,
+                    IdClienteTipoContratante = v.IdClienteTipoContratante,
+                    IdClienteTipoTitular = v.IdClienteTipoTitular,
+                    IdIntervinienteTipoFacturacion = v.IdIntervinienteTipoFacturacion,
+                    IdIntervinienteEmpresa = v.IdIntervinienteEmpresa,
+                    IdGrupoProducto = v.IdGrupoProducto,
+                    IdProducto = v.IdProducto,
+                    IdPlan = v.IdPlan,
+                    IdCatPeriodicidadPago = v.IdCatPeriodicidadPago,
+                    Monto = v.Monto,
+                    IdMetodosPago = v.IdMetodosPago,
+                    IdCatEtapa = v.IdCatEtapa,
+                    IdCatEstado = v.IdCatEstado,
+                    IdCatTipoVenta = v.IdCatTipoVenta,
+                    Activo = v.Activo,
+                    IdVendedor = v.IdVendedor,
+                    IdJerarquiaZona = v.IdJerarquiaZona,
+                    IdLugar = v.IdLugar,
+                    FechaVenta = v.FechaVenta,
+                    CoberturaHasta = v.CoberturaHasta,
+                    CoberturaMesGracia = v.CoberturaMesGracia,
+                    IdCatPeriodo = v.IdCatPeriodo,
+                    AceptacionManejoInformacion = v.AceptacionManejoInformacion,
+                    FechaCreacion = v.FechaCreacion,
+                    FechaModificacion = v.FechaModificacion,
+                    FechaEliminacion = v.FechaEliminacion,
+                    UsuarioCreacion = v.UsuarioCreacion,
+                    UsuarioModificacion = v.UsuarioModificacion,
+                    UsuarioEliminacion = v.UsuarioEliminacion
+                })
                 .ToListAsync(cancellationToken);
 
             _loggerEventGrid.Info("ConsultarTodosAsync - Resultados finales", new Dictionary<string, string>
@@ -362,13 +396,13 @@ public class VentaRepositorio : IVentaRepositorio
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
         {
-            // Comparación case-insensitive usando string.Equals con StringComparison.OrdinalIgnoreCase
-            // Nota: Esta comparación es más eficiente y culturalmente neutral que ToUpper()/ToLower().
-            // Si Entity Framework Core no puede traducir esto a SQL, la comparación se ejecutará en memoria
-            // después de cargar los datos, lo cual es aceptable para este caso de uso.
-            var estadoBuscado = filtros.IdCatEstado.Trim();
+            // Comparación case-insensitive usando ToUpper() que Entity Framework Core puede traducir a SQL
+            // EF Core traduce esto a UPPER() en SQL Server, que es eficiente y funciona correctamente
+            var estadoBuscado = filtros.IdCatEstado.Trim().ToUpper();
+#pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
             query = query.Where(v => v.IdCatEstado != null && 
-                string.Equals(v.IdCatEstado, estadoBuscado, StringComparison.OrdinalIgnoreCase));
+                v.IdCatEstado.ToUpper() == estadoBuscado);
+#pragma warning restore CA1862
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
@@ -401,24 +435,6 @@ public class VentaRepositorio : IVentaRepositorio
 
         if (filtros.FechaCreacionHasta.HasValue)
             query = query.Where(v => v.FechaCreacion <= filtros.FechaCreacionHasta.Value);
-
-        if (filtros.FechaVentaDesde.HasValue)
-        {
-            // Si FechaVenta es NULL, usar FechaCreacion como fallback para el filtro
-            // Si ambas son NULL, el registro no cumple el filtro
-            query = query.Where(v => 
-                (v.FechaVenta != null && v.FechaVenta >= filtros.FechaVentaDesde.Value) ||
-                (v.FechaVenta == null && v.FechaCreacion >= filtros.FechaVentaDesde.Value));
-        }
-
-        if (filtros.FechaVentaHasta.HasValue)
-        {
-            // Si FechaVenta es NULL, usar FechaCreacion como fallback para el filtro
-            // Si ambas son NULL, el registro no cumple el filtro
-            query = query.Where(v => 
-                (v.FechaVenta != null && v.FechaVenta <= filtros.FechaVentaHasta.Value) ||
-                (v.FechaVenta == null && v.FechaCreacion <= filtros.FechaVentaHasta.Value));
-        }
 
         return query;
     }

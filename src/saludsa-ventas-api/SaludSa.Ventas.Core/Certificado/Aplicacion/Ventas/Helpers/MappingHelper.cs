@@ -48,11 +48,26 @@ public static class MappingHelper
 
     /// <summary>
     /// Obtiene el nombre de un plan desde el diccionario de planes completos
+    /// Si no se encuentra el plan en el diccionario, retorna null (el llamador puede usar un fallback)
     /// </summary>
     public static string? ObtenerNombrePlan(int idPlan, Dictionary<int, PlanCompletoInfo> planesCompletosDict)
     {
+        if (idPlan <= 0)
+        {
+            return null;
+        }
+
         var planInfo = ObtenerValorDesdeDiccionario(idPlan, planesCompletosDict, key => key > 0);
-        return planInfo?.PlanNombre;
+        
+        // Si se encontró el plan pero el nombre está vacío, retornar null para que el llamador use fallback
+        if (planInfo != null && !string.IsNullOrWhiteSpace(planInfo.PlanNombre))
+        {
+            return planInfo.PlanNombre;
+        }
+
+        // Si no se encontró el plan o el nombre está vacío, retornar null
+        // El llamador debería usar un fallback como $"Plan {idPlan}"
+        return null;
     }
 
     /// <summary>
