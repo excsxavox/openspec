@@ -8,6 +8,10 @@ namespace SaludSa.Requerimientos.Infraestructura.Persistencia;
 /// </summary>
 public class RequerimientosContextoDb : DbContext
 {
+    /// <summary>
+    /// Constructor del contexto de base de datos
+    /// </summary>
+    /// <param name="options">Opciones de configuración del DbContext</param>
     public RequerimientosContextoDb(DbContextOptions<RequerimientosContextoDb> options) : base(options)
     {
     }

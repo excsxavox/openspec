@@ -21,6 +21,16 @@ public class Permiso : EntidadAuditable
     // Constructor para EF Core
     private Permiso() { }
 
+    /// <summary>
+    /// Constructor de la entidad Permiso
+    /// </summary>
+    /// <param name="codigoRecurso">Código del recurso</param>
+    /// <param name="nombreRecurso">Nombre del recurso</param>
+    /// <param name="codigoAccion">Código de la acción</param>
+    /// <param name="nombreAccion">Nombre de la acción</param>
+    /// <param name="api">API asociada (opcional)</param>
+    /// <param name="descripcionPermiso">Descripción del permiso (opcional)</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
     public Permiso(
         string codigoRecurso,
         string nombreRecurso,
@@ -56,11 +66,19 @@ public class Permiso : EntidadAuditable
         MarcarModificacion(usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Marca el permiso como eliminado (soft delete)
+    /// </summary>
+    /// <param name="usuarioAuditoria">Usuario que realiza la eliminación</param>
     public void Eliminar(string usuarioAuditoria)
     {
         MarcarEliminacion(usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Reactiva un permiso previamente eliminado
+    /// </summary>
+    /// <param name="usuarioAuditoria">Usuario que realiza la reactivación</param>
     public void Reactivar(string usuarioAuditoria)
     {
         MarcarReactivacion(usuarioAuditoria);
