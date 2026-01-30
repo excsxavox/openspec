@@ -5,7 +5,6 @@ using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
-using SaludSa.Ventas.Infraestructura.CasosDeUso;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Cliente.v1;
 

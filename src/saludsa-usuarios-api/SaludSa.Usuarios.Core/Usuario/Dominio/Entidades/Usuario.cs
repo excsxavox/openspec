@@ -161,6 +161,18 @@ public class Usuario : EntidadAuditableConCompania
     }
 
     /// <summary>
+    /// Actualiza el nombre de usuario
+    /// </summary>
+    public void ActualizarNombreUsuario(string nombreUsuario, string usuarioAuditoria = UsuarioSistema)
+    {
+        if (nombreUsuario == null)
+            throw new ArgumentException("El nombre de usuario no puede ser null", nameof(nombreUsuario));
+
+        NombreUsuario = nombreUsuario;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
     /// Desactiva el usuario
     /// </summary>
     public void Desactivar(string usuarioAuditoria = UsuarioSistema)

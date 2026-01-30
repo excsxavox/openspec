@@ -158,6 +158,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 .Select(d => new CatalogoVariable
                 {
                     CodigoVariable = d.Codigo,
+                    IdCatalogoDetalles = d.IdCatalogoDetalles,
                     Descripcion = d.Valor,
                     Orden = d.Orden,
                     EstaActiva = d.Activo
