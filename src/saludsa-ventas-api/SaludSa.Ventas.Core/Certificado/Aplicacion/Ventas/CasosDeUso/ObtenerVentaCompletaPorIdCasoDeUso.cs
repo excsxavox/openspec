@@ -30,6 +30,14 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
 
     private const string ClaveIdVentas = "IdVentas";
 
+    /// <summary>
+    /// Inicializa una nueva instancia de la clase ObtenerVentaCompletaPorIdCasoDeUso
+    /// </summary>
+    /// <param name="ventaRepositorio">Repositorio para acceder a las ventas</param>
+    /// <param name="consultarDocumentosCasoDeUso">Caso de uso para consultar documentos</param>
+    /// <param name="repositoriosCliente">Repositorios agrupados relacionados con clientes</param>
+    /// <param name="loggerEventGrid">Logger para registrar eventos y errores</param>
+    /// <exception cref="ArgumentNullException">Se lanza cuando alguno de los parámetros es null</exception>
     public ObtenerVentaCompletaPorIdCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
@@ -45,7 +53,11 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
 
     /// <summary>
     /// Ejecuta la obtención de una venta completa por ID con todas sus relaciones
+    /// Carga documentos, inmuebles, titular, contratante, facturación, métodos de pago y contactos
     /// </summary>
+    /// <param name="idVentas">Identificador único de la venta a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>Resultado que contiene la venta completa con todas sus relaciones o un mensaje de error</returns>
     public async Task<Resultado<VentaCompletaDto>> EjecutarAsync(
         Guid idVentas,
         CancellationToken cancellationToken = default)
@@ -106,8 +118,11 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
 
 
     /// <summary>
-    /// Carga los documentos de una venta
+    /// Carga los documentos asociados a una venta
     /// </summary>
+    /// <param name="idVentas">Identificador único de la venta</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>Lista de documentos de la venta. Retorna lista vacía si ocurre un error</returns>
     private async Task<List<DocumentoDto>> CargarDocumentosAsync(
         Guid idVentas,
         CancellationToken cancellationToken)
@@ -140,7 +155,14 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
 
     /// <summary>
     /// Ejecuta una operación asíncrona con manejo de errores consistente
+    /// Registra errores en el logger y retorna un valor por defecto en caso de excepción
     /// </summary>
+    /// <typeparam name="T">Tipo de dato que retorna la operación</typeparam>
+    /// <param name="operacion">Función asíncrona a ejecutar</param>
+    /// <param name="descripcionOperacion">Descripción de la operación para el log de errores</param>
+    /// <param name="datosLog">Diccionario con datos adicionales para el log</param>
+    /// <param name="defaultValue">Valor por defecto a retornar si ocurre una excepción</param>
+    /// <returns>Resultado de la operación o el valor por defecto si ocurre un error</returns>
     private async Task<T> EjecutarConManejoErrorAsync<T>(
         Func<Task<T>> operacion,
         string descripcionOperacion,
@@ -163,7 +185,13 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
 
     /// <summary>
     /// Carga los métodos de pago de la venta desde la tabla de Clientes
+    /// Deserializa el JSON de IDs y carga cada método de pago activo desde el repositorio
     /// </summary>
+    /// <param name="idMetodosPagoJson">JSON con la lista de IDs de métodos de pago</param>
+    /// <param name="idCliente">Identificador del cliente asociado a la venta</param>
+    /// <param name="idVentas">Identificador único de la venta</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>Lista de métodos de pago activos asociados a la venta. Retorna lista vacía si no hay métodos o ocurre un error</returns>
     private async Task<List<MetodoPagoDto>> CargarMetodosPagoAsync(
         string? idMetodosPagoJson,
         Guid idCliente,
@@ -173,56 +201,18 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         return await EjecutarConManejoErrorAsync(
             async () =>
             {
-                var metodosPago = new List<MetodoPagoDto>();
-
-                // Si no hay métodos de pago guardados, retornar lista vacía
-                if (string.IsNullOrWhiteSpace(idMetodosPagoJson) || idMetodosPagoJson == "[]")
+                if (EsJsonMetodosPagoVacio(idMetodosPagoJson))
                 {
-                    return metodosPago;
+                    return new List<MetodoPagoDto>();
                 }
 
-                try
+                var idsMetodosPago = DeserializarIdsMetodosPago(idMetodosPagoJson, idCliente);
+                if (idsMetodosPago == null || idsMetodosPago.Count == 0)
                 {
-                    // Parsear el JSON con los IDs de métodos de pago
-                    var idsMetodosPago = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
-
-                    if (idsMetodosPago == null || idsMetodosPago.Count == 0)
-                    {
-                        return metodosPago;
-                    }
-
-                    // Cargar cada método de pago desde la tabla de Clientes
-                    foreach (var idMetodoPago in idsMetodosPago)
-                    {
-                        if (_repositoriosCliente.MetodoPagoClienteRepositorio == null)
-                        {
-                            continue;
-                        }
-
-                        var metodoPagoCliente = await _repositoriosCliente.MetodoPagoClienteRepositorio
-                            .ObtenerPorIdAsync(idMetodoPago, cancellationToken);
-
-                        if (metodoPagoCliente != null && metodoPagoCliente.Activo)
-                        {
-                            // Convertir el método de pago del cliente al DTO
-                            var metodoPagoDto = ConvertirMetodoPagoClienteADto(metodoPagoCliente, idVentas);
-                            metodosPago.Add(metodoPagoDto);
-                        }
-                    }
-                }
-                catch (JsonException ex)
-                {
-                    _loggerEventGrid.Error(
-                        "Error al deserializar métodos de pago",
-                        ex,
-                        new Dictionary<string, string>
-                        {
-                            { "IdCliente", idCliente.ToString() },
-                            { "IdMetodosPagoJson", idMetodosPagoJson }
-                        });
+                    return new List<MetodoPagoDto>();
                 }
 
-                return metodosPago;
+                return await ProcesarMetodosPagoAsync(idsMetodosPago, idVentas, cancellationToken);
             },
             "cargar métodos de pago de la venta",
             new Dictionary<string, string> 
@@ -234,11 +224,112 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             defaultValue: new List<MetodoPagoDto>());
     }
 
+    /// <summary>
+    /// Verifica si el JSON de métodos de pago está vacío o es inválido
+    /// </summary>
+    /// <param name="idMetodosPagoJson">JSON con la lista de IDs de métodos de pago a validar</param>
+    /// <returns>True si el JSON está vacío, es null, contiene solo espacios en blanco o es un array vacío "[]"</returns>
+    private static bool EsJsonMetodosPagoVacio(string? idMetodosPagoJson)
+    {
+        return string.IsNullOrWhiteSpace(idMetodosPagoJson) || idMetodosPagoJson == "[]";
+    }
+
+    /// <summary>
+    /// Deserializa los IDs de métodos de pago desde JSON
+    /// Maneja errores de deserialización registrándolos en el logger
+    /// </summary>
+    /// <param name="idMetodosPagoJson">JSON con la lista de IDs de métodos de pago a deserializar</param>
+    /// <param name="idCliente">Identificador del cliente para el log de errores</param>
+    /// <returns>Lista de GUIDs de métodos de pago o null si ocurre un error en la deserialización</returns>
+    private List<Guid>? DeserializarIdsMetodosPago(string? idMetodosPagoJson, Guid idCliente)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+        }
+        catch (JsonException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al deserializar métodos de pago",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCliente", idCliente.ToString() },
+                    { "IdMetodosPagoJson", idMetodosPagoJson ?? "null" }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Procesa y carga los métodos de pago desde la tabla de Clientes
+    /// Itera sobre los IDs y carga cada método de pago activo desde el repositorio
+    /// </summary>
+    /// <param name="idsMetodosPago">Lista de identificadores únicos de métodos de pago a cargar</param>
+    /// <param name="idVentas">Identificador único de la venta para asociar los métodos de pago</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>Lista de métodos de pago activos convertidos a DTOs. Retorna lista vacía si el repositorio no está disponible</returns>
+    private async Task<List<MetodoPagoDto>> ProcesarMetodosPagoAsync(
+        List<Guid> idsMetodosPago,
+        Guid idVentas,
+        CancellationToken cancellationToken)
+    {
+        var metodosPago = new List<MetodoPagoDto>();
+
+        if (_repositoriosCliente.MetodoPagoClienteRepositorio == null)
+        {
+            return metodosPago;
+        }
+
+        foreach (var idMetodoPago in idsMetodosPago)
+        {
+            var metodoPagoDto = await ObtenerMetodoPagoDtoAsync(idMetodoPago, idVentas, cancellationToken);
+            if (metodoPagoDto != null)
+            {
+                metodosPago.Add(metodoPagoDto);
+            }
+        }
+
+        return metodosPago;
+    }
+
+    /// <summary>
+    /// Obtiene un método de pago DTO desde el repositorio si está activo
+    /// Valida que el método de pago exista y esté activo antes de convertirlo a DTO
+    /// </summary>
+    /// <param name="idMetodoPago">Identificador único del método de pago a obtener</param>
+    /// <param name="idVentas">Identificador único de la venta para asociar el método de pago</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>DTO del método de pago si existe y está activo, null en caso contrario</returns>
+    private async Task<MetodoPagoDto?> ObtenerMetodoPagoDtoAsync(
+        Guid idMetodoPago,
+        Guid idVentas,
+        CancellationToken cancellationToken)
+    {
+        if (_repositoriosCliente.MetodoPagoClienteRepositorio == null)
+        {
+            return null;
+        }
+
+        var metodoPagoCliente = await _repositoriosCliente.MetodoPagoClienteRepositorio
+            .ObtenerPorIdAsync(idMetodoPago, cancellationToken);
+
+        if (metodoPagoCliente == null || !metodoPagoCliente.Activo)
+        {
+            return null;
+        }
+
+        return ConvertirMetodoPagoClienteADto(metodoPagoCliente, idVentas);
+    }
+
 
     /// <summary>
     /// Convierte un método de pago del cliente a DTO
-    /// Nota: La información específica está en JSON y requiere procesamiento adicional
+    /// Mapea las propiedades básicas de la entidad al DTO y asocia el ID de la venta
     /// </summary>
+    /// <param name="metodoPagoCliente">Entidad de método de pago del cliente a convertir</param>
+    /// <param name="idVentas">Identificador único de la venta para asociar el método de pago</param>
+    /// <returns>DTO del método de pago con las propiedades mapeadas. Nota: La información específica (TarjetaCredito, TransferenciaBancaria) está en JSON y requiere procesamiento adicional en el cliente</returns>
     private static MetodoPagoDto ConvertirMetodoPagoClienteADto(EntidadesCliente.MetodoPagoCliente metodoPagoCliente, Guid idVentas)
     {
         return new MetodoPagoDto

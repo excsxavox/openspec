@@ -15,14 +15,23 @@ public class VentaCompletaCargaHelper
 {
     private readonly RepositoriosCliente _repositoriosCliente;
 
+    /// <summary>
+    /// Inicializa una nueva instancia de la clase VentaCompletaCargaHelper
+    /// </summary>
+    /// <param name="repositoriosCliente">Repositorios agrupados relacionados con clientes necesarios para cargar datos</param>
+    /// <exception cref="ArgumentNullException">Se lanza cuando repositoriosCliente es null</exception>
     public VentaCompletaCargaHelper(RepositoriosCliente repositoriosCliente)
     {
         _repositoriosCliente = repositoriosCliente ?? throw new ArgumentNullException(nameof(repositoriosCliente));
     }
 
     /// <summary>
-    /// Carga la información del titular
+    /// Carga la información completa del titular de una venta
+    /// Obtiene el cliente titular y su interviniente asociado, luego los mapea a un DTO
     /// </summary>
+    /// <param name="idClienteTitular">Identificador único del cliente que actúa como titular</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>DTO con la información del titular si existe, null si no se encuentra el cliente o su interviniente</returns>
     public async Task<TitularDto?> CargarTitularAsync(
         Guid idClienteTitular,
         CancellationToken cancellationToken)
@@ -52,8 +61,12 @@ public class VentaCompletaCargaHelper
     }
 
     /// <summary>
-    /// Carga la información del contratante
+    /// Carga la información completa del contratante de una venta
+    /// Obtiene el cliente contratante y su interviniente asociado, luego los mapea a un DTO
     /// </summary>
+    /// <param name="idClienteContratante">Identificador único del cliente que actúa como contratante</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>DTO con la información del contratante si existe, null si no se encuentra el cliente o su interviniente</returns>
     public async Task<ContratanteDto?> CargarContratanteAsync(
         Guid idClienteContratante,
         CancellationToken cancellationToken)
@@ -83,8 +96,12 @@ public class VentaCompletaCargaHelper
     }
 
     /// <summary>
-    /// Carga la información del facturador
+    /// Carga la información del interviniente responsable de la facturación
+    /// Obtiene el interviniente de facturación y lo mapea a un DTO
     /// </summary>
+    /// <param name="idIntervinienteFacturacion">Identificador único del interviniente responsable de la facturación</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>DTO con la información de facturación si existe, null si no se encuentra el interviniente</returns>
     public async Task<FacturacionDto?> CargarFacturacionAsync(
         Guid idIntervinienteFacturacion,
         CancellationToken cancellationToken)
@@ -107,8 +124,12 @@ public class VentaCompletaCargaHelper
     }
 
     /// <summary>
-    /// Carga los contactos del contratante
+    /// Carga todos los contactos asociados al cliente contratante
+    /// Consulta los contactos activos del contratante y los mapea a DTOs
     /// </summary>
+    /// <param name="idClienteContratante">Identificador único del cliente contratante</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>Lista de DTOs con los contactos del contratante, nunca null pero puede estar vacía si no hay contactos o ocurre un error</returns>
     public async Task<List<ContactoDto>> CargarContactosAsync(
         Guid idClienteContratante,
         CancellationToken cancellationToken)
@@ -129,8 +150,12 @@ public class VentaCompletaCargaHelper
     }
 
     /// <summary>
-    /// Carga los inmuebles de una venta
+    /// Carga todos los inmuebles asociados a una venta
+    /// Obtiene las entidades de inmuebles y las convierte a DTOs
     /// </summary>
+    /// <param name="idVentas">Identificador único de la venta</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>Lista de DTOs con los inmuebles de la venta, nunca null pero puede estar vacía si no hay inmuebles o ocurre un error</returns>
     public async Task<List<InmuebleDto>> CargarInmueblesAsync(
         Guid idVentas,
         CancellationToken cancellationToken)
@@ -150,8 +175,11 @@ public class VentaCompletaCargaHelper
     }
 
     /// <summary>
-    /// Mapea una entidad Contacto a ContactoDto
+    /// Mapea una entidad Contacto del dominio de clientes a su DTO correspondiente
+    /// Realiza la conversión de todos los campos de la entidad al DTO de aplicación
     /// </summary>
+    /// <param name="contacto">Entidad Contacto del dominio de clientes a mapear</param>
+    /// <returns>DTO con la información del contacto mapeada desde la entidad</returns>
     public static ContactoDto MapearContactoADto(EntidadesCliente.Contacto contacto)
     {
         return new ContactoDto(
@@ -178,12 +206,42 @@ public class VentaCompletaCargaHelper
 /// </summary>
 public class RepositoriosCliente
 {
+    /// <summary>
+    /// Repositorio para acceder a las operaciones relacionadas con inmuebles
+    /// </summary>
     public IInmuebleRepositorio InmuebleRepositorio { get; }
+
+    /// <summary>
+    /// Repositorio para acceder a las operaciones relacionadas con clientes
+    /// </summary>
     public IClienteRepositorio ClienteRepositorio { get; }
+
+    /// <summary>
+    /// Repositorio para acceder a las operaciones relacionadas con intervinientes
+    /// </summary>
     public IIntervinienteRepositorio IntervinienteRepositorio { get; }
+
+    /// <summary>
+    /// Repositorio opcional para acceder a las operaciones relacionadas con métodos de pago de clientes
+    /// Puede ser null si no está disponible en el contexto de inyección de dependencias
+    /// </summary>
     public IMetodoPagoClienteRepositorio? MetodoPagoClienteRepositorio { get; }
+
+    /// <summary>
+    /// Repositorio para acceder a las operaciones relacionadas con contactos
+    /// </summary>
     public IContactoRepositorio ContactoRepositorio { get; }
 
+    /// <summary>
+    /// Inicializa una nueva instancia de la clase RepositoriosCliente
+    /// Agrupa los repositorios relacionados con clientes para facilitar su inyección y uso
+    /// </summary>
+    /// <param name="inmuebleRepositorio">Repositorio para acceder a los inmuebles</param>
+    /// <param name="clienteRepositorio">Repositorio para acceder a los clientes</param>
+    /// <param name="intervinienteRepositorio">Repositorio para acceder a los intervinientes</param>
+    /// <param name="contactoRepositorio">Repositorio para acceder a los contactos</param>
+    /// <param name="metodoPagoClienteRepositorio">Repositorio opcional para acceder a los métodos de pago de clientes</param>
+    /// <exception cref="ArgumentNullException">Se lanza cuando alguno de los parámetros requeridos (inmuebleRepositorio, clienteRepositorio, intervinienteRepositorio o contactoRepositorio) es null</exception>
     public RepositoriosCliente(
         IInmuebleRepositorio inmuebleRepositorio,
         IClienteRepositorio clienteRepositorio,
