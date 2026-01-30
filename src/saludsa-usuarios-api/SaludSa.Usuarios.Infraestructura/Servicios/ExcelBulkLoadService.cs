@@ -51,37 +51,6 @@ public class ExcelBulkLoadService
     }
 
     /// <summary>
-    /// Detecta dinámicamente las columnas de zonificación buscando en la fila de headers
-    /// columnas que contengan "ZONIFICACIÓN" o "NIVEL" en su nombre
-    /// </summary>
-    private static List<int> DetectarColumnasZonificacion(IXLWorksheet worksheet, int filaHeader)
-    {
-        var columnasZonificacion = new List<int>();
-        var lastColumnUsed = worksheet.LastColumnUsed();
-        var maxColumn = lastColumnUsed?.ColumnNumber() ?? 0;
-
-        // Buscar desde la columna I (9) en adelante, ya que las columnas A-H son campos fijos
-        for (int columna = 9; columna <= maxColumn; columna++)
-        {
-            var headerValue = worksheet.Cell(filaHeader, columna).GetString().Trim();
-            
-            // Buscar columnas que contengan "ZONIFICACIÓN" o "NIVEL" (case-insensitive)
-            if (!string.IsNullOrWhiteSpace(headerValue) &&
-                (headerValue.Contains("ZONIFICACIÓN", StringComparison.OrdinalIgnoreCase) ||
-                 headerValue.Contains("ZONIFICACION", StringComparison.OrdinalIgnoreCase) ||
-                 headerValue.Contains("NIVEL", StringComparison.OrdinalIgnoreCase)))
-            {
-                columnasZonificacion.Add(columna);
-            }
-        }
-
-        // Ordenar las columnas para mantener el orden de izquierda a derecha
-        columnasZonificacion.Sort();
-        
-        return columnasZonificacion;
-    }
-
-    /// <summary>
     /// Lee el archivo Excel desde Blob Storage y extrae las filas de la hoja 3
     /// </summary>
     public async Task<List<FilaCargaMasivaDto>> LeerExcelAsync(
