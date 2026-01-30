@@ -78,7 +78,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 contexto.Usuario == null ||
                 contexto.InfoUsuarioMicrosoft == null)
             {
-                _loggerEventGrid.Error("Flujo incompleto: faltan datos necesarios en el contexto");
+                _loggerEventGrid.Info("Flujo incompleto: faltan datos necesarios en el contexto");
                 
                 // Registrar evento de autenticación fallida
                 var eventoFallido = AutenticacionEvento.LoginFallido(
