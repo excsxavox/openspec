@@ -93,7 +93,7 @@ public class ValidarUsuariosExistentesHandler : ProcesamientoHandlerBase
     {
         try
         {
-            var emailTrimmed = fila.Email.Trim();
+            var emailTrimmed = fila.Email?.Trim() ?? string.Empty;
             
             LogDebugValidacion(contexto, "EMAIL", fila.NumeroFila, emailTrimmed);
             
@@ -110,7 +110,7 @@ public class ValidarUsuariosExistentesHandler : ProcesamientoHandlerBase
         }
         catch (Exception ex)
         {
-            return ManejarErrorValidacion(fila, "email", fila.Email, ex, contexto);
+            return ManejarErrorValidacion(fila, "email", fila.Email ?? string.Empty, ex, contexto);
         }
     }
 
@@ -121,7 +121,7 @@ public class ValidarUsuariosExistentesHandler : ProcesamientoHandlerBase
     {
         try
         {
-            var identificacionTrimmed = fila.Identificacion.Trim();
+            var identificacionTrimmed = fila.Identificacion?.Trim() ?? string.Empty;
             
             LogDebugValidacion(contexto, "IDENTIFICACIÓN", fila.NumeroFila, identificacionTrimmed);
             
@@ -138,7 +138,7 @@ public class ValidarUsuariosExistentesHandler : ProcesamientoHandlerBase
         }
         catch (Exception ex)
         {
-            return ManejarErrorValidacion(fila, "identificación", fila.Identificacion, ex, contexto);
+            return ManejarErrorValidacion(fila, "identificación", fila.Identificacion ?? string.Empty, ex, contexto);
         }
     }
 
@@ -150,8 +150,8 @@ public class ValidarUsuariosExistentesHandler : ProcesamientoHandlerBase
     {
         if (contexto.Logger.IsEnabled(LogLevel.Debug))
         {
-            contexto.Logger.LogDebug("Validando existencia por {Tipo}. Fila: {Fila}, {Tipo}: {Valor}",
-                tipo, numeroFila, tipo, valor);
+            contexto.Logger.LogDebug("Validando existencia por {Tipo}. Fila: {Fila}, Valor: {Valor}",
+                tipo, numeroFila, valor);
         }
     }
 
@@ -163,8 +163,8 @@ public class ValidarUsuariosExistentesHandler : ProcesamientoHandlerBase
     {
         if (contexto.Logger.IsEnabled(LogLevel.Debug))
         {
-            contexto.Logger.LogDebug("Usuario NO existe por {Tipo}. Fila: {Fila}, {Tipo}: {Valor}",
-                tipo, numeroFila, tipo, valor);
+            contexto.Logger.LogDebug("Usuario NO existe por {Tipo}. Fila: {Fila}, Valor: {Valor}",
+                tipo, numeroFila, valor);
         }
     }
 
@@ -199,8 +199,8 @@ public class ValidarUsuariosExistentesHandler : ProcesamientoHandlerBase
         Exception ex,
         ContextoProcesamiento contexto)
     {
-        contexto.Logger.LogError(ex, "Error al validar existencia por {TipoCampo}. Fila: {Fila}, {TipoCampo}: {Valor}",
-            tipoCampo, fila.NumeroFila, tipoCampo, valorCampo);
+        contexto.Logger.LogError(ex, "Error al validar existencia por {TipoCampo}. Fila: {Fila}, Valor: {Valor}",
+            tipoCampo, fila.NumeroFila, valorCampo);
         
         var mensajeError = $"Error al validar existencia por {tipoCampo}: {ex.Message}";
         return new ErrorValidacionDto(fila.NumeroFila, "Usuario Existente", mensajeError);
