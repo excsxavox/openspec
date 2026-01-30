@@ -1,6 +1,7 @@
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 using System.Linq;
 using System.Text.Json;
@@ -20,6 +21,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 {
     private readonly IServicioCache _cache;
     private readonly IServicioAffinityCliente _affinityCliente;
+    private readonly ILoggerPort _loggerEventGrid;
 
     private const string PERIODICIDAD_MENSUAL = "MENSUAL";
     private const string PERIODICIDAD_ANUAL = "ANUAL";
@@ -29,10 +31,12 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
     public ObtenerPlanesConPreciosCasoDeUso(
         IServicioCache cache,
-        IServicioAffinityCliente affinityCliente)
+        IServicioAffinityCliente affinityCliente,
+        ILoggerPort loggerEventGrid)
     {
         _cache = cache;
         _affinityCliente = affinityCliente;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<ObtenerPlanesConPreciosResultado> EjecutarAsync(
@@ -115,7 +119,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         
         var jsonPlanes = await _cache.ObtenerRawAsync(clavePlanes, cancellationToken);
         
-        if (EsArrayVacioEnRedis(jsonPlanes, sponsorId))
+        if (EsArrayVacioEnRedis(jsonPlanes))
             return null;
 
         if (!string.IsNullOrEmpty(jsonPlanes))
@@ -126,7 +130,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return await ObtenerPlanesDesdeAffinityAsync(sponsorId, clavePlanes, cancellationToken);
     }
 
-    private bool EsArrayVacioEnRedis(string? jsonPlanes, long sponsorId)
+    private static bool EsArrayVacioEnRedis(string? jsonPlanes)
     {
         if (string.IsNullOrEmpty(jsonPlanes))
             return false;
@@ -148,19 +152,19 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             
             if (!string.IsNullOrEmpty(jsonPlanes))
             {
-                await GuardarPlanesEnCacheAsync(clavePlanes, jsonPlanes, sponsorId, cancellationToken);
+                await GuardarPlanesEnCacheAsync(clavePlanes, jsonPlanes, cancellationToken);
                 return jsonPlanes;
             }
         }
         catch (Exception ex)
         {
-            // Error al obtener planes desde Affinity
+            _loggerEventGrid.Error("Error al obtener planes desde Affinity", ex);
         }
 
         return null;
     }
 
-    private async Task GuardarPlanesEnCacheAsync(string clavePlanes, string jsonPlanes, long sponsorId, CancellationToken cancellationToken)
+    private async Task GuardarPlanesEnCacheAsync(string clavePlanes, string jsonPlanes, CancellationToken cancellationToken)
     {
         var ttl = TimeSpan.FromMinutes(30);
         await _cache.GuardarAsync(clavePlanes, jsonPlanes, ttl, cancellationToken);
@@ -169,7 +173,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     private async Task<(List<long> grupos, bool usarFiltroTipoIdentificacion)> ProcesarFiltrosYGruposAsync(string jsonPlanes, ObtenerPlanesConPreciosRequest request)
     {
         var jsonElement = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
-        var planesArray = ExtraerArrayDeJson(jsonElement, CATALOGO_PLANES);
+        var planesArray = ExtraerArrayDeJson(jsonElement);
         
         if (planesArray.ValueKind != JsonValueKind.Array)
         {
@@ -258,7 +262,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     /// <summary>
     /// Extrae los IDs de grupos de productos de los planes que coinciden con el tipo de identificación
     /// </summary>
-    private JsonElement ExtraerArrayDeJson(JsonElement jsonElement, string nombreCatalogo)
+    private static JsonElement ExtraerArrayDeJson(JsonElement jsonElement)
     {
         if (jsonElement.ValueKind == JsonValueKind.Array)
         {
@@ -304,7 +308,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             }
             catch (Exception ex)
             {
-                // Error al procesar plan para extracción de grupos
+                _loggerEventGrid.Error("Error al procesar plan para extracción de grupos", ex);
             }
         }
 
@@ -379,6 +383,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
         catch (Exception ex)
         {
+            _loggerEventGrid.Error("Error al obtener grupos de productos", ex);
             return new List<GrupoProductoConPlanesDto>();
         }
     }
@@ -426,7 +431,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             return new List<GrupoProductoConPlanesDto>();
 
         var jsonElement = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
-        var planesArray = ExtraerArrayDeJson(jsonElement, CATALOGO_PLANES);
+        var planesArray = ExtraerArrayDeJson(jsonElement);
         
         if (planesArray.ValueKind != JsonValueKind.Array)
         {
@@ -465,6 +470,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
         catch (Exception ex)
         {
+            _loggerEventGrid.Error("Error al procesar grupo individual", ex);
             return null;
         }
     }
@@ -537,7 +543,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             }
             catch (Exception ex)
             {
-                // Error al extraer grupo desde plan
+                _loggerEventGrid.Error("Error al extraer grupo desde plan", ex);
             }
         }
 
@@ -604,7 +610,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         try
         {
             var jsonElement = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
-            var planesArray = ExtraerArrayDeJson(jsonElement, CATALOGO_PLANES);
+            var planesArray = ExtraerArrayDeJson(jsonElement);
             
             if (planesArray.ValueKind != JsonValueKind.Array)
             {
@@ -617,6 +623,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
         catch (Exception ex)
         {
+            _loggerEventGrid.Error("Error al procesar y agrupar planes", ex);
             return new List<PlanAgrupadoDto>();
         }
     }
@@ -637,7 +644,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             }
             catch (Exception ex)
             {
-                // Error al procesar un plan individual
+                _loggerEventGrid.Error("Error al procesar un plan individual", ex);
             }
         }
 
@@ -995,6 +1002,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
         catch (Exception ex)
         {
+            _loggerEventGrid.Error("Error al validar sponsor", ex);
             return (false, "Error al validar sponsor", null);
         }
     }
@@ -1014,7 +1022,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
-    private JsonElement? ExtraerArrayDesdeObjeto(JsonElement empresasArray)
+    private static JsonElement? ExtraerArrayDesdeObjeto(JsonElement empresasArray)
     {
         if (empresasArray.TryGetProperty("datos", out var datosProperty) && datosProperty.ValueKind == JsonValueKind.Array)
         {
