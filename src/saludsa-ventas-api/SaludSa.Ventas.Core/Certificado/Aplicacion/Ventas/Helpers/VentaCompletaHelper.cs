@@ -152,6 +152,7 @@ public static class VentaCompletaHelper
             baseDto.Apellidos,
             baseDto.NombreCompleto,
             interviniente.RazonSocial,
+            interviniente.GiroNegocio,
             baseDto.CorreoElectronico,
             baseDto.Telefono,
             baseDto.Celular,
