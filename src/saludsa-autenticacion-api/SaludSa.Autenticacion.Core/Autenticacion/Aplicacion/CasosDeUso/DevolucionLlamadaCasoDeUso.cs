@@ -20,6 +20,13 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
     private readonly IAuditoriaPort _auditoria;
     private readonly IServicioClienteUsuarios _servicioClienteUsuarios;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="fabricaCadenaCallback">Factory para crear la cadena de handlers</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
+    /// <param name="auditoria">Servicio de auditoría</param>
+    /// <param name="servicioClienteUsuarios">Servicio cliente gRPC para obtener usuarios</param>
     public DevolucionLlamadaCasoDeUso(
         IFabricaCadenaCallback fabricaCadenaCallback,
         ILoggerPort loggerEventGrid,
@@ -33,8 +40,14 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
     }
 
     /// <summary>
-    /// Ejecuta el callback OAuth con datos HTTP capturados
+    /// Ejecuta el callback OAuth con datos HTTP capturados usando el patrón Chain of Responsibility
     /// </summary>
+    /// <param name="solicitud">Solicitud con código y state de OAuth</param>
+    /// <param name="ipOrigen">IP de origen de la petición</param>
+    /// <param name="userAgent">User-Agent del cliente</param>
+    /// <param name="correlationId">ID de correlación para trazabilidad</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado con tokens JWT (access y refresh) o errores</returns>
     public async Task<Resultado<TokenRespuesta>> EjecutarAsync(
         DevolucionLlamadaSolicitud solicitud,
         string ipOrigen,
@@ -163,6 +176,9 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
     /// <summary>
     /// Método de la interfaz ICasoDeUso - llama a la sobrecarga con datos HTTP por defecto
     /// </summary>
+    /// <param name="solicitud">Solicitud con código y state de OAuth</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado del callback OAuth</returns>
     public Task<Resultado<TokenRespuesta>> EjecutarAsync(
         DevolucionLlamadaSolicitud solicitud, 
         CancellationToken cancellationToken = default)

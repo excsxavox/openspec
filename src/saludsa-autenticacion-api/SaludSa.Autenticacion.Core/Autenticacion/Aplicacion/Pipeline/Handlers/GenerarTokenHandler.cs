@@ -20,6 +20,14 @@ public class GenerarTokenHandler : CallbackHandler
     private readonly IConfiguration _configuration;
     private readonly ILogger<GenerarTokenHandler> _logger;
 
+    /// <summary>
+    /// Constructor del handler
+    /// </summary>
+    /// <param name="servicioGeneradorToken">Servicio para generar tokens JWT</param>
+    /// <param name="servicioEstadoOAuth">Servicio para gestionar estado OAuth en Redis</param>
+    /// <param name="refreshTokenRepositorio">Repositorio para guardar refresh tokens</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public GenerarTokenHandler(
         IServicioGeneradorToken servicioGeneradorToken,
         IServicioEstadoOAuth servicioEstadoOAuth,
@@ -34,6 +42,11 @@ public class GenerarTokenHandler : CallbackHandler
         _logger = logger;
     }
 
+    /// <summary>
+    /// Genera los tokens JWT (access y refresh) y los guarda en Redis y BD
+    /// </summary>
+    /// <param name="contexto">Contexto compartido del callback OAuth</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     protected override async Task EjecutarAsync(CallbackContexto contexto, CancellationToken cancellationToken)
     {
         // Si hay errores previos o faltan datos, saltar este handler
@@ -105,6 +118,8 @@ public class GenerarTokenHandler : CallbackHandler
     /// <summary>
     /// Calcula el hash SHA-256 de un string
     /// </summary>
+    /// <param name="input">String a hashear</param>
+    /// <returns>Hash SHA-256 en formato hexadecimal en minúsculas</returns>
     private static string ComputeSha256Hash(string input)
     {
         var bytes = Encoding.UTF8.GetBytes(input);

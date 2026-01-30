@@ -4,6 +4,9 @@ using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
 namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Servicios;
 
+/// <summary>
+/// Interfaz que agrupa los servicios necesarios para el refresco de tokens
+/// </summary>
 public interface IServiciosRefrescoToken
 {
     IServicioEstadoOAuth ServicioEstadoOAuth { get; }
@@ -15,8 +18,21 @@ public interface IServiciosRefrescoToken
     IConfiguration Configuracion { get; }
 }
 
+/// <summary>
+/// Agrupación de servicios necesarios para el refresco de tokens
+/// </summary>
 public class ServiciosRefrescoToken : IServiciosRefrescoToken
 {
+    /// <summary>
+    /// Constructor del servicio
+    /// </summary>
+    /// <param name="servicioEstadoOAuth">Servicio para gestionar estado OAuth en Redis</param>
+    /// <param name="servicioGeneradorToken">Servicio para generar tokens JWT</param>
+    /// <param name="servicioClienteUsuarios">Servicio cliente gRPC para obtener usuarios</param>
+    /// <param name="repositorioTokenRefresco">Repositorio para acceso a refresh tokens</param>
+    /// <param name="repositorioSesion">Repositorio para acceso a sesiones</param>
+    /// <param name="repositorioHistorialAccesoUsuario">Repositorio para historial de accesos</param>
+    /// <param name="configuracion">Configuración de la aplicación</param>
     public ServiciosRefrescoToken(
         IServicioEstadoOAuth servicioEstadoOAuth,
         IServicioGeneradorToken servicioGeneradorToken,

@@ -13,6 +13,11 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
     private readonly UsuariosGrpc.UsuariosGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Constructor del servicio cliente gRPC
+    /// </summary>
+    /// <param name="cliente">Cliente gRPC para comunicarse con Usuarios.Service</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public ServicioClienteUsuariosGrpc(
         UsuariosGrpc.UsuariosGrpcClient cliente,
         ILoggerPort loggerEventGrid)
@@ -21,6 +26,13 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
         _loggerEventGrid = loggerEventGrid;
     }
 
+    /// <summary>
+    /// Obtiene un usuario por su correo electrónico vía gRPC
+    /// </summary>
+    /// <param name="correo">Correo electrónico del usuario</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Usuario encontrado o null si no existe</returns>
+    /// <exception cref="ValidacionDominioExcepcion">Si hay error al comunicarse con el servicio gRPC</exception>
     public async Task<UsuarioDto?> ObtenerPorCorreoAsync(
         string correo,
         CancellationToken cancellationToken = default)
@@ -65,6 +77,13 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
         }
     }
 
+    /// <summary>
+    /// Obtiene un usuario por su ID vía gRPC
+    /// </summary>
+    /// <param name="idUsuario">ID único del usuario</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Usuario encontrado o null si no existe</returns>
+    /// <exception cref="ValidacionDominioExcepcion">Si hay error al comunicarse con el servicio gRPC</exception>
     public async Task<UsuarioDto?> ObtenerPorIdAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default)

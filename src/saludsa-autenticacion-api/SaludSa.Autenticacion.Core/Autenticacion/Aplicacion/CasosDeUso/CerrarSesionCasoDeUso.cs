@@ -23,6 +23,14 @@ public class CerrarSesionCasoDeUso : ICasoDeUso<ClaimsPrincipal, Resultado<bool>
     private readonly ILogger<CerrarSesionCasoDeUso> _logger;
     private readonly IAuditoriaPort _auditoria;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="sesionRepositorio">Repositorio para acceso a sesiones</param>
+    /// <param name="refreshTokenRepositorio">Repositorio para acceso a refresh tokens</param>
+    /// <param name="historialAccesoRepositorio">Repositorio para historial de accesos</param>
+    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="auditoria">Servicio de auditoría</param>
     public CerrarSesionCasoDeUso(
         ISesionRepositorio sesionRepositorio,
         IRefreshTokenRepositorio refreshTokenRepositorio,
@@ -37,6 +45,15 @@ public class CerrarSesionCasoDeUso : ICasoDeUso<ClaimsPrincipal, Resultado<bool>
         _auditoria = auditoria;
     }
 
+    /// <summary>
+    /// Ejecuta el cierre de sesión invalidando tokens y registrando auditoría
+    /// </summary>
+    /// <param name="usuario">Usuario autenticado desde los claims del token JWT</param>
+    /// <param name="ipOrigen">IP de origen de la petición</param>
+    /// <param name="userAgent">User-Agent del cliente</param>
+    /// <param name="correlationId">ID de correlación para trazabilidad</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado indicando si el cierre de sesión fue exitoso</returns>
     public async Task<Resultado<bool>> EjecutarAsync(
         ClaimsPrincipal usuario,
         string ipOrigen,
@@ -153,6 +170,9 @@ public class CerrarSesionCasoDeUso : ICasoDeUso<ClaimsPrincipal, Resultado<bool>
     /// <summary>
     /// Método de la interfaz ICasoDeUso - llama a la sobrecarga con datos HTTP por defecto
     /// </summary>
+    /// <param name="usuario">Usuario autenticado</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado del cierre de sesión</returns>
     public Task<Resultado<bool>> EjecutarAsync(
         ClaimsPrincipal usuario, 
         CancellationToken cancellationToken = default)
@@ -163,6 +183,8 @@ public class CerrarSesionCasoDeUso : ICasoDeUso<ClaimsPrincipal, Resultado<bool>
     /// <summary>
     /// Calcula el hash SHA-256 de un string
     /// </summary>
+    /// <param name="input">String a hashear</param>
+    /// <returns>Hash SHA-256 en formato hexadecimal en minúsculas</returns>
     private static string ComputeSha256Hash(string input)
     {
         var bytes = Encoding.UTF8.GetBytes(input);
