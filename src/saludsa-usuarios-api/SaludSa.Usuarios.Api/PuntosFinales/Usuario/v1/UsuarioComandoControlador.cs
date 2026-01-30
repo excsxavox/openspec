@@ -87,6 +87,17 @@ public class UsuarioComandoControlador : UsuarioControladorBase
 
             return this.Created(resultado, "Usuario creado exitosamente");
         }
+        catch (UsuarioNoExisteEnTenantExcepcion ex)
+        {
+            _loggerEventGrid.Info("Usuario no existe en tenant", new Dictionary<string, string>
+            {
+                { ClaveAccion, AccionCrearUsuario },
+                { ClaveError, "UsuarioNoExisteEnTenant" },
+                { "Correo", ex.Correo },
+                { ClaveMensaje, ex.Message }
+            });
+            return this.BadRequest($"El usuario con el correo {ex.Correo} no existe en el tenant", new List<string> { ex.Message });
+        }
         catch (ValidacionDominioExcepcion ex)
         {
             _loggerEventGrid.Info("Error de validación al crear usuario", new Dictionary<string, string>
