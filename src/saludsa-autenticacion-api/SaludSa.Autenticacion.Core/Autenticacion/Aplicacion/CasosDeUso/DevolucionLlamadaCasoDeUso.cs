@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -18,15 +19,18 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
     private readonly CallbackHandler _cadenaCallback;
     private readonly ILogger<DevolucionLlamadaCasoDeUso> _logger;
     private readonly IAuditoriaPort _auditoria;
+    private readonly IServicioClienteUsuarios _servicioClienteUsuarios;
 
     public DevolucionLlamadaCasoDeUso(
         IFabricaCadenaCallback fabricaCadenaCallback,
         ILogger<DevolucionLlamadaCasoDeUso> logger,
-        IAuditoriaPort auditoria)
+        IAuditoriaPort auditoria,
+        IServicioClienteUsuarios servicioClienteUsuarios)
     {
         _cadenaCallback = fabricaCadenaCallback.CrearCadena();
         _logger = logger;
         _auditoria = auditoria;
+        _servicioClienteUsuarios = servicioClienteUsuarios;
     }
 
     /// <summary>
@@ -96,7 +100,33 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 });
             }
 
-            // 6. Construir respuesta exitosa
+            // 6. Obtener IdAffinity de CompaniaNegocio
+            int? idAffinity = null;
+            if (contexto.Usuario.IdCompania.HasValue)
+            {
+                try
+                {
+                    var (idAffinityObtenido, encontrado) = await _servicioClienteUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                        contexto.Usuario.IdCompania.Value,
+                        cancellationToken);
+                    
+                    if (encontrado && idAffinityObtenido.HasValue)
+                    {
+                        idAffinity = idAffinityObtenido.Value;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        _logger.LogWarning(ex, "No se pudo obtener IdAffinity de CompaniaNegocio para IdCompania: {IdCompania}", 
+                            contexto.Usuario.IdCompania);
+                    }
+                    // Continuar sin IdAffinity si hay error
+                }
+            }
+
+            // 7. Construir respuesta exitosa
             var respuesta = new TokenRespuesta(
                 AccessToken: contexto.AccessToken,
                 RefreshToken: contexto.RefreshToken,
@@ -109,7 +139,8 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                     contexto.Usuario.Apellido,
                     contexto.InfoUsuarioMicrosoft.NombreCompleto ?? contexto.Usuario.NombreCompleto,
                     contexto.Usuario.TipoUsuario,
-                    contexto.Usuario.IdCompania
+                    contexto.Usuario.IdCompania,
+                    idAffinity
                 )
             );
 

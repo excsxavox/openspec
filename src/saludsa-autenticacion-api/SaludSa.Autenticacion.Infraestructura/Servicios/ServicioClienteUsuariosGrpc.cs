@@ -108,4 +108,36 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
             throw new ValidacionDominioExcepcion($"Error al comunicarse con Usuarios.Service vía gRPC: {mensaje}");
         }
     }
+
+    public async Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ObtenerIdAffinityPorCompaniaSolicitud
+            {
+                IdCompania = idCompania.ToString()
+            };
+
+            var respuesta = await _cliente.ObtenerIdAffinityPorCompaniaAsync(
+                solicitud,
+                cancellationToken: cancellationToken);
+
+            // Convertir 0 a null (gRPC no acepta null en int32)
+            int? idAffinity = respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity;
+
+            return (idAffinity, respuesta.Encontrado);
+        }
+        catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)
+        {
+            return (null, false);
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            _loggerEventGrid.Error($"Error al obtener IdAffinity de CompaniaNegocio vía gRPC: {mensaje}", ex);
+            throw new ValidacionDominioExcepcion($"Error al obtener IdAffinity de CompaniaNegocio vía gRPC: {mensaje}");
+        }
+    }
 }

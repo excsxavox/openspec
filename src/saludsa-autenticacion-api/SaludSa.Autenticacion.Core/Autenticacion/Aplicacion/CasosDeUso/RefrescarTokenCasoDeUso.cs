@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -168,7 +169,35 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                 "EntraID");
             await _auditoria.RegistrarEventoAsync(eventoRefresh);
 
-            // 11. Construir respuesta
+            // 11. Obtener IdAffinity de CompaniaNegocio
+            int? idAffinity = null;
+            if (usuario.IdCompania.HasValue)
+            {
+                try
+                {
+                    var (idAffinityObtenido, encontrado) = await _serviciosRefrescoToken.ServicioClienteUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                        usuario.IdCompania.Value,
+                        cancellationToken);
+                    
+                    if (encontrado && idAffinityObtenido.HasValue)
+                    {
+                        idAffinity = idAffinityObtenido.Value;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _loggerEventGrid.Warning(
+                        "No se pudo obtener IdAffinity de CompaniaNegocio",
+                        new Dictionary<string, string>
+                        {
+                            { "IdCompania", usuario.IdCompania?.ToString() ?? "null" },
+                            { "Error", ex.Message }
+                        });
+                    // Continuar sin IdAffinity si hay error
+                }
+            }
+
+            // 12. Construir respuesta
             var respuesta = new TokenRespuesta(
                 AccessToken: nuevoAccessToken,
                 RefreshToken: nuevoRefreshToken,
@@ -181,7 +210,8 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                     usuario.Apellido,
                     usuario.NombreCompleto,
                     usuario.TipoUsuario,
-                    usuario.IdCompania
+                    usuario.IdCompania,
+                    idAffinity
                 )
             );
 
