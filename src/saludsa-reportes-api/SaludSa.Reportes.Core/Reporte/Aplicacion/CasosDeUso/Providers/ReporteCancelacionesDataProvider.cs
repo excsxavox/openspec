@@ -26,13 +26,14 @@ public class ReporteCancelacionesDataProvider : IReporteDataProvider<ReporteCanc
     {
         var consultaRequest = new ReporteCancelacionesConsultaRequest(
             FechaHasta: request.FechaHasta,
-            FechaDesde: request.FechaDesde,  // Puede ser null
+            FechaDesde: request.FechaDesde,
             GruposProducto: request.GruposProducto,
             Productos: request.Productos,
             Planes: request.Planes,
             Sponsors: request.Sponsors,
             Vendedores: request.Vendedores,
-            TipoCancelacion: request.TipoCancelacion  // Campo renombrado para evitar conflicto
+            TipoCancelacion: request.TipoCancelacion,
+            TipoReporte: request.TipoReporte
         )
         {
             FiltrosDinamicos = request.FiltrosDinamicos
