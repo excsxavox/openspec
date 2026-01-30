@@ -16,6 +16,9 @@ public class ConsultarCancelacionesCasoDeUso
     private readonly ICancelacionRepositorio _repositorio;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Inicializa el caso de uso con el repositorio de cancelaciones y el logger.
+    /// </summary>
     public ConsultarCancelacionesCasoDeUso(
         ICancelacionRepositorio repositorio,
         ILoggerPort loggerEventGrid)
