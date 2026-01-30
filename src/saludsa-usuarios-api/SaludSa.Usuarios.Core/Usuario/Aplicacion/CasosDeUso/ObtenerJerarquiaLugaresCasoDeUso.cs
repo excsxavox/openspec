@@ -63,7 +63,7 @@ public class ObtenerJerarquiaLugaresCasoDeUso
                 Zonas: jerarquiaZonasRespuesta.Zonas
             );
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException)
         {
             throw new EntidadNoEncontradaExcepcion("Lugares", $"No se encontraron lugares para la compañía {idCompania}");
         }
