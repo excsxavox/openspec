@@ -185,8 +185,11 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
             var mensajeProgreso = $"Procesadas {procesadas} de {totalFilas} filas";
             contexto.PasosProgreso.Add(new ProgresoPasoDto(contexto.Job.Progreso, mensajeProgreso, DateTime.UtcNow));
             
-            contexto.Logger.LogInformation("Actualizando progreso: {Progreso}%, Procesadas: {Procesadas}/{Total}", 
-                contexto.Job.Progreso, procesadas, totalFilas);
+            if (contexto.Logger.IsEnabled(LogLevel.Information))
+            {
+                contexto.Logger.LogInformation("Actualizando progreso: {Progreso}%, Procesadas: {Procesadas}/{Total}", 
+                    contexto.Job.Progreso, procesadas, totalFilas);
+            }
             
             await contexto.JobRepositorio.ActualizarAsync(contexto.Job, cancellationToken);
             
@@ -204,13 +207,19 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
                         contexto.PasosProgreso),
                     cancellationToken);
                 
-                contexto.Logger.LogInformation("Evento de progreso publicado exitosamente: {Progreso}%", contexto.Job.Progreso);
+                if (contexto.Logger.IsEnabled(LogLevel.Information))
+                {
+                    contexto.Logger.LogInformation("Evento de progreso publicado exitosamente: {Progreso}%", contexto.Job.Progreso);
+                }
             }
             catch (Exception ex)
             {
                 // Loggear el error pero no fallar el proceso
-                contexto.Logger.LogWarning(ex, "Error al publicar evento de progreso. Continuando con el procesamiento. Progreso: {Progreso}%", 
-                    contexto.Job.Progreso);
+                if (contexto.Logger.IsEnabled(LogLevel.Warning))
+                {
+                    contexto.Logger.LogWarning(ex, "Error al publicar evento de progreso. Continuando con el procesamiento. Progreso: {Progreso}%", 
+                        contexto.Job.Progreso);
+                }
             }
         }
     }

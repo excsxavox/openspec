@@ -102,7 +102,7 @@ public class BulkLoadServiceBusService
         catch (ServiceBusException sbEx) when (sbEx.Reason == ServiceBusFailureReason.MessagingEntityNotFound)
         {
             // El topic no existe - es un problema de configuración, no crítico
-            _logger.LogWarning("No se pudo publicar evento de progreso: el topic de eventos no existe. JobId={JobId}. " +
+            _logger.LogWarning(sbEx, "No se pudo publicar evento de progreso: el topic de eventos no existe. JobId={JobId}. " +
                 "Esto no afecta el procesamiento del job. Verifique la configuración del topic 'export-events-topic' en Service Bus.", request.JobId);
         }
         catch (Exception ex)
@@ -155,7 +155,7 @@ public class BulkLoadServiceBusService
         catch (ServiceBusException sbEx) when (sbEx.Reason == ServiceBusFailureReason.MessagingEntityNotFound)
         {
             // El topic no existe - es un problema de configuración, no crítico
-            _logger.LogWarning("No se pudo publicar evento de completado: el topic de eventos no existe. JobId={JobId}. " +
+            _logger.LogWarning(sbEx, "No se pudo publicar evento de completado: el topic de eventos no existe. JobId={JobId}. " +
                 "Esto no afecta el procesamiento del job. Verifique la configuración del topic 'export-events-topic' en Service Bus.", jobId);
         }
         catch (Exception ex)
@@ -205,7 +205,7 @@ public class BulkLoadServiceBusService
         catch (ServiceBusException sbEx) when (sbEx.Reason == ServiceBusFailureReason.MessagingEntityNotFound)
         {
             // El topic no existe - es un problema de configuración, no crítico
-            _logger.LogWarning("No se pudo publicar evento de fallo: el topic de eventos no existe. JobId={JobId}. " +
+            _logger.LogWarning(sbEx, "No se pudo publicar evento de fallo: el topic de eventos no existe. JobId={JobId}. " +
                 "Esto no afecta el procesamiento del job. Verifique la configuración del topic 'export-events-topic' en Service Bus.", jobId);
         }
         catch (Exception ex)

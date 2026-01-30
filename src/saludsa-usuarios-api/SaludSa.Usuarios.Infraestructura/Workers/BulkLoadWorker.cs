@@ -687,9 +687,11 @@ public class BulkLoadWorker : BackgroundService
         List<ProgresoPasoDto> pasosProgreso,
         CancellationToken cancellationToken)
     {
-        logger.LogInformation("=== INICIANDO FINALIZACIÓN DEL JOB ===");
-        logger.LogInformation("JobId: {JobId}, Progreso antes de finalizar: {Progreso}%, Estado: {Estado}", 
-            job.Id, job.Progreso, job.Estado);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Finalizando job. JobId: {JobId}, Progreso antes: {Progreso}%, Estado: {Estado}", 
+                job.Id, job.Progreso, job.Estado);
+        }
         
         job.Progreso = 100;
         job.Estado = EstadoBulkLoadJob.Completado;
@@ -699,12 +701,9 @@ public class BulkLoadWorker : BackgroundService
         // Agregar paso final al progreso
         pasosProgreso.Add(new ProgresoPasoDto(100, job.Mensaje, DateTime.UtcNow));
         
-        logger.LogInformation("Actualizando job en repositorio...");
         await jobRepositorio.ActualizarAsync(job, cancellationToken);
-        logger.LogInformation("Job actualizado en repositorio. Progreso: {Progreso}%", job.Progreso);
         
         // Publicar evento de progreso al 100% antes del evento de completado
-        logger.LogInformation("Publicando evento de progreso al 100%...");
         try
         {
             await serviceBusService.PublicarEventoProgresoAsync(
@@ -718,20 +717,20 @@ public class BulkLoadWorker : BackgroundService
                     job.Mensaje,
                     pasosProgreso),
                 cancellationToken);
-            logger.LogInformation("Evento de progreso al 100% publicado exitosamente");
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Error al publicar evento de progreso al 100%. Continuando con evento de completado.");
         }
         
-        logger.LogInformation("Publicando evento de completado...");
         await serviceBusService.PublicarEventoCompletadoAsync(
             job.Id, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, cancellationToken);
-        logger.LogInformation("Evento de completado publicado exitosamente");
 
-        logger.LogInformation("=== JOB FINALIZADO EXITOSAMENTE === JobId: {JobId}, Progreso final: {Progreso}%", 
-            job.Id, job.Progreso);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Job finalizado exitosamente. JobId: {JobId}, Progreso final: {Progreso}%, Exitosas: {Exitosas}, Con errores: {Errores}", 
+                job.Id, job.Progreso, job.FilasExitosas, job.FilasConErrores);
+        }
     }
 
     #region Métodos Auxiliares para ProcesarJobAsync
@@ -1071,17 +1070,26 @@ public class BulkLoadWorker : BackgroundService
             // Asegurar que el progreso esté en 90% antes de finalizar
             if (job.Progreso < 90)
             {
-                context.Logger.LogWarning("Progreso antes de finalizar es {Progreso}%, actualizando a 90%", job.Progreso);
+                if (context.Logger.IsEnabled(LogLevel.Warning))
+                {
+                    context.Logger.LogWarning("Progreso antes de finalizar es {Progreso}%, actualizando a 90%", job.Progreso);
+                }
                 job.Progreso = 90;
                 await context.JobRepositorio.ActualizarAsync(job, cancellationToken);
             }
 
-            context.Logger.LogInformation("Finalizando job. Progreso actual: {Progreso}%, Filas exitosas: {Exitosas}, Filas con errores: {Errores}", 
-                job.Progreso, job.FilasExitosas, job.FilasConErrores);
+            if (context.Logger.IsEnabled(LogLevel.Information))
+            {
+                context.Logger.LogInformation("Finalizando job. Progreso actual: {Progreso}%, Filas exitosas: {Exitosas}, Filas con errores: {Errores}", 
+                    job.Progreso, job.FilasExitosas, job.FilasConErrores);
+            }
             
             await FinalizarJobAsync(job, context.JobRepositorio, context.ServiceBusService, context.Logger, pasosProgreso, cancellationToken);
             
-            context.Logger.LogInformation("Job finalizado exitosamente. Progreso final: {Progreso}%", job.Progreso);
+            if (context.Logger.IsEnabled(LogLevel.Information))
+            {
+                context.Logger.LogInformation("Job finalizado exitosamente. Progreso final: {Progreso}%", job.Progreso);
+            }
         }
         catch (Exception ex)
         {
