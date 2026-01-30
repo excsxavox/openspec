@@ -25,6 +25,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly RepositoriosCliente _repositoriosCliente;
+    private readonly VentaCompletaCargaHelper _cargaHelper;
     private readonly ILoggerPort _loggerEventGrid;
 
     private const string ClaveIdVentas = "IdVentas";
@@ -39,32 +40,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
         _repositoriosCliente = repositoriosCliente ?? throw new ArgumentNullException(nameof(repositoriosCliente));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-    }
-
-    /// <summary>
-    /// Agrupa los repositorios relacionados con clientes para reducir parámetros del constructor
-    /// </summary>
-    public class RepositoriosCliente
-    {
-        public IInmuebleRepositorio InmuebleRepositorio { get; }
-        public IClienteRepositorio ClienteRepositorio { get; }
-        public IIntervinienteRepositorio IntervinienteRepositorio { get; }
-        public IMetodoPagoClienteRepositorio MetodoPagoClienteRepositorio { get; }
-        public IContactoRepositorio ContactoRepositorio { get; }
-
-        public RepositoriosCliente(
-            IInmuebleRepositorio inmuebleRepositorio,
-            IClienteRepositorio clienteRepositorio,
-            IIntervinienteRepositorio intervinienteRepositorio,
-            IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
-            IContactoRepositorio contactoRepositorio)
-        {
-            InmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
-            ClienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-            IntervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-            MetodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
-            ContactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
-        }
+        _cargaHelper = new VentaCompletaCargaHelper(repositoriosCliente);
     }
 
     /// <summary>
@@ -90,15 +66,15 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
 
             // Cargar todas las relaciones
             var documentos = await CargarDocumentosAsync(idVentas, cancellationToken);
-            var inmuebles = await CargarInmueblesAsync(idVentas, cancellationToken);
-            var titular = await CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
-            var contratante = await CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
-            var facturacion = await CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
+            var inmuebles = await _cargaHelper.CargarInmueblesAsync(idVentas, cancellationToken);
+            var titular = await _cargaHelper.CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
+            var contratante = await _cargaHelper.CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
+            var facturacion = await _cargaHelper.CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
             // Usar directamente el valor JSON de la entidad en lugar de serializar de nuevo
             // venta.IdMetodosPago ya es un string JSON desde la base de datos
             var idMetodosPagoJson = venta.IdMetodosPago;
             var metodosPago = await CargarMetodosPagoAsync(idMetodosPagoJson, ventaDto.IdClienteTipoContratante, ventaDto.IdVentas, cancellationToken);
-            var contactos = await CargarContactosAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
+            var contactos = await _cargaHelper.CargarContactosAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
 
             // Construir la venta completa
             var ventaCompleta = new VentaCompletaDto(
@@ -161,113 +137,6 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             defaultValue: new List<DocumentoDto>());
     }
 
-    /// <summary>
-    /// Carga los inmuebles de una venta
-    /// </summary>
-    private async Task<List<InmuebleDto>> CargarInmueblesAsync(
-        Guid idVentas,
-        CancellationToken cancellationToken)
-    {
-        return await EjecutarConManejoErrorAsync(
-            async () =>
-            {
-                var inmueblesEntidades = await _repositoriosCliente.InmuebleRepositorio.ObtenerTodosPorIdVentasAsync(
-                    idVentas,
-                    cancellationToken);
-
-                return inmueblesEntidades.Select(VentaCompletaHelper.ConvertirInmuebleADto).ToList();
-            },
-            "cargar inmuebles de la venta",
-            new Dictionary<string, string> { { ClaveIdVentas, idVentas.ToString() } },
-            defaultValue: new List<InmuebleDto>());
-    }
-
-
-    /// <summary>
-    /// Carga la información del titular
-    /// </summary>
-    private async Task<TitularDto?> CargarTitularAsync(
-        Guid idClienteTitular,
-        CancellationToken cancellationToken)
-    {
-        return await EjecutarConManejoErrorAsync(
-            async () =>
-            {
-                var clienteTitular = await _repositoriosCliente.ClienteRepositorio.ObtenerPorIdAsync(
-                    idClienteTitular,
-                    cancellationToken);
-
-                if (clienteTitular == null)
-                    return null;
-
-                var intervinienteTitular = await _repositoriosCliente.IntervinienteRepositorio.ObtenerPorIdAsync(
-                    clienteTitular.IdIntervinientes,
-                    cancellationToken);
-
-                if (intervinienteTitular == null)
-                    return null;
-
-                return VentaCompletaHelper.CrearTitularDto(clienteTitular, intervinienteTitular);
-            },
-            "cargar titular de la venta",
-            new Dictionary<string, string> { { "IdClienteTitular", idClienteTitular.ToString() } },
-            defaultValue: null);
-    }
-
-    /// <summary>
-    /// Carga la información del contratante
-    /// </summary>
-    private async Task<ContratanteDto?> CargarContratanteAsync(
-        Guid idClienteContratante,
-        CancellationToken cancellationToken)
-    {
-        return await EjecutarConManejoErrorAsync(
-            async () =>
-            {
-                var clienteContratante = await _repositoriosCliente.ClienteRepositorio.ObtenerPorIdAsync(
-                    idClienteContratante,
-                    cancellationToken);
-
-                if (clienteContratante == null)
-                    return null;
-
-                var intervinienteContratante = await _repositoriosCliente.IntervinienteRepositorio.ObtenerPorIdAsync(
-                    clienteContratante.IdIntervinientes,
-                    cancellationToken);
-
-                if (intervinienteContratante == null)
-                    return null;
-
-                return VentaCompletaHelper.CrearContratanteDto(clienteContratante, intervinienteContratante);
-            },
-            "cargar contratante de la venta",
-            new Dictionary<string, string> { { "IdClienteContratante", idClienteContratante.ToString() } },
-            defaultValue: null);
-    }
-
-    /// <summary>
-    /// Carga la información del facturador
-    /// </summary>
-    private async Task<FacturacionDto?> CargarFacturacionAsync(
-        Guid idIntervinienteFacturacion,
-        CancellationToken cancellationToken)
-    {
-        return await EjecutarConManejoErrorAsync(
-            async () =>
-            {
-                var intervinienteFacturacion = await _repositoriosCliente.IntervinienteRepositorio.ObtenerPorIdAsync(
-                    idIntervinienteFacturacion,
-                    cancellationToken);
-
-                if (intervinienteFacturacion == null)
-                    return null;
-
-                return VentaCompletaHelper.CrearFacturacionDto(intervinienteFacturacion);
-            },
-            "cargar facturacion de la venta",
-            new Dictionary<string, string> { { "IdIntervinienteFacturacion", idIntervinienteFacturacion.ToString() } },
-            defaultValue: null);
-    }
 
     /// <summary>
     /// Ejecuta una operación asíncrona con manejo de errores consistente
@@ -325,6 +194,11 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                     // Cargar cada método de pago desde la tabla de Clientes
                     foreach (var idMetodoPago in idsMetodosPago)
                     {
+                        if (_repositoriosCliente.MetodoPagoClienteRepositorio == null)
+                        {
+                            continue;
+                        }
+
                         var metodoPagoCliente = await _repositoriosCliente.MetodoPagoClienteRepositorio
                             .ObtenerPorIdAsync(idMetodoPago, cancellationToken);
 
@@ -360,50 +234,6 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             defaultValue: new List<MetodoPagoDto>());
     }
 
-    /// <summary>
-    /// Carga los contactos del contratante
-    /// </summary>
-    private async Task<List<ContactoDto>> CargarContactosAsync(
-        Guid idClienteContratante,
-        CancellationToken cancellationToken)
-    {
-        return await EjecutarConManejoErrorAsync(
-            async () =>
-            {
-                var contactos = await _repositoriosCliente.ContactoRepositorio.ConsultarTodosAsync(
-                    idClienteContratante,
-                    new ConsultarContactosFiltros(),
-                    cancellationToken);
-
-                return contactos.Select(MapearContactoADto).ToList();
-            },
-            "cargar contactos del contratante",
-            new Dictionary<string, string> { { "IdClienteContratante", idClienteContratante.ToString() } },
-            defaultValue: new List<ContactoDto>());
-    }
-
-    /// <summary>
-    /// Mapea una entidad Contacto a ContactoDto
-    /// </summary>
-    private static ContactoDto MapearContactoADto(EntidadesCliente.Contacto contacto)
-    {
-        return new ContactoDto(
-            IdContactos: contacto.IdContactos,
-            IdClientes: contacto.IdClientes,
-            IdCatTipoContacto: contacto.IdCatTipoContacto,
-            Identificacion: contacto.Identificacion,
-            Nombres: contacto.Nombres,
-            Apellidos: contacto.Apellidos,
-            Correo: contacto.Correo,
-            Telefonos: contacto.Telefonos,
-            Activo: contacto.Activo,
-            FechaCreacion: contacto.FechaCreacion,
-            FechaModificacion: contacto.FechaModificacion,
-            FechaEliminacion: contacto.FechaEliminacion,
-            UsuarioCreacion: contacto.UsuarioCreacion,
-            UsuarioModificacion: contacto.UsuarioModificacion,
-            UsuarioEliminacion: contacto.UsuarioEliminacion);
-    }
 
     /// <summary>
     /// Convierte un método de pago del cliente a DTO

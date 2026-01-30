@@ -14,7 +14,6 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
-using EntidadesCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -28,28 +27,21 @@ public class ConsultarVentasCompletasCasoDeUso
     
     private readonly ConsultarVentasCasoDeUso _consultarVentasCasoDeUso;
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
-    private readonly IInmuebleRepositorio _inmuebleRepositorio;
-    private readonly IClienteRepositorio _clienteRepositorio;
-    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
-    private readonly IContactoRepositorio _contactoRepositorio;
+    private readonly RepositoriosCliente _repositoriosCliente;
+    private readonly VentaCompletaCargaHelper _cargaHelper;
     private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarVentasCompletasCasoDeUso(
         ConsultarVentasCasoDeUso consultarVentasCasoDeUso,
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
-        IInmuebleRepositorio inmuebleRepositorio,
-        IClienteRepositorio clienteRepositorio,
-        IIntervinienteRepositorio intervinienteRepositorio,
-        IContactoRepositorio contactoRepositorio,
+        RepositoriosCliente repositoriosCliente,
         ILoggerPort loggerEventGrid)
     {
         _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
-        _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
+        _repositoriosCliente = repositoriosCliente ?? throw new ArgumentNullException(nameof(repositoriosCliente));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _cargaHelper = new VentaCompletaCargaHelper(repositoriosCliente);
     }
 
     /// <summary>
@@ -265,7 +257,7 @@ public class ConsultarVentasCompletasCasoDeUso
                     foreach (var idInterv in idsIntervinientes)
                     {
                         var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterv);
-                        var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
+                        var clientes = await _repositoriosCliente.ClienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
                         var clientesActivos = clientes.Where(c => c.Activo).Select(c => c.IdClientes);
                         idsClientes.AddRange(clientesActivos);
                     }
@@ -295,7 +287,7 @@ public class ConsultarVentasCompletasCasoDeUso
         else if (idInterviniente.HasValue)
         {
             var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente.Value);
-            var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
+            var clientes = await _repositoriosCliente.ClienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
             
             if (clientes.Count != 0)
             {
@@ -320,7 +312,7 @@ public class ConsultarVentasCompletasCasoDeUso
             IdCompania: null, // Buscar en todas las compañías
             TextoBusquedaCombinada: textoBusqueda.Trim());
 
-        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
+        var intervinientes = await _repositoriosCliente.IntervinienteRepositorio.ConsultarTodosAsync(
             filtros,
             cancellationToken);
 
@@ -362,10 +354,10 @@ public class ConsultarVentasCompletasCasoDeUso
             return null;
         }
 
-        var titular = await CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
-        var contratante = await CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
-        var facturacion = await CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
-        var contactos = await CargarContactosAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
+        var titular = await _cargaHelper.CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
+        var contratante = await _cargaHelper.CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
+        var facturacion = await _cargaHelper.CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
+        var contactos = await _cargaHelper.CargarContactosAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
 
         return new VentaCompletaDto(
             Venta: ventaDto,
@@ -413,7 +405,7 @@ public class ConsultarVentasCompletasCasoDeUso
         ConsultarVentasCompletasRequest request,
         CancellationToken cancellationToken)
     {
-        var inmueblesEntidades = await _inmuebleRepositorio.ObtenerTodosPorIdVentasAsync(
+        var inmueblesEntidades = await _repositoriosCliente.InmuebleRepositorio.ObtenerTodosPorIdVentasAsync(
             idVentas,
             cancellationToken);
 
@@ -495,134 +487,4 @@ public class ConsultarVentasCompletasCasoDeUso
                request.CumpleValidaciones.HasValue;
     }
 
-    /// <summary>
-    /// Carga la información del titular
-    /// </summary>
-    private async Task<TitularDto?> CargarTitularAsync(
-        Guid idClienteTitular,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var clienteTitular = await _clienteRepositorio.ObtenerPorIdAsync(
-                idClienteTitular,
-                cancellationToken);
-
-            if (clienteTitular == null)
-                return null;
-
-            var intervinienteTitular = await _intervinienteRepositorio.ObtenerPorIdAsync(
-                clienteTitular.IdIntervinientes,
-                cancellationToken);
-
-            if (intervinienteTitular == null)
-                return null;
-
-            return VentaCompletaHelper.CrearTitularDto(clienteTitular, intervinienteTitular);
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Carga la información del contratante
-    /// </summary>
-    private async Task<ContratanteDto?> CargarContratanteAsync(
-        Guid idClienteContratante,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var clienteContratante = await _clienteRepositorio.ObtenerPorIdAsync(
-                idClienteContratante,
-                cancellationToken);
-
-            if (clienteContratante == null)
-                return null;
-
-            var intervinienteContratante = await _intervinienteRepositorio.ObtenerPorIdAsync(
-                clienteContratante.IdIntervinientes,
-                cancellationToken);
-
-            if (intervinienteContratante == null)
-                return null;
-
-            return VentaCompletaHelper.CrearContratanteDto(clienteContratante, intervinienteContratante);
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Carga la información del facturador
-    /// </summary>
-    private async Task<FacturacionDto?> CargarFacturacionAsync(
-        Guid idIntervinienteFacturacion,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var intervinienteFacturacion = await _intervinienteRepositorio.ObtenerPorIdAsync(
-                idIntervinienteFacturacion,
-                cancellationToken);
-
-            if (intervinienteFacturacion == null)
-                return null;
-
-            return VentaCompletaHelper.CrearFacturacionDto(intervinienteFacturacion);
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Carga los contactos del contratante
-    /// </summary>
-    private async Task<List<ContactoDto>> CargarContactosAsync(
-        Guid idClienteContratante,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var contactos = await _contactoRepositorio.ConsultarTodosAsync(
-                idClienteContratante,
-                new ConsultarContactosFiltros(),
-                cancellationToken);
-
-            return contactos.Select(MapearContactoADto).ToList();
-        }
-        catch (Exception)
-        {
-            return new List<ContactoDto>();
-        }
-    }
-
-    /// <summary>
-    /// Mapea una entidad Contacto a ContactoDto
-    /// </summary>
-    private static ContactoDto MapearContactoADto(EntidadesCliente.Contacto contacto)
-    {
-        return new ContactoDto(
-            IdContactos: contacto.IdContactos,
-            IdClientes: contacto.IdClientes,
-            IdCatTipoContacto: contacto.IdCatTipoContacto,
-            Identificacion: contacto.Identificacion,
-            Nombres: contacto.Nombres,
-            Apellidos: contacto.Apellidos,
-            Correo: contacto.Correo,
-            Telefonos: contacto.Telefonos,
-            Activo: contacto.Activo,
-            FechaCreacion: contacto.FechaCreacion,
-            FechaModificacion: contacto.FechaModificacion,
-            FechaEliminacion: contacto.FechaEliminacion,
-            UsuarioCreacion: contacto.UsuarioCreacion,
-            UsuarioModificacion: contacto.UsuarioModificacion,
-            UsuarioEliminacion: contacto.UsuarioEliminacion);
-    }
 }
