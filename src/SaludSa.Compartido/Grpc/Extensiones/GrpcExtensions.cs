@@ -351,12 +351,12 @@ public static class GrpcExtensions
     /// Registra el cliente gRPC de Blob Storage en el contenedor de DI
     /// </summary>
     /// <param name="services">Colección de servicios</param>
-    /// <param name="grpcUrl">URL del servicio gRPC de Blob Storage (ej: http://localhost:5007)</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Blob Storage (ej: http://localhost:5010)</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     /// <example>
     /// <code>
     /// // En Program.cs
-    /// builder.Services.AgregarClienteGrpcBlobStorage("http://localhost:5007");
+    /// builder.Services.AgregarClienteGrpcBlobStorage("http://localhost:5010");
     /// 
     /// // O desde configuración
     /// builder.Services.AgregarClienteGrpcBlobStorage(builder.Configuration);
@@ -393,7 +393,8 @@ public static class GrpcExtensions
                 EnableMultipleHttp2Connections = true,
                 PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
                 KeepAlivePingDelay = TimeSpan.FromSeconds(60),
-                KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
+                ConnectTimeout = TimeSpan.FromSeconds(10)
             };
 
             options.HttpHandler = handler;
@@ -423,7 +424,7 @@ public static class GrpcExtensions
     /// // En appsettings.json
     /// {
     ///   "gRPC": {
-    ///     "BlobStorageUrl": "http://localhost:5007"
+    ///     "BlobStorageUrl": "http://localhost:5010"
     ///   }
     /// }
     /// 
@@ -442,7 +443,7 @@ public static class GrpcExtensions
         {
             throw new InvalidOperationException(
                 $"La configuración '{configKey}' no está definida en appsettings.json. " +
-                $"Agrega la sección: {{ \"gRPC\": {{ \"BlobStorageUrl\": \"http://localhost:5007\" }} }}");
+                $"Agrega la sección: {{ \"gRPC\": {{ \"BlobStorageUrl\": \"http://localhost:5010\" }} }}");
         }
 
         return services.AgregarClienteGrpcBlobStorage(grpcUrl);

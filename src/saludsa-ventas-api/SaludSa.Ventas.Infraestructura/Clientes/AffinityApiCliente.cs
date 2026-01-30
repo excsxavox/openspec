@@ -68,8 +68,9 @@ public class AffinityApiCliente : IAffinityApiCliente
 
     /// <summary>
     /// Autentica en Affinity y obtiene el token Bearer
+    /// Usa exactamente el mismo código que Catalogos
     /// </summary>
-    private async Task<string?> AutenticarAsync(CancellationToken cancellationToken = default)
+    private async Task<string> AutenticarAsync(CancellationToken cancellationToken = default)
     {
         try
         {
@@ -78,13 +79,13 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
             {
-                return null;
+                throw new InvalidOperationException("Credenciales de Affinity no configuradas");
             }
 
             var credenciales = new
             {
-                username = username,
-                password = password
+                username = username,  // Lowercase como requiere Affinity
+                password = password   // Lowercase como requiere Affinity
             };
 
             var content = new StringContent(
@@ -92,39 +93,103 @@ public class AffinityApiCliente : IAffinityApiCliente
                 Encoding.UTF8,
                 "application/json");
 
-            var authenticateEndpoint = AffinityConstantes.AuthenticateEndpoint.TrimStart('/');
-            var response = await _httpClient.PostAsync(authenticateEndpoint, content, cancellationToken);
+            // Endpoint de autenticación
+            var authenticateEndpoint = AffinityConstantes.AuthenticateEndpoint;
+            var url = $"{_httpClient.BaseAddress}{authenticateEndpoint}";
+            var respuesta = await _httpClient.PostAsync(url, content, cancellationToken);
             
-            if (!response.IsSuccessStatusCode)
+            var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
+
+            if (!respuesta.IsSuccessStatusCode)
             {
-                _loggerEventGrid.Error("Error al autenticar en Affinity", null, new Dictionary<string, string>
+                var mensajeError = $"Error al autenticar en Affinity. Status: {respuesta.StatusCode}";
+                if (!string.IsNullOrEmpty(contenidoRespuesta))
                 {
-                    { "StatusCode", response.StatusCode.ToString() }
-                });
-                return null;
+                    mensajeError += $", Respuesta: {contenidoRespuesta}";
+                }
+                else
+                {
+                    mensajeError += ", Respuesta: (vacía)";
+                }
+                
+                _loggerEventGrid.Error(
+                    "Error HTTP al autenticar en Affinity",
+                    new InvalidOperationException(mensajeError),
+                    new Dictionary<string, string>
+                    {
+                        { "StatusCode", respuesta.StatusCode.ToString() },
+                        { "Url", url },
+                        { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                        { "Respuesta", contenidoRespuesta ?? "(vacía)" },
+                        { "Username", username ?? string.Empty },
+                        { "IsBadGateway", (respuesta.StatusCode == System.Net.HttpStatusCode.BadGateway).ToString() }
+                    });
+                throw new InvalidOperationException(mensajeError);
             }
 
-            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-            var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(responseContent, _jsonOptions);
-            var tokenObtenido = tokenResponse?.ObtenerToken();
+            // Affinity devuelve directamente: {"token":"...", "expiration":3600}
+            var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(contenidoRespuesta, _jsonOptions);
 
-            if (!string.IsNullOrEmpty(tokenObtenido))
+            if (!string.IsNullOrEmpty(tokenResponse?.Token))
             {
-                _token = tokenObtenido;
+                _token = tokenResponse.Token;
+                _httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", _token);
+
                 return _token;
             }
 
-            _loggerEventGrid.Error("No se pudo obtener el token de autenticación de Affinity", null, new Dictionary<string, string>());
-            return null;
+            // Si llegamos aquí, la respuesta fue exitosa pero no contiene token
+            _loggerEventGrid.Error(
+                "No se pudo obtener el token de autenticación",
+                new InvalidOperationException($"Respuesta vacía o sin token. Contenido: {contenidoRespuesta}"),
+                new Dictionary<string, string>
+                {
+                    { "Url", url },
+                    { "Respuesta", contenidoRespuesta },
+                    { "Username", username ?? string.Empty }
+                });
+            throw new InvalidOperationException(
+                $"No se pudo obtener el token de autenticación. Respuesta recibida: {contenidoRespuesta}");
+        }
+        catch (HttpRequestException ex)
+        {
+            var url = $"{_httpClient.BaseAddress}{AffinityConstantes.AuthenticateEndpoint}";
+            _loggerEventGrid.Error(
+                "Error de conexión al autenticar en Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Username", _configuration["Affinity:Username"] ?? string.Empty },
+                    { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                    { "Url", url },
+                    { "ExceptionMessage", ex.Message },
+                    { "InnerException", ex.InnerException?.Message ?? "N/A" }
+                });
+            throw new InvalidOperationException(
+                $"Error de conexión al autenticar en Affinity. URL: {url}, Error: {ex.Message}", ex);
+        }
+        catch (JsonException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al deserializar respuesta de autenticación de Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Username", _configuration["Affinity:Username"] ?? string.Empty }
+                });
+            throw new InvalidOperationException("Error al procesar la respuesta de autenticación de Affinity", ex);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al autenticar en Affinity", ex, new Dictionary<string, string>
-            {
-                { "ExceptionType", ex.GetType().Name },
-                { "ExceptionMessage", ex.Message }
-            });
-            return null;
+            _loggerEventGrid.Error(
+                "Error inesperado al autenticar en Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Username", _configuration["Affinity:Username"] ?? string.Empty }
+                });
+            throw;
         }
     }
 
@@ -138,14 +203,58 @@ public class AffinityApiCliente : IAffinityApiCliente
         {
             if (!await AsegurarAutenticacionAsync(cancellationToken))
             {
+                _loggerEventGrid.Error("No se pudo asegurar la autenticación para obtener plantillas de certificado", null, new Dictionary<string, string>
+                {
+                    { "ClientTypeId", clientTypeId.ToString() },
+                    { "PlanId", planId.ToString() },
+                    { "PaymentTypeId", paymentTypeId.ToString() },
+                    { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                    { "TokenNull", (_token == null).ToString() }
+                });
                 return null;
             }
 
             var url = ConstruirUrlPlantillasCertificado(clientTypeId, planId, paymentTypeId);
+            var fullUrl = $"{_httpClient.BaseAddress}{url}";
+            
+            _loggerEventGrid.Info("Consultando plantillas de certificado en Affinity", new Dictionary<string, string>
+            {
+                { "ClientTypeId", clientTypeId.ToString() },
+                { "PlanId", planId.ToString() },
+                { "PaymentTypeId", paymentTypeId.ToString() },
+                { "Url", url },
+                { "FullUrl", fullUrl }
+            });
+
             var response = await EjecutarRequestConReintentoAutenticacionAsync(url, cancellationToken);
 
-            if (response == null || !response.IsSuccessStatusCode)
+            if (response == null)
             {
+                _loggerEventGrid.Error("La respuesta de Affinity para obtener plantillas es null", null, new Dictionary<string, string>
+                {
+                    { "ClientTypeId", clientTypeId.ToString() },
+                    { "PlanId", planId.ToString() },
+                    { "PaymentTypeId", paymentTypeId.ToString() },
+                    { "Url", url },
+                    { "FullUrl", fullUrl }
+                });
+                return null;
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                _loggerEventGrid.Error("Error HTTP al obtener plantillas de certificado de Affinity", null, new Dictionary<string, string>
+                {
+                    { "StatusCode", response.StatusCode.ToString() },
+                    { "Status", response.StatusCode.ToString() },
+                    { "ClientTypeId", clientTypeId.ToString() },
+                    { "PlanId", planId.ToString() },
+                    { "PaymentTypeId", paymentTypeId.ToString() },
+                    { "Url", url },
+                    { "FullUrl", fullUrl },
+                    { "ResponseContent", responseContent ?? "(vacía)" }
+                });
                 return null;
             }
 
@@ -159,7 +268,8 @@ public class AffinityApiCliente : IAffinityApiCliente
                 { "ExceptionMessage", ex.Message },
                 { "ClientTypeId", clientTypeId.ToString() },
                 { "PlanId", planId.ToString() },
-                { "PaymentTypeId", paymentTypeId.ToString() }
+                { "PaymentTypeId", paymentTypeId.ToString() },
+                { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" }
             });
             return null;
         }
@@ -176,14 +286,26 @@ public class AffinityApiCliente : IAffinityApiCliente
             return true;
         }
 
-        var token = await AutenticarAsync(cancellationToken);
-        if (token == null)
+        _loggerEventGrid.Info("Token de autenticación no encontrado, intentando autenticar", new Dictionary<string, string>
         {
+            { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" }
+        });
+
+        try
+        {
+            await AutenticarAsync(cancellationToken);
+            // Si llegamos aquí, la autenticación fue exitosa y _token ya está asignado
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("No se pudo obtener token de autenticación en AsegurarAutenticacionAsync", ex, new Dictionary<string, string>
+            {
+                { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                { "TokenNull", (_token == null).ToString() }
+            });
             return false;
         }
-
-        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
-        return true;
     }
 
     /// <summary>
@@ -211,6 +333,14 @@ public class AffinityApiCliente : IAffinityApiCliente
         string url,
         CancellationToken cancellationToken)
     {
+        var fullUrl = $"{_httpClient.BaseAddress}{url}";
+        
+        // Verificar que el header de autorización esté configurado antes de hacer la petición
+        if (_httpClient.DefaultRequestHeaders.Authorization == null && _token != null)
+        {
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
+        }
+
         var response = await _httpClient.GetAsync(url, cancellationToken);
 
         if (response.StatusCode != System.Net.HttpStatusCode.Unauthorized)
@@ -218,11 +348,35 @@ public class AffinityApiCliente : IAffinityApiCliente
             return response;
         }
 
+        _loggerEventGrid.Info("Recibido 401 Unauthorized, reintentando autenticación", new Dictionary<string, string>
+        {
+            { "Url", url },
+            { "FullUrl", fullUrl },
+            { "TokenNull", (_token == null).ToString() }
+        });
+
         // Reintentar autenticación y volver a ejecutar el request
         var token = await AutenticarAsync(cancellationToken);
         if (token == null)
         {
+            _loggerEventGrid.Error("No se pudo reautenticar después de recibir 401 Unauthorized", null, new Dictionary<string, string>
+            {
+                { "Url", url },
+                { "FullUrl", fullUrl }
+            });
             return null;
+        }
+
+        // Asegurar que el token se asignó correctamente
+        if (_token == null)
+        {
+            _loggerEventGrid.Error("Token obtenido en reintento pero no asignado al campo _token", null, new Dictionary<string, string>
+            {
+                { "Url", url },
+                { "FullUrl", fullUrl },
+                { "TokenLength", token?.Length.ToString() ?? "0" }
+            });
+            _token = token; // Asignar manualmente como fallback
         }
 
         _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
@@ -243,8 +397,22 @@ public class AffinityApiCliente : IAffinityApiCliente
             affinityResponse.Data?.HtmlContent == null || 
             affinityResponse.Data.HtmlContent.Count == 0)
         {
+            _loggerEventGrid.Error("Respuesta de Affinity no contiene plantillas válidas", null, new Dictionary<string, string>
+            {
+                { "Status", affinityResponse?.Status.ToString() ?? "null" },
+                { "DataNull", (affinityResponse?.Data == null).ToString() },
+                { "HtmlContentNull", (affinityResponse?.Data?.HtmlContent == null).ToString() },
+                { "HtmlContentCount", affinityResponse?.Data?.HtmlContent?.Count.ToString() ?? "0" },
+                { "Message", affinityResponse?.Message ?? "N/A" },
+                { "ResponseContentLength", contenido.Length.ToString() }
+            });
             return null;
         }
+
+        _loggerEventGrid.Info("Plantillas de certificado obtenidas exitosamente", new Dictionary<string, string>
+        {
+            { "PlantillasCount", affinityResponse.Data.HtmlContent.Count.ToString() }
+        });
 
         return affinityResponse.Data.HtmlContent;
     }
@@ -252,6 +420,7 @@ public class AffinityApiCliente : IAffinityApiCliente
     /// <summary>
     /// DTO para deserialización de token de autenticación de Affinity
     /// La propiedad Token se asigna durante la deserialización JSON y se usa después
+    /// Usa exactamente el mismo código que Catalogos
     /// </summary>
     private sealed class TokenResponse
     {
@@ -259,22 +428,7 @@ public class AffinityApiCliente : IAffinityApiCliente
             "Major Code Smell",
             "S1144:Unused private types or members should be removed",
             Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
-        [JsonPropertyName("token")]
-        [JsonInclude]
-        public string? Token { get; private set; }
-        
-        [SuppressMessage(
-            "Major Code Smell",
-            "S1144:Unused private types or members should be removed",
-            Justification = "Propiedad alternativa para tokens con formato access_token.")]
-        [JsonPropertyName("access_token")]
-        [JsonInclude]
-        public string? AccessToken { get; private set; }
-        
-        /// <summary>
-        /// Obtiene el token disponible (Token o AccessToken)
-        /// </summary>
-        public string? ObtenerToken() => Token ?? AccessToken;
+        public string? Token { get; set; }
     }
 
     private sealed class AffinityResponse

@@ -298,6 +298,47 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
             throw;
         }
     }
+
+    /// <inheritdoc />
+    public async Task<CatalogoRespuestaDto> ObtenerPlantillasCertificadoAsync(
+        long clientTypeId,
+        long planId,
+        long paymentTypeId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ObtenerPlantillasCertificadoSolicitud
+            {
+                ClientTypeId = clientTypeId,
+                PlanId = planId,
+                PaymentTypeId = paymentTypeId
+            };
+
+            var respuesta = await _cliente.ObtenerPlantillasCertificadoAsync(solicitud, cancellationToken: cancellationToken);
+
+            return new CatalogoRespuestaDto(
+                Exito: respuesta.Exito,
+                Mensaje: respuesta.Mensaje,
+                DatosJson: respuesta.DatosJson,
+                TotalRegistros: respuesta.TotalRegistros
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener plantillas de certificado",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_STATUS, ex.StatusCode.ToString() },
+                    { "ClientTypeId", clientTypeId.ToString() },
+                    { "PlanId", planId.ToString() },
+                    { "PaymentTypeId", paymentTypeId.ToString() }
+                });
+            throw;
+        }
+    }
 }
 
 

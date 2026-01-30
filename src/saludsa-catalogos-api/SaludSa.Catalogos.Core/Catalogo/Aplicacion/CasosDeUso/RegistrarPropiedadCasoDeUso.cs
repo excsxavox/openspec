@@ -9,7 +9,8 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para registrar una propiedad/venta en Affinity
-/// Llama al endpoint de Affinity: POST /api/sales/property
+/// Llama al endpoint de Affinity: POST /sales/property
+/// (El BaseAddress ya incluye /api, por lo que el endpoint es relativo sin /api)
 /// </summary>
 public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
 {
@@ -54,8 +55,9 @@ public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
             var jsonBody = JsonSerializer.Serialize(affinityRequest, _jsonOptions);
 
             // Llamar a Affinity
+            // Nota: El BaseAddress ya incluye /api, por lo que el endpoint debe ser /sales/property (sin /api)
             var (exitoso, jsonRespuesta, mensajeError) = await _affinityCliente.EnviarPostAsync(
-                "/api/sales/property",
+                "/sales/property",
                 jsonBody,
                 cancellationToken);
 

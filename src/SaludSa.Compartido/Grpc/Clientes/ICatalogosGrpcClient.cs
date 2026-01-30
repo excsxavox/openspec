@@ -95,6 +95,15 @@ public interface ICatalogosGrpcClient
     Task<CatalogoRespuestaDto> RegistrarPropiedadAsync(
         string datosJson,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene las plantillas HTML de certificado desde Affinity
+    /// </summary>
+    Task<CatalogoRespuestaDto> ObtenerPlantillasCertificadoAsync(
+        long clientTypeId,
+        long planId,
+        long paymentTypeId,
+        CancellationToken cancellationToken = default);
 }
 
 

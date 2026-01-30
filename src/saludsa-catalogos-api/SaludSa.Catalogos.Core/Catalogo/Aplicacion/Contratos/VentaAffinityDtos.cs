@@ -171,13 +171,23 @@ public class HolderRequest
 /// <summary>
 /// Response de Affinity para registro de persona
 /// </summary>
-public record RegistrarPersonaResponse(
-    long? VentaId,
-    long? PersonaId,
-    string? NumeroPoliza,
-    string? NumeroCertificado,
-    string? Mensaje
-);
+public class RegistrarPersonaResponse
+{
+    [JsonPropertyName("venta_id")]
+    public long? VentaId { get; set; }
+
+    [JsonPropertyName("persona_id")]
+    public long? PersonaId { get; set; }
+
+    [JsonPropertyName("policy_number")]
+    public string? NumeroPoliza { get; set; }
+
+    [JsonPropertyName("certificate_number")]
+    public string? NumeroCertificado { get; set; }
+
+    [JsonPropertyName("message")]
+    public string? Mensaje { get; set; }
+}
 
 /// <summary>
 /// Resultado de la operación de registrar persona
@@ -186,7 +196,8 @@ public record RegistrarPersonaResultado(
     bool Exitoso,
     RegistrarPersonaResponse? Data = null,
     string? MensajeError = null,
-    List<string>? Errores = null
+    List<string>? Errores = null,
+    string? JsonRespuesta = null
 );
 
 #endregion
@@ -294,6 +305,12 @@ public class AffinityPropiedadRequest
     
     [JsonPropertyName("city_id")]
     public int CityId { get; set; }
+    
+    [JsonPropertyName("account_type_id")]
+    public int AccountTypeId { get; set; }
+    
+    [JsonPropertyName("account_number")]
+    public string AccountNumber { get; set; } = string.Empty;
     
     [JsonPropertyName("account")]
     public AffinityAccountRequest? Account { get; set; }
@@ -436,12 +453,20 @@ public class AffinitySubsidiaryRequest
 /// <summary>
 /// Response de Affinity para registro de propiedad
 /// </summary>
-public record RegistrarPropiedadResponse(
-    long? ContratoId,
-    string? NumeroCertificado,
-    string? NumeroPoliza,
-    string? Mensaje
-);
+public class RegistrarPropiedadResponse
+{
+    [JsonPropertyName("contract_id")]
+    public long? ContratoId { get; set; }
+
+    [JsonPropertyName("certificate_number")]
+    public string? NumeroCertificado { get; set; }
+
+    [JsonPropertyName("policy_number")]
+    public string? NumeroPoliza { get; set; }
+
+    [JsonPropertyName("message")]
+    public string? Mensaje { get; set; }
+}
 
 /// <summary>
 /// Resultado de la operación de registrar propiedad
@@ -455,4 +480,26 @@ public record RegistrarPropiedadResultado(
 );
 
 #endregion
+
+#region ObtenerPlantillasCertificado
+
+/// <summary>
+/// Request para obtener plantillas de certificado desde Affinity
+/// </summary>
+public record ObtenerPlantillasCertificadoRequest(
+    long ClientTypeId,
+    long PlanId,
+    long PaymentTypeId
+);
+
+/// <summary>
+/// Resultado de obtener plantillas de certificado
+/// </summary>
+public record ObtenerPlantillasCertificadoResultado(
+    bool Exitoso,
+    List<string>? PlantillasHtml = null,
+    string? MensajeError = null
+);
+
+#endregion ObtenerPlantillasCertificado
 

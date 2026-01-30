@@ -85,6 +85,8 @@ public class CatalogoMappingProfile : Profile
             .ForMember(dest => dest.DetailPlanId, opt => opt.MapFrom(src => src.DetallePlanId))
             .ForMember(dest => dest.ProvinceId, opt => opt.MapFrom(src => src.ProvinciaId))
             .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.CiudadId))
+            .ForMember(dest => dest.AccountTypeId, opt => opt.MapFrom(src => src.TipoCuentaId))
+            .ForMember(dest => dest.AccountNumber, opt => opt.MapFrom(src => src.NumeroCuenta ?? "0000000000"))
             .ForMember(dest => dest.Account, opt => opt.MapFrom(src => new AffinityAccountRequest
             {
                 AccountTypeId = src.TipoCuentaId,

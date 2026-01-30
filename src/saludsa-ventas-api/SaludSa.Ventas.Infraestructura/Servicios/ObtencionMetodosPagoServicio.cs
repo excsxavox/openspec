@@ -5,8 +5,9 @@ using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
-using SaludSa.Ventas.Infraestructura.Constantes;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
+using ClavesJsonInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesJson;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -45,9 +46,16 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
             using var doc = JsonDocument.Parse(metodoPago.InformacionMetodoPago);
             var root = doc.RootElement;
 
-            var idTipoPago = ExtraerIdTipoPago(root);
-            var (tipoCuenta, numeroCuenta) = ExtraerDatosCuenta(root);
-            var idAffinity = ExtraerIdAffinity(root);
+            // Si existe estructura con "payload", extraer datos desde ahí
+            JsonElement elementoParaExtraer = root;
+            if (root.TryGetProperty("payload", out var payloadElement) && payloadElement.ValueKind == JsonValueKind.Object)
+            {
+                elementoParaExtraer = payloadElement;
+            }
+
+            var idTipoPago = ExtraerIdTipoPago(elementoParaExtraer);
+            var (tipoCuenta, numeroCuenta) = ExtraerDatosCuenta(elementoParaExtraer);
+            var idAffinity = ExtraerIdAffinity(elementoParaExtraer);
 
             return (idTipoPago, tipoCuenta, numeroCuenta, idAffinity);
         }
@@ -123,7 +131,7 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
 
     private static int? ExtraerIdAffinity(JsonElement root)
     {
-        if (root.TryGetProperty(ClavesLogging.IdAffinity, out var idAffinityElement))
+        if (root.TryGetProperty(ClavesLoggingInfra.IdAffinity, out var idAffinityElement))
         {
             if (idAffinityElement.ValueKind == JsonValueKind.String)
             {
@@ -143,7 +151,7 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
 
     private static long ExtraerIdTipoPago(JsonElement root)
     {
-        if (root.TryGetProperty(ClavesJson.IdTipoPago, out var idTipoPagoElement) &&
+        if (root.TryGetProperty(ClavesJsonInfra.IdTipoPago, out var idTipoPagoElement) &&
             idTipoPagoElement.ValueKind == JsonValueKind.Number)
         {
             return idTipoPagoElement.GetInt64();
@@ -153,39 +161,39 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
 
     private static (string? tipoCuenta, string? numeroCuenta) ExtraerDatosCuenta(JsonElement root)
     {
-        if (root.TryGetProperty(ClavesJson.NumeroTarjeta, out var numeroTarjetaElement))
+        if (root.TryGetProperty(ClavesJsonInfra.NumeroTarjeta, out var numeroTarjetaElement))
         {
             var numeroCuenta = numeroTarjetaElement.GetString();
-            var tipoCuenta = root.TryGetProperty(ClavesJson.TipoTarjeta, out var tipoTarjetaElement)
+            var tipoCuenta = root.TryGetProperty(ClavesJsonInfra.TipoTarjeta, out var tipoTarjetaElement)
                 ? tipoTarjetaElement.GetString()
                 : null;
             return (tipoCuenta, numeroCuenta);
         }
 
-        if (root.TryGetProperty(ClavesJson.NumeroCuenta, out var numeroCuentaBancariaElement))
+        if (root.TryGetProperty(ClavesJsonInfra.NumeroCuenta, out var numeroCuentaBancariaElement))
         {
             var numeroCuenta = numeroCuentaBancariaElement.GetString();
-            var tipoCuenta = root.TryGetProperty(ClavesJson.TipoCuenta, out var tipoCuentaBancariaElement)
+            var tipoCuenta = root.TryGetProperty(ClavesJsonInfra.TipoCuenta, out var tipoCuentaBancariaElement)
                 ? tipoCuentaBancariaElement.GetString()
                 : null;
             return (tipoCuenta, numeroCuenta);
         }
 
-        if (root.TryGetProperty(ClavesJson.TransferenciaBancaria, out var transferenciaElement))
+        if (root.TryGetProperty(ClavesJsonInfra.TransferenciaBancaria, out var transferenciaElement))
         {
-            var tipoCuenta = transferenciaElement.TryGetProperty(ClavesJson.TipoCuenta, out var tipoCuentaTransferenciaElement)
+            var tipoCuenta = transferenciaElement.TryGetProperty(ClavesJsonInfra.TipoCuenta, out var tipoCuentaTransferenciaElement)
                 ? tipoCuentaTransferenciaElement.GetString()
                 : null;
-            var numeroCuenta = transferenciaElement.TryGetProperty(ClavesJson.NumeroCuenta, out var numeroCuentaTransferenciaElement)
+            var numeroCuenta = transferenciaElement.TryGetProperty(ClavesJsonInfra.NumeroCuenta, out var numeroCuentaTransferenciaElement)
                 ? numeroCuentaTransferenciaElement.GetString()
                 : null;
             return (tipoCuenta, numeroCuenta);
         }
 
-        if (root.TryGetProperty(ClavesJson.TipoCuenta, out var tipoCuentaDirecto))
+        if (root.TryGetProperty(ClavesJsonInfra.TipoCuenta, out var tipoCuentaDirecto))
         {
             var tipoCuenta = tipoCuentaDirecto.GetString();
-            var numeroCuenta = root.TryGetProperty(ClavesJson.NumeroCuenta, out var numeroCuentaDirecto)
+            var numeroCuenta = root.TryGetProperty(ClavesJsonInfra.NumeroCuenta, out var numeroCuentaDirecto)
                 ? numeroCuentaDirecto.GetString()
                 : null;
             return (tipoCuenta, numeroCuenta);

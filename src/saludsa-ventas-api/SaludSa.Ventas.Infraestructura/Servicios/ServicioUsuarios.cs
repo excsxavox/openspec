@@ -950,6 +950,28 @@ public class ServicioUsuarios : IServicioUsuarios
         
         try
         {
+            // Primero verificar si la respuesta tiene status: false (error del servicio externo)
+            var respuestaConStatus = JsonSerializer.Deserialize<RespuestaApiConStatus>(content, JsonOptions);
+            
+            if (respuestaConStatus != null && respuestaConStatus.Status == false)
+            {
+                // El servicio externo retornó HTTP 200 pero con status: false
+                var mensajeError = ExtraerMensajeErrorDesdeRespuesta(respuestaConStatus, content);
+                
+                _loggerEventGrid.Error(
+                    "El servicio externo retornó error en la respuesta (status: false)",
+                    null,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLogIdUsuario, idUsuario.ToString() },
+                        { ClaveLogMensaje, mensajeError },
+                        { ClaveLogContentPreview, content.Length > 1000 ? string.Concat(content.AsSpan(0, 1000), "...") : content }
+                    });
+                
+                // Lanzar excepción para que se propague el error correctamente
+                throw new InvalidOperationException(mensajeError);
+            }
+            
             var respuestaApi = JsonSerializer.Deserialize<RespuestaApi<UsuarioDto>>(content, JsonOptions);
             
             if (respuestaApi?.Data != null)
@@ -968,6 +990,11 @@ public class ServicioUsuarios : IServicioUsuarios
             
             LogRespuestaSinDatos(idUsuario, respuestaApi);
         }
+        catch (InvalidOperationException)
+        {
+            // Re-lanzar excepciones de negocio
+            throw;
+        }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
@@ -981,6 +1008,67 @@ public class ServicioUsuarios : IServicioUsuarios
         }
         
         return (idUsuario, ((string?)null, (string?)null));
+    }
+    
+    private static string ExtraerMensajeErrorDesdeRespuesta(RespuestaApiConStatus respuesta, string contenidoCompleto)
+    {
+        // Intentar extraer el mensaje del objeto error
+        if (respuesta.Error.HasValue && respuesta.Error.Value.ValueKind == JsonValueKind.Object)
+        {
+            var errorElement = respuesta.Error.Value;
+            
+            if (errorElement.TryGetProperty("message", out var messageElement))
+            {
+                var mensaje = messageElement.GetString();
+                if (!string.IsNullOrWhiteSpace(mensaje))
+                {
+                    // Si el mensaje contiene JSON de error de Affinity, extraerlo
+                    if (SaludSa.Compartido.Utilities.AffinityErrorHelper.EsJsonErrorAffinity(mensaje))
+                    {
+                        return mensaje;
+                    }
+                    return mensaje;
+                }
+            }
+            
+            // Intentar extraer desde errors.error array
+            if (errorElement.TryGetProperty("errors", out var errorsElement) && errorsElement.ValueKind == JsonValueKind.Object)
+            {
+                if (errorsElement.TryGetProperty("error", out var errorArray) && errorArray.ValueKind == JsonValueKind.Array && errorArray.GetArrayLength() > 0)
+                {
+                    var primerError = errorArray[0].GetString();
+                    if (!string.IsNullOrWhiteSpace(primerError))
+                    {
+                        return primerError;
+                    }
+                }
+            }
+        }
+        
+        // Si hay un mensaje en el nivel superior
+        if (!string.IsNullOrWhiteSpace(respuesta.Message))
+        {
+            return respuesta.Message;
+        }
+        
+        // Si no se puede extraer, devolver el contenido completo o un mensaje genérico
+        return contenidoCompleto.Length > 500 ? string.Concat(contenidoCompleto.AsSpan(0, 500), "...") : contenidoCompleto;
+    }
+    
+    // DTO para deserializar respuestas del servicio externo que incluyen status booleano
+    private sealed class RespuestaApiConStatus
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        public bool Status { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("data")]
+        public System.Text.Json.JsonElement? Data { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("error")]
+        public System.Text.Json.JsonElement? Error { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("message")]
+        public string? Message { get; set; }
     }
 
     private void LogRespuestaApiUsuarioRecibida(Guid idUsuario, string content)

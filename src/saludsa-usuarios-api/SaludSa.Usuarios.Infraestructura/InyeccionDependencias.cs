@@ -33,24 +33,31 @@ public static class InyeccionDependencias
 
         services.AddDbContext<UsuarioContextoDb>((sp, options) =>
         {
-            // Obtener nombre del secreto desde configuración
-            var nombreSecreto = configuration["KeyVault:UsuariosConnectionSecret"];
-            if (string.IsNullOrEmpty(nombreSecreto))
+            // Intentar obtener cadena de conexión directamente desde ConnectionStrings (desarrollo)
+            var cadenaConexion = configuration.GetConnectionString("UsuariosDatabase");
+            
+            // Si no está en ConnectionStrings, obtener desde Key Vault (producción)
+            if (string.IsNullOrEmpty(cadenaConexion) || cadenaConexion == "CADENA_DE_CONEXION_AQUI")
             {
-                throw new InvalidOperationException(
-                    "No se encontró la configuración de KeyVault:UsuariosConnectionSecret en appsettings.json");
-            }
+                var nombreSecreto = configuration["KeyVault:UsuariosConnectionSecret"];
+                if (string.IsNullOrEmpty(nombreSecreto))
+                {
+                    throw new InvalidOperationException(
+                        "No se encontró la configuración de KeyVault:UsuariosConnectionSecret en appsettings.json " +
+                        "ni ConnectionStrings:UsuariosDatabase con una cadena de conexión válida.");
+                }
 
-            // Obtener cadena de conexión desde Key Vault
-            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-            var cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
-                .GetAwaiter()
-                .GetResult();
+                // Obtener cadena de conexión desde Key Vault
+                var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+                cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
+                    .GetAwaiter()
+                    .GetResult();
 
-            if (string.IsNullOrEmpty(cadenaConexion))
-            {
-                throw new InvalidOperationException(
-                    $"No se encontró el secreto '{nombreSecreto}' en Key Vault o está vacío");
+                if (string.IsNullOrEmpty(cadenaConexion))
+                {
+                    throw new InvalidOperationException(
+                        $"No se encontró el secreto '{nombreSecreto}' en Key Vault o está vacío");
+                }
             }
 
             options.UseSqlServer(cadenaConexion, sqlOptions =>

@@ -32,7 +32,8 @@ static void ConfigurarKeyVault(WebApplicationBuilder builder)
 
 static void ConfigurarDbContext(WebApplicationBuilder builder)
 {
-    builder.Services.AddDbContext<VentasDbContext>((sp, options) =>
+    // Configuración común para DbContext
+    Action<IServiceProvider, DbContextOptionsBuilder> configurarOptions = (sp, options) =>
     {
         var nombreSecreto = builder.Configuration["KeyVault:VentasConnectionSecret"];
         if (string.IsNullOrEmpty(nombreSecreto))
@@ -54,13 +55,21 @@ static void ConfigurarDbContext(WebApplicationBuilder builder)
 
         options.UseSqlServer(cadenaConexion, sqlOptions =>
         {
+            sqlOptions.CommandTimeout(120); // Aumentado a 2 minutos para operaciones que incluyen descarga de imágenes
             sqlOptions.EnableRetryOnFailure(
                 maxRetryCount: 5,
                 maxRetryDelay: TimeSpan.FromSeconds(30),
                 errorNumbersToAdd: null);
             sqlOptions.MigrationsAssembly(typeof(VentasDbContext).Assembly.FullName);
         });
-    });
+    };
+
+    // Registrar DbContext scoped (para operaciones normales con Unit of Work)
+    builder.Services.AddDbContext<VentasDbContext>(configurarOptions);
+    
+    // Registrar factory personalizado como Singleton (usa IServicioKeyVault que es Singleton, no hay conflicto)
+    // Esto evita problemas de ciclo de vida con servicios scoped
+    builder.Services.AddSingleton<IDbContextFactory<VentasDbContext>, VentasDbContextFactory>();
 }
 
 static void ConfigurarCors(WebApplicationBuilder builder)

@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -17,19 +18,22 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 {
     private readonly IServicioAffinityApi _servicioAffinityApi;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly ICatalogoCertificadosServicio _catalogoCertificadosServicio;
     private readonly IServicioImagenes _servicioImagenes;
-    private readonly ILogger<GenerarCertificadoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public GenerarCertificadoCasoDeUso(
         IServicioAffinityApi servicioAffinityApi,
         IServicioCatalogos servicioCatalogos,
+        ICatalogoCertificadosServicio catalogoCertificadosServicio,
         IServicioImagenes servicioImagenes,
-        ILogger<GenerarCertificadoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _servicioAffinityApi = servicioAffinityApi;
         _servicioCatalogos = servicioCatalogos;
+        _catalogoCertificadosServicio = catalogoCertificadosServicio ?? throw new ArgumentNullException(nameof(catalogoCertificadosServicio));
         _servicioImagenes = servicioImagenes;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<Resultado<GenerarCertificadoResponse>> EjecutarAsync(
@@ -68,7 +72,6 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al generar certificado");
             return Resultado<GenerarCertificadoResponse>.Fallo($"Error al generar certificado: {ex.Message}");
         }
     }
@@ -92,7 +95,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         try
         {
-            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("CERTIFICADOS", cancellationToken);
+            var catalogo = await _catalogoCertificadosServicio.ObtenerCatalogoAsync(cancellationToken);
 
             if (catalogo == null || catalogo.Variables.Count == 0)
             {
@@ -101,9 +104,8 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
             return catalogo;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Error al obtener el catálogo de variables CERTIFICADOS");
             return null;
         }
     }
@@ -148,11 +150,14 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                var planIdStr = planId.ToString();
-                _logger.LogError(ex, "Error al obtener coberturas para plan {PlanId}", planIdStr);
-            }
+            _loggerEventGrid.Error(
+                "Error al obtener coberturas automáticamente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "PlanId", planId.ToString() },
+                    { "EmpresaId", empresaId.ToString() }
+                });
             return null;
         }
     }

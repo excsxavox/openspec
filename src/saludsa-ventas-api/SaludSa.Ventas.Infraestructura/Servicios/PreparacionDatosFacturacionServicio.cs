@@ -3,7 +3,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
-using SaludSa.Ventas.Infraestructura.Constantes;
+using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -169,8 +169,8 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
                 "No se pudo convertir código de provincia de facturación a ID de Affinity",
                 new Dictionary<string, string>
                 {
-                    { ClavesLogging.CodigoProvincia, intervinienteFacturacion.IdCatProvincia },
-                    { ClavesLogging.IdInterviniente, intervinienteFacturacion.IdIntervinientes.ToString() }
+                    { ClavesLoggingInfra.CodigoProvincia, intervinienteFacturacion.IdCatProvincia },
+                    { ClavesLoggingInfra.IdInterviniente, intervinienteFacturacion.IdIntervinientes.ToString() }
                 });
         }
 
@@ -202,8 +202,8 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
                 "No se pudo convertir código de ciudad de facturación a ID de Affinity",
                 new Dictionary<string, string>
                 {
-                    { ClavesLogging.CodigoCiudad, intervinienteFacturacion.IdCatCiudad },
-                    { ClavesLogging.IdInterviniente, intervinienteFacturacion.IdIntervinientes.ToString() }
+                    { ClavesLoggingInfra.CodigoCiudad, intervinienteFacturacion.IdCatCiudad },
+                    { ClavesLoggingInfra.IdInterviniente, intervinienteFacturacion.IdIntervinientes.ToString() }
                 });
         }
 

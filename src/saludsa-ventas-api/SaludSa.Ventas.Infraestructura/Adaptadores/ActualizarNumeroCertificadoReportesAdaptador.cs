@@ -8,26 +8,26 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
-namespace SaludSa.Ventas.Infraestructura.Servicios;
+namespace SaludSa.Ventas.Infraestructura.Adaptadores;
 
 /// <summary>
-/// Servicio para actualizar el número de certificado en las tablas de reportes
+/// Adaptador para actualizar el número de certificado en las tablas de reportes
 /// (sl_rp_hechos_contratos y sl_rp_hechos_cancelaciones)
 /// </summary>
-public class ActualizarNumeroCertificadoReportesServicio : IActualizarNumeroCertificadoReportesServicio
+public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCertificadoReportesServicio
 {
     private readonly VentasDbContext _context;
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IConfiguration _configuration;
     private readonly IServicioKeyVault _servicioKeyVault;
-    private readonly ILogger<ActualizarNumeroCertificadoReportesServicio> _logger;
+    private readonly ILogger<ActualizarNumeroCertificadoReportesAdaptador> _logger;
 
-    public ActualizarNumeroCertificadoReportesServicio(
+    public ActualizarNumeroCertificadoReportesAdaptador(
         VentasDbContext context,
         IVentaRepositorio ventaRepositorio,
         IConfiguration configuration,
         IServicioKeyVault servicioKeyVault,
-        ILogger<ActualizarNumeroCertificadoReportesServicio> logger)
+        ILogger<ActualizarNumeroCertificadoReportesAdaptador> logger)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));

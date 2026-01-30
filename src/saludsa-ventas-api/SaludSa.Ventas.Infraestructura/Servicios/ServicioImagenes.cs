@@ -1,9 +1,11 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Azure.Identity;
 using Azure.Storage.Blobs;
+using Grpc.Core;
 using Microsoft.Extensions.Configuration;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -14,14 +16,22 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ServicioImagenes : IServicioImagenes
 {
+    private const string NombreSecretoConnectionString = "AzureStorage--ConnectionString";
+    
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
+    private readonly IServicioKeyVault _servicioKeyVault;
     private readonly string _urlBaseCdn;
     private readonly string _urlMarcaAgua;
 
     public ServicioImagenes(
         IConfiguration configuration,
+        IBlobStorageGrpcClient blobStorageGrpcClient,
+        IServicioKeyVault servicioKeyVault,
         ILoggerPort loggerEventGrid)
     {
+        _blobStorageGrpcClient = blobStorageGrpcClient ?? throw new ArgumentNullException(nameof(blobStorageGrpcClient));
+        _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _urlBaseCdn = configuration["CDN:BaseUrl"] ?? string.Empty;
         _urlMarcaAgua = configuration["BlobStorage:UrlMarcaAgua"] ?? string.Empty;
@@ -35,24 +45,91 @@ public class ServicioImagenes : IServicioImagenes
         string urlImagen, 
         CancellationToken cancellationToken = default)
     {
+        Console.WriteLine($"[ServicioImagenes] DescargarImagenComoBase64Async - URL: {urlImagen}");
+        
         if (string.IsNullOrWhiteSpace(urlImagen))
         {
+            Console.WriteLine("[ServicioImagenes] URL de imagen vacía o nula");
+            _loggerEventGrid.Warning(
+                "URL de imagen vacía o nula",
+                new Dictionary<string, string>());
             return string.Empty;
         }
 
         // Si ya es Base64, retornar tal cual
         if (urlImagen.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
         {
+            Console.WriteLine("[ServicioImagenes] La imagen ya es Base64, retornando tal cual");
             return urlImagen;
         }
 
         // Si es URL de Blob Storage, usar método específico
         if (urlImagen.Contains("blob.core.windows.net", StringComparison.OrdinalIgnoreCase))
         {
-            return await DescargarDesdeBlobStorageAsync(urlImagen, cancellationToken);
+            Console.WriteLine($"[ServicioImagenes] Detectada URL de Blob Storage: {urlImagen}");
+            _loggerEventGrid.Info(
+                "Detectada URL de Blob Storage, usando método gRPC",
+                new Dictionary<string, string>
+                {
+                    { "Url", urlImagen }
+                });
+            
+            try
+            {
+                // Timeout más largo (10 segundos) para dar tiempo a que el servicio responda
+                using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+                
+                return await DescargarDesdeBlobStorageAsync(urlImagen, linkedCts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                Console.WriteLine($"[ServicioImagenes] TIMEOUT al descargar imagen desde Blob Storage: {urlImagen}");
+                _loggerEventGrid.Warning(
+                    "Timeout al descargar imagen desde Blob Storage, se mantendrá la URL original",
+                    new Dictionary<string, string>
+                    {
+                        { "Url", urlImagen }
+                    });
+                return string.Empty; // Retornar vacío para que se mantenga la URL original
+            }
+            catch (RpcException rpcEx)
+            {
+                Console.WriteLine($"[ServicioImagenes] ERROR gRPC al descargar imagen: {rpcEx.StatusCode} - {rpcEx.Message}");
+                _loggerEventGrid.Warning(
+                    "Error gRPC al descargar imagen desde Blob Storage, se mantendrá la URL original",
+                    new Dictionary<string, string>
+                    {
+                        { "Url", urlImagen },
+                        { "StatusCode", rpcEx.StatusCode.ToString() },
+                        { "Error", rpcEx.Message }
+                    });
+                return string.Empty; // Retornar vacío para que se mantenga la URL original
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ServicioImagenes] ERROR al descargar desde Blob Storage: {ex.GetType().Name} - {ex.Message}");
+                Console.WriteLine($"[ServicioImagenes] StackTrace: {ex.StackTrace}");
+                _loggerEventGrid.Error(
+                    "Error al descargar imagen desde Blob Storage, se mantendrá la URL original",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Url", urlImagen },
+                        { "Error", ex.Message }
+                    });
+                return string.Empty; // Retornar vacío para que se mantenga la URL original
+            }
         }
 
         // Para otras URLs, usar método genérico
+        Console.WriteLine($"[ServicioImagenes] Descargando desde URL externa: {urlImagen}");
+        _loggerEventGrid.Info(
+            "Descargando imagen desde URL externa",
+            new Dictionary<string, string>
+            {
+                { "Url", urlImagen }
+            });
         return await DescargarDesdeUrlAsync(urlImagen, cancellationToken);
     }
 
@@ -101,10 +178,26 @@ public class ServicioImagenes : IServicioImagenes
         for (int i = 0; i < matches.Count; i++)
         {
             var match = matches[i];
-            var nuevaEtiqueta = await ProcesarEtiquetaImgAsync(match, baseUrl, cancellationToken);
-            if (nuevaEtiqueta != null)
+            
+            try
             {
-                replacements.Add((match.Value, nuevaEtiqueta));
+                // Agregar timeout individual para cada imagen (máximo 10 segundos por imagen)
+                using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+                
+                var nuevaEtiqueta = await ProcesarEtiquetaImgAsync(match, baseUrl, linkedCts.Token);
+                if (nuevaEtiqueta != null)
+                {
+                    replacements.Add((match.Value, nuevaEtiqueta));
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Continuar con la siguiente imagen sin bloquear
+            }
+            catch (Exception)
+            {
+                // Continuar con la siguiente imagen sin bloquear
             }
         }
 
@@ -152,33 +245,49 @@ public class ServicioImagenes : IServicioImagenes
         string baseUrl, 
         CancellationToken cancellationToken)
     {
-        // Si es URL HTTP completa, descargar y convertir a Base64
-        if (EsUrlHttp(src))
+        try
         {
-            return await DescargarImagenComoBase64Async(src, cancellationToken);
-        }
+            // Si es URL HTTP completa, descargar y convertir a Base64
+            if (EsUrlHttp(src))
+            {
+                return await DescargarImagenComoBase64Async(src, cancellationToken);
+            }
 
-        // Si contiene [@directorio], reemplazar y descargar
-        if (src.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
-        {
+            // Si contiene [@directorio], reemplazar y descargar
+            if (src.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(baseUrl))
+                {
+                    return null;
+                }
+
+                var urlCompleta = src.Replace("[@directorio]", baseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
+                return await DescargarImagenComoBase64Async(urlCompleta, cancellationToken);
+            }
+
+            // Si es ruta relativa, construir URL completa y descargar
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
                 return null;
             }
 
-            var urlCompleta = src.Replace("[@directorio]", baseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
-            return await DescargarImagenComoBase64Async(urlCompleta, cancellationToken);
+            var rutaLimpia = src.TrimStart('.', '/');
+            var urlFinal = baseUrl + rutaLimpia;
+            return await DescargarImagenComoBase64Async(urlFinal, cancellationToken);
         }
-
-        // Si es ruta relativa, construir URL completa y descargar
-        if (string.IsNullOrWhiteSpace(baseUrl))
+        catch (Exception ex)
         {
+            // Capturar cualquier excepción y retornar null para que el certificado se genere sin imágenes
+            Console.WriteLine($"[ServicioImagenes] EXCEPCIÓN en ObtenerNuevaSrcAsync para '{src}': {ex.GetType().Name} - {ex.Message}");
+            _loggerEventGrid.Warning(
+                "Error al obtener nueva src para imagen, se mantendrá la URL original",
+                new Dictionary<string, string>
+                {
+                    { "Src", src },
+                    { "Error", ex.Message }
+                });
             return null;
         }
-
-        var rutaLimpia = src.TrimStart('.', '/');
-        var urlFinal = baseUrl + rutaLimpia;
-        return await DescargarImagenComoBase64Async(urlFinal, cancellationToken);
     }
 
     private static bool EsUrlHttp(string url)
@@ -232,105 +341,125 @@ public class ServicioImagenes : IServicioImagenes
         {
             if (!Uri.TryCreate(urlImagen, UriKind.Absolute, out var uri))
             {
+                _loggerEventGrid.Warning(
+                    "No se pudo parsear la URL de la imagen",
+                    new Dictionary<string, string>
+                    {
+                        { "Url", urlImagen }
+                    });
                 return string.Empty;
             }
 
             var segments = uri.Segments;
+            
             if (segments.Length < 3)
             {
+                _loggerEventGrid.Warning(
+                    "La URL no tiene suficientes segmentos para extraer contenedor y blob",
+                    new Dictionary<string, string>
+                    {
+                        { "Url", urlImagen },
+                        { "Segmentos", segments.Length.ToString() }
+                    });
                 return string.Empty;
             }
 
-            var accountName = uri.Host.Split('.')[0];
+            // Extraer contenedor y nombre del blob de la URL
+            // Ejemplo: https://stblobnexsadev01.blob.core.windows.net/imagenes/ImagenesCertificados/1_1_1.png
+            // segments[0] = "/"
+            // segments[1] = "imagenes/"
+            // segments[2+] = "ImagenesCertificados/1_1_1.png"
             var containerName = segments[1].TrimEnd('/');
             var blobName = string.Join("", segments.Skip(2)).TrimStart('/');
 
-            var imageBytes = await DescargarBytesAsync(urlImagen, accountName, containerName, blobName, cancellationToken);
+            _loggerEventGrid.Info(
+                "Descargando imagen desde Blob Storage directamente con SDK de Azure",
+                new Dictionary<string, string>
+                {
+                    { "Url", urlImagen },
+                    { "Contenedor", containerName },
+                    { "NombreBlob", blobName }
+                });
+
+            var connectionString = await _servicioKeyVault.ObtenerSecretoAsync(NombreSecretoConnectionString);
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                _loggerEventGrid.Warning(
+                    "No se pudo obtener la connection string de Blob Storage desde KeyVault",
+                    new Dictionary<string, string>
+                    {
+                        { "NombreSecreto", NombreSecretoConnectionString }
+                    });
+                return string.Empty;
+            }
+
+            var blobServiceClient = new BlobServiceClient(connectionString);
+            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+            var blobClient = containerClient.GetBlobClient(blobName);
+            
+            using var memoryStream = new MemoryStream();
+            await blobClient.DownloadToAsync(memoryStream, cancellationToken);
+            var imageBytes = memoryStream.ToArray();
+
             if (imageBytes == null || imageBytes.Length == 0)
             {
+                _loggerEventGrid.Warning(
+                    "No se pudo obtener la imagen desde Blob Storage o está vacía",
+                    new Dictionary<string, string>
+                    {
+                        { "Url", urlImagen },
+                        { "Contenedor", containerName },
+                        { "NombreBlob", blobName }
+                    });
                 return string.Empty;
             }
 
             var dataUri = ConvertirADataUri(imageBytes, blobName);
 
+            _loggerEventGrid.Info(
+                "Imagen descargada exitosamente desde Blob Storage",
+                new Dictionary<string, string>
+                {
+                    { "Url", urlImagen },
+                    { "Contenedor", containerName },
+                    { "NombreBlob", blobName },
+                    { "TamanioBytes", imageBytes.Length.ToString() }
+                });
+
             return dataUri;
         }
-        catch (Exception ex)
+        catch (OperationCanceledException)
         {
-            _loggerEventGrid.Error(
-                "Error al descargar imagen desde Blob Storage",
-                ex,
+            _loggerEventGrid.Warning(
+                "Timeout al descargar imagen desde Blob Storage, se mantendrá la URL original",
                 new Dictionary<string, string>
                 {
                     { "Url", urlImagen }
                 });
             return string.Empty;
         }
-    }
-
-    private async Task<byte[]?> DescargarBytesAsync(
-        string urlImagen,
-        string accountName,
-        string containerName,
-        string blobName,
-        CancellationToken cancellationToken)
-    {
-        // Primero intentar con HTTP público
-        try
+        catch (Azure.RequestFailedException azureEx)
         {
-            using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            var response = await httpClient.GetAsync(urlImagen, cancellationToken);
-
-            if (response.StatusCode == HttpStatusCode.NotFound)
-            {
-                return null;
-            }
-
-            response.EnsureSuccessStatusCode();
-            var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-            return bytes;
-        }
-        catch (HttpRequestException)
-        {
-            // Intentar con Managed Identity
-            return await DescargarConManagedIdentityAsync(accountName, containerName, blobName, cancellationToken);
-        }
-    }
-
-    private async Task<byte[]?> DescargarConManagedIdentityAsync(
-        string accountName,
-        string containerName,
-        string blobName,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var blobServiceClient = new BlobServiceClient(
-                new Uri($"https://{accountName}.blob.core.windows.net"),
-                new DefaultAzureCredential());
-
-            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
-            var blobClient = containerClient.GetBlobClient(blobName);
-
-            using var memoryStream = new MemoryStream();
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            cts.CancelAfter(TimeSpan.FromSeconds(10));
-
-            await blobClient.DownloadToAsync(memoryStream, cts.Token);
-            var bytes = memoryStream.ToArray();
-
-            return bytes;
+            _loggerEventGrid.Warning(
+                "Error al descargar imagen desde Blob Storage con Azure SDK, se mantendrá la URL original",
+                new Dictionary<string, string>
+                {
+                    { "Url", urlImagen },
+                    { "StatusCode", azureEx.Status.ToString() },
+                    { "ErrorCode", azureEx.ErrorCode ?? string.Empty }
+                });
+            return string.Empty;
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al descargar con Managed Identity",
+                "Error al descargar imagen desde Blob Storage, se mantendrá la URL original",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "BlobName", blobName }
+                    { "Url", urlImagen }
                 });
-            return null;
+            return string.Empty;
         }
     }
 

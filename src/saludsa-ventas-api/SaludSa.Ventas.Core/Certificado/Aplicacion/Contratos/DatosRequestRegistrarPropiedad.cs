@@ -23,5 +23,6 @@ public sealed record DatosRequestRegistrarPropiedad(
     int TipoTelefonoId,
     Inmueble Inmueble,
     string CodigoIdentificacion,
+    int DetailPlanIdAffinity,
     DatosFacturacionAffinity? DatosFacturacion = null,
     string? NumeroCuenta = null);

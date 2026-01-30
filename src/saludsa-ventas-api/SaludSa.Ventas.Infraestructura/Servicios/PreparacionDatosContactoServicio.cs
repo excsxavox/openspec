@@ -3,8 +3,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using SaludSa.Ventas.Infraestructura.Constantes;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -40,7 +40,7 @@ public class PreparacionDatosContactoServicio : IPreparacionDatosContactoServici
         
         if (string.IsNullOrWhiteSpace(email))
         {
-            email = ValoresAdicionales.EmailFallback;
+            throw new InvalidOperationException($"No se puede registrar: el correo electrónico es requerido para el cliente {idClienteTipoTitular}");
         }
         
         return (telefono, tipoTelefonoAcronimo, email);
@@ -89,7 +89,7 @@ public class PreparacionDatosContactoServicio : IPreparacionDatosContactoServici
             _loggerEventGrid.Error(
                 "Error al obtener email desde Contactos",
                 ex,
-                new Dictionary<string, string> { { ClavesLogging.IdClientes, idClienteTipoTitular.ToString() } });
+                new Dictionary<string, string> { { ClavesLoggingInfra.IdClientes, idClienteTipoTitular.ToString() } });
             return null;
         }
     }

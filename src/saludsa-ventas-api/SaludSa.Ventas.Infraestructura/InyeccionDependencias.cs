@@ -10,6 +10,7 @@ using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+using SaludSa.Ventas.Infraestructura.Adaptadores;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 
@@ -117,9 +118,10 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioUsuarios, ServicioUsuarios>();
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
+        services.AddScoped<ICatalogoCertificadosServicio, CertificadoAdaptador>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
-        // Registrar dependencias agrupadas para EnriquecerCertificadoRequestDesdeVentaServicio
+        // Registrar dependencias agrupadas para servicios de infraestructura
         services.AddScoped<DependenciasRepositoriosVenta>(sp =>
             new DependenciasRepositoriosVenta(
                 sp.GetRequiredService<IVentaRepositorio>(),
@@ -161,10 +163,11 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosContactoServicio, PreparacionDatosContactoServicio>();
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosMetodoPagoServicio, PreparacionDatosMetodoPagoServicio>();
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosFacturacionServicio, PreparacionDatosFacturacionServicio>();
-        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IRegistroAffinityServicio, RegistroAffinityServicio>();
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConstruccionRequestServicio, ConstruccionRequestServicio>();
         
-        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, EnriquecerCertificadoRequestDesdeVentaServicio>();
+        // Casos de uso de Certificados (orquestadores) - implementaciones en Infraestructura/CasosDeUso
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, CasosDeUso.EnriquecerCertificadoRequestDesdeVentaCasoDeUso>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IRegistroAffinityServicio, CasosDeUso.RegistroAffinityCasoDeUso>();
         
         // Servicio para ventas en Affinity (registro de personas y propiedades)
         services.AddScoped<IServicioVentaAffinity, ServicioVentaAffinity>();
@@ -200,8 +203,8 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioAlmacenamientoArchivo, ServicioAlmacenamientoArchivo>();
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioEtapaVenta, ServicioEtapaVenta>();
 
-        // Servicio para actualizar número de certificado en tablas de reportes
-        services.AddScoped<IActualizarNumeroCertificadoReportesServicio, ActualizarNumeroCertificadoReportesServicio>();
+        // Adaptador para actualizar número de certificado en tablas de reportes
+        services.AddScoped<IActualizarNumeroCertificadoReportesServicio, ActualizarNumeroCertificadoReportesAdaptador>();
 
         // Servicio para exportar ventas a Excel
         services.AddScoped<IExportarVentasExcelServicio, ExportarVentasExcelServicio>();

@@ -26,6 +26,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
     private readonly IObtenerPlanesConPreciosCasoDeUso _obtenerPlanesConPrecios;
     private readonly IRegistrarPersonaCasoDeUso _registrarPersona;
     private readonly IRegistrarPropiedadCasoDeUso _registrarPropiedad;
+    private readonly IObtenerPlantillasCertificadoCasoDeUso _obtenerPlantillasCertificado;
     private readonly ILoggerPort _loggerEventGrid;
 
     public CatalogosServicioGrpc(
@@ -35,6 +36,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         IObtenerPlanesConPreciosCasoDeUso obtenerPlanesConPrecios,
         IRegistrarPersonaCasoDeUso registrarPersona,
         IRegistrarPropiedadCasoDeUso registrarPropiedad,
+        IObtenerPlantillasCertificadoCasoDeUso obtenerPlantillasCertificado,
         ILoggerPort loggerEventGrid)
     {
         _precargarCatalogos = precargarCatalogos;
@@ -43,6 +45,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         _obtenerPlanesConPrecios = obtenerPlanesConPrecios;
         _registrarPersona = registrarPersona ?? throw new ArgumentNullException(nameof(registrarPersona));
         _registrarPropiedad = registrarPropiedad ?? throw new ArgumentNullException(nameof(registrarPropiedad));
+        _obtenerPlantillasCertificado = obtenerPlantillasCertificado ?? throw new ArgumentNullException(nameof(obtenerPlantillasCertificado));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -269,8 +272,32 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
 
             if (!resultado.Exitoso)
             {
+                var mensajeError = resultado.MensajeError ?? "Error al registrar persona";
+                
+                // Incluir la respuesta JSON de Affinity si está disponible para mejor diagnóstico
+                if (!string.IsNullOrWhiteSpace(resultado.JsonRespuesta))
+                {
+                    _loggerEventGrid.Error(
+                        "Error al registrar persona en Affinity",
+                        null,
+                        new Dictionary<string, string>
+                        {
+                            { "MensajeError", mensajeError },
+                            { "JsonRespuesta", resultado.JsonRespuesta.Length > 2000 
+                                ? resultado.JsonRespuesta.Substring(0, 2000) + "..." 
+                                : resultado.JsonRespuesta },
+                            { "Identificacion", registrarPersonaRequest.Identificacion ?? "N/A" }
+                        });
+                }
+                
+                // Si el mensaje de error contiene JSON de Affinity, incluirlo completo
+                var mensajeErrorFinal = !string.IsNullOrWhiteSpace(resultado.JsonRespuesta) 
+                    && mensajeError == resultado.MensajeError
+                    ? resultado.JsonRespuesta 
+                    : mensajeError;
+                
                 throw new RpcException(
-                    new Status(StatusCode.Internal, resultado.MensajeError ?? "Error al registrar persona"));
+                    new Status(StatusCode.Internal, mensajeErrorFinal));
             }
 
             var datosJson = JsonSerializer.Serialize(resultado.Data, JsonOptionsCamelCase);
@@ -289,11 +316,22 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         }
         catch (Exception ex)
         {
+            var mensajeError = !string.IsNullOrWhiteSpace(ex.Message) 
+                ? $"Error: {ex.Message}" 
+                : $"Error: {ex.GetType().Name}";
+            
             _loggerEventGrid.Error(
                 "Error al registrar persona gRPC",
                 ex,
-                new Dictionary<string, string>());
-            throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
+                new Dictionary<string, string>
+                {
+                    { "TipoExcepcion", ex.GetType().Name },
+                    { "Mensaje", ex.Message ?? "N/A" },
+                    { "InnerException", ex.InnerException?.Message ?? "N/A" },
+                    { "StackTrace", ex.StackTrace?.Substring(0, Math.Min(500, ex.StackTrace.Length)) ?? "N/A" }
+                });
+            
+            throw new RpcException(new Status(StatusCode.Internal, mensajeError));
         }
     }
 
@@ -348,6 +386,58 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 "Error al registrar propiedad gRPC",
                 ex,
                 new Dictionary<string, string>());
+            throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene las plantillas HTML de certificado desde Affinity
+    /// </summary>
+    public override async Task<CatalogoRespuesta> ObtenerPlantillasCertificado(
+        ObtenerPlantillasCertificadoSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var obtenerPlantillasRequest = new ObtenerPlantillasCertificadoRequest(
+                request.ClientTypeId,
+                request.PlanId,
+                request.PaymentTypeId);
+
+            var resultado = await _obtenerPlantillasCertificado.EjecutarAsync(obtenerPlantillasRequest, context.CancellationToken);
+
+            if (!resultado.Exitoso)
+            {
+                throw new RpcException(
+                    new Status(StatusCode.Internal, resultado.MensajeError ?? "Error al obtener plantillas de certificado"));
+            }
+
+            // Serializar las plantillas como JSON array
+            var datosJson = JsonSerializer.Serialize(resultado.PlantillasHtml ?? new List<string>(), JsonOptionsCamelCase);
+
+            return new CatalogoRespuesta
+            {
+                Exito = true,
+                Mensaje = "Plantillas de certificado obtenidas exitosamente",
+                DatosJson = datosJson,
+                TotalRegistros = resultado.PlantillasHtml?.Count ?? 0
+            };
+        }
+        catch (RpcException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener plantillas de certificado gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "ClientTypeId", request.ClientTypeId.ToString() },
+                    { "PlanId", request.PlanId.ToString() },
+                    { "PaymentTypeId", request.PaymentTypeId.ToString() }
+                });
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }

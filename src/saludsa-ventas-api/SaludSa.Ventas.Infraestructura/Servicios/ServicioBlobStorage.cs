@@ -10,7 +10,7 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ServicioBlobStorage : IServicioBlobStorage
 {
-    private const string NombreSecretoConnectionString = "AzureStorage--BlobStorage--ConnectionString";
+    private const string NombreSecretoConnectionString = "AzureStorage--ConnectionString";
     private const string NombreContenedor = "certificados";
     private const string RutaCertificados = "CERTIFICADOS/DESTINO";
     private const string ExtensionPdf = ".pdf";

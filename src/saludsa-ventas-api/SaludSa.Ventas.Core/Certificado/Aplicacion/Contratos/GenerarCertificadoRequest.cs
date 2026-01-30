@@ -20,6 +20,9 @@ public record GenerarCertificadoRequest(
     [Required(ErrorMessage = "El tipo de pago es requerido")]
     long idTipoPago,
     
+    [Required(ErrorMessage = "El ID del grupo de producto es requerido")]
+    long IdGrupoProducto,
+    
     string? NombresCompletos = null,
     string? SoloNombres = null,
     string? SoloApellidos = null,

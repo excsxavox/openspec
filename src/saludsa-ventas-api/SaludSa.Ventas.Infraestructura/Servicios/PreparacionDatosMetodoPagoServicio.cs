@@ -2,7 +2,6 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
-using SaludSa.Ventas.Infraestructura.Constantes;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -26,11 +25,20 @@ public class PreparacionDatosMetodoPagoServicio : IPreparacionDatosMetodoPagoSer
         MetodoPagoCliente? metodoPagoActivo,
         CancellationToken cancellationToken = default)
     {
+        // Logging detallado del método de pago recibido
+        var metodoPagoInfo = metodoPagoActivo != null
+            ? $"IdMetodosPago: {metodoPagoActivo.IdMetodosPago}, Activo: {metodoPagoActivo.Activo}, InformacionMetodoPago: {(metodoPagoActivo.InformacionMetodoPago != null && metodoPagoActivo.InformacionMetodoPago.Length > 200 ? metodoPagoActivo.InformacionMetodoPago.Substring(0, 200) + "..." : metodoPagoActivo.InformacionMetodoPago ?? "null")}"
+            : "null";
+        
         (long _, string? tipoCuenta, string? numeroCuenta, int? idAffinityDelJson) = _obtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
+        
+        // Logging de los datos extraídos
+        var datosExtraidos = $"TipoCuenta: {tipoCuenta ?? "null"}, NumeroCuenta: {(string.IsNullOrWhiteSpace(numeroCuenta) ? "null/vacío" : numeroCuenta)}, IdAffinity: {idAffinityDelJson?.ToString() ?? "null"}";
         
         if (string.IsNullOrWhiteSpace(numeroCuenta))
         {
-            throw new InvalidOperationException("No se puede registrar: el número de cuenta es requerido");
+            var mensajeError = $"No se puede registrar: el número de cuenta es requerido. MétodoPago: {metodoPagoInfo}, DatosExtraidos: {datosExtraidos}";
+            throw new InvalidOperationException(mensajeError);
         }
 
         int tipoCuentaId;
@@ -62,20 +70,17 @@ public class PreparacionDatosMetodoPagoServicio : IPreparacionDatosMetodoPagoSer
         
         if (string.IsNullOrWhiteSpace(numeroCuenta))
         {
-            numeroCuenta = ValoresAdicionales.NumeroCuentaFallback;
+            throw new InvalidOperationException("No se puede registrar: el número de cuenta es requerido para bienes");
         }
 
         var tipoCuentaIdAffinityNullable = await _conversionCodigosAffinityServicio.ConvertirCodigoTipoCuentaAIdAffinityAsync(tipoCuenta, cancellationToken);
-        int tipoCuentaIdAffinity;
         
         if (!tipoCuentaIdAffinityNullable.HasValue)
         {
-            tipoCuentaIdAffinity = ValoresAdicionales.TipoCuentaIdAffinityFallbackValor;
+            throw new InvalidOperationException($"No se pudo convertir el código de tipo de cuenta '{tipoCuenta}' a ID de Affinity para bienes");
         }
-        else
-        {
-            tipoCuentaIdAffinity = tipoCuentaIdAffinityNullable.Value;
-        }
+        
+        int tipoCuentaIdAffinity = tipoCuentaIdAffinityNullable.Value;
 
         return (tipoCuenta, numeroCuenta, tipoCuentaIdAffinity);
     }

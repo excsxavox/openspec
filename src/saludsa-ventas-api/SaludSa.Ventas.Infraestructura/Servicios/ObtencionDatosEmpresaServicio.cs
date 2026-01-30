@@ -1,8 +1,8 @@
 using Grpc.Core;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
-using SaludSa.Ventas.Infraestructura.Constantes;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -40,8 +40,8 @@ public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
                 "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC",
                 new Dictionary<string, string>
                 {
-                    { ClavesLogging.IdCompania, idCompania.ToString() },
-                    { ClavesLogging.StatusCode, ex.StatusCode.ToString() }
+                    { ClavesLoggingInfra.IdCompania, idCompania.ToString() },
+                    { ClavesLoggingInfra.StatusCode, ex.StatusCode.ToString() }
                 });
         }
 
@@ -61,8 +61,8 @@ public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
             "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC, usando valor por defecto 9",
             new Dictionary<string, string>
             {
-                { ClavesLogging.IdCompania, idCompania.ToString() },
-                { ClavesLogging.IdVentas, idVentas.ToString() }
+                { ClavesLoggingInfra.IdCompania, idCompania.ToString() },
+                { ClavesLoggingInfra.IdVentas, idVentas.ToString() }
             });
 
         return 9; // Valor por defecto para pruebas

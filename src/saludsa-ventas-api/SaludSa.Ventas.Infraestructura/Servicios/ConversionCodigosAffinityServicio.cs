@@ -7,6 +7,8 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Infraestructura.Constantes;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
+using ClavesJsonInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesJson;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -18,6 +20,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
     private const string CodigoCatalogoProvincias = "PROVINCIAS";
     private const string CodigoCatalogoCiudades = "CIUDADES";
     private const string CodigoCatalogoGeneros = "GENEROS";
+    private const string CodigoCatalogoTiposIdentificacion = "TIPOS_IDENTIFICACION";
     
     private static readonly JsonSerializerOptions JsonSerializerOptionsCaseInsensitive = new()
     {
@@ -74,9 +77,9 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
                 new Dictionary<string, string>
                 {
-                    { ClavesLogging.CodigoProvincia, codigoProvincia },
-                    { ClavesLogging.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLogging.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
+                    { ClavesLoggingInfra.CodigoProvincia, codigoProvincia },
+                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
                 });
             return null;
         }
@@ -85,7 +88,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             _loggerEventGrid.Error(
                 "Error al deserializar respuesta JSON del catálogo de provincias",
                 jsonEx,
-                new Dictionary<string, string> { { ClavesLogging.CodigoProvincia, codigoProvincia } });
+                new Dictionary<string, string> { { ClavesLoggingInfra.CodigoProvincia, codigoProvincia } });
             return null;
         }
         catch (Exception ex)
@@ -93,7 +96,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             _loggerEventGrid.Error(
                 MensajesLogging.ErrorConvertirCodigoProvincia,
                 ex,
-                new Dictionary<string, string> { { ClavesLogging.CodigoProvincia, codigoProvincia } });
+                new Dictionary<string, string> { { ClavesLoggingInfra.CodigoProvincia, codigoProvincia } });
             return null;
         }
     }
@@ -144,10 +147,10 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
                 new Dictionary<string, string>
                 {
-                    { ClavesLogging.CodigoCiudad, codigoCiudad },
-                    { ClavesLogging.ProvinciaIdAffinity, provinciaIdAffinity.ToString() },
-                    { ClavesLogging.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLogging.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
+                    { ClavesLoggingInfra.CodigoCiudad, codigoCiudad },
+                    { ClavesLoggingInfra.ProvinciaIdAffinity, provinciaIdAffinity.ToString() },
+                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
                 });
             return null;
         }
@@ -158,8 +161,8 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 jsonEx,
                 new Dictionary<string, string>
                 {
-                    { ClavesLogging.CodigoCiudad, codigoCiudad },
-                    { ClavesLogging.ProvinciaIdAffinity, provinciaIdAffinity.ToString() }
+                    { ClavesLoggingInfra.CodigoCiudad, codigoCiudad },
+                    { ClavesLoggingInfra.ProvinciaIdAffinity, provinciaIdAffinity.ToString() }
                 });
             return null;
         }
@@ -170,8 +173,8 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClavesLogging.CodigoCiudad, codigoCiudad },
-                    { ClavesLogging.ProvinciaIdAffinity, provinciaIdAffinity.ToString() }
+                    { ClavesLoggingInfra.CodigoCiudad, codigoCiudad },
+                    { ClavesLoggingInfra.ProvinciaIdAffinity, provinciaIdAffinity.ToString() }
                 });
             return null;
         }
@@ -210,9 +213,9 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
                 new Dictionary<string, string>
                 {
-                    { ClavesLogging.CodigoGenero, codigoGenero },
-                    { ClavesLogging.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLogging.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
+                    { ClavesLoggingInfra.CodigoGenero, codigoGenero },
+                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
                 });
             return null;
         }
@@ -221,7 +224,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             _loggerEventGrid.Error(
                 "Error al convertir código de género a ID de Affinity",
                 ex,
-                new Dictionary<string, string> { { ClavesLogging.CodigoGenero, codigoGenero } });
+                new Dictionary<string, string> { { ClavesLoggingInfra.CodigoGenero, codigoGenero } });
             return null;
         }
     }
@@ -263,7 +266,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             _loggerEventGrid.Error(
                 "Error al convertir código de tipo de cuenta a ID de Affinity",
                 ex,
-                new Dictionary<string, string> { { ClavesLogging.CodigoTipoCuenta, codigoTipoCuenta ?? string.Empty } });
+                new Dictionary<string, string> { { ClavesLoggingInfra.CodigoTipoCuenta, codigoTipoCuenta ?? string.Empty } });
             return null;
         }
     }
@@ -333,6 +336,14 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
         try
         {
+            // Si es un GUID, obtener directamente CodigoAffinity desde CatalogoDetalles
+            if (Guid.TryParse(tipoIdentificacion, out var guidTipoIdentificacion))
+            {
+                return await ObtenerCodigoAffinityDesdeGuidAsync(
+                    guidTipoIdentificacion, CodigoCatalogoTiposIdentificacion, cancellationToken);
+            }
+
+            // Si es código o nombre, buscar en la lista de tipos de identificación
             var tiposIdentificacion = await ObtenerTiposIdentificacionDesdeCatalogoAsync(cancellationToken);
             if (tiposIdentificacion == null)
             {
@@ -774,15 +785,44 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
             // Buscar el detalle que coincida con el GUID
             var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
-                d.IdCatalogoDetalles == idCatalogoDetalles && d.Activo);
+                d.IdCatalogoDetalles == idCatalogoDetalles);
 
             if (detalle == null)
             {
+                _loggerEventGrid.Warning(
+                    $"No se encontró el registro en el catálogo '{codigoCatalogo}' con el GUID especificado",
+                    new Dictionary<string, string>
+                    {
+                        { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                        { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                        { "TotalDetallesEnCatalogo", catalogoCompleto.Detalles.Count.ToString() }
+                    });
+                return null;
+            }
+
+            if (!detalle.Activo)
+            {
+                _loggerEventGrid.Warning(
+                    $"El registro en el catálogo '{codigoCatalogo}' con el GUID especificado está inactivo",
+                    new Dictionary<string, string>
+                    {
+                        { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                        { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                        { "NombreDetalle", detalle.Valor ?? "N/A" }
+                    });
                 return null;
             }
 
             if (string.IsNullOrWhiteSpace(detalle.CodigoAffinity))
             {
+                _loggerEventGrid.Warning(
+                    $"El registro en el catálogo '{codigoCatalogo}' con el GUID especificado no tiene CodigoAffinity configurado",
+                    new Dictionary<string, string>
+                    {
+                        { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                        { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                        { "NombreDetalle", detalle.Valor ?? "N/A" }
+                    });
                 return null;
             }
 
@@ -795,8 +835,8 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 jsonEx,
                 new Dictionary<string, string>
                 {
-                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLogging.IdCatalogoDetalles, idCatalogoDetalles.ToString() }
+                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() }
                 });
             return null;
         }
@@ -807,10 +847,10 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 rpcEx,
                 new Dictionary<string, string>
                 {
-                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLogging.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
-                    { ClavesLogging.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLogging.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
+                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
                 });
             return null;
         }
@@ -821,8 +861,8 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLogging.IdCatalogoDetalles, idCatalogoDetalles.ToString() }
+                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() }
                 });
             return null;
         }
@@ -857,7 +897,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
     private static string? BuscarPorCodigo(JsonElement tipoIdentificacion, string codigoBuscado)
     {
-        if (!tipoIdentificacion.TryGetProperty(ClavesJson.Code, out var codeElement))
+        if (!tipoIdentificacion.TryGetProperty(ClavesJsonInfra.Code, out var codeElement))
         {
             return null;
         }
@@ -870,7 +910,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
     private static string? BuscarPorNombre(JsonElement tipoIdentificacion, string codigoBuscado)
     {
-        if (!tipoIdentificacion.TryGetProperty(ClavesJson.Name, out var nameElement))
+        if (!tipoIdentificacion.TryGetProperty(ClavesJsonInfra.Name, out var nameElement))
         {
             return null;
         }
@@ -882,7 +922,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         }
         
         // Si encontramos por nombre, retornar el código
-        if (tipoIdentificacion.TryGetProperty(ClavesJson.Code, out var codeFromName))
+        if (tipoIdentificacion.TryGetProperty(ClavesJsonInfra.Code, out var codeFromName))
         {
             return codeFromName.GetString();
         }
@@ -896,9 +936,9 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
             new Dictionary<string, string>
             {
-                { ClavesLogging.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty },
-                { ClavesLogging.StatusCode, rpcEx.StatusCode.ToString() },
-                { ClavesLogging.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
+                { ClavesLoggingInfra.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty },
+                { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
             });
     }
 
@@ -907,7 +947,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         _loggerEventGrid.Error(
             MensajesLogging.ErrorDeserializarJsonTiposIdentificacion,
             jsonEx,
-            new Dictionary<string, string> { { ClavesLogging.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty } });
+            new Dictionary<string, string> { { ClavesLoggingInfra.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty } });
     }
 
     private void LogErrorObtenerCodigo(string? codigoTipoIdentificacion, Exception ex)
@@ -915,6 +955,6 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         _loggerEventGrid.Error(
             MensajesLogging.ErrorObtenerCodigoIdentificacion,
             ex,
-            new Dictionary<string, string> { { ClavesLogging.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty } });
+            new Dictionary<string, string> { { ClavesLoggingInfra.CodigoTipoIdentificacion, codigoTipoIdentificacion ?? string.Empty } });
     }
 }

@@ -9,7 +9,8 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para registrar una persona/venta en Affinity
-/// Llama al endpoint de Affinity: POST /api/sales/person
+/// Llama al endpoint de Affinity: POST /sales/person
+/// (El BaseAddress ya incluye /api, por lo que el endpoint es relativo sin /api)
 /// </summary>
 public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
 {
@@ -53,24 +54,37 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
             // Serializar el request con snake_case para Affinity
             var jsonBody = JsonSerializer.Serialize(affinityRequest, _jsonOptions);
 
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                var jsonPreview = jsonBody.Length > 1000 ? jsonBody.Substring(0, 1000) + "..." : jsonBody;
+                _logger.LogDebug(
+                    "JSON a enviar a Affinity: {JsonBody}",
+                    jsonPreview);
+            }
+
             // Llamar a Affinity
+            // Nota: El BaseAddress ya incluye /api, por lo que el endpoint debe ser /sales/person (sin /api)
             var (exitoso, jsonRespuesta, mensajeError) = await _affinityCliente.EnviarPostAsync(
-                "/api/sales/person",
+                "/sales/person",
                 jsonBody,
                 cancellationToken);
 
             if (!exitoso)
             {
+                var mensajeErrorFinal = mensajeError ?? "Error al registrar persona en Affinity";
+                
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
                     _logger.LogWarning(
-                        "Error al registrar persona en Affinity: {Error}",
-                        mensajeError);
+                        "Error al registrar persona en Affinity: {Error}. Respuesta: {Respuesta}",
+                        mensajeErrorFinal,
+                        jsonRespuesta ?? "(vacía)");
                 }
 
                 return new RegistrarPersonaResultado(
                     Exitoso: false,
-                    MensajeError: mensajeError ?? "Error al registrar persona en Affinity"
+                    MensajeError: mensajeErrorFinal,
+                    JsonRespuesta: jsonRespuesta
                 );
             }
 
@@ -91,19 +105,42 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
                 Data: response
             );
         }
-        catch (Exception ex)
+        catch (AutoMapper.AutoMapperMappingException mapperEx)
         {
+            var mensajeError = $"Error al mapear datos para Affinity: {mapperEx.Message}";
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                _logger.LogError(ex,
-                    "Error al registrar persona en Affinity para identificación: {Identificacion}",
+                _logger.LogError(mapperEx,
+                    "Error de AutoMapper al registrar persona en Affinity para identificación: {Identificacion}",
                     request.Identificacion);
             }
 
             return new RegistrarPersonaResultado(
                 Exitoso: false,
-                MensajeError: "Error interno al procesar la solicitud",
-                Errores: new List<string> { ex.Message }
+                MensajeError: mensajeError,
+                Errores: new List<string> { mapperEx.Message, mapperEx.InnerException?.Message ?? string.Empty }
+                    .Where(e => !string.IsNullOrWhiteSpace(e))
+                    .ToList()
+            );
+        }
+        catch (Exception ex)
+        {
+            var mensajeError = $"Error interno al procesar la solicitud: {ex.Message}";
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex,
+                    "Error al registrar persona en Affinity para identificación: {Identificacion}. Tipo: {TipoExcepcion}, Mensaje: {Mensaje}",
+                    request.Identificacion,
+                    ex.GetType().Name,
+                    ex.Message);
+            }
+
+            return new RegistrarPersonaResultado(
+                Exitoso: false,
+                MensajeError: mensajeError,
+                Errores: new List<string> { ex.Message, ex.InnerException?.Message ?? string.Empty }
+                    .Where(e => !string.IsNullOrWhiteSpace(e))
+                    .ToList()
             );
         }
     }
