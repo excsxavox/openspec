@@ -99,6 +99,12 @@ public class BulkLoadServiceBusService
                 _logger.LogDebug("Evento de progreso publicado: JobId={JobId}, Progreso={Progreso}%", request.JobId, request.Progreso);
             }
         }
+        catch (ServiceBusException sbEx) when (sbEx.Reason == ServiceBusFailureReason.MessagingEntityNotFound)
+        {
+            // El topic no existe - es un problema de configuración, no crítico
+            _logger.LogWarning("No se pudo publicar evento de progreso: el topic de eventos no existe. JobId={JobId}. " +
+                "Esto no afecta el procesamiento del job. Verifique la configuración del topic 'export-events-topic' en Service Bus.", request.JobId);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al publicar evento de progreso: {JobId}", request.JobId);
@@ -146,6 +152,12 @@ public class BulkLoadServiceBusService
                 _logger.LogInformation("Evento de completado publicado: JobId={JobId}", jobId);
             }
         }
+        catch (ServiceBusException sbEx) when (sbEx.Reason == ServiceBusFailureReason.MessagingEntityNotFound)
+        {
+            // El topic no existe - es un problema de configuración, no crítico
+            _logger.LogWarning("No se pudo publicar evento de completado: el topic de eventos no existe. JobId={JobId}. " +
+                "Esto no afecta el procesamiento del job. Verifique la configuración del topic 'export-events-topic' en Service Bus.", jobId);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al publicar evento de completado: {JobId}", jobId);
@@ -189,6 +201,12 @@ public class BulkLoadServiceBusService
             {
                 _logger.LogWarning("Evento de fallo publicado: JobId={JobId}, Error={Error}", jobId, mensajeError);
             }
+        }
+        catch (ServiceBusException sbEx) when (sbEx.Reason == ServiceBusFailureReason.MessagingEntityNotFound)
+        {
+            // El topic no existe - es un problema de configuración, no crítico
+            _logger.LogWarning("No se pudo publicar evento de fallo: el topic de eventos no existe. JobId={JobId}. " +
+                "Esto no afecta el procesamiento del job. Verifique la configuración del topic 'export-events-topic' en Service Bus.", jobId);
         }
         catch (Exception ex)
         {
