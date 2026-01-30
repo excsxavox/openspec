@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
@@ -17,18 +16,18 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
     private const string ProveedorEntraId = "EntraID";
 
     private readonly CallbackHandler _cadenaCallback;
-    private readonly ILogger<DevolucionLlamadaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
     private readonly IServicioClienteUsuarios _servicioClienteUsuarios;
 
     public DevolucionLlamadaCasoDeUso(
         IFabricaCadenaCallback fabricaCadenaCallback,
-        ILogger<DevolucionLlamadaCasoDeUso> logger,
+        ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,
         IServicioClienteUsuarios servicioClienteUsuarios)
     {
         _cadenaCallback = fabricaCadenaCallback.CrearCadena();
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
         _auditoria = auditoria;
         _servicioClienteUsuarios = servicioClienteUsuarios;
     }
@@ -61,10 +60,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
             if (contexto.TieneErrores)
             {
                 var errores = string.Join(", ", contexto.Errores);
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Callback falló con errores: {Errores}", errores);
-                }
+                _loggerEventGrid.Warning($"Callback falló con errores: {errores}");
                 
                 // Registrar evento de autenticación fallida
                 var eventoFallido = AutenticacionEvento.LoginFallido(
@@ -82,10 +78,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 contexto.Usuario == null ||
                 contexto.InfoUsuarioMicrosoft == null)
             {
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    _logger.LogError("Flujo incompleto: faltan datos necesarios en el contexto");
-                }
+                _loggerEventGrid.Error("Flujo incompleto: faltan datos necesarios en el contexto");
                 
                 // Registrar evento de autenticación fallida
                 var eventoFallido = AutenticacionEvento.LoginFallido(
@@ -117,11 +110,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 }
                 catch (Exception ex)
                 {
-                    if (_logger.IsEnabled(LogLevel.Warning))
-                    {
-                        _logger.LogWarning(ex, "No se pudo obtener IdAffinity de CompaniaNegocio para IdCompania: {IdCompania}", 
-                            contexto.Usuario.IdCompania);
-                    }
+                    _loggerEventGrid.Error($"No se pudo obtener IdAffinity de CompaniaNegocio para IdCompania: {contexto.Usuario.IdCompania}", ex);
                     // Continuar sin IdAffinity si hay error
                 }
             }
@@ -155,10 +144,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Excepción no controlada al procesar callback OAuth");
-            }
+            _loggerEventGrid.Error("Excepción no controlada al procesar callback OAuth", ex);
             
             // Registrar evento de autenticación fallida por excepción
             var eventoFallido = AutenticacionEvento.LoginFallido(
