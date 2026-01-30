@@ -13,6 +13,14 @@ namespace SaludSa.Usuarios.Infraestructura.Handlers;
 public class ValidarUsuariosExistentesHandler : ProcesamientoHandlerBase
 {
     private const string CampoErrorUsuarioExistente = "Usuario Existente";
+    
+    /// <summary>
+    /// Valida si los usuarios de las filas ya existen en la base de datos
+    /// </summary>
+    /// <param name="filas">Lista de filas a validar</param>
+    /// <param name="contexto">Contexto de procesamiento con servicios y configuración</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado del procesamiento. Si encuentra usuarios existentes, marca el job como fallido</returns>
     protected override async Task<ResultadoProcesamiento> ProcesarEspecificoAsync(
         List<FilaCargaMasivaDto> filas,
         ContextoProcesamiento contexto,
