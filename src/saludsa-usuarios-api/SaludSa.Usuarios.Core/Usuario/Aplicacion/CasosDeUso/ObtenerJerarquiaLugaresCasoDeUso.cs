@@ -3,7 +3,6 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -15,16 +14,16 @@ public class ObtenerJerarquiaLugaresCasoDeUso
 {
     private readonly IServicioJerarquiaLugar _servicioJerarquiaLugar;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
-    private readonly ILogger<ObtenerJerarquiaLugaresCasoDeUso> _logger;
+    private readonly ObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
 
     public ObtenerJerarquiaLugaresCasoDeUso(
         IServicioJerarquiaLugar servicioJerarquiaLugar,
         ICompaniaNegocioRepositorio companiaNegocioRepositorio,
-        ILogger<ObtenerJerarquiaLugaresCasoDeUso> logger)
+        ObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso)
     {
         _servicioJerarquiaLugar = servicioJerarquiaLugar;
         _companiaNegocioRepositorio = companiaNegocioRepositorio;
-        _logger = logger;
+        _obtenerJerarquiaZonasCasoDeUso = obtenerJerarquiaZonasCasoDeUso;
     }
 
     public async Task<JerarquiaLugaresRespuesta> EjecutarAsync(
@@ -38,7 +37,7 @@ public class ObtenerJerarquiaLugaresCasoDeUso
 
         try
         {
-            // Construir la jerarquía usando el servicio de dominio
+            // Construir la jerarquía de lugares usando el servicio de dominio
             var componentesLugar = await _servicioJerarquiaLugar.ConstruirJerarquiaPorCompaniaAsync(
                 idCompania,
                 cancellationToken);
@@ -48,6 +47,11 @@ public class ObtenerJerarquiaLugaresCasoDeUso
                 .Select(c => MapearComponenteADto(c))
                 .ToList();
 
+            // Obtener jerarquía de zonas
+            var jerarquiaZonasRespuesta = await _obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(
+                idCompania,
+                cancellationToken);
+
             // Obtener IdAffinity de CompaniaNegocio
             var companiaNegocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
             var idAffinity = companiaNegocio?.IdAffinity;
@@ -55,15 +59,12 @@ public class ObtenerJerarquiaLugaresCasoDeUso
             return new JerarquiaLugaresRespuesta(
                 IdCompania: idCompania,
                 IdAffinity: idAffinity,
-                Lugares: lugaresDto
+                Lugares: lugaresDto,
+                Zonas: jerarquiaZonasRespuesta.Zonas
             );
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error al obtener jerarquía de lugares para IdCompania: {IdCompania}", idCompania);
-            }
             throw new EntidadNoEncontradaExcepcion("Lugares", $"No se encontraron lugares para la compañía {idCompania}");
         }
     }

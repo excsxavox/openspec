@@ -1,0 +1,35 @@
+namespace SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
+
+/// <summary>
+/// Entidad de dominio que representa información completa del cliente
+/// </summary>
+public sealed class InfoClienteDominio
+{
+    // Datos del interviniente
+    public Guid IdInterviniente { get; init; }
+    public string? Nombres { get; init; }
+    public string? Apellidos { get; init; }
+    public string NumeroIdentificacion { get; init; } = string.Empty;
+    public string IdCatProvincia { get; init; } = string.Empty;
+    public string IdCatCiudad { get; init; } = string.Empty;
+    public string CorreoElectronico { get; init; } = string.Empty;
+
+    // Datos del cliente
+    public Guid? IdCliente { get; init; }
+    public string IdCatGenero { get; init; } = string.Empty;
+    public string IdCatEstadoCivil { get; init; } = string.Empty;
+    public string IdCatNacionalidad { get; init; } = string.Empty;
+    public string IdCatProvinciaNacimiento { get; init; } = string.Empty;
+    public DateTime? FechaNacimiento { get; init; }
+    public string IdCatProvinciaResidencia { get; init; } = string.Empty;
+    public string IdCatCiudadResidencia { get; init; } = string.Empty;
+    public string? IdCatProvinciaTrabajo { get; init; }
+    public string? IdCatCiudadTrabajo { get; init; }
+
+    // Contactos
+    public List<ContactoInfoDominio> Contactos { get; init; } = new();
+
+    // Direcciones
+    public DireccionDominio? DireccionDomicilio { get; init; }
+    public DireccionDominio? DireccionLaboral { get; init; }
+}

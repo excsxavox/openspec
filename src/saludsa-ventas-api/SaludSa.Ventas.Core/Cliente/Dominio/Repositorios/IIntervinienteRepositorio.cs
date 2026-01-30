@@ -71,6 +71,7 @@ public record ConsultarIntervinientesFiltros(
     string? Apellidos = null,
     string? NombresApellidos = null,  // Búsqueda LIKE en Nombres + Apellidos combinados
     string? NumeroIdentificacionLike = null,  // Búsqueda LIKE en NumeroIdentificacion
+    string? TextoBusquedaCombinada = null,  // Búsqueda combinada: número de identificación (exacto/LIKE) O nombres/apellidos (LIKE)
     string? IdCatTipoIdentificacion = null,
     string? IdCatProvincia = null,
     string? IdCatCiudad = null,

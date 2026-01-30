@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
@@ -5,9 +6,11 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using EntidadesCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -23,7 +26,10 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
+    private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
     private readonly ILoggerPort _loggerEventGrid;
+
+    private const string ClaveIdVentas = "IdVentas";
 
     public ObtenerVentaCompletaPorIdCasoDeUso(
         IVentaRepositorio ventaRepositorio,
@@ -31,6 +37,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         IInmuebleRepositorio inmuebleRepositorio,
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
+        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
         ILoggerPort loggerEventGrid)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
@@ -38,6 +45,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+        _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -60,7 +68,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             }
 
             // Mapear la entidad a DTO
-            var ventaDto = MapearADto(venta);
+            var ventaDto = VentaMapperHelper.MapearADto(venta);
 
             // Cargar todas las relaciones
             var documentos = await CargarDocumentosAsync(idVentas, cancellationToken);
@@ -68,6 +76,10 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             var titular = await CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
             var contratante = await CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
             var facturacion = await CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
+            // Usar directamente el valor JSON de la entidad en lugar de serializar de nuevo
+            // venta.IdMetodosPago ya es un string JSON desde la base de datos
+            var idMetodosPagoJson = venta.IdMetodosPago;
+            var metodosPago = await CargarMetodosPagoAsync(idMetodosPagoJson, ventaDto.IdClienteTipoContratante, ventaDto.IdVentas, cancellationToken);
 
             // Construir la venta completa
             var ventaCompleta = new VentaCompletaDto(
@@ -75,7 +87,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 Titular: titular,
                 Contratante: contratante,
                 Facturacion: facturacion,
-                MetodosPago: new List<MetodoPagoDto>(), // Lista vacía ya que la tabla fue eliminada
+                MetodosPago: metodosPago,
                 Documentos: documentos,
                 Inmuebles: inmuebles);
 
@@ -88,7 +100,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdVentas", idVentas.ToString() },
+                    { ClaveIdVentas, idVentas.ToString() },
                     { "Mensaje", ex.Message }
                 });
             return Resultado<VentaCompletaDto>.Fallo(
@@ -96,40 +108,6 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         }
     }
 
-    /// <summary>
-    /// Mapea una entidad Venta a VentaDto
-    /// </summary>
-    private static VentaDto MapearADto(Certificado.Entidades.Venta venta)
-    {
-        return new VentaDto(
-            IdVentas: venta.IdVentas,
-            IdVentasPadre: venta.IdVentasPadre,
-            IdCompania: venta.IdCompania,
-            IdClienteTipoContratante: venta.IdClienteTipoContratante,
-            IdClienteTipoTitular: venta.IdClienteTipoTitular,
-            IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
-            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
-            IdGrupoProducto: venta.IdGrupoProducto,
-            IdProducto: venta.IdProducto,
-            IdPlan: venta.IdPlan,
-            IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
-            Monto: venta.Monto,
-            IdMetodosPago: venta.IdMetodosPago,
-            IdCatEtapa: venta.IdCatEtapa,
-            IdCatEstado: venta.IdCatEstado,
-            IdCatTipoVenta: venta.IdCatTipoVenta,
-            IdVendedor: venta.IdVendedor,
-            IdJerarquiaZona: venta.IdJerarquiaZona,
-            IdLugar: venta.IdLugar,
-            FechaVenta: venta.FechaVenta,
-            Activo: venta.Activo,
-            FechaCreacion: venta.FechaCreacion,
-            FechaModificacion: venta.FechaModificacion,
-            FechaEliminacion: venta.FechaEliminacion,
-            UsuarioCreacion: venta.UsuarioCreacion,
-            UsuarioModificacion: venta.UsuarioModificacion,
-            UsuarioEliminacion: venta.UsuarioEliminacion);
-    }
 
     /// <summary>
     /// Carga los documentos de una venta
@@ -159,7 +137,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 return respuestaDocumentos.Datos ?? new List<DocumentoDto>();
             },
             "cargar documentos de la venta",
-            new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } },
+            new Dictionary<string, string> { { ClaveIdVentas, idVentas.ToString() } },
             defaultValue: new List<DocumentoDto>());
     }
 
@@ -177,46 +155,13 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                     idVentas,
                     cancellationToken);
 
-                return inmueblesEntidades.Select(ConvertirInmuebleADto).ToList();
+                return inmueblesEntidades.Select(VentaCompletaHelper.ConvertirInmuebleADto).ToList();
             },
             "cargar inmuebles de la venta",
-            new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } },
+            new Dictionary<string, string> { { ClaveIdVentas, idVentas.ToString() } },
             defaultValue: new List<InmuebleDto>());
     }
 
-    /// <summary>
-    /// Convierte una entidad Inmueble a DTO
-    /// </summary>
-    private static InmuebleDto ConvertirInmuebleADto(Certificado.Entidades.Inmueble inmueble)
-    {
-        return new InmuebleDto(
-            IdInmuebles: inmueble.IdInmuebles,
-            IdVentas: inmueble.IdVentas,
-            IdCatTipoBien: inmueble.IdCatTipoBien,
-            IdCatProvincia: inmueble.IdCatProvincia,
-            IdCatCiudad: inmueble.IdCatCiudad,
-            CallePrincipal: inmueble.CallePrincipal,
-            CalleSecundaria: inmueble.CalleSecundaria,
-            Sector: inmueble.Sector,
-            NombreConjunto: inmueble.NombreConjunto,
-            NumeroManzana: inmueble.NumeroManzana,
-            NumeroCasa: inmueble.NumeroCasa,
-            AnioConstruccion: inmueble.AnioConstruccion,
-            NumeroPisos: inmueble.NumeroPisos,
-            DistanciaMarMetros: inmueble.DistanciaMarMetros,
-            EsRegionInsular: inmueble.EsRegionInsular,
-            EsZonaUrbana: inmueble.EsZonaUrbana,
-            CumpleValidaciones: inmueble.CumpleValidaciones,
-            Observaciones: inmueble.Observaciones,
-            DetalleEstructura: inmueble.DetalleEstructura,
-            Activo: inmueble.Activo,
-            FechaCreacion: inmueble.FechaCreacion,
-            FechaModificacion: inmueble.FechaModificacion,
-            FechaEliminacion: inmueble.FechaEliminacion,
-            UsuarioCreacion: inmueble.UsuarioCreacion,
-            UsuarioModificacion: inmueble.UsuarioModificacion,
-            UsuarioEliminacion: inmueble.UsuarioEliminacion);
-    }
 
     /// <summary>
     /// Carga la información del titular
@@ -242,19 +187,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 if (intervinienteTitular == null)
                     return null;
 
-                var nombreCompleto = ConstruirNombreCompleto(intervinienteTitular);
-
-                return new TitularDto(
-                    IdClientes: clienteTitular.IdClientes,
-                    IdIntervinientes: intervinienteTitular.IdIntervinientes,
-                    NumeroIdentificacion: intervinienteTitular.NumeroIdentificacion,
-                    TipoIdentificacion: intervinienteTitular.IdCatTipoIdentificacion,
-                    Nombres: intervinienteTitular.Nombres,
-                    Apellidos: intervinienteTitular.Apellidos,
-                    NombreCompleto: nombreCompleto,
-                    CorreoElectronico: intervinienteTitular.CorreoElectronico,
-                    Telefono: intervinienteTitular.Telefono,
-                    Celular: intervinienteTitular.Celular);
+                return VentaCompletaHelper.CrearTitularDto(clienteTitular, intervinienteTitular);
             },
             "cargar titular de la venta",
             new Dictionary<string, string> { { "IdClienteTitular", idClienteTitular.ToString() } },
@@ -285,20 +218,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 if (intervinienteContratante == null)
                     return null;
 
-                var nombreCompleto = ConstruirNombreCompleto(intervinienteContratante);
-
-                return new ContratanteDto(
-                    IdClientes: clienteContratante.IdClientes,
-                    IdIntervinientes: intervinienteContratante.IdIntervinientes,
-                    NumeroIdentificacion: intervinienteContratante.NumeroIdentificacion,
-                    TipoIdentificacion: intervinienteContratante.IdCatTipoIdentificacion,
-                    Nombres: intervinienteContratante.Nombres,
-                    Apellidos: intervinienteContratante.Apellidos,
-                    NombreCompleto: nombreCompleto,
-                    RazonSocial: intervinienteContratante.RazonSocial,
-                    CorreoElectronico: intervinienteContratante.CorreoElectronico,
-                    Telefono: intervinienteContratante.Telefono,
-                    Celular: intervinienteContratante.Celular);
+                return VentaCompletaHelper.CrearContratanteDto(clienteContratante, intervinienteContratante);
             },
             "cargar contratante de la venta",
             new Dictionary<string, string> { { "IdClienteContratante", idClienteContratante.ToString() } },
@@ -322,19 +242,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 if (intervinienteFacturacion == null)
                     return null;
 
-                var nombreCompleto = ConstruirNombreCompleto(intervinienteFacturacion);
-
-                return new FacturacionDto(
-                    IdIntervinientes: intervinienteFacturacion.IdIntervinientes,
-                    NumeroIdentificacion: intervinienteFacturacion.NumeroIdentificacion,
-                    TipoIdentificacion: intervinienteFacturacion.IdCatTipoIdentificacion,
-                    Nombres: intervinienteFacturacion.Nombres,
-                    Apellidos: intervinienteFacturacion.Apellidos,
-                    NombreCompleto: nombreCompleto,
-                    RazonSocial: intervinienteFacturacion.RazonSocial,
-                    CorreoElectronico: intervinienteFacturacion.CorreoElectronico,
-                    Telefono: intervinienteFacturacion.Telefono,
-                    Celular: intervinienteFacturacion.Celular);
+                return VentaCompletaHelper.CrearFacturacionDto(intervinienteFacturacion);
             },
             "cargar facturacion de la venta",
             new Dictionary<string, string> { { "IdIntervinienteFacturacion", idIntervinienteFacturacion.ToString() } },
@@ -365,16 +273,92 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     }
 
     /// <summary>
-    /// Construye el nombre completo a partir de nombres, apellidos o razón social
+    /// Carga los métodos de pago de la venta desde la tabla de Clientes
     /// </summary>
-    private static string ConstruirNombreCompleto(EntidadesCliente.Interviniente interviniente)
+    private async Task<List<MetodoPagoDto>> CargarMetodosPagoAsync(
+        string? idMetodosPagoJson,
+        Guid idCliente,
+        Guid idVentas,
+        CancellationToken cancellationToken)
     {
-        if (!string.IsNullOrWhiteSpace(interviniente.Nombres) ||
-            !string.IsNullOrWhiteSpace(interviniente.Apellidos))
-        {
-            return $"{interviniente.Nombres} {interviniente.Apellidos}".Trim();
-        }
+        return await EjecutarConManejoErrorAsync(
+            async () =>
+            {
+                var metodosPago = new List<MetodoPagoDto>();
 
-        return interviniente.RazonSocial ?? string.Empty;
+                // Si no hay métodos de pago guardados, retornar lista vacía
+                if (string.IsNullOrWhiteSpace(idMetodosPagoJson) || idMetodosPagoJson == "[]")
+                {
+                    return metodosPago;
+                }
+
+                try
+                {
+                    // Parsear el JSON con los IDs de métodos de pago
+                    var idsMetodosPago = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+
+                    if (idsMetodosPago == null || idsMetodosPago.Count == 0)
+                    {
+                        return metodosPago;
+                    }
+
+                    // Cargar cada método de pago desde la tabla de Clientes
+                    foreach (var idMetodoPago in idsMetodosPago)
+                    {
+                        var metodoPagoCliente = await _metodoPagoClienteRepositorio
+                            .ObtenerPorIdAsync(idMetodoPago, cancellationToken);
+
+                        if (metodoPagoCliente != null && metodoPagoCliente.Activo)
+                        {
+                            // Convertir el método de pago del cliente al DTO
+                            var metodoPagoDto = ConvertirMetodoPagoClienteADto(metodoPagoCliente, idVentas);
+                            metodosPago.Add(metodoPagoDto);
+                        }
+                    }
+                }
+                catch (JsonException ex)
+                {
+                    _loggerEventGrid.Error(
+                        "Error al deserializar métodos de pago",
+                        ex,
+                        new Dictionary<string, string>
+                        {
+                            { "IdCliente", idCliente.ToString() },
+                            { "IdMetodosPagoJson", idMetodosPagoJson }
+                        });
+                }
+
+                return metodosPago;
+            },
+            "cargar métodos de pago de la venta",
+            new Dictionary<string, string> 
+            { 
+                { "IdCliente", idCliente.ToString() },
+                { ClaveIdVentas, idVentas.ToString() },
+                { "IdMetodosPagoJson", idMetodosPagoJson ?? "null" }
+            },
+            defaultValue: new List<MetodoPagoDto>());
     }
+
+    /// <summary>
+    /// Convierte un método de pago del cliente a DTO
+    /// Nota: La información específica está en JSON y requiere procesamiento adicional
+    /// </summary>
+    private static MetodoPagoDto ConvertirMetodoPagoClienteADto(EntidadesCliente.MetodoPagoCliente metodoPagoCliente, Guid idVentas)
+    {
+        return new MetodoPagoDto
+        {
+            IdMetodosPago = metodoPagoCliente.IdMetodosPago,
+            IdVentas = idVentas, // Asignar el ID de la venta para que el frontend pueda identificar a qué venta pertenece
+            IdCatTipoMetodoPago = metodoPagoCliente.IdCatTipoMetodoPago,
+            InformacionMetodoPago = metodoPagoCliente.InformacionMetodoPago,
+            Observaciones = metodoPagoCliente.Observaciones,
+            Activo = metodoPagoCliente.Activo,
+            FechaCreacion = metodoPagoCliente.FechaCreacion,
+            TarjetaCredito = null, // Se deserializa en el cliente desde InformacionMetodoPago
+            TransferenciaBancaria = null // Se deserializa en el cliente desde InformacionMetodoPago
+        };
+    }
+
+
 }

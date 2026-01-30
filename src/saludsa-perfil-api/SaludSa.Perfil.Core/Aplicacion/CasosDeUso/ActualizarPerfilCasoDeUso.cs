@@ -44,53 +44,30 @@ public class ActualizarPerfilCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        var idCompania = ValidarIdCompaniaDelToken(idCompaniaDelToken);
-        
         var perfil = await ObtenerYValidarPerfilAsync(solicitud.IdPerfil, cancellationToken);
         
-        await ValidarNombreDuplicadoAsync(solicitud, idCompania, cancellationToken);
+        // Usar el IdCompania del perfil existente para validaciones
+        await ValidarNombreDuplicadoAsync(solicitud, perfil.IdCompania, cancellationToken);
         
         await ValidarComponentesAsync(solicitud, cancellationToken);
 
-        ActualizarDatosBasicos(perfil, solicitud, idCompania, usuarioAuditoria);
-        
-        ActualizarEstadoPerfil(perfil, solicitud, usuarioAuditoria);
+        // Preparar componentes para sincronización
+        var componentesParaSincronizar = solicitud.ComponentesUI
+            .Select(c => (c.IdComponenteUI, c.EsVisible))
+            .ToList();
 
-        var componentesExistentesDict = await SincronizarComponentesEnMemoriaAsync(
-            perfil, 
-            solicitud, 
-            usuarioAuditoria, 
-            cancellationToken);
+        // Actualizar perfil completo en el repositorio (datos básicos, estado y componentes)
+        var (perfilActualizado, componentesActivos, componentesCreados, componentesActualizados) = 
+            await _repositorio.ActualizarPerfilCompletoAsync(
+                solicitud.IdPerfil,
+                solicitud.NombrePerfil,
+                solicitud.DescripcionPerfil,
+                solicitud.Activo,
+                componentesParaSincronizar,
+                usuarioAuditoria,
+                cancellationToken);
 
-        await GuardarCambiosAsync(perfil, cancellationToken);
-
-        var estadisticas = await CalcularEstadisticasAsync(
-            solicitud.IdPerfil, 
-            solicitud.ComponentesUI, 
-            componentesExistentesDict, 
-            cancellationToken);
-
-        return CrearRespuesta(perfil, estadisticas);
-    }
-
-    private Guid ValidarIdCompaniaDelToken(Guid? idCompaniaDelToken)
-    {
-        if (!idCompaniaDelToken.HasValue || idCompaniaDelToken.Value == Guid.Empty)
-        {
-            LogIdCompaniaNoEncontrado();
-            throw new ValidacionDominioExcepcion(
-                "El IdCompania es requerido y debe estar presente en el token de autenticación");
-        }
-
-        return idCompaniaDelToken.Value;
-    }
-
-    private void LogIdCompaniaNoEncontrado()
-    {
-        if (_logger.IsEnabled(LogLevel.Error))
-        {
-            _logger.LogError("No se encontró IdCompania en el token de autenticación");
-        }
+        return CrearRespuesta(perfilActualizado, (componentesActivos, componentesCreados, componentesActualizados));
     }
 
     private async Task<PerfilEntidad> ObtenerYValidarPerfilAsync(
@@ -216,85 +193,6 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
-    private static void ActualizarDatosBasicos(
-        PerfilEntidad perfil,
-        ActualizarPerfilSolicitud solicitud,
-        Guid idCompania,
-        string usuarioAuditoria)
-    {
-        perfil.Actualizar(
-            solicitud.NombrePerfil,
-            idCompania,
-            solicitud.DescripcionPerfil,
-            usuarioAuditoria);
-    }
-
-    private static void ActualizarEstadoPerfil(
-        PerfilEntidad perfil,
-        ActualizarPerfilSolicitud solicitud,
-        string usuarioAuditoria)
-    {
-        if (!solicitud.Activo && perfil.Activo)
-        {
-            perfil.Eliminar(usuarioAuditoria);
-        }
-        else if (solicitud.Activo && !perfil.Activo)
-        {
-            perfil.Reactivar(usuarioAuditoria);
-        }
-    }
-
-    private async Task<Dictionary<Guid, PerfilComponenteUI>> SincronizarComponentesEnMemoriaAsync(
-        PerfilEntidad perfil,
-        ActualizarPerfilSolicitud solicitud,
-        string usuarioAuditoria,
-        CancellationToken cancellationToken)
-    {
-        var perfilConComponentes = await _repositorio.ObtenerPorIdConTodosLosComponentesAsync(
-            solicitud.IdPerfil,
-            cancellationToken);
-
-        var componentesExistentesDict = perfilConComponentes?.PerfilComponentesUI
-            .ToDictionary(pc => pc.IdComponenteUI) ?? new Dictionary<Guid, PerfilComponenteUI>();
-
-        var componentesParaSincronizar = solicitud.ComponentesUI
-            .Select(c => (c.IdComponenteUI, c.EsVisible))
-            .ToList();
-
-        perfil.SincronizarComponentes(
-            componentesParaSincronizar,
-            componentesExistentesDict,
-            usuarioAuditoria);
-
-        return componentesExistentesDict;
-    }
-
-    private async Task GuardarCambiosAsync(
-        PerfilEntidad perfil,
-        CancellationToken cancellationToken)
-    {
-        await _repositorio.GuardarPerfilAsync(perfil, cancellationToken);
-        await _repositorio.SincronizarComponentesAsync(perfil, cancellationToken);
-    }
-
-    private async Task<(int componentesActivos, int componentesCreados, int componentesActualizados)> CalcularEstadisticasAsync(
-        Guid idPerfil,
-        List<ComponenteUICrearDto> componentesSolicitud,
-        Dictionary<Guid, PerfilComponenteUI> componentesExistentesDict,
-        CancellationToken cancellationToken)
-    {
-        var perfilActualizado = await _repositorio.ObtenerPorIdConTodosLosComponentesAsync(
-            idPerfil,
-            cancellationToken);
-
-        var componentesActivos = perfilActualizado?.PerfilComponentesUI.Count(pc => pc.Activo) ?? 0;
-        var componentesCreados = componentesSolicitud
-            .Count(c => !componentesExistentesDict.TryGetValue(c.IdComponenteUI, out _));
-        var componentesActualizados = componentesSolicitud
-            .Count(c => componentesExistentesDict.TryGetValue(c.IdComponenteUI, out _));
-
-        return (componentesActivos, componentesCreados, componentesActualizados);
-    }
 
     private static PerfilActualizadoDto CrearRespuesta(
         PerfilEntidad perfil,

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -54,8 +55,9 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
 
         builder.Property(v => v.IdMetodosPago)
                .HasColumnName("IdMetodosPago")
+               .HasMaxLength(1000) // Suficiente para un array JSON de GUIDs
                .IsRequired(false)
-               .HasMaxLength(1000); // JSON array puede ser largo
+               .HasMaxLength(1000); // JSON array de IDs puede ser largo
 
         builder.Property(v => v.IdCatEtapa)
                .HasMaxLength(100)

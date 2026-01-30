@@ -209,74 +209,41 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
     /// <summary>
     /// Obtiene el método de pago desde la tabla MetodosPago usando IdMetodosPago de Ventas
-    /// Si IdMetodosPago está presente (JSON array), busca específicamente esos métodos de pago
-    /// Si no está presente o no se encuentran, busca métodos de pago del cliente contratante (o titular)
+    /// Si IdMetodosPago está presente (JSON array de IDs), busca específicamente esos métodos de pago
+    /// Si no está presente o no se encuentra, busca métodos de pago del cliente contratante (o titular)
     /// </summary>
     private async Task<List<MetodoPagoCliente>> ObtenerMetodosPagoAsync(
         Venta venta,
         CancellationToken cancellationToken)
     {
-        // Intentar obtener métodos de pago desde JSON primero
-        var metodosPagoDesdeJson = await ObtenerMetodosPagoDesdeJsonAsync(venta, cancellationToken);
-        if (metodosPagoDesdeJson != null && metodosPagoDesdeJson.Count > 0)
+        // Si IdMetodosPago está presente (JSON array), buscar específicamente esos métodos de pago
+        var idsMetodosPago = ParsearIdMetodosPago(venta.IdMetodosPago);
+        if (idsMetodosPago != null && idsMetodosPago.Count > 0)
         {
-            return metodosPagoDesdeJson;
-        }
-
-        // Fallback: buscar métodos de pago del cliente
-        return await ObtenerMetodosPagoDelClienteAsync(venta, cancellationToken);
-    }
-
-    /// <summary>
-    /// Obtiene métodos de pago desde el JSON almacenado en IdMetodosPago
-    /// </summary>
-    private async Task<List<MetodoPagoCliente>?> ObtenerMetodosPagoDesdeJsonAsync(
-        Venta venta,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(venta.IdMetodosPago))
-        {
-            return null;
-        }
-
-        try
-        {
-            var idsMetodosPago = JsonSerializer.Deserialize<List<Guid>>(venta.IdMetodosPago);
-            if (idsMetodosPago == null || idsMetodosPago.Count == 0)
-            {
-                return null;
-            }
-
             var metodosPagoEncontrados = new List<MetodoPagoCliente>();
+            
             foreach (var idMetodoPago in idsMetodosPago)
             {
                 var metodoPago = await _repositorios.MetodoPagoClienteRepositorio.ObtenerPorIdAsync(
                     idMetodoPago, cancellationToken);
                 
-                if (EsMetodoPagoValido(metodoPago, venta))
+                // Validar que el método de pago pertenezca al cliente contratante o titular
+                if (metodoPago != null && 
+                    (metodoPago.IdClientes == venta.IdClienteTipoContratante || 
+                     metodoPago.IdClientes == venta.IdClienteTipoTitular))
                 {
-                    // EsMetodoPagoValido garantiza que metodoPago no es null cuando retorna true
-                    metodosPagoEncontrados.Add(metodoPago!);
+                    metodosPagoEncontrados.Add(metodoPago);
                 }
             }
-
-            return metodosPagoEncontrados.Count > 0 ? metodosPagoEncontrados : null;
+            
+            if (metodosPagoEncontrados.Count > 0)
+            {
+                return metodosPagoEncontrados;
+            }
         }
-        catch (JsonException)
-        {
-            // Si falla la deserialización, retornar null para usar el fallback
-            return null;
-        }
-    }
 
-    /// <summary>
-    /// Valida que el método de pago pertenezca al cliente contratante o titular
-    /// </summary>
-    private static bool EsMetodoPagoValido(MetodoPagoCliente? metodoPago, Venta venta)
-    {
-        return metodoPago != null && 
-               (metodoPago.IdClientes == venta.IdClienteTipoContratante || 
-                metodoPago.IdClientes == venta.IdClienteTipoTitular);
+        // Fallback: buscar métodos de pago del cliente
+        return await ObtenerMetodosPagoDelClienteAsync(venta, cancellationToken);
     }
 
     /// <summary>
@@ -3672,4 +3639,25 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         return string.Join(", ", partesDireccion);
     }
 
+    /// <summary>
+    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
+    /// </summary>
+    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
+    {
+        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+            return ids;
+        }
+        catch
+        {
+            // Si falla el parseo, retornar null
+            return null;
+        }
+    }
 }
