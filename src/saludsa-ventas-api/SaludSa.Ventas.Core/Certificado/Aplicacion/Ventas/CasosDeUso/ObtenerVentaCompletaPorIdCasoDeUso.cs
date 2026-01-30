@@ -243,6 +243,11 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     /// <returns>Lista de GUIDs de métodos de pago o null si ocurre un error en la deserialización</returns>
     private List<Guid>? DeserializarIdsMetodosPago(string? idMetodosPagoJson, Guid idCliente)
     {
+        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
+        {
+            return null;
+        }
+
         try
         {
             return JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
