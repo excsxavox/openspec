@@ -1033,7 +1033,6 @@ public class BulkLoadWorker : BackgroundService
                 return;
             }
 
-            // Finalizar job si todo fue exitoso
             await FinalizarJobAsync(job, context.JobRepositorio, context.ServiceBusService, context.Logger, cancellationToken);
         }
         catch (Exception ex)

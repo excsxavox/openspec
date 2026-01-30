@@ -109,4 +109,30 @@ public abstract class ProcesamientoHandlerBase : IProcesamientoHandler
         List<FilaCargaMasivaDto> filas,
         ContextoProcesamiento contexto,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Actualiza el progreso del job y publica el evento de progreso
+    /// </summary>
+    protected static async Task ActualizarProgresoAsync(
+        ContextoProcesamiento contexto,
+        int progreso,
+        string mensaje,
+        CancellationToken cancellationToken)
+    {
+        contexto.Job.Progreso = progreso;
+        contexto.Job.Mensaje = mensaje;
+        contexto.PasosProgreso.Add(new ProgresoPasoDto(progreso, mensaje, DateTime.UtcNow));
+        await contexto.JobRepositorio.ActualizarAsync(contexto.Job, cancellationToken);
+        await contexto.ServiceBusService.PublicarEventoProgresoAsync(
+            new PublicarEventoProgresoRequest(
+                contexto.Job.Id,
+                contexto.Job.Estado.ToString(),
+                progreso,
+                contexto.Job.TotalFilas,
+                contexto.Job.FilasExitosas,
+                contexto.Job.FilasConErrores,
+                mensaje,
+                contexto.PasosProgreso),
+            cancellationToken);
+    }
 }
