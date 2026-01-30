@@ -42,6 +42,20 @@ public class UsuarioNoEncontradoExcepcion : ExcepcionDominio
 }
 
 /// <summary>
+/// Excepción cuando un usuario no existe en el tenant (validación de Entra ID)
+/// </summary>
+public class UsuarioNoExisteEnTenantExcepcion : ExcepcionDominio
+{
+    public string Correo { get; }
+
+    public UsuarioNoExisteEnTenantExcepcion(string correo)
+        : base($"El usuario con el correo '{correo}' no existe en el tenant")
+    {
+        Correo = correo;
+    }
+}
+
+/// <summary>
 /// Excepción cuando el acceso es denegado por falta de permisos
 /// </summary>
 public class PermisoNegadoExcepcion : ExcepcionDominio

@@ -90,6 +90,11 @@ public partial class ActualizarUsuarioCasoDeUso
             solicitud.CodigoIdentificacion,
             UsuarioSistema);
 
+        // Actualizar código de usuario: si CodigoUsuario es null, usar el correo como fallback
+        // Si CodigoUsuario viene vacío, guardar string.Empty
+        var nombreUsuario = solicitud.CodigoUsuario ?? string.Empty;
+        usuario.ActualizarNombreUsuario(nombreUsuario, UsuarioSistema);
+
         // Actualizar estado si cambió
         ActualizarEstadoSiCambio(usuario, solicitud.Estado);
 

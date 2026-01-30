@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Infraestructura.Servicios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Infraestructura.Handlers;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
@@ -194,6 +195,8 @@ public class BulkLoadWorker : BackgroundService
                 return;
             }
 
+            var usuarioRepositorio = scope.ServiceProvider.GetRequiredService<IUsuarioRepositorio>();
+
             var context = new ProcesarJobContext(
                 jobRepositorio,
                 excelService,
@@ -203,6 +206,7 @@ public class BulkLoadWorker : BackgroundService
                 mapperService,
                 companiaRepositorio,
                 servicioInternalEntraId,
+                usuarioRepositorio,
                 _logger);
 
             await ProcesarJobAsync(job, context, args.CancellationToken);
@@ -279,6 +283,7 @@ public class BulkLoadWorker : BackgroundService
         BulkLoadMapperService MapperService,
         ICompaniaRepositorio CompaniaRepositorio,
         IServicioInternalEntraId ServicioInternalEntraId,
+        IUsuarioRepositorio UsuarioRepositorio,
         ILogger<BulkLoadWorker> Logger);
 
     private static async Task ActualizarProgresoAsync(
@@ -502,6 +507,7 @@ public class BulkLoadWorker : BackgroundService
             job.Id, job.Mensaje, erroresDto, cancellationToken);
     }
 
+
     private async Task<bool> ValidarPerfilesAsync(
         BulkLoadJob job,
         IBulkLoadJobRepositorio jobRepositorio,
@@ -678,19 +684,52 @@ public class BulkLoadWorker : BackgroundService
         IBulkLoadJobRepositorio jobRepositorio,
         BulkLoadServiceBusService serviceBusService,
         ILogger<BulkLoadWorker> logger,
+        List<ProgresoPasoDto> pasosProgreso,
         CancellationToken cancellationToken)
     {
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Finalizando job. JobId: {JobId}, Progreso antes: {Progreso}%, Estado: {Estado}", 
+                job.Id, job.Progreso, job.Estado);
+        }
+        
         job.Progreso = 100;
         job.Estado = EstadoBulkLoadJob.Completado;
         job.FechaFinalizacion = DateTime.UtcNow;
         job.Mensaje = $"Proceso completado. Exitosas: {job.FilasExitosas}, Con errores: {job.FilasConErrores}";
+        
+        // Agregar paso final al progreso
+        pasosProgreso.Add(new ProgresoPasoDto(100, job.Mensaje, DateTime.UtcNow));
+        
         await jobRepositorio.ActualizarAsync(job, cancellationToken);
+        
+        // Publicar evento de progreso al 100% antes del evento de completado
+        try
+        {
+            await serviceBusService.PublicarEventoProgresoAsync(
+                new PublicarEventoProgresoRequest(
+                    job.Id,
+                    job.Estado.ToString(),
+                    100,
+                    job.TotalFilas,
+                    job.FilasExitosas,
+                    job.FilasConErrores,
+                    job.Mensaje,
+                    pasosProgreso),
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Error al publicar evento de progreso al 100%. Continuando con evento de completado.");
+        }
+        
         await serviceBusService.PublicarEventoCompletadoAsync(
             job.Id, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, cancellationToken);
 
         if (logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Job completado: {JobId}", job.Id);
+            logger.LogInformation("Job finalizado exitosamente. JobId: {JobId}, Progreso final: {Progreso}%, Exitosas: {Exitosas}, Con errores: {Errores}", 
+                job.Id, job.Progreso, job.FilasExitosas, job.FilasConErrores);
         }
     }
 
@@ -827,8 +866,8 @@ public class BulkLoadWorker : BackgroundService
         List<FilaCargaMasivaDto> filas,
         CancellationToken cancellationToken)
     {
-        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, 
-            new ActualizarProgresoRequest(32, "Validando códigos de perfil contra el API de Perfiles...", 
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService,
+            new ActualizarProgresoRequest(32, "Validando códigos de perfil contra el API de Perfiles...",
                 context.PasosProgreso, filas.Count), cancellationToken);
 
         if (!await ValidarPerfilesAsync(context.Job, context.JobRepositorio, context.ServiceBusService, filas, context.Logger, cancellationToken))
@@ -851,14 +890,14 @@ public class BulkLoadWorker : BackgroundService
         CancellationToken cancellationToken)
     {
         var compania = await context.CompaniaRepositorio.ObtenerPorIdAsync(context.Job.IdCompania, cancellationToken);
-        
+
         if (compania == null || compania.TipoCompania != TipoUsuario.Interno)
         {
             return resultadosValidacion;
         }
 
-        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, 
-            new ActualizarProgresoRequest(32, "Validando usuarios contra Entra ID...", 
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService,
+            new ActualizarProgresoRequest(32, "Validando usuarios contra Entra ID...",
                 context.PasosProgreso, filas.Count), cancellationToken);
 
         if (context.Logger.IsEnabled(LogLevel.Information))
@@ -997,19 +1036,60 @@ public class BulkLoadWorker : BackgroundService
                 return;
             }
 
-            var contextProcesar = new ProcesarFilasValidadasContext(
+            // Usar cadena de responsabilidad para validar usuarios existentes y crear usuarios
+            var contextoProcesamiento = new ContextoProcesamiento(
+                job.IdCompania,
                 job,
                 context.JobRepositorio,
                 context.ServiceBusService,
                 context.MapperService,
                 context.CrearUsuarioCasoDeUso,
+                context.UsuarioRepositorio,
                 pasosProgreso,
-                context.Logger);
+                context.Logger,
+                filasValidadas); // Pasar solo las filas validadas para creación
 
-            await ProcesarFilasValidadasOManejarErroresAsync(
-                filasValidadas, filasConErrores, contextProcesar, cancellationToken);
+            // Construir cadena: Validar usuarios existentes -> Crear usuarios
+            var validarUsuariosHandler = new ValidarUsuariosExistentesHandler();
+            var crearUsuariosHandler = new CrearUsuariosHandler();
+            validarUsuariosHandler.SetNext(crearUsuariosHandler);
 
-            await FinalizarJobAsync(job, context.JobRepositorio, context.ServiceBusService, context.Logger, cancellationToken);
+            // Ejecutar cadena de responsabilidad
+            // IMPORTANTE: Usar TODAS las filas del Excel para validar usuarios existentes
+            // El handler de creación usará solo las filas validadas del contexto
+            var resultadoProcesamiento = await validarUsuariosHandler.ProcesarAsync(
+                filas, contextoProcesamiento, cancellationToken);
+
+            // Si el procesamiento falló (usuarios existentes encontrados), ya se manejó en el handler
+            if (!resultadoProcesamiento.Exitoso)
+            {
+                context.Logger.LogWarning("Procesamiento falló. No se finalizará el job. Progreso actual: {Progreso}%", job.Progreso);
+                return;
+            }
+
+            // Asegurar que el progreso esté en 90% antes de finalizar
+            if (job.Progreso < 90)
+            {
+                if (context.Logger.IsEnabled(LogLevel.Warning))
+                {
+                    context.Logger.LogWarning("Progreso antes de finalizar es {Progreso}%, actualizando a 90%", job.Progreso);
+                }
+                job.Progreso = 90;
+                await context.JobRepositorio.ActualizarAsync(job, cancellationToken);
+            }
+
+            if (context.Logger.IsEnabled(LogLevel.Information))
+            {
+                context.Logger.LogInformation("Finalizando job. Progreso actual: {Progreso}%, Filas exitosas: {Exitosas}, Filas con errores: {Errores}", 
+                    job.Progreso, job.FilasExitosas, job.FilasConErrores);
+            }
+            
+            await FinalizarJobAsync(job, context.JobRepositorio, context.ServiceBusService, context.Logger, pasosProgreso, cancellationToken);
+            
+            if (context.Logger.IsEnabled(LogLevel.Information))
+            {
+                context.Logger.LogInformation("Job finalizado exitosamente. Progreso final: {Progreso}%", job.Progreso);
+            }
         }
         catch (Exception ex)
         {
