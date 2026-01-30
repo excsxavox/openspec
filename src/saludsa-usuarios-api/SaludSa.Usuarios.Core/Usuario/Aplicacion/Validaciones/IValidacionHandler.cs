@@ -34,7 +34,7 @@ public abstract class ValidacionHandlerBase : IValidacionHandler
     public virtual ResultadoValidacionFila Validar(FilaCargaMasivaDto fila, List<string> erroresAcumulados)
     {
         var errores = new List<string>(erroresAcumulados);
-        
+
         // Ejecutar validación específica del handler
         ValidarEspecifico(fila, errores);
 
@@ -113,7 +113,7 @@ public class ValidacionDigitosCedulaHandler : ValidacionHandlerBase
         }
 
         // Validar número de dígitos según tipo de identificación
-        if ((fila.TipoIdentificacion?.ToUpper() == "CEDULA" || 
+        if ((fila.TipoIdentificacion?.ToUpper() == "CEDULA" ||
              fila.TipoIdentificacion?.ToUpper() == "CÉDULA") &&
             fila.Identificacion.Length != DigitosCedulaEcuador)
         {
@@ -217,7 +217,7 @@ public class ValidacionTipoIdentificacionHandler : ValidacionHandlerBase
             return; // Ya se validó en el handler de campos requeridos
 
         var tipoNormalizado = fila.TipoIdentificacion.Trim().ToUpperInvariant();
-        
+
         // Normalizar a código estándar (CED, PAS, RUC)
         var codigoIdentificacion = tipoNormalizado switch
         {
@@ -308,7 +308,7 @@ public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
     {
         if (_nivelesPorIdZona.TryGetValue(idJerarquia, out var nivel))
             return nivel;
-        
+
         return null;
     }
 
