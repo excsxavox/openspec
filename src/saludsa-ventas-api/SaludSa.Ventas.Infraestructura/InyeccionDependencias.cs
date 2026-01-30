@@ -95,6 +95,19 @@ public static class InyeccionDependencias
             });
         }
 
+        // Cliente HTTP para consumir el microservicio de Catalogos (HTTP REST)
+        // Usa la configuración: CatalogosApi:BaseUrl
+        var catalogosBaseUrl = configuration["CatalogosApi:BaseUrl"];
+        if (!string.IsNullOrEmpty(catalogosBaseUrl))
+        {
+            services.AddHttpClient("CatalogosApi", client =>
+            {
+                client.BaseAddress = NormalizarBaseUri(catalogosBaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(90); // Timeout aumentado para operaciones que incluyen descarga de imágenes
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+
         // Cliente HTTP para consumir el microservicio de Usuarios
         // Usa la configuración: Usuarios:BaseUrl (puerto 5109 para HTTP REST)
         // NO usar gRPC:UsuariosUrl aquí porque es para gRPC (puerto 5012)
@@ -105,7 +118,7 @@ public static class InyeccionDependencias
             services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
             {
                 client.BaseAddress = NormalizarBaseUri(usuariosBaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(30);
+                client.Timeout = TimeSpan.FromSeconds(60); // Aumentado para evitar timeouts durante generación de certificados
                 client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
             });
         }
@@ -114,7 +127,7 @@ public static class InyeccionDependencias
             // En desarrollo, si Usuarios no está configurado, registrar sin BaseAddress
             services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
             {
-                client.Timeout = TimeSpan.FromSeconds(30);
+                client.Timeout = TimeSpan.FromSeconds(60); // Aumentado para evitar timeouts durante generación de certificados
                 client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
             });
         }

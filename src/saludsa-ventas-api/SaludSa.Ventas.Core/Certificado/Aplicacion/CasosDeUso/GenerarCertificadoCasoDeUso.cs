@@ -203,9 +203,11 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         htmlProcesado = ReemplazarVariablesDinamicamente(htmlProcesado, catalogoVariables, request);
         htmlProcesado = ReemplazarVariablesEspeciales(htmlProcesado, request);
         htmlProcesado = ReemplazarNumeroCertificado(htmlProcesado, request.NumeroCertificado);
-        htmlProcesado = await _servicioImagenes.ProcesarImagenesEnHtmlAsync(htmlProcesado, cancellationToken);
         htmlProcesado = CorregirTablaFirmas(htmlProcesado);
+        // Agregar marca de agua ANTES de procesar imágenes para que también se convierta a Base64
         htmlProcesado = AgregarMarcaAguaSiEsPreventa(htmlProcesado, request.EstadoVentaCodigo, _servicioImagenes.ObtenerUrlMarcaAgua());
+        // Procesar TODAS las imágenes (incluyendo la marca de agua recién agregada) y convertirlas a Base64
+        htmlProcesado = await _servicioImagenes.ProcesarImagenesEnHtmlAsync(htmlProcesado, cancellationToken);
 
         return htmlProcesado;
     }
@@ -501,7 +503,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             return html;
         }
 
-        // CSS para la marca de agua centrada en cada página
+        // CSS para la marca de agua centrada en cada página (detrás del contenido)
         var cssMarcaAgua = $@"
 <style>
 .marca-agua-preventa {{
@@ -510,10 +512,14 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     left: 50%;
     transform: translate(-50%, -50%);
     opacity: 0.3;
-    z-index: 9999;
+    z-index: -1;
     pointer-events: none;
     width: 400px;
     height: auto;
+}}
+body {{
+    position: relative;
+    z-index: 1;
 }}
 @media print {{
     .marca-agua-preventa {{
@@ -522,9 +528,13 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         left: 50%;
         transform: translate(-50%, -50%);
         opacity: 0.3;
-        z-index: 9999;
+        z-index: -1;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
+    }}
+    body {{
+        position: relative;
+        z-index: 1;
     }}
 }}
 </style>";
