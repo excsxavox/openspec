@@ -24,11 +24,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
 {
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
-    private readonly IInmuebleRepositorio _inmuebleRepositorio;
-    private readonly IClienteRepositorio _clienteRepositorio;
-    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
-    private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
-    private readonly IContactoRepositorio _contactoRepositorio;
+    private readonly RepositoriosCliente _repositoriosCliente;
     private readonly ILoggerPort _loggerEventGrid;
 
     private const string ClaveIdVentas = "IdVentas";
@@ -36,21 +32,39 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     public ObtenerVentaCompletaPorIdCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
-        IInmuebleRepositorio inmuebleRepositorio,
-        IClienteRepositorio clienteRepositorio,
-        IIntervinienteRepositorio intervinienteRepositorio,
-        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
-        IContactoRepositorio contactoRepositorio,
+        RepositoriosCliente repositoriosCliente,
         ILoggerPort loggerEventGrid)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
-        _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
-        _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
+        _repositoriosCliente = repositoriosCliente ?? throw new ArgumentNullException(nameof(repositoriosCliente));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    /// <summary>
+    /// Agrupa los repositorios relacionados con clientes para reducir parámetros del constructor
+    /// </summary>
+    public class RepositoriosCliente
+    {
+        public IInmuebleRepositorio InmuebleRepositorio { get; }
+        public IClienteRepositorio ClienteRepositorio { get; }
+        public IIntervinienteRepositorio IntervinienteRepositorio { get; }
+        public IMetodoPagoClienteRepositorio MetodoPagoClienteRepositorio { get; }
+        public IContactoRepositorio ContactoRepositorio { get; }
+
+        public RepositoriosCliente(
+            IInmuebleRepositorio inmuebleRepositorio,
+            IClienteRepositorio clienteRepositorio,
+            IIntervinienteRepositorio intervinienteRepositorio,
+            IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
+            IContactoRepositorio contactoRepositorio)
+        {
+            InmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
+            ClienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+            IntervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+            MetodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
+            ContactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
+        }
     }
 
     /// <summary>
@@ -157,7 +171,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         return await EjecutarConManejoErrorAsync(
             async () =>
             {
-                var inmueblesEntidades = await _inmuebleRepositorio.ObtenerTodosPorIdVentasAsync(
+                var inmueblesEntidades = await _repositoriosCliente.InmuebleRepositorio.ObtenerTodosPorIdVentasAsync(
                     idVentas,
                     cancellationToken);
 
@@ -179,14 +193,14 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         return await EjecutarConManejoErrorAsync(
             async () =>
             {
-                var clienteTitular = await _clienteRepositorio.ObtenerPorIdAsync(
+                var clienteTitular = await _repositoriosCliente.ClienteRepositorio.ObtenerPorIdAsync(
                     idClienteTitular,
                     cancellationToken);
 
                 if (clienteTitular == null)
                     return null;
 
-                var intervinienteTitular = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                var intervinienteTitular = await _repositoriosCliente.IntervinienteRepositorio.ObtenerPorIdAsync(
                     clienteTitular.IdIntervinientes,
                     cancellationToken);
 
@@ -210,14 +224,14 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         return await EjecutarConManejoErrorAsync(
             async () =>
             {
-                var clienteContratante = await _clienteRepositorio.ObtenerPorIdAsync(
+                var clienteContratante = await _repositoriosCliente.ClienteRepositorio.ObtenerPorIdAsync(
                     idClienteContratante,
                     cancellationToken);
 
                 if (clienteContratante == null)
                     return null;
 
-                var intervinienteContratante = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                var intervinienteContratante = await _repositoriosCliente.IntervinienteRepositorio.ObtenerPorIdAsync(
                     clienteContratante.IdIntervinientes,
                     cancellationToken);
 
@@ -241,7 +255,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         return await EjecutarConManejoErrorAsync(
             async () =>
             {
-                var intervinienteFacturacion = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                var intervinienteFacturacion = await _repositoriosCliente.IntervinienteRepositorio.ObtenerPorIdAsync(
                     idIntervinienteFacturacion,
                     cancellationToken);
 
@@ -311,7 +325,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                     // Cargar cada método de pago desde la tabla de Clientes
                     foreach (var idMetodoPago in idsMetodosPago)
                     {
-                        var metodoPagoCliente = await _metodoPagoClienteRepositorio
+                        var metodoPagoCliente = await _repositoriosCliente.MetodoPagoClienteRepositorio
                             .ObtenerPorIdAsync(idMetodoPago, cancellationToken);
 
                         if (metodoPagoCliente != null && metodoPagoCliente.Activo)
@@ -356,7 +370,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         return await EjecutarConManejoErrorAsync(
             async () =>
             {
-                var contactos = await _contactoRepositorio.ConsultarTodosAsync(
+                var contactos = await _repositoriosCliente.ContactoRepositorio.ConsultarTodosAsync(
                     idClienteContratante,
                     new ConsultarContactosFiltros(),
                     cancellationToken);

@@ -103,30 +103,15 @@ public static class TelefonosJsonHelper
     {
         foreach (var nombre in nombresPropiedad)
         {
-            if (root.TryGetProperty(nombre, out var prop))
+            if (!root.TryGetProperty(nombre, out var prop))
             {
-                // Si el valor es null, retornar null
-                if (prop.ValueKind == JsonValueKind.Null)
-                {
-                    return null;
-                }
+                continue;
+            }
 
-                // Si es un objeto, extraer el campo "numero"
-                if (prop.ValueKind == JsonValueKind.Object)
-                {
-                    if (prop.TryGetProperty("numero", out var numeroProp) && numeroProp.ValueKind == JsonValueKind.String)
-                    {
-                        return numeroProp.GetString();
-                    }
-                    // Si no tiene "numero", intentar como string simple (compatibilidad)
-                    return prop.GetString();
-                }
-
-                // Si es un string, retornarlo directamente
-                if (prop.ValueKind == JsonValueKind.String)
-                {
-                    return prop.GetString();
-                }
+            var telefono = ExtraerTelefonoDePropiedad(prop);
+            if (telefono != null)
+            {
+                return telefono;
             }
         }
 
@@ -134,32 +119,30 @@ public static class TelefonosJsonHelper
     }
 
     /// <summary>
-    /// Obtiene el tipo de teléfono desde el JSON root element
+    /// Extrae el número de teléfono de una propiedad JSON
     /// </summary>
-    private static string? ObtenerTipoTelefonoDesdeJson(JsonElement root, params string[] nombresPropiedad)
+    private static string? ExtraerTelefonoDePropiedad(JsonElement prop)
     {
-        foreach (var nombre in nombresPropiedad)
+        return prop.ValueKind switch
         {
-            if (root.TryGetProperty(nombre, out var prop))
-            {
-                // Si el valor es null, retornar null
-                if (prop.ValueKind == JsonValueKind.Null)
-                {
-                    return null;
-                }
+            JsonValueKind.Null => null,
+            JsonValueKind.Object => ExtraerTelefonoDeObjeto(prop),
+            JsonValueKind.String => prop.GetString(),
+            _ => null
+        };
+    }
 
-                // Si es un objeto, extraer el campo "tipoTelefono"
-                if (prop.ValueKind == JsonValueKind.Object)
-                {
-                    if (prop.TryGetProperty("tipoTelefono", out var tipoProp) && tipoProp.ValueKind == JsonValueKind.String)
-                    {
-                        return tipoProp.GetString();
-                    }
-                }
-            }
+    /// <summary>
+    /// Extrae el número de teléfono de un objeto JSON
+    /// </summary>
+    private static string? ExtraerTelefonoDeObjeto(JsonElement prop)
+    {
+        if (prop.TryGetProperty("numero", out var numeroProp) && numeroProp.ValueKind == JsonValueKind.String)
+        {
+            return numeroProp.GetString();
         }
-
-        return null;
+        // Si no tiene "numero", intentar como string simple (compatibilidad)
+        return prop.GetString();
     }
 
     /// <summary>
