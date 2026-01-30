@@ -15,6 +15,13 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
     private readonly IComponenteUiPermisoServicio _componenteUiPermisoServicio;
     private readonly ILogger<MenuServicioGrpc> _logger;
 
+    /// <summary>
+    /// Constructor del servicio gRPC
+    /// </summary>
+    /// <param name="obtenerComponentesServicio">Servicio para obtener componentes</param>
+    /// <param name="permisoServicio">Servicio para operaciones con permisos</param>
+    /// <param name="componenteUiPermisoServicio">Servicio para operaciones con permisos de componentes</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public MenuServicioGrpc(
         IObtenerComponentesServicio obtenerComponentesServicio,
         IPermisoServicio permisoServicio,
@@ -27,6 +34,13 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         _logger = logger;
     }
 
+    /// <summary>
+    /// Obtiene componentes de UI por sus IDs
+    /// </summary>
+    /// <param name="request">Solicitud con los IDs de componentes</param>
+    /// <param name="context">Contexto de la llamada gRPC</param>
+    /// <returns>Respuesta con los componentes encontrados</returns>
+    /// <exception cref="RpcException">Si hay un error al obtener los componentes</exception>
     public override async Task<ObtenerComponentesRespuesta> ObtenerComponentes(
         ObtenerComponentesSolicitud request,
         ServerCallContext context)
@@ -73,6 +87,13 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         }
     }
 
+    /// <summary>
+    /// Obtiene permisos por sus IDs
+    /// </summary>
+    /// <param name="request">Solicitud con los IDs de permisos</param>
+    /// <param name="context">Contexto de la llamada gRPC</param>
+    /// <returns>Respuesta con los permisos encontrados</returns>
+    /// <exception cref="RpcException">Si hay un error al obtener los permisos</exception>
     public override async Task<ObtenerPermisosPorIdsRespuesta> ObtenerPermisosPorIds(
         ObtenerPermisosPorIdsSolicitud request,
         ServerCallContext context)
@@ -116,6 +137,13 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         }
     }
 
+    /// <summary>
+    /// Obtiene los permisos de un componente UI
+    /// </summary>
+    /// <param name="request">Solicitud con el ID del componente</param>
+    /// <param name="context">Contexto de la llamada gRPC</param>
+    /// <returns>Respuesta con los permisos del componente</returns>
+    /// <exception cref="RpcException">Si hay un error al obtener los permisos</exception>
     public override async Task<ObtenerPermisosPorComponenteRespuesta> ObtenerPermisosPorComponente(
         ObtenerPermisosPorComponenteSolicitud request,
         ServerCallContext context)

@@ -15,6 +15,11 @@ public class ConsultarRequerimientosCasoDeUso
     private readonly IRepositorioSolicitud _repositorio;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="repositorio">Repositorio para acceso a solicitudes</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public ConsultarRequerimientosCasoDeUso(
         IRepositorioSolicitud repositorio,
         ILoggerPort loggerEventGrid)
@@ -88,6 +93,8 @@ public class ConsultarRequerimientosCasoDeUso
     /// <summary>
     /// Mapea una entidad Solicitud a RequerimientoReporteItemDto
     /// </summary>
+    /// <param name="solicitud">Entidad de solicitud</param>
+    /// <returns>DTO con la información del requerimiento</returns>
     private static RequerimientoReporteItemDto MapearAItemDto(Solicitud solicitud)
     {
         // Mapear teléfonos de contacto activos
