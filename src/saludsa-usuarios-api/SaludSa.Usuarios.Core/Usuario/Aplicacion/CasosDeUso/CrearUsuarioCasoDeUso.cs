@@ -230,8 +230,12 @@ public partial class CrearUsuarioCasoDeUso
 
             if (!existeEnEntraId)
             {
-                throw new ValidacionDominioExcepcion($"El usuario con correo {solicitud.Correo} no se encuentra registrado en Entra ID");
+                throw new UsuarioNoExisteEnTenantExcepcion(solicitud.Correo);
             }
+        }
+        catch (UsuarioNoExisteEnTenantExcepcion)
+        {
+            throw;
         }
         catch (ValidacionDominioExcepcion)
         {
@@ -261,6 +265,10 @@ public partial class CrearUsuarioCasoDeUso
         TipoUsuario tipoCompania,
         Guid idTenant)
     {
+        // Si CodigoUsuario es null, usar el correo como fallback
+        // Si CodigoUsuario viene vacío, guardar string.Empty
+        var nombreUsuario = solicitud.CodigoUsuario ?? string.Empty;
+
         return new UsuarioEntidad(new DatosUsuario(
             solicitud.Correo,
             solicitud.Nombres,
@@ -268,15 +276,25 @@ public partial class CrearUsuarioCasoDeUso
             tipoCompania,
             idTenant,
             Documento: solicitud.Identificacion ?? string.Empty,
-            NombreUsuario: solicitud.Correo,
+            NombreUsuario: nombreUsuario,
             UsuarioAuditoria: UsuarioSistema));
     }
 
     private static void AplicarEstadoUsuario(UsuarioEntidad usuario, bool? estado)
     {
-        if (estado.HasValue && !estado.Value)
+        // Si viene explícitamente false, desactivar
+        // Si viene explícitamente true, activar (aunque ya está activo por defecto, lo activamos explícitamente)
+        // Si viene null, mantener el valor por defecto (activo)
+        if (estado.HasValue)
         {
-            usuario.Desactivar(UsuarioSistema);
+            if (estado.Value)
+            {
+                usuario.Activar(UsuarioSistema);
+            }
+            else
+            {
+                usuario.Desactivar(UsuarioSistema);
+            }
         }
     }
 

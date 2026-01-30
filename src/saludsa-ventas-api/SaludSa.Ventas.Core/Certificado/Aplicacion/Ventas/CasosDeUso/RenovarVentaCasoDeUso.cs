@@ -7,7 +7,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 
-namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para renovar una venta (crear una copia con IdVentasPadre)
@@ -147,7 +147,7 @@ public class RenovarVentaCasoDeUso
             IdPlan: ventaPadre.Venta.IdPlan,
             IdCatPeriodicidadPago: ventaPadre.Venta.IdCatPeriodicidadPago,
             Monto: ventaPadre.Venta.Monto,
-            IdMetodosPago: ventaPadre.Venta.IdMetodosPago,
+            // IdMetodosPago está comentado en GuardarVentaCompletaRequest porque se llena después de procesar los métodos de pago
             IdCatEtapa: ventaPadre.Venta.IdCatEtapa,
             IdCatEstado: ventaPadre.Venta.IdCatEstado,
             IdCatTipoVenta: ventaPadre.Venta.IdCatTipoVenta,
@@ -254,25 +254,4 @@ public class RenovarVentaCasoDeUso
             Observaciones: metodoPagoDto.Observaciones);
     }
 
-    /// <summary>
-    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
-    /// </summary>
-    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
-    {
-        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
-        {
-            return null;
-        }
-
-        try
-        {
-            var guids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
-            return guids;
-        }
-        catch
-        {
-            // Si falla la deserialización, retornar null
-            return null;
-        }
-    }
 }

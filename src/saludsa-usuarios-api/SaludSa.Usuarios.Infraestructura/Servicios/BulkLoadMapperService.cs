@@ -98,39 +98,76 @@ public class BulkLoadMapperService
 
     private async Task<Guid?> ObtenerZonaJerarquicaAsync(FilaCargaMasivaDto fila, Guid idCompania, CancellationToken cancellationToken)
     {
-        if (!string.IsNullOrWhiteSpace(fila.Jerarquia))
-            return await ObtenerIdZonaPorCodigoAsync(fila.Jerarquia, idCompania, cancellationToken);
+        // Si viene IdJerarquia, validar que existe y pertenece a la compañía
+        if (fila.IdJerarquia.HasValue)
+            return await ValidarYRetornarZonaAsync(fila.IdJerarquia.Value, idCompania, cancellationToken);
         
-        if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel1))
-            return await ObtenerIdZonaPorCodigoAsync(fila.CodZonificacionNivel1, idCompania, cancellationToken);
+        // Si no viene IdJerarquia pero viene al menos un código de zonificación, buscar la zona por código
+        if (fila.CodigosZonificacion != null && fila.CodigosZonificacion.Count > 0)
+        {
+            // Buscar zona por código del primer nivel de zonificación
+            var zonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
+            var zona = zonas.FirstOrDefault(z => 
+                (z.NombreZona?.Equals(fila.CodigosZonificacion[0], StringComparison.OrdinalIgnoreCase) == true ||
+                 z.TipoZona?.Equals(fila.CodigosZonificacion[0], StringComparison.OrdinalIgnoreCase) == true) &&
+                z.Activo);
+            
+            return zona?.IdZona;
+        }
         
         return null;
     }
 
+    /// <summary>
+    /// Valida que la zona exista y pertenezca a la compañía, retornando su ID si es válida
+    /// </summary>
+    private async Task<Guid?> ValidarYRetornarZonaAsync(Guid idZona, Guid idCompania, CancellationToken cancellationToken)
+    {
+        var zonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
+        var zona = zonas.FirstOrDefault(z => z.IdZona == idZona && z.Activo);
+        
+        if (zona == null)
+        {
+            _logger.LogWarning("No se encontró zona activa con ID '{IdZona}' para la compañía '{IdCompania}'", 
+                idZona, idCompania);
+            return null;
+        }
+        
+        return zona.IdZona;
+    }
+
+    /// <summary>
+    /// Mapea los lugares de zonificación, retornando solo el último nivel (el más específico).
+    /// Por ejemplo, si tiene [COD_PICHINCHA, COD_QUITO, COD_SECTOR], solo retorna COD_SECTOR.
+    /// </summary>
     private async Task<List<LugarSolicitud>> MapearLugaresAsync(FilaCargaMasivaDto fila, Guid idCompania, CancellationToken cancellationToken)
     {
-        var lugares = new List<LugarSolicitud>();
-        var codigosZonificacion = new[]
+        if (fila.CodigosZonificacion == null || fila.CodigosZonificacion.Count == 0)
         {
-            fila.CodZonificacionNivel1,
-            fila.CodZonificacionNivel2,
-            fila.CodZonificacionNivel3,
-            fila.CodZonificacionNivel4
-        };
+            return new List<LugarSolicitud>();
+        }
 
-        foreach (var codigo in codigosZonificacion)
+        // Recorrer los niveles de atrás hacia adelante (del más específico al menos específico)
+        // para encontrar el último nivel con datos válidos
+        for (int i = fila.CodigosZonificacion.Count - 1; i >= 0; i--)
         {
-            if (string.IsNullOrWhiteSpace(codigo))
-                continue;
+            var codigoZonificacion = fila.CodigosZonificacion[i];
 
-            var idLugar = await ObtenerIdLugarPorCodigoAsync(codigo, idCompania, cancellationToken);
-            if (idLugar.HasValue)
+            // Buscar lugar por código
+            var lugares = await _lugarRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
+            var lugar = lugares.FirstOrDefault(l => 
+                l.CodigoLugar?.Equals(codigoZonificacion, StringComparison.OrdinalIgnoreCase) == true &&
+                l.Activo);
+
+            if (lugar != null)
             {
-                lugares.Add(new LugarSolicitud(idLugar.Value));
+                // Retornar solo el último lugar válido encontrado (el más específico)
+                return new List<LugarSolicitud> { new LugarSolicitud(lugar.IdLugar) };
             }
         }
 
-        return lugares;
+        // Si no se encontró ningún lugar válido, retornar lista vacía
+        return new List<LugarSolicitud>();
     }
 
     private async Task<(Guid tipoIdentificacion, string codigoIdentificacion)> MapearTipoIdentificacionAsync(
