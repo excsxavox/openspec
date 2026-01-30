@@ -30,14 +30,27 @@ public interface IProcesamientoHandler
 /// <summary>
 /// Resultado del procesamiento de filas
 /// </summary>
+/// <param name="Exitoso">Indica si el procesamiento fue exitoso</param>
+/// <param name="Errores">Lista de errores encontrados durante el procesamiento</param>
+/// <param name="Mensaje">Mensaje descriptivo del resultado del procesamiento</param>
 public record ResultadoProcesamiento(
     bool Exitoso,
     List<ErrorValidacionDto> Errores,
     string? Mensaje = null);
 
 /// <summary>
-/// Contexto compartido para el procesamiento
+/// Contexto compartido para el procesamiento de carga masiva
 /// </summary>
+/// <param name="IdCompania">ID de la compañía para la cual se está procesando la carga masiva</param>
+/// <param name="Job">Job de carga masiva que se está procesando</param>
+/// <param name="JobRepositorio">Repositorio para actualizar el estado del job</param>
+/// <param name="ServiceBusService">Servicio para publicar eventos de progreso y finalización</param>
+/// <param name="MapperService">Servicio para mapear filas del Excel a solicitudes de creación</param>
+/// <param name="CrearUsuarioCasoDeUso">Caso de uso para crear usuarios</param>
+/// <param name="UsuarioRepositorio">Repositorio para consultar usuarios existentes</param>
+/// <param name="PasosProgreso">Lista de pasos de progreso del job</param>
+/// <param name="Logger">Logger para registrar eventos del procesamiento</param>
+/// <param name="FilasValidadas">Filas que pasaron todas las validaciones previas (opcional)</param>
 public record ContextoProcesamiento(
     Guid IdCompania,
     BulkLoadJob Job,
@@ -48,7 +61,7 @@ public record ContextoProcesamiento(
     IUsuarioRepositorio UsuarioRepositorio,
     List<ProgresoPasoDto> PasosProgreso,
     ILogger Logger,
-    List<FilaCargaMasivaDto>? FilasValidadas = null); // Filas que pasaron todas las validaciones previas
+    List<FilaCargaMasivaDto>? FilasValidadas = null);
 
 /// <summary>
 /// Handler base abstracto para procesamiento
@@ -57,12 +70,24 @@ public abstract class ProcesamientoHandlerBase : IProcesamientoHandler
 {
     private IProcesamientoHandler? _nextHandler;
 
+    /// <summary>
+    /// Establece el siguiente handler en la cadena de responsabilidad
+    /// </summary>
+    /// <param name="handler">Handler siguiente en la cadena</param>
+    /// <returns>El handler establecido para permitir encadenamiento</returns>
     public IProcesamientoHandler SetNext(IProcesamientoHandler handler)
     {
         _nextHandler = handler;
         return handler;
     }
 
+    /// <summary>
+    /// Procesa las filas y pasa al siguiente handler si el procesamiento es exitoso
+    /// </summary>
+    /// <param name="filas">Lista de filas a procesar</param>
+    /// <param name="contexto">Contexto de procesamiento</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado del procesamiento</returns>
     public async Task<ResultadoProcesamiento> ProcesarAsync(
         List<FilaCargaMasivaDto> filas,
         ContextoProcesamiento contexto,

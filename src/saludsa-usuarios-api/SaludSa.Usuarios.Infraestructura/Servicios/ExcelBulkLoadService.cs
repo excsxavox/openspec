@@ -148,7 +148,7 @@ public class ExcelBulkLoadService
         var codUsuario = worksheet.Cell(fila, 7).GetString().Trim(); // Columna G
         var idPerfil = LeerGuidDeCelda(worksheet, fila, 8);
         var idJerarquia = LeerGuidDeCelda(worksheet, fila, 9);
-        var codigosZonificacion = LeerCodigosZonificacion(worksheet, fila, columnasZonificacion);
+        var idsLugares = LeerIdsLugares(worksheet, fila, columnasZonificacion);
 
         return new FilaCargaMasivaDto(
             NumeroFila: fila,
@@ -160,7 +160,7 @@ public class ExcelBulkLoadService
             CodUsuario: codUsuario,
             IdPerfil: idPerfil,
             IdJerarquia: idJerarquia,
-            CodigosZonificacion: codigosZonificacion
+            IdsLugares: idsLugares
         );
     }
 
@@ -174,21 +174,24 @@ public class ExcelBulkLoadService
         return null;
     }
 
-    private static List<string> LeerCodigosZonificacion(
+    /// <summary>
+    /// Lee los IDs de lugares (GUIDs) de las columnas de zonificación
+    /// </summary>
+    private static List<Guid> LeerIdsLugares(
         IXLWorksheet worksheet,
         int fila,
         List<int> columnasZonificacion)
     {
-        var codigosZonificacion = new List<string>();
+        var idsLugares = new List<Guid>();
         foreach (var columnaZonificacion in columnasZonificacion)
         {
-            var codigoZonificacion = worksheet.Cell(fila, columnaZonificacion).GetString().Trim();
-            if (!string.IsNullOrWhiteSpace(codigoZonificacion))
+            var idLugar = LeerGuidDeCelda(worksheet, fila, columnaZonificacion);
+            if (idLugar.HasValue)
             {
-                codigosZonificacion.Add(codigoZonificacion);
+                idsLugares.Add(idLugar.Value);
             }
         }
-        return codigosZonificacion;
+        return idsLugares;
     }
 
     /// <summary>
@@ -198,7 +201,7 @@ public class ExcelBulkLoadService
     public static List<ResultadoValidacionFila> ValidarFilas(
         List<FilaCargaMasivaDto> filas,
         Dictionary<Guid, int>? nivelesPorIdZona = null,
-        Dictionary<string, JerarquiaLugarDto>? lugaresPorCodigo = null,
+        Dictionary<Guid, JerarquiaLugarDto>? lugaresPorId = null,
         HashSet<string>? tiposIdentificacionValidos = null)
     {
         var (emailsPorFila, cedulasPorFila) = DetectarDuplicados(filas);
@@ -207,7 +210,7 @@ public class ExcelBulkLoadService
             handlerDuplicados,
             tiposIdentificacionValidos,
             nivelesPorIdZona,
-            lugaresPorCodigo);
+            lugaresPorId);
 
         return ValidarTodasLasFilas(filas, handlerPrincipal);
     }
@@ -259,7 +262,7 @@ public class ExcelBulkLoadService
         ValidacionDuplicadosHandler handlerDuplicados,
         HashSet<string>? tiposIdentificacionValidos,
         Dictionary<Guid, int>? nivelesPorIdZona,
-        Dictionary<string, JerarquiaLugarDto>? lugaresPorCodigo)
+        Dictionary<Guid, JerarquiaLugarDto>? lugaresPorId)
     {
         var handler1 = new ValidacionCamposRequeridosHandler();
         var handler2 = new ValidacionDigitosCedulaHandler();
@@ -272,7 +275,7 @@ public class ExcelBulkLoadService
 
         ultimoHandler = AgregarHandlerTipoIdentificacionSiExiste(ultimoHandler, tiposIdentificacionValidos);
         ultimoHandler = AgregarHandlerJerarquiaSiExiste(ultimoHandler, nivelesPorIdZona);
-        AgregarHandlerZonificacionSiExiste(ultimoHandler, lugaresPorCodigo, nivelesPorIdZona);
+        AgregarHandlerZonificacionSiExiste(ultimoHandler, lugaresPorId, nivelesPorIdZona);
 
         return handlerDuplicados;
     }
@@ -303,17 +306,17 @@ public class ExcelBulkLoadService
 
     private static void AgregarHandlerZonificacionSiExiste(
         IValidacionHandler ultimoHandler,
-        Dictionary<string, JerarquiaLugarDto>? lugaresPorCodigo,
+        Dictionary<Guid, JerarquiaLugarDto>? lugaresPorId,
         Dictionary<Guid, int>? nivelesPorIdZona)
     {
-        if (lugaresPorCodigo == null || lugaresPorCodigo.Count == 0)
+        if (lugaresPorId == null || lugaresPorId.Count == 0)
             return;
 
         if (nivelesPorIdZona == null || nivelesPorIdZona.Count == 0)
             return;
 
         var handlerZonificacion = new ValidacionZonificacionLugaresHandler(
-            lugaresPorCodigo,
+            lugaresPorId,
             nivelesPorIdZona);
         ultimoHandler.SetNext(handlerZonificacion);
     }

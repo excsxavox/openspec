@@ -36,6 +36,9 @@ public class TotalRepositorio : ITotalRepositorio
         public MetricaDevolucion? dev { get; set; }
     }
 
+    /// <summary>
+    /// Inicializa el repositorio con la factoría de contexto y el logger.
+    /// </summary>
     public TotalRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILogger<TotalRepositorio> logger)
@@ -44,6 +47,14 @@ public class TotalRepositorio : ITotalRepositorio
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
+    /// <summary>
+    /// Consulta el reporte total con los filtros especificados y paginación.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (fechas, tipo fecha, zonificación, etc.)</param>
+    /// <param name="pagina">Página solicitada (base 1)</param>
+    /// <param name="tamanoPagina">Cantidad de registros por página</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ítems y total de registros que coinciden con los filtros</returns>
     public async Task<(List<ReporteTotalItemDto> Datos, int TotalRegistros)> ConsultarTotalesAsync(
         ReporteTotalConsultaRequest request,
         int pagina,
@@ -75,6 +86,12 @@ public class TotalRepositorio : ITotalRepositorio
         }
     }
 
+    /// <summary>
+    /// Consulta todos los registros que coinciden con los filtros, sin paginación, para exportación.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (fechas, tipo fecha, zonificación, etc.)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ítems para exportar</returns>
     public async Task<List<ReporteTotalItemDto>> ConsultarTotalesParaExportarAsync(
         ReporteTotalExportarRequest request,
         CancellationToken cancellationToken = default)

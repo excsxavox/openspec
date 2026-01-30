@@ -22,6 +22,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
 
+    /// <summary>
+    /// Inicializa el repositorio con la factoría de contexto, logger y mapper.
+    /// </summary>
     public CancelacionRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILoggerPort loggerEventGrid,
@@ -32,6 +35,14 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
+    /// <summary>
+    /// Consulta cancelaciones con los filtros especificados y paginación.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (fechas, tipo, zonificación, etc.)</param>
+    /// <param name="pagina">Página solicitada (base 1)</param>
+    /// <param name="tamanoPagina">Cantidad de registros por página</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ítems y total de registros que coinciden con los filtros</returns>
     public async Task<(List<ReporteCancelacionesItemDto> Datos, int TotalRegistros)> ConsultarCancelacionesAsync(
         ReporteCancelacionesConsultaRequest request,
         int pagina,
@@ -83,6 +94,12 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
     }
 
+    /// <summary>
+    /// Consulta todas las cancelaciones que coinciden con los filtros, sin paginación, para exportación.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (fechas, tipo, zonificación, etc.)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ítems para exportar</returns>
     public async Task<List<ReporteCancelacionesItemDto>> ConsultarCancelacionesParaExportarAsync(
         ReporteCancelacionesExportarRequest request,
         CancellationToken cancellationToken = default)
@@ -180,6 +197,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         return query;
     }
 
+    /// <summary>
+    /// Aplica filtro por rango de fechas (FechaRegistro entre fechaDesde y fechaHasta).
+    /// </summary>
     private static IQueryable<HechoCancelacion> AplicarFiltroFecha(
         IQueryable<HechoCancelacion> query,
         DateTime? fechaDesde,
@@ -198,6 +218,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
     }
 
+    /// <summary>
+    /// Filtra por ID_TIPO_CANCELACION (1, 2 o null = no filtrar).
+    /// </summary>
     private static IQueryable<HechoCancelacion> AplicarFiltroTipoCancelacion(
         IQueryable<HechoCancelacion> query,
         int? tipoCancelacion)
@@ -230,6 +253,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         };
     }
 
+    /// <summary>
+    /// Filtra por IDs de grupo de producto; si la lista es null o vacía no aplica filtro.
+    /// </summary>
     private static IQueryable<HechoCancelacion> AplicarFiltroGruposProducto(
         IQueryable<HechoCancelacion> query,
         List<string>? gruposProducto)
@@ -240,6 +266,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         return query.Where(c => c.IdGrupoProducto != null && idsValidos.Contains(c.IdGrupoProducto.Value));
     }
 
+    /// <summary>
+    /// Filtra por IDs de producto; si la lista es null o vacía no aplica filtro.
+    /// </summary>
     private static IQueryable<HechoCancelacion> AplicarFiltroProductos(
         IQueryable<HechoCancelacion> query,
         List<string>? productos)
@@ -250,6 +279,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         return query.Where(c => c.IdProducto != null && idsValidos.Contains(c.IdProducto.Value));
     }
 
+    /// <summary>
+    /// Filtra por IDs de plan; si la lista es null o vacía no aplica filtro.
+    /// </summary>
     private static IQueryable<HechoCancelacion> AplicarFiltroPlanes(
         IQueryable<HechoCancelacion> query,
         List<string>? planes)
@@ -260,6 +292,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         return query.Where(c => c.IdPlanProducto != null && idsValidos.Contains(c.IdPlanProducto.Value));
     }
 
+    /// <summary>
+    /// Filtra por IDs de sponsor; si la lista es null o vacía no aplica filtro.
+    /// </summary>
     private static IQueryable<HechoCancelacion> AplicarFiltroSponsors(
         IQueryable<HechoCancelacion> query,
         List<string>? sponsors)
@@ -270,6 +305,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         return query.Where(c => c.IdSponsor != null && idsValidos.Contains(c.IdSponsor.Value));
     }
 
+    /// <summary>
+    /// Filtra por IDs de vendedor; si la lista es null o vacía no aplica filtro.
+    /// </summary>
     private static IQueryable<HechoCancelacion> AplicarFiltroVendedores(
         IQueryable<HechoCancelacion> query,
         List<string>? vendedores)
@@ -280,6 +318,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         return query.Where(c => c.IdVendedor != null && idsValidos.Contains(c.IdVendedor.Value));
     }
 
+    /// <summary>
+    /// Parsea una lista de strings a enteros; omite valores vacíos o no numéricos.
+    /// </summary>
     private static List<int> ParsearIdsInt(List<string>? valores)
     {
         if (valores == null || valores.Count == 0)
@@ -290,6 +331,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
             .ToList();
     }
 
+    /// <summary>
+    /// Parsea una lista de strings a short; omite valores vacíos o no numéricos.
+    /// </summary>
     private static List<short> ParsearIdsShort(List<string>? valores)
     {
         if (valores == null || valores.Count == 0)
@@ -300,6 +344,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
             .ToList();
     }
 
+    /// <summary>
+    /// Aplica filtros dinámicos de zonificación sobre ID_JSON (patrón LIKE por cada clave del diccionario).
+    /// </summary>
     private static IQueryable<HechoCancelacion> AplicarFiltrosDinamicos(
         IQueryable<HechoCancelacion> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
