@@ -59,15 +59,25 @@ public class CreadorVentaCompletaHelper
     {
         try
         {
-            var ventaGuardada = await CrearVentaAsync(request, idCompania, usuarioAuditoria, cancellationToken);
+            // Determinar si es creación o actualización
+            var esActualizacion = request.IdVentas.HasValue && request.IdVentas.Value != Guid.Empty;
+            
+            var ventaGuardada = esActualizacion
+                ? await ActualizarVentaAsync(request, usuarioAuditoria, cancellationToken)
+                : await CrearVentaAsync(request, idCompania, usuarioAuditoria, cancellationToken);
+            
+            if (ventaGuardada == null)
+            {
+                return Resultado<VentaDto>.Fallo("No se pudo guardar la venta");
+            }
             
             // NOTA: La creación de métodos de pago en Ventas.MetodosPago fue eliminada porque la tabla fue eliminada.
             // Los métodos de pago ahora se gestionan a través de Clientes.MetodosPago (MetodosPagoCliente).
             // Los métodos de pago se procesan en CrearEntidadesRelacionadasAsync -> CrearMetodosPagoAsync
 
-            // Crear documentos e inmuebles primero
-            await CrearDocumentosAsync(request, ventaGuardada.IdVentas, usuarioAuditoria, cancellationToken);
-            await CrearInmueblesAsync(request, ventaGuardada.IdVentas, usuarioAuditoria, cancellationToken);
+            // Crear o actualizar documentos e inmuebles
+            await ProcesarDocumentosAsync(request, ventaGuardada.IdVentas, usuarioAuditoria, esActualizacion, cancellationToken);
+            await ProcesarInmueblesAsync(request, ventaGuardada.IdVentas, usuarioAuditoria, esActualizacion, cancellationToken);
             
             // Crear métodos de pago y obtener sus IDs
             var idsMetodosPago = await CrearMetodosPagoAsync(request, usuarioAuditoria, cancellationToken);
@@ -85,7 +95,6 @@ public class CreadorVentaCompletaHelper
         catch (Exception ex)
         {
             var mensajeError = ex.Message;
-            var innerException = ex.InnerException?.Message ?? "No hay excepción interna";
             
             // Si es una DbUpdateException, incluir más detalles
             if (ex is Microsoft.EntityFrameworkCore.DbUpdateException dbEx)
@@ -97,7 +106,8 @@ public class CreadorVentaCompletaHelper
                 mensajeError = $"{ex.Message} | Detalles: {ex.InnerException.Message}";
             }
             
-            return Resultado<VentaDto>.Fallo($"Error al crear venta: {mensajeError}");
+            var accion = request.IdVentas.HasValue && request.IdVentas.Value != Guid.Empty ? "actualizar" : "crear";
+            return Resultado<VentaDto>.Fallo($"Error al {accion} venta: {mensajeError}");
         }
     }
 
@@ -128,7 +138,7 @@ public class CreadorVentaCompletaHelper
             Monto = request.Monto,
             // IdMetodosPago se serializa a JSON string (se llena después de procesar los métodos de pago)
             // Inicializar con array JSON vacío para evitar NULL en la base de datos
-            IdMetodosPago = request.IdMetodosPago != null ? JsonSerializer.Serialize(request.IdMetodosPago) : "[]",
+            IdMetodosPago = "[]",
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -142,6 +152,57 @@ public class CreadorVentaCompletaHelper
         };
 
         return await _ventaRepositorio.CrearAsync(venta, cancellationToken);
+    }
+
+    private async Task<Venta?> ActualizarVentaAsync(
+        GuardarVentaCompletaRequest request,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        if (!request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty)
+        {
+            throw new InvalidOperationException("El IdVentas es requerido para actualizar una venta");
+        }
+
+        var ventaExistente = await _ventaRepositorio.ObtenerPorIdConTrackingAsync(
+            request.IdVentas.Value, cancellationToken);
+
+        if (ventaExistente == null)
+        {
+            throw new InvalidOperationException($"No se encontró la venta con ID {request.IdVentas.Value}");
+        }
+
+        var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) 
+            ? ventaExistente.IdCatEstado 
+            : request.IdCatEstado;
+
+        // Actualizar campos de la venta
+        ventaExistente.IdVentasPadre = request.IdVentasPadre;
+        ventaExistente.IdClienteTipoContratante = request.IdClienteTipoContratante;
+        ventaExistente.IdClienteTipoTitular = request.IdClienteTipoTitular;
+        ventaExistente.IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion;
+        ventaExistente.IdIntervinienteEmpresa = request.IdIntervinienteEmpresa;
+        ventaExistente.IdGrupoProducto = request.IdGrupoProducto;
+        ventaExistente.IdProducto = request.IdProducto;
+        ventaExistente.IdPlan = request.IdPlan;
+        ventaExistente.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
+        ventaExistente.Monto = request.Monto;
+        ventaExistente.IdCatEtapa = request.IdCatEtapa;
+        ventaExistente.IdCatEstado = estadoVenta;
+        ventaExistente.IdCatTipoVenta = request.IdCatTipoVenta;
+        ventaExistente.IdVendedor = request.IdVendedor;
+        ventaExistente.IdJerarquiaZona = request.IdJerarquiaZona;
+        ventaExistente.IdLugar = request.IdLugar;
+        
+        if (request.FechaVenta.HasValue)
+        {
+            ventaExistente.FechaVenta = request.FechaVenta.Value;
+        }
+
+        ventaExistente.FechaModificacion = DateTime.UtcNow;
+        ventaExistente.UsuarioModificacion = usuarioAuditoria;
+
+        return await _ventaRepositorio.ActualizarAsync(ventaExistente, cancellationToken);
     }
 
     private async Task CrearDocumentosAsync(
@@ -177,6 +238,34 @@ public class CreadorVentaCompletaHelper
 
             await _documentoRepositorio.CrearAsync(documento, cancellationToken);
         }
+    }
+
+    private async Task ProcesarDocumentosAsync(
+        GuardarVentaCompletaRequest request,
+        Guid idVentas,
+        string usuarioAuditoria,
+        bool esActualizacion,
+        CancellationToken cancellationToken)
+    {
+        if (request.Documentos == null || request.Documentos.Count == 0)
+            return;
+
+        if (esActualizacion)
+        {
+            // En actualización, eliminar documentos existentes y crear los nuevos
+            // (o implementar lógica de actualización más sofisticada según necesidades)
+            var documentosExistentes = await _documentoRepositorio.ObtenerPorIdVentasAsync(idVentas, cancellationToken);
+            foreach (var docExistente in documentosExistentes.Where(d => d.Activo))
+            {
+                docExistente.Activo = false;
+                docExistente.FechaModificacion = DateTime.UtcNow;
+                docExistente.UsuarioModificacion = usuarioAuditoria;
+                await _documentoRepositorio.ActualizarAsync(docExistente, cancellationToken);
+            }
+        }
+
+        // Crear los nuevos documentos
+        await CrearDocumentosAsync(request, idVentas, usuarioAuditoria, cancellationToken);
     }
 
     private async Task CrearInmueblesAsync(
@@ -220,6 +309,34 @@ public class CreadorVentaCompletaHelper
         }
     }
 
+    private async Task ProcesarInmueblesAsync(
+        GuardarVentaCompletaRequest request,
+        Guid idVentas,
+        string usuarioAuditoria,
+        bool esActualizacion,
+        CancellationToken cancellationToken)
+    {
+        if (request.Inmuebles == null || request.Inmuebles.Count == 0)
+            return;
+
+        if (esActualizacion)
+        {
+            // En actualización, eliminar inmuebles existentes y crear los nuevos
+            // (o implementar lógica de actualización más sofisticada según necesidades)
+            var inmueblesExistentes = await _inmuebleRepositorio.ObtenerTodosPorIdVentasAsync(idVentas, cancellationToken);
+            foreach (var inmExistente in inmueblesExistentes.Where(i => i.Activo))
+            {
+                inmExistente.Activo = false;
+                inmExistente.FechaModificacion = DateTime.UtcNow;
+                inmExistente.UsuarioModificacion = usuarioAuditoria;
+                await _inmuebleRepositorio.ActualizarAsync(inmExistente, cancellationToken);
+            }
+        }
+
+        // Crear los nuevos inmuebles
+        await CrearInmueblesAsync(request, idVentas, usuarioAuditoria, cancellationToken);
+    }
+
     private async Task<List<Guid>> CrearMetodosPagoAsync(
         GuardarVentaCompletaRequest request,
         string usuarioAuditoria,
@@ -241,7 +358,7 @@ public class CreadorVentaCompletaHelper
             {
                 var idMetodoPago = await ProcesarMetodoPagoAsync(
                     metodoPagoRequest, request, usuarioAuditoria, cancellationToken);
-                
+
                 if (idMetodoPago.HasValue)
                 {
                     idsMetodosPago.Add(idMetodoPago.Value);

@@ -57,6 +57,11 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarVentasCompletasCasoDeUso>();
         services.AddScoped<ConsultarVentasConClienteCasoDeUso>();
         services.AddScoped<ConsultarMetricasVentasCasoDeUso>();
+        services.AddScoped<ConsultarActividadRecienteCasoDeUso>();
+        services.AddScoped<ConsultarDatosClientePorSponsorCasoDeUso>();
+        services.AddScoped<ConsultarProductosClienteCasoDeUso>();
+        services.AddScoped<ConsultarInfoClienteCasoDeUso>();
+        services.AddScoped<ConsultarClientesListadoCasoDeUso>();
         services.AddScoped<ObtenerVentaCasoDeUso>();
         services.AddScoped<ObtenerVentaCompletaPorIdCasoDeUso>();
         services.AddScoped<CrearVentaCasoDeUso>();
@@ -133,6 +138,14 @@ public static class InyeccionDependencias
         services.AddScoped<ActualizarZonificacionVentaCasoDeUso>();
         services.AddScoped<EliminarZonificacionVentaCasoDeUso>();
         services.AddScoped<ObtenerZonificacionesPorUsuarioCasoDeUso>();
+        
+        // Registrar dependencias agrupadas para ConsultarProductosClienteCasoDeUso
+        services.AddScoped<Certificado.Aplicacion.Dependencias.RepositoriosProductosCliente>(sp =>
+            new Certificado.Aplicacion.Dependencias.RepositoriosProductosCliente(
+                sp.GetRequiredService<IVentaRepositorio>(),
+                sp.GetRequiredService<IDocumentoRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>()));
 
         return services;
     }
