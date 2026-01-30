@@ -16,6 +16,9 @@ public class ConsultarVentasCasoDeUso
     private readonly IVentaRepositorio _repositorio;
     private readonly ILogger<ConsultarVentasCasoDeUso> _logger;
 
+    /// <summary>
+    /// Inicializa el caso de uso con el repositorio de ventas y el logger.
+    /// </summary>
     public ConsultarVentasCasoDeUso(
         IVentaRepositorio repositorio,
         ILogger<ConsultarVentasCasoDeUso> logger)

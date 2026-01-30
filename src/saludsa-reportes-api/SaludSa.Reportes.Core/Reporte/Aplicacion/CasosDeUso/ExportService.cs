@@ -21,6 +21,9 @@ public class ExportService
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly Dictionary<TipoReporte, Type> _providerTypes;
 
+    /// <summary>
+    /// Inicializa el servicio con el proveedor de servicios, configuración y logger.
+    /// </summary>
     public ExportService(
         IServiceProvider serviceProvider,
         IConfiguration configuration,
