@@ -684,19 +684,52 @@ public class BulkLoadWorker : BackgroundService
         IBulkLoadJobRepositorio jobRepositorio,
         BulkLoadServiceBusService serviceBusService,
         ILogger<BulkLoadWorker> logger,
+        List<ProgresoPasoDto> pasosProgreso,
         CancellationToken cancellationToken)
     {
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Finalizando job. JobId: {JobId}, Progreso antes: {Progreso}%, Estado: {Estado}", 
+                job.Id, job.Progreso, job.Estado);
+        }
+        
         job.Progreso = 100;
         job.Estado = EstadoBulkLoadJob.Completado;
         job.FechaFinalizacion = DateTime.UtcNow;
         job.Mensaje = $"Proceso completado. Exitosas: {job.FilasExitosas}, Con errores: {job.FilasConErrores}";
+        
+        // Agregar paso final al progreso
+        pasosProgreso.Add(new ProgresoPasoDto(100, job.Mensaje, DateTime.UtcNow));
+        
         await jobRepositorio.ActualizarAsync(job, cancellationToken);
+        
+        // Publicar evento de progreso al 100% antes del evento de completado
+        try
+        {
+            await serviceBusService.PublicarEventoProgresoAsync(
+                new PublicarEventoProgresoRequest(
+                    job.Id,
+                    job.Estado.ToString(),
+                    100,
+                    job.TotalFilas,
+                    job.FilasExitosas,
+                    job.FilasConErrores,
+                    job.Mensaje,
+                    pasosProgreso),
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Error al publicar evento de progreso al 100%. Continuando con evento de completado.");
+        }
+        
         await serviceBusService.PublicarEventoCompletadoAsync(
             job.Id, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, cancellationToken);
 
         if (logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Job completado: {JobId}", job.Id);
+            logger.LogInformation("Job finalizado exitosamente. JobId: {JobId}, Progreso final: {Progreso}%, Exitosas: {Exitosas}, Con errores: {Errores}", 
+                job.Id, job.Progreso, job.FilasExitosas, job.FilasConErrores);
         }
     }
 
@@ -1030,10 +1063,33 @@ public class BulkLoadWorker : BackgroundService
             // Si el procesamiento falló (usuarios existentes encontrados), ya se manejó en el handler
             if (!resultadoProcesamiento.Exitoso)
             {
+                context.Logger.LogWarning("Procesamiento falló. No se finalizará el job. Progreso actual: {Progreso}%", job.Progreso);
                 return;
             }
 
-            await FinalizarJobAsync(job, context.JobRepositorio, context.ServiceBusService, context.Logger, cancellationToken);
+            // Asegurar que el progreso esté en 90% antes de finalizar
+            if (job.Progreso < 90)
+            {
+                if (context.Logger.IsEnabled(LogLevel.Warning))
+                {
+                    context.Logger.LogWarning("Progreso antes de finalizar es {Progreso}%, actualizando a 90%", job.Progreso);
+                }
+                job.Progreso = 90;
+                await context.JobRepositorio.ActualizarAsync(job, cancellationToken);
+            }
+
+            if (context.Logger.IsEnabled(LogLevel.Information))
+            {
+                context.Logger.LogInformation("Finalizando job. Progreso actual: {Progreso}%, Filas exitosas: {Exitosas}, Filas con errores: {Errores}", 
+                    job.Progreso, job.FilasExitosas, job.FilasConErrores);
+            }
+            
+            await FinalizarJobAsync(job, context.JobRepositorio, context.ServiceBusService, context.Logger, pasosProgreso, cancellationToken);
+            
+            if (context.Logger.IsEnabled(LogLevel.Information))
+            {
+                context.Logger.LogInformation("Job finalizado exitosamente. Progreso final: {Progreso}%", job.Progreso);
+            }
         }
         catch (Exception ex)
         {

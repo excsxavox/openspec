@@ -42,6 +42,15 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         ConsolidarErrores(contexto, resultado.Errores);
         contexto.Job.FilasExitosas = resultado.UsuariosCreados;
         
+        // Asegurar que el progreso se actualice al 90% después de procesar todas las filas
+        // (por si acaso no se actualizó en la última iteración)
+        if (contexto.Job.Progreso < 90)
+        {
+            await ActualizarProgresoAsync(contexto, 90, 
+                $"Procesadas {filasAProcesar.Count} de {filasAProcesar.Count} filas", 
+                cancellationToken);
+        }
+        
         var mensaje = resultado.Errores.Count > 0
             ? $"Proceso completado con errores. Exitosas: {resultado.UsuariosCreados}, Con errores: {resultado.Errores.Count}"
             : $"Proceso completado exitosamente. Usuarios creados: {resultado.UsuariosCreados}";
@@ -170,22 +179,48 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         contexto.Job.Progreso = progreso;
         contexto.Job.FilasExitosas = usuariosCreados;
 
+        // Actualizar progreso cada 10 filas o cuando se procesa la última fila
         if (procesadas % 10 == 0 || procesadas == totalFilas)
         {
             var mensajeProgreso = $"Procesadas {procesadas} de {totalFilas} filas";
             contexto.PasosProgreso.Add(new ProgresoPasoDto(contexto.Job.Progreso, mensajeProgreso, DateTime.UtcNow));
+            
+            if (contexto.Logger.IsEnabled(LogLevel.Information))
+            {
+                contexto.Logger.LogInformation("Actualizando progreso: {Progreso}%, Procesadas: {Procesadas}/{Total}", 
+                    contexto.Job.Progreso, procesadas, totalFilas);
+            }
+            
             await contexto.JobRepositorio.ActualizarAsync(contexto.Job, cancellationToken);
-            await contexto.ServiceBusService.PublicarEventoProgresoAsync(
-                new PublicarEventoProgresoRequest(
-                    contexto.Job.Id,
-                    contexto.Job.Estado.ToString(),
-                    contexto.Job.Progreso,
-                    contexto.Job.TotalFilas,
-                    contexto.Job.FilasExitosas,
-                    contexto.Job.FilasConErrores,
-                    mensajeProgreso,
-                    contexto.PasosProgreso),
-                cancellationToken);
+            
+            try
+            {
+                await contexto.ServiceBusService.PublicarEventoProgresoAsync(
+                    new PublicarEventoProgresoRequest(
+                        contexto.Job.Id,
+                        contexto.Job.Estado.ToString(),
+                        contexto.Job.Progreso,
+                        contexto.Job.TotalFilas,
+                        contexto.Job.FilasExitosas,
+                        contexto.Job.FilasConErrores,
+                        mensajeProgreso,
+                        contexto.PasosProgreso),
+                    cancellationToken);
+                
+                if (contexto.Logger.IsEnabled(LogLevel.Information))
+                {
+                    contexto.Logger.LogInformation("Evento de progreso publicado exitosamente: {Progreso}%", contexto.Job.Progreso);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Loggear el error pero no fallar el proceso
+                if (contexto.Logger.IsEnabled(LogLevel.Warning))
+                {
+                    contexto.Logger.LogWarning(ex, "Error al publicar evento de progreso. Continuando con el procesamiento. Progreso: {Progreso}%", 
+                        contexto.Job.Progreso);
+                }
+            }
         }
     }
 
