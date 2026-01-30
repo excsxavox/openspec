@@ -9,6 +9,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
@@ -151,6 +152,17 @@ public class ConsultarVentasCompletasCasoDeUso
         var usarFiltroInterviniente = request.IdInterviniente.HasValue && !buscaPorNumeroIdentificacion;
         Guid? idCompaniaFiltro = buscaPorNumeroIdentificacion ? null : request.IdCompania;
 
+        // Determinar el estado a filtrar
+        // Si se consulta por cliente (IdsClientes) o por número de identificación y no se especifica un estado,
+        // automáticamente filtrar por estado COMPLETADO
+        var idCatEstadoFiltro = request.IdCatEstado;
+        var consultaPorCliente = idsClientes != null && idsClientes.Count > 0;
+        
+        if ((consultaPorCliente || buscaPorNumeroIdentificacion) && string.IsNullOrWhiteSpace(idCatEstadoFiltro))
+        {
+            idCatEstadoFiltro = "COMPLETADO";
+        }
+
         var consultarVentasRequest = new ConsultarVentasRequest(
             IdCompania: idCompaniaFiltro,
             IdVentas: request.IdVentas,
@@ -158,7 +170,7 @@ public class ConsultarVentasCompletasCasoDeUso
             IdsClientes: idsClientes,
             IdInterviniente: usarFiltroInterviniente ? idInterviniente : null,
             IdCatEtapa: request.IdCatEtapa,
-            IdCatEstado: request.IdCatEstado,
+            IdCatEstado: idCatEstadoFiltro,
             IdCatTipoVenta: request.IdCatTipoVenta,
             IdVendedor: request.IdVendedor,
             IdGrupoProducto: request.IdGrupoProducto,
@@ -211,8 +223,8 @@ public class ConsultarVentasCompletasCasoDeUso
     }
 
     /// <summary>
-    /// Resuelve todos los IdsClientes asociados a un número de identificación
-    /// Busca TODOS los intervinientes con esa cédula y TODOS sus clientes
+    /// Resuelve todos los IdsClientes asociados a un número de identificación o nombres/apellidos
+    /// Busca TODOS los intervinientes que coincidan (por número de identificación exacto, parcial o nombres/apellidos) y TODOS sus clientes
     /// </summary>
     private async Task<(Guid? idInterviniente, List<Guid>? idsClientes)> ResolverIntervinienteYClientesAsync(
         ConsultarVentasCompletasRequest request,
@@ -221,7 +233,8 @@ public class ConsultarVentasCompletasCasoDeUso
         Guid? idInterviniente = request.IdInterviniente;
         List<Guid>? idsClientes = null;
 
-        // Buscar por número de identificación: obtener TODOS los intervinientes con esa cédula
+        // Buscar por número de identificación o nombres/apellidos: obtener TODOS los intervinientes que coincidan
+        // La búsqueda incluye: número de identificación exacto, número de identificación parcial (LIKE) y nombres/apellidos (LIKE)
         if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
         {
             try
@@ -230,7 +243,7 @@ public class ConsultarVentasCompletasCasoDeUso
                     request.NumeroIdentificacion,
                     cancellationToken);
 
-                _loggerEventGrid.Info("Búsqueda de intervinientes por número de identificación completada", 
+                _loggerEventGrid.Info("Búsqueda de intervinientes por número de identificación o nombres completada", 
                     new Dictionary<string, string> 
                     { 
                         { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion },
@@ -265,7 +278,7 @@ public class ConsultarVentasCompletasCasoDeUso
             }
             catch (Exception ex)
             {
-                _loggerEventGrid.Error("Error al buscar intervinientes o clientes por número de identificación", ex,
+                _loggerEventGrid.Error("Error al buscar intervinientes o clientes por número de identificación o nombres", ex,
                     new Dictionary<string, string> 
                     { 
                         { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion }
@@ -289,25 +302,24 @@ public class ConsultarVentasCompletasCasoDeUso
     }
 
     /// <summary>
-    /// Busca TODOS los intervinientes por número de identificación
+    /// Busca TODOS los intervinientes por número de identificación o por nombres/apellidos
+    /// Usa el filtro TextoBusquedaCombinada del repositorio que busca por número exacto, número LIKE y nombres/apellidos
     /// (puede haber duplicados en la base de datos)
     /// </summary>
     private async Task<List<Guid>> BuscarTodosIntervinientesPorNumeroAsync(
-        string numeroIdentificacion,
+        string textoBusqueda,
         CancellationToken cancellationToken)
     {
-        // Buscar TODOS los intervinientes con este número de identificación
-        // porque puede haber duplicados en la base de datos
-        var filtrosInterviniente = new ConsultarIntervinientesFiltros(
+        // Usar el filtro TextoBusquedaCombinada del repositorio que maneja toda la lógica de búsqueda
+        var filtros = new ConsultarIntervinientesFiltros(
             IdCompania: null, // Buscar en todas las compañías
-            NumeroIdentificacion: numeroIdentificacion);
+            TextoBusquedaCombinada: textoBusqueda.Trim());
 
         var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
-            filtrosInterviniente,
+            filtros,
             cancellationToken);
 
         return intervinientes
-            .Where(p => p.Activo)
             .Select(p => p.IdIntervinientes)
             .ToList();
     }
@@ -400,7 +412,7 @@ public class ConsultarVentasCompletasCasoDeUso
 
         var inmueblesFiltrados = FiltrarInmuebles(inmueblesEntidades, request);
 
-        return inmueblesFiltrados.Select(ConvertirInmuebleADto).ToList();
+        return inmueblesFiltrados.Select(VentaCompletaHelper.ConvertirInmuebleADto).ToList();
     }
 
     /// <summary>
@@ -431,39 +443,6 @@ public class ConsultarVentasCompletasCasoDeUso
         return resultado;
     }
 
-    /// <summary>
-    /// Convierte una entidad Inmueble a DTO
-    /// </summary>
-    private static InmuebleDto ConvertirInmuebleADto(SaludSa.Ventas.Core.Certificado.Entidades.Inmueble inmueble)
-    {
-        return new InmuebleDto(
-            IdInmuebles: inmueble.IdInmuebles,
-            IdVentas: inmueble.IdVentas,
-            IdCatTipoBien: inmueble.IdCatTipoBien,
-            IdCatProvincia: inmueble.IdCatProvincia,
-            IdCatCiudad: inmueble.IdCatCiudad,
-            CallePrincipal: inmueble.CallePrincipal,
-            CalleSecundaria: inmueble.CalleSecundaria,
-            Sector: inmueble.Sector,
-            NombreConjunto: inmueble.NombreConjunto,
-            NumeroManzana: inmueble.NumeroManzana,
-            NumeroCasa: inmueble.NumeroCasa,
-            AnioConstruccion: inmueble.AnioConstruccion,
-            NumeroPisos: inmueble.NumeroPisos,
-            DistanciaMarMetros: inmueble.DistanciaMarMetros,
-            EsRegionInsular: inmueble.EsRegionInsular,
-            EsZonaUrbana: inmueble.EsZonaUrbana,
-            CumpleValidaciones: inmueble.CumpleValidaciones,
-            Observaciones: inmueble.Observaciones,
-            DetalleEstructura: inmueble.DetalleEstructura,
-            Activo: inmueble.Activo,
-            FechaCreacion: inmueble.FechaCreacion,
-            FechaModificacion: inmueble.FechaModificacion,
-            FechaEliminacion: inmueble.FechaEliminacion,
-            UsuarioCreacion: inmueble.UsuarioCreacion,
-            UsuarioModificacion: inmueble.UsuarioModificacion,
-            UsuarioEliminacion: inmueble.UsuarioEliminacion);
-    }
 
     /// <summary>
     /// Determina si una venta debe incluirse según los filtros aplicados
@@ -532,22 +511,7 @@ public class ConsultarVentasCompletasCasoDeUso
             if (intervinienteTitular == null)
                 return null;
 
-            var nombreCompleto = !string.IsNullOrWhiteSpace(intervinienteTitular.Nombres) ||
-                                !string.IsNullOrWhiteSpace(intervinienteTitular.Apellidos)
-                ? $"{intervinienteTitular.Nombres} {intervinienteTitular.Apellidos}".Trim()
-                : intervinienteTitular.RazonSocial;
-
-            return new TitularDto(
-                IdClientes: clienteTitular.IdClientes,
-                IdIntervinientes: intervinienteTitular.IdIntervinientes,
-                NumeroIdentificacion: intervinienteTitular.NumeroIdentificacion,
-                TipoIdentificacion: intervinienteTitular.IdCatTipoIdentificacion,
-                Nombres: intervinienteTitular.Nombres,
-                Apellidos: intervinienteTitular.Apellidos,
-                NombreCompleto: nombreCompleto,
-                CorreoElectronico: intervinienteTitular.CorreoElectronico,
-                Telefono: intervinienteTitular.Telefono,
-                Celular: intervinienteTitular.Celular);
+            return VentaCompletaHelper.CrearTitularDto(clienteTitular, intervinienteTitular);
         }
         catch (Exception)
         {
@@ -578,23 +542,7 @@ public class ConsultarVentasCompletasCasoDeUso
             if (intervinienteContratante == null)
                 return null;
 
-            var nombreCompleto = !string.IsNullOrWhiteSpace(intervinienteContratante.Nombres) ||
-                                !string.IsNullOrWhiteSpace(intervinienteContratante.Apellidos)
-                ? $"{intervinienteContratante.Nombres} {intervinienteContratante.Apellidos}".Trim()
-                : intervinienteContratante.RazonSocial;
-
-            return new ContratanteDto(
-                IdClientes: clienteContratante.IdClientes,
-                IdIntervinientes: intervinienteContratante.IdIntervinientes,
-                NumeroIdentificacion: intervinienteContratante.NumeroIdentificacion,
-                TipoIdentificacion: intervinienteContratante.IdCatTipoIdentificacion,
-                Nombres: intervinienteContratante.Nombres,
-                Apellidos: intervinienteContratante.Apellidos,
-                NombreCompleto: nombreCompleto,
-                RazonSocial: intervinienteContratante.RazonSocial,
-                CorreoElectronico: intervinienteContratante.CorreoElectronico,
-                Telefono: intervinienteContratante.Telefono,
-                Celular: intervinienteContratante.Celular);
+            return VentaCompletaHelper.CrearContratanteDto(clienteContratante, intervinienteContratante);
         }
         catch (Exception)
         {
@@ -618,22 +566,7 @@ public class ConsultarVentasCompletasCasoDeUso
             if (intervinienteFacturacion == null)
                 return null;
 
-            var nombreCompleto = !string.IsNullOrWhiteSpace(intervinienteFacturacion.Nombres) ||
-                                !string.IsNullOrWhiteSpace(intervinienteFacturacion.Apellidos)
-                ? $"{intervinienteFacturacion.Nombres} {intervinienteFacturacion.Apellidos}".Trim()
-                : intervinienteFacturacion.RazonSocial;
-
-            return new FacturacionDto(
-                IdIntervinientes: intervinienteFacturacion.IdIntervinientes,
-                NumeroIdentificacion: intervinienteFacturacion.NumeroIdentificacion,
-                TipoIdentificacion: intervinienteFacturacion.IdCatTipoIdentificacion,
-                Nombres: intervinienteFacturacion.Nombres,
-                Apellidos: intervinienteFacturacion.Apellidos,
-                NombreCompleto: nombreCompleto,
-                RazonSocial: intervinienteFacturacion.RazonSocial,
-                CorreoElectronico: intervinienteFacturacion.CorreoElectronico,
-                Telefono: intervinienteFacturacion.Telefono,
-                Celular: intervinienteFacturacion.Celular);
+            return VentaCompletaHelper.CrearFacturacionDto(intervinienteFacturacion);
         }
         catch (Exception)
         {

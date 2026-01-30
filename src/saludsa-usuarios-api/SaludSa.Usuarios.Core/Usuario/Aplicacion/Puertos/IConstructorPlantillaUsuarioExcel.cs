@@ -20,7 +20,7 @@ public class DatosPlantillaUsuarioExcel
 {
     public List<(string Codigo, string Descripcion)> TiposIdentificacion { get; set; } = new();
     public List<(string Codigo, string Descripcion)> Perfiles { get; set; } = new();
-    public List<(string TipoZona, string NombreZona)> Jerarquias { get; set; } = new();
+    public List<(Guid IdZona, string TipoZona, string NombreZona)> Jerarquias { get; set; } = new();
     public List<List<string>> ZonificacionFilas { get; set; } = new();
     public List<string> TiposZonaPorNivel { get; set; } = new();
 }

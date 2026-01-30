@@ -7,7 +7,9 @@ using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
+using DatosInterviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.DatosInterviniente;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -563,9 +565,9 @@ public class CrearVentaConClienteCasoDeUso
 
         var clienteInfo = resultado.Valor!;
 
-        // Solo el CONTRATANTE crea cliente en la tabla Clientes
-        // Titular solo crea interviniente (sin cliente)
-        if (tipoCliente == TipoCliente.Contratante && clienteRequest.IntervinienteCompleto != null && clienteInfo.ClienteCreado)
+        // Solo el CONTRATANTE crea/actualiza cliente en la tabla Clientes
+        // Si viene IntervinienteCompleto, siempre guardar/actualizar (tanto si es nuevo como si existe)
+        if (tipoCliente == TipoCliente.Contratante && clienteRequest.IntervinienteCompleto != null)
         {
             var resultadoGuardar = await GuardarClienteAsync(
                 clienteRequest.IntervinienteCompleto,
@@ -901,7 +903,7 @@ public class CrearVentaConClienteCasoDeUso
             IdPlan: ventaRequest.IdPlan,
             IdCatPeriodicidadPago: ventaRequest.IdCatPeriodicidadPago,
             Monto: ventaRequest.Monto,
-            IdMetodosPago: ventaRequest.IdMetodosPago,
+            //IdMetodosPago: ventaRequest.IdMetodosPago,
             IdCatEtapa: ventaRequest.IdCatEtapa,
             IdCatEstado: ventaRequest.IdCatEstado,
             IdCatTipoVenta: ventaRequest.IdCatTipoVenta,
@@ -1035,7 +1037,9 @@ public class CrearVentaConClienteCasoDeUso
     {
         if (intervinienteExistente != null)
         {
-            return intervinienteExistente;
+            // Si existe, actualizar con los datos del request
+            return await ActualizarIntervinienteExistenteAsync(
+                request, intervinienteExistente, usuarioAuditoria, cancellationToken);
         }
 
         var requestConValoresPorDefecto = AplicarValoresPorDefectoInterviniente(request);
@@ -1044,12 +1048,49 @@ public class CrearVentaConClienteCasoDeUso
 
         if (intervinienteExistentePorDatos != null)
         {
-            return intervinienteExistentePorDatos;
+            // Si existe, actualizar con los datos del request ORIGINAL (no el con valores por defecto)
+            // para preservar los valores que vienen del frontend
+            return await ActualizarIntervinienteExistenteAsync(
+                request, intervinienteExistentePorDatos, usuarioAuditoria, cancellationToken);
         }
 
         return await CrearNuevoIntervinienteAsync(
             requestConValoresPorDefecto, idCompania, usuarioAuditoria, cancellationToken);
     }
+
+    /// <summary>
+    /// Actualiza un interviniente existente con los datos del request
+    /// Solo actualiza los campos que vengan con valor (no null/vacío)
+    /// </summary>
+    private async Task<Interviniente> ActualizarIntervinienteExistenteAsync(
+        GuardarIntervinienteCompletaRequest request,
+        Interviniente intervinienteExistente,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        // Obtener el interviniente con tracking para que Entity Framework pueda detectar los cambios
+        var intervinienteConTracking = await _intervinienteRepositorio.ObtenerPorIdConTrackingAsync(
+            intervinienteExistente.IdIntervinientes, cancellationToken);
+        
+        if (intervinienteConTracking == null)
+        {
+            throw new InvalidOperationException(
+                $"No se encontró el interviniente con ID {intervinienteExistente.IdIntervinientes} para actualizar");
+        }
+        
+        // Combinar datos del request con los existentes
+        var datosIntervinienteActualizados = CombinacionDatosHelper.CombinarDatosInterviniente(
+            request, intervinienteConTracking);
+        
+        // Actualizar el interviniente (ahora con tracking)
+        intervinienteConTracking.Actualizar(datosIntervinienteActualizados, usuarioAuditoria);
+        
+        // Guardar cambios
+        await _intervinienteRepositorio.ActualizarAsync(intervinienteConTracking, cancellationToken);
+        
+        return intervinienteConTracking;
+    }
+
 
     /// <summary>
     /// Aplica valores por defecto a los campos requeridos del interviniente
@@ -1228,7 +1269,14 @@ public class CrearVentaConClienteCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        // Si ya existe un cliente, retornarlo
+        // Si ya existe un cliente, actualizarlo con los datos del request
+        if (clienteExistente != null && request.Cliente != null)
+        {
+            return await ActualizarClienteExistenteAsync(
+                request.Cliente, clienteExistente, usuarioAuditoria, cancellationToken);
+        }
+        
+        // Si existe pero no viene información del cliente en el request, retornarlo sin cambios
         if (clienteExistente != null)
         {
             return clienteExistente;
@@ -1288,6 +1336,40 @@ public class CrearVentaConClienteCasoDeUso
             return null;
         }
     }
+
+    /// <summary>
+    /// Actualiza un cliente existente con los datos del request
+    /// Solo actualiza los campos que vengan con valor (no null/vacío)
+    /// </summary>
+    private async Task<ClienteEntity> ActualizarClienteExistenteAsync(
+        ClienteCompletoRequest request,
+        ClienteEntity clienteExistente,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        // Obtener el cliente con tracking para que Entity Framework pueda detectar los cambios
+        var clienteConTracking = await _clienteRepositorio.ObtenerPorIdConTrackingAsync(
+            clienteExistente.IdClientes, cancellationToken);
+        
+        if (clienteConTracking == null)
+        {
+            throw new InvalidOperationException(
+                $"No se encontró el cliente con ID {clienteExistente.IdClientes} para actualizar");
+        }
+        
+        // Combinar datos del request con los existentes
+        var configuracionActualizada = CombinacionDatosHelper.CombinarConfiguracionCliente(
+            request, clienteConTracking);
+        
+        // Actualizar el cliente (ahora con tracking)
+        clienteConTracking.Actualizar(configuracionActualizada, usuarioAuditoria);
+        
+        // Guardar cambios
+        await _clienteRepositorio.ActualizarAsync(clienteConTracking, cancellationToken);
+        
+        return clienteConTracking;
+    }
+
 
     private async Task<Resultado<ClienteInfo>?> ProcesarContactosAsync(
         List<ContactoCompletoRequest> contactos,

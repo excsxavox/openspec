@@ -3,6 +3,11 @@ trigger:
     include:
       - develop
       - test
+  paths:
+    include:
+      - tools/SaludSaLoggingFunction/**
+      - azure-pipeline/ci/logging-function-ci.yml
+      - azure-pipeline/templates/**
 
 pr:
   branches:

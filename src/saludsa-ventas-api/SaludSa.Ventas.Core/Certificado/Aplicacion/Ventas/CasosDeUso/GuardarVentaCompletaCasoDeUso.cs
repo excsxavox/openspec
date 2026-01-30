@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
@@ -13,9 +16,9 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
-using SaludSa.Ventas.Infraestructura.DbContext;
+using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 
-namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para guardar una venta completa con todas sus relaciones (crear o actualizar)
@@ -25,18 +28,24 @@ public class GuardarVentaCompletaCasoDeUso
 {
     private const string CLAVE_LOG_ID_VENTAS = "IdVentas";
 
-    private readonly VentasDbContext _context;
+    private readonly IVentasUnidadTrabajo _unidadTrabajo;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
+    private readonly ISeguridadGrpcClient _seguridadGrpcClient;
+    private readonly ILogger<GuardarVentaCompletaCasoDeUso> _logger;
 
     public GuardarVentaCompletaCasoDeUso(
-        VentasDbContext context,
+        IVentasUnidadTrabajo unidadTrabajo,
         ILoggerPort loggerEventGrid,
-        IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio)
+        IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
+        ISeguridadGrpcClient seguridadGrpcClient,
+        ILogger<GuardarVentaCompletaCasoDeUso> logger)
     {
-        _context = context ?? throw new ArgumentNullException(nameof(context));
+        _unidadTrabajo = unidadTrabajo ?? throw new ArgumentNullException(nameof(unidadTrabajo));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
+        _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     #region Métodos Auxiliares para Refactorización
@@ -51,6 +60,20 @@ public class GuardarVentaCompletaCasoDeUso
         {
             return Resultado<GuardarVentaCompletaResponse>.Fallo(
                 "Los métodos de pago son obligatorios en la creación");
+        }
+
+        // Filtrar métodos de pago con tipo "OTRO" y idMetodosPago null (indica que no se envió método de pago)
+        // Si después del filtro no quedan métodos válidos, se permite continuar sin métodos de pago
+        var metodosPagoValidos = request.MetodosPago
+            .Where(mp => !(mp.IdCatTipoMetodoPago == "OTRO" && 
+                          (mp.IdMetodosPago == null || mp.IdMetodosPago == Guid.Empty)))
+            .ToList();
+
+        if (metodosPagoValidos.Count == 0)
+        {
+            // Si todos los métodos son "OTRO" con id null, se permite continuar sin métodos de pago
+            // Esto significa que no se registró método de pago y se omite
+            return null;
         }
 
         // Nota: La validación de inmuebles se hace en ValidarInmueblesSegunTipoProducto
@@ -72,7 +95,7 @@ public class GuardarVentaCompletaCasoDeUso
         // Si tiene venta padre, verificar si el padre tiene inmuebles (hereda el requerimiento)
         if (request.IdVentasPadre.HasValue && request.IdVentasPadre.Value != Guid.Empty)
         {
-            var padreConInmuebles = await _context.Inmuebles
+            var padreConInmuebles = await _unidadTrabajo.Inmuebles
                 .AsNoTracking()
                 .AnyAsync(i => i.IdVentas == request.IdVentasPadre.Value && i.Activo, cancellationToken);
 
@@ -114,7 +137,9 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            IdMetodosPago = null, // Se actualizará después con los IDs serializados como JSON
+            // IdMetodosPago se llena después de procesar los métodos de pago (ver línea 762)
+            // Inicializar con array JSON vacío para evitar NULL en la base de datos
+            IdMetodosPago = "[]", // Se actualizará con los IDs reales después de guardar los métodos de pago
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -129,7 +154,7 @@ public class GuardarVentaCompletaCasoDeUso
 
         // Solo agregar al contexto, NO guardar aún.
         // El SaveChangesAsync se hará al final de la transacción para garantizar atomicidad.
-        await _context.Ventas.AddAsync(venta, cancellationToken);
+        await _unidadTrabajo.Ventas.AddAsync(venta, cancellationToken);
 
         return venta;
     }
@@ -147,7 +172,7 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         var idVenta = request.IdVentas!.Value;
-        var venta = await _context.Ventas
+        var venta = await _unidadTrabajo.Ventas
             .FirstOrDefaultAsync(v => v.IdVentas == idVenta && v.Activo, cancellationToken);
 
         if (venta == null)
@@ -172,7 +197,8 @@ public class GuardarVentaCompletaCasoDeUso
         venta.IdPlan = request.IdPlan;
         venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
         venta.Monto = request.Monto;
-        // IdMetodosPago se actualizará después con los IDs serializados como JSON
+        // IdMetodosPago se actualiza después de procesar los métodos de pago (ver línea 762)
+        // No se actualiza aquí porque viene como List<Guid>? y necesita serializarse a JSON
         venta.IdCatEtapa = request.IdCatEtapa;
         venta.IdCatEstado = request.IdCatEstado ?? "PENDIENTE";
         venta.IdCatTipoVenta = request.IdCatTipoVenta;
@@ -208,9 +234,36 @@ public class GuardarVentaCompletaCasoDeUso
             return Resultado<List<MetodoPagoDto>>.Exito(metodosPagoDto);
         }
 
+        // Filtrar métodos de pago con tipo "OTRO" y idMetodosPago null (indica que no se envió método de pago)
+        var metodosPagoValidos = metodosPagoRequest
+            .Where(mp => !(mp.IdCatTipoMetodoPago == "OTRO" && 
+                          (mp.IdMetodosPago == null || mp.IdMetodosPago == Guid.Empty)))
+            .ToList();
+
+        if (metodosPagoValidos.Count == 0)
+        {
+            _loggerEventGrid.Info(
+                "Todos los métodos de pago fueron filtrados (tipo OTRO con id null). No se procesarán métodos de pago.",
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                    { "CantidadMetodosPagoOriginal", metodosPagoRequest.Count.ToString() }
+                });
+            return Resultado<List<MetodoPagoDto>>.Exito(metodosPagoDto);
+        }
+
+        _loggerEventGrid.Info(
+            "Métodos de pago después del filtro",
+            new Dictionary<string, string>
+            {
+                { "CantidadMetodosPagoValidos", metodosPagoValidos.Count.ToString() },
+                { "CantidadMetodosPagoOriginal", metodosPagoRequest.Count.ToString() },
+                { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() }
+            });
+
         var idCliente = venta.IdClienteTipoContratante;
 
-        foreach (var metodoPagoRequest in metodosPagoRequest)
+        foreach (var metodoPagoRequest in metodosPagoValidos)
         {
             _loggerEventGrid.Info(
                 "Procesando método de pago individual",
@@ -284,10 +337,15 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+        // Procesar y serializar método de pago usando helper compartido
+        var informacionJson = await MetodoPagoProcesamientoHelper.ProcesarYSerializarMetodoPagoAsync(
             metodoPagoRequest.TarjetaCredito,
             metodoPagoRequest.TransferenciaBancaria,
-            metodoPagoRequest.IdCatTipoMetodoPago);
+            metodoPagoRequest.IdCatTipoMetodoPago,
+            _seguridadGrpcClient,
+            _logger,
+            cancellationToken);
+
         var metodoPagoCliente = new MetodoPagoCliente
         {
             IdMetodosPago = Guid.NewGuid(),
@@ -300,7 +358,7 @@ public class GuardarVentaCompletaCasoDeUso
             UsuarioCreacion = usuarioAuditoria
         };
 
-        await _context.MetodosPagoClientes.AddAsync(metodoPagoCliente, cancellationToken);
+        await _unidadTrabajo.MetodosPagoClientes.AddAsync(metodoPagoCliente, cancellationToken);
         return Resultado<MetodoPagoCliente>.Exito(metodoPagoCliente);
     }
 
@@ -321,10 +379,15 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         var metodoPagoCliente = resultadoBusqueda.Valor!;
-        var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+        
+        // Procesar y serializar método de pago usando helper compartido
+        var informacionJson = await MetodoPagoProcesamientoHelper.ProcesarYSerializarMetodoPagoAsync(
             metodoPagoRequest.TarjetaCredito,
             metodoPagoRequest.TransferenciaBancaria,
-            metodoPagoRequest.IdCatTipoMetodoPago);
+            metodoPagoRequest.IdCatTipoMetodoPago,
+            _seguridadGrpcClient,
+            _logger,
+            cancellationToken);
 
         metodoPagoCliente.IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago;
         metodoPagoCliente.InformacionMetodoPago = informacionJson;
@@ -340,7 +403,7 @@ public class GuardarVentaCompletaCasoDeUso
         Venta venta,
         CancellationToken cancellationToken)
     {
-        var metodoPagoEncontrado = await _context.MetodosPagoClientes
+        var metodoPagoEncontrado = await _unidadTrabajo.MetodosPagoClientes
             .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodosPago &&
                 (mp.IdClientes == venta.IdClienteTipoContratante || mp.IdClientes == venta.IdClienteTipoTitular) &&
                 mp.Activo, cancellationToken);
@@ -460,7 +523,7 @@ public class GuardarVentaCompletaCasoDeUso
             UsuarioCreacion = usuarioAuditoria
         };
 
-        await _context.Documentos.AddAsync(documento, cancellationToken);
+        await _unidadTrabajo.Documentos.AddAsync(documento, cancellationToken);
         return Resultado<Documento>.Exito(documento);
     }
 
@@ -471,7 +534,7 @@ public class GuardarVentaCompletaCasoDeUso
         CancellationToken cancellationToken)
     {
         var idDocumento = documentoRequest.IdDocumentos!.Value;
-        var documento = await _context.Documentos
+        var documento = await _unidadTrabajo.Documentos
             .FirstOrDefaultAsync(d => d.IdDocumentos == idDocumento, cancellationToken);
 
         if (documento == null)
@@ -602,12 +665,12 @@ public class GuardarVentaCompletaCasoDeUso
                     FechaCreacion = DateTime.UtcNow,
                     UsuarioCreacion = usuarioAuditoria
                 };
-                await _context.Inmuebles.AddAsync(inmueble, cancellationToken);
+                await _unidadTrabajo.Inmuebles.AddAsync(inmueble, cancellationToken);
             }
             else
             {
                 var idInmueble = inmuebleRequest.IdInmuebles!.Value;
-                var inmuebleEncontrado = await _context.Inmuebles
+                var inmuebleEncontrado = await _unidadTrabajo.Inmuebles
                     .FirstOrDefaultAsync(i => i.IdInmuebles == idInmueble, cancellationToken);
 
                 if (inmuebleEncontrado == null)
@@ -692,7 +755,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan: venta.IdPlan,
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
-            IdMetodosPago: venta.IdMetodosPago,
+            IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear JSON string a List<Guid>?
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado ?? string.Empty,
             IdCatTipoVenta: venta.IdCatTipoVenta,
@@ -801,7 +864,7 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var ventaPadre = await _context.Ventas
+        var ventaPadre = await _unidadTrabajo.Ventas
             .FirstOrDefaultAsync(v => v.IdVentas == idVentasPadre, cancellationToken);
 
         if (ventaPadre == null)
@@ -817,7 +880,7 @@ public class GuardarVentaCompletaCasoDeUso
         // Desactivar los métodos de pago del cliente asociado a la venta padre
         // Nota: Los métodos de pago están asociados al cliente, no directamente a la venta
         // Se desactivan los métodos de pago del cliente contratante o titular de la venta padre
-        var metodosPagoClientePadre = await _context.MetodosPagoClientes
+        var metodosPagoClientePadre = await _unidadTrabajo.MetodosPagoClientes
             .Where(mp => (mp.IdClientes == ventaPadre.IdClienteTipoContratante ||
                          mp.IdClientes == ventaPadre.IdClienteTipoTitular) &&
                          mp.Activo)
@@ -830,7 +893,7 @@ public class GuardarVentaCompletaCasoDeUso
             metodoPagoCliente.UsuarioModificacion = usuarioAuditoria;
         }
 
-        var documentosPadre = await _context.Documentos
+        var documentosPadre = await _unidadTrabajo.Documentos
             .Where(d => d.IdVentas == idVentasPadre && d.Activo)
             .ToListAsync(cancellationToken);
 
@@ -841,7 +904,7 @@ public class GuardarVentaCompletaCasoDeUso
             documento.UsuarioModificacion = usuarioAuditoria;
         }
 
-        var inmueblesPadre = await _context.Inmuebles
+        var inmueblesPadre = await _unidadTrabajo.Inmuebles
             .Where(i => i.IdVentas == idVentasPadre && i.Activo)
             .ToListAsync(cancellationToken);
 
@@ -861,7 +924,7 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await _unidadTrabajo.BeginTransactionAsync(cancellationToken);
 
         try
         {
@@ -1048,7 +1111,7 @@ public class GuardarVentaCompletaCasoDeUso
         CancellationToken cancellationToken)
     {
         // Solo aquí se persisten todos los cambios de forma atómica
-        var cambiosMetodosPago = _context.ChangeTracker.Entries<SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente>()
+        var cambiosMetodosPago = _unidadTrabajo.ChangeTracker.Entries<SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente>()
             .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added)
             .ToList();
 
@@ -1063,7 +1126,7 @@ public class GuardarVentaCompletaCasoDeUso
 
         try
         {
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unidadTrabajo.SaveChangesAsync(cancellationToken);
             _loggerEventGrid.Info(
                 "SaveChangesAsync completado exitosamente",
                 new Dictionary<string, string>
@@ -1124,7 +1187,7 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        var strategy = _context.Database.CreateExecutionStrategy();
+        var strategy = _unidadTrabajo.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(() => EjecutarTransaccionAsync(request, idCompania, usuarioAuditoria, cancellationToken));
     }
 
@@ -1248,7 +1311,7 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         // Obtener el cliente contratante para verificar si es natural
-        var clienteContratante = await _context.Clientes
+        var clienteContratante = await _unidadTrabajo.Clientes
             .AsNoTracking()
             .Include(c => c.Interviniente)
             .FirstOrDefaultAsync(c => c.IdClientes == request.IdClienteTipoContratante && c.Activo, cancellationToken);
@@ -1266,7 +1329,7 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         // Consultar ventas activas del cliente que sean de tipo bienes
-        var ventasActivasBienes = await _context.Ventas
+        var ventasActivasBienes = await _unidadTrabajo.Ventas
             .AsNoTracking()
             .Where(v => v.Activo &&
                        v.IdCompania == idCompania &&
@@ -1285,7 +1348,7 @@ public class GuardarVentaCompletaCasoDeUso
         var idsVentasActivas = ventasActivasBienes.Select(v => v.IdVentas).ToList();
 
         // Obtener todos los inmuebles de las ventas activas
-        var inmueblesExistentes = await _context.Inmuebles
+        var inmueblesExistentes = await _unidadTrabajo.Inmuebles
             .AsNoTracking()
             .Where(i => i.Activo && idsVentasActivas.Contains(i.IdVentas))
             .ToListAsync(cancellationToken);
@@ -1380,6 +1443,28 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         return direccion;
+    }
+
+    /// <summary>
+    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
+    /// </summary>
+    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
+    {
+        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+            return ids;
+        }
+        catch
+        {
+            // Si falla el parseo, retornar null
+            return null;
+        }
     }
 
     #endregion

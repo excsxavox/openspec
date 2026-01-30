@@ -1,15 +1,18 @@
+using System.Threading;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
-using SaludSa.Ventas.Infraestructura.DbContext;
+using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
+using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 
-namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
+namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para guardar un interviniente completo con todas sus relaciones (crear o actualizar)
@@ -18,15 +21,18 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 /// </summary>
 public class GuardarIntervinienteCompletaCasoDeUso
 {
-    private readonly VentasDbContext _context;
+    private readonly IVentasUnidadTrabajo _unidadTrabajo;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly ISeguridadGrpcClient _seguridadGrpcClient;
 
     public GuardarIntervinienteCompletaCasoDeUso(
-        VentasDbContext context,
-        ILoggerPort loggerEventGrid)
+        IVentasUnidadTrabajo unidadTrabajo,
+        ILoggerPort loggerEventGrid,
+        ISeguridadGrpcClient seguridadGrpcClient)
     {
-        _context = context ?? throw new ArgumentNullException(nameof(context));
+        _unidadTrabajo = unidadTrabajo ?? throw new ArgumentNullException(nameof(unidadTrabajo));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
     }
 
     /// <summary>
@@ -49,10 +55,10 @@ public class GuardarIntervinienteCompletaCasoDeUso
             return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(validacionInterviniente);
         }
 
-        var strategy = _context.Database.CreateExecutionStrategy();
+        var strategy = _unidadTrabajo.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>
         {
-            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            await using var transaction = await _unidadTrabajo.BeginTransactionAsync(cancellationToken);
             try
             {
                 var interviniente = await ProcesarIntervinienteAsync(request, idCompania, usuarioAuditoria, cancellationToken);
@@ -108,8 +114,8 @@ public class GuardarIntervinienteCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var intervinienteExistente = await _context.Intervinientes
-            .AsNoTracking()
+        // Buscar interviniente existente por número de identificación
+        var intervinienteExistente = await _unidadTrabajo.Intervinientes
             .FirstOrDefaultAsync(p =>
                 p.NumeroIdentificacion == request.NumeroIdentificacion &&
                 p.IdCompania == idCompania &&
@@ -118,10 +124,22 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
         if (intervinienteExistente != null)
         {
-            return Resultado<Interviniente>.Fallo(
-                $"Ya existe un interviniente activo con el número de identificación {request.NumeroIdentificacion}");
+            // Si existe, actualizar con los datos del request (solo campos que vengan con valor)
+            var datosIntervinienteActualizados = CombinacionDatosHelper.CombinarDatosInterviniente(request, intervinienteExistente);
+            intervinienteExistente.Actualizar(datosIntervinienteActualizados, usuarioAuditoria);
+            
+            _loggerEventGrid.Info(
+                "Interviniente existente actualizado por número de identificación",
+                new Dictionary<string, string>
+                {
+                    { "IdInterviniente", intervinienteExistente.IdIntervinientes.ToString() },
+                    { "NumeroIdentificacion", request.NumeroIdentificacion ?? string.Empty }
+                });
+            
+            return Resultado<Interviniente>.Exito(intervinienteExistente);
         }
 
+        // Si no existe, crear nuevo interviniente
         var datosInterviniente = new DatosInterviniente(
             IdCompania: idCompania,
             IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
@@ -140,9 +158,10 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
         var interviniente = new Interviniente(datosInterviniente, usuarioAuditoria);
 
-        await _context.Intervinientes.AddAsync(interviniente, cancellationToken);
+        await _unidadTrabajo.Intervinientes.AddAsync(interviniente, cancellationToken);
         return Resultado<Interviniente>.Exito(interviniente);
     }
+
 
     private async Task<Resultado<Interviniente>> ActualizarIntervinienteAsync(
         GuardarIntervinienteCompletaRequest request,
@@ -151,7 +170,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         CancellationToken cancellationToken)
     {
         var idInterviniente = request.IdIntervinientes!.Value;
-        var interviniente = await _context.Intervinientes
+        var interviniente = await _unidadTrabajo.Intervinientes
             .FirstOrDefaultAsync(p => p.IdIntervinientes == idInterviniente && p.Activo, cancellationToken);
 
         if (interviniente == null)
@@ -166,7 +185,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
         if (interviniente.NumeroIdentificacion != request.NumeroIdentificacion)
         {
-            var intervinienteConMismoNumero = await _context.Intervinientes
+            var intervinienteConMismoNumero = await _unidadTrabajo.Intervinientes
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p =>
                     p.NumeroIdentificacion == request.NumeroIdentificacion &&
@@ -255,7 +274,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction,
         CancellationToken cancellationToken)
     {
-        await _context.SaveChangesAsync(cancellationToken);
+        await _unidadTrabajo.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         var intervinienteDto = MapearIntervinienteADto(interviniente);
@@ -268,7 +287,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         return Resultado<GuardarIntervinienteCompletaResponse>.Exito(response);
     }
 
-    private async Task<Resultado<Cliente>> ProcesarClienteAsync(
+    private async Task<Resultado<ClienteEntity>> ProcesarClienteAsync(
         ClienteCompletoRequest request,
         Interviniente interviniente,
         string usuarioAuditoria,
@@ -278,7 +297,32 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
         if (esCreacion)
         {
-            var configuracion = new Cliente.ClienteConfiguracion
+            // Buscar si ya existe un cliente para este interviniente
+            var clienteExistente = await _unidadTrabajo.Clientes
+                .FirstOrDefaultAsync(c => 
+                    c.IdIntervinientes == interviniente.IdIntervinientes && 
+                    c.Activo, 
+                    cancellationToken);
+
+            if (clienteExistente != null)
+            {
+                // Si existe, actualizar con los datos del request (solo campos que vengan con valor)
+                var configuracionActualizada = CombinacionDatosHelper.CombinarConfiguracionCliente(request, clienteExistente);
+                clienteExistente.Actualizar(configuracionActualizada, usuarioAuditoria);
+                
+                _loggerEventGrid.Info(
+                    "Cliente existente actualizado para interviniente",
+                    new Dictionary<string, string>
+                    {
+                        { "IdCliente", clienteExistente.IdClientes.ToString() },
+                        { "IdInterviniente", interviniente.IdIntervinientes.ToString() }
+                    });
+                
+                return Resultado<ClienteEntity>.Exito(clienteExistente);
+            }
+
+            // Si no existe, crear nuevo cliente
+            var configuracion = new ClienteEntity.ClienteConfiguracion
             {
                 IdCatGenero = request.IdCatGenero ?? string.Empty,
                 IdCatEstadoCivil = request.IdCatEstadoCivil ?? string.Empty,
@@ -294,51 +338,38 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 TelefonoTrabajo = request.TelefonoTrabajo
             };
             
-            var cliente = new Cliente(interviniente.IdIntervinientes, configuracion, usuarioAuditoria);
+            var cliente = new ClienteEntity(interviniente.IdIntervinientes, configuracion, usuarioAuditoria);
 
-            await _context.Clientes.AddAsync(cliente, cancellationToken);
-            return Resultado<Cliente>.Exito(cliente);
+            await _unidadTrabajo.Clientes.AddAsync(cliente, cancellationToken);
+            return Resultado<ClienteEntity>.Exito(cliente);
         }
         else
         {
-            var cliente = await _context.Clientes
+            var cliente = await _unidadTrabajo.Clientes
                 .FirstOrDefaultAsync(c => c.IdClientes == request.IdClientes!.Value, cancellationToken);
 
             if (cliente == null)
             {
-                return Resultado<Cliente>.Fallo($"No se encontró el cliente con ID {request.IdClientes}");
+                return Resultado<ClienteEntity>.Fallo($"No se encontró el cliente con ID {request.IdClientes}");
             }
 
             if (cliente.IdIntervinientes != interviniente.IdIntervinientes)
             {
-                return Resultado<Cliente>.Fallo("El cliente no pertenece a este interviniente");
+                return Resultado<ClienteEntity>.Fallo("El cliente no pertenece a este interviniente");
             }
 
-            var configuracion = new Cliente.ClienteConfiguracion
-            {
-                IdCatGenero = request.IdCatGenero ?? string.Empty,
-                IdCatEstadoCivil = request.IdCatEstadoCivil ?? string.Empty,
-                IdCatNacionalidad = request.IdCatNacionalidad ?? string.Empty,
-                IdCatProvinciaNacimiento = request.IdCatProvinciaNacimiento ?? string.Empty,
-                FechaNacimiento = request.FechaNacimiento,
-                IdCatProvinciaResidencia = request.IdCatProvinciaResidencia ?? string.Empty,
-                IdCatCiudadResidencia = request.IdCatCiudadResidencia ?? string.Empty,
-                IdCatOcupacion = request.IdCatOcupacion ?? string.Empty,
-                NombreEmpresaTrabajo = request.NombreEmpresaTrabajo,
-                IdCatProvinciaTrabajo = request.IdCatProvinciaTrabajo,
-                IdCatCiudadTrabajo = request.IdCatCiudadTrabajo,
-                TelefonoTrabajo = request.TelefonoTrabajo
-            };
-            
-            cliente.Actualizar(configuracion, usuarioAuditoria);
+            // Actualizar con los datos del request (solo campos que vengan con valor)
+            var configuracionActualizada = CombinacionDatosHelper.CombinarConfiguracionCliente(request, cliente);
+            cliente.Actualizar(configuracionActualizada, usuarioAuditoria);
 
-            return Resultado<Cliente>.Exito(cliente);
+            return Resultado<ClienteEntity>.Exito(cliente);
         }
     }
 
+
     private async Task<Resultado<List<ContactoDto>>> ProcesarContactosAsync(
         List<ContactoCompletoRequest>? contactosRequest,
-        Cliente cliente,
+        ClienteEntity cliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
@@ -371,7 +402,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
     private async Task<Resultado<Contacto>> ProcesarContactoAsync(
         ContactoCompletoRequest request,
-        Cliente cliente,
+        ClienteEntity cliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
@@ -391,12 +422,12 @@ public class GuardarIntervinienteCompletaCasoDeUso
             
             var contacto = new Contacto(cliente.IdClientes, configuracion, usuarioAuditoria);
 
-            await _context.Contactos.AddAsync(contacto, cancellationToken);
+            await _unidadTrabajo.Contactos.AddAsync(contacto, cancellationToken);
             return Resultado<Contacto>.Exito(contacto);
         }
         else
         {
-            var contacto = await _context.Contactos
+            var contacto = await _unidadTrabajo.Contactos
                 .FirstOrDefaultAsync(c => c.IdContactos == request.IdContactos!.Value, cancellationToken);
 
             if (contacto == null)
@@ -427,7 +458,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
     private async Task<Resultado<List<MetodoPagoClienteDto>>> ProcesarMetodosPagoAsync(
         List<MetodoPagoClienteCompletoRequest>? metodosPagoRequest,
-        Cliente cliente,
+        ClienteEntity cliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
@@ -460,14 +491,18 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
     private async Task<Resultado<MetodoPagoCliente>> ProcesarMetodoPagoClienteAsync(
         MetodoPagoClienteCompletoRequest request,
-        Cliente cliente,
+        ClienteEntity cliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+        // Procesar y serializar método de pago usando helper compartido
+        var informacionMetodoPagoJson = await MetodoPagoProcesamientoHelper.ProcesarYSerializarMetodoPagoAsync<GuardarIntervinienteCompletaCasoDeUso>(
             request.TarjetaCredito,
             request.TransferenciaBancaria,
-            request.IdCatTipoMetodoPago);
+            request.IdCatTipoMetodoPago,
+            _seguridadGrpcClient,
+            null,
+            cancellationToken);
 
         var esCreacion = request.IdMetodosPago == null || request.IdMetodosPago == Guid.Empty;
 
@@ -485,13 +520,13 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 UsuarioCreacion = usuarioAuditoria
             };
 
-            await _context.MetodosPagoClientes.AddAsync(metodoPago, cancellationToken);
+            await _unidadTrabajo.MetodosPagoClientes.AddAsync(metodoPago, cancellationToken);
             return Resultado<MetodoPagoCliente>.Exito(metodoPago);
         }
         else
         {
             var idMetodoPago = request.IdMetodosPago!.Value;
-            var metodoPago = await _context.MetodosPagoClientes
+            var metodoPago = await _unidadTrabajo.MetodosPagoClientes
                 .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodoPago, cancellationToken);
 
             if (metodoPago == null)
@@ -518,7 +553,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
     {
         try
         {
-            await _context.SaveChangesAsync(cancellationToken);
+            await _unidadTrabajo.SaveChangesAsync(cancellationToken);
         }
         catch (Exception ex)
         {
@@ -535,7 +570,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         }
     }
 
-    private static ClienteDto MapearClienteADto(Cliente cliente)
+    private static ClienteDto MapearClienteADto(ClienteEntity cliente)
     {
         return new ClienteDto(
             IdClientes: cliente.IdClientes,
