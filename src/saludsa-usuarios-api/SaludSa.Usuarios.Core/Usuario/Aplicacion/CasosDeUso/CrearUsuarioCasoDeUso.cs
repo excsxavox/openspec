@@ -230,8 +230,12 @@ public partial class CrearUsuarioCasoDeUso
 
             if (!existeEnEntraId)
             {
-                throw new ValidacionDominioExcepcion($"El usuario con correo {solicitud.Correo} no se encuentra registrado en Entra ID");
+                throw new UsuarioNoExisteEnTenantExcepcion(solicitud.Correo);
             }
+        }
+        catch (UsuarioNoExisteEnTenantExcepcion)
+        {
+            throw;
         }
         catch (ValidacionDominioExcepcion)
         {
