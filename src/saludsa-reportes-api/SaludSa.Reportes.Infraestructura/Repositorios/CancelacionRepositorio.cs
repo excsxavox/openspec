@@ -51,7 +51,8 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 Planes = request.Planes,
                 Sponsors = request.Sponsors,
                 Vendedores = request.Vendedores,
-                TipoCancelacion = request.TipoCancelacion,  // Campo renombrado para evitar conflicto
+                TipoCancelacion = request.TipoCancelacion,
+                TipoReporte = request.TipoReporte,
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
             var query = AplicarFiltrosCancelaciones(context, filtros);
@@ -99,7 +100,8 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 Planes = request.Planes,
                 Sponsors = request.Sponsors,
                 Vendedores = request.Vendedores,
-                TipoCancelacion = request.TipoCancelacion,  // Campo renombrado para evitar conflicto
+                TipoCancelacion = request.TipoCancelacion,
+                TipoReporte = request.TipoReporte,
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
             var query = AplicarFiltrosCancelaciones(context, filtros);
@@ -137,9 +139,12 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         public List<string>? Planes { get; set; }
         public List<string>? Sponsors { get; set; }
         public List<string>? Vendedores { get; set; }
-        public int? TipoCancelacion { get; set; }  // Renombrado para evitar conflicto con TipoReporte del enum
+        public int? TipoCancelacion { get; set; }
+        public TipoReporteCancelaciones? TipoReporte { get; set; }
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
     }
+
+    private const string EstadoRetenidoNormalizado = "RETENIDO";
 
     /// <summary>
     /// Centraliza la lógica de filtrado para el reporte de cancelaciones.
@@ -164,6 +169,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         var query = context.HechosCancelaciones.AsNoTracking().AsQueryable();
         query = AplicarFiltroFecha(query, fechaDesde, fechaHasta);
         query = AplicarFiltroTipoCancelacion(query, filtros.TipoCancelacion);
+        query = AplicarFiltroTipoReporte(query, filtros.TipoReporte);
         query = AplicarFiltroGruposProducto(query, filtros.GruposProducto);
         query = AplicarFiltroProductos(query, filtros.Productos);
         query = AplicarFiltroPlanes(query, filtros.Planes);
@@ -194,13 +200,34 @@ public class CancelacionRepositorio : ICancelacionRepositorio
 
     private static IQueryable<HechoCancelacion> AplicarFiltroTipoCancelacion(
         IQueryable<HechoCancelacion> query,
-        int? tipoReporte)
+        int? tipoCancelacion)
     {
-        if (tipoReporte.HasValue)
+        if (tipoCancelacion.HasValue)
         {
-            return query.Where(c => c.IdTipoCancelacion == tipoReporte.Value);
+            return query.Where(c => c.IdTipoCancelacion == tipoCancelacion.Value);
         }
         return query;
+    }
+
+    /// <summary>
+    /// Filtra por campo ESTADO (normalizado Trim + Mayúsculas): Consolidado = todos, Retenido = solo RETENIDO, Cancelado = todos excepto RETENIDO.
+    /// </summary>
+    private static IQueryable<HechoCancelacion> AplicarFiltroTipoReporte(
+        IQueryable<HechoCancelacion> query,
+        TipoReporteCancelaciones? tipoReporte)
+    {
+        if (!tipoReporte.HasValue)
+            return query;
+
+        return tipoReporte.Value switch
+        {
+            TipoReporteCancelaciones.Consolidado => query,
+            TipoReporteCancelaciones.Retenido => query.Where(c => c.Estado != null &&
+                string.Equals(c.Estado.Trim(), EstadoRetenidoNormalizado, StringComparison.OrdinalIgnoreCase)),
+            TipoReporteCancelaciones.Cancelado => query.Where(c => c.Estado == null ||
+                !string.Equals(c.Estado.Trim(), EstadoRetenidoNormalizado, StringComparison.OrdinalIgnoreCase)),
+            _ => query
+        };
     }
 
     private static IQueryable<HechoCancelacion> AplicarFiltroGruposProducto(
