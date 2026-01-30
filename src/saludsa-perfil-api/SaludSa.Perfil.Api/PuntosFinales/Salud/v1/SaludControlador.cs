@@ -28,9 +28,20 @@ public class SaludControlador : ControllerBase
     }
 
     /// <summary>
-    /// Verifica el estado de salud del microservicio
+    /// Verifica el estado de salud del microservicio de Perfil.
     /// </summary>
-    /// <returns>Información del estado del servicio</returns>
+    /// <remarks>
+    /// Este endpoint permite verificar el estado del microservicio de Perfil.
+    /// No requiere autenticación y puede ser usado por sistemas de monitoreo y health checks.
+    /// </remarks>
+    /// <returns>
+    /// Respuesta con código 200 OK que incluye:
+    /// - mensaje: "API Perfil SaludSa funcionando correctamente"
+    /// - timestamp: Fecha y hora UTC de la verificación
+    /// - version: Versión del servicio (ej: "1.0.0")
+    /// - servicio: Nombre del servicio
+    /// </returns>
+    /// <response code="200">Servicio funcionando correctamente. Retorna objeto con información del estado del servicio.</response>
     [HttpGet("salud")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public IActionResult VerificarSalud()

@@ -147,6 +147,15 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>()));
 
+        // Registrar RepositoriosCliente para reducir duplicación entre casos de uso
+        services.AddScoped<RepositoriosCliente>(sp =>
+            new RepositoriosCliente(
+                sp.GetRequiredService<IInmuebleRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IContactoRepositorio>(),
+                sp.GetService<Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio>()));
+
         return services;
     }
 }

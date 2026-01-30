@@ -121,11 +121,19 @@ public class Solicitud : EntidadAuditable
         MarcarModificacion(usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Marca la solicitud como eliminada (soft delete)
+    /// </summary>
+    /// <param name="usuarioAuditoria">Usuario que realiza la eliminación</param>
     public void Eliminar(string usuarioAuditoria)
     {
         MarcarEliminacion(usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Reactiva una solicitud previamente eliminada
+    /// </summary>
+    /// <param name="usuarioAuditoria">Usuario que realiza la reactivación</param>
     public void Reactivar(string usuarioAuditoria)
     {
         MarcarReactivacion(usuarioAuditoria);
