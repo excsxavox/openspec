@@ -13,6 +13,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
+using EntidadesCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -29,6 +31,7 @@ public class ConsultarVentasCompletasCasoDeUso
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
+    private readonly IContactoRepositorio _contactoRepositorio;
     private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarVentasCompletasCasoDeUso(
@@ -37,6 +40,7 @@ public class ConsultarVentasCompletasCasoDeUso
         IInmuebleRepositorio inmuebleRepositorio,
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
+        IContactoRepositorio contactoRepositorio,
         ILoggerPort loggerEventGrid)
     {
         _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
@@ -44,6 +48,7 @@ public class ConsultarVentasCompletasCasoDeUso
         _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+        _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -360,6 +365,7 @@ public class ConsultarVentasCompletasCasoDeUso
         var titular = await CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
         var contratante = await CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
         var facturacion = await CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
+        var contactos = await CargarContactosAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
 
         return new VentaCompletaDto(
             Venta: ventaDto,
@@ -368,7 +374,8 @@ public class ConsultarVentasCompletasCasoDeUso
             Facturacion: facturacion,
             MetodosPago: new List<MetodoPagoDto>(), // Lista vacía ya que la tabla fue eliminada
             Documentos: documentos,
-            Inmuebles: inmuebles);
+            Inmuebles: inmuebles,
+            Contactos: contactos);
     }
 
 
@@ -572,5 +579,50 @@ public class ConsultarVentasCompletasCasoDeUso
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Carga los contactos del contratante
+    /// </summary>
+    private async Task<List<ContactoDto>> CargarContactosAsync(
+        Guid idClienteContratante,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var contactos = await _contactoRepositorio.ConsultarTodosAsync(
+                idClienteContratante,
+                new ConsultarContactosFiltros(),
+                cancellationToken);
+
+            return contactos.Select(MapearContactoADto).ToList();
+        }
+        catch (Exception)
+        {
+            return new List<ContactoDto>();
+        }
+    }
+
+    /// <summary>
+    /// Mapea una entidad Contacto a ContactoDto
+    /// </summary>
+    private static ContactoDto MapearContactoADto(EntidadesCliente.Contacto contacto)
+    {
+        return new ContactoDto(
+            IdContactos: contacto.IdContactos,
+            IdClientes: contacto.IdClientes,
+            IdCatTipoContacto: contacto.IdCatTipoContacto,
+            Identificacion: contacto.Identificacion,
+            Nombres: contacto.Nombres,
+            Apellidos: contacto.Apellidos,
+            Correo: contacto.Correo,
+            Telefonos: contacto.Telefonos,
+            Activo: contacto.Activo,
+            FechaCreacion: contacto.FechaCreacion,
+            FechaModificacion: contacto.FechaModificacion,
+            FechaEliminacion: contacto.FechaEliminacion,
+            UsuarioCreacion: contacto.UsuarioCreacion,
+            UsuarioModificacion: contacto.UsuarioModificacion,
+            UsuarioEliminacion: contacto.UsuarioEliminacion);
     }
 }

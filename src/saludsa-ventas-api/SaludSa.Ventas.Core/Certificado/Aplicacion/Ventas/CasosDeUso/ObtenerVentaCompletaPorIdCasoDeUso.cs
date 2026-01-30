@@ -11,6 +11,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using EntidadesCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -27,6 +28,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
+    private readonly IContactoRepositorio _contactoRepositorio;
     private readonly ILoggerPort _loggerEventGrid;
 
     private const string ClaveIdVentas = "IdVentas";
@@ -38,6 +40,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
+        IContactoRepositorio contactoRepositorio,
         ILoggerPort loggerEventGrid)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
@@ -46,6 +49,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
+        _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -80,6 +84,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             // venta.IdMetodosPago ya es un string JSON desde la base de datos
             var idMetodosPagoJson = venta.IdMetodosPago;
             var metodosPago = await CargarMetodosPagoAsync(idMetodosPagoJson, ventaDto.IdClienteTipoContratante, ventaDto.IdVentas, cancellationToken);
+            var contactos = await CargarContactosAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
 
             // Construir la venta completa
             var ventaCompleta = new VentaCompletaDto(
@@ -89,7 +94,8 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 Facturacion: facturacion,
                 MetodosPago: metodosPago,
                 Documentos: documentos,
-                Inmuebles: inmuebles);
+                Inmuebles: inmuebles,
+                Contactos: contactos);
 
             return Resultado<VentaCompletaDto>.Exito(ventaCompleta);
         }
@@ -338,6 +344,51 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 { "IdMetodosPagoJson", idMetodosPagoJson ?? "null" }
             },
             defaultValue: new List<MetodoPagoDto>());
+    }
+
+    /// <summary>
+    /// Carga los contactos del contratante
+    /// </summary>
+    private async Task<List<ContactoDto>> CargarContactosAsync(
+        Guid idClienteContratante,
+        CancellationToken cancellationToken)
+    {
+        return await EjecutarConManejoErrorAsync(
+            async () =>
+            {
+                var contactos = await _contactoRepositorio.ConsultarTodosAsync(
+                    idClienteContratante,
+                    new ConsultarContactosFiltros(),
+                    cancellationToken);
+
+                return contactos.Select(MapearContactoADto).ToList();
+            },
+            "cargar contactos del contratante",
+            new Dictionary<string, string> { { "IdClienteContratante", idClienteContratante.ToString() } },
+            defaultValue: new List<ContactoDto>());
+    }
+
+    /// <summary>
+    /// Mapea una entidad Contacto a ContactoDto
+    /// </summary>
+    private static ContactoDto MapearContactoADto(EntidadesCliente.Contacto contacto)
+    {
+        return new ContactoDto(
+            IdContactos: contacto.IdContactos,
+            IdClientes: contacto.IdClientes,
+            IdCatTipoContacto: contacto.IdCatTipoContacto,
+            Identificacion: contacto.Identificacion,
+            Nombres: contacto.Nombres,
+            Apellidos: contacto.Apellidos,
+            Correo: contacto.Correo,
+            Telefonos: contacto.Telefonos,
+            Activo: contacto.Activo,
+            FechaCreacion: contacto.FechaCreacion,
+            FechaModificacion: contacto.FechaModificacion,
+            FechaEliminacion: contacto.FechaEliminacion,
+            UsuarioCreacion: contacto.UsuarioCreacion,
+            UsuarioModificacion: contacto.UsuarioModificacion,
+            UsuarioEliminacion: contacto.UsuarioEliminacion);
     }
 
     /// <summary>
