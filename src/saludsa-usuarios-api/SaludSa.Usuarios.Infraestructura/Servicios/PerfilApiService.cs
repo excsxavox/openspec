@@ -45,6 +45,10 @@ public class PerfilApiService
     /// <summary>
     /// Obtiene todos los perfiles de una compañía vía gRPC
     /// </summary>
+    /// <param name="idCompania">ID de la compañía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de perfiles de la compañía</returns>
+    /// <exception cref="InvalidOperationException">Se lanza cuando el servicio de Perfil API no está disponible</exception>
     public async Task<List<PerfilItemDtoLocal>> ObtenerPerfilesPorCompaniaAsync(
         Guid idCompania, 
         CancellationToken cancellationToken = default)
@@ -83,6 +87,8 @@ public class PerfilApiService
     /// <summary>
     /// Mapea un PerfilRespuestaGrpc a PerfilItemDtoLocal
     /// </summary>
+    /// <param name="perfilGrpc">Objeto PerfilRespuestaGrpc a mapear</param>
+    /// <returns>PerfilItemDtoLocal si el mapeo es exitoso, null si los datos son inválidos</returns>
     private static PerfilItemDtoLocal? MapearAGrpc(PerfilRespuestaGrpc perfilGrpc)
     {
         if (perfilGrpc == null)
@@ -111,6 +117,10 @@ public class PerfilApiService
     /// <summary>
     /// Valida que los IDs de perfil del Excel existan y estén activos en la compañía
     /// </summary>
+    /// <param name="filas">Lista de filas del Excel con IDs de perfil a validar</param>
+    /// <param name="idCompania">ID de la compañía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de tuplas con número de fila, ID de perfil y mensaje de error para cada perfil inválido</returns>
     public async Task<List<(int Fila, Guid IdPerfil, string Mensaje)>> ValidarIdsPerfilAsync(
         List<FilaCargaMasivaDto> filas,
         Guid idCompania,

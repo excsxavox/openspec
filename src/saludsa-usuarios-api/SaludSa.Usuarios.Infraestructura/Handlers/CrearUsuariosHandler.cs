@@ -11,6 +11,13 @@ namespace SaludSa.Usuarios.Infraestructura.Handlers;
 /// </summary>
 public class CrearUsuariosHandler : ProcesamientoHandlerBase
 {
+    /// <summary>
+    /// Procesa las filas validadas para crear usuarios en la base de datos
+    /// </summary>
+    /// <param name="filas">Lista de filas a procesar</param>
+    /// <param name="contexto">Contexto de procesamiento con servicios y configuración</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado del procesamiento con usuarios creados y errores</returns>
     protected override async Task<ResultadoProcesamiento> ProcesarEspecificoAsync(
         List<FilaCargaMasivaDto> filas,
         ContextoProcesamiento contexto,
@@ -81,6 +88,13 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         return new ResultadoProcesamiento(resultado.Errores.Count == 0, resultado.Errores, mensaje);
     }
 
+    /// <summary>
+    /// Procesa todas las filas validadas y crea los usuarios correspondientes
+    /// </summary>
+    /// <param name="filasAProcesar">Lista de filas validadas a procesar</param>
+    /// <param name="contexto">Contexto de procesamiento</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con el número de usuarios creados y lista de errores</returns>
     private static async Task<(int UsuariosCreados, List<ErrorValidacionDto> Errores)> ProcesarFilasAsync(
         List<FilaCargaMasivaDto> filasAProcesar,
         ContextoProcesamiento contexto,
@@ -115,6 +129,13 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         return (usuariosCreados, errores);
     }
 
+    /// <summary>
+    /// Procesa una fila individual para crear un usuario
+    /// </summary>
+    /// <param name="fila">Fila a procesar</param>
+    /// <param name="contexto">Contexto de procesamiento</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla indicando si fue exitoso y lista de errores</returns>
     private static async Task<(bool Exitoso, List<ErrorValidacionDto> Errores)> ProcesarFilaAsync(
         FilaCargaMasivaDto fila,
         ContextoProcesamiento contexto,
@@ -139,6 +160,12 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         }
     }
 
+    /// <summary>
+    /// Maneja errores de mapeo de una fila a CrearUsuarioSolicitud
+    /// </summary>
+    /// <param name="fila">Fila que falló el mapeo</param>
+    /// <param name="contexto">Contexto de procesamiento</param>
+    /// <returns>Resultado con error de mapeo</returns>
     private static (bool Exitoso, List<ErrorValidacionDto> Errores) ManejarErrorMapeo(
         FilaCargaMasivaDto fila,
         ContextoProcesamiento contexto)
@@ -154,6 +181,13 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         return (false, errores);
     }
 
+    /// <summary>
+    /// Maneja errores durante el procesamiento de creación de usuario
+    /// </summary>
+    /// <param name="fila">Fila que falló el procesamiento</param>
+    /// <param name="contexto">Contexto de procesamiento</param>
+    /// <param name="ex">Excepción ocurrida</param>
+    /// <returns>Resultado con error de procesamiento</returns>
     private static (bool Exitoso, List<ErrorValidacionDto> Errores) ManejarErrorProcesamiento(
         FilaCargaMasivaDto fila,
         ContextoProcesamiento contexto,
@@ -170,6 +204,14 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         return (false, errores);
     }
 
+    /// <summary>
+    /// Actualiza el progreso del job cada 10 filas procesadas o al finalizar
+    /// </summary>
+    /// <param name="procesadas">Número de filas procesadas</param>
+    /// <param name="totalFilas">Total de filas a procesar</param>
+    /// <param name="usuariosCreados">Número de usuarios creados exitosamente</param>
+    /// <param name="contexto">Contexto de procesamiento</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     private static async Task ActualizarProgresoSiNecesarioAsync(
         int procesadas,
         int totalFilas,
@@ -200,6 +242,11 @@ public class CrearUsuariosHandler : ProcesamientoHandlerBase
         }
     }
 
+    /// <summary>
+    /// Consolida los errores nuevos con los errores existentes en el job
+    /// </summary>
+    /// <param name="contexto">Contexto de procesamiento</param>
+    /// <param name="erroresNuevos">Lista de errores nuevos a agregar</param>
     private static void ConsolidarErrores(
         ContextoProcesamiento contexto,
         List<ErrorValidacionDto> erroresNuevos)
