@@ -8,6 +8,10 @@ namespace SaludSa.Perfil.Infraestructura.Persistencia;
 /// </summary>
 public class PerfilContextoDb : DbContext
 {
+    /// <summary>
+    /// Constructor del contexto de base de datos
+    /// </summary>
+    /// <param name="options">Opciones de configuración del DbContext</param>
     public PerfilContextoDb(DbContextOptions<PerfilContextoDb> options) : base(options)
     {
     }

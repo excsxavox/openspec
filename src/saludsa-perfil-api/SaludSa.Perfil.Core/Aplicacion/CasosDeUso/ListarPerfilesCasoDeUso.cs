@@ -13,6 +13,11 @@ public class ListarPerfilesCasoDeUso
     private readonly IRepositorioPerfil _repositorio;
     private readonly ILogger<ListarPerfilesCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="repositorio">Repositorio para operaciones de perfil</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ListarPerfilesCasoDeUso(
         IRepositorioPerfil repositorio,
         ILogger<ListarPerfilesCasoDeUso> logger)
