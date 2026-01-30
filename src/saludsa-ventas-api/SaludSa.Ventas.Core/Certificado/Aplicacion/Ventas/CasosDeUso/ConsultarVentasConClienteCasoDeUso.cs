@@ -336,6 +336,15 @@ public class ConsultarVentasConClienteCasoDeUso
         foreach (var (sponsorId, catalogos) in resultadosCatalogos)
         {
             catalogosPorSponsor[sponsorId] = catalogos;
+            
+            // Logging para diagnosticar planes obtenidos
+            LoggingHelper.LogInfo(_loggerEventGrid, 
+                "Catálogos obtenidos para sponsor",
+                ("SponsorId", sponsorId.ToString()),
+                ("TotalPlanes", catalogos.PlanesCompletosDict.Count.ToString()),
+                ("TotalProductos", catalogos.ProductosDict.Count.ToString()),
+                ("TotalGruposProducto", catalogos.GruposProductoDict.Count.ToString()),
+                ("IdsPlanes", string.Join(", ", catalogos.PlanesCompletosDict.Keys.Take(20).Select(k => k.ToString()))));
         }
 
         // Crear diccionario inverso: sponsorId -> primer idCompania (para fallback HTTP si es necesario)
@@ -507,7 +516,7 @@ public class ConsultarVentasConClienteCasoDeUso
     /// <summary>
     /// Mapea una venta individual agregando información de clientes, vendedores, catálogos, zonas y lugares
     /// </summary>
-    private static VentaConClienteDto MapearVentaIndividual(
+    private VentaConClienteDto MapearVentaIndividual(
         EntidadesVenta.Venta venta,
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
         Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)> vendedoresDict,
@@ -521,6 +530,24 @@ public class ConsultarVentasConClienteCasoDeUso
         var nombreProducto = MappingHelper.ObtenerNombreProducto(venta.IdProducto, catalogosContext.ProductosDict);
         var nombreGrupoProducto = MappingHelper.ObtenerNombreGrupoProducto(venta.IdGrupoProducto, catalogosContext.GruposProductoDict);
         var nombrePlan = MappingHelper.ObtenerNombrePlan(venta.IdPlan, catalogosContext.PlanesCompletosDict);
+        
+        // Fallback: Si no se encontró el nombre del plan en el catálogo, usar el ID del plan
+        // Esto asegura que siempre se muestre algo en lugar de dejar el campo vacío
+        var nombrePlanFinal = !string.IsNullOrWhiteSpace(nombrePlan) 
+            ? nombrePlan 
+            : $"Plan {venta.IdPlan}";
+        
+        // Logging para diagnosticar planes no encontrados
+        if (string.IsNullOrWhiteSpace(nombrePlan))
+        {
+            LoggingHelper.LogWarning(_loggerEventGrid, 
+                "Plan no encontrado en catálogo, usando fallback",
+                ("IdVenta", venta.IdVentas.ToString()),
+                ("IdPlan", venta.IdPlan.ToString()),
+                ("TotalPlanesEnCatalogo", catalogosContext.PlanesCompletosDict.Count.ToString()),
+                ("IdsPlanesDisponibles", string.Join(", ", catalogosContext.PlanesCompletosDict.Keys.Take(10).Select(k => k.ToString()))));
+        }
+        
         var nombreZona = MappingHelper.ObtenerNombreZona(venta.IdJerarquiaZona, zonificacionContext.NombresZonasDict);
         var nombreLugar = MappingHelper.ObtenerNombreLugar(venta.IdLugar, zonificacionContext.NombresLugaresDict);
 
@@ -567,7 +594,7 @@ public class ConsultarVentasConClienteCasoDeUso
             IdGrupoProducto: venta.IdGrupoProducto,
             NombreGrupoProducto: nombreGrupoProducto,
             IdPlan: venta.IdPlan,
-            NombrePlan: nombrePlan,
+            NombrePlan: nombrePlanFinal,
             IdVendedor: venta.IdVendedor,
             NombreVendedor: nombreVendedorFinal,
             Vendedor: vendedorDto,

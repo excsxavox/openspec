@@ -160,8 +160,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ILoggerPort>(sp =>
         {
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
-            var logger = sp.GetService<Microsoft.Extensions.Logging.ILogger<EventGridLoggerAdapter>>();
-            return new EventGridLoggerAdapter(client, servicioOrigen, httpContextAccessor, logger);
+            return new EventGridLoggerAdapter(client, servicioOrigen, httpContextAccessor);
         });
     }
 

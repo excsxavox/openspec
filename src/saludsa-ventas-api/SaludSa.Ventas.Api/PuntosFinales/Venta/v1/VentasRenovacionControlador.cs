@@ -4,7 +4,6 @@ using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Infraestructura.CasosDeUso;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
