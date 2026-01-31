@@ -18,6 +18,14 @@ public class ValidarCorreoCasoDeUso
     private readonly IConstruitorUrlOAuthServicio _construitorUrlOAuth;
     private readonly IProveedorConfiguracionOAuth _proveedorConfig;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="validadorCorreo">Servicio para validar formato de correo</param>
+    /// <param name="servicioClienteUsuarios">Servicio cliente gRPC para obtener usuarios</param>
+    /// <param name="servicioEstadoOAuth">Servicio para gestionar estado OAuth en Redis</param>
+    /// <param name="construitorUrlOAuth">Servicio para construir URLs de autenticación OAuth</param>
+    /// <param name="proveedorConfig">Proveedor de configuración OAuth</param>
     public ValidarCorreoCasoDeUso(
         IValidadorCorreoServicio validadorCorreo,
         IServicioClienteUsuarios servicioClienteUsuarios,
@@ -32,6 +40,14 @@ public class ValidarCorreoCasoDeUso
         _proveedorConfig = proveedorConfig;
     }
 
+    /// <summary>
+    /// Ejecuta la validación del correo y genera la URL de autenticación OAuth
+    /// </summary>
+    /// <param name="solicitud">Solicitud con el correo a validar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con URL de autenticación OAuth</returns>
+    /// <exception cref="ValidacionDominioExcepcion">Si el formato del correo es inválido o el usuario no está activo</exception>
+    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe en el sistema</exception>
     public async Task<ValidarCorreoRespuesta> EjecutarAsync(
         ValidarCorreoSolicitud solicitud,
         CancellationToken cancellationToken = default)
@@ -52,6 +68,11 @@ public class ValidarCorreoCasoDeUso
         return CrearRespuesta(urlAutenticacion, usuario.TipoUsuario, solicitud.Correo);
     }
 
+    /// <summary>
+    /// Valida el formato del correo electrónico
+    /// </summary>
+    /// <param name="correo">Correo a validar</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si el formato del correo es inválido</exception>
     private void ValidarFormatoCorreo(string correo)
     {
         if (!_validadorCorreo.ValidarFormato(correo))
@@ -60,6 +81,14 @@ public class ValidarCorreoCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Obtiene un usuario activo por su correo electrónico
+    /// </summary>
+    /// <param name="correoLimpio">Correo electrónico limpio (sin espacios)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Usuario encontrado y activo</returns>
+    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si el usuario no está activo</exception>
     private async Task<UsuarioDto> ObtenerUsuarioActivoAsync(
         string correoLimpio,
         CancellationToken cancellationToken)
@@ -78,9 +107,19 @@ public class ValidarCorreoCasoDeUso
         return usuario;
     }
 
+    /// <summary>
+    /// Convierte el tipo de usuario de string a número
+    /// </summary>
+    /// <param name="tipoUsuario">Tipo de usuario ("INTERNO" o "EXTERNO")</param>
+    /// <returns>1 para INTERNO, 2 para EXTERNO</returns>
     private static int ObtenerTipoNumerico(string tipoUsuario)
         => tipoUsuario == "INTERNO" ? 1 : 2;
 
+    /// <summary>
+    /// Obtiene la URI de redirección según el tipo de usuario
+    /// </summary>
+    /// <param name="tipoNumerico">Tipo numérico del usuario (1=INTERNO, 2=EXTERNO)</param>
+    /// <returns>URI de redirección para el callback OAuth</returns>
     private async Task<string> ObtenerRedirectUriAsync(int tipoNumerico)
     {
         return tipoNumerico == 1
@@ -88,6 +127,16 @@ public class ValidarCorreoCasoDeUso
             : (await _proveedorConfig.ObtenerConfiguracionExternaAsync()).RedirectUri;
     }
 
+    /// <summary>
+    /// Crea una nueva sesión OAuth con los datos proporcionados
+    /// </summary>
+    /// <param name="usuario">Usuario para el que se crea la sesión</param>
+    /// <param name="tipoNumerico">Tipo numérico del usuario</param>
+    /// <param name="state">State único para protección CSRF</param>
+    /// <param name="nonce">Nonce para prevenir ataques de replay</param>
+    /// <param name="redirectUri">URI de redirección para el callback</param>
+    /// <param name="codeVerifier">Code verifier para PKCE</param>
+    /// <returns>Sesión OAuth creada</returns>
     private static SesionOAuth CrearSesionOAuth(
         UsuarioDto usuario,
         int tipoNumerico,
@@ -109,6 +158,13 @@ public class ValidarCorreoCasoDeUso
         });
     }
 
+    /// <summary>
+    /// Crea la respuesta de validación de correo
+    /// </summary>
+    /// <param name="urlAutenticacion">URL de autenticación OAuth generada</param>
+    /// <param name="tipoUsuario">Tipo de usuario</param>
+    /// <param name="correo">Correo electrónico validado</param>
+    /// <returns>Respuesta con la URL de autenticación</returns>
     private static ValidarCorreoRespuesta CrearRespuesta(
         string urlAutenticacion,
         string tipoUsuario,

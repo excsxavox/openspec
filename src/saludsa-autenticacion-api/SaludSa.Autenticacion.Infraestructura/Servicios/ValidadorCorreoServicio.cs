@@ -13,6 +13,11 @@ public class ValidadorCorreoServicio : IValidadorCorreoServicio
         RegexOptions.Compiled | RegexOptions.IgnoreCase,
         TimeSpan.FromMilliseconds(250));
 
+    /// <summary>
+    /// Valida el formato de un correo electrónico usando expresión regular
+    /// </summary>
+    /// <param name="correo">Correo electrónico a validar</param>
+    /// <returns>True si el formato es válido, False en caso contrario</returns>
     public bool ValidarFormato(string correo)
     {
         if (string.IsNullOrWhiteSpace(correo))

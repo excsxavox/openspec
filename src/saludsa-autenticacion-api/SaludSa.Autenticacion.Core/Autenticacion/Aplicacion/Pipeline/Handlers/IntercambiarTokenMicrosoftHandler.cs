@@ -14,6 +14,11 @@ public class IntercambiarTokenMicrosoftHandler : CallbackHandler
     private readonly IServicioIntercambioToken _servicioIntercambioToken;
     private readonly ILogger<IntercambiarTokenMicrosoftHandler> _logger;
 
+    /// <summary>
+    /// Constructor del handler
+    /// </summary>
+    /// <param name="servicioIntercambioToken">Servicio para intercambiar código por tokens de Microsoft</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public IntercambiarTokenMicrosoftHandler(
         IServicioIntercambioToken servicioIntercambioToken,
         ILogger<IntercambiarTokenMicrosoftHandler> logger)
@@ -22,6 +27,11 @@ public class IntercambiarTokenMicrosoftHandler : CallbackHandler
         _logger = logger;
     }
 
+    /// <summary>
+    /// Intercambia el código OAuth por tokens de Microsoft y obtiene información del usuario
+    /// </summary>
+    /// <param name="contexto">Contexto compartido del callback OAuth</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     protected override async Task EjecutarAsync(CallbackContexto contexto, CancellationToken cancellationToken)
     {
         // Si hay errores previos o no hay sesión, saltar este handler
@@ -90,6 +100,9 @@ public class IntercambiarTokenMicrosoftHandler : CallbackHandler
     /// <summary>
     /// Decodifica el ID token JWT para extraer la información del usuario (CIAM)
     /// </summary>
+    /// <param name="idToken">ID token JWT de Microsoft</param>
+    /// <returns>Información del usuario extraída del token</returns>
+    /// <exception cref="InvalidOperationException">Si hay error al procesar el ID token</exception>
     private InfoUsuarioMicrosoftRespuesta DecodificarIdToken(string idToken)
     {
         try

@@ -52,6 +52,15 @@ public class EventoAuditoria
         IpAddress = string.Empty;
     }
 
+    /// <summary>
+    /// Constructor de la entidad EventoAuditoria
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario relacionado al evento</param>
+    /// <param name="tipoEvento">Tipo de evento (ej: "LOGIN_EXITOSO", "TOKEN_REFRESCADO", "LOGOUT")</param>
+    /// <param name="descripcion">Descripción detallada del evento</param>
+    /// <param name="ipAddress">Dirección IP de origen</param>
+    /// <param name="userAgent">User Agent del navegador (opcional)</param>
+    /// <param name="datosAdicionales">Datos adicionales en formato JSON (opcional)</param>
     public EventoAuditoria(
         Guid idUsuario,
         string tipoEvento,

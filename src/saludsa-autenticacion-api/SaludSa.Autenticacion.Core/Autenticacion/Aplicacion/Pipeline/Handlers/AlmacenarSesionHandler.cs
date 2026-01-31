@@ -20,6 +20,14 @@ public class AlmacenarSesionHandler : CallbackHandler
     private readonly IConfiguration _configuration;
     private readonly ILogger<AlmacenarSesionHandler> _logger;
 
+    /// <summary>
+    /// Constructor del handler
+    /// </summary>
+    /// <param name="sesionRepositorio">Repositorio para acceso a sesiones</param>
+    /// <param name="refreshTokenRepositorio">Repositorio para acceso a refresh tokens</param>
+    /// <param name="servicioGeneradorToken">Servicio para generar tokens JWT</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public AlmacenarSesionHandler(
         ISesionRepositorio sesionRepositorio,
         IRefreshTokenRepositorio refreshTokenRepositorio,
@@ -34,6 +42,11 @@ public class AlmacenarSesionHandler : CallbackHandler
         _logger = logger;
     }
 
+    /// <summary>
+    /// Almacena la sesión del usuario en BD y vincula el RefreshToken con la sesión creada
+    /// </summary>
+    /// <param name="contexto">Contexto compartido del callback OAuth</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     protected override async Task EjecutarAsync(CallbackContexto contexto, CancellationToken cancellationToken)
     {
         // Si hay errores previos o faltan datos, saltar este handler
@@ -104,6 +117,8 @@ public class AlmacenarSesionHandler : CallbackHandler
     /// <summary>
     /// Calcula el hash SHA-256 de un string
     /// </summary>
+    /// <param name="input">String a hashear</param>
+    /// <returns>Hash SHA-256 en formato hexadecimal en minúsculas</returns>
     private static string ComputeSha256Hash(string input)
     {
         var bytes = Encoding.UTF8.GetBytes(input);
