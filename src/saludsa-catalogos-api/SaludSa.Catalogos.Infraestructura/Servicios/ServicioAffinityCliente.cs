@@ -12,6 +12,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
+using ClavesLogging = SaludSa.Catalogos.Infraestructura.Constantes.ClavesLogging;
 
 namespace SaludSa.Catalogos.Infraestructura.Servicios;
 
@@ -118,12 +119,12 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                     new InvalidOperationException(mensajeError),
                     new Dictionary<string, string>
                     {
-                        { "StatusCode", respuesta.StatusCode.ToString() },
-                        { "Url", url },
-                        { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
-                        { "Respuesta", contenidoRespuesta ?? "(vacía)" },
+                        { ClavesLogging.StatusCode, respuesta.StatusCode.ToString() },
+                        { ClavesLogging.Url, url },
+                        { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                        { ClavesLogging.Respuesta, contenidoRespuesta ?? "(vacía)" },
                         { KeyUsername, _credenciales.Username ?? string.Empty },
-                        { "IsBadGateway", (respuesta.StatusCode == System.Net.HttpStatusCode.BadGateway).ToString() }
+                        { ClavesLogging.IsBadGateway, (respuesta.StatusCode == System.Net.HttpStatusCode.BadGateway).ToString() }
                     });
                 throw new InvalidOperationException(mensajeError);
             }
@@ -162,10 +163,10 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 new Dictionary<string, string>
                 {
                     { KeyUsername, _credenciales.Username ?? string.Empty },
-                    { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
-                    { "Url", url },
-                    { "ExceptionMessage", ex.Message },
-                    { "InnerException", ex.InnerException?.Message ?? "N/A" }
+                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                    { ClavesLogging.Url, url },
+                    { ClavesLogging.ExceptionMessage, ex.Message },
+                    { ClavesLogging.InnerException, ex.InnerException?.Message ?? "N/A" }
                 });
             throw new InvalidOperationException(
                 $"Error de conexión al autenticar en Affinity. URL: {url}, Error: {ex.Message}", ex);
@@ -291,11 +292,11 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 new Dictionary<string, string>
                 {
                     { "NombreCatalogo", nombreCatalogo },
-                    { "Endpoint", endpoint },
-                    { "FullUrl", fullUrl },
-                    { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
-                    { "StatusCode", ((int)statusCode).ToString() },
-                    { "ContenidoRespuesta", contenidoRespuesta ?? "N/A" }
+                    { ClavesLogging.Endpoint, endpoint },
+                    { ClavesLogging.FullUrl, fullUrl },
+                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                    { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
+                    { ClavesLogging.ContenidoRespuesta, contenidoRespuesta ?? "N/A" }
                 });
             throw new InvalidOperationException(mensajeError, httpEx);
         }
@@ -308,11 +309,11 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "NombreCatalogo", nombreCatalogo },
-                    { "Endpoint", endpoint },
-                    { "FullUrl", fullUrl },
-                    { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
-                    { "StatusCode", ((int)statusCode).ToString() }
+                    { ClavesLogging.NombreCatalogo, nombreCatalogo },
+                    { ClavesLogging.Endpoint, endpoint },
+                    { ClavesLogging.FullUrl, fullUrl },
+                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                    { ClavesLogging.StatusCode, ((int)statusCode).ToString() }
                 });
             throw;
         }
@@ -338,10 +339,10 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 "Enviando POST a Affinity",
                 new Dictionary<string, string>
                 {
-                    { "Endpoint", endpoint },
-                    { "FullUrl", fullUrl },
-                    { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
-                    { "JsonBodyPreview", jsonBody.Length > 500 ? string.Concat(jsonBody.AsSpan(0, 500), "...") : jsonBody }
+                    { ClavesLogging.Endpoint, endpoint },
+                    { ClavesLogging.FullUrl, fullUrl },
+                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                    { ClavesLogging.JsonBodyPreview, jsonBody.Length > 500 ? string.Concat(jsonBody.AsSpan(0, 500), "...") : jsonBody }
                 });
 
             // Asegurar autenticación
@@ -372,9 +373,9 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 "Respuesta recibida de Affinity",
                 new Dictionary<string, string>
                 {
-                    { "StatusCode", ((int)statusCode).ToString() },
-                    { "Status", statusCode.ToString() },
-                    { "FullUrl", fullUrl },
+                    { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
+                    { ClavesLogging.Status, statusCode.ToString() },
+                    { ClavesLogging.FullUrl, fullUrl },
                     { "ResponsePreview", contenidoRespuesta?.Length > 500 ? string.Concat(contenidoRespuesta.AsSpan(0, 500), "...") : contenidoRespuesta ?? "N/A" }
                 });
 
@@ -396,8 +397,8 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                         { "StatusCode", ((int)statusCode).ToString() },
                         { "Status", statusCode.ToString() },
                         { "MensajeError", mensajeError },
-                        { "ContenidoRespuesta", contenidoRespuesta ?? "N/A" },
-                        { "JsonBodyPreview", jsonBody.Length > 500 ? string.Concat(jsonBody.AsSpan(0, 500), "...") : jsonBody }
+                        { ClavesLogging.ContenidoRespuesta, contenidoRespuesta ?? "N/A" },
+                        { ClavesLogging.JsonBodyPreview, jsonBody.Length > 500 ? string.Concat(jsonBody.AsSpan(0, 500), "...") : jsonBody }
                     });
                 
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "POST", jsonBody, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
@@ -438,10 +439,10 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 httpEx,
                 new Dictionary<string, string>
                 {
-                    { "Endpoint", endpoint },
-                    { "FullUrl", fullUrl },
-                    { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
-                    { "StatusCode", ((int)statusCode).ToString() },
+                    { ClavesLogging.Endpoint, endpoint },
+                    { ClavesLogging.FullUrl, fullUrl },
+                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                    { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
                     { "Status", statusCode.ToString() },
                     { "ExceptionMessage", httpEx.Message },
                     { "InnerException", httpEx.InnerException?.Message ?? "N/A" },
@@ -459,10 +460,10 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Endpoint", endpoint },
-                    { "FullUrl", fullUrl },
-                    { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
-                    { "StatusCode", ((int)statusCode).ToString() },
+                    { ClavesLogging.Endpoint, endpoint },
+                    { ClavesLogging.FullUrl, fullUrl },
+                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                    { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
                     { "ExceptionMessage", ex.Message },
                     { "InnerException", ex.InnerException?.Message ?? "N/A" },
                     { "ContenidoRespuesta", contenidoRespuesta ?? "N/A" }
@@ -502,13 +503,13 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             "Iniciando consulta de plantillas de certificado a Affinity",
             new Dictionary<string, string>
             {
-                { "ClientTypeId", clientTypeId.ToString() },
-                { "PlanId", planId.ToString() },
-                { "PaymentTypeId", paymentTypeId.ToString() },
-                { "QueryString", queryString },
-                { "Endpoint", endpoint },
-                { "FullUrl", fullUrl },
-                { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" }
+                { ClavesLogging.ClientTypeId, clientTypeId.ToString() },
+                { ClavesLogging.PlanId, planId.ToString() },
+                { ClavesLogging.PaymentTypeId, paymentTypeId.ToString() },
+                { ClavesLogging.QueryString, queryString },
+                { ClavesLogging.Endpoint, endpoint },
+                { ClavesLogging.FullUrl, fullUrl },
+                { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" }
             });
 
         try
@@ -543,13 +544,12 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                     { "IsSuccessStatusCode", respuesta.IsSuccessStatusCode.ToString() },
                     { "ResponseContentLength", contenidoRespuesta?.Length.ToString() ?? "0" },
                     { "ResponsePreview", contenidoRespuesta?.Length > 500 
-                        ? contenidoRespuesta.Substring(0, 500) + "..." 
+                        ? string.Concat(contenidoRespuesta.AsSpan(0, 500), "...") 
                         : contenidoRespuesta ?? "N/A" }
                 });
 
             if (!respuesta.IsSuccessStatusCode)
             {
-                var mensajeError = $"Error HTTP al obtener plantillas de certificado. Status: {respuesta.StatusCode}";
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "GET", null, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
                 _loggerEventGrid.Error(
                     "Error HTTP al obtener plantillas de certificado desde Affinity",

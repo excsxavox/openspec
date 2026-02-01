@@ -17,7 +17,6 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 /// </summary>
 public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertificadoRequestDesdeVentaServicio
 {
-    private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IDocumentoRepositorio _documentoRepositorio;
     private readonly IObtencionDatosVentaServicio _obtencionDatosVentaServicio;
@@ -31,7 +30,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     private readonly IDbContextFactory<VentasDbContext> _dbContextFactory;
 
     public EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
-        IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IDocumentoRepositorio documentoRepositorio,
         IObtencionDatosVentaServicio obtencionDatosVentaServicio,
@@ -44,7 +42,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         ILoggerPort loggerEventGrid,
         IDbContextFactory<VentasDbContext> dbContextFactory)
     {
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
         _obtencionDatosVentaServicio = obtencionDatosVentaServicio ?? throw new ArgumentNullException(nameof(obtencionDatosVentaServicio));

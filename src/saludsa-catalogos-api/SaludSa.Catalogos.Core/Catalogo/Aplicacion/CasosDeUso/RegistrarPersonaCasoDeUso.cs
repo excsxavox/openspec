@@ -56,7 +56,7 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
 
             if (_logger.IsEnabled(LogLevel.Debug))
             {
-                var jsonPreview = jsonBody.Length > 1000 ? jsonBody.Substring(0, 1000) + "..." : jsonBody;
+                var jsonPreview = jsonBody.Length > 1000 ? string.Concat(jsonBody.AsSpan(0, 1000), "...") : jsonBody;
                 _logger.LogDebug(
                     "JSON a enviar a Affinity: {JsonBody}",
                     jsonPreview);

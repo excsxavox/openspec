@@ -1,7 +1,6 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
@@ -17,16 +16,13 @@ public class AgregarMetodoPagoClienteCasoDeUso : IAgregarMetodoPagoClienteCasoDe
 {
     private readonly IMetodoPagoClienteRepositorio _repositorio;
     private readonly ISeguridadGrpcClient _seguridadGrpcClient;
-    private readonly ILogger<AgregarMetodoPagoClienteCasoDeUso> _logger;
 
     public AgregarMetodoPagoClienteCasoDeUso(
         IMetodoPagoClienteRepositorio repositorio,
-        ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger<AgregarMetodoPagoClienteCasoDeUso> logger)
+        ISeguridadGrpcClient seguridadGrpcClient)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     public async Task<Resultado<AgregarMetodoPagoClienteResponse>> EjecutarAsync(
@@ -46,7 +42,6 @@ public class AgregarMetodoPagoClienteCasoDeUso : IAgregarMetodoPagoClienteCasoDe
             request.TransferenciaBancaria,
             request.IdCatTipoMetodoPago,
             _seguridadGrpcClient,
-            _logger,
             cancellationToken);
 
         // Crear entidad MetodoPagoCliente

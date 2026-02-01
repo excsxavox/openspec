@@ -41,8 +41,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IObtencionMetodosPagoServicio _obtencionMetodosPagoServicio;
     private readonly IObtencionDatosClienteServicio _obtencionDatosClienteServicio;
-    private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IDbContextFactory<VentasDbContext> _dbContextFactory;
+    private readonly IObtencionEmailContactoServicio _obtencionEmailContactoServicio;
+    private readonly IObtencionVendedorAffinityServicio _obtencionVendedorAffinityServicio;
 
     public RegistroAffinityCasoDeUso(
         IIntervinienteRepositorio intervinienteRepositorio,
@@ -61,7 +62,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         IObtencionMetodosPagoServicio obtencionMetodosPagoServicio,
         IObtencionDatosClienteServicio obtencionDatosClienteServicio,
         IClienteRepositorio clienteRepositorio,
-        IDbContextFactory<VentasDbContext> dbContextFactory)
+        IDbContextFactory<VentasDbContext> dbContextFactory,
+        IObtencionEmailContactoServicio obtencionEmailContactoServicio,
+        IObtencionVendedorAffinityServicio obtencionVendedorAffinityServicio)
     {
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
@@ -78,8 +81,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _obtencionMetodosPagoServicio = obtencionMetodosPagoServicio ?? throw new ArgumentNullException(nameof(obtencionMetodosPagoServicio));
         _obtencionDatosClienteServicio = obtencionDatosClienteServicio ?? throw new ArgumentNullException(nameof(obtencionDatosClienteServicio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
+        _obtencionEmailContactoServicio = obtencionEmailContactoServicio ?? throw new ArgumentNullException(nameof(obtencionEmailContactoServicio));
+        _obtencionVendedorAffinityServicio = obtencionVendedorAffinityServicio ?? throw new ArgumentNullException(nameof(obtencionVendedorAffinityServicio));
     }
 
     public async Task<(string? numeroCertificado, long? idContratoAffinity)> RegistrarEnAffinitySegunTipoAsync(
@@ -281,7 +285,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var detailPlanIdAffinity = detailPlanIdAffinityNullable.Value;
             
             // OPTIMIZACIÓN: Paralelizar obtención de códigos de identificación para titular y contratante
-            var codigoIdentificacionTitularTask = ObtenerCodigoIdentificacionConFallbackAsync(
+            Task<string?> codigoIdentificacionTitularTask = ObtenerCodigoIdentificacionConFallbackAsync(
                 datosTitular.TipoIdentificacion, cancellationToken);
             Task<string?>? codigoIdentificacionContratanteTask = null;
             
@@ -361,7 +365,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             // Las consultas a servicios externos (gRPC) pueden ejecutarse en paralelo si no usan DbContext
             var ubicacionTask = _preparacionDatosUbicacionServicio.ObtenerIdsAffinityDesdeInmuebleAsync(
                 idProvincia, idCiudad, cancellationToken);
-            var vendedorTask = ObtenerVendedorIdAffinityConFallbackAsync();
+            var vendedorTask = _obtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
             var metodoPagoTask = _preparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoParaBienesAsync(
                 metodoPagoActivo, cancellationToken);
             var codigoIdentificacionTask = ObtenerCodigoIdentificacionConFallbackAsync(
@@ -634,17 +638,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         return inmuebles.FirstOrDefault(i => i.Activo) ?? inmuebles[0];
     }
 
-    private static async Task<int> ObtenerVendedorIdAffinityConFallbackAsync()
-    {
-        var vendedorIdAffinityNullable = await ObtenerIdAffinityVendedorAsync();
-        
-        if (!vendedorIdAffinityNullable.HasValue)
-        {
-            return ValoresAdicionales.VendedorIdAffinityFallback;
-        }
-
-        return vendedorIdAffinityNullable.Value;
-    }
 
     private static (string telefono, int tipoTelefonoId) ObtenerDatosTelefonoParaBienes(Interviniente intervinienteTitular)
     {
@@ -684,7 +677,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         
         if (string.IsNullOrWhiteSpace(email))
         {
-            email = await ObtenerEmailDesdeContactosAsync(idClienteTipoTitular, cancellationToken);
+            email = await _obtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(idClienteTipoTitular, cancellationToken);
         }
 
         if (string.IsNullOrWhiteSpace(email))
@@ -695,31 +688,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         return email;
     }
 
-    private async Task<string?> ObtenerEmailDesdeContactosAsync(
-        Guid idClientes,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var filtros = new ConsultarContactosFiltros();
-            var contactos = await _contactoRepositorio.ConsultarTodosAsync(
-                idClientes,
-                filtros,
-                cancellationToken);
-
-            // Buscar el primer contacto activo con email válido
-            return contactos
-                .FirstOrDefault(c => c.Activo && !string.IsNullOrWhiteSpace(c.Correo))?.Correo;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al obtener email desde Contactos",
-                ex,
-                new Dictionary<string, string> { { ClavesLoggingInfraestructura.IdClientes, idClientes.ToString() } });
-            return null;
-        }
-    }
 
     /// <summary>
     /// Prepara los datos del contratante para construir el objeto holder cuando idTipoCliente = 2
@@ -911,7 +879,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         return (tieneCoberturaEstructura, estructuraId, nombreNegocio);
     }
 
-    private async Task<string> ObtenerCodigoIdentificacionConFallbackAsync(
+    private async Task<string?> ObtenerCodigoIdentificacionConFallbackAsync(
         string? tipoIdentificacion,
         CancellationToken cancellationToken)
     {

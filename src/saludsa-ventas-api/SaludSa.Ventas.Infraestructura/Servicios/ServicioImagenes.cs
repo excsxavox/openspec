@@ -19,18 +19,15 @@ public class ServicioImagenes : IServicioImagenes
     private const string NombreSecretoConnectionString = "AzureStorage--ConnectionString";
     
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly IServicioKeyVault _servicioKeyVault;
     private readonly string _urlBaseCdn;
     private readonly string _urlMarcaAgua;
 
     public ServicioImagenes(
         IConfiguration configuration,
-        IBlobStorageGrpcClient blobStorageGrpcClient,
         IServicioKeyVault servicioKeyVault,
         ILoggerPort loggerEventGrid)
     {
-        _blobStorageGrpcClient = blobStorageGrpcClient ?? throw new ArgumentNullException(nameof(blobStorageGrpcClient));
         _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _urlBaseCdn = configuration["CDN:BaseUrl"] ?? string.Empty;

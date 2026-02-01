@@ -47,9 +47,6 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
             opciones: null,
             cancellationToken: cancellationToken);
 
-        // TODO: Temporalmente omitido para evitar error de conexión gRPC a Blob Storage
-        // await PersistirCertificadoSiCorrespondeAsync(request, pdfBytes, cancellationToken);
-
         return pdfBytes;
     }
 

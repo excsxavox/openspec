@@ -328,7 +328,9 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                     { "TipoExcepcion", ex.GetType().Name },
                     { "Mensaje", ex.Message ?? "N/A" },
                     { "InnerException", ex.InnerException?.Message ?? "N/A" },
-                    { "StackTrace", ex.StackTrace?.Substring(0, Math.Min(500, ex.StackTrace.Length)) ?? "N/A" }
+                    { "StackTrace", ex.StackTrace != null && ex.StackTrace.Length > 500 
+                        ? string.Concat(ex.StackTrace.AsSpan(0, 500), "...") 
+                        : ex.StackTrace ?? "N/A" }
                 });
             
             throw new RpcException(new Status(StatusCode.Internal, mensajeError));

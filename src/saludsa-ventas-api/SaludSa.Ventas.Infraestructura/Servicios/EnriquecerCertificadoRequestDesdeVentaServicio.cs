@@ -55,6 +55,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
+    private readonly IObtencionEmailContactoServicio _obtencionEmailContactoServicio;
+    private readonly IObtencionVendedorAffinityServicio _obtencionVendedorAffinityServicio;
 
     public EnriquecerCertificadoRequestDesdeVentaServicio(
         DependenciasRepositoriosVenta repositorios,
@@ -62,7 +64,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         DependenciasGrpcClientes grpcClientes,
         ILoggerPort loggerEventGrid,
         IHttpClientFactory httpClientFactory,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IObtencionEmailContactoServicio obtencionEmailContactoServicio,
+        IObtencionVendedorAffinityServicio obtencionVendedorAffinityServicio)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
@@ -70,6 +74,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _obtencionEmailContactoServicio = obtencionEmailContactoServicio ?? throw new ArgumentNullException(nameof(obtencionEmailContactoServicio));
+        _obtencionVendedorAffinityServicio = obtencionVendedorAffinityServicio ?? throw new ArgumentNullException(nameof(obtencionVendedorAffinityServicio));
     }
 
 
@@ -3071,7 +3077,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
         if (string.IsNullOrWhiteSpace(email))
         {
-            email = await ObtenerEmailDesdeContactosAsync(venta.IdClienteTipoTitular, cancellationToken);
+            email = await _obtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(venta.IdClienteTipoTitular, cancellationToken);
         }
         
         if (string.IsNullOrWhiteSpace(email))
@@ -3226,7 +3232,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 inmueble, intervinienteTitular, cancellationToken);
             var (provinciaIdAffinity, ciudadIdAffinity) = await ConvertirCodigosUbicacionAIdsAsync(
                 codigoProvincia, codigoCiudad, cancellationToken);
-            var vendedorIdAffinity = await ObtenerVendedorIdAffinityConFallbackAsync();
+            var vendedorIdAffinity = await _obtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
             var (telefono, tipoTelefonoId) = ObtenerDatosTelefonoParaBienes(intervinienteTitular);
             var email = await ObtenerEmailConFallbackAsync(
                 intervinienteTitular, intervinienteFacturacion, venta.IdClienteTipoTitular, cancellationToken);
@@ -3398,20 +3404,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         return (provinciaIdAffinity, ciudadIdAffinityNullable.Value);
     }
 
-    /// <summary>
-    /// Obtiene el ID de vendedor de Affinity con fallback
-    /// </summary>
-    private static async Task<int> ObtenerVendedorIdAffinityConFallbackAsync()
-    {
-        var vendedorIdAffinityNullable = await ObtenerIdAffinityVendedorAsync();
-        
-            if (!vendedorIdAffinityNullable.HasValue)
-            {
-                return ValoresAdicionales.VendedorIdAffinityFallback;
-            }
-
-        return vendedorIdAffinityNullable.Value;
-    }
 
     /// <summary>
     /// Obtiene datos de teléfono para bienes
@@ -3435,7 +3427,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         
         if (string.IsNullOrWhiteSpace(email))
         {
-            email = await ObtenerEmailDesdeContactosAsync(idClienteTipoTitular, cancellationToken);
+            email = await _obtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(idClienteTipoTitular, cancellationToken);
         }
 
         if (string.IsNullOrWhiteSpace(email))

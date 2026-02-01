@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Grpc.Core;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -19,7 +18,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
 {
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ILoggerPort _logger;
-    private readonly ILogger<ObtencionDatosPlanServicio>? _loggerConsole;
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly DependenciasRepositoriosVenta _repositorios;
 
@@ -27,12 +25,10 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         IServicioCatalogos servicioCatalogos,
         ILoggerPort logger,
         ICatalogosGrpcClient catalogosGrpcClient,
-        DependenciasRepositoriosVenta repositorios,
-        ILogger<ObtencionDatosPlanServicio>? loggerConsole = null)
+        DependenciasRepositoriosVenta repositorios)
     {
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _loggerConsole = loggerConsole;
         _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
     }
@@ -514,7 +510,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
     {
         try
         {
-            var mensajeInicio = $"Consultando catálogo de planes (JSON original) para obtener detail_plan_id: idSponsor={idSponsor}, idGrupoProducto={idGrupoProducto}, idPlan={idPlan}";
             _logger.Info(
                 "Consultando catálogo de planes para obtener detail_plan_id",
                 new Dictionary<string, string>
@@ -523,7 +518,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
                     { ClavesLoggingInfra.IdPlan, idPlan.ToString() }
                 });
-            _loggerConsole?.LogInformation(mensajeInicio);
             
             // 1. Obtener el JSON original de planes desde el catálogo (no planes-con-precios)
             // Este endpoint devuelve el JSON original de Affinity que contiene detail_plan_id
@@ -535,7 +529,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             // 2. Verificar que la respuesta gRPC sea exitosa (patrón estándar)
             if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
             {
-                var mensajeError = $"La respuesta gRPC del catálogo de planes no fue exitosa. Exito={respuestaGrpc.Exito}, Mensaje={respuestaGrpc.Mensaje ?? "Sin mensaje"}";
                 _logger.Warning(
                     "La respuesta del catálogo de planes es null o no exitosa. No se puede obtener detail_plan_id.",
                     new Dictionary<string, string>
@@ -545,7 +538,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                         { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
                         { "MensajeGrpc", respuestaGrpc.Mensaje ?? "null" }
                     });
-                _loggerConsole?.LogWarning(mensajeError);
                 return null;
             }
 
@@ -558,7 +550,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             catch (JsonException jsonEx)
             {
                 var previewJson = respuestaGrpc.DatosJson.Length > 2000 ? string.Concat(respuestaGrpc.DatosJson.AsSpan(0, 2000), "...") : respuestaGrpc.DatosJson;
-                var mensajeError = $"No se pudo deserializar la respuesta del catálogo de planes. JSON recibido (primeros 2000 chars): {previewJson}";
                 _logger.Error(
                     "Error al deserializar respuesta JSON del catálogo de planes",
                     jsonEx,
@@ -569,7 +560,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                         { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
                         { ClavesLoggingInfra.ResponseContent, previewJson }
                     });
-                _loggerConsole?.LogError(jsonEx, mensajeError);
                 return null;
             }
 
@@ -589,7 +579,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             // 4. Log de la respuesta recibida para diagnóstico
             var responseText = planesResponse.Value.GetRawText();
             var responsePreview = responseText.Length > 2000 ? string.Concat(responseText.AsSpan(0, 2000), "...") : responseText;
-            var mensajeRespuesta = $"Respuesta gRPC exitosa del catálogo de planes. Estructura={planesResponse.Value.ValueKind}, Tamaño={responseText.Length} chars. Preview: {responsePreview}";
             _logger.Info(
                 "Respuesta recibida del catálogo de planes para obtener detail_plan_id",
                 new Dictionary<string, string>
@@ -600,7 +589,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     { "ResponseStructure", planesResponse.Value.ValueKind.ToString() },
                     { "ResponsePreview", responsePreview }
                 });
-            _loggerConsole?.LogInformation(mensajeRespuesta);
 
             // 5. Extraer detail_plan_id del JSON original de planes
             var detailPlanId = ExtraerDetailPlanIdDesdeRespuesta(planesResponse.Value, idPlan);
@@ -609,10 +597,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             {
                 // Buscar si al menos se encontró el plan (aunque no tenga detail_plan_id)
                 var planEncontrado = BuscarSiPlanExisteEnRespuesta(planesResponse.Value, idPlan);
-                var mensajeNoEncontrado = planEncontrado
-                    ? $"Se encontró el plan {idPlan} en el catálogo pero NO tiene el campo detail_plan_id. Verifique que el plan tenga este campo en Affinity."
-                    : $"No se encontró el plan {idPlan} en el catálogo de planes para idSponsor={idSponsor}.";
-                
                 var previewCompleto = responseText.Length > 5000 ? string.Concat(responseText.AsSpan(0, 5000), "...") : responseText;
                 _logger.Warning(
                     "No se encontró detail_plan_id en el catálogo de planes",
@@ -624,19 +608,21 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                         { "PlanEncontrado", planEncontrado.ToString() },
                         { "ResponsePreview", previewCompleto }
                     });
-                _loggerConsole?.LogWarning($"{mensajeNoEncontrado} Respuesta completa (primeros 5000 chars): {previewCompleto}");
+                if (planEncontrado)
+                {
+                }
+                else
+                {
+                }
             }
             else
             {
-                var mensajeExito = $"detail_plan_id encontrado: {detailPlanId.Value} para idPlan={idPlan}";
-                _loggerConsole?.LogInformation(mensajeExito);
             }
             
             return detailPlanId;
         }
         catch (RpcException rpcEx)
         {
-            var mensajeError = $"Error gRPC al consultar catálogo de planes: StatusCode={rpcEx.StatusCode}, Detail={rpcEx.Status.Detail}, idSponsor={idSponsor}, idGrupoProducto={idGrupoProducto}, idPlan={idPlan}";
             _logger.Error(
                 "Error gRPC al consultar catálogo de planes para obtener detail_plan_id",
                 rpcEx,
@@ -648,12 +634,10 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     { "StatusCode", rpcEx.StatusCode.ToString() },
                     { "Detail", rpcEx.Status.Detail ?? "null" }
                 });
-            _loggerConsole?.LogError(rpcEx, mensajeError);
             return null;
         }
         catch (Exception ex)
         {
-            var mensajeError = $"Error inesperado al consultar catálogo de planes: {ex.Message}, idSponsor={idSponsor}, idGrupoProducto={idGrupoProducto}, idPlan={idPlan}";
             _logger.Error(
                 "Error inesperado al consultar catálogo de planes para obtener detail_plan_id",
                 ex,
@@ -663,7 +647,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
                     { ClavesLoggingInfra.IdPlan, idPlan.ToString() }
                 });
-            _loggerConsole?.LogError(ex, mensajeError);
             return null;
         }
     }
@@ -716,15 +699,8 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 planId = planIdElement4.GetInt64();
             }
 
-            // Log para diagnóstico: mostrar todos los planes encontrados
-            var planJson = plan.GetRawText();
-            var planIdStr = planId?.ToString() ?? "null";
-
             if (planId.HasValue && planId.Value == (long)idPlan)
             {
-                // Plan encontrado - log del JSON completo para diagnóstico
-                var planJsonCompleto = plan.GetRawText();
-                
                 // Buscar detail_plan_id en el plan encontrado (snake_case)
                 if (plan.TryGetProperty("detail_plan_id", out var detailPlanIdElement))
                 {
@@ -733,12 +709,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                         var detailPlanIdValue = detailPlanIdElement.GetInt32();
                         // Log de éxito
                         return detailPlanIdValue;
-                    }
-                    else
-                    {
-                        // Log: el campo existe pero no es número
-                        var detailPlanIdStr = detailPlanIdElement.GetRawText();
-                        // Continuar buscando en otros lugares
                     }
                 }
                 
@@ -756,19 +726,15 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 if (plan.TryGetProperty(ClavesJsonInfra.Metadata, out var metadataElement) && 
                     metadataElement.ValueKind == JsonValueKind.Object)
                 {
-                    if (metadataElement.TryGetProperty("detail_plan_id", out var detailPlanIdFromMetadata))
+                    if (metadataElement.TryGetProperty("detail_plan_id", out var detailPlanIdFromMetadata) &&
+                        detailPlanIdFromMetadata.ValueKind == JsonValueKind.Number)
                     {
-                        if (detailPlanIdFromMetadata.ValueKind == JsonValueKind.Number)
-                        {
-                            return detailPlanIdFromMetadata.GetInt32();
-                        }
+                        return detailPlanIdFromMetadata.GetInt32();
                     }
-                    if (metadataElement.TryGetProperty("detailPlanId", out var detailPlanIdFromMetadataCamel))
+                    if (metadataElement.TryGetProperty("detailPlanId", out var detailPlanIdFromMetadataCamel) &&
+                        detailPlanIdFromMetadataCamel.ValueKind == JsonValueKind.Number)
                     {
-                        if (detailPlanIdFromMetadataCamel.ValueKind == JsonValueKind.Number)
-                        {
-                            return detailPlanIdFromMetadataCamel.GetInt32();
-                        }
+                        return detailPlanIdFromMetadataCamel.GetInt32();
                     }
                 }
                 
@@ -785,44 +751,38 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 foreach (var tipoVariante in tiposVariante)
                 {
                     if (variantesElement.TryGetProperty(tipoVariante, out var varianteElement) && 
-                        varianteElement.ValueKind == JsonValueKind.Object)
+                        varianteElement.ValueKind == JsonValueKind.Object &&
+                        varianteElement.TryGetProperty(ClavesJsonInfra.Planes, out var planesVariante) && 
+                        planesVariante.ValueKind == JsonValueKind.Array)
                     {
-                        if (varianteElement.TryGetProperty(ClavesJsonInfra.Planes, out var planesVariante) && 
-                            planesVariante.ValueKind == JsonValueKind.Array)
+                        foreach (var planVariante in planesVariante.EnumerateArray())
                         {
-                            foreach (var planVariante in planesVariante.EnumerateArray())
+                            long? planIdVariante = null;
+                            if (planVariante.TryGetProperty(ClavesJsonInfra.Id, out var planIdVarElement) && 
+                                planIdVarElement.ValueKind == JsonValueKind.Number)
                             {
-                                long? planIdVariante = null;
-                                if (planVariante.TryGetProperty(ClavesJsonInfra.Id, out var planIdVarElement) && 
-                                    planIdVarElement.ValueKind == JsonValueKind.Number)
-                                {
-                                    planIdVariante = planIdVarElement.GetInt64();
-                                }
-                                else if (planVariante.TryGetProperty(ClavesJsonInfra.PlanIdAlt, out var planIdVarElement2) && 
-                                         planIdVarElement2.ValueKind == JsonValueKind.Number)
-                                {
-                                    planIdVariante = planIdVarElement2.GetInt64();
-                                }
+                                planIdVariante = planIdVarElement.GetInt64();
+                            }
+                            else if (planVariante.TryGetProperty(ClavesJsonInfra.PlanIdAlt, out var planIdVarElement2) && 
+                                     planIdVarElement2.ValueKind == JsonValueKind.Number)
+                            {
+                                planIdVariante = planIdVarElement2.GetInt64();
+                            }
 
-                                if (planIdVariante.HasValue && planIdVariante.Value == (long)idPlan)
+                            if (planIdVariante.HasValue && planIdVariante.Value == (long)idPlan)
                                 {
-                                    // Buscar detail_plan_id en snake_case
-                                    if (planVariante.TryGetProperty("detail_plan_id", out var detailPlanIdVarElement))
-                                    {
-                                        if (detailPlanIdVarElement.ValueKind == JsonValueKind.Number)
-                                        {
-                                            return detailPlanIdVarElement.GetInt32();
-                                        }
-                                    }
-                                    
-                                    // Buscar detail_plan_id en camelCase
-                                    if (planVariante.TryGetProperty("detailPlanId", out var detailPlanIdVarElementCamel))
-                                    {
-                                        if (detailPlanIdVarElementCamel.ValueKind == JsonValueKind.Number)
-                                        {
-                                            return detailPlanIdVarElementCamel.GetInt32();
-                                        }
-                                    }
+                                // Buscar detail_plan_id en snake_case
+                                if (planVariante.TryGetProperty("detail_plan_id", out var detailPlanIdVarElement) &&
+                                    detailPlanIdVarElement.ValueKind == JsonValueKind.Number)
+                                {
+                                    return detailPlanIdVarElement.GetInt32();
+                                }
+                                
+                                // Buscar detail_plan_id en camelCase
+                                if (planVariante.TryGetProperty("detailPlanId", out var detailPlanIdVarElementCamel) &&
+                                    detailPlanIdVarElementCamel.ValueKind == JsonValueKind.Number)
+                                {
+                                    return detailPlanIdVarElementCamel.GetInt32();
                                 }
                             }
                         }
@@ -973,12 +933,10 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 if (plan.TryGetProperty(ClavesJsonInfra.Metadata, out var metadataElement) && 
                     metadataElement.ValueKind == JsonValueKind.Object)
                 {
-                    if (metadataElement.TryGetProperty("plan_id", out var planIdFromMetadata))
+                    if (metadataElement.TryGetProperty("plan_id", out var planIdFromMetadata) &&
+                        planIdFromMetadata.ValueKind == JsonValueKind.Number)
                     {
-                        if (planIdFromMetadata.ValueKind == JsonValueKind.Number)
-                        {
-                            return planIdFromMetadata.GetInt32();
-                        }
+                        return planIdFromMetadata.GetInt32();
                     }
                 }
             }
@@ -991,33 +949,29 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 foreach (var tipoVariante in tiposVariante)
                 {
                     if (variantesElement.TryGetProperty(tipoVariante, out var varianteElement) && 
-                        varianteElement.ValueKind == JsonValueKind.Object)
+                        varianteElement.ValueKind == JsonValueKind.Object &&
+                        varianteElement.TryGetProperty(ClavesJsonInfra.Planes, out var planesVariante) && 
+                        planesVariante.ValueKind == JsonValueKind.Array)
                     {
-                        if (varianteElement.TryGetProperty(ClavesJsonInfra.Planes, out var planesVariante) && 
-                            planesVariante.ValueKind == JsonValueKind.Array)
+                        foreach (var planVariante in planesVariante.EnumerateArray())
                         {
-                            foreach (var planVariante in planesVariante.EnumerateArray())
+                            long? planIdVariante = null;
+                            if (planVariante.TryGetProperty(ClavesJsonInfra.Id, out var planIdVarElement))
                             {
-                                long? planIdVariante = null;
-                                if (planVariante.TryGetProperty(ClavesJsonInfra.Id, out var planIdVarElement))
-                                {
-                                    planIdVariante = planIdVarElement.GetInt64();
-                                }
-                                else if (planVariante.TryGetProperty(ClavesJsonInfra.PlanIdAlt, out var planIdVarElement2))
-                                {
-                                    planIdVariante = planIdVarElement2.GetInt64();
-                                }
+                                planIdVariante = planIdVarElement.GetInt64();
+                            }
+                            else if (planVariante.TryGetProperty(ClavesJsonInfra.PlanIdAlt, out var planIdVarElement2))
+                            {
+                                planIdVariante = planIdVarElement2.GetInt64();
+                            }
 
-                                if (planIdVariante.HasValue && planIdVariante.Value == (long)idPlanInterno)
+                            if (planIdVariante.HasValue && planIdVariante.Value == (long)idPlanInterno)
+                            {
+                                // Buscar plan_id en el plan de la variante
+                                if (planVariante.TryGetProperty("plan_id", out var planIdVarAffinity) &&
+                                    planIdVarAffinity.ValueKind == JsonValueKind.Number)
                                 {
-                                    // Buscar plan_id en el plan de la variante
-                                    if (planVariante.TryGetProperty("plan_id", out var planIdVarAffinity))
-                                    {
-                                        if (planIdVarAffinity.ValueKind == JsonValueKind.Number)
-                                        {
-                                            return planIdVarAffinity.GetInt32();
-                                        }
-                                    }
+                                    return planIdVarAffinity.GetInt32();
                                 }
                             }
                         }

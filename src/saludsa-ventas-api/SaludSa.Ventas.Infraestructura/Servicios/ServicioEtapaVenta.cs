@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -8,11 +7,8 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ServicioEtapaVenta : IServicioEtapaVenta
 {
-    private readonly ILogger<ServicioEtapaVenta> _logger;
-
-    public ServicioEtapaVenta(ILogger<ServicioEtapaVenta> logger)
+    public ServicioEtapaVenta()
     {
-        _logger = logger;
     }
 
     public async Task<(bool Exito, string? MensajeError)> MarcarEtapaDigitalizacionCompletadaAsync(
@@ -27,9 +23,6 @@ public class ServicioEtapaVenta : IServicioEtapaVenta
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al marcar etapa de digitalizacion como completada. IdVenta: {IdVenta}, IdCertificado: {IdCertificado}",
-                idVenta, idCertificado);
             return (false, $"Error al marcar la etapa como completada: {ex.Message}");
         }
     }

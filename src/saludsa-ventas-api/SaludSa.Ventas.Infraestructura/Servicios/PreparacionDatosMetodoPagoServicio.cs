@@ -26,9 +26,18 @@ public class PreparacionDatosMetodoPagoServicio : IPreparacionDatosMetodoPagoSer
         CancellationToken cancellationToken = default)
     {
         // Logging detallado del método de pago recibido
-        var metodoPagoInfo = metodoPagoActivo != null
-            ? $"IdMetodosPago: {metodoPagoActivo.IdMetodosPago}, Activo: {metodoPagoActivo.Activo}, InformacionMetodoPago: {(metodoPagoActivo.InformacionMetodoPago != null && metodoPagoActivo.InformacionMetodoPago.Length > 200 ? metodoPagoActivo.InformacionMetodoPago.Substring(0, 200) + "..." : metodoPagoActivo.InformacionMetodoPago ?? "null")}"
-            : "null";
+        string metodoPagoInfo;
+        if (metodoPagoActivo != null)
+        {
+            var informacionMetodoPago = metodoPagoActivo.InformacionMetodoPago != null && metodoPagoActivo.InformacionMetodoPago.Length > 200 
+                ? string.Concat(metodoPagoActivo.InformacionMetodoPago.AsSpan(0, 200), "...") 
+                : metodoPagoActivo.InformacionMetodoPago ?? "null";
+            metodoPagoInfo = $"IdMetodosPago: {metodoPagoActivo.IdMetodosPago}, Activo: {metodoPagoActivo.Activo}, InformacionMetodoPago: {informacionMetodoPago}";
+        }
+        else
+        {
+            metodoPagoInfo = "null";
+        }
         
         (long _, string? tipoCuenta, string? numeroCuenta, int? idAffinityDelJson) = _obtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
         

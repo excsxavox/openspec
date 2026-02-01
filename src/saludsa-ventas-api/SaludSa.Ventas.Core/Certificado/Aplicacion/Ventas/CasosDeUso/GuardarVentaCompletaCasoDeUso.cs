@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Grpc.Clientes;
@@ -32,20 +31,17 @@ public class GuardarVentaCompletaCasoDeUso
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
     private readonly ISeguridadGrpcClient _seguridadGrpcClient;
-    private readonly ILogger<GuardarVentaCompletaCasoDeUso> _logger;
 
     public GuardarVentaCompletaCasoDeUso(
         IVentasUnidadTrabajo unidadTrabajo,
         ILoggerPort loggerEventGrid,
         IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
-        ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger<GuardarVentaCompletaCasoDeUso> logger)
+        ISeguridadGrpcClient seguridadGrpcClient)
     {
         _unidadTrabajo = unidadTrabajo ?? throw new ArgumentNullException(nameof(unidadTrabajo));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
         _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     #region Métodos Auxiliares para Refactorización
@@ -343,7 +339,6 @@ public class GuardarVentaCompletaCasoDeUso
             metodoPagoRequest.TransferenciaBancaria,
             metodoPagoRequest.IdCatTipoMetodoPago,
             _seguridadGrpcClient,
-            _logger,
             cancellationToken);
 
         var metodoPagoCliente = new MetodoPagoCliente
@@ -386,7 +381,6 @@ public class GuardarVentaCompletaCasoDeUso
             metodoPagoRequest.TransferenciaBancaria,
             metodoPagoRequest.IdCatTipoMetodoPago,
             _seguridadGrpcClient,
-            _logger,
             cancellationToken);
 
         metodoPagoCliente.IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago;

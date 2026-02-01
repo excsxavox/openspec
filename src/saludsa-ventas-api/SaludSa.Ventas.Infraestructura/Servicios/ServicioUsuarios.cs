@@ -953,7 +953,7 @@ public class ServicioUsuarios : IServicioUsuarios
             // Primero verificar si la respuesta tiene status: false (error del servicio externo)
             var respuestaConStatus = JsonSerializer.Deserialize<RespuestaApiConStatus>(content, JsonOptions);
             
-            if (respuestaConStatus != null && respuestaConStatus.Status == false)
+            if (respuestaConStatus?.Status == false)
             {
                 // El servicio externo retornó HTTP 200 pero con status: false
                 var mensajeError = ExtraerMensajeErrorDesdeRespuesta(respuestaConStatus, content);
@@ -1032,15 +1032,13 @@ public class ServicioUsuarios : IServicioUsuarios
             }
             
             // Intentar extraer desde errors.error array
-            if (errorElement.TryGetProperty("errors", out var errorsElement) && errorsElement.ValueKind == JsonValueKind.Object)
+            if (errorElement.TryGetProperty("errors", out var errorsElement) && errorsElement.ValueKind == JsonValueKind.Object &&
+                errorsElement.TryGetProperty("error", out var errorArray) && errorArray.ValueKind == JsonValueKind.Array && errorArray.GetArrayLength() > 0)
             {
-                if (errorsElement.TryGetProperty("error", out var errorArray) && errorArray.ValueKind == JsonValueKind.Array && errorArray.GetArrayLength() > 0)
+                var primerError = errorArray[0].GetString();
+                if (!string.IsNullOrWhiteSpace(primerError))
                 {
-                    var primerError = errorArray[0].GetString();
-                    if (!string.IsNullOrWhiteSpace(primerError))
-                    {
-                        return primerError;
-                    }
+                    return primerError;
                 }
             }
         }

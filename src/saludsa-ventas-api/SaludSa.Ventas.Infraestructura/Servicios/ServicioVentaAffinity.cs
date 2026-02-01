@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 
@@ -11,18 +10,15 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioVentaAffinity : IServicioVentaAffinity
 {
     private readonly IAffinityApiCliente _affinityCliente;
-    private readonly ILogger<ServicioVentaAffinity> _logger;
 
     // Los endpoints NO incluyen /api/ porque el BaseAddress ya lo tiene
     private const string EndpointRegistrarPersona = "sales/person";
     private const string EndpointRegistrarPropiedad = "sales/property";
 
     public ServicioVentaAffinity(
-        IAffinityApiCliente affinityCliente,
-        ILogger<ServicioVentaAffinity> logger)
+        IAffinityApiCliente affinityCliente)
     {
         _affinityCliente = affinityCliente;
-        _logger = logger;
     }
 
     /// <summary>
@@ -32,11 +28,6 @@ public class ServicioVentaAffinity : IServicioVentaAffinity
         string jsonBody,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Llamando a Affinity para registrar persona: {Endpoint}", EndpointRegistrarPersona);
-        }
-        
         return await _affinityCliente.EnviarPostAsync(
             EndpointRegistrarPersona,
             jsonBody,
@@ -50,11 +41,6 @@ public class ServicioVentaAffinity : IServicioVentaAffinity
         string jsonBody,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Llamando a Affinity para registrar propiedad: {Endpoint}", EndpointRegistrarPropiedad);
-        }
-        
         return await _affinityCliente.EnviarPostAsync(
             EndpointRegistrarPropiedad,
             jsonBody,
