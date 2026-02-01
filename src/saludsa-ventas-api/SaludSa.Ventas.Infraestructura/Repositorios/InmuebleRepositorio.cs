@@ -220,8 +220,14 @@ public class InmuebleRepositorio : IInmuebleRepositorio
     {
         try
         {
-            // La entidad ya debe estar siendo trackeada cuando llega aquí
-            // Solo guardar cambios
+            var entry = _contexto.Entry(inmueble);
+            if (entry.State == EntityState.Detached)
+            {
+                // La entidad viene de una consulta AsNoTracking; adjuntar y marcar como modificada para que SaveChanges persista todos los cambios (incl. DetalleEstructura)
+                _contexto.Inmuebles.Attach(inmueble);
+                entry.State = EntityState.Modified;
+            }
+
             await _contexto.SaveChangesAsync(cancellationToken);
             return inmueble;
         }
