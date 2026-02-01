@@ -319,21 +319,44 @@ public class CreadorVentaCompletaHelper
         if (request.Inmuebles == null || request.Inmuebles.Count == 0)
             return;
 
+        // Solo procesar el primer inmueble: el índice único IX_Inmuebles_IdVentas permite uno por venta
+        var inmuebleRequest = request.Inmuebles.First();
+
         if (esActualizacion)
         {
-            // En actualización, eliminar inmuebles existentes y crear los nuevos
-            // (o implementar lógica de actualización más sofisticada según necesidades)
             var inmueblesExistentes = await _inmuebleRepositorio.ObtenerTodosPorIdVentasAsync(idVentas, cancellationToken);
-            foreach (var inmExistente in inmueblesExistentes.Where(i => i.Activo))
+            var existente = inmueblesExistentes.FirstOrDefault(i =>
+                i.IdVentas == idVentas &&
+                (!inmuebleRequest.IdInmuebles.HasValue || inmuebleRequest.IdInmuebles.Value == Guid.Empty || i.IdInmuebles == inmuebleRequest.IdInmuebles.Value));
+
+            if (existente != null)
             {
-                inmExistente.Activo = false;
-                inmExistente.FechaModificacion = DateTime.UtcNow;
-                inmExistente.UsuarioModificacion = usuarioAuditoria;
-                await _inmuebleRepositorio.ActualizarAsync(inmExistente, cancellationToken);
+                // Actualizar el inmueble existente en lugar de insertar uno nuevo (evita violar IX_Inmuebles_IdVentas)
+                existente.Activo = true;
+                existente.IdCatTipoBien = inmuebleRequest.IdCatTipoBien;
+                existente.IdCatProvincia = inmuebleRequest.IdCatProvincia;
+                existente.IdCatCiudad = inmuebleRequest.IdCatCiudad;
+                existente.CallePrincipal = inmuebleRequest.CallePrincipal ?? string.Empty;
+                existente.CalleSecundaria = inmuebleRequest.CalleSecundaria;
+                existente.Sector = inmuebleRequest.Sector ?? string.Empty;
+                existente.NombreConjunto = inmuebleRequest.NombreConjunto;
+                existente.NumeroManzana = inmuebleRequest.NumeroManzana;
+                existente.NumeroCasa = inmuebleRequest.NumeroCasa ?? string.Empty;
+                existente.AnioConstruccion = inmuebleRequest.AnioConstruccion;
+                existente.NumeroPisos = inmuebleRequest.NumeroPisos;
+                existente.DistanciaMarMetros = inmuebleRequest.DistanciaMarMetros;
+                existente.EsRegionInsular = inmuebleRequest.EsRegionInsular;
+                existente.EsZonaUrbana = inmuebleRequest.EsZonaUrbana;
+                existente.CumpleValidaciones = inmuebleRequest.CumpleValidaciones;
+                existente.Observaciones = inmuebleRequest.Observaciones;
+                existente.DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura);
+                existente.FechaModificacion = DateTime.UtcNow;
+                existente.UsuarioModificacion = usuarioAuditoria;
+                await _inmuebleRepositorio.ActualizarAsync(existente, cancellationToken);
+                return;
             }
         }
 
-        // Crear los nuevos inmuebles
         await CrearInmueblesAsync(request, idVentas, usuarioAuditoria, cancellationToken);
     }
 
