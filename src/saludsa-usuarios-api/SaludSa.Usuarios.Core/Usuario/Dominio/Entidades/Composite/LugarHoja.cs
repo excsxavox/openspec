@@ -12,6 +12,7 @@ public class LugarHoja : ILugarComponente
     public string CodigoLugar { get; }
     public string NombreLugar { get; }
     public bool Activo { get; }
+    public int? IdAffinity { get; }
 
     public LugarHoja(
         Guid idLugar,
@@ -20,7 +21,8 @@ public class LugarHoja : ILugarComponente
         Guid? idLugarPadre,
         string codigoLugar,
         string nombreLugar,
-        bool activo)
+        bool activo,
+        int? idAffinity)
     {
         IdLugar = idLugar;
         IdCompania = idCompania;
@@ -29,6 +31,7 @@ public class LugarHoja : ILugarComponente
         CodigoLugar = codigoLugar;
         NombreLugar = nombreLugar;
         Activo = activo;
+        IdAffinity = idAffinity;
     }
 
     public List<ILugarComponente> ObtenerTodosLosLugares()

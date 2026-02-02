@@ -84,7 +84,8 @@ public class ServicioJerarquiaZona : IServicioJerarquiaZona
                 zona.NombreZona,
                 zona.RutaZona,
                 zona.Nivel,
-                zona.Activo));
+                zona.Activo,
+                zona.IdAffinity));
         }
 
         // Si tiene hijos, es un composite
@@ -96,7 +97,8 @@ public class ServicioJerarquiaZona : IServicioJerarquiaZona
             zona.NombreZona,
             zona.RutaZona,
             zona.Nivel,
-            zona.Activo));
+            zona.Activo,
+            zona.IdAffinity));
 
         // Construir recursivamente los hijos
         foreach (var hijo in hijosDirectos)

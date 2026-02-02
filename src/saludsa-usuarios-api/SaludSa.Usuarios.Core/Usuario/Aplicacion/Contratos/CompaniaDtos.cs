@@ -73,6 +73,7 @@ public record CompaniaNegocioConCompaniaDto(
     Guid IdCodigoRol,
     string CodigoRol,
     string NombreRol,
+    int? IdAffinity,
     bool Activo,
     DateTime FechaCreacion,
     DateTime FechaModificacion,

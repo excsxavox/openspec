@@ -12,6 +12,7 @@ public class LugarComposite : ILugarComponente
     public string CodigoLugar { get; }
     public string NombreLugar { get; }
     public bool Activo { get; }
+    public int? IdAffinity { get; }
 
     private readonly List<ILugarComponente> _hijos;
 
@@ -22,7 +23,8 @@ public class LugarComposite : ILugarComponente
         Guid? idLugarPadre,
         string codigoLugar,
         string nombreLugar,
-        bool activo)
+        bool activo,
+        int? idAffinity)
     {
         IdLugar = idLugar;
         IdCompania = idCompania;
@@ -31,6 +33,7 @@ public class LugarComposite : ILugarComponente
         CodigoLugar = codigoLugar;
         NombreLugar = nombreLugar;
         Activo = activo;
+        IdAffinity = idAffinity;
         _hijos = new List<ILugarComponente>();
     }
 

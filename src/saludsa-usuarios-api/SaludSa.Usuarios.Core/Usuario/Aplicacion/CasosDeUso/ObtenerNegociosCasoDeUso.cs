@@ -80,6 +80,7 @@ public class ObtenerNegociosCasoDeUso : IObtenerNegociosCasoDeUso
             negocio.IdCodigoRol,
             negocio.CodigoRol,
             negocio.NombreRol,
+            negocio.IdAffinity,
             negocio.Activo,
             negocio.FechaCreacion,
             negocio.FechaModificacion,

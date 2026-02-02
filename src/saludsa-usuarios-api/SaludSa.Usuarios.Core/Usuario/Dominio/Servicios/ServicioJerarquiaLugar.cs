@@ -82,7 +82,8 @@ public class ServicioJerarquiaLugar : IServicioJerarquiaLugar
                 lugar.IdLugarPadre,
                 lugar.CodigoLugar,
                 lugar.NombreLugar,
-                lugar.Activo);
+                lugar.Activo,
+                lugar.IdAffinity);
         }
 
         // Si tiene hijos, es un composite
@@ -93,7 +94,8 @@ public class ServicioJerarquiaLugar : IServicioJerarquiaLugar
             lugar.IdLugarPadre,
             lugar.CodigoLugar,
             lugar.NombreLugar,
-            lugar.Activo);
+            lugar.Activo,
+            lugar.IdAffinity);
 
         // Construir recursivamente los hijos
         foreach (var hijo in hijosDirectos)
