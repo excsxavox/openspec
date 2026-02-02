@@ -4,7 +4,6 @@ using Grpc.Core;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Dominio.Resultados;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Api.Grpc;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
@@ -26,9 +25,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
     private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
-    private readonly ILoggerPort _logger;
-
-    private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
 
     public DigitalizacionServicioGrpc(
         ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
@@ -36,8 +32,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         CrearDocumentoCasoDeUso crearDocumentoCasoDeUso,
         EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso,
         IIntervinienteRepositorio intervinienteRepositorio,
-        IClienteRepositorio clienteRepositorio,
-        ILoggerPort logger)
+        IClienteRepositorio clienteRepositorio)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
@@ -45,7 +40,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         _eliminarDocumentoCasoDeUso = eliminarDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(eliminarDocumentoCasoDeUso));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     public override async Task<ConsultarDigitalizacionRespuesta> ConsultarDigitalizacion(
@@ -70,7 +64,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         }
         catch (Exception ex)
         {
-            _logger.Error("Error al consultar digitalización vía gRPC", ex, new Dictionary<string, string>());
             throw new RpcException(new Status(StatusCode.Internal, $"Error al consultar digitalización: {ex.Message}"));
         }
     }
@@ -130,10 +123,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         }
         catch (Exception ex)
         {
-            _logger.Error("Error al consultar documentos por venta vía gRPC", ex, new Dictionary<string, string>
-            {
-                { "IdVenta", request.IdVenta }
-            });
             throw new RpcException(new Status(StatusCode.Internal, $"Error al consultar documentos: {ex.Message}"));
         }
     }
@@ -201,10 +190,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         }
         catch (Exception ex)
         {
-            _logger.Error("Error al crear documento vía gRPC", ex, new Dictionary<string, string>
-            {
-                { "IdVenta", request.IdVenta }
-            });
             throw new RpcException(new Status(StatusCode.Internal, $"Error al crear documento: {ex.Message}"));
         }
     }
@@ -252,10 +237,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         }
         catch (Exception ex)
         {
-            _logger.Error("Error al eliminar documento vía gRPC", ex, new Dictionary<string, string>
-            {
-                { "IdDocumento", request.IdDocumento }
-            });
             throw new RpcException(new Status(StatusCode.Internal, $"Error al eliminar documento: {ex.Message}"));
         }
     }
@@ -283,17 +264,8 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
 
             if (idsIntervinientes.Count == 0)
             {
-                _logger.Info("No se encontraron intervinientes con el número de identificación proporcionado",
-                    new Dictionary<string, string> { { ClaveLogNumeroIdentificacion, numeroIdentificacion } });
                 return new List<Guid>();
             }
-
-            _logger.Info("Búsqueda de intervinientes por número de identificación completada",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogNumeroIdentificacion, numeroIdentificacion },
-                    { "CantidadIntervinientes", idsIntervinientes.Count.ToString() }
-                });
 
             // Buscar TODOS los clientes de TODOS los intervinientes encontrados
             var idsClientes = new List<Guid>();
@@ -308,19 +280,10 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             // Eliminar duplicados
             idsClientes = idsClientes.Distinct().ToList();
 
-            _logger.Info("Búsqueda de clientes asociados completada",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogNumeroIdentificacion, numeroIdentificacion },
-                    { "CantidadClientes", idsClientes.Count.ToString() }
-                });
-
             return idsClientes;
         }
         catch (Exception ex)
         {
-            _logger.Error("Error al buscar clientes por número de identificación del titular", ex,
-                new Dictionary<string, string> { { ClaveLogNumeroIdentificacion, numeroIdentificacion } });
             throw;
         }
     }
