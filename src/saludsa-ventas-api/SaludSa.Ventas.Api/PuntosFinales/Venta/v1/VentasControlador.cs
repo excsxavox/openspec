@@ -8,6 +8,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -26,19 +27,22 @@ public class VentasControlador : VentasControladorBase
     private readonly IExportarVentasExcelServicio _exportarVentasExcelServicio;
     private readonly ObtenerVentaCompletaPorIdCasoDeUso _obtenerVentaCompletaPorIdCasoDeUso;
     private readonly IConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
+    private readonly IClienteRepositorio _clienteRepositorio;
 
     public VentasControlador(
         ILoggerPort loggerEventGrid,
         ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
         IExportarVentasExcelServicio exportarVentasExcelServicio,
         ObtenerVentaCompletaPorIdCasoDeUso obtenerVentaCompletaPorIdCasoDeUso,
-        IConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso)
+        IConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
+        IClienteRepositorio clienteRepositorio)
         : base(loggerEventGrid)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
         _exportarVentasExcelServicio = exportarVentasExcelServicio ?? throw new ArgumentNullException(nameof(exportarVentasExcelServicio));
         _obtenerVentaCompletaPorIdCasoDeUso = obtenerVentaCompletaPorIdCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerVentaCompletaPorIdCasoDeUso));
         _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
+        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
     }
 
     /// <summary>
@@ -144,6 +148,11 @@ public class VentasControlador : VentasControladorBase
     /// <param name="idCatEstado">Filtro opcional por estado de la venta</param>
     /// <param name="fechaVentaDesde">Filtro opcional por fecha de venta desde (inclusive)</param>
     /// <param name="fechaVentaHasta">Filtro opcional por fecha de venta hasta (inclusive)</param>
+    /// <param name="idVendedor">Filtro opcional por ID del vendedor</param>
+    /// <param name="idCliente">Filtro opcional por ID del cliente</param>
+    /// <param name="idPlan">Filtro opcional por ID del plan</param>
+    /// <param name="numeroIdentificacion">Filtro opcional por número de identificación del cliente (búsqueda parcial)</param>
+    /// <param name="nombreCliente">Filtro opcional por nombre del cliente (búsqueda parcial)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Archivo Excel con las ventas filtradas</returns>
     [HttpGet("ventas/exportar")]
@@ -154,18 +163,41 @@ public class VentasControlador : VentasControladorBase
         [FromQuery] string? idCatEstado = null,
         [FromQuery] DateTime? fechaVentaDesde = null,
         [FromQuery] DateTime? fechaVentaHasta = null,
+        [FromQuery] Guid? idVendedor = null,
+        [FromQuery] Guid? idCliente = null,
+        [FromQuery] int? idPlan = null,
+        [FromQuery] string? numeroIdentificacion = null,
+        [FromQuery] string? nombreCliente = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
+            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+            
+            // Si se proporciona número de identificación o nombre de cliente, buscar los IDs de clientes
+            List<Guid>? idsClientes = null;
+            if (!string.IsNullOrWhiteSpace(numeroIdentificacion) || !string.IsNullOrWhiteSpace(nombreCliente))
+            {
+                idsClientes = await BuscarIdsClientesPorFiltrosAsync(
+                    idCompania,
+                    numeroIdentificacion,
+                    nombreCliente,
+                    cancellationToken);
+                
+                if (idsClientes == null || idsClientes.Count == 0)
+                {
+                    return BadRequest(new { esExitoso = false, mensaje = "No se encontraron clientes con los filtros proporcionados" });
+                }
+            }
+
             var request = ConstruirConsultarVentasRequest(
                 idCatEstado: idCatEstado,
                 fechaVentaDesde: fechaVentaDesde,
-                fechaVentaHasta: fechaVentaHasta);
-
-            // CORRECCIÓN: Usar el mismo patrón que VentasClienteControlador para mantener consistencia
-            // Si el token no tiene IdCompania, usar GuidDefaultDesarrollo para que coincida con la creación
-            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+                fechaVentaHasta: fechaVentaHasta,
+                idVendedor: idVendedor,
+                idCliente: idCliente,
+                idsClientes: idsClientes,
+                idPlan: idPlan);
 
             // Obtener todas las ventas sin paginación para la exportación completa
             // Al pasar null en ambos parámetros de paginación, el caso de uso ejecuta ConsultarTodosAsync
@@ -281,11 +313,38 @@ public class VentasControlador : VentasControladorBase
     private static ConsultarVentasRequest ConstruirConsultarVentasRequest(
         string? idCatEstado = null,
         DateTime? fechaVentaDesde = null,
-        DateTime? fechaVentaHasta = null)
+        DateTime? fechaVentaHasta = null,
+        Guid? idVendedor = null,
+        Guid? idCliente = null,
+        List<Guid>? idsClientes = null,
+        int? idPlan = null)
     {
         return new ConsultarVentasRequest(
             IdCatEstado: idCatEstado,
             FechaVentaDesde: fechaVentaDesde,
-            FechaVentaHasta: fechaVentaHasta);
+            FechaVentaHasta: fechaVentaHasta,
+            IdVendedor: idVendedor,
+            IdCliente: idCliente,
+            IdsClientes: idsClientes,
+            IdPlan: idPlan);
+    }
+
+    /// <summary>
+    /// Busca los IDs de clientes por número de identificación o nombre
+    /// </summary>
+    private async Task<List<Guid>> BuscarIdsClientesPorFiltrosAsync(
+        Guid idCompania,
+        string? numeroIdentificacion,
+        string? nombreCliente,
+        CancellationToken cancellationToken)
+    {
+        var filtrosCliente = new ConsultarClientesFiltros(
+            IdCompania: idCompania,
+            NumeroIdentificacion: numeroIdentificacion,
+            NombresApellidos: nombreCliente);
+
+        var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
+        
+        return clientes.Select(c => c.IdClientes).Distinct().ToList();
     }
 }
