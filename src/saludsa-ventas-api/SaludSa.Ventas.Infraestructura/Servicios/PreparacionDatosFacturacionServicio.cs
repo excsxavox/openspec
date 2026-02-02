@@ -28,8 +28,16 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
         CancellationToken cancellationToken = default)
     {
         // Convertir código de tipo de identificación
-        var codigoIdentificacion = await ObtenerCodigoIdentificacionConFallbackAsync(
-            intervinienteFacturacion.IdCatTipoIdentificacion, cancellationToken);
+        var codigoIdentificacion = ValoresAdicionales.Cedula;
+        if (!string.IsNullOrWhiteSpace(intervinienteFacturacion.IdCatTipoIdentificacion))
+        {
+            var codigoObtenido = await _conversionCodigosAffinityServicio.ObtenerCodigoIdentificacionDesdeCatalogoAsync(
+                intervinienteFacturacion.IdCatTipoIdentificacion, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(codigoObtenido))
+            {
+                codigoIdentificacion = codigoObtenido;
+            }
+        }
 
         // Convertir códigos de ubicación a IDs de Affinity
         var provinciaIdFacturacionNullable = await ConvertirProvinciaAIdAffinityAsync(
@@ -87,25 +95,6 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
             telefonoFacturacion);
     }
 
-    private async Task<string> ObtenerCodigoIdentificacionConFallbackAsync(
-        string? tipoIdentificacion,
-        CancellationToken cancellationToken)
-    {
-        var codigoIdentificacion = ValoresAdicionales.Cedula;
-        
-        if (!string.IsNullOrWhiteSpace(tipoIdentificacion))
-        {
-            var codigoIdentificacionObtenido = await _conversionCodigosAffinityServicio.ObtenerCodigoIdentificacionDesdeCatalogoAsync(
-                tipoIdentificacion, cancellationToken);
-            
-            if (!string.IsNullOrWhiteSpace(codigoIdentificacionObtenido))
-            {
-                codigoIdentificacion = codigoIdentificacionObtenido;
-            }
-        }
-
-        return codigoIdentificacion;
-    }
 
     private static (string Telefono, string TipoTelefonoAcronimo, int TipoTelefonoId) ObtenerDatosTelefono(
         Interviniente? interviniente)

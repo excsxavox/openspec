@@ -990,20 +990,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         return null;
     }
 
-
-    private static long? ObtenerPlanIdDesdeElemento(JsonElement plan)
-    {
-        if (plan.TryGetProperty(ClavesJsonInfra.PlanIdAlt, out var planIdElement))
-        {
-            return planIdElement.GetInt64();
-        }
-        if (plan.TryGetProperty("id", out var idElement))
-        {
-            return idElement.GetInt64();
-        }
-        return null;
-    }
-
     private JsonElement? DeserializarRespuestaPlanes(string datosJson, long idSponsor, int idGrupoProducto, int idPlan)
     {
         try

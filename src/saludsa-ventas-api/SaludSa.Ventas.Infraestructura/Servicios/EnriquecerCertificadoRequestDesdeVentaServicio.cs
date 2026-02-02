@@ -19,6 +19,7 @@ using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Infraestructura.Constantes;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
 using DatosClienteInfraestructura = SaludSa.Ventas.Infraestructura.Servicios.Datos.DatosCliente;
 using DatosRegistroAffinityInfraestructura = SaludSa.Ventas.Infraestructura.Servicios.Datos.DatosRegistroAffinity;
 using DatosRequestRegistrarPersonaInfraestructura = SaludSa.Ventas.Infraestructura.Servicios.Datos.DatosRequestRegistrarPersona;
@@ -3324,15 +3325,30 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var (provinciaIdAffinity, ciudadIdAffinity) = await ConvertirCodigosUbicacionAIdsAsync(
                 codigoProvincia, codigoCiudad, cancellationToken);
             var vendedorIdAffinity = await _configuracionAffinity.ObtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
-            var (telefono, tipoTelefonoId) = ObtenerDatosTelefonoParaBienes(intervinienteTitular);
-            var email = await ObtenerEmailConFallbackAsync(
-                intervinienteTitular, intervinienteFacturacion, venta.IdClienteTipoTitular, cancellationToken);
-            var direccion = ConstruirDireccionDesdeInmueble(inmueble);
+            var (telefono, tipoTelefonoId) = HelperDatosBienesAffinity.ObtenerDatosTelefonoParaBienes(intervinienteTitular);
+            var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                email = await _configuracionAffinity.ObtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(venta.IdClienteTipoTitular, cancellationToken);
+            }
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                throw new InvalidOperationException($"No se puede registrar: el correo electrónico es requerido para el cliente {venta.IdClienteTipoTitular}");
+            }
+            var direccion = HelperDatosBienesAffinity.ConstruirDireccionDesdeInmueble(inmueble);
             var (_, _, tipoCuentaIdAffinity) = await PrepararDatosMetodoPagoParaBienesAsync(
                 metodoPagoActivo, cancellationToken);
-            var codigoIdentificacion = await ObtenerCodigoIdentificacionConFallbackAsync(
-                datosTitular.TipoIdentificacion, cancellationToken);
-            var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
+            var codigoIdentificacion = ValoresAdicionales.Cedula;
+            if (!string.IsNullOrWhiteSpace(datosTitular.TipoIdentificacion))
+            {
+                var codigoObtenido = await ObtenerCodigoIdentificacionDesdeCatalogoAsync(
+                    datosTitular.TipoIdentificacion, cancellationToken);
+                if (!string.IsNullOrWhiteSpace(codigoObtenido))
+                {
+                    codigoIdentificacion = codigoObtenido;
+                }
+            }
+            var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = HelperDatosBienesAffinity.DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
             var tieneCoberturaContenido = true; // Por defecto, los bienes tienen cobertura de contenido
 
 
@@ -3496,38 +3512,10 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
 
-    /// <summary>
-    /// Obtiene datos de teléfono para bienes
-    /// </summary>
-    private static (string telefono, int tipoTelefonoId) ObtenerDatosTelefonoParaBienes(Interviniente intervinienteTitular)
-    {
-        var (telefono, _, tipoTelefonoId) = ObtenerDatosTelefono(intervinienteTitular);
-        return (telefono, tipoTelefonoId);
-    }
 
     /// <summary>
     /// Obtiene email con fallback
     /// </summary>
-    private async Task<string> ObtenerEmailConFallbackAsync(
-        Interviniente intervinienteTitular,
-        Interviniente? intervinienteFacturacion,
-        Guid idClienteTipoTitular,
-        CancellationToken cancellationToken)
-    {
-        var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
-        
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            email = await _configuracionAffinity.ObtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(idClienteTipoTitular, cancellationToken);
-        }
-
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            throw new InvalidOperationException($"No se puede registrar: el correo electrónico es requerido para el cliente {idClienteTipoTitular}");
-        }
-
-        return email;
-    }
 
 
     /// <summary>
@@ -3562,44 +3550,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Obtiene código de identificación con fallback
     /// </summary>
-    private async Task<string> ObtenerCodigoIdentificacionConFallbackAsync(
-        string? tipoIdentificacion,
-        CancellationToken cancellationToken)
-    {
-        var codigoIdentificacion = ValoresAdicionales.Cedula;
-        
-        if (!string.IsNullOrWhiteSpace(tipoIdentificacion))
-        {
-            var codigoIdentificacionObtenido = await ObtenerCodigoIdentificacionDesdeCatalogoAsync(
-                tipoIdentificacion, cancellationToken);
-            
-            if (!string.IsNullOrWhiteSpace(codigoIdentificacionObtenido))
-            {
-                codigoIdentificacion = codigoIdentificacionObtenido;
-            }
-        }
 
-        return codigoIdentificacion;
-    }
-
-    /// <summary>
-    /// Determina las coberturas y datos de bienes
-    /// </summary>
-    private static (bool tieneCoberturaEstructura, int? estructuraId, string? nombreNegocio) DeterminarCoberturasYBienes(
-        Inmueble inmueble,
-        Interviniente intervinienteTitular)
-    {
-        var tieneCoberturaEstructura = !string.IsNullOrWhiteSpace(inmueble.DetalleEstructura) || 
-                                      inmueble.IdCatTipoBien?.Contains("ESTRUCTURA", StringComparison.OrdinalIgnoreCase) == true ||
-                                      inmueble.IdCatTipoBien?.Contains("EDIFICACION", StringComparison.OrdinalIgnoreCase) == true;
-        
-        var estructuraId = tieneCoberturaEstructura ? (int?)1 : null;
-        var nombreNegocio = !string.IsNullOrWhiteSpace(intervinienteTitular.RazonSocial) 
-            ? intervinienteTitular.RazonSocial 
-            : null;
-
-        return (tieneCoberturaEstructura, estructuraId, nombreNegocio);
-    }
 
 
 
@@ -3762,58 +3713,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         return (numeroCertificado, contratoId);
     }
 
-    /// <summary>
-    /// Construye la dirección completa desde los campos del inmueble
-    /// Si no hay campos, retorna una dirección por defecto para evitar errores
-    /// </summary>
-    private static string ConstruirDireccionDesdeInmueble(Inmueble inmueble)
-    {
-        var partesDireccion = new List<string>();
-
-        // Calle Principal
-        if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
-        {
-            partesDireccion.Add(inmueble.CallePrincipal.Trim());
-        }
-
-        // Calle Secundaria (si existe)
-        if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
-        {
-            partesDireccion.Add(inmueble.CalleSecundaria.Trim());
-        }
-
-        // Sector
-        if (!string.IsNullOrWhiteSpace(inmueble.Sector))
-        {
-            partesDireccion.Add(inmueble.Sector.Trim());
-        }
-
-        // Nombre Conjunto (si existe)
-        if (!string.IsNullOrWhiteSpace(inmueble.NombreConjunto))
-        {
-            partesDireccion.Add(inmueble.NombreConjunto.Trim());
-        }
-
-        // Número Manzana (si existe)
-        if (!string.IsNullOrWhiteSpace(inmueble.NumeroManzana))
-        {
-            partesDireccion.Add($"Mzna. {inmueble.NumeroManzana.Trim()}");
-        }
-
-        // Número Casa
-        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
-        {
-            partesDireccion.Add($"Casa {inmueble.NumeroCasa.Trim()}");
-        }
-
-        // Si no hay ninguna parte, usar dirección por defecto
-        if (partesDireccion.Count == 0)
-        {
-            return "Dirección no especificada"; // Hardcodeado: dirección por defecto cuando no hay datos
-        }
-
-        return string.Join(", ", partesDireccion);
-    }
 
     /// <summary>
     /// Parsea IdMetodosPago (JSON string) a List<Guid>?
