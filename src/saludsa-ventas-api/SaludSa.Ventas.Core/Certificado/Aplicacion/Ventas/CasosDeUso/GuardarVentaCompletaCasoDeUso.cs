@@ -813,8 +813,7 @@ public class GuardarVentaCompletaCasoDeUso
         Inmueble inmueble,
         InmuebleCompletoRequest request,
         Venta venta,
-        string usuarioAuditoria,
-        CancellationToken cancellationToken)
+        string usuarioAuditoria)
     {
         _loggerEventGrid.Info(
             "Inmueble existente encontrado en BD con tracking, actualizando propiedades directamente",
@@ -1002,7 +1001,7 @@ public class GuardarVentaCompletaCasoDeUso
 
         if (inmueble != null)
         {
-            var error = await ActualizarInmuebleExistenteAsync(inmueble, inmuebleRequest, venta, usuarioAuditoria, cancellationToken);
+            var error = await ActualizarInmuebleExistenteAsync(inmueble, inmuebleRequest, venta, usuarioAuditoria);
             if (error != null)
                 return error;
         }
