@@ -17,6 +17,16 @@ public class ComponenteHoja : IComponenteUI
     public bool EsVisible { get; }
     public bool EsHoja => true;
 
+    /// <summary>
+    /// Constructor del componente hoja
+    /// </summary>
+    /// <param name="id">ID del componente</param>
+    /// <param name="codigo">Código del componente</param>
+    /// <param name="nombre">Nombre del componente</param>
+    /// <param name="icono">Icono del componente</param>
+    /// <param name="ruta">Ruta del componente</param>
+    /// <param name="orden">Orden de presentación</param>
+    /// <param name="esVisible">Indica si el componente es visible</param>
     public ComponenteHoja(
         Guid id,
         string codigo,
@@ -35,18 +45,30 @@ public class ComponenteHoja : IComponenteUI
         EsVisible = esVisible;
     }
 
+    /// <summary>
+    /// Obtiene los componentes hijos (una hoja no tiene hijos)
+    /// </summary>
+    /// <returns>Colección vacía</returns>
     public IEnumerable<IComponenteUI> ObtenerHijos()
     {
         // Una hoja no tiene hijos
         return Enumerable.Empty<IComponenteUI>();
     }
 
+    /// <summary>
+    /// Obtiene todos los componentes (solo retorna a sí mismo)
+    /// </summary>
+    /// <returns>Colección con solo este componente</returns>
     public IEnumerable<IComponenteUI> ObtenerTodosComponentes()
     {
         // Retorna solo a sí mismo
         return new[] { this };
     }
 
+    /// <summary>
+    /// Convierte el componente hoja a MenuItemDto
+    /// </summary>
+    /// <returns>DTO del menú sin hijos</returns>
     public MenuItemDto ToMenuItemDto()
     {
         return new MenuItemDto(

@@ -11,6 +11,11 @@ public class ValidarStateHandler : CallbackHandler
     private readonly IServicioEstadoOAuth _servicioEstadoOAuth;
     private readonly ILogger<ValidarStateHandler> _logger;
 
+    /// <summary>
+    /// Constructor del handler
+    /// </summary>
+    /// <param name="servicioEstadoOAuth">Servicio para gestionar estado OAuth en Redis</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ValidarStateHandler(
         IServicioEstadoOAuth servicioEstadoOAuth,
         ILogger<ValidarStateHandler> logger)
@@ -19,6 +24,11 @@ public class ValidarStateHandler : CallbackHandler
         _logger = logger;
     }
 
+    /// <summary>
+    /// Valida el state OAuth desde Redis y lo elimina (operación atómica para prevenir replay attacks)
+    /// </summary>
+    /// <param name="contexto">Contexto compartido del callback OAuth</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     protected override async Task EjecutarAsync(CallbackContexto contexto, CancellationToken cancellationToken)
     {
         try

@@ -31,7 +31,7 @@ public interface IReporteBuilder
     /// <summary>
     /// Agrega un mensaje cuando no hay datos
     /// </summary>
-    /// <param name="mensaje">Mensaje a mostrar</param>
+    /// <param name="mensaje">Texto que se muestra en lugar de la tabla</param>
     void AddMensajeSinDatos(string mensaje);
 
     /// <summary>

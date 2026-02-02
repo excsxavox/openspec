@@ -8,6 +8,10 @@ namespace SaludSa.Menu.Infraestructura.Persistencia;
 /// </summary>
 public class MenuContextoDb : DbContext
 {
+    /// <summary>
+    /// Constructor del contexto de base de datos
+    /// </summary>
+    /// <param name="options">Opciones de configuración del DbContext</param>
     public MenuContextoDb(DbContextOptions<MenuContextoDb> options) : base(options)
     {
     }

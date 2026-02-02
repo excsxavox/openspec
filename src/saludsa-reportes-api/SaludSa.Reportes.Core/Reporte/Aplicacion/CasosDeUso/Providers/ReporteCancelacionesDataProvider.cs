@@ -14,12 +14,21 @@ public class ReporteCancelacionesDataProvider : IReporteDataProvider<ReporteCanc
 
     public string NombreReporte => "REPORTE DE CANCELACIONES";
 
+    /// <summary>
+    /// Inicializa el proveedor con el caso de uso de consultar cancelaciones.
+    /// </summary>
     public ReporteCancelacionesDataProvider(
         ConsultarCancelacionesCasoDeUso consultarCancelacionesCasoDeUso)
     {
         _consultarCancelacionesCasoDeUso = consultarCancelacionesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarCancelacionesCasoDeUso));
     }
 
+    /// <summary>
+    /// Obtiene los datos del reporte de cancelaciones para exportación según los filtros del request.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (fechas, tipo, zonificación, etc.)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ítems para el Excel</returns>
     public async Task<List<ReporteCancelacionesItemDto>> ObtenerDatosAsync(
         ReporteCancelacionesExportarRequest request,
         CancellationToken cancellationToken = default)

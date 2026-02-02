@@ -62,7 +62,7 @@ public static class FechaHelper
     /// Convierte una fecha string a DateTime usando Formato.StringToDateTime
     /// </summary>
     /// <param name="fechaStr">String de fecha a convertir</param>
-    /// <param name="nombreCampo">Nombre del campo para mensajes de error</param>
+    /// <param name="nombreCampo">Usado en mensajes de validación cuando la conversión falla</param>
     /// <returns>DateTime convertido</returns>
     /// <exception cref="ArgumentException">Si la fecha no puede ser convertida</exception>
     public static DateTime ConvertirFecha(string fechaStr, string nombreCampo)

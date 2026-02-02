@@ -1,6 +1,8 @@
-using Microsoft.Extensions.Logging;
+using System.Net;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Enums;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -13,25 +15,44 @@ namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 /// </summary>
 public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud, Resultado<TokenRespuesta>>
 {
-    private const string ProveedorEntraId = "EntraID";
 
     private readonly CallbackHandler _cadenaCallback;
-    private readonly ILogger<DevolucionLlamadaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
+    private readonly IServicioClienteUsuarios _servicioClienteUsuarios;
+    private readonly Dominio.Servicios.IProveedorConfiguracionJwt _proveedorJwt;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="fabricaCadenaCallback">Factory para crear la cadena de handlers</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
+    /// <param name="auditoria">Servicio de auditoría</param>
+    /// <param name="servicioClienteUsuarios">Servicio cliente gRPC para obtener usuarios</param>
+    /// <param name="proveedorJwt">Proveedor de configuración JWT</param>
     public DevolucionLlamadaCasoDeUso(
         IFabricaCadenaCallback fabricaCadenaCallback,
-        ILogger<DevolucionLlamadaCasoDeUso> logger,
-        IAuditoriaPort auditoria)
+        ILoggerPort loggerEventGrid,
+        IAuditoriaPort auditoria,
+        IServicioClienteUsuarios servicioClienteUsuarios,
+        Dominio.Servicios.IProveedorConfiguracionJwt proveedorJwt)
     {
         _cadenaCallback = fabricaCadenaCallback.CrearCadena();
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
         _auditoria = auditoria;
+        _servicioClienteUsuarios = servicioClienteUsuarios;
+        _proveedorJwt = proveedorJwt;
     }
 
     /// <summary>
-    /// Ejecuta el callback OAuth con datos HTTP capturados
+    /// Ejecuta el callback OAuth con datos HTTP capturados usando el patrón Chain of Responsibility
     /// </summary>
+    /// <param name="solicitud">Solicitud con código y state de OAuth</param>
+    /// <param name="ipOrigen">IP de origen de la petición</param>
+    /// <param name="userAgent">User-Agent del cliente</param>
+    /// <param name="correlationId">ID de correlación para trazabilidad</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado con tokens JWT (access y refresh) o errores</returns>
     public async Task<Resultado<TokenRespuesta>> EjecutarAsync(
         DevolucionLlamadaSolicitud solicitud,
         string ipOrigen,
@@ -57,15 +78,12 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
             if (contexto.TieneErrores)
             {
                 var errores = string.Join(", ", contexto.Errores);
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Callback falló con errores: {Errores}", errores);
-                }
+                _loggerEventGrid.Warning($"Callback falló con errores: {errores}");
                 
                 // Registrar evento de autenticación fallida
                 var eventoFallido = AutenticacionEvento.LoginFallido(
                     contexto.InfoUsuarioMicrosoft?.Correo,
-                    ProveedorEntraId,
+                    ProveedorOAuth.EntraId.ToStringValue(),
                     string.Join(", ", contexto.Errores));
                 await _auditoria.RegistrarEventoAsync(eventoFallido);
                 
@@ -78,15 +96,12 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 contexto.Usuario == null ||
                 contexto.InfoUsuarioMicrosoft == null)
             {
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    _logger.LogError("Flujo incompleto: faltan datos necesarios en el contexto");
-                }
+                _loggerEventGrid.Info("Flujo incompleto: faltan datos necesarios en el contexto");
                 
                 // Registrar evento de autenticación fallida
                 var eventoFallido = AutenticacionEvento.LoginFallido(
                     null,
-                    ProveedorEntraId,
+                    ProveedorOAuth.EntraId.ToStringValue(),
                     "Flujo incompleto: faltan datos necesarios");
                 await _auditoria.RegistrarEventoAsync(eventoFallido);
                 
@@ -96,12 +111,38 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 });
             }
 
-            // 6. Construir respuesta exitosa
+            // 6. Obtener IdAffinity de CompaniaNegocio
+            int? idAffinity = null;
+            if (contexto.Usuario.IdCompania.HasValue)
+            {
+                try
+                {
+                    var (idAffinityObtenido, encontrado) = await _servicioClienteUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                        contexto.Usuario.IdCompania.Value,
+                        cancellationToken);
+                    
+                    if (encontrado && idAffinityObtenido.HasValue)
+                    {
+                        idAffinity = idAffinityObtenido.Value;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _loggerEventGrid.Error($"No se pudo obtener IdAffinity de CompaniaNegocio para IdCompania: {contexto.Usuario.IdCompania}", ex);
+                    // Continuar sin IdAffinity si hay error
+                }
+            }
+
+            // 7. Obtener tiempo de expiración del Access Token desde Key Vault (en segundos)
+            var accessTokenExpirationMinutes = await _proveedorJwt.ObtenerAccessTokenExpirationMinutesAsync();
+            var expiresInSeconds = accessTokenExpirationMinutes * 60;
+
+            // 8. Construir respuesta exitosa
             var respuesta = new TokenRespuesta(
                 AccessToken: contexto.AccessToken,
                 RefreshToken: contexto.RefreshToken,
-                TokenType: "Bearer",
-                ExpiresIn: 3600, // 1 hora
+                TokenType: TipoToken.Bearer.ToStringValue(),
+                ExpiresIn: expiresInSeconds,
                 Usuario: new UsuarioInfoRespuesta(
                     contexto.Usuario.IdUsuario,
                     contexto.Usuario.Correo,
@@ -109,7 +150,8 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                     contexto.Usuario.Apellido,
                     contexto.InfoUsuarioMicrosoft.NombreCompleto ?? contexto.Usuario.NombreCompleto,
                     contexto.Usuario.TipoUsuario,
-                    contexto.Usuario.IdCompania
+                    contexto.Usuario.IdCompania,
+                    idAffinity
                 )
             );
 
@@ -117,22 +159,19 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
             // Registrar evento de autenticación exitosa
             var eventoExitoso = AutenticacionEvento.LoginExitoso(
                 contexto.Usuario.Correo,
-                ProveedorEntraId);
+                ProveedorOAuth.EntraId.ToStringValue());
             await _auditoria.RegistrarEventoAsync(eventoExitoso);
 
             return Resultado<TokenRespuesta>.Exito(respuesta);
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Excepción no controlada al procesar callback OAuth");
-            }
+            _loggerEventGrid.Error("Excepción no controlada al procesar callback OAuth", ex);
             
             // Registrar evento de autenticación fallida por excepción
             var eventoFallido = AutenticacionEvento.LoginFallido(
                 null,
-                ProveedorEntraId,
+                ProveedorOAuth.EntraId.ToStringValue(),
                 $"Excepción: {ex.Message}");
             await _auditoria.RegistrarEventoAsync(eventoFallido);
             
@@ -146,6 +185,9 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
     /// <summary>
     /// Método de la interfaz ICasoDeUso - llama a la sobrecarga con datos HTTP por defecto
     /// </summary>
+    /// <param name="solicitud">Solicitud con código y state de OAuth</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado del callback OAuth</returns>
     public Task<Resultado<TokenRespuesta>> EjecutarAsync(
         DevolucionLlamadaSolicitud solicitud, 
         CancellationToken cancellationToken = default)

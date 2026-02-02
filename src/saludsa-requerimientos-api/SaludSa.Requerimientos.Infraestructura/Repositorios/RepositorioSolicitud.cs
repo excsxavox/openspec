@@ -21,6 +21,11 @@ public class RepositorioSolicitud : IRepositorioSolicitud
     private readonly RequerimientosContextoDb _contexto;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Constructor del repositorio
+    /// </summary>
+    /// <param name="contexto">Contexto de base de datos</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public RepositorioSolicitud(
         RequerimientosContextoDb contexto,
         ILoggerPort loggerEventGrid)
@@ -29,6 +34,12 @@ public class RepositorioSolicitud : IRepositorioSolicitud
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
+    /// <summary>
+    /// Crea una nueva solicitud con sus teléfonos de contacto relacionados
+    /// </summary>
+    /// <param name="solicitud">Solicitud a crear</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Solicitud creada con sus relaciones cargadas</returns>
     public async Task<Solicitud> CrearAsync(
         Solicitud solicitud,
         CancellationToken cancellationToken = default)
@@ -63,6 +74,14 @@ public class RepositorioSolicitud : IRepositorioSolicitud
         }
     }
 
+    /// <summary>
+    /// Consulta requerimientos con los filtros especificados (paginado)
+    /// </summary>
+    /// <param name="request">Filtros de la consulta</param>
+    /// <param name="pagina">Número de página (inicia en 1)</param>
+    /// <param name="tamanoPagina">Tamaño de página</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con lista de requerimientos y total de registros</returns>
     public async Task<(List<Solicitud> Datos, int TotalRegistros)> ConsultarRequerimientosAsync(
         ConsultarRequerimientosRequest request,
         int pagina,
@@ -107,6 +126,12 @@ public class RepositorioSolicitud : IRepositorioSolicitud
         }
     }
 
+    /// <summary>
+    /// Consulta requerimientos con los filtros especificados (sin paginación)
+    /// </summary>
+    /// <param name="request">Filtros de la consulta</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista completa de requerimientos</returns>
     public async Task<List<Solicitud>> ConsultarRequerimientosSinPaginacionAsync(
         ConsultarRequerimientosRequest request,
         CancellationToken cancellationToken = default)
@@ -146,6 +171,8 @@ public class RepositorioSolicitud : IRepositorioSolicitud
     /// <summary>
     /// Construye la query base con los filtros aplicados
     /// </summary>
+    /// <param name="request">Filtros de la consulta</param>
+    /// <returns>Query configurada con todos los filtros aplicados</returns>
     private IQueryable<Solicitud> ConstruirQueryConsulta(ConsultarRequerimientosRequest request)
     {
         var query = _contexto.Solicitudes

@@ -62,6 +62,12 @@ public class SesionOAuth
         RedirectUri = string.Empty;
     }
 
+    /// <summary>
+    /// Constructor de la sesión OAuth
+    /// </summary>
+    /// <param name="datos">Datos para crear la sesión</param>
+    /// <exception cref="ArgumentNullException">Si los datos son nulos</exception>
+    /// <exception cref="ArgumentException">Si algún campo requerido está vacío</exception>
     public SesionOAuth(DatosSesionOAuth datos)
     {
         ArgumentNullException.ThrowIfNull(datos);
@@ -89,6 +95,9 @@ public class SesionOAuth
     }
 }
 
+/// <summary>
+/// DTO para crear una sesión OAuth
+/// </summary>
 public class DatosSesionOAuth
 {
     public required string State { get; init; }
@@ -100,6 +109,10 @@ public class DatosSesionOAuth
     public int TtlSegundos { get; init; } = 300;
     public string? CodeVerifier { get; init; }
 
+    /// <summary>
+    /// Valida que los campos requeridos estén presentes
+    /// </summary>
+    /// <exception cref="ArgumentException">Si algún campo requerido está vacío</exception>
     public void Validar()
     {
         if (string.IsNullOrWhiteSpace(State))

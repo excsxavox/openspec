@@ -1,8 +1,10 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Enums;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
 
 namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
@@ -15,6 +17,11 @@ public class RegistrarAuditoriaHandler : CallbackHandler
     private readonly IUsuarioHistorialAccesoRepositorio _historialAccesoRepositorio;
     private readonly ILogger<RegistrarAuditoriaHandler> _logger;
 
+    /// <summary>
+    /// Constructor del handler
+    /// </summary>
+    /// <param name="historialAccesoRepositorio">Repositorio para historial de accesos</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public RegistrarAuditoriaHandler(
         IUsuarioHistorialAccesoRepositorio historialAccesoRepositorio,
         ILogger<RegistrarAuditoriaHandler> logger)
@@ -23,6 +30,11 @@ public class RegistrarAuditoriaHandler : CallbackHandler
         _logger = logger;
     }
 
+    /// <summary>
+    /// Registra el evento de acceso en el historial de auditoría
+    /// </summary>
+    /// <param name="contexto">Contexto compartido del callback OAuth</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     protected override async Task EjecutarAsync(CallbackContexto contexto, CancellationToken cancellationToken)
     {
         // Si hay errores previos o faltan datos, saltar este handler
@@ -39,7 +51,7 @@ public class RegistrarAuditoriaHandler : CallbackHandler
             // 2. Preparar detalles adicionales como JSON
             var detallesAdicionales = JsonSerializer.Serialize(new
             {
-                proveedor = "MicrosoftEntraID",
+                proveedor = ProveedorOAuth.MicrosoftEntraId.ToStringValue(),
                 tipoAutenticacion = contexto.SesionOAuth?.EsInterno == true ? "Interno" : "Externo",
                 idSesion = contexto.IdSesion?.ToString(),
                 correoMicrosoft = contexto.InfoUsuarioMicrosoft?.Correo
@@ -50,7 +62,7 @@ public class RegistrarAuditoriaHandler : CallbackHandler
             {
                 IdHistorialAcceso = Guid.NewGuid(),
                 IdUsuario = contexto.Usuario.IdUsuario,
-                TipoEvento = "LOGIN_SUCCESS",
+                TipoEvento = TipoEventoAuditoria.LoginSuccess.ToStringValue(),
                 Descripcion = "Autenticación OAuth exitosa con Microsoft Entra ID",
                 IpOrigen = contexto.IpOrigen ?? "unknown",
                 Pais = null,
@@ -58,11 +70,11 @@ public class RegistrarAuditoriaHandler : CallbackHandler
                 UserAgent = contexto.UserAgent ?? "unknown",
                 UserAgentHash = userAgentHash,
                 FechaEvento = DateTime.UtcNow,
-                ResultadoEvento = "EXITOSO",
-                NivelRiesgo = "BAJO",
+                ResultadoEvento = ResultadoEventoAuditoria.Exitoso.ToStringValue(),
+                NivelRiesgo = NivelRiesgoAuditoria.Bajo.ToStringValue(),
                 DetallesAdicionales = detallesAdicionales,
                 CorrelationId = contexto.CorrelationId,
-                CodigoRespuesta = 200,
+                CodigoRespuesta = (int)HttpStatusCode.OK,
                 TiempoEjecucion = null // Se podría calcular si guardamos timestamp inicial
             };
 
@@ -84,6 +96,8 @@ public class RegistrarAuditoriaHandler : CallbackHandler
     /// <summary>
     /// Calcula el hash SHA-256 de un string
     /// </summary>
+    /// <param name="input">String a hashear</param>
+    /// <returns>Hash SHA-256 en formato hexadecimal en minúsculas</returns>
     private static string ComputeSha256Hash(string input)
     {
         var bytes = Encoding.UTF8.GetBytes(input);
