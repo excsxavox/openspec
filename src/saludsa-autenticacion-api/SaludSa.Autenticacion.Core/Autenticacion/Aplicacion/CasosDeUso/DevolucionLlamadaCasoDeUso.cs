@@ -1,5 +1,7 @@
+using System.Net;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Enums;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Resultados;
@@ -13,12 +15,12 @@ namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 /// </summary>
 public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud, Resultado<TokenRespuesta>>
 {
-    private const string ProveedorEntraId = "EntraID";
 
     private readonly CallbackHandler _cadenaCallback;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
     private readonly IServicioClienteUsuarios _servicioClienteUsuarios;
+    private readonly Dominio.Servicios.IProveedorConfiguracionJwt _proveedorJwt;
 
     /// <summary>
     /// Constructor del caso de uso
@@ -27,16 +29,19 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
     /// <param name="auditoria">Servicio de auditoría</param>
     /// <param name="servicioClienteUsuarios">Servicio cliente gRPC para obtener usuarios</param>
+    /// <param name="proveedorJwt">Proveedor de configuración JWT</param>
     public DevolucionLlamadaCasoDeUso(
         IFabricaCadenaCallback fabricaCadenaCallback,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,
-        IServicioClienteUsuarios servicioClienteUsuarios)
+        IServicioClienteUsuarios servicioClienteUsuarios,
+        Dominio.Servicios.IProveedorConfiguracionJwt proveedorJwt)
     {
         _cadenaCallback = fabricaCadenaCallback.CrearCadena();
         _loggerEventGrid = loggerEventGrid;
         _auditoria = auditoria;
         _servicioClienteUsuarios = servicioClienteUsuarios;
+        _proveedorJwt = proveedorJwt;
     }
 
     /// <summary>
@@ -78,7 +83,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 // Registrar evento de autenticación fallida
                 var eventoFallido = AutenticacionEvento.LoginFallido(
                     contexto.InfoUsuarioMicrosoft?.Correo,
-                    ProveedorEntraId,
+                    ProveedorOAuth.EntraId.ToStringValue(),
                     string.Join(", ", contexto.Errores));
                 await _auditoria.RegistrarEventoAsync(eventoFallido);
                 
@@ -96,7 +101,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 // Registrar evento de autenticación fallida
                 var eventoFallido = AutenticacionEvento.LoginFallido(
                     null,
-                    ProveedorEntraId,
+                    ProveedorOAuth.EntraId.ToStringValue(),
                     "Flujo incompleto: faltan datos necesarios");
                 await _auditoria.RegistrarEventoAsync(eventoFallido);
                 
@@ -128,12 +133,16 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 }
             }
 
-            // 7. Construir respuesta exitosa
+            // 7. Obtener tiempo de expiración del Access Token desde Key Vault (en segundos)
+            var accessTokenExpirationMinutes = await _proveedorJwt.ObtenerAccessTokenExpirationMinutesAsync();
+            var expiresInSeconds = accessTokenExpirationMinutes * 60;
+
+            // 8. Construir respuesta exitosa
             var respuesta = new TokenRespuesta(
                 AccessToken: contexto.AccessToken,
                 RefreshToken: contexto.RefreshToken,
-                TokenType: "Bearer",
-                ExpiresIn: 3600, // 1 hora
+                TokenType: TipoToken.Bearer.ToStringValue(),
+                ExpiresIn: expiresInSeconds,
                 Usuario: new UsuarioInfoRespuesta(
                     contexto.Usuario.IdUsuario,
                     contexto.Usuario.Correo,
@@ -150,7 +159,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
             // Registrar evento de autenticación exitosa
             var eventoExitoso = AutenticacionEvento.LoginExitoso(
                 contexto.Usuario.Correo,
-                ProveedorEntraId);
+                ProveedorOAuth.EntraId.ToStringValue());
             await _auditoria.RegistrarEventoAsync(eventoExitoso);
 
             return Resultado<TokenRespuesta>.Exito(respuesta);
@@ -162,7 +171,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
             // Registrar evento de autenticación fallida por excepción
             var eventoFallido = AutenticacionEvento.LoginFallido(
                 null,
-                ProveedorEntraId,
+                ProveedorOAuth.EntraId.ToStringValue(),
                 $"Excepción: {ex.Message}");
             await _auditoria.RegistrarEventoAsync(eventoFallido);
             

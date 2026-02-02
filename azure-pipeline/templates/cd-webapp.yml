@@ -34,6 +34,9 @@ parameters:
   - name: requireDevApproval
     type: boolean
     default: false
+  - name: useEnvironmentDev
+    type: boolean
+    default: false
 
 stages:
   - ${{ if eq(parameters.enableDev, true) }}:
@@ -55,24 +58,49 @@ stages:
                         Build: $(resources.pipeline.ci.runName)
                     timeoutInMinutes: 4320
 
-          - job: Deploy_Dev
-            displayName: 'Deploy Dev'
-            ${{ if eq(parameters.requireDevApproval, true) }}:
-              dependsOn: WaitForApproval_Dev
-            steps:
-              - download: ci
-                artifact: drop
-                patterns: '**/*.zip'
+          - ${{ if eq(parameters.useEnvironmentDev, true) }}:
+              - deployment: Deploy_Dev
+                displayName: 'Deploy Dev'
+                ${{ if eq(parameters.requireDevApproval, true) }}:
+                  dependsOn: WaitForApproval_Dev
+                environment: ${{ parameters.environmentDev }}
+                strategy:
+                  runOnce:
+                    deploy:
+                      steps:
+                        - download: ci
+                          artifact: drop
+                          patterns: '**/*.zip'
 
-              - task: AzureWebApp@1
-                displayName: 'Deploy web app (Dev)'
-                inputs:
-                  azureSubscription: ${{ parameters.azureSubscriptionDev }}
-                  appType: ${{ parameters.appType }}
-                  appName: ${{ parameters.appNameDev }}
-                  package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
-                  ${{ if ne(parameters.startUpCommand, '') }}:
-                    startUpCommand: '${{ parameters.startUpCommand }}'
+                        - task: AzureWebApp@1
+                          displayName: 'Deploy web app (Dev)'
+                          inputs:
+                            azureSubscription: ${{ parameters.azureSubscriptionDev }}
+                            appType: ${{ parameters.appType }}
+                            appName: ${{ parameters.appNameDev }}
+                            package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+                            ${{ if ne(parameters.startUpCommand, '') }}:
+                              startUpCommand: '${{ parameters.startUpCommand }}'
+
+          - ${{ if ne(parameters.useEnvironmentDev, true) }}:
+              - job: Deploy_Dev
+                displayName: 'Deploy Dev'
+                ${{ if eq(parameters.requireDevApproval, true) }}:
+                  dependsOn: WaitForApproval_Dev
+                steps:
+                  - download: ci
+                    artifact: drop
+                    patterns: '**/*.zip'
+
+                  - task: AzureWebApp@1
+                    displayName: 'Deploy web app (Dev)'
+                    inputs:
+                      azureSubscription: ${{ parameters.azureSubscriptionDev }}
+                      appType: ${{ parameters.appType }}
+                      appName: ${{ parameters.appNameDev }}
+                      package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+                      ${{ if ne(parameters.startUpCommand, '') }}:
+                        startUpCommand: '${{ parameters.startUpCommand }}'
 
   - ${{ if eq(parameters.enableTest, true) }}:
       - stage: Deploy_Test

@@ -1,8 +1,10 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Enums;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
 
 namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
@@ -49,7 +51,7 @@ public class RegistrarAuditoriaHandler : CallbackHandler
             // 2. Preparar detalles adicionales como JSON
             var detallesAdicionales = JsonSerializer.Serialize(new
             {
-                proveedor = "MicrosoftEntraID",
+                proveedor = ProveedorOAuth.MicrosoftEntraId.ToStringValue(),
                 tipoAutenticacion = contexto.SesionOAuth?.EsInterno == true ? "Interno" : "Externo",
                 idSesion = contexto.IdSesion?.ToString(),
                 correoMicrosoft = contexto.InfoUsuarioMicrosoft?.Correo
@@ -60,7 +62,7 @@ public class RegistrarAuditoriaHandler : CallbackHandler
             {
                 IdHistorialAcceso = Guid.NewGuid(),
                 IdUsuario = contexto.Usuario.IdUsuario,
-                TipoEvento = "LOGIN_SUCCESS",
+                TipoEvento = TipoEventoAuditoria.LoginSuccess.ToStringValue(),
                 Descripcion = "Autenticación OAuth exitosa con Microsoft Entra ID",
                 IpOrigen = contexto.IpOrigen ?? "unknown",
                 Pais = null,
@@ -68,11 +70,11 @@ public class RegistrarAuditoriaHandler : CallbackHandler
                 UserAgent = contexto.UserAgent ?? "unknown",
                 UserAgentHash = userAgentHash,
                 FechaEvento = DateTime.UtcNow,
-                ResultadoEvento = "EXITOSO",
-                NivelRiesgo = "BAJO",
+                ResultadoEvento = ResultadoEventoAuditoria.Exitoso.ToStringValue(),
+                NivelRiesgo = NivelRiesgoAuditoria.Bajo.ToStringValue(),
                 DetallesAdicionales = detallesAdicionales,
                 CorrelationId = contexto.CorrelationId,
-                CodigoRespuesta = 200,
+                CodigoRespuesta = (int)HttpStatusCode.OK,
                 TiempoEjecucion = null // Se podría calcular si guardamos timestamp inicial
             };
 

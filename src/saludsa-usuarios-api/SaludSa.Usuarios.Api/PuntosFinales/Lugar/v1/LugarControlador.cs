@@ -21,6 +21,12 @@ public class LugarControlador : JerarquiaControladorBase<LugarControlador>
     private readonly ObtenerJerarquiaLugaresCasoDeUso _obtenerJerarquiaLugaresCasoDeUso;
     private readonly ObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
 
+    /// <summary>
+    /// Constructor del controlador de lugares
+    /// </summary>
+    /// <param name="obtenerJerarquiaLugaresCasoDeUso">Caso de uso para obtener jerarquía de lugares</param>
+    /// <param name="obtenerLugarPorIdCasoDeUso">Caso de uso para obtener lugar por ID</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public LugarControlador(
         ObtenerJerarquiaLugaresCasoDeUso obtenerJerarquiaLugaresCasoDeUso,
         ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,

@@ -14,6 +14,11 @@ public class ObtenerJerarquiaCompaniasCasoDeUso : IObtenerJerarquiaCompaniasCaso
     private readonly ObtenerCompaniasJerarquicasCasoDeUso _obtenerCompaniasJerarquicasCasoDeUso;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
 
+    /// <summary>
+    /// Constructor del caso de uso para obtener jerarquía de compañías
+    /// </summary>
+    /// <param name="obtenerCompaniasJerarquicasCasoDeUso">Caso de uso para obtener compañías jerárquicas</param>
+    /// <param name="companiaNegocioRepositorio">Repositorio para acceso a relaciones compañía-negocio</param>
     public ObtenerJerarquiaCompaniasCasoDeUso(
         ObtenerCompaniasJerarquicasCasoDeUso obtenerCompaniasJerarquicasCasoDeUso,
         ICompaniaNegocioRepositorio companiaNegocioRepositorio)
