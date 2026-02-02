@@ -264,7 +264,11 @@ public class ExcelBulkLoadService
         Dictionary<Guid, int>? nivelesPorIdZona,
         Dictionary<Guid, JerarquiaLugarDto>? lugaresPorId)
     {
-        var handler1 = new ValidacionCamposRequeridosHandler();
+        // Determinar si hay zonas y lugares disponibles para hacer opcionales esos campos si no existen
+        var tieneZonasDisponibles = nivelesPorIdZona != null && nivelesPorIdZona.Count > 0;
+        var tieneLugaresDisponibles = lugaresPorId != null && lugaresPorId.Count > 0;
+        
+        var handler1 = new ValidacionCamposRequeridosHandler(tieneZonasDisponibles, tieneLugaresDisponibles);
         var handler2 = new ValidacionDigitosCedulaHandler();
         var handler3 = new ValidacionEmailHandler();
         var handler4 = new ValidacionCatalogosHandler();
