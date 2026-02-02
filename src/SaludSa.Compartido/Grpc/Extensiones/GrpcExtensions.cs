@@ -69,13 +69,26 @@ public static class GrpcExtensions
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
             };
 
+            // En desarrollo, ignorar errores de certificado SSL para permitir certificados autofirmados
+            // SOLO para desarrollo local, NO usar en producción
+            if (!isHttps || grpcUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase))
+            {
+                handler.SslOptions = new System.Net.Security.SslClientAuthenticationOptions
+                {
+                    RemoteCertificateValidationCallback = (sender, certificate, chain, sslPolicyErrors) =>
+                    {
+                        // En desarrollo local, aceptar cualquier certificado
+                        // En producción, esto debería validar correctamente
+                        return true;
+                    }
+                };
+            }
+
             options.HttpHandler = handler;
 
-            // Para HTTP sin TLS, forzar HTTP/2
-            if (!isHttps)
-            {
-                options.HttpVersion = new Version(2, 0);
-            }
+            // SIEMPRE forzar HTTP/2 para gRPC (requerido por el protocolo)
+            // gRPC requiere HTTP/2, independientemente de si es HTTP o HTTPS
+            options.HttpVersion = new Version(2, 0);
         });
 
         // Registrar el wrapper/cliente amigable

@@ -45,11 +45,8 @@ public class ServicioImagenes : IServicioImagenes
         string urlImagen, 
         CancellationToken cancellationToken = default)
     {
-        Console.WriteLine($"[ServicioImagenes] DescargarImagenComoBase64Async - URL: {urlImagen}");
-        
         if (string.IsNullOrWhiteSpace(urlImagen))
         {
-            Console.WriteLine("[ServicioImagenes] URL de imagen vacía o nula");
             _loggerEventGrid.Warning(
                 "URL de imagen vacía o nula",
                 new Dictionary<string, string>());
@@ -59,14 +56,12 @@ public class ServicioImagenes : IServicioImagenes
         // Si ya es Base64, retornar tal cual
         if (urlImagen.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
         {
-            Console.WriteLine("[ServicioImagenes] La imagen ya es Base64, retornando tal cual");
             return urlImagen;
         }
 
         // Si es URL de Blob Storage, usar método específico
         if (urlImagen.Contains("blob.core.windows.net", StringComparison.OrdinalIgnoreCase))
         {
-            Console.WriteLine($"[ServicioImagenes] Detectada URL de Blob Storage: {urlImagen}");
             _loggerEventGrid.Info(
                 "Detectada URL de Blob Storage, usando SDK directo de Azure",
                 new Dictionary<string, string>
@@ -84,7 +79,6 @@ public class ServicioImagenes : IServicioImagenes
             }
             catch (OperationCanceledException)
             {
-                Console.WriteLine($"[ServicioImagenes] TIMEOUT al descargar imagen desde Blob Storage: {urlImagen}");
                 _loggerEventGrid.Warning(
                     "Timeout al descargar imagen desde Blob Storage, se mantendrá la URL original",
                     new Dictionary<string, string>
@@ -95,8 +89,6 @@ public class ServicioImagenes : IServicioImagenes
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[ServicioImagenes] ERROR al descargar desde Blob Storage: {ex.GetType().Name} - {ex.Message}");
-                Console.WriteLine($"[ServicioImagenes] StackTrace: {ex.StackTrace}");
                 _loggerEventGrid.Error(
                     "Error al descargar imagen desde Blob Storage, se mantendrá la URL original",
                     ex,
@@ -110,7 +102,6 @@ public class ServicioImagenes : IServicioImagenes
         }
 
         // Para otras URLs, usar método genérico
-        Console.WriteLine($"[ServicioImagenes] Descargando desde URL externa: {urlImagen}");
         _loggerEventGrid.Info(
             "Descargando imagen desde URL externa",
             new Dictionary<string, string>
@@ -321,7 +312,6 @@ public class ServicioImagenes : IServicioImagenes
         catch (Exception ex)
         {
             // Capturar cualquier excepción y retornar null para que el certificado se genere sin imágenes
-            Console.WriteLine($"[ServicioImagenes] EXCEPCIÓN en ObtenerNuevaSrcAsync para '{src}': {ex.GetType().Name} - {ex.Message}");
             _loggerEventGrid.Warning(
                 "Error al obtener nueva src para imagen, se mantendrá la URL original",
                 new Dictionary<string, string>

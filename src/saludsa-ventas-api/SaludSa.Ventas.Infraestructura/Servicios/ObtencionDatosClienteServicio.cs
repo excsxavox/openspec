@@ -1,5 +1,11 @@
+using System.Text.Json;
+using Grpc.Core;
+using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
+using SaludSa.Ventas.Infraestructura.Constantes;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -9,11 +15,25 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
 {
+    private const string CodigoCatalogoTiposIdentificacion = "TIPOS_IDENTIFICACION";
+    
+    private static readonly JsonSerializerOptions JsonSerializerOptionsCaseInsensitive = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+    
     private readonly DependenciasRepositoriosVenta _repositorios;
+    private readonly ICatalogosGrpcClient _catalogosGrpcClient;
+    private readonly ILoggerPort _loggerEventGrid;
 
-    public ObtencionDatosClienteServicio(DependenciasRepositoriosVenta repositorios)
+    public ObtencionDatosClienteServicio(
+        DependenciasRepositoriosVenta repositorios,
+        ICatalogosGrpcClient catalogosGrpcClient,
+        ILoggerPort loggerEventGrid)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
+        _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<DatosCliente> ObtenerDatosClienteAsync(Guid idCliente, CancellationToken cancellationToken = default)
@@ -36,15 +56,115 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
             : interviniente.RazonSocial;
 
+        // Convertir GUID de tipo de identificación a su valor del catálogo (ej: "Cédula")
+        var tipoIdentificacionValor = await ObtenerValorDesdeGuidAsync(
+            interviniente.IdCatTipoIdentificacion,
+            CodigoCatalogoTiposIdentificacion,
+            cancellationToken);
+
         return new DatosCliente
         {
             Nombres = interviniente.Nombres,
             Apellidos = interviniente.Apellidos,
             NombresCompletos = nombresCompletos,
             NumeroIdentificacion = interviniente.NumeroIdentificacion,
-            TipoIdentificacion = interviniente.IdCatTipoIdentificacion,
-            TipoIdentificacion2 = interviniente.IdCatTipoIdentificacion,
+            TipoIdentificacion = tipoIdentificacionValor,
+            TipoIdentificacion2 = tipoIdentificacionValor,
             FechaNacimiento = cliente.FechaNacimiento
         };
+    }
+
+    /// <summary>
+    /// Obtiene el Valor desde un GUID de IdCatalogoDetalles consultando el catálogo completo
+    /// </summary>
+    private async Task<string?> ObtenerValorDesdeGuidAsync(
+        string? idCatalogoDetalles,
+        string codigoCatalogo,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(idCatalogoDetalles))
+        {
+            return null;
+        }
+
+        // Intentar parsear como GUID
+        if (!Guid.TryParse(idCatalogoDetalles, out var guidCatalogoDetalles))
+        {
+            // Si no es un GUID, retornar null
+            return null;
+        }
+
+        try
+        {
+            var respuesta = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
+                codigoCatalogo,
+                idEmpresa: null,
+                cancellationToken);
+
+            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
+            {
+                return null;
+            }
+
+            // Deserializar el catálogo completo
+            var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(
+                respuesta.DatosJson,
+                JsonSerializerOptionsCaseInsensitive);
+
+            if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
+            {
+                return null;
+            }
+
+            // Buscar el detalle que coincida con el GUID
+            var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
+                d.IdCatalogoDetalles == guidCatalogoDetalles && d.Activo);
+
+            if (detalle == null)
+            {
+                return null;
+            }
+
+            // Retornar el Valor del catálogo (ej: "Cédula")
+            return string.IsNullOrWhiteSpace(detalle.Valor) ? null : detalle.Valor;
+        }
+        catch (JsonException jsonEx)
+        {
+            _loggerEventGrid.Error(
+                $"Error al deserializar respuesta del catálogo '{codigoCatalogo}'",
+                jsonEx,
+                new Dictionary<string, string>
+                {
+                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLogging.IdCatalogoDetalles, idCatalogoDetalles }
+                });
+            return null;
+        }
+        catch (RpcException rpcEx)
+        {
+            _loggerEventGrid.Error(
+                $"Error gRPC al obtener catálogo '{codigoCatalogo}'",
+                rpcEx,
+                new Dictionary<string, string>
+                {
+                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLogging.IdCatalogoDetalles, idCatalogoDetalles },
+                    { ClavesLogging.StatusCode, rpcEx.StatusCode.ToString() },
+                    { ClavesLogging.StatusDetail, rpcEx.Status.Detail ?? string.Empty }
+                });
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                $"Error al obtener valor del catálogo '{codigoCatalogo}'",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClavesLogging.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLogging.IdCatalogoDetalles, idCatalogoDetalles }
+                });
+            return null;
+        }
     }
 }

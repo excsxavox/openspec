@@ -139,7 +139,17 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         var parametros = new Dictionary<string, string>();
         if (id.HasValue)
         {
-            parametros["id"] = id.Value.ToString();
+            // Usar el nombre del parámetro según la configuración del catálogo
+            // Para 'planes' y 'zonificacion' se usa 'sponsor_id', para otros catálogos se usa 'id'
+            var nombreParametro = tipoCatalogo switch
+            {
+                "planes" => "sponsor_id",
+                "zonificacion" => "sponsor_id",
+                "ciudades" => "id", // ciudades usa id (provincia_id)
+                _ => "id" // Por defecto usar 'id'
+            };
+            
+            parametros[nombreParametro] = id.Value.ToString();
         }
 
         var clave = _construccionClaveCache.Construir(tipoCatalogo, parametros);
@@ -177,6 +187,7 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
             try
             {
                 var jsonRawAffinity = await _affinityCliente.ObtenerCatalogoAsync(tipoCatalogo, parametros, cancellationToken);
+                
                 if (!string.IsNullOrEmpty(jsonRawAffinity))
                 {
                     // Usar TTL basado en si hay parámetros (igual que ObtenerCatalogoDinamicoCasoDeUso)
@@ -192,7 +203,12 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
                 _loggerEventGrid.Error(
                     "Error al obtener catálogo desde Affinity",
                     ex,
-                    new Dictionary<string, string> { { "TipoCatalogo", tipoCatalogo } });
+                    new Dictionary<string, string> 
+                    { 
+                        { "TipoCatalogo", tipoCatalogo },
+                        { "Clave", clave },
+                        { "Parametros", string.Join(", ", parametros.Select(p => $"{p.Key}={p.Value}")) }
+                    });
             }
         }
 

@@ -800,17 +800,18 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 return null;
             }
 
+            // Si el registro está inactivo, aún así retornamos el CodigoAffinity si existe
             if (!detalle.Activo)
             {
                 _loggerEventGrid.Warning(
-                    $"El registro en el catálogo '{codigoCatalogo}' con el GUID especificado está inactivo",
+                    $"El registro en el catálogo '{codigoCatalogo}' con el GUID especificado está inactivo, pero se retornará el CodigoAffinity si existe",
                     new Dictionary<string, string>
                     {
                         { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
                         { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
-                        { "NombreDetalle", detalle.Valor ?? "N/A" }
+                        { "NombreDetalle", detalle.Valor ?? "N/A" },
+                        { "Activo", detalle.Activo.ToString() }
                     });
-                return null;
             }
 
             if (string.IsNullOrWhiteSpace(detalle.CodigoAffinity))
@@ -821,7 +822,8 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                     {
                         { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
                         { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
-                        { "NombreDetalle", detalle.Valor ?? "N/A" }
+                        { "NombreDetalle", detalle.Valor ?? "N/A" },
+                        { "Activo", detalle.Activo.ToString() }
                     });
                 return null;
             }
@@ -842,6 +844,13 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         }
         catch (RpcException rpcEx)
         {
+            // Detectar errores SSL específicos
+            if (rpcEx.StatusCode == Grpc.Core.StatusCode.Internal && 
+                rpcEx.Status.Detail?.Contains("SSL", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                // Log adicional para errores SSL
+            }
+            
             _loggerEventGrid.Error(
                 $"Error gRPC al obtener catálogo '{codigoCatalogo}'",
                 rpcEx,
@@ -850,7 +859,9 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                     { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
                     { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
                     { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
+                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null },
+                    { "InnerExceptionType", rpcEx.InnerException?.GetType().Name ?? "N/A" },
+                    { "InnerExceptionMessage", rpcEx.InnerException?.Message ?? "N/A" }
                 });
             return null;
         }

@@ -105,7 +105,14 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("PermitirTodo");
-app.UseHttpsRedirection();
+
+// Deshabilitar HTTPS redirection en desarrollo para evitar problemas con gRPC
+// gRPC usa HTTP/2 sin TLS en desarrollo local
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseAuthorization();
 app.MapControllers();
 

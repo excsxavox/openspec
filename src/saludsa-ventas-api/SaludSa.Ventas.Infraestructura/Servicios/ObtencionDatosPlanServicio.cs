@@ -666,16 +666,20 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
 
     private static int? BuscarDetailPlanIdDirecto(JsonElement plan)
     {
+        // Buscar detail_plan_id (snake_case) - formato de Affinity
         if (plan.TryGetProperty(ClavesJsonInfra.DetailPlanIdSnakeCase, out var detailPlanIdElement) &&
             detailPlanIdElement.ValueKind == JsonValueKind.Number)
         {
             return detailPlanIdElement.GetInt32();
         }
+        
+        // Buscar detailPlanId (camelCase)
         if (plan.TryGetProperty(ClavesJsonInfra.DetailPlanIdCamelCase, out var detailPlanIdCamelElement) &&
             detailPlanIdCamelElement.ValueKind == JsonValueKind.Number)
         {
             return detailPlanIdCamelElement.GetInt32();
         }
+        
         return null;
     }
 
@@ -746,16 +750,27 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
 
     private static long? ObtenerPlanIdDesdeElementoCompleto(JsonElement plan)
     {
+        // Buscar planId (camelCase)
         if (plan.TryGetProperty(ClavesJsonInfra.PlanId, out var planIdElement) &&
             planIdElement.ValueKind == JsonValueKind.Number)
         {
             return planIdElement.GetInt64();
         }
+        
+        // Buscar plan_id (snake_case) - IMPORTANTE: esto es lo que viene de Affinity
+        if (plan.TryGetProperty(ClavesJsonInfra.PlanIdSnakeCase, out var planIdSnakeElement) &&
+            planIdSnakeElement.ValueKind == JsonValueKind.Number)
+        {
+            return planIdSnakeElement.GetInt64();
+        }
+        
+        // Buscar id (genérico)
         if (plan.TryGetProperty(ClavesJsonInfra.Id, out var idElement) &&
             idElement.ValueKind == JsonValueKind.Number)
         {
             return idElement.GetInt64();
         }
+        
         return null;
     }
 

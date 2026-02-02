@@ -47,6 +47,9 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
             opciones: null,
             cancellationToken: cancellationToken);
 
+        // Persistir el certificado en Blob Storage y base de datos si corresponde
+        await PersistirCertificadoSiCorrespondeAsync(request, pdfBytes, cancellationToken);
+
         return pdfBytes;
     }
 
