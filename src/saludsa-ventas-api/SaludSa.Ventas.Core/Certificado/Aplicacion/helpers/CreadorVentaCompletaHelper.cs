@@ -320,7 +320,7 @@ public class CreadorVentaCompletaHelper
             return;
 
         // Solo procesar el primer inmueble: el índice único IX_Inmuebles_IdVentas permite uno por venta
-        var inmuebleRequest = request.Inmuebles.First();
+        var inmuebleRequest = request.Inmuebles[0];
 
         if (esActualizacion)
         {

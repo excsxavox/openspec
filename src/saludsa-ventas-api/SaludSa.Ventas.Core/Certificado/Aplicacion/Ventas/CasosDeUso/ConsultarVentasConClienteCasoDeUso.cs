@@ -98,7 +98,7 @@ public class ConsultarVentasConClienteCasoDeUso
     private static bool EsConsultaPorCliente(ConsultarVentasRequest request)
     {
         return request.IdCliente.HasValue || 
-               (request.IdsClientes != null && request.IdsClientes.Any());
+               (request.IdsClientes != null && request.IdsClientes.Count() > 0);
     }
 
     /// <summary>
