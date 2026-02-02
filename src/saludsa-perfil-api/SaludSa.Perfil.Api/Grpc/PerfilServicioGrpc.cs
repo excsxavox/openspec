@@ -40,6 +40,13 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
     private readonly PerfilContextoDb _contexto;
     private readonly ILogger<PerfilServicioGrpc> _logger;
 
+    /// <summary>
+    /// Constructor del servicio gRPC
+    /// </summary>
+    /// <param name="repositorioPerfil">Repositorio para operaciones de perfil</param>
+    /// <param name="repositorioUsuarioPerfil">Repositorio para operaciones de usuario-perfil</param>
+    /// <param name="contexto">Contexto de base de datos</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public PerfilServicioGrpc(
         IRepositorioPerfil repositorioPerfil,
         IRepositorioUsuarioPerfil repositorioUsuarioPerfil,
@@ -52,6 +59,13 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         _logger = logger;
     }
 
+    /// <summary>
+    /// Obtiene un perfil por su ID
+    /// </summary>
+    /// <param name="request">Solicitud con el ID del perfil</param>
+    /// <param name="context">Contexto de la llamada gRPC</param>
+    /// <returns>Respuesta con los datos del perfil</returns>
+    /// <exception cref="RpcException">Si el ID es inválido o el perfil no existe</exception>
     public override async Task<PerfilRespuestaGrpc> ObtenerPorId(
         ObtenerPerfilPorIdSolicitud request,
         ServerCallContext context)
@@ -112,6 +126,12 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Verifica si un perfil existe y está activo
+    /// </summary>
+    /// <param name="request">Solicitud con el ID del perfil</param>
+    /// <param name="context">Contexto de la llamada gRPC</param>
+    /// <returns>Respuesta indicando si existe y está activo</returns>
     public override async Task<ExistePerfilRespuesta> ExisteYActivo(
         ExistePerfilSolicitud request,
         ServerCallContext context)
@@ -154,6 +174,13 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Obtiene el perfil activo de un usuario
+    /// </summary>
+    /// <param name="request">Solicitud con el ID del usuario</param>
+    /// <param name="context">Contexto de la llamada gRPC</param>
+    /// <returns>Respuesta con los datos del perfil activo</returns>
+    /// <exception cref="RpcException">Si el ID es inválido o no se encuentra perfil activo</exception>
     public override async Task<PerfilRespuestaGrpc> ObtenerPerfilActivoPorUsuario(
         ObtenerPerfilActivoPorUsuarioSolicitud request,
         ServerCallContext context)
@@ -228,6 +255,12 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Asigna un perfil a un usuario
+    /// </summary>
+    /// <param name="request">Solicitud con IDs de usuario, perfil y compañía</param>
+    /// <param name="context">Contexto de la llamada gRPC</param>
+    /// <returns>Respuesta indicando éxito o error de la asignación</returns>
     public override async Task<AsignarPerfilAUsuarioRespuesta> AsignarPerfilAUsuario(
         AsignarPerfilAUsuarioSolicitud request,
         ServerCallContext context)
@@ -303,6 +336,12 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Actualiza el perfil asignado a un usuario
+    /// </summary>
+    /// <param name="request">Solicitud con IDs de usuario, perfil y compañía</param>
+    /// <param name="context">Contexto de la llamada gRPC</param>
+    /// <returns>Respuesta indicando éxito o error de la actualización</returns>
     public override async Task<ActualizarPerfilUsuarioRespuesta> ActualizarPerfilUsuario(
         ActualizarPerfilUsuarioSolicitud request,
         ServerCallContext context)
@@ -377,6 +416,12 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Obtiene todos los perfiles activos de una compañía
+    /// </summary>
+    /// <param name="request">Solicitud con el ID de compañía (opcional)</param>
+    /// <param name="context">Contexto de la llamada gRPC</param>
+    /// <returns>Respuesta con la lista de perfiles activos</returns>
     public override async Task<ListaPerfilesRespuesta> ObtenerPerfilesPorCompania(
         ObtenerPerfilesPorCompaniaSolicitud request,
         ServerCallContext context)
@@ -478,6 +523,9 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Registra un log cuando se llama sin IDs de perfiles
+    /// </summary>
     private void LogSinIdPerfiles()
     {
         if (_logger.IsEnabled(LogLevel.Warning))
@@ -486,6 +534,11 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Parsea y valida una lista de IDs de perfiles
+    /// </summary>
+    /// <param name="idPerfiles">Lista de IDs en formato string</param>
+    /// <returns>Lista de GUIDs válidos</returns>
     private static List<Guid> ParsearYValidarIdPerfiles(IEnumerable<string> idPerfiles)
     {
         return idPerfiles
@@ -494,6 +547,9 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             .ToList();
     }
 
+    /// <summary>
+    /// Registra un log cuando ningún ID de perfil es válido
+    /// </summary>
     private void LogIdPerfilesInvalidos()
     {
         if (_logger.IsEnabled(LogLevel.Warning))
@@ -502,6 +558,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Registra el inicio de la búsqueda de usuarios
+    /// </summary>
+    /// <param name="idPerfiles">Lista de IDs de perfiles</param>
     private void LogInicioBuscarUsuarios(List<Guid> idPerfiles)
     {
         if (_logger.IsEnabled(LogLevel.Information))
@@ -512,6 +572,13 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Obtiene usuarios que tienen alguno de los perfiles especificados
+    /// </summary>
+    /// <param name="idPerfiles">Lista de IDs de perfiles</param>
+    /// <param name="idCompania">ID de la compañía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de usuarios con sus perfiles</returns>
     private async Task<List<UsuarioConPerfilDto>> ObtenerUsuariosConPerfilesAsync(
         List<Guid> idPerfiles,
         Guid idCompania,
@@ -539,6 +606,11 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             .ToListAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Agrupa usuarios distintos eliminando duplicados
+    /// </summary>
+    /// <param name="usuariosConPerfiles">Lista de usuarios con perfiles</param>
+    /// <returns>Lista de usuarios únicos</returns>
     private static List<UsuarioAgrupadoDto> AgruparUsuariosDistintos(List<UsuarioConPerfilDto> usuariosConPerfiles)
     {
         return usuariosConPerfiles
@@ -551,6 +623,11 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             .ToList();
     }
 
+    /// <summary>
+    /// Construye la respuesta gRPC con usuarios agrupados
+    /// </summary>
+    /// <param name="usuariosDistintos">Lista de usuarios únicos</param>
+    /// <returns>Respuesta gRPC con usuarios y perfiles</returns>
     private static UsuariosPorPerfilesRespuesta ConstruirRespuestaUsuariosPorPerfiles(List<UsuarioAgrupadoDto> usuariosDistintos)
     {
         var respuesta = new UsuariosPorPerfilesRespuesta
@@ -571,6 +648,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         return respuesta;
     }
 
+    /// <summary>
+    /// Registra el resultado de la búsqueda de usuarios
+    /// </summary>
+    /// <param name="count">Cantidad de usuarios encontrados</param>
     private void LogResultadoBuscarUsuarios(int count)
     {
         if (_logger.IsEnabled(LogLevel.Information))
@@ -581,6 +662,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Registra un error al obtener usuarios por perfiles
+    /// </summary>
+    /// <param name="ex">Excepción ocurrida</param>
     private void LogErrorObtenerUsuariosPorPerfiles(Exception ex)
     {
         if (_logger.IsEnabled(LogLevel.Error))
@@ -629,6 +714,11 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Parsea y valida una lista de IDs de usuarios
+    /// </summary>
+    /// <param name="idUsuarios">Lista de IDs en formato string</param>
+    /// <returns>Lista de GUIDs válidos</returns>
     private static List<Guid> ParsearYValidarUserIds(IEnumerable<string> idUsuarios)
     {
         return idUsuarios
@@ -637,6 +727,9 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             .ToList();
     }
 
+    /// <summary>
+    /// Registra un log cuando se llama sin IDs de usuarios
+    /// </summary>
     private void LogSinUserIds()
     {
         if (_logger.IsEnabled(LogLevel.Warning))
@@ -645,6 +738,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Registra el inicio de la obtención de perfiles
+    /// </summary>
+    /// <param name="count">Cantidad de usuarios</param>
     private void LogInicioObtenerPerfiles(int count)
     {
         if (_logger.IsEnabled(LogLevel.Information))
@@ -655,6 +752,12 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Valida y parsea el ID de compañía
+    /// </summary>
+    /// <param name="idCompania">ID de compañía en formato string</param>
+    /// <returns>GUID del ID de compañía</returns>
+    /// <exception cref="RpcException">Si el ID es inválido o está vacío</exception>
     private static Guid ValidarYParsearIdCompania(string? idCompania)
     {
         if (string.IsNullOrWhiteSpace(idCompania) || 
@@ -687,6 +790,12 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             .ToListAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Mapea usuarios a sus perfiles activos
+    /// </summary>
+    /// <param name="userIds">Lista de IDs de usuarios</param>
+    /// <param name="perfilesUsuarios">Lista de asignaciones de perfiles</param>
+    /// <returns>Respuesta gRPC con perfiles por usuario</returns>
     private static PerfilesActivosRespuesta MapearUsuariosAPerfiles(
         List<Guid> userIds,
         List<PerfilUsuario> perfilesUsuarios)
@@ -724,6 +833,11 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             .FirstOrDefault();
     }
 
+    /// <summary>
+    /// Crea información de perfil activo desde una asignación
+    /// </summary>
+    /// <param name="perfilUsuario">Asignación de perfil a usuario</param>
+    /// <returns>Información del perfil activo</returns>
     private static PerfilActivoInfo CrearPerfilActivoInfo(PerfilUsuario perfilUsuario)
     {
         return new PerfilActivoInfo
@@ -735,6 +849,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         };
     }
 
+    /// <summary>
+    /// Crea información de perfil vacía cuando el usuario no tiene perfil
+    /// </summary>
+    /// <returns>Información de perfil vacía</returns>
     private static PerfilActivoInfo CrearPerfilActivoInfoVacio()
     {
         return new PerfilActivoInfo
@@ -746,6 +864,11 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         };
     }
 
+    /// <summary>
+    /// Registra el resultado de la obtención de perfiles
+    /// </summary>
+    /// <param name="respuesta">Respuesta con perfiles obtenidos</param>
+    /// <param name="totalUsuarios">Total de usuarios consultados</param>
     private void LogResultadoObtenerPerfiles(
         PerfilesActivosRespuesta respuesta,
         int totalUsuarios)
@@ -760,6 +883,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
+    /// <summary>
+    /// Registra un error al obtener perfiles activos por usuarios
+    /// </summary>
+    /// <param name="ex">Excepción ocurrida</param>
     private void LogErrorObtenerPerfiles(Exception ex)
     {
         if (_logger.IsEnabled(LogLevel.Error))

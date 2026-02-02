@@ -315,36 +315,58 @@ Content-Type: {{contentType}}
   "planes": ["100", "200"],
   "sponsors": ["1", "2"],
   "vendedores": ["5", "6"],
-  "tipoReporte": 1
+  "tipoCancelacion": 1,
+  "tipoReporte": "Consolidado"
 }
 
-### 24. Consultar Reporte de Cancelaciones (Tipo: Automáticas - ID_TIPO_CANCELACION = 1)
+### 24. Consultar Reporte de Cancelaciones (tipoCancelacion: Automáticas = 1)
 POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25
 Content-Type: {{contentType}}
 
 {
   "fechaDesde": "01/06/2025",
   "fechaHasta": "30/06/2025",
-  "tipoReporte": 1
+  "tipoCancelacion": 1
 }
 
-### 25. Consultar Reporte de Cancelaciones (Tipo: Retenciones - ID_TIPO_CANCELACION = 2)
+### 25. Consultar Reporte de Cancelaciones (tipoCancelacion: Retenciones = 2)
 POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25
 Content-Type: {{contentType}}
 
 {
   "fechaDesde": "01/06/2025",
   "fechaHasta": "30/06/2025",
-  "tipoReporte": 2
+  "tipoCancelacion": 2
 }
 
-### 26. Consultar Reporte de Cancelaciones (Tipo: Consolidado - sin tipoReporte)
+### 26. Consultar Reporte de Cancelaciones (tipoReporte: Consolidado - todos los estados)
 POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25
 Content-Type: {{contentType}}
 
 {
   "fechaDesde": "01/06/2025",
-  "fechaHasta": "30/06/2025"
+  "fechaHasta": "30/06/2025",
+  "tipoReporte": "Consolidado"
+}
+
+### 26b. Consultar Reporte de Cancelaciones (tipoReporte: Retenido - solo ESTADO RETENIDO)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25
+Content-Type: {{contentType}}
+
+{
+  "fechaDesde": "01/06/2025",
+  "fechaHasta": "30/06/2025",
+  "tipoReporte": "Retenido"
+}
+
+### 26c. Consultar Reporte de Cancelaciones (tipoReporte: Cancelado - todos excepto RETENIDO)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25
+Content-Type: {{contentType}}
+
+{
+  "fechaDesde": "01/06/2025",
+  "fechaHasta": "30/06/2025",
+  "tipoReporte": "Cancelado"
 }
 
 ### 27. Consultar Reporte de Cancelaciones (Validación: fechaDesde vacía)

@@ -15,11 +15,20 @@ public class ExportJobRepositorio : IExportJobRepositorio
     private readonly object _lock = new();
     private readonly ILogger<ExportJobRepositorio> _logger;
 
+    /// <summary>
+    /// Inicializa el repositorio con el logger.
+    /// </summary>
     public ExportJobRepositorio(ILogger<ExportJobRepositorio> logger)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
+    /// <summary>
+    /// Registra un nuevo job de exportación en memoria.
+    /// </summary>
+    /// <param name="job">Job a crear</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>El job creado</returns>
     public Task<ExportJob> CrearAsync(ExportJob job, CancellationToken cancellationToken = default)
     {
         lock (_lock)
@@ -33,6 +42,12 @@ public class ExportJobRepositorio : IExportJobRepositorio
         return Task.FromResult(job);
     }
 
+    /// <summary>
+    /// Obtiene un job por identificador.
+    /// </summary>
+    /// <param name="jobId">Identificador del job</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>El job si existe; null en caso contrario</returns>
     public Task<ExportJob?> ObtenerPorIdAsync(string jobId, CancellationToken cancellationToken = default)
     {
         lock (_lock)
@@ -42,6 +57,11 @@ public class ExportJobRepositorio : IExportJobRepositorio
         }
     }
 
+    /// <summary>
+    /// Actualiza el estado de un job existente en memoria.
+    /// </summary>
+    /// <param name="job">Job con el estado actualizado</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public Task ActualizarAsync(ExportJob job, CancellationToken cancellationToken = default)
     {
         lock (_lock)
@@ -59,6 +79,11 @@ public class ExportJobRepositorio : IExportJobRepositorio
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Obtiene los jobs en cola o en procesamiento, ordenados por fecha de creación.
+    /// </summary>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de jobs pendientes</returns>
     public Task<List<ExportJob>> ObtenerJobsPendientesAsync(CancellationToken cancellationToken = default)
     {
         lock (_lock)
@@ -71,6 +96,11 @@ public class ExportJobRepositorio : IExportJobRepositorio
         }
     }
 
+    /// <summary>
+    /// Elimina los jobs cuya fecha de creación sea anterior a los días de retención indicados.
+    /// </summary>
+    /// <param name="diasRetencion">Días a conservar; los más antiguos se eliminan</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public Task EliminarJobsAntiguosAsync(int diasRetencion, CancellationToken cancellationToken = default)
     {
         lock (_lock)

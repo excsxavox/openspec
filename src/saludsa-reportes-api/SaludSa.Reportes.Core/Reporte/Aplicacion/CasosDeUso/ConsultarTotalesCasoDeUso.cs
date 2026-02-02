@@ -14,6 +14,9 @@ public class ConsultarTotalesCasoDeUso
     private readonly ITotalRepositorio _totalRepositorio;
     private readonly ILogger<ConsultarTotalesCasoDeUso> _logger;
 
+    /// <summary>
+    /// Inicializa el caso de uso con el repositorio de totales y el logger.
+    /// </summary>
     public ConsultarTotalesCasoDeUso(
         ITotalRepositorio totalRepositorio,
         ILogger<ConsultarTotalesCasoDeUso> logger)
@@ -22,6 +25,14 @@ public class ConsultarTotalesCasoDeUso
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
+    /// <summary>
+    /// Ejecuta la consulta del reporte total con los filtros y paginación indicados.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (fechas, tipo fecha, zonificación, etc.)</param>
+    /// <param name="pagina">Página solicitada (base 1)</param>
+    /// <param name="tamanoPagina">Cantidad de registros por página</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con datos y paginación</returns>
     public async Task<ReporteTotalConsultaResponse> EjecutarAsync(
         ReporteTotalConsultaRequest request,
         int pagina,

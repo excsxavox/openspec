@@ -12,12 +12,22 @@ public class ObtenerComponentesServicio : IObtenerComponentesServicio
 {
     private readonly IComponenteUIRepositorio _repositorio;
 
+    /// <summary>
+    /// Constructor del servicio
+    /// </summary>
+    /// <param name="repositorio">Repositorio para acceso a componentes UI</param>
     public ObtenerComponentesServicio(
         IComponenteUIRepositorio repositorio)
     {
         _repositorio = repositorio;
     }
 
+    /// <summary>
+    /// Obtiene componentes de UI por sus IDs
+    /// </summary>
+    /// <param name="ids">Lista de IDs de componentes a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de componentes encontrados</returns>
     public async Task<IEnumerable<ComponenteUIDto>> ObtenerComponentesAsync(
         IEnumerable<Guid> ids,
         CancellationToken cancellationToken = default)

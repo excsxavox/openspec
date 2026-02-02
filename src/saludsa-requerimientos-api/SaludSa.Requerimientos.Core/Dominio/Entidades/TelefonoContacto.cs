@@ -20,6 +20,15 @@ public class TelefonoContacto : EntidadAuditable
     // Constructor para EF Core
     private TelefonoContacto() { }
 
+    /// <summary>
+    /// Constructor de la entidad TelefonoContacto
+    /// </summary>
+    /// <param name="idSolicitudes">ID de la solicitud a la que pertenece</param>
+    /// <param name="idCatTipoContacto">ID del catálogo de tipo de contacto</param>
+    /// <param name="idCatCodigoPais">ID del catálogo de código de país</param>
+    /// <param name="numeroTelefono">Número de teléfono</param>
+    /// <param name="esPrincipal">Indica si es el teléfono principal</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
     public TelefonoContacto(
         Guid idSolicitudes,
         string idCatTipoContacto,
@@ -38,11 +47,19 @@ public class TelefonoContacto : EntidadAuditable
         MarcarCreacion(usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Marca el teléfono como eliminado (soft delete)
+    /// </summary>
+    /// <param name="usuarioAuditoria">Usuario que realiza la eliminación</param>
     public void Eliminar(string usuarioAuditoria)
     {
         MarcarEliminacion(usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Reactiva un teléfono previamente eliminado
+    /// </summary>
+    /// <param name="usuarioAuditoria">Usuario que realiza la reactivación</param>
     public void Reactivar(string usuarioAuditoria)
     {
         MarcarReactivacion(usuarioAuditoria);

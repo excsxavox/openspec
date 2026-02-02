@@ -29,6 +29,11 @@ public class ComponenteUI : EntidadAuditable
     // Constructor para EF Core
     private ComponenteUI() { }
 
+    /// <summary>
+    /// Constructor de la entidad ComponenteUI
+    /// </summary>
+    /// <param name="datos">Datos del componente UI</param>
+    /// <exception cref="ArgumentNullException">Si los datos son null</exception>
     public ComponenteUI(DatosComponenteUI datos)
     {
         ArgumentNullException.ThrowIfNull(datos);
@@ -64,17 +69,30 @@ public class ComponenteUI : EntidadAuditable
         MarcarModificacion(usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Cambia la visibilidad del componente
+    /// </summary>
+    /// <param name="esVisible">Nuevo valor de visibilidad</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza el cambio</param>
     public void CambiarVisibilidad(bool esVisible, string usuarioAuditoria)
     {
         EsVisible = esVisible;
         MarcarModificacion(usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Marca el componente como eliminado (soft delete)
+    /// </summary>
+    /// <param name="usuarioAuditoria">Usuario que realiza la eliminación</param>
     public void Eliminar(string usuarioAuditoria)
     {
         MarcarEliminacion(usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Reactiva un componente previamente eliminado
+    /// </summary>
+    /// <param name="usuarioAuditoria">Usuario que realiza la reactivación</param>
     public void Reactivar(string usuarioAuditoria)
     {
         MarcarReactivacion(usuarioAuditoria);
@@ -91,8 +109,17 @@ public sealed record DatosComponenteUI(
     Guid? IdComponentePadre,
     string UsuarioAuditoria);
 
+/// <summary>
+/// Factory para crear instancias de ComponenteUI
+/// </summary>
 public static class FabricaComponenteUI
 {
+    /// <summary>
+    /// Crea una nueva instancia de ComponenteUI
+    /// </summary>
+    /// <param name="datos">Datos del componente UI</param>
+    /// <returns>Nueva instancia de ComponenteUI</returns>
+    /// <exception cref="ArgumentNullException">Si los datos son null</exception>
     public static ComponenteUI Crear(DatosComponenteUI datos)
     {
         ArgumentNullException.ThrowIfNull(datos);

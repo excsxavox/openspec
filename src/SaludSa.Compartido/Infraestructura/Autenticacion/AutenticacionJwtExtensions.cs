@@ -31,6 +31,9 @@ public static class AutenticacionJwtExtensions
         IConfiguration configuration,
         bool validarSesionesActivas = false)
     {
+        // Registrar proveedor de configuración JWT compartido (obtiene valores desde Key Vault)
+        services.AddSingleton<IProveedorConfiguracionJwt, ProveedorConfiguracionJwtCompartido>();
+
         // Registrar adaptador de infraestructura que implementa el puerto
         services.AddScoped<IServicioValidacionToken, ServicioValidacionTokenJwe>();
 

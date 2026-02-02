@@ -2,7 +2,6 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
@@ -13,15 +12,12 @@ namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 /// </summary>
 public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
 {
-    private readonly IConfiguration _configuration;
-    private readonly ProveedorConfiguracionJwt _proveedorJwt;
+    private readonly IProveedorConfiguracionJwt _proveedorJwt;
     private readonly JwtSecurityTokenHandler _tokenHandler;
 
     public ServicioGeneradorTokenJwt(
-        IConfiguration configuration,
-        ProveedorConfiguracionJwt proveedorJwt)
+        IProveedorConfiguracionJwt proveedorJwt)
     {
-        _configuration = configuration;
         _proveedorJwt = proveedorJwt;
         _tokenHandler = new JwtSecurityTokenHandler();
     }
@@ -68,11 +64,13 @@ public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
 
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-        var expiresMinutes = int.Parse(_configuration["Jwt:AccessTokenExpirationMinutes"] ?? "60");
+        var expiresMinutes = _proveedorJwt.ObtenerAccessTokenExpirationMinutesAsync().GetAwaiter().GetResult();
+        var issuer = _proveedorJwt.ObtenerIssuerAsync().GetAwaiter().GetResult();
+        var audience = _proveedorJwt.ObtenerAudienceAsync().GetAwaiter().GetResult();
 
         var token = new JwtSecurityToken(
-            issuer: _configuration["Jwt:Issuer"],
-            audience: _configuration["Jwt:Audience"],
+            issuer: issuer,
+            audience: audience,
             claims: claims,
             expires: DateTime.UtcNow.AddMinutes(expiresMinutes),
             signingCredentials: credentials
@@ -96,14 +94,17 @@ public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
             var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
 
+            var issuer = _proveedorJwt.ObtenerIssuerAsync().GetAwaiter().GetResult();
+            var audience = _proveedorJwt.ObtenerAudienceAsync().GetAwaiter().GetResult();
+
             var validationParameters = new TokenValidationParameters
             {
                 ValidateIssuer = true,
                 ValidateAudience = true,
                 ValidateLifetime = true,
                 ValidateIssuerSigningKey = true,
-                ValidIssuer = _configuration["Jwt:Issuer"],
-                ValidAudience = _configuration["Jwt:Audience"],
+                ValidIssuer = issuer,
+                ValidAudience = audience,
                 IssuerSigningKey = key,
                 ClockSkew = TimeSpan.Zero
             };
