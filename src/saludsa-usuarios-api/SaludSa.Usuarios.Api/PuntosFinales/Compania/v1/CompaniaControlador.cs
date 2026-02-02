@@ -59,6 +59,13 @@ public class CompaniaControlador : ControllerBase
         public const string ErrorObtenerRelacionesNegocio = "Error al obtener las relaciones de negocio";
     }
 
+    /// <summary>
+    /// Constructor del controlador de compañías
+    /// </summary>
+    /// <param name="obtenerJerarquiaCompaniasCasoDeUso">Caso de uso para obtener jerarquía de compañías</param>
+    /// <param name="obtenerNegociosPorRolCasoDeUso">Caso de uso para obtener negocios por rol</param>
+    /// <param name="obtenerNegociosCasoDeUso">Caso de uso para obtener negocios</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public CompaniaControlador(
         IObtenerJerarquiaCompaniasCasoDeUso obtenerJerarquiaCompaniasCasoDeUso,
         IObtenerNegociosPorRolCasoDeUso obtenerNegociosPorRolCasoDeUso,

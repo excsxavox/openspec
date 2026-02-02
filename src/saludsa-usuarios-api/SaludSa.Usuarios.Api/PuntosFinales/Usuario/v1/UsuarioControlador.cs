@@ -20,6 +20,14 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
     private readonly ObtenerUsuariosPorJerarquiaCasoDeUso _obtenerUsuariosPorJerarquiaCasoDeUso;
 
+    /// <summary>
+    /// Constructor del controlador de consultas de usuario
+    /// </summary>
+    /// <param name="listarUsuariosCasoDeUso">Caso de uso para listar usuarios</param>
+    /// <param name="obtenerUsuarioCasoDeUso">Caso de uso para obtener usuario por ID</param>
+    /// <param name="obtenerUsuariosPorJerarquiaCasoDeUso">Caso de uso para obtener usuarios por jerarquía</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
+    /// <param name="auditoria">Servicio de auditoría</param>
     public UsuarioConsultaControlador(
         ListarUsuariosCasoDeUso listarUsuariosCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,

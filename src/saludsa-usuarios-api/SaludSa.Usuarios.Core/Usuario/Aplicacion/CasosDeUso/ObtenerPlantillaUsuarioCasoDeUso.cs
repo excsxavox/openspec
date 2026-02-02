@@ -17,6 +17,12 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     private const string ClaveAccion = "Accion";
     private const string ClaveIdCompania = "IdCompania";
 
+    /// <summary>
+    /// Constructor del caso de uso para obtener plantilla de usuarios
+    /// </summary>
+    /// <param name="proveedorDatosPlantillaUsuario">Proveedor de datos para la plantilla</param>
+    /// <param name="generadorPlantillaUsuario">Generador de plantilla Excel</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public ObtenerPlantillaUsuarioCasoDeUso(
         IProveedorDatosPlantillaUsuario proveedorDatosPlantillaUsuario,
         IGeneradorPlantillaUsuario generadorPlantillaUsuario,
