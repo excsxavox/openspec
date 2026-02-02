@@ -209,9 +209,9 @@ public class AffinityApiCliente : IAffinityApiCliente
             {
                 _loggerEventGrid.Error("No se pudo asegurar la autenticación para obtener plantillas de certificado", null, new Dictionary<string, string>
                 {
-                    { "ClientTypeId", clientTypeId.ToString() },
-                    { "PlanId", planId.ToString() },
-                    { "PaymentTypeId", paymentTypeId.ToString() },
+                    { ClaveLogClientTypeId, clientTypeId.ToString() },
+                    { ClaveLogPlanId, planId.ToString() },
+                    { ClaveLogPaymentTypeId, paymentTypeId.ToString() },
                     { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
                     { "TokenNull", (_token == null).ToString() }
                 });
@@ -236,9 +236,9 @@ public class AffinityApiCliente : IAffinityApiCliente
             {
                 _loggerEventGrid.Error("La respuesta de Affinity para obtener plantillas es null", null, new Dictionary<string, string>
                 {
-                    { "ClientTypeId", clientTypeId.ToString() },
-                    { "PlanId", planId.ToString() },
-                    { "PaymentTypeId", paymentTypeId.ToString() },
+                    { ClaveLogClientTypeId, clientTypeId.ToString() },
+                    { ClaveLogPlanId, planId.ToString() },
+                    { ClaveLogPaymentTypeId, paymentTypeId.ToString() },
                     { "Url", url },
                     { ClavesLogging.FullUrl, fullUrl }
                 });

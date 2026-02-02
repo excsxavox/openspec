@@ -83,7 +83,7 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
                 return false;
             }
 
-            var connectionString = await _servicioKeyVault.ObtenerSecretoAsync(nombreSecreto);
+            var connectionString = await _servicioKeyVault.ObtenerSecretoAsync(nombreSecreto!);
             if (string.IsNullOrEmpty(connectionString))
             {
                 _loggerEventGrid.Warning(

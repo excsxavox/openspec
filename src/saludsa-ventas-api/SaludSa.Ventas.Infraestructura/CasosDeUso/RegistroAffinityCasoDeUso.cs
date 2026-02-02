@@ -2,6 +2,7 @@ using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -81,16 +82,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 clienteTitular, cancellationToken);
             
             // Obtener IDs de Affinity directamente desde los GUIDs (igual que en bienes)
-            Guid? idProvincia = null;
-            Guid? idCiudad = null;
-            if (Guid.TryParse(intervinienteTitular.IdCatProvincia, out var guidProvincia))
-            {
-                idProvincia = guidProvincia;
-            }
-            if (Guid.TryParse(intervinienteTitular.IdCatCiudad, out var guidCiudad))
-            {
-                idCiudad = guidCiudad;
-            }
+            var (idProvincia, idCiudad) = ExtraerGuidsProvinciaYCiudad(
+                intervinienteTitular.IdCatProvincia, intervinienteTitular.IdCatCiudad);
             
             // Calcular idTipoCliente temprano para determinar si necesitamos datos del contratante
             var idTipoCliente = venta.IdClienteTipoContratante == venta.IdClienteTipoTitular 
@@ -187,14 +180,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al registrar persona en Affinity",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingCore.IdVentas, venta.IdVentas.ToString() },
-                    { ClavesLoggingCore.IdPlan, venta.IdPlan.ToString() }
-                });
+            LogErrorRegistroAffinity(ex, venta, "persona");
             throw;
         }
     }
@@ -214,16 +200,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var inmueble = await ObtenerInmuebleDeVentaAsync(venta.IdVentas, cancellationToken);
             
             // Obtener IDs de Affinity directamente desde los GUIDs del inmueble usando CodigoAffinity
-            Guid? idProvincia = null;
-            Guid? idCiudad = null;
-            if (Guid.TryParse(inmueble.IdCatProvincia, out var guidProvincia))
-            {
-                idProvincia = guidProvincia;
-            }
-            if (Guid.TryParse(inmueble.IdCatCiudad, out var guidCiudad))
-            {
-                idCiudad = guidCiudad;
-            }
+            var (idProvincia, idCiudad) = ExtraerGuidsProvinciaYCiudad(
+                inmueble.IdCatProvincia, inmueble.IdCatCiudad);
             
             // NOTA: Las consultas que usan repositorios deben ejecutarse secuencialmente porque comparten la misma instancia de DbContext
             // Entity Framework no permite operaciones concurrentes en la misma instancia de DbContext
@@ -270,14 +248,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al registrar propiedad en Affinity",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingCore.IdVentas, venta.IdVentas.ToString() },
-                    { ClavesLoggingCore.IdPlan, venta.IdPlan.ToString() }
-                });
+            LogErrorRegistroAffinity(ex, venta, "propiedad");
             throw;
         }
     }
@@ -426,47 +397,11 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         object registrarPersonaRequest,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var jsonBody = JsonSerializer.Serialize(registrarPersonaRequest);
-            
-            var respuestaGrpc = await _dependencias.CatalogosGrpcClient.RegistrarPersonaAsync(jsonBody, cancellationToken);
-
-            if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
-            {
-                throw new InvalidOperationException(
-                    $"Error al registrar persona en Affinity: {respuestaGrpc.Mensaje}");
-            }
-
-            var respuesta = JsonSerializer.Deserialize<JsonElement>(respuestaGrpc.DatosJson);
-
-            string? numeroCertificado = null;
-            long? ventaId = null;
-
-            // Buscar número de certificado en diferentes formatos (Affinity devuelve certificate_number)
-            if (respuesta.TryGetProperty(ClavesJsonCore.NumeroCertificadoIngles, out var certElement) ||
-                respuesta.TryGetProperty(ClavesJsonCore.NumeroCertificado, out certElement) ||
-                respuesta.TryGetProperty(ClavesJsonCore.NumeroCertificadoSnakeCase, out certElement))
-            {
-                numeroCertificado = certElement.GetString();
-            }
-
-            if (respuesta.TryGetProperty(ClavesJsonCore.VentaId, out var ventaIdElement) &&
-                ventaIdElement.ValueKind == JsonValueKind.Number)
-            {
-                ventaId = ventaIdElement.GetInt64();
-            }
-
-            return (numeroCertificado, ventaId);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al registrar persona en Affinity mediante gRPC",
-                ex,
-                new Dictionary<string, string>());
-            throw;
-        }
+        return await EnviarRegistroAffinityAsync(
+            registrarPersonaRequest,
+            async (jsonBody, ct) => await _dependencias.CatalogosGrpcClient.RegistrarPersonaAsync(jsonBody, ct),
+            "persona",
+            cancellationToken);
     }
 
     private async Task<Inmueble> ObtenerInmuebleDeVentaAsync(
@@ -751,30 +686,52 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         object registrarPropiedadRequest,
         CancellationToken cancellationToken)
     {
+        var jsonBody = JsonSerializer.Serialize(registrarPropiedadRequest);
+        
+        // Log para verificar que detallePlanId esté presente en el JSON
+        _loggerEventGrid.Info(
+            "Enviando request de registrar propiedad a catálogos",
+            new Dictionary<string, string>
+            {
+                { "JsonBody", jsonBody.Length > 1000 ? string.Concat(jsonBody.AsSpan(0, 1000), "...") : jsonBody }
+            });
+        
+        var (numeroCertificado, ventaId) = await EnviarRegistroAffinityAsync(
+            registrarPropiedadRequest,
+            async (json, ct) => await _dependencias.CatalogosGrpcClient.RegistrarPropiedadAsync(json, ct),
+            "propiedad",
+            cancellationToken);
+        
+        // Para propiedades, el ventaId es en realidad contratoId
+        return (numeroCertificado, ventaId);
+    }
+
+    /// <summary>
+    /// Método helper compartido para enviar registros a Affinity (persona o propiedad).
+    /// Elimina duplicación de código entre EnviarRegistroPersonaAsync y EnviarRegistroPropiedadAsync.
+    /// </summary>
+    private async Task<(string? numeroCertificado, long? ventaId)> EnviarRegistroAffinityAsync(
+        object request,
+        Func<string, CancellationToken, Task<CatalogoRespuestaDto>> llamadaGrpc,
+        string tipoRegistro,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            var jsonBody = JsonSerializer.Serialize(registrarPropiedadRequest);
+            var jsonBody = JsonSerializer.Serialize(request);
             
-            // Log para verificar que detallePlanId esté presente en el JSON
-            _loggerEventGrid.Info(
-                "Enviando request de registrar propiedad a catálogos",
-                new Dictionary<string, string>
-                {
-                    { "JsonBody", jsonBody.Length > 1000 ? string.Concat(jsonBody.AsSpan(0, 1000), "...") : jsonBody }
-                });
-            
-            var respuestaGrpc = await _dependencias.CatalogosGrpcClient.RegistrarPropiedadAsync(jsonBody, cancellationToken);
+            var respuestaGrpc = await llamadaGrpc(jsonBody, cancellationToken);
 
             if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
             {
                 throw new InvalidOperationException(
-                    $"Error al registrar propiedad en Affinity: {respuestaGrpc.Mensaje}");
+                    $"Error al registrar {tipoRegistro} en Affinity: {respuestaGrpc.Mensaje}");
             }
 
             var respuesta = JsonSerializer.Deserialize<JsonElement>(respuestaGrpc.DatosJson);
 
             string? numeroCertificado = null;
-            long? contratoId = null;
+            long? ventaId = null;
 
             // Buscar número de certificado en diferentes formatos (Affinity devuelve certificate_number)
             if (respuesta.TryGetProperty(ClavesJsonCore.NumeroCertificadoIngles, out var certElement) ||
@@ -784,24 +741,69 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 numeroCertificado = certElement.GetString();
             }
 
-            if ((respuesta.TryGetProperty(ClavesJsonCore.ContratoId, out var contratoIdElement) ||
-                 respuesta.TryGetProperty(ClavesJsonCore.ContratoIdSnakeCase, out contratoIdElement) ||
-                 respuesta.TryGetProperty(ClavesJsonCore.ContratoIdPascalCase, out contratoIdElement)) &&
-                contratoIdElement.ValueKind == JsonValueKind.Number)
+            // Buscar ventaId o contratoId según el tipo de registro
+            if (respuesta.TryGetProperty(ClavesJsonCore.VentaId, out var ventaIdElement) &&
+                ventaIdElement.ValueKind == JsonValueKind.Number)
             {
-                contratoId = contratoIdElement.GetInt64();
+                ventaId = ventaIdElement.GetInt64();
+            }
+            else if ((respuesta.TryGetProperty(ClavesJsonCore.ContratoId, out var contratoIdElement) ||
+                      respuesta.TryGetProperty(ClavesJsonCore.ContratoIdSnakeCase, out contratoIdElement) ||
+                      respuesta.TryGetProperty(ClavesJsonCore.ContratoIdPascalCase, out contratoIdElement)) &&
+                     contratoIdElement.ValueKind == JsonValueKind.Number)
+            {
+                ventaId = contratoIdElement.GetInt64();
             }
 
-            return (numeroCertificado, contratoId);
+            return (numeroCertificado, ventaId);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al registrar propiedad en Affinity mediante gRPC",
+                $"Error al registrar {tipoRegistro} en Affinity mediante gRPC",
                 ex,
                 new Dictionary<string, string>());
             throw;
         }
+    }
+
+    /// <summary>
+    /// Helper compartido para extraer GUIDs de provincia y ciudad desde strings.
+    /// Elimina duplicación de código entre RegistrarPersonaEnAffinityAsync y RegistrarBienesEnAffinityAsync.
+    /// </summary>
+    private static (Guid? idProvincia, Guid? idCiudad) ExtraerGuidsProvinciaYCiudad(
+        string? idCatProvincia, string? idCatCiudad)
+    {
+        Guid? idProvincia = null;
+        Guid? idCiudad = null;
+        
+        if (Guid.TryParse(idCatProvincia, out var guidProvincia))
+        {
+            idProvincia = guidProvincia;
+        }
+        
+        if (Guid.TryParse(idCatCiudad, out var guidCiudad))
+        {
+            idCiudad = guidCiudad;
+        }
+        
+        return (idProvincia, idCiudad);
+    }
+
+    /// <summary>
+    /// Helper compartido para loggear errores al registrar en Affinity.
+    /// Elimina duplicación de código entre los bloques catch de RegistrarPersonaEnAffinityAsync y RegistrarBienesEnAffinityAsync.
+    /// </summary>
+    private void LogErrorRegistroAffinity(Exception ex, Venta venta, string tipoRegistro)
+    {
+        _loggerEventGrid.Error(
+            $"Error al registrar {tipoRegistro} en Affinity",
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClavesLoggingCore.IdVentas, venta.IdVentas.ToString() },
+                { ClavesLoggingCore.IdPlan, venta.IdPlan.ToString() }
+            });
     }
 
     private async Task<(int provinciaIdAffinity, int ciudadIdAffinity, int generoIdAffinity)> ObtenerIdsAffinityUbicacionYGeneroAsync(
