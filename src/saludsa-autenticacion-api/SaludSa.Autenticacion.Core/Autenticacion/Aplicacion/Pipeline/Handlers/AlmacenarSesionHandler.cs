@@ -1,10 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
 
@@ -17,8 +16,8 @@ public class AlmacenarSesionHandler : CallbackHandler
     private readonly ISesionRepositorio _sesionRepositorio;
     private readonly IRefreshTokenRepositorio _refreshTokenRepositorio;
     private readonly IServicioGeneradorToken _servicioGeneradorToken;
-    private readonly IConfiguration _configuration;
-    private readonly ILogger<AlmacenarSesionHandler> _logger;
+    private readonly IProveedorConfiguracionJwt _proveedorJwt;
+    private readonly ILoggerPort _logger;
 
     /// <summary>
     /// Constructor del handler
@@ -26,19 +25,19 @@ public class AlmacenarSesionHandler : CallbackHandler
     /// <param name="sesionRepositorio">Repositorio para acceso a sesiones</param>
     /// <param name="refreshTokenRepositorio">Repositorio para acceso a refresh tokens</param>
     /// <param name="servicioGeneradorToken">Servicio para generar tokens JWT</param>
-    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="proveedorJwt">Proveedor de configuración JWT desde Key Vault</param>
     /// <param name="logger">Logger para registro de eventos</param>
     public AlmacenarSesionHandler(
         ISesionRepositorio sesionRepositorio,
         IRefreshTokenRepositorio refreshTokenRepositorio,
         IServicioGeneradorToken servicioGeneradorToken,
-        IConfiguration configuration,
-        ILogger<AlmacenarSesionHandler> logger)
+        IProveedorConfiguracionJwt proveedorJwt,
+        ILoggerPort logger)
     {
         _sesionRepositorio = sesionRepositorio;
         _refreshTokenRepositorio = refreshTokenRepositorio;
         _servicioGeneradorToken = servicioGeneradorToken;
-        _configuration = configuration;
+        _proveedorJwt = proveedorJwt;
         _logger = logger;
     }
 
@@ -62,8 +61,8 @@ public class AlmacenarSesionHandler : CallbackHandler
             // 1. Calcular hash del UserAgent
             var userAgentHash = ComputeSha256Hash(contexto.UserAgent ?? "unknown");
 
-            // 2. Obtener tiempo de expiración desde configuración (en minutos)
-            var sessionExpirationMinutes = int.Parse(_configuration["Jwt:SessionExpirationMinutes"] ?? "43200"); // 30 días por defecto
+            // 2. Obtener tiempo de expiración desde Key Vault (en minutos)
+            var sessionExpirationMinutes = await _proveedorJwt.ObtenerSessionExpirationMinutesAsync();
 
             // 3. Crear la sesión
             var sesion = new Sesion
@@ -105,11 +104,7 @@ public class AlmacenarSesionHandler : CallbackHandler
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al almacenar sesión: {Mensaje}", mensaje);
-            }
+            _logger.Error("Error al almacenar sesión", ex);
             contexto.AgregarError("Error al crear sesión. Intente nuevamente.");
         }
     }

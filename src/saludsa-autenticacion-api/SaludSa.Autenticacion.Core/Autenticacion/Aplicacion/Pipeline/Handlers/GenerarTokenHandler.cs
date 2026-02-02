@@ -1,10 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
 
@@ -17,8 +16,8 @@ public class GenerarTokenHandler : CallbackHandler
     private readonly IServicioGeneradorToken _servicioGeneradorToken;
     private readonly IServicioEstadoOAuth _servicioEstadoOAuth;
     private readonly IRefreshTokenRepositorio _refreshTokenRepositorio;
-    private readonly IConfiguration _configuration;
-    private readonly ILogger<GenerarTokenHandler> _logger;
+    private readonly IProveedorConfiguracionJwt _proveedorJwt;
+    private readonly ILoggerPort _logger;
 
     /// <summary>
     /// Constructor del handler
@@ -26,19 +25,19 @@ public class GenerarTokenHandler : CallbackHandler
     /// <param name="servicioGeneradorToken">Servicio para generar tokens JWT</param>
     /// <param name="servicioEstadoOAuth">Servicio para gestionar estado OAuth en Redis</param>
     /// <param name="refreshTokenRepositorio">Repositorio para guardar refresh tokens</param>
-    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="proveedorJwt">Proveedor de configuración JWT desde Key Vault</param>
     /// <param name="logger">Logger para registro de eventos</param>
     public GenerarTokenHandler(
         IServicioGeneradorToken servicioGeneradorToken,
         IServicioEstadoOAuth servicioEstadoOAuth,
         IRefreshTokenRepositorio refreshTokenRepositorio,
-        IConfiguration configuration,
-        ILogger<GenerarTokenHandler> logger)
+        IProveedorConfiguracionJwt proveedorJwt,
+        ILoggerPort logger)
     {
         _servicioGeneradorToken = servicioGeneradorToken;
         _servicioEstadoOAuth = servicioEstadoOAuth;
         _refreshTokenRepositorio = refreshTokenRepositorio;
-        _configuration = configuration;
+        _proveedorJwt = proveedorJwt;
         _logger = logger;
     }
 
@@ -75,8 +74,8 @@ public class GenerarTokenHandler : CallbackHandler
             var refreshToken = _servicioGeneradorToken.GenerarRefreshToken();
             contexto.RefreshToken = refreshToken;
 
-            // 3. Obtener tiempo de expiración desde configuración (en minutos)
-            var refreshTokenExpirationMinutes = int.Parse(_configuration["Jwt:RefreshTokenExpirationMinutes"] ?? "2880"); // 2 días por defecto
+            // 3. Obtener tiempo de expiración desde Key Vault (en minutos)
+            var refreshTokenExpirationMinutes = await _proveedorJwt.ObtenerRefreshTokenExpirationMinutesAsync();
 
             // 4. Guardar refresh token en Redis (validación rápida)
             await _servicioEstadoOAuth.GuardarRefreshTokenAsync(
@@ -106,11 +105,7 @@ public class GenerarTokenHandler : CallbackHandler
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al generar o guardar tokens: {Mensaje}", mensaje);
-            }
+            _logger.Error("Error al generar o guardar tokens", ex);
             contexto.AgregarError("Error al generar tokens. Intente nuevamente.");
         }
     }

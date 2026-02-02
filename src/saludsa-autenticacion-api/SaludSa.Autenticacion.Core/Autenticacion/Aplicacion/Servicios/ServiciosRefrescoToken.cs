@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Configuration;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
@@ -15,7 +14,7 @@ public interface IServiciosRefrescoToken
     IRefreshTokenRepositorio RepositorioTokenRefresco { get; }
     ISesionRepositorio RepositorioSesion { get; }
     IUsuarioHistorialAccesoRepositorio RepositorioHistorialAccesoUsuario { get; }
-    IConfiguration Configuracion { get; }
+    IProveedorConfiguracionJwt ProveedorJwt { get; }
 }
 
 /// <summary>
@@ -32,7 +31,7 @@ public class ServiciosRefrescoToken : IServiciosRefrescoToken
     /// <param name="repositorioTokenRefresco">Repositorio para acceso a refresh tokens</param>
     /// <param name="repositorioSesion">Repositorio para acceso a sesiones</param>
     /// <param name="repositorioHistorialAccesoUsuario">Repositorio para historial de accesos</param>
-    /// <param name="configuracion">Configuración de la aplicación</param>
+    /// <param name="proveedorJwt">Proveedor de configuración JWT desde Key Vault</param>
     public ServiciosRefrescoToken(
         IServicioEstadoOAuth servicioEstadoOAuth,
         IServicioGeneradorToken servicioGeneradorToken,
@@ -40,7 +39,7 @@ public class ServiciosRefrescoToken : IServiciosRefrescoToken
         IRefreshTokenRepositorio repositorioTokenRefresco,
         ISesionRepositorio repositorioSesion,
         IUsuarioHistorialAccesoRepositorio repositorioHistorialAccesoUsuario,
-        IConfiguration configuracion)
+        IProveedorConfiguracionJwt proveedorJwt)
     {
         ServicioEstadoOAuth = servicioEstadoOAuth;
         ServicioGeneradorToken = servicioGeneradorToken;
@@ -48,7 +47,7 @@ public class ServiciosRefrescoToken : IServiciosRefrescoToken
         RepositorioTokenRefresco = repositorioTokenRefresco;
         RepositorioSesion = repositorioSesion;
         RepositorioHistorialAccesoUsuario = repositorioHistorialAccesoUsuario;
-        Configuracion = configuracion;
+        ProveedorJwt = proveedorJwt;
     }
 
     public IServicioEstadoOAuth ServicioEstadoOAuth { get; }
@@ -57,5 +56,5 @@ public class ServiciosRefrescoToken : IServiciosRefrescoToken
     public IRefreshTokenRepositorio RepositorioTokenRefresco { get; }
     public ISesionRepositorio RepositorioSesion { get; }
     public IUsuarioHistorialAccesoRepositorio RepositorioHistorialAccesoUsuario { get; }
-    public IConfiguration Configuracion { get; }
+    public IProveedorConfiguracionJwt ProveedorJwt { get; }
 }
