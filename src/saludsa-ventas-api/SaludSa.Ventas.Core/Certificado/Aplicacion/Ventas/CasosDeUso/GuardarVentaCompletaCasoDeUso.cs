@@ -1013,7 +1013,6 @@ public class GuardarVentaCompletaCasoDeUso
                 UsuarioCreacion: inmueble.UsuarioCreacion,
                 UsuarioModificacion: inmueble.UsuarioModificacion,
                 UsuarioEliminacion: inmueble.UsuarioEliminacion));
-        }
 
         return Resultado<List<InmuebleDto>>.Exito(inmueblesDto);
     }
@@ -1378,35 +1377,6 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         return Resultado<GuardarVentaCompletaResponse>.Exito(null!);
-    }
-
-    /// <summary>
-    /// Desasocia la propiedad de navegación Inmueble de la venta para evitar que EF la agregue al ChangeTracker al guardar.
-    /// </summary>
-    private void DesasociarNavegacionInmuebleDeVenta(Venta venta)
-    {
-        if (venta.Inmueble == null)
-            return;
-
-        var entryInmuebleNav = _unidadTrabajo.ChangeTracker.Entries<Inmueble>()
-            .FirstOrDefault(e => e.Entity.IdInmuebles == venta.Inmueble.IdInmuebles);
-
-        if (entryInmuebleNav != null)
-        {
-            _loggerEventGrid.Warning(
-                "Desasociando inmueble de la propiedad de navegación de Venta antes de guardar",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
-                    { CLAVE_LOG_ID_INMUEBLES, venta.Inmueble.IdInmuebles.ToString() },
-                    { "EstadoEnChangeTracker", entryInmuebleNav.State.ToString() }
-                });
-
-            if (entryInmuebleNav.State == EntityState.Added)
-                entryInmuebleNav.State = EntityState.Detached;
-        }
-
-        venta.Inmueble = null;
     }
 
     /// <summary>
