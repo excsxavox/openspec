@@ -41,6 +41,10 @@ public partial class CrearUsuarioCasoDeUso
     private readonly ILoggerPort _loggerEventGrid;
     private readonly JerarquiaHelper _jerarquiaHelper;
 
+    /// <summary>
+    /// Constructor del caso de uso para crear usuarios
+    /// </summary>
+    /// <param name="datos">Datos de dependencias necesarias para el caso de uso</param>
     public CrearUsuarioCasoDeUso(DatosCrearUsuarioCasoDeUso datos)
     {
         ArgumentNullException.ThrowIfNull(datos);
@@ -59,6 +63,12 @@ public partial class CrearUsuarioCasoDeUso
         _jerarquiaHelper = datos.JerarquiaHelper;
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para crear un usuario desde un comando
+    /// </summary>
+    /// <param name="comando">Comando con la solicitud de creación de usuario</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con el usuario creado</returns>
     public Task<UsuarioRespuesta> EjecutarAsync(
         CrearUsuarioComando comando,
         CancellationToken cancellationToken = default)
@@ -67,6 +77,12 @@ public partial class CrearUsuarioCasoDeUso
         return EjecutarAsync(comando.Solicitud, cancellationToken);
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para crear un usuario desde una solicitud
+    /// </summary>
+    /// <param name="solicitud">Solicitud con los datos del usuario a crear</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con el usuario creado</returns>
     public async Task<UsuarioRespuesta> EjecutarAsync(
         CrearUsuarioSolicitud solicitud,
         CancellationToken cancellationToken = default)

@@ -32,6 +32,10 @@ public partial class ActualizarUsuarioCasoDeUso
     private readonly ILogger<ActualizarUsuarioCasoDeUso> _logger;
     private readonly JerarquiaHelper _jerarquiaHelper;
 
+    /// <summary>
+    /// Constructor del caso de uso para actualizar usuarios
+    /// </summary>
+    /// <param name="datos">Datos de dependencias necesarias para el caso de uso</param>
     public ActualizarUsuarioCasoDeUso(DatosActualizarUsuarioCasoDeUso datos)
     {
         ArgumentNullException.ThrowIfNull(datos);
@@ -46,6 +50,13 @@ public partial class ActualizarUsuarioCasoDeUso
         _jerarquiaHelper = datos.JerarquiaHelper;
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para actualizar un usuario existente
+    /// </summary>
+    /// <param name="solicitud">Solicitud con los datos actualizados del usuario</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con el usuario actualizado</returns>
+    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe</exception>
     public async Task<UsuarioRespuesta> EjecutarAsync(
         ActualizarUsuarioSolicitud solicitud,
         CancellationToken cancellationToken = default)
