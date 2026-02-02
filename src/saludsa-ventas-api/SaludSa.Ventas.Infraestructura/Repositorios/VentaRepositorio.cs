@@ -13,6 +13,9 @@ using System.Threading.Tasks;
 
 namespace SaludSa.Ventas.Infraestructura.Repositorios;
 
+/// <summary>
+/// Implementación del repositorio de Venta
+/// </summary>
 public class VentaRepositorio : IVentaRepositorio
 {
     private const string ClaveLogMensaje = "Mensaje";

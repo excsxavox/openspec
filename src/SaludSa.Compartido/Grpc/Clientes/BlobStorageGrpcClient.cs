@@ -5,7 +5,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 namespace SaludSa.Compartido.Grpc.Clientes;
 
 /// <summary>
-/// Implementación del cliente gRPC para consumir el servicio de Blob Storage
+/// Implementación del cliente gRPC para consumir el servicio de Digitalización (anteriormente Blob Storage)
 /// Actúa como adaptador puro: traduce llamadas gRPC a métodos simples sin lógica de negocio
 /// </summary>
 public class BlobStorageGrpcClient : IBlobStorageGrpcClient
