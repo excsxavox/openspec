@@ -154,7 +154,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             EsActivo = usuario.Activo,
             FechaCreacion = usuario.FechaCreacion.ToString("o"),
             FechaModificacion = usuario.FechaModificacion.ToString("o"),
-            IdAffinity = usuario.IdAffinity ?? 0 // Si es null, se envía 0 (gRPC no acepta null en int32)
+            IdAffinity = usuario.IdAffinity ?? 0, // Si es null, se envía 0 (gRPC no acepta null en int32)
+            Documento = usuario.Identificacion ?? string.Empty // Número de identificación del usuario
         };
     }
 
