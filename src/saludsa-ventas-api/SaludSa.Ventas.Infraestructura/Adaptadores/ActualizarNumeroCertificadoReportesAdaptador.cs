@@ -95,8 +95,6 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
             var registrosActualizados = 0;
 
             // Actualizar tabla sl_rp_hechos_contratos
-            // Buscar por NumeroIdentificacion del Interviniente, IdProducto e IdPlan
-            // Usando DimCliente para obtener la identificación del cliente
             var sqlHechosContratos = @"
                 UPDATE hc
                 SET hc.NUMERO_CERTIFICADO = @NumeroCertificado
@@ -107,35 +105,17 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
                   AND hc.ID_PLAN_PRODUCTO = @IdPlan
                   AND (hc.NUMERO_CERTIFICADO IS NULL OR hc.NUMERO_CERTIFICADO = '')";
 
-            try
-            {
-                await using var connection = new SqlConnection(connectionString);
-                await connection.OpenAsync(cancellationToken);
-
-                await using var command = new SqlCommand(sqlHechosContratos, connection);
-                command.Parameters.AddWithValue("@NumeroIdentificacion", interviniente.NumeroIdentificacion);
-                command.Parameters.AddWithValue("@IdProducto", venta.IdProducto);
-                command.Parameters.AddWithValue("@IdPlan", venta.IdPlan);
-                command.Parameters.AddWithValue("@NumeroCertificado", numeroCertificado);
-
-                var filasActualizadasContratos = await command.ExecuteNonQueryAsync(cancellationToken);
-                registrosActualizados += filasActualizadasContratos;
-
-                _loggerEventGrid.Info(
-                    "Actualizados registros en sl_rp_hechos_contratos para venta",
-                    new Dictionary<string, string>
-                    {
-                        { "Filas", filasActualizadasContratos.ToString() },
-                        { ClaveLogIdVentas, idVentas.ToString() }
-                    });
-            }
-            catch (Exception ex)
-            {
-                _loggerEventGrid.Error(
-                    "Error al actualizar sl_rp_hechos_contratos para venta",
-                    ex,
-                    new Dictionary<string, string> { { ClaveLogIdVentas, idVentas.ToString() } });
-            }
+            var filasContratos = await EjecutarUpdateSqlAsync(
+                connectionString,
+                sqlHechosContratos,
+                interviniente.NumeroIdentificacion,
+                venta.IdProducto,
+                venta.IdPlan,
+                numeroCertificado,
+                idVentas,
+                "sl_rp_hechos_contratos",
+                cancellationToken);
+            registrosActualizados += filasContratos;
 
             // Actualizar tabla sl_rp_hechos_cancelaciones
             var sqlHechosCancelaciones = @"
@@ -147,35 +127,17 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
                   AND hc.ID_PLAN_PRODUCTO = @IdPlan
                   AND (hc.NUMERO_CERTIFICADO IS NULL OR hc.NUMERO_CERTIFICADO = '')";
 
-            try
-            {
-                await using var connection = new SqlConnection(connectionString);
-                await connection.OpenAsync(cancellationToken);
-
-                await using var command = new SqlCommand(sqlHechosCancelaciones, connection);
-                command.Parameters.AddWithValue("@NumeroIdentificacion", interviniente.NumeroIdentificacion);
-                command.Parameters.AddWithValue("@IdProducto", venta.IdProducto);
-                command.Parameters.AddWithValue("@IdPlan", venta.IdPlan);
-                command.Parameters.AddWithValue("@NumeroCertificado", numeroCertificado);
-
-                var filasActualizadasCancelaciones = await command.ExecuteNonQueryAsync(cancellationToken);
-                registrosActualizados += filasActualizadasCancelaciones;
-
-                _loggerEventGrid.Info(
-                    "Actualizados registros en sl_rp_hechos_cancelaciones para venta",
-                    new Dictionary<string, string>
-                    {
-                        { "Filas", filasActualizadasCancelaciones.ToString() },
-                        { ClaveLogIdVentas, idVentas.ToString() }
-                    });
-            }
-            catch (Exception ex)
-            {
-                _loggerEventGrid.Error(
-                    "Error al actualizar sl_rp_hechos_cancelaciones para venta",
-                    ex,
-                    new Dictionary<string, string> { { ClaveLogIdVentas, idVentas.ToString() } });
-            }
+            var filasCancelaciones = await EjecutarUpdateSqlAsync(
+                connectionString,
+                sqlHechosCancelaciones,
+                interviniente.NumeroIdentificacion,
+                venta.IdProducto,
+                venta.IdPlan,
+                numeroCertificado,
+                idVentas,
+                "sl_rp_hechos_cancelaciones",
+                cancellationToken);
+            registrosActualizados += filasCancelaciones;
 
             return registrosActualizados > 0;
         }
@@ -186,6 +148,54 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
                 ex,
                 new Dictionary<string, string> { { ClaveLogIdVentas, idVentas.ToString() } });
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Ejecuta un UPDATE SQL para actualizar el número de certificado en las tablas de reportes.
+    /// Método compartido que elimina duplicación entre la actualización de sl_rp_hechos_contratos y sl_rp_hechos_cancelaciones.
+    /// </summary>
+    private async Task<int> EjecutarUpdateSqlAsync(
+        string connectionString,
+        string sql,
+        string numeroIdentificacion,
+        int idProducto,
+        int idPlan,
+        string numeroCertificado,
+        Guid idVentas,
+        string nombreTabla,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var connection = new SqlConnection(connectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            await using var command = new SqlCommand(sql, connection);
+            command.Parameters.AddWithValue("@NumeroIdentificacion", numeroIdentificacion);
+            command.Parameters.AddWithValue("@IdProducto", idProducto);
+            command.Parameters.AddWithValue("@IdPlan", idPlan);
+            command.Parameters.AddWithValue("@NumeroCertificado", numeroCertificado);
+
+            var filasActualizadas = await command.ExecuteNonQueryAsync(cancellationToken);
+
+            _loggerEventGrid.Info(
+                $"Actualizados registros en {nombreTabla} para venta",
+                new Dictionary<string, string>
+                {
+                    { "Filas", filasActualizadas.ToString() },
+                    { ClaveLogIdVentas, idVentas.ToString() }
+                });
+
+            return filasActualizadas;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                $"Error al actualizar {nombreTabla} para venta",
+                ex,
+                new Dictionary<string, string> { { ClaveLogIdVentas, idVentas.ToString() } });
+            return 0;
         }
     }
 }

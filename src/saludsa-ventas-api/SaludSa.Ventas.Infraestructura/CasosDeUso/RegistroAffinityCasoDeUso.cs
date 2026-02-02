@@ -108,25 +108,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 metodoPagoActivo, cancellationToken);
             
             // Procesar datos del contratante si idTipoCliente es diferente
-            DatosCliente? datosContratante = null;
-            Interviniente? intervinienteContratante = null;
-            int? generoIdContratante = null;
-            DatosUbicacionAffinity? datosUbicacionContratante = null;
-            DatosContactoAffinity? datosContactoContratante = null;
-            
-            if (idTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes)
-            {
-                var datosContratantePreparados = await PrepararDatosContratanteParaHolderAsync(
-                    venta.IdClienteTipoContratante, intervinienteFacturacion, cancellationToken);
-                if (datosContratantePreparados != null)
-                {
-                    datosContratante = datosContratantePreparados.Value.DatosCliente;
-                    intervinienteContratante = datosContratantePreparados.Value.Interviniente;
-                    generoIdContratante = datosContratantePreparados.Value.GeneroId;
-                    datosUbicacionContratante = datosContratantePreparados.Value.DatosUbicacion;
-                    datosContactoContratante = datosContratantePreparados.Value.DatosContacto;
-                }
-            }
+            var datosContratanteCompletos = await PrepararDatosContratanteSiEsNecesarioAsync(
+                idTipoCliente, venta.IdClienteTipoContratante, intervinienteFacturacion, cancellationToken);
             
             ValidarDatosRequeridosPersona(datosTitular);
             
@@ -135,42 +118,23 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var datosMetodoPago = new DatosMetodoPagoAffinity(tipoCuentaIdAffinity, numeroCuentaFinal);
             var datosVendedorZona = new DatosVendedorZonaAffinity(vendedorIdAffinity, zonificacionIdAffinity);
             
+            // Obtener idSponsor y detail_plan_id del catálogo de Affinity (secuencial porque detailPlan depende de idSponsor)
+            var (idSponsor, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
+            
             // Obtener idTipoPago desde el método de pago
             var (idTipoPago, _, _, _) = _dependencias.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
             
-            // Obtener idSponsor y detail_plan_id del catálogo de Affinity (secuencial porque detailPlan depende de idSponsor)
-            var idSponsor = await ObtenerIdSponsorAffinityAsync(venta, cancellationToken);
-            var detailPlanIdAffinity = await ObtenerDetailPlanIdAffinityAsync(venta, idSponsor, cancellationToken);
-            
             // OPTIMIZACIÓN: Paralelizar obtención de códigos de identificación para titular y contratante
-            Task<string?> codigoIdentificacionTitularTask = ObtenerCodigoIdentificacionConFallbackAsync(
+            var codigoIdentificacionTitular = await ObtenerCodigoIdentificacionConFallbackAsync(
                 datosTitular.TipoIdentificacion, cancellationToken);
-            Task<string?>? codigoIdentificacionContratanteTask = null;
-            
-            if (idTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes && datosContratante != null)
-            {
-                codigoIdentificacionContratanteTask = ObtenerCodigoIdentificacionConFallbackAsync(
-                    datosContratante.TipoIdentificacion, cancellationToken);
-            }
-            
-            var tareasCodigosIdentificacion = codigoIdentificacionContratanteTask != null
-                ? new List<Task<string?>> { codigoIdentificacionTitularTask, codigoIdentificacionContratanteTask }
-                : new List<Task<string?>> { codigoIdentificacionTitularTask };
-            
-            await Task.WhenAll(tareasCodigosIdentificacion);
-            
-            var codigoIdentificacionTitular = await codigoIdentificacionTitularTask;
-            var codigoIdentificacionContratante = codigoIdentificacionContratanteTask != null 
-                ? await codigoIdentificacionContratanteTask 
-                : null;
             
             var datosRequest = new DatosRequestRegistrarPersona(
                 datosTitular, generoIdAffinity, datosUbicacion, datosVendedorZona,
                 intervinienteTitular, datosContacto, venta.IdPlan, datosMetodoPago, detailPlanIdAffinity,
                 idTipoPago, idTipoCliente,
-                datosContratante, intervinienteContratante, generoIdContratante,
-                datosUbicacionContratante, datosContactoContratante,
-                codigoIdentificacionTitular, codigoIdentificacionContratante);
+                datosContratanteCompletos.DatosCliente, datosContratanteCompletos.Interviniente, datosContratanteCompletos.GeneroId,
+                datosContratanteCompletos.DatosUbicacion, datosContratanteCompletos.DatosContacto,
+                codigoIdentificacionTitular, datosContratanteCompletos.CodigoIdentificacion);
             var registrarPersonaRequest = _dependencias.ConstruccionRequestServicio.ConstruirRequestRegistrarPersona(datosRequest);
             
             (string? numeroCertificado, long? ventaId) = await EnviarRegistroPersonaAsync(
@@ -233,8 +197,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var direccion = ConstruirDireccionDesdeInmueble(inmueble);
             var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
             var tieneCoberturaContenido = true; // Por defecto, los bienes tienen cobertura de contenido
-            var idSponsor = await ObtenerIdSponsorAffinityAsync(venta, cancellationToken);
-            var detailPlanIdAffinity = await ObtenerDetailPlanIdAffinityAsync(venta, idSponsor, cancellationToken);
+            var (idSponsor, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
 
             var datosRequest = new DatosRequestRegistrarPropiedad(
                 datosTitular, venta, provinciaIdAffinity, ciudadIdAffinity, vendedorIdAffinity,
@@ -791,6 +754,42 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
     }
 
     /// <summary>
+    /// Prepara los datos del contratante si idTipoCliente indica que son diferentes del titular.
+    /// Reduce complejidad cognitiva extrayendo esta lógica del método principal.
+    /// </summary>
+    private async Task<(DatosCliente? DatosCliente, Interviniente? Interviniente, int? GeneroId, DatosUbicacionAffinity? DatosUbicacion, DatosContactoAffinity? DatosContacto, string? CodigoIdentificacion)> PrepararDatosContratanteSiEsNecesarioAsync(
+        int idTipoCliente,
+        Guid idClienteTipoContratante,
+        Interviniente? intervinienteFacturacion,
+        CancellationToken cancellationToken)
+    {
+        if (idTipoCliente != ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes)
+        {
+            return (null, null, null, null, null, null);
+        }
+
+        var datosContratantePreparados = await PrepararDatosContratanteParaHolderAsync(
+            idClienteTipoContratante, intervinienteFacturacion, cancellationToken);
+        
+        if (datosContratantePreparados == null)
+        {
+            return (null, null, null, null, null, null);
+        }
+
+        var codigoIdentificacionContratante = await ObtenerCodigoIdentificacionConFallbackAsync(
+            datosContratantePreparados.Value.DatosCliente.TipoIdentificacion, cancellationToken);
+
+        return (
+            datosContratantePreparados.Value.DatosCliente,
+            datosContratantePreparados.Value.Interviniente,
+            datosContratantePreparados.Value.GeneroId,
+            datosContratantePreparados.Value.DatosUbicacion,
+            datosContratantePreparados.Value.DatosContacto,
+            codigoIdentificacionContratante
+        );
+    }
+
+    /// <summary>
     /// Helper compartido para loggear errores al registrar en Affinity.
     /// Elimina duplicación de código entre los bloques catch de RegistrarPersonaEnAffinityAsync y RegistrarBienesEnAffinityAsync.
     /// </summary>
@@ -860,6 +859,19 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 : $"No se pudo convertir el código de género '{codigoGenero}' a ID de Affinity. El servicio de catálogos puede no estar disponible o el código no existe en el catálogo.";
             throw new InvalidOperationException(mensajeGenero);
         }
+    }
+
+    /// <summary>
+    /// Obtiene idSponsor y detailPlanIdAffinity de forma secuencial (detailPlan depende de idSponsor).
+    /// Método compartido que elimina duplicación entre RegistrarPersonaEnAffinityAsync y RegistrarBienesEnAffinityAsync.
+    /// </summary>
+    private async Task<(int idSponsor, int detailPlanIdAffinity)> ObtenerIdsSponsorYPlanAffinityAsync(
+        Venta venta,
+        CancellationToken cancellationToken)
+    {
+        var idSponsor = await ObtenerIdSponsorAffinityAsync(venta, cancellationToken);
+        var detailPlanIdAffinity = await ObtenerDetailPlanIdAffinityAsync(venta, idSponsor, cancellationToken);
+        return (idSponsor, detailPlanIdAffinity);
     }
 
     private async Task<int> ObtenerIdSponsorAffinityAsync(
