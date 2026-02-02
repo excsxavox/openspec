@@ -16,6 +16,11 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
     private readonly PerfilContextoDb _contexto;
     private readonly ILogger<RepositorioUsuarioPerfil> _logger;
 
+    /// <summary>
+    /// Constructor del repositorio
+    /// </summary>
+    /// <param name="contexto">Contexto de base de datos</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public RepositorioUsuarioPerfil(
         PerfilContextoDb contexto,
         ILogger<RepositorioUsuarioPerfil> logger)
@@ -24,6 +29,12 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         _logger = logger;
     }
 
+    /// <summary>
+    /// Obtiene el perfil activo y vigente de un usuario con sus componentes asignados
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil activo del usuario o null si no tiene uno asignado</returns>
     public async Task<PerfilUsuario?> ObtenerPerfilActivoPorUsuarioAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default)
@@ -66,6 +77,12 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         return usuarioPerfil;
     }
 
+    /// <summary>
+    /// Obtiene todos los perfiles asignados a un usuario
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de perfiles asignados al usuario</returns>
     public async Task<List<PerfilUsuario>> ObtenerPerfilesPorUsuarioAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default)
@@ -77,6 +94,12 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
             .ToListAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Crea una nueva asignación de perfil a usuario
+    /// </summary>
+    /// <param name="usuarioPerfil">Asignación de perfil a crear</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Asignación de perfil creada</returns>
     public async Task<PerfilUsuario> CrearAsync(
         PerfilUsuario usuarioPerfil,
         CancellationToken cancellationToken = default)
@@ -97,6 +120,13 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         return usuarioPerfil;
     }
 
+    /// <summary>
+    /// Actualiza el perfil asignado a un usuario (desactiva el anterior y crea uno nuevo)
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario</param>
+    /// <param name="idPerfil">ID del nuevo perfil a asignar</param>
+    /// <param name="idCompania">ID de la compañía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public async Task ActualizarPerfilUsuarioAsync(
         Guid idUsuario,
         Guid idPerfil,
@@ -142,6 +172,13 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         }
     }
 
+    /// <summary>
+    /// Asigna un perfil a un usuario (desactiva perfiles anteriores si existen y crea uno nuevo)
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario</param>
+    /// <param name="idPerfil">ID del perfil a asignar</param>
+    /// <param name="idCompania">ID de la compañía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public async Task AsignarPerfilAUsuarioAsync(
         Guid idUsuario,
         Guid idPerfil,

@@ -15,6 +15,12 @@ public class ProveedorConfiguracionJwt
     private string? _secretKey;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
 
+    /// <summary>
+    /// Constructor del proveedor de configuración JWT
+    /// </summary>
+    /// <param name="servicioKeyVault">Servicio para acceso a Azure Key Vault</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ProveedorConfiguracionJwt(
         IServicioKeyVault servicioKeyVault,
         IConfiguration configuration,
@@ -25,6 +31,10 @@ public class ProveedorConfiguracionJwt
         _logger = logger;
     }
 
+    /// <summary>
+    /// Obtiene la clave secreta JWT desde Azure Key Vault con caché en memoria
+    /// </summary>
+    /// <returns>Clave secreta JWT</returns>
     public async Task<string> ObtenerSecretKeyAsync()
     {
         if (_secretKey != null)

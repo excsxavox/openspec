@@ -12,11 +12,21 @@ public class ComponenteUiPermisoRepositorio : IComponenteUiPermisoRepositorio
 {
     private readonly MenuContextoDb _contexto;
 
+    /// <summary>
+    /// Constructor del repositorio
+    /// </summary>
+    /// <param name="contexto">Contexto de base de datos</param>
     public ComponenteUiPermisoRepositorio(MenuContextoDb contexto)
     {
         _contexto = contexto;
     }
 
+    /// <summary>
+    /// Obtiene todas las relaciones ComponenteUI-Permiso para un componente UI
+    /// </summary>
+    /// <param name="idComponenteUI">ID del componente UI</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de relaciones activas con sus permisos incluidos</returns>
     public async Task<IEnumerable<ComponenteUiPermiso>> ObtenerPorComponenteUIAsync(
         Guid idComponenteUI,
         CancellationToken cancellationToken = default)
@@ -27,6 +37,12 @@ public class ComponenteUiPermisoRepositorio : IComponenteUiPermisoRepositorio
             .ToListAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Obtiene todas las relaciones ComponenteUI-Permiso para un permiso
+    /// </summary>
+    /// <param name="idPermiso">ID del permiso</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de relaciones activas con sus componentes UI incluidos</returns>
     public async Task<IEnumerable<ComponenteUiPermiso>> ObtenerPorPermisoAsync(
         Guid idPermiso,
         CancellationToken cancellationToken = default)
@@ -37,6 +53,13 @@ public class ComponenteUiPermisoRepositorio : IComponenteUiPermisoRepositorio
             .ToListAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Obtiene una relación específica ComponenteUI-Permiso
+    /// </summary>
+    /// <param name="idComponenteUI">ID del componente UI</param>
+    /// <param name="idPermiso">ID del permiso</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Relación encontrada o null si no existe</returns>
     public async Task<ComponenteUiPermiso?> ObtenerPorComponenteYPermisoAsync(
         Guid idComponenteUI,
         Guid idPermiso,
@@ -49,6 +72,12 @@ public class ComponenteUiPermisoRepositorio : IComponenteUiPermisoRepositorio
                 cancellationToken);
     }
 
+    /// <summary>
+    /// Crea una nueva relación ComponenteUI-Permiso
+    /// </summary>
+    /// <param name="componenteUiPermiso">Relación a crear</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Relación creada</returns>
     public async Task<ComponenteUiPermiso> CrearAsync(
         ComponenteUiPermiso componenteUiPermiso,
         CancellationToken cancellationToken = default)
@@ -58,6 +87,11 @@ public class ComponenteUiPermisoRepositorio : IComponenteUiPermisoRepositorio
         return componenteUiPermiso;
     }
 
+    /// <summary>
+    /// Actualiza una relación ComponenteUI-Permiso existente
+    /// </summary>
+    /// <param name="componenteUiPermiso">Relación a actualizar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public async Task ActualizarAsync(
         ComponenteUiPermiso componenteUiPermiso,
         CancellationToken cancellationToken = default)
@@ -66,6 +100,11 @@ public class ComponenteUiPermisoRepositorio : IComponenteUiPermisoRepositorio
         await _contexto.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Elimina físicamente una relación ComponenteUI-Permiso
+    /// </summary>
+    /// <param name="componenteUiPermiso">Relación a eliminar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public async Task EliminarAsync(
         ComponenteUiPermiso componenteUiPermiso,
         CancellationToken cancellationToken = default)

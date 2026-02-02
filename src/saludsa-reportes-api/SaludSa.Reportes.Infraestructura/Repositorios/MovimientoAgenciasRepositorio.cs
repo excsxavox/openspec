@@ -22,6 +22,9 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
 
+    /// <summary>
+    /// Inicializa el repositorio con la factoría de contexto, logger y mapper.
+    /// </summary>
     public MovimientoAgenciasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILoggerPort loggerEventGrid,
@@ -32,6 +35,14 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
+    /// <summary>
+    /// Consulta movimientos de agencias con los filtros especificados y paginación.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (fechas, sponsors, perfiles, usuario, zonificación)</param>
+    /// <param name="pagina">Página solicitada (base 1)</param>
+    /// <param name="tamanoPagina">Cantidad de registros por página</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ítems y total de registros que coinciden con los filtros</returns>
     public async Task<(List<ReporteMovimientoAgenciasItemDto> Datos, int TotalRegistros)> ConsultarMovimientoAgenciasAsync(
         ReporteMovimientoAgenciasConsultaRequest request,
         int pagina,
@@ -72,6 +83,12 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         }
     }
 
+    /// <summary>
+    /// Consulta todos los movimientos que coinciden con los filtros, sin paginación, para exportación.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (fechas, sponsors, perfiles, usuario, zonificación)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ítems para exportar</returns>
     public async Task<List<ReporteMovimientoAgenciasItemDto>> ConsultarMovimientoAgenciasParaExportarAsync(
         ReporteMovimientoAgenciasExportarRequest request,
         CancellationToken cancellationToken = default)

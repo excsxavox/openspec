@@ -24,6 +24,9 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Inicializa el repositorio con la factoría de contexto y el logger.
+    /// </summary>
     public CuotasCobradasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILoggerPort loggerEventGrid)
@@ -32,6 +35,11 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
+    /// <summary>
+    /// Obtiene las opciones de filtros (sponsors, grupos de producto, productos, planes) desde la base de datos.
+    /// </summary>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>DTO con todas las listas de opciones para los filtros</returns>
     public async Task<ReporteCuotasCobradasFiltrosDto> ObtenerFiltrosAsync(
         CancellationToken cancellationToken = default)
     {
@@ -134,6 +142,16 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         }
     }
 
+    /// <summary>
+    /// Consulta cuotas cobradas con los filtros especificados y paginación.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (sponsors, grupos, productos, planes, zonificación)</param>
+    /// <param name="fechaDesde">Inicio del rango de cobertura (opcional)</param>
+    /// <param name="fechaHasta">Fin del rango de cobertura</param>
+    /// <param name="pagina">Página solicitada (base 1)</param>
+    /// <param name="tamanoPagina">Cantidad de registros por página</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ítems y total de registros que coinciden con los filtros</returns>
     public async Task<(List<ReporteCuotasCobradasItemDto> Datos, int TotalRegistros)> ConsultarCuotasCobradasAsync(
         ReporteCuotasCobradasConsultaRequest request,
         DateTime? fechaDesde,
@@ -175,6 +193,14 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         }
     }
 
+    /// <summary>
+    /// Consulta todas las cuotas cobradas que coinciden con los filtros, sin paginación, para exportación.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (sponsors, grupos, productos, planes, zonificación)</param>
+    /// <param name="fechaDesde">Inicio del rango de cobertura (opcional)</param>
+    /// <param name="fechaHasta">Fin del rango de cobertura</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ítems para exportar</returns>
     public async Task<List<ReporteCuotasCobradasItemDto>> ConsultarCuotasCobradasParaExportarAsync(
         ReporteCuotasCobradasExportarRequest request,
         DateTime? fechaDesde,
@@ -228,9 +254,9 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     /// Construye la query base para consultar cuotas cobradas aplicando todos los filtros
     /// </summary>
     /// <param name="context">Contexto de base de datos</param>
-    /// <param name="request">Request con los filtros a aplicar</param>
-    /// <param name="fechaDesde">Fecha desde para filtrar</param>
-    /// <param name="fechaHasta">Fecha hasta para filtrar</param>
+    /// <param name="request">Criterios de la consulta</param>
+    /// <param name="fechaDesde">Inicio del rango de cobertura (opcional)</param>
+    /// <param name="fechaHasta">Fin del rango de cobertura</param>
     /// <returns>Query configurada con todos los filtros aplicados</returns>
     private static IQueryable<CuotaCobrada> ConstruirQueryCuotasCobradas(
         ReportesDbContext context,
@@ -277,7 +303,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     /// Los campos de zonificación (region, zona, agencia, etc.) se extraen del DESCRIPCION_JSON
     /// y se agregan como campos dinámicos que se serializan como propiedades directas del JSON
     /// </summary>
-    /// <param name="r">Entidad CuotaCobrada a mapear</param>
+    /// <param name="r">Registro a mapear al DTO</param>
     /// <returns>DTO mapeado con todos los campos necesarios</returns>
     private static ReporteCuotasCobradasItemDto MapearACuotasCobradasItemDto(CuotaCobrada r)
     {
@@ -324,7 +350,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     /// <summary>
     /// Parsea una lista de strings a una lista de enteros, filtrando valores inválidos
     /// </summary>
-    /// <param name="valores">Lista de strings a parsear</param>
+    /// <param name="valores">Strings a parsear (IDs como texto)</param>
     /// <returns>Lista de enteros parseados, lista vacía si no hay valores válidos</returns>
     private static List<int> ParsearIdsInt(List<string>? valores)
     {
@@ -342,7 +368,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     /// <summary>
     /// Parsea una lista de strings a una lista de shorts, filtrando valores inválidos
     /// </summary>
-    /// <param name="valores">Lista de strings a parsear</param>
+    /// <param name="valores">Strings a parsear (IDs como texto)</param>
     /// <returns>Lista de shorts parseados, lista vacía si no hay valores válidos</returns>
     private static List<short> ParsearIdsShort(List<string>? valores)
     {

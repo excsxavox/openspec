@@ -13,7 +13,7 @@ public record FilaCargaMasivaDto(
     string? CodUsuario,
     Guid? IdPerfil,
     Guid? IdJerarquia, // GUID para jerarquía
-    List<string> CodigosZonificacion // Lista dinámica de códigos de zonificación (del Excel, puede tener cualquier cantidad)
+    List<Guid> IdsLugares // Lista dinámica de IDs de lugares (GUIDs) para zonificación (del Excel, puede tener cualquier cantidad)
 );
 
 /// <summary>
