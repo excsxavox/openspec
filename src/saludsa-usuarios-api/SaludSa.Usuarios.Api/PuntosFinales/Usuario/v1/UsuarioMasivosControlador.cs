@@ -21,6 +21,14 @@ public class UsuarioMasivosControlador : UsuarioControladorBase
     private readonly ExportarUsuariosCasoDeUso _exportarUsuariosCasoDeUso;
     private readonly ExcelExportService _excelExportService;
 
+    /// <summary>
+    /// Constructor del controlador de operaciones masivas de usuarios
+    /// </summary>
+    /// <param name="obtenerPlantillaUsuarioCasoDeUso">Caso de uso para obtener plantilla de usuarios</param>
+    /// <param name="exportarUsuariosCasoDeUso">Caso de uso para exportar usuarios</param>
+    /// <param name="excelExportService">Servicio para exportación a Excel</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
+    /// <param name="auditoria">Servicio de auditoría</param>
     public UsuarioMasivosControlador(
         ObtenerPlantillaUsuarioCasoDeUso obtenerPlantillaUsuarioCasoDeUso,
         ExportarUsuariosCasoDeUso exportarUsuariosCasoDeUso,

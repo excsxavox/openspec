@@ -13,6 +13,11 @@ public class ListarUsuariosCasoDeUso
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
 
+    /// <summary>
+    /// Constructor del caso de uso para listar usuarios
+    /// </summary>
+    /// <param name="usuarioRepositorio">Repositorio para acceso a usuarios</param>
+    /// <param name="servicioPerfilUsuario">Servicio para obtener información de perfiles de usuarios</param>
     public ListarUsuariosCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
         IServicioPerfilUsuario servicioPerfilUsuario)
@@ -21,6 +26,12 @@ public class ListarUsuariosCasoDeUso
         _servicioPerfilUsuario = servicioPerfilUsuario;
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para listar usuarios con paginación y filtros
+    /// </summary>
+    /// <param name="solicitud">Solicitud con los filtros y parámetros de paginación</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta paginada con la lista de usuarios</returns>
     public async Task<UsuariosPaginadosRespuesta> EjecutarAsync(
         ListarUsuariosSolicitud solicitud,
         CancellationToken cancellationToken = default)

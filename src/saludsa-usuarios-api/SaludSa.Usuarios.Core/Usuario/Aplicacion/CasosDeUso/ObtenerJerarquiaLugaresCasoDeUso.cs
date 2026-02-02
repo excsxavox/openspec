@@ -16,6 +16,12 @@ public class ObtenerJerarquiaLugaresCasoDeUso
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
     private readonly ObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
 
+    /// <summary>
+    /// Constructor del caso de uso para obtener jerarquía de lugares
+    /// </summary>
+    /// <param name="servicioJerarquiaLugar">Servicio para construcción de jerarquía de lugares</param>
+    /// <param name="companiaNegocioRepositorio">Repositorio para acceso a relaciones compañía-negocio</param>
+    /// <param name="obtenerJerarquiaZonasCasoDeUso">Caso de uso para obtener jerarquía de zonas</param>
     public ObtenerJerarquiaLugaresCasoDeUso(
         IServicioJerarquiaLugar servicioJerarquiaLugar,
         ICompaniaNegocioRepositorio companiaNegocioRepositorio,
@@ -26,6 +32,14 @@ public class ObtenerJerarquiaLugaresCasoDeUso
         _obtenerJerarquiaZonasCasoDeUso = obtenerJerarquiaZonasCasoDeUso;
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para obtener la jerarquía completa de lugares de un tenant
+    /// </summary>
+    /// <param name="idCompania">ID del tenant (IdTenant de CompaniaNegocio)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con la jerarquía completa de lugares y zonas</returns>
+    /// <exception cref="ArgumentException">Si el ID del tenant es inválido</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentran lugares para la compañía</exception>
     public async Task<JerarquiaLugaresRespuesta> EjecutarAsync(
         Guid idCompania, // NOTA: Ahora representa IdTenant de CompaniaNegocio
         CancellationToken cancellationToken = default)

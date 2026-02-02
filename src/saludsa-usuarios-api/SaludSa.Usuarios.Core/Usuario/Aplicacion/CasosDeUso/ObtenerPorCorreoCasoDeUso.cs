@@ -13,6 +13,11 @@ public class ObtenerPorCorreoCasoDeUso
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly ILogger<ObtenerPorCorreoCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso para obtener usuario por correo
+    /// </summary>
+    /// <param name="usuarioRepositorio">Repositorio para acceso a usuarios</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ObtenerPorCorreoCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
         ILogger<ObtenerPorCorreoCasoDeUso> logger)
@@ -21,6 +26,14 @@ public class ObtenerPorCorreoCasoDeUso
         _logger = logger;
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para obtener un usuario por su correo electrónico
+    /// </summary>
+    /// <param name="solicitud">Solicitud con el correo del usuario</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con la información del usuario</returns>
+    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si el usuario está inactivo</exception>
     public async Task<UsuarioRespuesta> EjecutarAsync(
         ObtenerPorCorreoSolicitud solicitud,
         CancellationToken cancellationToken = default)

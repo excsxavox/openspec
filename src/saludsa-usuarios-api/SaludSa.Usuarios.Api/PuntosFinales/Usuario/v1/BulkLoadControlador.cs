@@ -17,6 +17,11 @@ public class BulkLoadControlador : ControllerBase
     private readonly BulkLoadJobService _bulkLoadJobService;
     private readonly ILogger<BulkLoadControlador> _logger;
 
+    /// <summary>
+    /// Constructor del controlador de carga masiva
+    /// </summary>
+    /// <param name="bulkLoadJobService">Servicio para gestión de jobs de carga masiva</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public BulkLoadControlador(
         BulkLoadJobService bulkLoadJobService,
         ILogger<BulkLoadControlador> logger)

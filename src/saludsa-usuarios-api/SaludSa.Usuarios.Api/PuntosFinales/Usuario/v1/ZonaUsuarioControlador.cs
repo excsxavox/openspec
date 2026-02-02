@@ -23,6 +23,12 @@ public class ZonaUsuarioControlador : ControllerBase
     private readonly ILogger<ZonaUsuarioControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Constructor del controlador de zonas de usuario
+    /// </summary>
+    /// <param name="obtenerZonaPorIdCasoDeUso">Caso de uso para obtener zona por ID</param>
+    /// <param name="logger">Logger estándar</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public ZonaUsuarioControlador(
         ObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
         ILogger<ZonaUsuarioControlador> logger,

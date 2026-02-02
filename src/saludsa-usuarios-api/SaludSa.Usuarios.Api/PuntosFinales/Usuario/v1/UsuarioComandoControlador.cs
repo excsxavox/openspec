@@ -22,6 +22,14 @@ public class UsuarioComandoControlador : UsuarioControladorBase
     private readonly ActualizarUsuarioCasoDeUso _actualizarUsuarioCasoDeUso;
     private readonly CambiarEstadoUsuarioCasoDeUso _cambiarEstadoUsuarioCasoDeUso;
 
+    /// <summary>
+    /// Constructor del controlador de comandos de usuario
+    /// </summary>
+    /// <param name="crearUsuarioCasoDeUso">Caso de uso para crear usuarios</param>
+    /// <param name="actualizarUsuarioCasoDeUso">Caso de uso para actualizar usuarios</param>
+    /// <param name="cambiarEstadoUsuarioCasoDeUso">Caso de uso para cambiar estado de usuarios</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
+    /// <param name="auditoria">Servicio de auditoría</param>
     public UsuarioComandoControlador(
         CrearUsuarioCasoDeUso crearUsuarioCasoDeUso,
         ActualizarUsuarioCasoDeUso actualizarUsuarioCasoDeUso,

@@ -12,6 +12,11 @@ public class CambiarEstadoUsuarioCasoDeUso
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly ILogger<CambiarEstadoUsuarioCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso para cambiar estado de usuarios
+    /// </summary>
+    /// <param name="usuarioRepositorio">Repositorio para acceso a usuarios</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public CambiarEstadoUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
         ILogger<CambiarEstadoUsuarioCasoDeUso> logger)
@@ -20,6 +25,13 @@ public class CambiarEstadoUsuarioCasoDeUso
         _logger = logger;
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para cambiar el estado de un usuario (activar/inactivar)
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario a modificar</param>
+    /// <param name="activo">Nuevo estado del usuario (true para activar, false para inactivar)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe</exception>
     public async Task EjecutarAsync(
         Guid idUsuario,
         bool activo,
