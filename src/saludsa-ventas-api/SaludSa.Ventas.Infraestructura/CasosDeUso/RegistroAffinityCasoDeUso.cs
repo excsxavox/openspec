@@ -101,20 +101,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var codigoGenero = PrepararDatosGenero(clienteTitular);
             var esGeneroGuid = Guid.TryParse(codigoGenero, out var guidGenero);
             
-            // OPTIMIZACIÓN: Paralelizar consultas independientes de provincia, ciudad y género
-            if (!idProvincia.HasValue)
-            {
-                throw new InvalidOperationException(
-                    $"El IdCatProvincia del titular no es un GUID válido: 'null'. " +
-                    MensajesLogging.SeEsperaGuidParaBuscarEnCatalogoDetalles);
-            }
-            
-            if (!idCiudad.HasValue)
-            {
-                throw new InvalidOperationException(
-                    $"El IdCatCiudad del titular no es un GUID válido: 'null'. " +
-                    MensajesLogging.SeEsperaGuidParaBuscarEnCatalogoDetalles);
-            }
+            ValidarIdsProvinciaYCiudad(idProvincia, idCiudad);
             
             var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ObtenerIdsAffinityUbicacionYGeneroAsync(
                 idProvincia.Value, idCiudad.Value, esGeneroGuid, guidGenero, codigoGenero, cancellationToken);
@@ -474,6 +461,23 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
     private static int ObtenerVendedorIdConFallback()
     {
         return ValoresAdicionales.VendedorIdAffinityFallback;
+    }
+
+    private static void ValidarIdsProvinciaYCiudad(Guid? idProvincia, Guid? idCiudad)
+    {
+        if (!idProvincia.HasValue)
+        {
+            throw new InvalidOperationException(
+                "El IdCatProvincia del titular no es un GUID válido: 'null'. " +
+                MensajesLogging.SeEsperaGuidParaBuscarEnCatalogoDetalles);
+        }
+
+        if (!idCiudad.HasValue)
+        {
+            throw new InvalidOperationException(
+                "El IdCatCiudad del titular no es un GUID válido: 'null'. " +
+                MensajesLogging.SeEsperaGuidParaBuscarEnCatalogoDetalles);
+        }
     }
 
     private static void ValidarDatosRequeridosPersona(DatosCliente datosTitular)

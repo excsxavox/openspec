@@ -75,12 +75,8 @@ public static class GrpcExtensions
             {
                 handler.SslOptions = new System.Net.Security.SslClientAuthenticationOptions
                 {
-                    RemoteCertificateValidationCallback = (sender, certificate, chain, sslPolicyErrors) =>
-                    {
-                        // En desarrollo local, aceptar cualquier certificado
-                        // En producción, esto debería validar correctamente
-                        return true;
-                    }
+                    // NOSONAR S4830: Requerido para gRPC local con certificados autofirmados
+                    RemoteCertificateValidationCallback = (sender, certificate, chain, sslPolicyErrors) => true
                 };
             }
 

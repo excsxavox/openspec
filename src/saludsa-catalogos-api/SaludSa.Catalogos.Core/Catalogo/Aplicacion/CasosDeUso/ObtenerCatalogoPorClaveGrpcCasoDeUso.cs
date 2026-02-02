@@ -60,8 +60,8 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
             var datos = await ObtenerDatosDesdeCacheOAffinityAsync(clave, parametros, tipoCatalogo, config, cancellationToken);
             if (datos == null)
             {
-                return CrearResultadoError(tipoCatalogo, config != null 
-                    ? $"Catálogo '{tipoCatalogo}' no encontrado en caché ni en Affinity." 
+                return CrearResultadoError(config != null
+                    ? $"Catálogo '{tipoCatalogo}' no encontrado en caché ni en Affinity."
                     : $"Catálogo '{tipoCatalogo}' no encontrado en caché.");
             }
 
@@ -156,7 +156,7 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         return (parametros, clave, null);
     }
 
-    private static ObtenerCatalogoPorClaveGrpcResultado CrearResultadoError(string tipoCatalogo, string mensaje)
+    private static ObtenerCatalogoPorClaveGrpcResultado CrearResultadoError(string mensaje)
     {
         return new ObtenerCatalogoPorClaveGrpcResultado(
             Exitoso: false,

@@ -991,17 +991,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         return null;
     }
 
-    private static bool BuscarSiPlanExisteEnRespuesta(JsonElement planesResponse, int idPlan)
-    {
-        var planesArray = ObtenerArrayDePlanes(planesResponse);
-        if (!planesArray.HasValue)
-        {
-            return false;
-        }
-
-        return BuscarPlanEnArray(planesArray.Value, idPlan);
-    }
-
     private static JsonElement? ObtenerArrayDePlanes(JsonElement planesResponse)
     {
         if (planesResponse.ValueKind == JsonValueKind.Array)

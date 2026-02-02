@@ -24,6 +24,9 @@ public class AffinityApiCliente : IAffinityApiCliente
     private const string EsquemaAutenticacionBearer = "Bearer";
     private const string NombreApiExterna = "Affinity";
     private const string SeparadorRutaUri = "/";
+    private const string ClaveLogClientTypeId = "ClientTypeId";
+    private const string ClaveLogPlanId = "PlanId";
+    private const string ClaveLogPaymentTypeId = "PaymentTypeId";
     
     private readonly HttpClient _httpClient;
     private readonly IConfiguration _configuration;
@@ -220,9 +223,9 @@ public class AffinityApiCliente : IAffinityApiCliente
             
             _loggerEventGrid.Info("Consultando plantillas de certificado en Affinity", new Dictionary<string, string>
             {
-                { "ClientTypeId", clientTypeId.ToString() },
-                { "PlanId", planId.ToString() },
-                { "PaymentTypeId", paymentTypeId.ToString() },
+                { ClaveLogClientTypeId, clientTypeId.ToString() },
+                { ClaveLogPlanId, planId.ToString() },
+                { ClaveLogPaymentTypeId, paymentTypeId.ToString() },
                 { "Url", url },
                 { ClavesLogging.FullUrl, fullUrl }
             });
@@ -249,9 +252,9 @@ public class AffinityApiCliente : IAffinityApiCliente
                 {
                     { "StatusCode", response.StatusCode.ToString() },
                     { "Status", response.StatusCode.ToString() },
-                    { "ClientTypeId", clientTypeId.ToString() },
-                    { "PlanId", planId.ToString() },
-                    { "PaymentTypeId", paymentTypeId.ToString() },
+                    { ClaveLogClientTypeId, clientTypeId.ToString() },
+                    { ClaveLogPlanId, planId.ToString() },
+                    { ClaveLogPaymentTypeId, paymentTypeId.ToString() },
                     { "Url", url },
                     { ClavesLogging.FullUrl, fullUrl },
                     { "ResponseContent", responseContent ?? "(vacía)" }
@@ -267,9 +270,9 @@ public class AffinityApiCliente : IAffinityApiCliente
             {
                 { "ExceptionType", ex.GetType().Name },
                 { "ExceptionMessage", ex.Message },
-                { "ClientTypeId", clientTypeId.ToString() },
-                { "PlanId", planId.ToString() },
-                { "PaymentTypeId", paymentTypeId.ToString() },
+                { ClaveLogClientTypeId, clientTypeId.ToString() },
+                { ClaveLogPlanId, planId.ToString() },
+                { ClaveLogPaymentTypeId, paymentTypeId.ToString() },
                 { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" }
             });
             return null;

@@ -16,6 +16,8 @@ namespace SaludSa.Ventas.Infraestructura.Adaptadores;
 /// </summary>
 public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCertificadoReportesServicio
 {
+    private const string ClaveLogIdVentas = "IdVentas";
+
     private readonly VentasDbContext _context;
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IConfiguration _configuration;
@@ -49,7 +51,7 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
             {
                 _loggerEventGrid.Warning(
                     "No se encontró la venta",
-                    new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
+                    new Dictionary<string, string> { { ClaveLogIdVentas, idVentas.ToString() } });
                 return false;
             }
 
@@ -57,7 +59,7 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
             {
                 _loggerEventGrid.Warning(
                     "El número de certificado está vacío para la venta",
-                    new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
+                    new Dictionary<string, string> { { ClaveLogIdVentas, idVentas.ToString() } });
                 return false;
             }
 
@@ -69,7 +71,7 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
             {
                 _loggerEventGrid.Warning(
                     "No se encontró el interviniente o su número de identificación para la venta",
-                    new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
+                    new Dictionary<string, string> { { ClaveLogIdVentas, idVentas.ToString() } });
                 return false;
             }
 
@@ -77,9 +79,7 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
             var nombreSecreto = _configuration["KeyVault:VentasConnectionSecret"];
             if (string.IsNullOrEmpty(nombreSecreto))
             {
-                _loggerEventGrid.Warning(
-                    "No se encontró la configuración de KeyVault:VentasConnectionSecret",
-                    null);
+                _loggerEventGrid.Warning("No se encontró la configuración de KeyVault:VentasConnectionSecret");
                 return false;
             }
 
@@ -88,7 +88,7 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
             {
                 _loggerEventGrid.Warning(
                     "No se encontró el secreto en Key Vault o está vacío",
-                    new Dictionary<string, string> { { "NombreSecreto", nombreSecreto } });
+                    new Dictionary<string, string> { { "NombreSecreto", nombreSecreto ?? string.Empty } });
                 return false;
             }
 
@@ -126,7 +126,7 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
                     new Dictionary<string, string>
                     {
                         { "Filas", filasActualizadasContratos.ToString() },
-                        { "IdVentas", idVentas.ToString() }
+                        { ClaveLogIdVentas, idVentas.ToString() }
                     });
             }
             catch (Exception ex)
@@ -134,7 +134,7 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
                 _loggerEventGrid.Error(
                     "Error al actualizar sl_rp_hechos_contratos para venta",
                     ex,
-                    new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
+                    new Dictionary<string, string> { { ClaveLogIdVentas, idVentas.ToString() } });
             }
 
             // Actualizar tabla sl_rp_hechos_cancelaciones
@@ -166,7 +166,7 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
                     new Dictionary<string, string>
                     {
                         { "Filas", filasActualizadasCancelaciones.ToString() },
-                        { "IdVentas", idVentas.ToString() }
+                        { ClaveLogIdVentas, idVentas.ToString() }
                     });
             }
             catch (Exception ex)
@@ -174,7 +174,7 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
                 _loggerEventGrid.Error(
                     "Error al actualizar sl_rp_hechos_cancelaciones para venta",
                     ex,
-                    new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
+                    new Dictionary<string, string> { { ClaveLogIdVentas, idVentas.ToString() } });
             }
 
             return registrosActualizados > 0;
@@ -184,7 +184,7 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
             _loggerEventGrid.Error(
                 "Error al actualizar número de certificado en tablas de reportes para venta",
                 ex,
-                new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
+                new Dictionary<string, string> { { ClaveLogIdVentas, idVentas.ToString() } });
             return false;
         }
     }

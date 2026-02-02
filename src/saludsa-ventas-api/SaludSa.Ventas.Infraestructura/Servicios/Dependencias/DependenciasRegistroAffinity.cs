@@ -28,6 +28,7 @@ public class DependenciasRegistroAffinity
     public IObtencionEmailContactoServicio ObtencionEmailContactoServicio { get; }
     public IObtencionVendedorAffinityServicio ObtencionVendedorAffinityServicio { get; }
 
+    // NOSONAR S107: Contenedor de DI con muchas dependencias; agrupar alteraría el patrón de inyección
     public DependenciasRegistroAffinity(
         IIntervinienteRepositorio intervinienteRepositorio,
         IInmuebleRepositorio inmuebleRepositorio,
