@@ -16,8 +16,8 @@ extends:
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
     functionAppDev: 'fn-notificaciones-nexsa-dev'
-    functionAppTest: 'fn-notifyexport-nexsa-test'
+    functionAppTest: 'fn-notificaciones-nexsa-test'
     environmentDev: 'fn-notificaciones-nexsa-dev'
-    environmentTest: 'fn-notifyexport-nexsa-test'
+    environmentTest: 'fn-notificaciones-nexsa-test'
     enableDev: true
     enableTest: false

@@ -20,5 +20,6 @@ extends:
     environmentDev: 'app-menu-nexsa-dev'
     environmentTest: 'app-menu-nexsa-test'
     requireDevApproval: true
+    useEnvironmentDev: true
     enableDev: true
     enableTest: false
