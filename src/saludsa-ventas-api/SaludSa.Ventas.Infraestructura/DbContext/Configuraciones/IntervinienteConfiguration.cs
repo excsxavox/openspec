@@ -16,8 +16,7 @@ public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente
                .IsRequired();
 
         builder.Property(p => p.IdCatTipoIdentificacion)
-               .HasMaxLength(100)
-               .IsRequired();
+               .ConfigureCatalogoRequerido();
 
         builder.Property(p => p.NumeroIdentificacion)
                .HasMaxLength(50)
@@ -41,12 +40,10 @@ public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente
                .HasMaxLength(500);
 
         builder.Property(p => p.IdCatProvincia)
-               .HasMaxLength(100)
-               .IsRequired(false);  // Nullable
+               .ConfigureCatalogoOpcional();
 
         builder.Property(p => p.IdCatCiudad)
-               .HasMaxLength(100)
-               .IsRequired(false);  // Nullable
+               .ConfigureCatalogoOpcional();
 
         builder.Property(p => p.Direccion)
                .HasMaxLength(500)
@@ -66,28 +63,7 @@ public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente
         builder.Property(p => p.IdAffinity)
                .IsRequired(false);
 
-        builder.Property(p => p.Activo)
-               .IsRequired()
-               .HasDefaultValue(true);
-
-        builder.Property(p => p.FechaCreacion)
-               .IsRequired();
-
-        builder.Property(p => p.FechaModificacion)
-               .IsRequired();
-
-        builder.Property(p => p.FechaEliminacion);
-
-        builder.Property(p => p.UsuarioCreacion)
-               .HasMaxLength(100)
-               .IsRequired();
-
-        builder.Property(p => p.UsuarioModificacion)
-               .HasMaxLength(100)
-               .IsRequired();
-
-        builder.Property(p => p.UsuarioEliminacion)
-               .HasMaxLength(100);
+        builder.ConfigureAuditoria();
 
         // Índice único compuesto: IdCompania + NumeroIdentificacion
         // No puede existir el mismo número de identificación para la misma compañía
