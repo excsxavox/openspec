@@ -81,7 +81,7 @@ GUIA-IMPLEMENTACION-ENDPOINT-PRODUCTOS.md
 CONFIGURACION-GRPC-PRODUCCION.md
 
 ## Proyectos omitidos temporalmente de esta rama
-src/saludsa-digitalizacion-api/## Configuración del SonarQube
+## Configuración del SonarQube
 *.sonarqube/
 ejecutar-sonar.ps1
 sonar_report/*
