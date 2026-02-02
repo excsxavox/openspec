@@ -81,8 +81,17 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             
             // Preparar datos comunes (ubicación, género, contacto, método de pago, vendedor)
             var datosComunes = await PrepararDatosComunesParaRegistroAsync(
-                intervinienteTitular, intervinienteFacturacion, clienteTitular,
-                idProvincia, idCiudad, venta.IdClienteTipoTitular, metodoPagoActivo, cancellationToken);
+                new ParametrosPreparacionDatosComunes
+                {
+                    IntervinienteTitular = intervinienteTitular,
+                    IntervinienteFacturacion = intervinienteFacturacion,
+                    ClienteTitular = clienteTitular,
+                    IdProvincia = idProvincia,
+                    IdCiudad = idCiudad,
+                    IdClienteTipoTitular = venta.IdClienteTipoTitular,
+                    MetodoPagoActivo = metodoPagoActivo
+                },
+                cancellationToken);
             
             // Calcular idTipoCliente temprano para determinar si necesitamos datos del contratante
             var idTipoCliente = venta.IdClienteTipoContratante == venta.IdClienteTipoTitular 
@@ -95,8 +104,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             
             ValidarDatosRequeridosPersona(datosTitular);
             
-            // Obtener idSponsor y detail_plan_id del catálogo de Affinity (secuencial porque detailPlan depende de idSponsor)
-            var (idSponsor, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
+            // Obtener detail_plan_id del catálogo de Affinity
+            var (_, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
             
             // Obtener idTipoPago desde el método de pago
             var (idTipoPago, _, _, _) = _dependencias.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
@@ -148,9 +157,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var datosBienes = await PrepararDatosComunesParaBienesAsync(
                 idProvincia, idCiudad, intervinienteTitular, intervinienteFacturacion,
                 venta.IdClienteTipoTitular, datosTitular.TipoIdentificacion,
-                metodoPagoActivo, inmueble, venta, cancellationToken);
+                metodoPagoActivo, inmueble, cancellationToken);
             
-            var (idSponsor, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
+            var (_, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
 
             var datosRequest = new DatosRequestRegistrarPropiedad(
                 datosTitular, venta, datosBienes.ProvinciaIdAffinity, datosBienes.CiudadIdAffinity, datosBienes.VendedorIdAffinity,
@@ -577,7 +586,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         string? tipoIdentificacion,
         MetodoPagoCliente? metodoPagoActivo,
         Inmueble inmueble,
-        Venta venta,
         CancellationToken cancellationToken)
     {
         var ubicacionTask = _dependencias.ServiciosPreparacionDatos.PreparacionDatosUbicacionServicio.ObtenerIdsAffinityDesdeInmuebleAsync(
@@ -614,29 +622,37 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         );
     }
 
+    /// <summary>
+    /// DTO para parámetros de preparación de datos comunes
+    /// </summary>
+    private sealed class ParametrosPreparacionDatosComunes
+    {
+        public required Interviniente IntervinienteTitular { get; init; }
+        public Interviniente? IntervinienteFacturacion { get; init; }
+        public ClienteEntity? ClienteTitular { get; init; }
+        public Guid? IdProvincia { get; init; }
+        public Guid? IdCiudad { get; init; }
+        public required Guid IdClienteTipoTitular { get; init; }
+        public MetodoPagoCliente? MetodoPagoActivo { get; init; }
+    }
+
     private async Task<(int GeneroIdAffinity, DatosUbicacionAffinity DatosUbicacion, DatosContactoAffinity DatosContacto, DatosMetodoPagoAffinity DatosMetodoPago, DatosVendedorZonaAffinity DatosVendedorZona)> PrepararDatosComunesParaRegistroAsync(
-        Interviniente intervinienteTitular,
-        Interviniente? intervinienteFacturacion,
-        ClienteEntity? clienteTitular,
-        Guid? idProvincia,
-        Guid? idCiudad,
-        Guid idClienteTipoTitular,
-        MetodoPagoCliente? metodoPagoActivo,
+        ParametrosPreparacionDatosComunes parametros,
         CancellationToken cancellationToken)
     {
-        var codigoGenero = PrepararDatosGenero(clienteTitular);
+        var codigoGenero = PrepararDatosGenero(parametros.ClienteTitular);
         var esGeneroGuid = Guid.TryParse(codigoGenero, out var guidGenero);
         
-        ValidarIdsProvinciaYCiudad(idProvincia, idCiudad);
+        ValidarIdsProvinciaYCiudad(parametros.IdProvincia, parametros.IdCiudad);
         
         var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ObtenerIdsAffinityUbicacionYGeneroAsync(
-            idProvincia!.Value, idCiudad!.Value, esGeneroGuid, guidGenero, codigoGenero, cancellationToken);
+            parametros.IdProvincia!.Value, parametros.IdCiudad!.Value, esGeneroGuid, guidGenero, codigoGenero, cancellationToken);
         
         var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync();
         var (telefono, tipoTelefonoAcronimo, email) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosContactoServicio.PrepararDatosContactoAsync(
-            intervinienteTitular, intervinienteFacturacion, idClienteTipoTitular, cancellationToken);
+            parametros.IntervinienteTitular, parametros.IntervinienteFacturacion, parametros.IdClienteTipoTitular, cancellationToken);
         var (_, numeroCuentaFinal, tipoCuentaIdAffinity) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoAsync(
-            metodoPagoActivo, cancellationToken);
+            parametros.MetodoPagoActivo, cancellationToken);
         
         return (
             generoIdAffinity,

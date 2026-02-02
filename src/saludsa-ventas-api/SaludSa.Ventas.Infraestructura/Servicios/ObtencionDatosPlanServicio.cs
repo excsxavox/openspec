@@ -990,40 +990,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         return null;
     }
 
-    private static JsonElement? ObtenerArrayDePlanes(JsonElement planesResponse)
-    {
-        if (planesResponse.ValueKind == JsonValueKind.Array)
-        {
-            return planesResponse;
-        }
-        
-        if (planesResponse.ValueKind == JsonValueKind.Object)
-        {
-            if (planesResponse.TryGetProperty("data", out var dataElement) && dataElement.ValueKind == JsonValueKind.Array)
-            {
-                return dataElement;
-            }
-            if (planesResponse.TryGetProperty("datos", out var datosElement) && datosElement.ValueKind == JsonValueKind.Array)
-            {
-                return datosElement;
-            }
-        }
-        
-        return null;
-    }
-
-    private static bool BuscarPlanEnArray(JsonElement planesArray, int idPlan)
-    {
-        foreach (var plan in planesArray.EnumerateArray())
-        {
-            var planId = ObtenerPlanIdDesdeElemento(plan);
-            if (planId.HasValue && planId.Value == (long)idPlan)
-            {
-                return true;
-            }
-        }
-        return false;
-    }
 
     private static long? ObtenerPlanIdDesdeElemento(JsonElement plan)
     {
