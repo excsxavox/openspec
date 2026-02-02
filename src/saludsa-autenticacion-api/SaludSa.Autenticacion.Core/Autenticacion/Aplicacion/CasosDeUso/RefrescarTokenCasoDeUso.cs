@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Servicios;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Enums;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -67,17 +69,17 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                 {
                     IdHistorialAcceso = Guid.NewGuid(),
                     IdUsuario = tokenAntiguo?.IdUsuario,
-                    TipoEvento = "TOKEN_REFRESH_FAILED",
+                    TipoEvento = TipoEventoAuditoria.TokenRefreshFailed.ToStringValue(),
                     Descripcion = "Intento de usar token revocado o inválido",
                     IpOrigen = ipOrigen,
                     UserAgent = userAgent,
                     UserAgentHash = ComputeSha256Hash(userAgent),
                     FechaEvento = DateTime.UtcNow,
-                    ResultadoEvento = "FALLIDO",
-                    NivelRiesgo = "ALTO",
+                    ResultadoEvento = ResultadoEventoAuditoria.Fallido.ToStringValue(),
+                    NivelRiesgo = NivelRiesgoAuditoria.Alto.ToStringValue(),
                     DetallesAdicionales = JsonSerializer.Serialize(new { motivo = "token_revocado_o_invalido" }),
                     CorrelationId = correlationId,
-                    CodigoRespuesta = 400
+                    CodigoRespuesta = (int)HttpStatusCode.BadRequest
                 }, cancellationToken);
                 
                 return Resultado<TokenRespuesta>.Fallo(new List<string> { "Refresh token inválido o expirado." });
@@ -126,9 +128,8 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
             // 7. Generar nuevo refresh token
             var nuevoRefreshToken = _serviciosRefrescoToken.ServicioGeneradorToken.GenerarRefreshToken();
 
-            // 8. Obtener tiempo de expiración desde configuración (en minutos)
-            var refreshTokenExpirationMinutes = int.Parse(
-                _serviciosRefrescoToken.Configuracion["Jwt:RefreshTokenExpirationMinutes"] ?? "2880"); // 2 días por defecto
+            // 8. Obtener tiempo de expiración desde Key Vault (en minutos)
+            var refreshTokenExpirationMinutes = await _serviciosRefrescoToken.ProveedorJwt.ObtenerRefreshTokenExpirationMinutesAsync();
 
             // 9. Guardar nuevo RefreshToken en BD con rotation
             var nuevoTokenHash = ComputeSha256Hash(nuevoRefreshToken);
@@ -160,14 +161,14 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
             {
                 IdHistorialAcceso = Guid.NewGuid(),
                 IdUsuario = usuario.IdUsuario,
-                TipoEvento = "TOKEN_REFRESH_SUCCESS",
+                TipoEvento = TipoEventoAuditoria.TokenRefreshSuccess.ToStringValue(),
                 Descripcion = "Token refrescado exitosamente",
                 IpOrigen = ipOrigen,
                 UserAgent = userAgent,
                 UserAgentHash = ComputeSha256Hash(userAgent),
                 FechaEvento = DateTime.UtcNow,
-                ResultadoEvento = "EXITOSO",
-                NivelRiesgo = "BAJO",
+                ResultadoEvento = ResultadoEventoAuditoria.Exitoso.ToStringValue(),
+                NivelRiesgo = NivelRiesgoAuditoria.Bajo.ToStringValue(),
                 DetallesAdicionales = JsonSerializer.Serialize(new
                 {
                     idSesion = tokenAntiguo.IdSesion?.ToString(),
@@ -181,7 +182,7 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
             // Registrar evento de token refrescado en EventGrid
             var eventoRefresh = AutenticacionEvento.TokenRefrescado(
                 usuario.Correo,
-                "EntraID");
+                ProveedorOAuth.EntraId.ToStringValue());
             await _auditoria.RegistrarEventoAsync(eventoRefresh);
 
             // 11. Obtener IdAffinity de CompaniaNegocio
@@ -212,12 +213,16 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                 }
             }
 
-            // 12. Construir respuesta
+            // 12. Obtener tiempo de expiración del Access Token desde Key Vault (en segundos)
+            var accessTokenExpirationMinutes = await _serviciosRefrescoToken.ProveedorJwt.ObtenerAccessTokenExpirationMinutesAsync();
+            var expiresInSeconds = accessTokenExpirationMinutes * 60;
+
+            // 13. Construir respuesta
             var respuesta = new TokenRespuesta(
                 AccessToken: nuevoAccessToken,
                 RefreshToken: nuevoRefreshToken,
-                TokenType: "Bearer",
-                ExpiresIn: 3600,
+                TokenType: TipoToken.Bearer.ToStringValue(),
+                ExpiresIn: expiresInSeconds,
                 Usuario: new UsuarioInfoRespuesta(
                     usuario.IdUsuario,
                     usuario.Correo,
