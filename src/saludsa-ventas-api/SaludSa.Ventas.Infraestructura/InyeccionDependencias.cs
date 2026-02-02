@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -165,7 +166,7 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosMetodoPagoServicio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosFacturacionServicio>()));
         
-        services.AddScoped<DependenciasServiciosObtencionDatos>(sp =>
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasServiciosObtencionDatos, DependenciasServiciosObtencionDatos>(sp =>
             new DependenciasServiciosObtencionDatos(
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosVentaServicio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosEmpresaServicio>(),
@@ -173,26 +174,26 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionMetodosPagoServicio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosPlanServicio>()));
         
-        services.AddScoped<DependenciasRepositoriosCertificado>(sp =>
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasRepositoriosCertificado, DependenciasRepositoriosCertificado>(sp =>
             new DependenciasRepositoriosCertificado(
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>()));
         
-        services.AddScoped<DependenciasRegistroAffinity>(sp =>
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasRegistroAffinity, DependenciasRegistroAffinity>(sp =>
             new DependenciasRegistroAffinity
             {
                 IntervinienteRepositorio = sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 InmuebleRepositorio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IInmuebleRepositorio>(),
                 CatalogosGrpcClient = sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.ICatalogosGrpcClient>(),
                 ConversionCodigosAffinityServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio>(),
-                ServiciosPreparacionDatos = sp.GetRequiredService<DependenciasServiciosPreparacionDatos>(),
+                ServiciosPreparacionDatos = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasServiciosPreparacionDatos>(),
                 ConstruccionRequestServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConstruccionRequestServicio>(),
                 ObtencionDatosPlanServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosPlanServicio>(),
                 ServicioUsuarios = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IServicioUsuarios>(),
                 ObtencionMetodosPagoServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionMetodosPagoServicio>(),
                 ObtencionDatosClienteServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosClienteServicio>(),
                 ClienteRepositorio = sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
-                DbContextFactory = sp.GetRequiredService<IDbContextFactory<VentasDbContext>>(),
+                RepositorioFactory = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IRepositorioFactory>(),
                 ObtencionEmailContactoServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionEmailContactoServicio>(),
                 ObtencionVendedorAffinityServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionVendedorAffinityServicio>()
             });
@@ -219,9 +220,20 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosFacturacionServicio, PreparacionDatosFacturacionServicio>();
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConstruccionRequestServicio, ConstruccionRequestServicio>();
         
-        // Casos de uso de Certificados (orquestadores) - implementaciones en Infraestructura/CasosDeUso
-        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, CasosDeUso.EnriquecerCertificadoRequestDesdeVentaCasoDeUso>();
-        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IRegistroAffinityServicio, CasosDeUso.RegistroAffinityCasoDeUso>();
+        // Factory para crear repositorios (para paralelización)
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IRepositorioFactory, Servicios.RepositorioFactory>();
+        
+        // Dependencias agrupadas de servicios de preparación de datos
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasServiciosPreparacionDatos, DependenciasServiciosPreparacionDatos>(sp =>
+            new DependenciasServiciosPreparacionDatos(
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosUbicacionServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosContactoServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosMetodoPagoServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosFacturacionServicio>()));
+        
+        // Casos de uso de Certificados (orquestadores) - implementaciones en Core/Certificado/Aplicacion/CasosDeUso
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.EnriquecerCertificadoRequestDesdeVentaCasoDeUso>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IRegistroAffinityServicio, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.RegistroAffinityCasoDeUso>();
         
         // Servicio para ventas en Affinity (registro de personas y propiedades)
         services.AddScoped<IServicioVentaAffinity, ServicioVentaAffinity>();

@@ -1,16 +1,10 @@
-using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
-using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
-using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
-using SaludSa.Ventas.Infraestructura.DbContext;
-using SaludSa.Ventas.Infraestructura.Repositorios;
-using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 
-namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para enriquecer un GenerarCertificadoRequest desde los datos de una venta existente.
@@ -18,27 +12,27 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 /// </summary>
 public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertificadoRequestDesdeVentaServicio
 {
-    private readonly DependenciasRepositoriosCertificado _repositorios;
-    private readonly DependenciasServiciosObtencionDatos _serviciosObtencionDatos;
+    private readonly IDependenciasRepositoriosCertificado _repositorios;
+    private readonly IDependenciasServiciosObtencionDatos _serviciosObtencionDatos;
     private readonly IRegistroAffinityServicio _registroAffinityServicio;
     private readonly IConstruccionRequestServicio _construccionRequestServicio;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IDbContextFactory<VentasDbContext> _dbContextFactory;
+    private readonly IRepositorioFactory _repositorioFactory;
 
     public EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
-        DependenciasRepositoriosCertificado repositorios,
-        DependenciasServiciosObtencionDatos serviciosObtencionDatos,
+        IDependenciasRepositoriosCertificado repositorios,
+        IDependenciasServiciosObtencionDatos serviciosObtencionDatos,
         IRegistroAffinityServicio registroAffinityServicio,
         IConstruccionRequestServicio construccionRequestServicio,
         ILoggerPort loggerEventGrid,
-        IDbContextFactory<VentasDbContext> dbContextFactory)
+        IRepositorioFactory repositorioFactory)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
         _registroAffinityServicio = registroAffinityServicio ?? throw new ArgumentNullException(nameof(registroAffinityServicio));
         _construccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
+        _repositorioFactory = repositorioFactory ?? throw new ArgumentNullException(nameof(repositorioFactory));
     }
 
     public async Task<GenerarCertificadoRequest> EnriquecerDesdeVentaAsync(
@@ -159,32 +153,28 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
 
     /// <summary>
     /// Obtiene todos los datos necesarios para el registro en Affinity
-    /// OPTIMIZACIÓN: Usa instancias separadas de DbContext para paralelizar consultas independientes
+    /// OPTIMIZACIÓN: Usa instancias separadas de repositorios para paralelizar consultas independientes
     /// IMPORTANTE: Los servicios inyectados (ObtencionDatosClienteServicio, ObtencionMetodosPagoServicio) 
     /// usan repositorios con DbContext scoped compartido, por lo que deben ejecutarse secuencialmente
     /// </summary>
     private async Task<DatosRegistroAffinity> ObtenerDatosParaRegistroAsync(Venta venta, CancellationToken cancellationToken)
     {
-        // Crear instancias separadas de DbContext para paralelizar consultas independientes
-        await using var contexto1 = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var contexto2 = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        
-        // Crear repositorios temporales con contextos separados para paralelización
-        var intervinienteRepositorio1 = new IntervinienteRepositorio(contexto1, _loggerEventGrid);
-        var clienteRepositorio2 = new ClienteRepositorio(contexto2, _loggerEventGrid);
+        // Crear instancias separadas de repositorios para paralelizar consultas independientes
+        var intervinienteRepositorio1 = await _repositorioFactory.CrearIntervinienteRepositorioAsync(cancellationToken);
+        var clienteRepositorio2 = await _repositorioFactory.CrearClienteRepositorioAsync(cancellationToken);
         
         // IMPORTANTE: Los servicios inyectados usan repositorios con DbContext scoped compartido,
         // por lo que deben ejecutarse secuencialmente para evitar errores de concurrencia
         var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
         var metodosPago = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
         
-        // Paralelizar solo las consultas que usan contextos separados
+        // Paralelizar solo las consultas que usan repositorios separados
         var intervinienteFacturacionTask = intervinienteRepositorio1.ObtenerPorIdAsync(
             venta.IdIntervinienteTipoFacturacion, cancellationToken);
         var clienteTitularTask = clienteRepositorio2.ObtenerPorIdAsync(
             venta.IdClienteTipoTitular, cancellationToken);
         
-        // Esperar las consultas paralelas que usan contextos separados
+        // Esperar las consultas paralelas que usan repositorios separados
         await Task.WhenAll(intervinienteFacturacionTask, clienteTitularTask);
         
         var intervinienteFacturacion = await intervinienteFacturacionTask;

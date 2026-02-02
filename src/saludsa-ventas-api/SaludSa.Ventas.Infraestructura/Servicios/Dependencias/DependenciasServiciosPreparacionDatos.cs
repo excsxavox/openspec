@@ -5,7 +5,7 @@ namespace SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 /// <summary>
 /// Dependencias agrupadas de servicios de preparación de datos para reducir parámetros del constructor
 /// </summary>
-public class DependenciasServiciosPreparacionDatos
+public class DependenciasServiciosPreparacionDatos : IDependenciasServiciosPreparacionDatos
 {
     public IPreparacionDatosUbicacionServicio PreparacionDatosUbicacionServicio { get; }
     public IPreparacionDatosContactoServicio PreparacionDatosContactoServicio { get; }

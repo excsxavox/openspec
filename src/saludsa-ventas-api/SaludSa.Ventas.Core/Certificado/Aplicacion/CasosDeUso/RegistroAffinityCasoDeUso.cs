@@ -1,6 +1,5 @@
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -14,14 +13,9 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using ClavesJsonCore = SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesJson;
 using ClavesLoggingCore = SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesLogging;
-using ClavesLoggingInfraestructura = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
-using MensajesLogging = SaludSa.Ventas.Infraestructura.Constantes.MensajesLogging;
-using SaludSa.Ventas.Infraestructura.DbContext;
-using SaludSa.Ventas.Infraestructura.Repositorios;
-using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 
-namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para registrar en Affinity (personas o bienes)
@@ -29,11 +23,11 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 /// </summary>
 public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
 {
-    private readonly DependenciasRegistroAffinity _dependencias;
+    private readonly IDependenciasRegistroAffinity _dependencias;
     private readonly ILoggerPort _loggerEventGrid;
 
     public RegistroAffinityCasoDeUso(
-        DependenciasRegistroAffinity dependencias,
+        IDependenciasRegistroAffinity dependencias,
         ILoggerPort loggerEventGrid)
     {
         _dependencias = dependencias ?? throw new ArgumentNullException(nameof(dependencias));
@@ -175,7 +169,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         }
     }
 
-
     private async Task<Interviniente> ObtenerIntervinienteTitularAsync(
         ClienteEntity? clienteTitular,
         CancellationToken cancellationToken)
@@ -188,7 +181,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         IIntervinienteRepositorio intervinienteRepositorio,
         CancellationToken cancellationToken)
     {
-        // Siempre obtener el interviniente del cliente titular para business_name (RazonSocial)
         if (clienteTitular == null)
         {
             throw new InvalidOperationException("No se puede registrar: el interviniente titular es requerido");
@@ -209,14 +201,12 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
     {
         var codigoGeneroOriginal = clienteTitular?.IdCatGenero;
         
-        // Si es un GUID, retornarlo como GUID para obtener directamente CodigoAffinity desde CatalogoDetalles
         if (!string.IsNullOrWhiteSpace(codigoGeneroOriginal) &&
             Guid.TryParse(codigoGeneroOriginal, out _))
         {
-            return codigoGeneroOriginal; // Retornar GUID para que se maneje en ConvertirCodigosAIdsAffinityAsync
+            return codigoGeneroOriginal;
         }
         
-        // Si no es GUID, normalizar normalmente
         return NormalizarCodigoGenero(codigoGeneroOriginal);
     }
 
@@ -226,23 +216,18 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         {
             throw new InvalidOperationException(
                 $"No se puede normalizar código de género: el valor está vacío o es null. " +
-                $"IdCatGenero debe tener un valor válido (M, F, MASCULINO, FEMENINO, o GUID). " +
-                $"NO se puede usar 'MASCULINO' como fallback.");
+                $"IdCatGenero debe tener un valor válido (M, F, MASCULINO, FEMENINO, o GUID).");
         }
 
         var codigoNormalizado = idCatGenero.Trim().ToUpperInvariant();
 
-        // Si es un GUID, NO debería llegar aquí - lanzar excepción
         if (Guid.TryParse(codigoNormalizado, out var guidGenero))
         {
             throw new InvalidOperationException(
                 $"NormalizarCodigoGenero NO debe recibir un GUID. " +
-                $"GUID recibido: {guidGenero}. " +
-                $"El GUID debe manejarse directamente usando ObtenerIdAffinityGeneroDesdeGuidAsync. " +
-                $"Verifique que PrepararDatosGenero detecte GUIDs correctamente.");
+                $"GUID recibido: {guidGenero}.");
         }
 
-        // Si es un código de una letra, convertir a nombre completo
         if (codigoNormalizado == "M")
         {
             return ValoresGenero.Masculino;
@@ -253,41 +238,18 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             return "FEMENINO";
         }
 
-        // Si ya viene como "MASCULINO" o "FEMENINO", retornar tal cual
         if (codigoNormalizado == ValoresGenero.Masculino || codigoNormalizado == ValoresGenero.Femenino)
         {
             return codigoNormalizado;
         }
 
-        // Si no coincide con ningún patrón conocido, lanzar excepción
         throw new InvalidOperationException(
-            $"No se puede normalizar código de género: '{idCatGenero}' no es un código válido. " +
-            $"Valores esperados: 'M', 'F', 'MASCULINO', 'FEMENINO', o un GUID válido. " +
-            $"NO se puede usar 'MASCULINO' como fallback.");
+            $"No se puede normalizar código de género: '{idCatGenero}' no es un código válido.");
     }
 
     private static async Task<(int vendedorId, int? zonificacionId)> ObtenerIdsVendedorYZonaAsync()
     {
-        var vendedorIdNullable = await ObtenerIdAffinityVendedorAsync();
-        var vendedorId = vendedorIdNullable ?? ObtenerVendedorIdConFallback();
-
-        var zonificacionId = await ObtenerIdAffinityZonaAsync();
-        return (vendedorId, zonificacionId);
-    }
-
-    private static Task<int?> ObtenerIdAffinityVendedorAsync()
-    {
-        return Task.FromResult<int?>(null);
-    }
-
-    private static Task<int?> ObtenerIdAffinityZonaAsync()
-    {
-        return Task.FromResult<int?>(null);
-    }
-
-    private static int ObtenerVendedorIdConFallback()
-    {
-        return ValoresAdicionales.VendedorIdAffinityFallback;
+        return (ValoresAdicionales.VendedorIdAffinityFallback, null);
     }
 
     private static void ValidarIdsProvinciaYCiudad(Guid? idProvincia, Guid? idCiudad)
@@ -296,14 +258,14 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         {
             throw new InvalidOperationException(
                 "El IdCatProvincia del titular no es un GUID válido: 'null'. " +
-                MensajesLogging.SeEsperaGuidParaBuscarEnCatalogoDetalles);
+                "Se espera un GUID para buscar en CatalogoDetalles.");
         }
 
         if (!idCiudad.HasValue)
         {
             throw new InvalidOperationException(
                 "El IdCatCiudad del titular no es un GUID válido: 'null'. " +
-                MensajesLogging.SeEsperaGuidParaBuscarEnCatalogoDetalles);
+                "Se espera un GUID para buscar en CatalogoDetalles.");
         }
     }
 
@@ -336,13 +298,11 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         if (inmuebles == null || inmuebles.Count == 0)
         {
             throw new InvalidOperationException(
-                $"No se puede registrar propiedad: no se encontraron inmuebles para la venta {idVentas}. " +
-                $"Los datos de dirección del bien deben venir de la tabla Ventas.Inmuebles.");
+                $"No se puede registrar propiedad: no se encontraron inmuebles para la venta {idVentas}.");
         }
 
         return inmuebles.FirstOrDefault(i => i.Activo) ?? inmuebles[0];
     }
-
 
     private static (string telefono, int tipoTelefonoId) ObtenerDatosTelefonoParaBienes(Interviniente intervinienteTitular)
     {
@@ -358,7 +318,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             throw new InvalidOperationException("No se puede obtener teléfono: el interviniente es null");
         }
 
-        // Priorizar celular sobre teléfono fijo
         if (!string.IsNullOrWhiteSpace(interviniente.Celular))
         {
             return (interviniente.Celular.Trim(), ValoresAdicionales.Cel, 1);
@@ -393,11 +352,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         return email;
     }
 
-
-    /// <summary>
-    /// Prepara los datos del contratante para construir el objeto holder cuando idTipoCliente = 2
-    /// Reutiliza la misma lógica que se usa para preparar datos de facturación en bienes
-    /// </summary>
     private async Task<(DatosCliente DatosCliente, Interviniente Interviniente, int GeneroId, DatosUbicacionAffinity DatosUbicacion, DatosContactoAffinity DatosContacto)?> PrepararDatosContratanteParaHolderAsync(
         Guid idClienteContratante,
         Interviniente? intervinienteFacturacion,
@@ -405,15 +359,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
     {
         try
         {
-            // OPTIMIZACIÓN: Usar instancias separadas de DbContext para paralelizar consultas independientes
-            await using var contexto1 = await _dependencias.DbContextFactory.CreateDbContextAsync(cancellationToken);
-            await using var contexto2 = await _dependencias.DbContextFactory.CreateDbContextAsync(cancellationToken);
+            var clienteRepositorio1 = await _dependencias.RepositorioFactory.CrearClienteRepositorioAsync(cancellationToken);
+            var intervinienteRepositorio2 = await _dependencias.RepositorioFactory.CrearIntervinienteRepositorioAsync(cancellationToken);
             
-            // Crear repositorios temporales con contextos separados para paralelización
-            var clienteRepositorio1 = new ClienteRepositorio(contexto1, _loggerEventGrid);
-            var intervinienteRepositorio2 = new IntervinienteRepositorio(contexto2, _loggerEventGrid);
-            
-            // Paralelizar consultas independientes usando instancias separadas de DbContext
             var clienteContratanteTask = clienteRepositorio1.ObtenerPorIdAsync(idClienteContratante, cancellationToken);
             var datosContratanteTask = _dependencias.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(idClienteContratante, cancellationToken);
             
@@ -428,7 +376,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var datosContratante = await datosContratanteTask;
             var intervinienteContratante = await ObtenerIntervinienteTitularAsyncConRepositorio(clienteContratante, intervinienteRepositorio2, cancellationToken);
             
-            // Preparar datos de ubicación y género (reutilizando método compartido)
             var (idProvinciaContratante, idCiudadContratante) = ExtraerGuidsProvinciaYCiudad(
                 intervinienteContratante.IdCatProvincia, intervinienteContratante.IdCatCiudad);
             
@@ -439,10 +386,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             
             var (provinciaIdAffinityContratante, ciudadIdAffinityContratante, generoIdAffinityContratante) = 
                 await ObtenerIdsAffinityUbicacionYGeneroAsync(
-                    idProvinciaContratante!.Value, idCiudadContratante!.Value, 
+                    idProvinciaContratante!.Value, idCiudadContratante!.Value,
                     esGeneroGuidContratante, guidGeneroContratante, codigoGeneroContratante, cancellationToken);
             
-            // Preparar datos de contacto (reutilizando servicio existente)
             (string? telefonoContratante, string? tipoTelefonoAcronimoContratante, string? emailContratante) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosContactoServicio.PrepararDatosContactoAsync(
                 intervinienteContratante, intervinienteFacturacion, idClienteContratante, cancellationToken);
             
@@ -461,7 +407,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClavesLoggingInfraestructura.IdClientes, idClienteContratante.ToString() }
+                    { ClavesLoggingCore.IdClientes, idClienteContratante.ToString() }
                 });
             return null;
         }
@@ -471,46 +417,39 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
     {
         var partesDireccion = new List<string>();
 
-        // Calle Principal
         if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
         {
             partesDireccion.Add(inmueble.CallePrincipal.Trim());
         }
 
-        // Calle Secundaria (si existe)
         if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
         {
             partesDireccion.Add(inmueble.CalleSecundaria.Trim());
         }
 
-        // Sector
         if (!string.IsNullOrWhiteSpace(inmueble.Sector))
         {
             partesDireccion.Add(inmueble.Sector.Trim());
         }
 
-        // Nombre Conjunto (si existe)
         if (!string.IsNullOrWhiteSpace(inmueble.NombreConjunto))
         {
             partesDireccion.Add(inmueble.NombreConjunto.Trim());
         }
 
-        // Número Manzana (si existe)
         if (!string.IsNullOrWhiteSpace(inmueble.NumeroManzana))
         {
             partesDireccion.Add($"Mzna. {inmueble.NumeroManzana.Trim()}");
         }
 
-        // Número Casa
         if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
         {
             partesDireccion.Add($"Casa {inmueble.NumeroCasa.Trim()}");
         }
 
-        // Si no hay ninguna parte, usar dirección por defecto
         if (partesDireccion.Count == 0)
         {
-            return "Dirección no especificada"; // Hardcodeado: dirección por defecto cuando no hay datos
+            return "Dirección no especificada";
         }
 
         return string.Join(", ", partesDireccion);
@@ -558,7 +497,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
     {
         var jsonBody = JsonSerializer.Serialize(registrarPropiedadRequest);
         
-        // Log para verificar que detallePlanId esté presente en el JSON
         _loggerEventGrid.Info(
             "Enviando request de registrar propiedad a catálogos",
             new Dictionary<string, string>
@@ -572,14 +510,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             "propiedad",
             cancellationToken);
         
-        // Para propiedades, el ventaId es en realidad contratoId
         return (numeroCertificado, ventaId);
     }
 
-    /// <summary>
-    /// Método helper compartido para enviar registros a Affinity (persona o propiedad).
-    /// Elimina duplicación de código entre EnviarRegistroPersonaAsync y EnviarRegistroPropiedadAsync.
-    /// </summary>
     private async Task<(string? numeroCertificado, long? ventaId)> EnviarRegistroAffinityAsync(
         object request,
         Func<string, CancellationToken, Task<CatalogoRespuestaDto>> llamadaGrpc,
@@ -603,7 +536,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             string? numeroCertificado = null;
             long? ventaId = null;
 
-            // Buscar número de certificado en diferentes formatos (Affinity devuelve certificate_number)
             if (respuesta.TryGetProperty(ClavesJsonCore.NumeroCertificadoIngles, out var certElement) ||
                 respuesta.TryGetProperty(ClavesJsonCore.NumeroCertificado, out certElement) ||
                 respuesta.TryGetProperty(ClavesJsonCore.NumeroCertificadoSnakeCase, out certElement))
@@ -611,7 +543,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 numeroCertificado = certElement.GetString();
             }
 
-            // Buscar ventaId o contratoId según el tipo de registro
             if (respuesta.TryGetProperty(ClavesJsonCore.VentaId, out var ventaIdElement) &&
                 ventaIdElement.ValueKind == JsonValueKind.Number)
             {
@@ -637,10 +568,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         }
     }
 
-    /// <summary>
-    /// Prepara datos comunes necesarios para el registro de bienes (ubicación, vendedor, método de pago, código identificación, email, facturación, teléfono, dirección, coberturas).
-    /// Método compartido que elimina duplicación y reduce complejidad cognitiva en RegistrarBienesEnAffinityAsync.
-    /// </summary>
     private async Task<(int ProvinciaIdAffinity, int CiudadIdAffinity, int VendedorIdAffinity, int TipoCuentaIdAffinity, string NumeroCuenta, string CodigoIdentificacion, string Email, DatosFacturacionAffinity? DatosFacturacion, string Telefono, int TipoTelefonoId, string Direccion, bool TieneCoberturaContenido, bool TieneCoberturaEstructura, int? EstructuraId, string? NombreNegocio)> PrepararDatosComunesParaBienesAsync(
         Guid? idProvincia,
         Guid? idCiudad,
@@ -653,8 +580,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         Venta venta,
         CancellationToken cancellationToken)
     {
-        // NOTA: Las consultas que usan repositorios deben ejecutarse secuencialmente porque comparten la misma instancia de DbContext
-        // Las consultas a servicios externos (gRPC) pueden ejecutarse en paralelo si no usan DbContext
         var ubicacionTask = _dependencias.ServiciosPreparacionDatos.PreparacionDatosUbicacionServicio.ObtenerIdsAffinityDesdeInmuebleAsync(
             idProvincia, idCiudad, cancellationToken);
         var vendedorTask = _dependencias.ObtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
@@ -663,7 +588,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         var codigoIdentificacionTask = ObtenerCodigoIdentificacionConFallbackAsync(
             tipoIdentificacion, cancellationToken);
         
-        // Ejecutar consultas a servicios externos en paralelo (no usan DbContext)
         await Task.WhenAll(ubicacionTask, vendedorTask, metodoPagoTask, codigoIdentificacionTask);
         
         var (provinciaIdAffinity, ciudadIdAffinity) = await ubicacionTask;
@@ -671,7 +595,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         var (_, numeroCuenta, tipoCuentaIdAffinity) = await metodoPagoTask;
         var codigoIdentificacion = await codigoIdentificacionTask;
         
-        // Ejecutar consultas que usan repositorios secuencialmente (comparten DbContext)
         var email = await ObtenerEmailConFallbackAsync(
             intervinienteTitular, intervinienteFacturacion, idClienteTipoTitular, cancellationToken);
         var datosFacturacion = intervinienteFacturacion != null
@@ -681,7 +604,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         var (telefono, tipoTelefonoId) = ObtenerDatosTelefonoParaBienes(intervinienteTitular);
         var direccion = ConstruirDireccionDesdeInmueble(inmueble);
         var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
-        var tieneCoberturaContenido = true; // Por defecto, los bienes tienen cobertura de contenido
+        var tieneCoberturaContenido = true;
         
         return (
             provinciaIdAffinity, ciudadIdAffinity, vendedorIdAffinity, tipoCuentaIdAffinity, numeroCuenta,
@@ -691,10 +614,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         );
     }
 
-    /// <summary>
-    /// Prepara datos comunes necesarios para el registro (ubicación, género, contacto, método de pago, vendedor).
-    /// Método compartido que elimina duplicación entre RegistrarPersonaEnAffinityAsync y reduce complejidad cognitiva.
-    /// </summary>
     private async Task<(int GeneroIdAffinity, DatosUbicacionAffinity DatosUbicacion, DatosContactoAffinity DatosContacto, DatosMetodoPagoAffinity DatosMetodoPago, DatosVendedorZonaAffinity DatosVendedorZona)> PrepararDatosComunesParaRegistroAsync(
         Interviniente intervinienteTitular,
         Interviniente? intervinienteFacturacion,
@@ -705,7 +624,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         MetodoPagoCliente? metodoPagoActivo,
         CancellationToken cancellationToken)
     {
-        // Convertir género desde GUID o código
         var codigoGenero = PrepararDatosGenero(clienteTitular);
         var esGeneroGuid = Guid.TryParse(codigoGenero, out var guidGenero);
         
@@ -714,7 +632,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ObtenerIdsAffinityUbicacionYGeneroAsync(
             idProvincia!.Value, idCiudad!.Value, esGeneroGuid, guidGenero, codigoGenero, cancellationToken);
         
-        // NOTA: Las consultas deben ejecutarse secuencialmente porque los servicios usan repositorios que comparten la misma instancia de DbContext
         var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync();
         var (telefono, tipoTelefonoAcronimo, email) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosContactoServicio.PrepararDatosContactoAsync(
             intervinienteTitular, intervinienteFacturacion, idClienteTipoTitular, cancellationToken);
@@ -730,10 +647,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         );
     }
 
-    /// <summary>
-    /// Helper compartido para extraer GUIDs de provincia y ciudad desde strings.
-    /// Elimina duplicación de código entre RegistrarPersonaEnAffinityAsync y RegistrarBienesEnAffinityAsync.
-    /// </summary>
     private static (Guid? idProvincia, Guid? idCiudad) ExtraerGuidsProvinciaYCiudad(
         string? idCatProvincia, string? idCatCiudad)
     {
@@ -753,10 +666,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         return (idProvincia, idCiudad);
     }
 
-    /// <summary>
-    /// Prepara los datos del contratante si idTipoCliente indica que son diferentes del titular.
-    /// Reduce complejidad cognitiva extrayendo esta lógica del método principal.
-    /// </summary>
     private async Task<(DatosCliente? DatosCliente, Interviniente? Interviniente, int? GeneroId, DatosUbicacionAffinity? DatosUbicacion, DatosContactoAffinity? DatosContacto, string? CodigoIdentificacion)> PrepararDatosContratanteSiEsNecesarioAsync(
         int idTipoCliente,
         Guid idClienteTipoContratante,
@@ -789,10 +698,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         );
     }
 
-    /// <summary>
-    /// Helper compartido para loggear errores al registrar en Affinity.
-    /// Elimina duplicación de código entre los bloques catch de RegistrarPersonaEnAffinityAsync y RegistrarBienesEnAffinityAsync.
-    /// </summary>
     private void LogErrorRegistroAffinity(Exception ex, Venta venta, string tipoRegistro)
     {
         _loggerEventGrid.Error(
@@ -834,8 +739,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         {
             throw new InvalidOperationException(
                 $"No se pudo obtener ID de Affinity para la provincia del titular. " +
-                $"IdCatProvincia: {idProvincia}. " +
-                $"Verifique que el catálogo 'PROVINCIAS' tenga un registro con este GUID y que tenga CodigoAffinity configurado.");
+                $"IdCatProvincia: {idProvincia}.");
         }
     }
 
@@ -845,8 +749,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         {
             throw new InvalidOperationException(
                 $"No se pudo obtener ID de Affinity para la ciudad del titular. " +
-                $"IdCatCiudad: {idCiudad}. " +
-                $"Verifique que el catálogo 'CIUDADES' tenga un registro con este GUID y que tenga CodigoAffinity configurado.");
+                $"IdCatCiudad: {idCiudad}.");
         }
     }
 
@@ -855,16 +758,12 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         if (!generoIdAffinity.HasValue)
         {
             var mensajeGenero = esGeneroGuid
-                ? $"No se pudo obtener ID de Affinity para el género del titular. IdCatGenero: {guidGenero}. Verifique que el catálogo 'GENEROS' tenga un registro con este GUID y que tenga CodigoAffinity configurado."
-                : $"No se pudo convertir el código de género '{codigoGenero}' a ID de Affinity. El servicio de catálogos puede no estar disponible o el código no existe en el catálogo.";
+                ? $"No se pudo obtener ID de Affinity para el género del titular. IdCatGenero: {guidGenero}."
+                : $"No se pudo convertir el código de género '{codigoGenero}' a ID de Affinity.";
             throw new InvalidOperationException(mensajeGenero);
         }
     }
 
-    /// <summary>
-    /// Obtiene idSponsor y detailPlanIdAffinity de forma secuencial (detailPlan depende de idSponsor).
-    /// Método compartido que elimina duplicación entre RegistrarPersonaEnAffinityAsync y RegistrarBienesEnAffinityAsync.
-    /// </summary>
     private async Task<(int idSponsor, int detailPlanIdAffinity)> ObtenerIdsSponsorYPlanAffinityAsync(
         Venta venta,
         CancellationToken cancellationToken)
@@ -885,8 +784,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         if (!encontradoSponsor || !idSponsor.HasValue)
         {
             throw new InvalidOperationException(
-                $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {venta.IdCompania}. " +
-                "No se puede obtener el detail_plan_id del catálogo de Affinity sin el idSponsor.");
+                $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {venta.IdCompania}.");
         }
 
         return idSponsor.Value;
@@ -909,9 +807,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         }
 
         var mensajeError = $"No se pudo obtener el detail_plan_id del catálogo de Affinity para el plan {venta.IdPlan} " +
-            $"del grupo de producto {venta.IdGrupoProducto} con idSponsor {idSponsor}. " +
-            "El campo detail_plan_id es requerido para registrar el contrato en Affinity. " +
-            "Verifique en la consola los logs detallados de la respuesta gRPC de planes-con-precios para diagnosticar el problema.";
+            $"del grupo de producto {venta.IdGrupoProducto} con idSponsor {idSponsor}.";
 
         _loggerEventGrid.Error(
             mensajeError,
@@ -920,8 +816,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             {
                 { ClavesLoggingCore.IdVentas, venta.IdVentas.ToString() },
                 { ClavesLoggingCore.IdPlan, venta.IdPlan.ToString() },
-                { ClavesLoggingInfraestructura.IdSponsor, idSponsor.ToString() },
-                { ClavesLoggingInfraestructura.IdGrupoProducto, venta.IdGrupoProducto.ToString() }
+                { "IdSponsor", idSponsor.ToString() },
+                { "IdGrupoProducto", venta.IdGrupoProducto.ToString() }
             });
 
         throw new InvalidOperationException(mensajeError);
