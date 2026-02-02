@@ -95,15 +95,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
                 request.TamanoPagina > 0 ? request.TamanoPagina : null,
                 context.CancellationToken);
 
-            if (resultado.EsFallido)
-            {
-                return new ConsultarDigitalizacionRespuesta
-                {
-                    Exito = false,
-                    Mensaje = resultado.Error ?? "Error al consultar digitalización"
-                };
-            }
-
             var respuesta = new ConsultarDigitalizacionRespuesta
             {
                 Exito = true,
@@ -111,18 +102,18 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             };
 
             // Mapear ventas
-            if (resultado.Valor?.Items != null)
+            if (resultado.Datos != null)
             {
-                foreach (var venta in resultado.Valor.Items)
+                foreach (var venta in resultado.Datos)
                 {
                     respuesta.Ventas.Add(MapearVentaConClienteDto(venta));
                 }
             }
 
             // Mapear paginación
-            if (resultado.Valor?.Paginacion != null)
+            if (resultado.EsPaginada && resultado.Pagina.HasValue && resultado.TamanoPagina.HasValue)
             {
-                respuesta.Paginacion = MapearPaginacionDto(resultado.Valor.Paginacion);
+                respuesta.Paginacion = MapearPaginacionDto(resultado);
             }
 
             return respuesta;
@@ -160,15 +151,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
                 request.TamanoPagina > 0 ? request.TamanoPagina : null,
                 context.CancellationToken);
 
-            if (resultado.EsFallido)
-            {
-                return new ConsultarDocumentosPorVentaRespuesta
-                {
-                    Exito = false,
-                    Mensaje = resultado.Error ?? "Error al consultar documentos"
-                };
-            }
-
             var respuesta = new ConsultarDocumentosPorVentaRespuesta
             {
                 Exito = true,
@@ -176,18 +158,18 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             };
 
             // Mapear documentos
-            if (resultado.Valor?.Items != null)
+            if (resultado.Datos != null)
             {
-                foreach (var documento in resultado.Valor.Items)
+                foreach (var documento in resultado.Datos)
                 {
                     respuesta.Documentos.Add(MapearDocumentoDto(documento));
                 }
             }
 
             // Mapear paginación
-            if (resultado.Valor?.Paginacion != null)
+            if (resultado.EsPaginada && resultado.Pagina.HasValue && resultado.TamanoPagina.HasValue)
             {
-                respuesta.Paginacion = MapearPaginacionDto(resultado.Valor.Paginacion);
+                respuesta.Paginacion = MapearPaginacionDto(resultado);
             }
 
             return respuesta;
@@ -259,7 +241,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             {
                 Exito = true,
                 Mensaje = "Documento creado exitosamente",
-                Documento = MapearDocumentoDto(resultado.Valor!)
+                Documento = MapearDocumentoDto(resultado.Valor.Documento)
             };
         }
         catch (RpcException)
@@ -446,16 +428,29 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         };
     }
 
-    private static PaginacionDto MapearPaginacionDto(Compartido.Aplicacion.Contratos.PaginacionDto paginacion)
+    /// <summary>
+    /// Mapea RespuestaConsultaRepositorio a PaginacionDto para gRPC
+    /// </summary>
+    private static PaginacionDto MapearPaginacionDto<T>(RespuestaConsultaRepositorio<T> respuestaRepositorio)
     {
+        if (!respuestaRepositorio.EsPaginada || !respuestaRepositorio.Pagina.HasValue || !respuestaRepositorio.TamanoPagina.HasValue)
+        {
+            return new PaginacionDto();
+        }
+
+        var totalRegistros = respuestaRepositorio.TotalRegistros ?? 0;
+        var paginaActual = respuestaRepositorio.Pagina.Value;
+        var tamanoPagina = respuestaRepositorio.TamanoPagina.Value;
+        var totalPaginas = tamanoPagina > 0 ? (int)Math.Ceiling(totalRegistros / (double)tamanoPagina) : 0;
+
         return new PaginacionDto
         {
-            PaginaActual = paginacion.PaginaActual,
-            TamanoPagina = paginacion.TamanoPagina,
-            TotalRegistros = paginacion.TotalRegistros,
-            TotalPaginas = paginacion.TotalPaginas,
-            TienePaginaAnterior = paginacion.TienePaginaAnterior,
-            TienePaginaSiguiente = paginacion.TienePaginaSiguiente
+            PaginaActual = paginaActual,
+            TamanoPagina = tamanoPagina,
+            TotalRegistros = totalRegistros,
+            TotalPaginas = totalPaginas,
+            TienePaginaAnterior = paginaActual > 1,
+            TienePaginaSiguiente = paginaActual < totalPaginas
         };
     }
 
