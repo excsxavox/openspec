@@ -18,6 +18,12 @@ public class ActualizarPerfilCasoDeUso
     private readonly IServicioMenuExterno _servicioMenu;
     private readonly ILogger<ActualizarPerfilCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="repositorio">Repositorio para operaciones de perfil</param>
+    /// <param name="servicioMenu">Servicio externo para validar componentes de menú</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ActualizarPerfilCasoDeUso(
         IRepositorioPerfil repositorio,
         IServicioMenuExterno servicioMenu,
@@ -70,6 +76,13 @@ public class ActualizarPerfilCasoDeUso
         return CrearRespuesta(perfilActualizado, (componentesActivos, componentesCreados, componentesActualizados));
     }
 
+    /// <summary>
+    /// Obtiene y valida que el perfil exista
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Entidad del perfil encontrado</returns>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
     private async Task<PerfilEntidad> ObtenerYValidarPerfilAsync(
         Guid idPerfil,
         CancellationToken cancellationToken)
@@ -85,6 +98,10 @@ public class ActualizarPerfilCasoDeUso
         return perfil;
     }
 
+    /// <summary>
+    /// Registra un log cuando el perfil no es encontrado
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil no encontrado</param>
     private void LogPerfilNoEncontrado(Guid idPerfil)
     {
         if (_logger.IsEnabled(LogLevel.Warning))
@@ -93,6 +110,13 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Valida que no exista otro perfil con el mismo nombre para la compañía
+    /// </summary>
+    /// <param name="solicitud">Solicitud con los datos del perfil a actualizar</param>
+    /// <param name="idCompania">ID de la compañía del perfil</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <exception cref="EntidadYaExisteExcepcion">Si ya existe otro perfil con el mismo nombre</exception>
     private async Task ValidarNombreDuplicadoAsync(
         ActualizarPerfilSolicitud solicitud,
         Guid idCompania,
@@ -111,6 +135,11 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Registra un log cuando se intenta actualizar con nombre duplicado
+    /// </summary>
+    /// <param name="nombrePerfil">Nombre del perfil duplicado</param>
+    /// <param name="idCompania">ID de la compañía</param>
     private void LogNombreDuplicado(string nombrePerfil, Guid idCompania)
     {
         if (_logger.IsEnabled(LogLevel.Warning))
@@ -122,6 +151,12 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Valida que los componentes UI existan y sean válidos
+    /// </summary>
+    /// <param name="solicitud">Solicitud con los componentes a validar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si hay componentes inválidos o no visibles</exception>
     private async Task ValidarComponentesAsync(
         ActualizarPerfilSolicitud solicitud,
         CancellationToken cancellationToken)
@@ -140,6 +175,12 @@ public class ActualizarPerfilCasoDeUso
         ValidarVisibilidadComponentes(solicitud.ComponentesUI, componentesMenu);
     }
 
+    /// <summary>
+    /// Valida que todos los componentes especificados existan en el servicio de menú
+    /// </summary>
+    /// <param name="idsComponentes">Lista de IDs de componentes a validar</param>
+    /// <param name="componentesMenu">Lista de componentes obtenidos del servicio de menú</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si algún componente no existe</exception>
     private void ValidarComponentesExisten(
         List<Guid> idsComponentes,
         List<ComponenteMenuVO> componentesMenu)
@@ -157,6 +198,10 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Registra un log cuando componentes no son encontrados
+    /// </summary>
+    /// <param name="componentes">Lista de componentes no encontrados</param>
     private void LogComponentesNoEncontrados(string componentes)
     {
         if (_logger.IsEnabled(LogLevel.Warning))
@@ -165,6 +210,12 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Valida que los componentes marcados como visibles en el perfil también sean visibles globalmente
+    /// </summary>
+    /// <param name="componentesSolicitud">Componentes de la solicitud con su visibilidad</param>
+    /// <param name="componentesMenu">Componentes obtenidos del servicio de menú</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si un componente no visible se marca como visible</exception>
     private void ValidarVisibilidadComponentes(
         List<ComponenteUICrearDto> componentesSolicitud,
         List<ComponenteMenuVO> componentesMenu)
@@ -183,6 +234,10 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Registra un log cuando un componente no visible se solicita como visible
+    /// </summary>
+    /// <param name="codigo">Código del componente</param>
     private void LogComponenteNoVisible(string codigo)
     {
         if (_logger.IsEnabled(LogLevel.Warning))
@@ -193,7 +248,12 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
-
+    /// <summary>
+    /// Crea el DTO de respuesta con el perfil actualizado y estadísticas de componentes
+    /// </summary>
+    /// <param name="perfil">Perfil actualizado</param>
+    /// <param name="estadisticas">Estadísticas de componentes (activos, creados, actualizados)</param>
+    /// <returns>DTO con la información del perfil actualizado</returns>
     private static PerfilActualizadoDto CrearRespuesta(
         PerfilEntidad perfil,
         (int componentesActivos, int componentesCreados, int componentesActualizados) estadisticas)

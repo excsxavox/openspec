@@ -9,6 +9,10 @@ namespace SaludSa.Requerimientos.Infraestructura.Persistencia.Mapeos;
 /// </summary>
 public class SolicitudMapeoConfigurador : IEntityTypeConfiguration<Solicitud>
 {
+    /// <summary>
+    /// Configura el mapeo de la entidad Solicitud a la tabla Solicitudes
+    /// </summary>
+    /// <param name="builder">Constructor de configuración de la entidad</param>
     public void Configure(EntityTypeBuilder<Solicitud> builder)
     {
         builder.ToTable("Solicitudes", "AtencionCliente");

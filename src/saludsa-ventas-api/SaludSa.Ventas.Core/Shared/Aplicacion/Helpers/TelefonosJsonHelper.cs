@@ -97,18 +97,52 @@ public static class TelefonosJsonHelper
 
     /// <summary>
     /// Obtiene un teléfono desde el JSON root element buscando por múltiples nombres de propiedad posibles
+    /// Soporta tanto formato string simple como objeto con tipoTelefono y numero
     /// </summary>
     private static string? ObtenerTelefonoDesdeJson(JsonElement root, params string[] nombresPropiedad)
     {
         foreach (var nombre in nombresPropiedad)
         {
-            if (root.TryGetProperty(nombre, out var prop))
+            if (!root.TryGetProperty(nombre, out var prop))
             {
-                return prop.GetString();
+                continue;
+            }
+
+            var telefono = ExtraerTelefonoDePropiedad(prop);
+            if (telefono != null)
+            {
+                return telefono;
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Extrae el número de teléfono de una propiedad JSON
+    /// </summary>
+    private static string? ExtraerTelefonoDePropiedad(JsonElement prop)
+    {
+        return prop.ValueKind switch
+        {
+            JsonValueKind.Null => null,
+            JsonValueKind.Object => ExtraerTelefonoDeObjeto(prop),
+            JsonValueKind.String => prop.GetString(),
+            _ => null
+        };
+    }
+
+    /// <summary>
+    /// Extrae el número de teléfono de un objeto JSON
+    /// </summary>
+    private static string? ExtraerTelefonoDeObjeto(JsonElement prop)
+    {
+        if (prop.TryGetProperty("numero", out var numeroProp) && numeroProp.ValueKind == JsonValueKind.String)
+        {
+            return numeroProp.GetString();
+        }
+        // Si no tiene "numero", intentar como string simple (compatibilidad)
+        return prop.GetString();
     }
 
     /// <summary>

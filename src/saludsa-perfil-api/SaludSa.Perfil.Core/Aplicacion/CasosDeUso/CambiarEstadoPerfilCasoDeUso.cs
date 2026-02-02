@@ -14,6 +14,11 @@ public class CambiarEstadoPerfilCasoDeUso
     private readonly IRepositorioPerfil _repositorio;
     private readonly ILogger<CambiarEstadoPerfilCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="repositorio">Repositorio para operaciones de perfil</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public CambiarEstadoPerfilCasoDeUso(
         IRepositorioPerfil repositorio,
         ILogger<CambiarEstadoPerfilCasoDeUso> logger)

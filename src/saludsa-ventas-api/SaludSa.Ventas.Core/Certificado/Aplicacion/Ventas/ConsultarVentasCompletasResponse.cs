@@ -1,6 +1,7 @@
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
@@ -11,6 +12,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 public record ContratanteDto : ClienteIntervinienteDtoBase
 {
     public string? RazonSocial { get; init; }
+    public string? GiroNegocio { get; init; }
     
     public ContratanteDto(
         Guid IdClientes,
@@ -21,6 +23,7 @@ public record ContratanteDto : ClienteIntervinienteDtoBase
         string? Apellidos,
         string? NombreCompleto,
         string? RazonSocial,
+        string? GiroNegocio,
         string? CorreoElectronico,
         string? Telefono,
         string? Celular,
@@ -47,6 +50,7 @@ public record ContratanteDto : ClienteIntervinienteDtoBase
                 IdCatProvincia, IdCatCiudad, Direccion)
     {
         this.RazonSocial = RazonSocial;
+        this.GiroNegocio = GiroNegocio;
     }
 }
 
@@ -75,4 +79,5 @@ public record VentaCompletaDto(
     FacturacionDto? Facturacion,
     List<MetodoPagoDto> MetodosPago,
     List<DocumentoDto> Documentos,
-    List<InmuebleDto> Inmuebles);
+    List<InmuebleDto> Inmuebles,
+    List<ContactoDto> Contactos);

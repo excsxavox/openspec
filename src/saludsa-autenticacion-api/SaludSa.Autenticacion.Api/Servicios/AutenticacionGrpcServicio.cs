@@ -18,6 +18,11 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
     private readonly ISesionRepositorio _sesionRepositorio;
     private readonly ILogger<AutenticacionGrpcServicio> _logger;
 
+    /// <summary>
+    /// Constructor del servicio gRPC
+    /// </summary>
+    /// <param name="sesionRepositorio">Repositorio para acceso a sesiones</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public AutenticacionGrpcServicio(
         ISesionRepositorio sesionRepositorio,
         ILogger<AutenticacionGrpcServicio> logger)

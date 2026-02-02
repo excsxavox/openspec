@@ -14,12 +14,21 @@ public class ObtenerMenuCompletoServicio : IObtenerMenuCompletoServicio
 {
     private readonly IComponenteUIRepositorio _repositorio;
 
+    /// <summary>
+    /// Constructor del servicio
+    /// </summary>
+    /// <param name="repositorio">Repositorio para acceso a componentes UI</param>
     public ObtenerMenuCompletoServicio(
         IComponenteUIRepositorio repositorio)
     {
         _repositorio = repositorio;
     }
 
+    /// <summary>
+    /// Obtiene el menú completo con estructura jerárquica recursiva usando el patrón Composite
+    /// </summary>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de items de menú en formato jerárquico</returns>
     public async Task<List<MenuItemDto>> ObtenerMenuCompletoAsync(
         CancellationToken cancellationToken = default)
     {

@@ -12,6 +12,10 @@ public class ServicioConstruccionMenu
 {
     private readonly ILogger<ServicioConstruccionMenu> _logger;
 
+    /// <summary>
+    /// Constructor del servicio
+    /// </summary>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ServicioConstruccionMenu(ILogger<ServicioConstruccionMenu> logger)
     {
         _logger = logger;

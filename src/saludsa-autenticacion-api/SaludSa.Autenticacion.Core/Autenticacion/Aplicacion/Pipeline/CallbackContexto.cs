@@ -91,6 +91,7 @@ public class CallbackContexto
     /// <summary>
     /// Agrega un error al contexto
     /// </summary>
+    /// <param name="error">Mensaje de error a agregar</param>
     public void AgregarError(string error)
     {
         Errores.Add(error);
