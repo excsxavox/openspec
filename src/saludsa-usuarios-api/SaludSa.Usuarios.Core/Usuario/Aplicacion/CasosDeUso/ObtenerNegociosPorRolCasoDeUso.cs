@@ -55,7 +55,8 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
             IdTenantRaiz: idTenant,
             IdCodigoRol: solicitud.IdCodigoRol,
             NumeroPagina: solicitud.Page,
-            TamanoPagina: solicitud.PageSize
+            TamanoPagina: solicitud.PageSize,
+            NombreCompania: solicitud.NombreCompania
         );
 
         // Obtener datos paginados del repositorio (paginación realizada con LINQ en la base de datos)

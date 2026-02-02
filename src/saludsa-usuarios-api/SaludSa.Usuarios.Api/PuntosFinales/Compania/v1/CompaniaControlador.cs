@@ -59,6 +59,13 @@ public class CompaniaControlador : ControllerBase
         public const string ErrorObtenerRelacionesNegocio = "Error al obtener las relaciones de negocio";
     }
 
+    /// <summary>
+    /// Constructor del controlador de compañías
+    /// </summary>
+    /// <param name="obtenerJerarquiaCompaniasCasoDeUso">Caso de uso para obtener jerarquía de compañías</param>
+    /// <param name="obtenerNegociosPorRolCasoDeUso">Caso de uso para obtener negocios por rol</param>
+    /// <param name="obtenerNegociosCasoDeUso">Caso de uso para obtener negocios</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public CompaniaControlador(
         IObtenerJerarquiaCompaniasCasoDeUso obtenerJerarquiaCompaniasCasoDeUso,
         IObtenerNegociosPorRolCasoDeUso obtenerNegociosPorRolCasoDeUso,
@@ -145,10 +152,12 @@ public class CompaniaControlador : ControllerBase
     /// Ejemplos de uso:
     /// - Listar primera página: GET /negocios/por-rol/{idCodigoRol}?pagina=1&tamanoPagina=10
     /// - Listar segunda página: GET /negocios/por-rol/{idCodigoRol}?pagina=2&tamanoPagina=20
+    /// - Filtrar por nombre: GET /negocios/por-rol/{idCodigoRol}?pagina=1&tamanoPagina=10&nombreCompania=Salud
     /// </remarks>
     /// <param name="idCodigoRol">ID del código de rol para filtrar las relaciones de negocio</param>
     /// <param name="pagina">Número de página (mínimo 1, opcional, por defecto 1)</param>
     /// <param name="tamanoPagina">Tamaño de página (entre 1 y 100, opcional, por defecto 10)</param>
+    /// <param name="nombreCompania">Filtro opcional por nombre de compañía (búsqueda parcial, case-insensitive)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta paginada de relaciones de negocio activas para el rol especificado con información de compañía</returns>
     /// <response code="200">Lista paginada de relaciones de negocio obtenida exitosamente</response>
@@ -167,6 +176,7 @@ public class CompaniaControlador : ControllerBase
         [FromRoute] Guid idCodigoRol,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
+        [FromQuery] string? nombreCompania = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -186,17 +196,25 @@ public class CompaniaControlador : ControllerBase
             var solicitud = new ListarNegociosPorRolSolicitud(
                 IdCodigoRol: idCodigoRol,
                 Page: pagina ?? 1,
-                PageSize: tamanoPagina ?? 10
+                PageSize: tamanoPagina ?? 10,
+                NombreCompania: string.IsNullOrWhiteSpace(nombreCompania) ? null : nombreCompania.Trim()
             );
 
-            LogInfo(MensajesLogging.SolicitudRelacionesNegocioPorRol, new Dictionary<string, string>
+            var logData = new Dictionary<string, string>
             {
                 { ClavesLogging.Accion, MensajesLogging.AccionObtenerNegociosPorRol },
                 { ClavesLogging.IdCodigoRol, idCodigoRol.ToString() },
                 { ClavesLogging.IdTenant, idTenant.Value.ToString() },
                 { "Pagina", solicitud.Page.ToString() },
                 { "TamanoPagina", solicitud.PageSize.ToString() }
-            });
+            };
+
+            if (!string.IsNullOrWhiteSpace(solicitud.NombreCompania))
+            {
+                logData["NombreCompania"] = solicitud.NombreCompania;
+            }
+
+            LogInfo(MensajesLogging.SolicitudRelacionesNegocioPorRol, logData);
 
             var resultado = await _obtenerNegociosPorRolCasoDeUso.EjecutarAsync(idTenant.Value, solicitud, cancellationToken);
 
