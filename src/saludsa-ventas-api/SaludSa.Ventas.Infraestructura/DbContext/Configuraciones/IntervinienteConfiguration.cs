@@ -40,10 +40,10 @@ public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente
                .HasMaxLength(500);
 
         builder.Property(p => p.IdCatProvincia)
-               .ConfigureCatalogoOpcional();
+               .ConfigureCatalogoOpcionalNullable();
 
         builder.Property(p => p.IdCatCiudad)
-               .ConfigureCatalogoOpcional();
+               .ConfigureCatalogoOpcionalNullable();
 
         builder.Property(p => p.Direccion)
                .HasMaxLength(500)

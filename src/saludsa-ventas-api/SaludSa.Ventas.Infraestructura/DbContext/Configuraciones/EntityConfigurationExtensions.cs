@@ -10,6 +10,7 @@ public static class EntityConfigurationExtensions
 {
     /// <summary>
     /// Configura una propiedad de catálogo con longitud máxima de 100 caracteres y requerida
+    /// Funciona tanto para propiedades nullable como no-nullable
     /// </summary>
     public static PropertyBuilder<string> ConfigureCatalogoRequerido(this PropertyBuilder<string> propertyBuilder)
     {
@@ -19,9 +20,30 @@ public static class EntityConfigurationExtensions
     }
 
     /// <summary>
+    /// Configura una propiedad de catálogo nullable con longitud máxima de 100 caracteres y requerida
+    /// </summary>
+    public static PropertyBuilder<string?> ConfigureCatalogoRequeridoNullable(this PropertyBuilder<string?> propertyBuilder)
+    {
+        return propertyBuilder
+            .HasMaxLength(100)
+            .IsRequired();
+    }
+
+    /// <summary>
     /// Configura una propiedad de catálogo con longitud máxima de 100 caracteres y opcional
+    /// Funciona tanto para propiedades nullable como no-nullable
     /// </summary>
     public static PropertyBuilder<string> ConfigureCatalogoOpcional(this PropertyBuilder<string> propertyBuilder)
+    {
+        return propertyBuilder
+            .HasMaxLength(100)
+            .IsRequired(false);
+    }
+
+    /// <summary>
+    /// Configura una propiedad de catálogo nullable con longitud máxima de 100 caracteres y opcional
+    /// </summary>
+    public static PropertyBuilder<string?> ConfigureCatalogoOpcionalNullable(this PropertyBuilder<string?> propertyBuilder)
     {
         return propertyBuilder
             .HasMaxLength(100)

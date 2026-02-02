@@ -43,10 +43,10 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
                .HasMaxLength(200);
 
         builder.Property(c => c.IdCatProvinciaTrabajo)
-               .ConfigureCatalogoOpcional();
+               .ConfigureCatalogoOpcionalNullable();
 
         builder.Property(c => c.IdCatCiudadTrabajo)
-               .ConfigureCatalogoOpcional();
+               .ConfigureCatalogoOpcionalNullable();
 
         builder.Property(c => c.TelefonoTrabajo)
                .HasMaxLength(20);
