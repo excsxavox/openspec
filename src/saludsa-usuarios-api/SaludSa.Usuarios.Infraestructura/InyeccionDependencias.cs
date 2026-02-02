@@ -103,13 +103,11 @@ public static class InyeccionDependencias
         // Cliente gRPC para Catálogos API
         services.AgregarClienteGrpcCatalogos(configuration);
 
-        // Servicios de dominio
+        // Servicios de dominio (implementados en infraestructura)
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioPerfilUsuario, ServicioPerfilUsuario>();
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioExternalEntraId, ServicioExternalEntraId>();
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioInternalEntraId, ServicioInternalEntraId>();
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioExcelPlantilla, ServicioExcelPlantilla>();
-        services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioJerarquiaZona, SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.ServicioJerarquiaZona>();
-        services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioJerarquiaLugar, SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.ServicioJerarquiaLugar>();
 
         // Puertos de aplicación
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos.IConstructorPlantillaUsuarioExcel, ConstructorPlantillaUsuarioExcel>();

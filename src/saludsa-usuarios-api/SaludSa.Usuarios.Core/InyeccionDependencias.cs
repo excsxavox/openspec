@@ -7,6 +7,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Servicios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Servicios;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 
 namespace SaludSa.Usuarios.Nucleo;
@@ -14,11 +15,11 @@ namespace SaludSa.Usuarios.Nucleo;
 public static class InyeccionDependencias
 {
     /// <summary>
-    /// Registra servicios de la capa Core (Casos de Uso y Servicios de Dominio)
+    /// Registra servicios de la capa Core (Casos de Uso y Servicios de Aplicación)
     /// </summary>
     public static IServiceCollection AgregarNucleoUsuarios(this IServiceCollection services)
     {
-        // Servicios de dominio
+        // Servicios de aplicación
         services.AddScoped<IServicioJerarquiaCompania, ServicioJerarquiaCompania>();
         services.AddScoped<IServicioJerarquiaZona, ServicioJerarquiaZona>();
         services.AddScoped<IServicioJerarquiaLugar, ServicioJerarquiaLugar>();

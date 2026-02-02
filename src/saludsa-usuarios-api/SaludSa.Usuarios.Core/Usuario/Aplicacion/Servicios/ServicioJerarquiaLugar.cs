@@ -1,11 +1,12 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 
-namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
+namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Servicios;
 
 /// <summary>
-/// Implementación del servicio de dominio para construir jerarquía de lugares
+/// Implementación del servicio de aplicación para construir jerarquía de lugares
 /// </summary>
 public class ServicioJerarquiaLugar : IServicioJerarquiaLugar
 {
@@ -107,4 +108,3 @@ public class ServicioJerarquiaLugar : IServicioJerarquiaLugar
         return composite;
     }
 }
-
