@@ -20,18 +20,15 @@ public class CatalogoControlador : ControllerBase
 {
     private readonly CatalogoCasosDeUsoAgrupados _casosDeUso;
     private readonly CatalogoServiciosInfraestructuraAgrupados _serviciosInfraestructura;
-    private readonly ILogger<CatalogoControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
     public CatalogoControlador(
         CatalogoCasosDeUsoAgrupados casosDeUso,
         CatalogoServiciosInfraestructuraAgrupados serviciosInfraestructura,
-        ILogger<CatalogoControlador> logger,
         ILoggerPort loggerEventGrid)
     {
         _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _serviciosInfraestructura = serviciosInfraestructura ?? throw new ArgumentNullException(nameof(serviciosInfraestructura));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -280,11 +277,9 @@ public class CatalogoControlador : ControllerBase
         [FromBody] RegistrarPersonaRequest request,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Registrando persona en Affinity - Identificación: {request.Identificacion}");
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("POST /api/catalogos/v1/registrar-persona - Identificación: {Identificacion}", request.Identificacion);
-        }
+        _loggerEventGrid.Info(
+            "Registrando persona en Affinity",
+            new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
         var resultado = await _casosDeUso.Registros.RegistrarPersona.EjecutarAsync(request, cancellationToken);
 
@@ -324,11 +319,9 @@ public class CatalogoControlador : ControllerBase
         [FromBody] RegistrarPropiedadRequest request,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Registrando propiedad en Affinity - Identificación: {request.Identificacion}");
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("POST /api/catalogos/v1/registrar-propiedad - Identificación: {Identificacion}", request.Identificacion);
-        }
+        _loggerEventGrid.Info(
+            "Registrando propiedad en Affinity",
+            new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
         var resultado = await _casosDeUso.Registros.RegistrarPropiedad.EjecutarAsync(request, cancellationToken);
 

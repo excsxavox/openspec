@@ -7,6 +7,9 @@ using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using ClavesLogging = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
+using ClavesJson = SaludSa.Ventas.Infraestructura.Constantes.ClavesJson;
+using AffinityConstantes = SaludSa.Ventas.Infraestructura.Constantes.AffinityConstantes;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -100,7 +103,7 @@ public class ServicioImagenes : IServicioImagenes
                     new Dictionary<string, string>
                     {
                         { "Url", urlImagen },
-                        { "Error", ex.Message }
+                        { ClavesLogging.Error, ex.Message }
                     });
                 return string.Empty; // Retornar vacío para que se mantenga la URL original
             }
@@ -243,7 +246,7 @@ public class ServicioImagenes : IServicioImagenes
                 new Dictionary<string, string>
                 {
                     { "Src", match.Groups[2].Value },
-                    { "Error", ex.Message }
+                    { ClavesLogging.Error, ex.Message }
                 });
         }
 
@@ -301,7 +304,7 @@ public class ServicioImagenes : IServicioImagenes
                     return null;
                 }
 
-                var urlCompleta = src.Replace("[@directorio]", baseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
+                var urlCompleta = src.Replace(ClavesJson.DirectorioPlaceholder, baseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
                 return await DescargarImagenComoBase64Async(urlCompleta, cancellationToken);
             }
 
@@ -324,7 +327,7 @@ public class ServicioImagenes : IServicioImagenes
                 new Dictionary<string, string>
                 {
                     { "Src", src },
-                    { "Error", ex.Message }
+                    { ClavesLogging.Error, ex.Message }
                 });
             return null;
         }
@@ -464,7 +467,7 @@ public class ServicioImagenes : IServicioImagenes
                 new Dictionary<string, string>
                 {
                     { "Url", match.Groups[1].Value },
-                    { "Error", ex.Message }
+                    { ClavesLogging.Error, ex.Message }
                 });
             return (null, null);
         }

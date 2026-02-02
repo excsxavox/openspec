@@ -1,8 +1,9 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
@@ -13,16 +14,16 @@ public class ObtenerCatalogoDetallesCasoDeUso : IObtenerCatalogoDetallesCasoDeUs
 {
     private readonly ICatalogoRepositorio _catalogoRepository;
     private readonly ICatalogoDetalleRepositorio _detalleRepository;
-    private readonly ILogger<ObtenerCatalogoDetallesCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerCatalogoDetallesCasoDeUso(
         ICatalogoRepositorio catalogoRepository,
         ICatalogoDetalleRepositorio detalleRepository,
-        ILogger<ObtenerCatalogoDetallesCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _catalogoRepository = catalogoRepository;
         _detalleRepository = detalleRepository;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<Resultado<CatalogoCompletoDto>> EjecutarAsync(
@@ -86,14 +87,22 @@ public class ObtenerCatalogoDetallesCasoDeUso : IObtenerCatalogoDetallesCasoDeUs
                 TotalDetalles = detallesDto.Count
             };
 
-            if (_logger.IsEnabled(LogLevel.Information))
-                _logger.LogInformation("Catálogo completo obtenido: {Codigo} con {Total} detalles", codigo, catalogoCompleto.TotalDetalles);
+            _loggerEventGrid.Info(
+                "Catálogo completo obtenido",
+                new Dictionary<string, string>
+                {
+                    { "Codigo", codigo },
+                    { "Total", catalogoCompleto.TotalDetalles.ToString() }
+                });
 
             return Resultado<CatalogoCompletoDto>.Exito(catalogoCompleto);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener catálogo completo con código: {Codigo}", codigo);
+            _loggerEventGrid.Error(
+                "Error al obtener catálogo completo",
+                ex,
+                new Dictionary<string, string> { { "Codigo", codigo } });
             return Resultado<CatalogoCompletoDto>.Fallo($"Error al obtener el catálogo completo: {ex.Message}");
         }
     }

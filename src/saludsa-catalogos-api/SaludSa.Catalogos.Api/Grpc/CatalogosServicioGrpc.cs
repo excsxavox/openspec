@@ -3,9 +3,11 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Catalogos.Api.Grpc.Dependencias;
 using System.Text.Json;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using RegistrarPersonaResultado = SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos.RegistrarPersonaResultado;
 
 namespace SaludSa.Catalogos.Api.Grpc;
 
@@ -20,32 +22,14 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         WriteIndented = false
     };
 
-    private readonly IPrecargarCatalogosCasoDeUso _precargarCatalogos;
-    private readonly IObtenerCatalogoPorClaveGrpcCasoDeUso _obtenerCatalogoGrpc;
-    private readonly IObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetalles;
-    private readonly IObtenerPlanesConPreciosCasoDeUso _obtenerPlanesConPrecios;
-    private readonly IRegistrarPersonaCasoDeUso _registrarPersona;
-    private readonly IRegistrarPropiedadCasoDeUso _registrarPropiedad;
-    private readonly IObtenerPlantillasCertificadoCasoDeUso _obtenerPlantillasCertificado;
+    private readonly DependenciasCasosDeUsoCatalogos _casosDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     public CatalogosServicioGrpc(
-        IPrecargarCatalogosCasoDeUso precargarCatalogos,
-        IObtenerCatalogoPorClaveGrpcCasoDeUso obtenerCatalogoGrpc,
-        IObtenerCatalogoDetallesCasoDeUso obtenerCatalogoDetalles,
-        IObtenerPlanesConPreciosCasoDeUso obtenerPlanesConPrecios,
-        IRegistrarPersonaCasoDeUso registrarPersona,
-        IRegistrarPropiedadCasoDeUso registrarPropiedad,
-        IObtenerPlantillasCertificadoCasoDeUso obtenerPlantillasCertificado,
+        DependenciasCasosDeUsoCatalogos casosDeUso,
         ILoggerPort loggerEventGrid)
     {
-        _precargarCatalogos = precargarCatalogos;
-        _obtenerCatalogoGrpc = obtenerCatalogoGrpc;
-        _obtenerCatalogoDetalles = obtenerCatalogoDetalles;
-        _obtenerPlanesConPrecios = obtenerPlanesConPrecios;
-        _registrarPersona = registrarPersona ?? throw new ArgumentNullException(nameof(registrarPersona));
-        _registrarPropiedad = registrarPropiedad ?? throw new ArgumentNullException(nameof(registrarPropiedad));
-        _obtenerPlantillasCertificado = obtenerPlantillasCertificado ?? throw new ArgumentNullException(nameof(obtenerPlantillasCertificado));
+        _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -58,7 +42,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
     {
         try
         {
-            var resultado = await _precargarCatalogos.EjecutarAsync(new object(), context.CancellationToken);
+            var resultado = await _casosDeUso.PrecargarCatalogos.EjecutarAsync(new object(), context.CancellationToken);
 
             return new PrecargarRespuesta
             {
@@ -88,7 +72,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
     {
         try
         {
-            var resultado = await _obtenerCatalogoGrpc.EjecutarAsync(
+            var resultado = await _casosDeUso.ObtenerCatalogoGrpc.EjecutarAsync(
                 new ObtenerCatalogoPorClaveGrpcRequest(request.TipoCatalogo, request.Id),
                 context.CancellationToken);
 
@@ -147,7 +131,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 idCompania = idCompaniaParsed;
             }
 
-            var resultado = await _obtenerCatalogoDetalles.EjecutarAsync(
+            var resultado = await _casosDeUso.ObtenerCatalogoDetalles.EjecutarAsync(
                 request.CodigoCatalogo,
                 idCompania,
                 context.CancellationToken);
@@ -208,7 +192,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 TipoIdentificacion: request.TipoIdentificacion == 0 ? null : request.TipoIdentificacion
             );
 
-            var resultado = await _obtenerPlanesConPrecios.EjecutarAsync(planesRequest, context.CancellationToken);
+            var resultado = await _casosDeUso.ObtenerPlanesConPrecios.EjecutarAsync(planesRequest, context.CancellationToken);
 
             if (!resultado.Exitoso)
             {
@@ -268,36 +252,12 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "No se pudo deserializar el request"));
             }
 
-            var resultado = await _registrarPersona.EjecutarAsync(registrarPersonaRequest, context.CancellationToken);
+            var resultado = await _casosDeUso.RegistrarPersona.EjecutarAsync(registrarPersonaRequest, context.CancellationToken);
 
             if (!resultado.Exitoso)
             {
-                var mensajeError = resultado.MensajeError ?? "Error al registrar persona";
-                
-                // Incluir la respuesta JSON de Affinity si está disponible para mejor diagnóstico
-                if (!string.IsNullOrWhiteSpace(resultado.JsonRespuesta))
-                {
-                    _loggerEventGrid.Error(
-                        "Error al registrar persona en Affinity",
-                        null,
-                        new Dictionary<string, string>
-                        {
-                            { "MensajeError", mensajeError },
-                            { "JsonRespuesta", resultado.JsonRespuesta.Length > 2000 
-                                ? resultado.JsonRespuesta.Substring(0, 2000) + "..." 
-                                : resultado.JsonRespuesta },
-                            { "Identificacion", registrarPersonaRequest.Identificacion ?? "N/A" }
-                        });
-                }
-                
-                // Si el mensaje de error contiene JSON de Affinity, incluirlo completo
-                var mensajeErrorFinal = !string.IsNullOrWhiteSpace(resultado.JsonRespuesta) 
-                    && mensajeError == resultado.MensajeError
-                    ? resultado.JsonRespuesta 
-                    : mensajeError;
-                
-                throw new RpcException(
-                    new Status(StatusCode.Internal, mensajeErrorFinal));
+                var mensajeErrorFinal = ObtenerMensajeErrorFinal(resultado, registrarPersonaRequest.Identificacion);
+                throw new RpcException(new Status(StatusCode.Internal, mensajeErrorFinal));
             }
 
             var datosJson = JsonSerializer.Serialize(resultado.Data, JsonOptionsCamelCase);
@@ -337,6 +297,33 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         }
     }
 
+    private string ObtenerMensajeErrorFinal(RegistrarPersonaResultado resultado, string? identificacion)
+    {
+        var mensajeError = resultado.MensajeError ?? "Error al registrar persona";
+        
+        if (!string.IsNullOrWhiteSpace(resultado.JsonRespuesta))
+        {
+            _loggerEventGrid.Error(
+                "Error al registrar persona en Affinity",
+                null,
+                new Dictionary<string, string>
+                {
+                    { "MensajeError", mensajeError },
+                    { "JsonRespuesta", resultado.JsonRespuesta.Length > 2000 
+                        ? string.Concat(resultado.JsonRespuesta.AsSpan(0, 2000), "...") 
+                        : resultado.JsonRespuesta },
+                    { "Identificacion", identificacion ?? "N/A" }
+                });
+            
+            if (mensajeError == resultado.MensajeError)
+            {
+                return resultado.JsonRespuesta;
+            }
+        }
+        
+        return mensajeError;
+    }
+
     /// <summary>
     /// Registra una propiedad/venta en Affinity
     /// </summary>
@@ -360,7 +347,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "No se pudo deserializar el request"));
             }
 
-            var resultado = await _registrarPropiedad.EjecutarAsync(registrarPropiedadRequest, context.CancellationToken);
+            var resultado = await _casosDeUso.RegistrarPropiedad.EjecutarAsync(registrarPropiedadRequest, context.CancellationToken);
 
             if (!resultado.Exitoso)
             {
@@ -406,7 +393,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 request.PlanId,
                 request.PaymentTypeId);
 
-            var resultado = await _obtenerPlantillasCertificado.EjecutarAsync(obtenerPlantillasRequest, context.CancellationToken);
+            var resultado = await _casosDeUso.ObtenerPlantillasCertificado.EjecutarAsync(obtenerPlantillasRequest, context.CancellationToken);
 
             if (!resultado.Exitoso)
             {

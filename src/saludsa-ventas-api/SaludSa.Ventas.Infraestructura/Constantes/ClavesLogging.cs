@@ -32,4 +32,11 @@ public static class ClavesLogging
     public const string IdCatalogoDetalles = "IdCatalogoDetalles";
     public const string IdNumerico = "IdNumerico";
     public const string IdInterviniente = "IdInterviniente";
+    public const string BaseAddress = "BaseAddress";
+    public const string Username = "Username";
+    public const string FullUrl = "FullUrl";
+    public const string ClientTypeId = "ClientTypeId";
+    public const string PlanId = "PlanId";
+    public const string PaymentTypeId = "PaymentTypeId";
+    public const string Error = "Error";
 }

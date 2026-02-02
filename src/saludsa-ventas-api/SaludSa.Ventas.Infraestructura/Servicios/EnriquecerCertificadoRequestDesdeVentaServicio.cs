@@ -3,7 +3,6 @@ using System.Text.Json;
 using System.Text;
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -53,29 +52,20 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly DependenciasGrpcClientes _grpcClientes;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IConfiguration _configuration;
-    private readonly IObtencionEmailContactoServicio _obtencionEmailContactoServicio;
-    private readonly IObtencionVendedorAffinityServicio _obtencionVendedorAffinityServicio;
+    private readonly DependenciasConfiguracionAffinity _configuracionAffinity;
 
     public EnriquecerCertificadoRequestDesdeVentaServicio(
         DependenciasRepositoriosVenta repositorios,
         IServicioCatalogos servicioCatalogos,
         DependenciasGrpcClientes grpcClientes,
         ILoggerPort loggerEventGrid,
-        IHttpClientFactory httpClientFactory,
-        IConfiguration configuration,
-        IObtencionEmailContactoServicio obtencionEmailContactoServicio,
-        IObtencionVendedorAffinityServicio obtencionVendedorAffinityServicio)
+        DependenciasConfiguracionAffinity configuracionAffinity)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _grpcClientes = grpcClientes ?? throw new ArgumentNullException(nameof(grpcClientes));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
-        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
-        _obtencionEmailContactoServicio = obtencionEmailContactoServicio ?? throw new ArgumentNullException(nameof(obtencionEmailContactoServicio));
-        _obtencionVendedorAffinityServicio = obtencionVendedorAffinityServicio ?? throw new ArgumentNullException(nameof(obtencionVendedorAffinityServicio));
+        _configuracionAffinity = configuracionAffinity ?? throw new ArgumentNullException(nameof(configuracionAffinity));
     }
 
 
@@ -848,20 +838,20 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         // Intentar usar el HttpClient con nombre "CatalogosApi" si está configurado
         try
         {
-            var httpClient = _httpClientFactory.CreateClient("CatalogosApi");
+            var httpClient = _configuracionAffinity.HttpClientFactory.CreateClient("CatalogosApi");
             // Si el cliente con nombre existe, ya tiene BaseAddress y Timeout configurados
             return httpClient;
         }
         catch (InvalidOperationException)
         {
             // Si no existe el cliente con nombre, crear uno genérico como fallback
-            var catalogosBaseUrl = _configuration[ValoresConstantes.CatalogosApiBaseUrl];
+            var catalogosBaseUrl = _configuracionAffinity.Configuration[ValoresConstantes.CatalogosApiBaseUrl];
             if (string.IsNullOrWhiteSpace(catalogosBaseUrl))
             {
                 throw new InvalidOperationException($"La configuración '{ValoresConstantes.CatalogosApiBaseUrl}' no está definida");
             }
 
-            var httpClient = _httpClientFactory.CreateClient();
+            var httpClient = _configuracionAffinity.HttpClientFactory.CreateClient();
             httpClient.BaseAddress = new Uri(catalogosBaseUrl);
             httpClient.Timeout = TimeSpan.FromSeconds(90); // Aumentado a 90 segundos para dar más tiempo a operaciones que incluyen descarga de imágenes
             return httpClient;
@@ -3077,7 +3067,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
         if (string.IsNullOrWhiteSpace(email))
         {
-            email = await _obtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(venta.IdClienteTipoTitular, cancellationToken);
+            email = await _configuracionAffinity.ObtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(venta.IdClienteTipoTitular, cancellationToken);
         }
         
         if (string.IsNullOrWhiteSpace(email))
@@ -3232,7 +3222,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 inmueble, intervinienteTitular, cancellationToken);
             var (provinciaIdAffinity, ciudadIdAffinity) = await ConvertirCodigosUbicacionAIdsAsync(
                 codigoProvincia, codigoCiudad, cancellationToken);
-            var vendedorIdAffinity = await _obtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
+            var vendedorIdAffinity = await _configuracionAffinity.ObtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
             var (telefono, tipoTelefonoId) = ObtenerDatosTelefonoParaBienes(intervinienteTitular);
             var email = await ObtenerEmailConFallbackAsync(
                 intervinienteTitular, intervinienteFacturacion, venta.IdClienteTipoTitular, cancellationToken);
@@ -3260,7 +3250,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 FechaNacimiento = datosTitular.FechaNacimiento
             };
             
-            var catalogosBaseUrl = _configuration[ValoresConstantes.CatalogosApiBaseUrl]!;
+            var catalogosBaseUrl = _configuracionAffinity.Configuration[ValoresConstantes.CatalogosApiBaseUrl]!;
             var datosRequest = new DatosRequestRegistrarPropiedadCore(
                 datosTitularCore, venta, provinciaIdAffinity, ciudadIdAffinity, vendedorIdAffinity,
                 tipoCuentaIdAffinity, tieneCoberturaContenido, tieneCoberturaEstructura,
@@ -3290,7 +3280,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// </summary>
     private void ValidarConfiguracionCatalogos()
     {
-        var catalogosBaseUrl = _configuration[ValoresConstantes.CatalogosApiBaseUrl];
+        var catalogosBaseUrl = _configuracionAffinity.Configuration[ValoresConstantes.CatalogosApiBaseUrl];
         if (string.IsNullOrWhiteSpace(catalogosBaseUrl))
         {
             throw new InvalidOperationException("La configuración 'CatalogosApi:BaseUrl' no está definida");
@@ -3427,7 +3417,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         
         if (string.IsNullOrWhiteSpace(email))
         {
-            email = await _obtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(idClienteTipoTitular, cancellationToken);
+            email = await _configuracionAffinity.ObtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(idClienteTipoTitular, cancellationToken);
         }
 
         if (string.IsNullOrWhiteSpace(email))
@@ -3625,13 +3615,13 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         HttpClient httpClient;
         try
         {
-            httpClient = _httpClientFactory.CreateClient("CatalogosApi");
+            httpClient = _configuracionAffinity.HttpClientFactory.CreateClient("CatalogosApi");
             // Si el cliente con nombre existe, ya tiene BaseAddress y Timeout configurados
         }
         catch (InvalidOperationException)
         {
             // Si no existe el cliente con nombre, crear uno genérico como fallback
-            httpClient = _httpClientFactory.CreateClient();
+            httpClient = _configuracionAffinity.HttpClientFactory.CreateClient();
             httpClient.BaseAddress = new Uri(catalogosBaseUrl);
             httpClient.Timeout = TimeSpan.FromSeconds(90); // Aumentado a 90 segundos para dar más tiempo a operaciones que incluyen descarga de imágenes
         }

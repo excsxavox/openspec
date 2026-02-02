@@ -1,7 +1,8 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
@@ -12,14 +13,14 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 public class ObtenerPlantillasCertificadoCasoDeUso : IObtenerPlantillasCertificadoCasoDeUso
 {
     private readonly IServicioAffinityCliente _affinityCliente;
-    private readonly ILogger<ObtenerPlantillasCertificadoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerPlantillasCertificadoCasoDeUso(
         IServicioAffinityCliente affinityCliente,
-        ILogger<ObtenerPlantillasCertificadoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<ObtenerPlantillasCertificadoResultado> EjecutarAsync(
@@ -28,12 +29,14 @@ public class ObtenerPlantillasCertificadoCasoDeUso : IObtenerPlantillasCertifica
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Obteniendo plantillas de certificado desde Affinity - ClientTypeId: {ClientTypeId}, PlanId: {PlanId}, PaymentTypeId: {PaymentTypeId}",
-                    request.ClientTypeId, request.PlanId, request.PaymentTypeId);
-            }
+            _loggerEventGrid.Info(
+                "Obteniendo plantillas de certificado desde Affinity",
+                new Dictionary<string, string>
+                {
+                    { "ClientTypeId", request.ClientTypeId.ToString() },
+                    { "PlanId", request.PlanId.ToString() },
+                    { "PaymentTypeId", request.PaymentTypeId.ToString() }
+                });
 
             var plantillas = await _affinityCliente.ObtenerPlantillasCertificadoAsync(
                 request.ClientTypeId,
@@ -45,12 +48,14 @@ public class ObtenerPlantillasCertificadoCasoDeUso : IObtenerPlantillasCertifica
             {
                 var mensajeError = $"No se encontraron plantillas de certificado configuradas para ClientTypeId: {request.ClientTypeId}, PlanId: {request.PlanId}, PaymentTypeId: {request.PaymentTypeId}";
                 
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning(
-                        "No se encontraron plantillas de certificado para ClientTypeId: {ClientTypeId}, PlanId: {PlanId}, PaymentTypeId: {PaymentTypeId}",
-                        request.ClientTypeId, request.PlanId, request.PaymentTypeId);
-                }
+                _loggerEventGrid.Warning(
+                    "No se encontraron plantillas de certificado",
+                    new Dictionary<string, string>
+                    {
+                        { "ClientTypeId", request.ClientTypeId.ToString() },
+                        { "PlanId", request.PlanId.ToString() },
+                        { "PaymentTypeId", request.PaymentTypeId.ToString() }
+                    });
 
                 return new ObtenerPlantillasCertificadoResultado(
                     Exitoso: false,
@@ -58,12 +63,9 @@ public class ObtenerPlantillasCertificadoCasoDeUso : IObtenerPlantillasCertifica
                 );
             }
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Plantillas de certificado obtenidas exitosamente - Cantidad: {Cantidad}",
-                    plantillas.Count);
-            }
+            _loggerEventGrid.Info(
+                "Plantillas de certificado obtenidas exitosamente",
+                new Dictionary<string, string> { { "Cantidad", plantillas.Count.ToString() } });
 
             return new ObtenerPlantillasCertificadoResultado(
                 Exitoso: true,
@@ -72,12 +74,15 @@ public class ObtenerPlantillasCertificadoCasoDeUso : IObtenerPlantillasCertifica
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex,
-                    "Error al obtener plantillas de certificado desde Affinity para ClientTypeId: {ClientTypeId}, PlanId: {PlanId}, PaymentTypeId: {PaymentTypeId}",
-                    request.ClientTypeId, request.PlanId, request.PaymentTypeId);
-            }
+            _loggerEventGrid.Error(
+                "Error al obtener plantillas de certificado desde Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "ClientTypeId", request.ClientTypeId.ToString() },
+                    { "PlanId", request.PlanId.ToString() },
+                    { "PaymentTypeId", request.PaymentTypeId.ToString() }
+                });
 
             return new ObtenerPlantillasCertificadoResultado(
                 Exitoso: false,

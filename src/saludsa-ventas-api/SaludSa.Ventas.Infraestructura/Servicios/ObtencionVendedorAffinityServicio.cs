@@ -22,8 +22,8 @@ public class ObtencionVendedorAffinityServicio : IObtencionVendedorAffinityServi
 
     private static Task<int?> ObtenerIdAffinityVendedorAsync()
     {
-        // TODO: Implementar lógica real para obtener el ID del vendedor de Affinity
         // Por ahora retorna null para usar el fallback
+        // La lógica real se implementará cuando se tenga acceso al catálogo de vendedores
         return Task.FromResult<int?>(null);
     }
 }

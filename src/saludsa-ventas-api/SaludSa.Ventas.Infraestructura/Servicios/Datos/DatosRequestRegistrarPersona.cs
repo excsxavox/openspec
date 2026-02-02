@@ -13,4 +13,14 @@ internal sealed record DatosRequestRegistrarPersona(
     Interviniente IntervinienteTitular,
     DatosContactoAffinity DatosContacto,
     int IdPlan,
-    DatosMetodoPagoAffinity DatosMetodoPago);
+    DatosMetodoPagoAffinity DatosMetodoPago,
+    int DetailPlanIdAffinity,
+    int IdTipoPago,
+    int IdTipoCliente,
+    DatosCliente? DatosContratante,
+    Interviniente? IntervinienteContratante,
+    int? GeneroIdContratante,
+    DatosUbicacionAffinity? DatosUbicacionContratante,
+    DatosContactoAffinity? DatosContactoContratante,
+    string? CodigoIdentificacionTitular,
+    string? CodigoIdentificacionContratante);

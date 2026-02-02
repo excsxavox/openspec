@@ -1,8 +1,8 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -20,20 +20,20 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IConfiguration _configuration;
     private readonly IServicioKeyVault _servicioKeyVault;
-    private readonly ILogger<ActualizarNumeroCertificadoReportesAdaptador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ActualizarNumeroCertificadoReportesAdaptador(
         VentasDbContext context,
         IVentaRepositorio ventaRepositorio,
         IConfiguration configuration,
         IServicioKeyVault servicioKeyVault,
-        ILogger<ActualizarNumeroCertificadoReportesAdaptador> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<bool> ActualizarNumeroCertificadoAsync(
@@ -47,13 +47,17 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
             var venta = await _ventaRepositorio.ObtenerPorIdAsync(idVentas, cancellationToken);
             if (venta == null)
             {
-                _logger.LogWarning("No se encontró la venta con ID {IdVentas}", idVentas);
+                _loggerEventGrid.Warning(
+                    "No se encontró la venta",
+                    new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
                 return false;
             }
 
             if (string.IsNullOrWhiteSpace(numeroCertificado))
             {
-                _logger.LogWarning("El número de certificado está vacío para la venta {IdVentas}", idVentas);
+                _loggerEventGrid.Warning(
+                    "El número de certificado está vacío para la venta",
+                    new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
                 return false;
             }
 
@@ -63,9 +67,9 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
 
             if (interviniente == null || string.IsNullOrWhiteSpace(interviniente.NumeroIdentificacion))
             {
-                _logger.LogWarning(
-                    "No se encontró el interviniente o su número de identificación para la venta {IdVentas}",
-                    idVentas);
+                _loggerEventGrid.Warning(
+                    "No se encontró el interviniente o su número de identificación para la venta",
+                    new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
                 return false;
             }
 
@@ -73,14 +77,18 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
             var nombreSecreto = _configuration["KeyVault:VentasConnectionSecret"];
             if (string.IsNullOrEmpty(nombreSecreto))
             {
-                _logger.LogWarning("No se encontró la configuración de KeyVault:VentasConnectionSecret");
+                _loggerEventGrid.Warning(
+                    "No se encontró la configuración de KeyVault:VentasConnectionSecret",
+                    null);
                 return false;
             }
 
             var connectionString = await _servicioKeyVault.ObtenerSecretoAsync(nombreSecreto);
             if (string.IsNullOrEmpty(connectionString))
             {
-                _logger.LogWarning("No se encontró el secreto '{NombreSecreto}' en Key Vault o está vacío", nombreSecreto);
+                _loggerEventGrid.Warning(
+                    "No se encontró el secreto en Key Vault o está vacío",
+                    new Dictionary<string, string> { { "NombreSecreto", nombreSecreto } });
                 return false;
             }
 
@@ -113,19 +121,20 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
                 var filasActualizadasContratos = await command.ExecuteNonQueryAsync(cancellationToken);
                 registrosActualizados += filasActualizadasContratos;
 
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation(
-                        "Actualizados {Filas} registros en sl_rp_hechos_contratos para venta {IdVentas}",
-                        filasActualizadasContratos,
-                        idVentas);
-                }
+                _loggerEventGrid.Info(
+                    "Actualizados registros en sl_rp_hechos_contratos para venta",
+                    new Dictionary<string, string>
+                    {
+                        { "Filas", filasActualizadasContratos.ToString() },
+                        { "IdVentas", idVentas.ToString() }
+                    });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex,
-                    "Error al actualizar sl_rp_hechos_contratos para venta {IdVentas}",
-                    idVentas);
+                _loggerEventGrid.Error(
+                    "Error al actualizar sl_rp_hechos_contratos para venta",
+                    ex,
+                    new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
             }
 
             // Actualizar tabla sl_rp_hechos_cancelaciones
@@ -152,28 +161,30 @@ public class ActualizarNumeroCertificadoReportesAdaptador : IActualizarNumeroCer
                 var filasActualizadasCancelaciones = await command.ExecuteNonQueryAsync(cancellationToken);
                 registrosActualizados += filasActualizadasCancelaciones;
 
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation(
-                        "Actualizados {Filas} registros en sl_rp_hechos_cancelaciones para venta {IdVentas}",
-                        filasActualizadasCancelaciones,
-                        idVentas);
-                }
+                _loggerEventGrid.Info(
+                    "Actualizados registros en sl_rp_hechos_cancelaciones para venta",
+                    new Dictionary<string, string>
+                    {
+                        { "Filas", filasActualizadasCancelaciones.ToString() },
+                        { "IdVentas", idVentas.ToString() }
+                    });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex,
-                    "Error al actualizar sl_rp_hechos_cancelaciones para venta {IdVentas}",
-                    idVentas);
+                _loggerEventGrid.Error(
+                    "Error al actualizar sl_rp_hechos_cancelaciones para venta",
+                    ex,
+                    new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
             }
 
             return registrosActualizados > 0;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al actualizar número de certificado en tablas de reportes para venta {IdVentas}",
-                idVentas);
+            _loggerEventGrid.Error(
+                "Error al actualizar número de certificado en tablas de reportes para venta",
+                ex,
+                new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
             return false;
         }
     }

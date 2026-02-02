@@ -1,0 +1,5538 @@
+{
+  "total": 41,
+  "p": 1,
+  "ps": 500,
+  "paging": {
+    "pageIndex": 1,
+    "pageSize": 500,
+    "total": 41
+  },
+  "effortTotal": 256,
+  "issues": [
+    {
+      "key": "bb81dfab-0550-49f6-a91d-557a5234e39b",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+      "project": "api-nexsa",
+      "line": 397,
+      "hash": "58e978288409bfc32d9cf278ef4f9a94",
+      "textRange": {
+        "startLine": 397,
+        "endLine": 397,
+        "startOffset": 26,
+        "endOffset": 38
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+              "textRange": {
+                "startLine": 542,
+                "endLine": 542,
+                "startOffset": 22,
+                "endOffset": 34
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+              "textRange": {
+                "startLine": 564,
+                "endLine": 564,
+                "startOffset": 26,
+                "endOffset": 38
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+              "textRange": {
+                "startLine": 639,
+                "endLine": 639,
+                "startOffset": 22,
+                "endOffset": 34
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'StatusCode' 4 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "cbcc5a51-64a0-4035-9fa1-fee8eb6baf95",
+      "rule": "csharpsquid:S4487",
+      "severity": "CRITICAL",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+      "project": "api-nexsa",
+      "line": 31,
+      "hash": "1bef53db7cae86aa0ab9ae50e31dd7b5",
+      "textRange": {
+        "startLine": 31,
+        "endLine": 31,
+        "startOffset": 42,
+        "endOffset": 62
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Remove this unread private field '_contactoRepositorio' or refactor the code to use its value.",
+      "effort": "5min",
+      "debt": "5min",
+      "author": "",
+      "tags": [
+        "cwe",
+        "unused"
+      ],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CLEAR",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "25ceecfd-a0c4-4aa3-887e-eae022f761e7",
+      "rule": "external_roslyn:CS8604",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+      "project": "api-nexsa",
+      "line": 434,
+      "hash": "c52707b4805c03e3f9a3994641791baa",
+      "textRange": {
+        "startLine": 434,
+        "endLine": 434,
+        "startOffset": 26,
+        "endOffset": 46
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Possible null reference argument for parameter 'CodigoIdentificacion' in 'DatosRequestRegistrarPropiedad.DatosRequestRegistrarPropiedad(DatosCliente DatosTitular, Venta Venta, int ProvinciaIdAffinity, int CiudadIdAffinity, int VendedorIdAffinity, int TipoCuentaIdAffinity, bool TieneCoberturaContenido, bool TieneCoberturaEstructura, int? EstructuraIdValor, string? NombreNegocioValor, string Direccion, string Email, string Telefono, int TipoTelefonoId, Inmueble Inmueble, string CodigoIdentificacion, int DetailPlanIdAffinity, DatosFacturacionAffinity? DatosFacturacion = null, string? NumeroCuenta = null)'.",
+      "effort": "0min",
+      "debt": "0min",
+      "author": "",
+      "tags": [],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "externalRuleEngine": "roslyn",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CONVENTIONAL",
+      "cleanCodeAttributeCategory": "CONSISTENT",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "2c0cdb4b-03d1-4518-9594-8c7c123e4fe1",
+      "rule": "csharpsquid:S107",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/EnriquecerCertificadoRequestDesdeVentaServicio.cs",
+      "project": "api-nexsa",
+      "line": 61,
+      "hash": "f80062c4de31f830b6ca4920405d15fe",
+      "textRange": {
+        "startLine": 61,
+        "endLine": 69,
+        "startOffset": 57,
+        "endOffset": 77
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Constructor has 8 parameters, which is greater than the 7 authorized.",
+      "effort": "20min",
+      "debt": "20min",
+      "author": "",
+      "tags": [
+        "brain-overload"
+      ],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "c83b708f-4916-4197-b2dc-f695e773c146",
+      "rule": "csharpsquid:S3776",
+      "severity": "CRITICAL",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 505,
+      "hash": "ace32676b8cc7651c02fa211c329200f",
+      "textRange": {
+        "startLine": 505,
+        "endLine": 505,
+        "startOffset": 28,
+        "endOffset": 65
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 530,
+                "endLine": 530,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 530,
+                "endLine": 530,
+                "startOffset": 37,
+                "endOffset": 39
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 550,
+                "endLine": 550,
+                "startOffset": 12,
+                "endOffset": 17
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 552,
+                "endLine": 552,
+                "startOffset": 72,
+                "endOffset": 73
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 566,
+                "endLine": 566,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 581,
+                "endLine": 581,
+                "startOffset": 61,
+                "endOffset": 62
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 596,
+                "endLine": 596,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 600,
+                "endLine": 600,
+                "startOffset": 65,
+                "endOffset": 66
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 611,
+                "endLine": 611,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 614,
+                "endLine": 614,
+                "startOffset": 16,
+                "endOffset": 20
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 618,
+                "endLine": 618,
+                "startOffset": 12,
+                "endOffset": 16
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 624,
+                "endLine": 624,
+                "startOffset": 8,
+                "endOffset": 13
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 639,
+                "endLine": 639,
+                "startOffset": 8,
+                "endOffset": 13
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Refactor this method to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+      "effort": "6min",
+      "debt": "6min",
+      "author": "",
+      "tags": [
+        "brain-overload",
+        "architecture"
+      ],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "2e4e8a36-3eb2-495c-976f-df0a48ba0e13",
+      "rule": "csharpsquid:S3923",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 611,
+      "hash": "8195a757fc65268a922803a5bbd9e822",
+      "textRange": {
+        "startLine": 611,
+        "endLine": 611,
+        "startOffset": 16,
+        "endOffset": 18
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Remove this conditional structure or edit its code blocks so that they're not all the same.",
+      "effort": "15min",
+      "debt": "15min",
+      "author": "",
+      "tags": [],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "BUG",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CLEAR",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "52a05469-6e93-467d-a389-96b94dac1a18",
+      "rule": "csharpsquid:S108",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 612,
+      "hash": "f95b70fdc3088560732a5ac135644506",
+      "textRange": {
+        "startLine": 612,
+        "endLine": 613,
+        "startOffset": 16,
+        "endOffset": 17
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Either remove or fill this block of code.",
+      "effort": "5min",
+      "debt": "5min",
+      "author": "",
+      "tags": [
+        "suspicious"
+      ],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CLEAR",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "297c223b-0d1b-409e-b2b6-457d6fe1d5b3",
+      "rule": "csharpsquid:S108",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 615,
+      "hash": "f95b70fdc3088560732a5ac135644506",
+      "textRange": {
+        "startLine": 615,
+        "endLine": 616,
+        "startOffset": 16,
+        "endOffset": 17
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Either remove or fill this block of code.",
+      "effort": "5min",
+      "debt": "5min",
+      "author": "",
+      "tags": [
+        "suspicious"
+      ],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CLEAR",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "0ba331dd-6a22-4785-a2e9-0bb90d780f28",
+      "rule": "csharpsquid:S108",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 619,
+      "hash": "f95b70fdc3088560732a5ac135644506",
+      "textRange": {
+        "startLine": 619,
+        "endLine": 620,
+        "startOffset": 12,
+        "endOffset": 13
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Either remove or fill this block of code.",
+      "effort": "5min",
+      "debt": "5min",
+      "author": "",
+      "tags": [
+        "suspicious"
+      ],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CLEAR",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "6b90e40d-3be3-4492-8738-f1a55f953584",
+      "rule": "csharpsquid:S1066",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 707,
+      "hash": "84e3de29606c72d4279963930d5e88d3",
+      "textRange": {
+        "startLine": 707,
+        "endLine": 707,
+        "startOffset": 20,
+        "endOffset": 22
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 705,
+                "endLine": 705,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "Merge this if statement with its nested one.",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Merge this if statement with the enclosing one.",
+      "effort": "5min",
+      "debt": "5min",
+      "author": "",
+      "tags": [
+        "clumsy"
+      ],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CLEAR",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "8a914f37-6d49-45d7-bcbb-0d5e154c0695",
+      "rule": "csharpsquid:S1066",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 936,
+      "hash": "ef729383c363c51da9d6f522eaa0cd3f",
+      "textRange": {
+        "startLine": 936,
+        "endLine": 936,
+        "startOffset": 20,
+        "endOffset": 22
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 933,
+                "endLine": 933,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "Merge this if statement with its nested one.",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Merge this if statement with the enclosing one.",
+      "effort": "5min",
+      "debt": "5min",
+      "author": "",
+      "tags": [
+        "clumsy"
+      ],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CLEAR",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "1c15f14a-09a6-4152-92a9-554af44c0320",
+      "rule": "csharpsquid:S1066",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 971,
+      "hash": "15b69012b6b0a3cd07340c0f8127b383",
+      "textRange": {
+        "startLine": 971,
+        "endLine": 971,
+        "startOffset": 32,
+        "endOffset": 34
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 968,
+                "endLine": 968,
+                "startOffset": 28,
+                "endOffset": 30
+              },
+              "msg": "Merge this if statement with its nested one.",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Merge this if statement with the enclosing one.",
+      "effort": "5min",
+      "debt": "5min",
+      "author": "",
+      "tags": [
+        "clumsy"
+      ],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CLEAR",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "a4b96721-334d-49da-8939-7b1b392d5469",
+      "rule": "csharpsquid:S1135",
+      "severity": "INFO",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionVendedorAffinityServicio.cs",
+      "project": "api-nexsa",
+      "line": 25,
+      "hash": "5128d11e81450bedc68446c9d37e9e70",
+      "textRange": {
+        "startLine": 25,
+        "endLine": 25,
+        "startOffset": 11,
+        "endOffset": 15
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Complete the task associated to this 'TODO' comment.",
+      "effort": "0min",
+      "debt": "0min",
+      "author": "",
+      "tags": [
+        "cwe"
+      ],
+      "creationDate": "2026-02-01T13:11:45-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "COMPLETE",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "INFO"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "af4d95bb-a158-4af8-ab2f-307bd6f2ce84",
+      "rule": "csharpsquid:S107",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+      "project": "api-nexsa",
+      "line": 32,
+      "hash": "b91f93583083045fce422352b0b08bd2",
+      "textRange": {
+        "startLine": 32,
+        "endLine": 40,
+        "startOffset": 32,
+        "endOffset": 36
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Constructor has 8 parameters, which is greater than the 7 authorized.",
+      "effort": "20min",
+      "debt": "20min",
+      "author": "",
+      "tags": [
+        "brain-overload"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "abdc29c9-f1fb-4514-a4a9-0fe364faa13b",
+      "rule": "csharpsquid:S3776",
+      "severity": "CRITICAL",
+      "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+      "project": "api-nexsa",
+      "line": 251,
+      "hash": "b3b2542827bd98daa54d3d5e9dc97554",
+      "textRange": {
+        "startLine": 251,
+        "endLine": 251,
+        "startOffset": 50,
+        "endOffset": 66
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 257,
+                "endLine": 257,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 266,
+                "endLine": 266,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 273,
+                "endLine": 273,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 278,
+                "endLine": 278,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 287,
+                "endLine": 287,
+                "startOffset": 32,
+                "endOffset": 33
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 296,
+                "endLine": 296,
+                "startOffset": 20,
+                "endOffset": 21
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 295,
+                "endLine": 295,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 310,
+                "endLine": 310,
+                "startOffset": 56,
+                "endOffset": 57
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 313,
+                "endLine": 313,
+                "startOffset": 8,
+                "endOffset": 13
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 317,
+                "endLine": 317,
+                "startOffset": 8,
+                "endOffset": 13
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 320,
+                "endLine": 320,
+                "startOffset": 16,
+                "endOffset": 17
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 332,
+                "endLine": 332,
+                "startOffset": 24,
+                "endOffset": 25
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+              "textRange": {
+                "startLine": 331,
+                "endLine": 331,
+                "startOffset": 58,
+                "endOffset": 60
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Refactor this method to reduce its Cognitive Complexity from 19 to the 15 allowed.",
+      "effort": "6min",
+      "debt": "6min",
+      "author": "",
+      "tags": [
+        "brain-overload",
+        "architecture"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "c5f269ce-f287-447d-9c29-3fd3a6aff1f9",
+      "rule": "external_roslyn:CA1845",
+      "severity": "INFO",
+      "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+      "project": "api-nexsa",
+      "line": 287,
+      "hash": "5c830576c0a474aacc489e879204c37c",
+      "textRange": {
+        "startLine": 287,
+        "endLine": 287,
+        "startOffset": 34,
+        "endOffset": 84
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Use span-based 'string.Concat' and 'AsSpan' instead of 'Substring'",
+      "effort": "0min",
+      "debt": "0min",
+      "author": "",
+      "tags": [],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "externalRuleEngine": "roslyn",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CONVENTIONAL",
+      "cleanCodeAttributeCategory": "CONSISTENT",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "INFO"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "64a19cf8-69f0-483b-a640-8715d149c3a7",
+      "rule": "csharpsquid:S3776",
+      "severity": "CRITICAL",
+      "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+      "project": "api-nexsa",
+      "line": 43,
+      "hash": "9cfed8c4fa8a4dfd34907aac941a37df",
+      "textRange": {
+        "startLine": 43,
+        "endLine": 43,
+        "startOffset": 60,
+        "endOffset": 73
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 59,
+                "endLine": 59,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 62,
+                "endLine": 62,
+                "startOffset": 74,
+                "endOffset": 76
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 63,
+                "endLine": 63,
+                "startOffset": 59,
+                "endOffset": 61
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 64,
+                "endLine": 64,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 64,
+                "endLine": 64,
+                "startOffset": 31,
+                "endOffset": 33
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 80,
+                "endLine": 80,
+                "startOffset": 20,
+                "endOffset": 21
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 85,
+                "endLine": 85,
+                "startOffset": 12,
+                "endOffset": 16
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 90,
+                "endLine": 90,
+                "startOffset": 20,
+                "endOffset": 21
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 100,
+                "endLine": 100,
+                "startOffset": 60,
+                "endOffset": 62
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 100,
+                "endLine": 100,
+                "startOffset": 85,
+                "endOffset": 87
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 101,
+                "endLine": 101,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 103,
+                "endLine": 103,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 118,
+                "endLine": 118,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 118,
+                "endLine": 118,
+                "startOffset": 44,
+                "endOffset": 46
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 120,
+                "endLine": 120,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 133,
+                "endLine": 133,
+                "startOffset": 45,
+                "endOffset": 46
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 136,
+                "endLine": 136,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 140,
+                "endLine": 140,
+                "startOffset": 28,
+                "endOffset": 29
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 145,
+                "endLine": 145,
+                "startOffset": 24,
+                "endOffset": 26
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 148,
+                "endLine": 148,
+                "startOffset": 32,
+                "endOffset": 33
+              },
+              "msg": "+4 (incl 3 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 155,
+                "endLine": 155,
+                "startOffset": 20,
+                "endOffset": 24
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 158,
+                "endLine": 158,
+                "startOffset": 24,
+                "endOffset": 26
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 172,
+                "endLine": 172,
+                "startOffset": 16,
+                "endOffset": 21
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 174,
+                "endLine": 174,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 190,
+                "endLine": 190,
+                "startOffset": 12,
+                "endOffset": 16
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 214,
+                "endLine": 214,
+                "startOffset": 8,
+                "endOffset": 13
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+              "textRange": {
+                "startLine": 216,
+                "endLine": 216,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Refactor this method to reduce its Cognitive Complexity from 47 to the 15 allowed.",
+      "effort": "6min",
+      "debt": "6min",
+      "author": "",
+      "tags": [
+        "brain-overload",
+        "architecture"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "da80a476-abab-4a6c-bc6f-4504e377997d",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+      "project": "api-nexsa",
+      "line": 395,
+      "hash": "bc687341932c84cfc0ce3ab206d007e0",
+      "textRange": {
+        "startLine": 395,
+        "endLine": 395,
+        "startOffset": 26,
+        "endOffset": 35
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+              "textRange": {
+                "startLine": 563,
+                "endLine": 563,
+                "startOffset": 26,
+                "endOffset": 35
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+              "textRange": {
+                "startLine": 603,
+                "endLine": 603,
+                "startOffset": 26,
+                "endOffset": 35
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+              "textRange": {
+                "startLine": 638,
+                "endLine": 638,
+                "startOffset": 22,
+                "endOffset": 31
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'FullUrl' 4 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "f14920d1-fea7-4534-b958-85cdc1442929",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+      "project": "api-nexsa",
+      "line": 398,
+      "hash": "e1db1b586341baf57a53f934bcb17e9e",
+      "textRange": {
+        "startLine": 398,
+        "endLine": 398,
+        "startOffset": 26,
+        "endOffset": 34
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+              "textRange": {
+                "startLine": 446,
+                "endLine": 446,
+                "startOffset": 22,
+                "endOffset": 30
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+              "textRange": {
+                "startLine": 543,
+                "endLine": 543,
+                "startOffset": 22,
+                "endOffset": 30
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+              "textRange": {
+                "startLine": 565,
+                "endLine": 565,
+                "startOffset": 26,
+                "endOffset": 34
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+              "textRange": {
+                "startLine": 585,
+                "endLine": 585,
+                "startOffset": 22,
+                "endOffset": 30
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+              "textRange": {
+                "startLine": 604,
+                "endLine": 604,
+                "startOffset": 26,
+                "endOffset": 34
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'Status' 6 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "1d8e2b9d-21ac-4861-a910-feeea8c9eeea",
+      "rule": "csharpsquid:S107",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/EnriquecerCertificadoRequestDesdeVentaCasoDeUso.cs",
+      "project": "api-nexsa",
+      "line": 32,
+      "hash": "425a5500d06e40b5e3271a612e9e3e16",
+      "textRange": {
+        "startLine": 32,
+        "endLine": 43,
+        "startOffset": 58,
+        "endOffset": 60
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Constructor has 11 parameters, which is greater than the 7 authorized.",
+      "effort": "20min",
+      "debt": "20min",
+      "author": "",
+      "tags": [
+        "brain-overload"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "7af35120-2be8-4d41-8b82-a048715b90f9",
+      "rule": "csharpsquid:S107",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+      "project": "api-nexsa",
+      "line": 48,
+      "hash": "925f08ff3d7cea784e0f439aded01d87",
+      "textRange": {
+        "startLine": 48,
+        "endLine": 67,
+        "startOffset": 36,
+        "endOffset": 77
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Constructor has 19 parameters, which is greater than the 7 authorized.",
+      "effort": "20min",
+      "debt": "20min",
+      "author": "",
+      "tags": [
+        "brain-overload"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "b8ffe37b-8760-45b8-b627-60df288e3bfe",
+      "rule": "csharpsquid:S3776",
+      "severity": "CRITICAL",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+      "project": "api-nexsa",
+      "line": 117,
+      "hash": "10d3c1497f0256818be1e16056db7848",
+      "textRange": {
+        "startLine": 117,
+        "endLine": 117,
+        "startOffset": 66,
+        "endOffset": 97
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 133,
+                "endLine": 133,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 137,
+                "endLine": 137,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 144,
+                "endLine": 144,
+                "startOffset": 16,
+                "endOffset": 17
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 152,
+                "endLine": 152,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 159,
+                "endLine": 159,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 172,
+                "endLine": 172,
+                "startOffset": 16,
+                "endOffset": 17
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 184,
+                "endLine": 184,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 192,
+                "endLine": 192,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 200,
+                "endLine": 200,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 203,
+                "endLine": 203,
+                "startOffset": 20,
+                "endOffset": 21
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 227,
+                "endLine": 227,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 231,
+                "endLine": 231,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 254,
+                "endLine": 254,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 254,
+                "endLine": 254,
+                "startOffset": 35,
+                "endOffset": 37
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 264,
+                "endLine": 264,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 292,
+                "endLine": 292,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 292,
+                "endLine": 292,
+                "startOffset": 94,
+                "endOffset": 96
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 299,
+                "endLine": 299,
+                "startOffset": 16,
+                "endOffset": 17
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 306,
+                "endLine": 306,
+                "startOffset": 16,
+                "endOffset": 17
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 323,
+                "endLine": 323,
+                "startOffset": 8,
+                "endOffset": 13
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Refactor this method to reduce its Cognitive Complexity from 22 to the 15 allowed.",
+      "effort": "6min",
+      "debt": "6min",
+      "author": "",
+      "tags": [
+        "brain-overload",
+        "architecture"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "78c72843-2bb1-4f33-be67-7622bb1099f2",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+      "project": "api-nexsa",
+      "line": 156,
+      "hash": "8d50eb22a571ee024dc4943a26a41c47",
+      "textRange": {
+        "startLine": 156,
+        "endLine": 156,
+        "startOffset": 20,
+        "endOffset": 72
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 163,
+                "endLine": 163,
+                "startOffset": 20,
+                "endOffset": 72
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 731,
+                "endLine": 731,
+                "startOffset": 20,
+                "endOffset": 72
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+              "textRange": {
+                "startLine": 738,
+                "endLine": 738,
+                "startOffset": 20,
+                "endOffset": 72
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'Se espera un GUID para buscar en CatalogoDetalles.' 4 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "7c23d992-e03c-4598-a775-a7920def8112",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+      "project": "api-nexsa",
+      "line": 77,
+      "hash": "25717c9dc7bb869ee9d6ac01c5440e27",
+      "textRange": {
+        "startLine": 77,
+        "endLine": 77,
+        "startOffset": 42,
+        "endOffset": 61
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 163,
+                "endLine": 163,
+                "startOffset": 49,
+                "endOffset": 68
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 179,
+                "endLine": 179,
+                "startOffset": 49,
+                "endOffset": 68
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 190,
+                "endLine": 190,
+                "startOffset": 49,
+                "endOffset": 68
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'Affinity:Username' 4 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "a11126e1-446a-4ffe-a388-9eaa29dc994c",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+      "project": "api-nexsa",
+      "line": 122,
+      "hash": "14d022cc5d31e968cb4787e10951d47e",
+      "textRange": {
+        "startLine": 122,
+        "endLine": 122,
+        "startOffset": 26,
+        "endOffset": 39
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 164,
+                "endLine": 164,
+                "startOffset": 22,
+                "endOffset": 35
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 211,
+                "endLine": 211,
+                "startOffset": 22,
+                "endOffset": 35
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 272,
+                "endLine": 272,
+                "startOffset": 18,
+                "endOffset": 31
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 291,
+                "endLine": 291,
+                "startOffset": 14,
+                "endOffset": 27
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 304,
+                "endLine": 304,
+                "startOffset": 18,
+                "endOffset": 31
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'BaseAddress' 6 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "68e16df8-24e5-4204-903b-cba801c869fd",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+      "project": "api-nexsa",
+      "line": 124,
+      "hash": "ade72b422f3ff2d01c5e83dca17ee03a",
+      "textRange": {
+        "startLine": 124,
+        "endLine": 124,
+        "startOffset": 26,
+        "endOffset": 36
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 150,
+                "endLine": 150,
+                "startOffset": 22,
+                "endOffset": 32
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 163,
+                "endLine": 163,
+                "startOffset": 22,
+                "endOffset": 32
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 179,
+                "endLine": 179,
+                "startOffset": 22,
+                "endOffset": 32
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 190,
+                "endLine": 190,
+                "startOffset": 22,
+                "endOffset": 32
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'Username' 5 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "64725fb3-ab81-46ee-85d2-47f9791e6a3f",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+      "project": "api-nexsa",
+      "line": 208,
+      "hash": "a5ed1c19dbf5ea4f7cf6ba306aa80e37",
+      "textRange": {
+        "startLine": 208,
+        "endLine": 208,
+        "startOffset": 22,
+        "endOffset": 36
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 222,
+                "endLine": 222,
+                "startOffset": 18,
+                "endOffset": 32
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 235,
+                "endLine": 235,
+                "startOffset": 22,
+                "endOffset": 36
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 251,
+                "endLine": 251,
+                "startOffset": 22,
+                "endOffset": 36
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 269,
+                "endLine": 269,
+                "startOffset": 18,
+                "endOffset": 32
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'ClientTypeId' 5 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "67e017d8-3929-46e2-aa26-014260eda109",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+      "project": "api-nexsa",
+      "line": 209,
+      "hash": "732a8ba5a9c070db20b331ef684da8c1",
+      "textRange": {
+        "startLine": 209,
+        "endLine": 209,
+        "startOffset": 22,
+        "endOffset": 30
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 223,
+                "endLine": 223,
+                "startOffset": 18,
+                "endOffset": 26
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 236,
+                "endLine": 236,
+                "startOffset": 22,
+                "endOffset": 30
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 252,
+                "endLine": 252,
+                "startOffset": 22,
+                "endOffset": 30
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 270,
+                "endLine": 270,
+                "startOffset": 18,
+                "endOffset": 26
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'PlanId' 5 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "70c78b06-8912-4e15-8261-fa6e61de3525",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+      "project": "api-nexsa",
+      "line": 210,
+      "hash": "3a7fe12421571af7b9cf27c71b6421b9",
+      "textRange": {
+        "startLine": 210,
+        "endLine": 210,
+        "startOffset": 22,
+        "endOffset": 37
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 224,
+                "endLine": 224,
+                "startOffset": 18,
+                "endOffset": 33
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 237,
+                "endLine": 237,
+                "startOffset": 22,
+                "endOffset": 37
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 253,
+                "endLine": 253,
+                "startOffset": 22,
+                "endOffset": 37
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 271,
+                "endLine": 271,
+                "startOffset": 18,
+                "endOffset": 33
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'PaymentTypeId' 5 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "b812e2c3-e915-41f4-872d-e06fa5e66d0d",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+      "project": "api-nexsa",
+      "line": 226,
+      "hash": "b931d08d8903a3d12f51badde2bf64c9",
+      "textRange": {
+        "startLine": 226,
+        "endLine": 226,
+        "startOffset": 18,
+        "endOffset": 27
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 239,
+                "endLine": 239,
+                "startOffset": 22,
+                "endOffset": 31
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 255,
+                "endLine": 255,
+                "startOffset": 22,
+                "endOffset": 31
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 354,
+                "endLine": 354,
+                "startOffset": 14,
+                "endOffset": 23
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 365,
+                "endLine": 365,
+                "startOffset": 18,
+                "endOffset": 27
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+              "textRange": {
+                "startLine": 376,
+                "endLine": 376,
+                "startOffset": 18,
+                "endOffset": 27
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'FullUrl' 6 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "2026ee95-4add-4d47-9f65-368117cc567d",
+      "rule": "csharpsquid:S3776",
+      "severity": "CRITICAL",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+      "project": "api-nexsa",
+      "line": 80,
+      "hash": "e8c9e8072a97a28f87de29a4973b408c",
+      "textRange": {
+        "startLine": 80,
+        "endLine": 80,
+        "startOffset": 18,
+        "endOffset": 50
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 83,
+                "endLine": 83,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 87,
+                "endLine": 87,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 91,
+                "endLine": 91,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 95,
+                "endLine": 95,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 99,
+                "endLine": 99,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 108,
+                "endLine": 108,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 108,
+                "endLine": 108,
+                "startOffset": 96,
+                "endOffset": 98
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 111,
+                "endLine": 111,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 115,
+                "endLine": 115,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 119,
+                "endLine": 119,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 126,
+                "endLine": 126,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 137,
+                "endLine": 137,
+                "startOffset": 16,
+                "endOffset": 17
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 162,
+                "endLine": 162,
+                "startOffset": 12,
+                "endOffset": 13
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Refactor this method to reduce its Cognitive Complexity from 18 to the 15 allowed.",
+      "effort": "6min",
+      "debt": "6min",
+      "author": "",
+      "tags": [
+        "brain-overload",
+        "architecture"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "286ee362-ac1a-4bfd-a2e1-4a48c992084e",
+      "rule": "csharpsquid:S3776",
+      "severity": "CRITICAL",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+      "project": "api-nexsa",
+      "line": 328,
+      "hash": "859767e2fefb6fb60f155e2d5885d9fb",
+      "textRange": {
+        "startLine": 328,
+        "endLine": 328,
+        "startOffset": 31,
+        "endOffset": 66
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 335,
+                "endLine": 335,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 335,
+                "endLine": 335,
+                "startOffset": 42,
+                "endOffset": 44
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 342,
+                "endLine": 342,
+                "startOffset": 12,
+                "endOffset": 19
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 345,
+                "endLine": 345,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 346,
+                "endLine": 346,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 347,
+                "endLine": 347,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 348,
+                "endLine": 348,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 349,
+                "endLine": 349,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 352,
+                "endLine": 352,
+                "startOffset": 20,
+                "endOffset": 21
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+              "textRange": {
+                "startLine": 360,
+                "endLine": 360,
+                "startOffset": 8,
+                "endOffset": 13
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Refactor this method to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+      "effort": "6min",
+      "debt": "6min",
+      "author": "",
+      "tags": [
+        "brain-overload",
+        "architecture"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "0df1d5ab-c26b-40b9-a1c6-cc497a2d1edf",
+      "rule": "csharpsquid:S3776",
+      "severity": "CRITICAL",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 654,
+      "hash": "8cd754baa6a5a63bc4dfddc3adb9e3fb",
+      "textRange": {
+        "startLine": 654,
+        "endLine": 654,
+        "startOffset": 24,
+        "endOffset": 57
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 659,
+                "endLine": 659,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 663,
+                "endLine": 663,
+                "startOffset": 8,
+                "endOffset": 12
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 665,
+                "endLine": 665,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 665,
+                "endLine": 665,
+                "startOffset": 75,
+                "endOffset": 77
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 669,
+                "endLine": 669,
+                "startOffset": 12,
+                "endOffset": 16
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 669,
+                "endLine": 669,
+                "startOffset": 82,
+                "endOffset": 84
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 675,
+                "endLine": 675,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 675,
+                "endLine": 675,
+                "startOffset": 34,
+                "endOffset": 36
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 680,
+                "endLine": 680,
+                "startOffset": 8,
+                "endOffset": 15
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 685,
+                "endLine": 685,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 689,
+                "endLine": 689,
+                "startOffset": 12,
+                "endOffset": 16
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 693,
+                "endLine": 693,
+                "startOffset": 12,
+                "endOffset": 16
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 697,
+                "endLine": 697,
+                "startOffset": 12,
+                "endOffset": 16
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 702,
+                "endLine": 702,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 702,
+                "endLine": 702,
+                "startOffset": 32,
+                "endOffset": 34
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 705,
+                "endLine": 705,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 707,
+                "endLine": 707,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+4 (incl 3 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 716,
+                "endLine": 716,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 718,
+                "endLine": 718,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+4 (incl 3 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 726,
+                "endLine": 726,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 726,
+                "endLine": 726,
+                "startOffset": 91,
+                "endOffset": 93
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 729,
+                "endLine": 729,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+4 (incl 3 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 729,
+                "endLine": 729,
+                "startOffset": 107,
+                "endOffset": 109
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 734,
+                "endLine": 734,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+4 (incl 3 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 734,
+                "endLine": 734,
+                "startOffset": 110,
+                "endOffset": 112
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 747,
+                "endLine": 747,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 747,
+                "endLine": 747,
+                "startOffset": 89,
+                "endOffset": 91
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 751,
+                "endLine": 751,
+                "startOffset": 16,
+                "endOffset": 23
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 753,
+                "endLine": 753,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+4 (incl 3 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 753,
+                "endLine": 753,
+                "startOffset": 95,
+                "endOffset": 97
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 758,
+                "endLine": 758,
+                "startOffset": 24,
+                "endOffset": 31
+              },
+              "msg": "+5 (incl 4 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 761,
+                "endLine": 761,
+                "startOffset": 28,
+                "endOffset": 30
+              },
+              "msg": "+6 (incl 5 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 761,
+                "endLine": 761,
+                "startOffset": 106,
+                "endOffset": 108
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 766,
+                "endLine": 766,
+                "startOffset": 28,
+                "endOffset": 32
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 766,
+                "endLine": 766,
+                "startOffset": 119,
+                "endOffset": 121
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 772,
+                "endLine": 772,
+                "startOffset": 28,
+                "endOffset": 30
+              },
+              "msg": "+6 (incl 5 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 772,
+                "endLine": 772,
+                "startOffset": 56,
+                "endOffset": 58
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 775,
+                "endLine": 775,
+                "startOffset": 32,
+                "endOffset": 34
+              },
+              "msg": "+7 (incl 6 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 775,
+                "endLine": 775,
+                "startOffset": 114,
+                "endOffset": 116
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 782,
+                "endLine": 782,
+                "startOffset": 32,
+                "endOffset": 34
+              },
+              "msg": "+7 (incl 6 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 782,
+                "endLine": 782,
+                "startOffset": 117,
+                "endOffset": 119
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Refactor this method to reduce its Cognitive Complexity from 94 to the 15 allowed.",
+      "effort": "6min",
+      "debt": "6min",
+      "author": "",
+      "tags": [
+        "brain-overload",
+        "architecture"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "aad8057f-5a73-41de-bd3c-9d2d61a27f94",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 685,
+      "hash": "d250e0adfe4a30522c83f3b4015b8faf",
+      "textRange": {
+        "startLine": 685,
+        "endLine": 685,
+        "startOffset": 36,
+        "endOffset": 45
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 924,
+                "endLine": 924,
+                "startOffset": 40,
+                "endOffset": 49
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 936,
+                "endLine": 936,
+                "startOffset": 55,
+                "endOffset": 64
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 971,
+                "endLine": 971,
+                "startOffset": 64,
+                "endOffset": 73
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 1014,
+                "endLine": 1014,
+                "startOffset": 36,
+                "endOffset": 45
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'plan_id' 5 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "3660bc1e-d77e-4c19-b180-a473cd384ffb",
+      "rule": "csharpsquid:S1066",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 718,
+      "hash": "e07befc557ac440e49390cfb22866616",
+      "textRange": {
+        "startLine": 718,
+        "endLine": 718,
+        "startOffset": 20,
+        "endOffset": 22
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 716,
+                "endLine": 716,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "Merge this if statement with its nested one.",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Merge this if statement with the enclosing one.",
+      "effort": "5min",
+      "debt": "5min",
+      "author": "",
+      "tags": [
+        "clumsy"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CLEAR",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "5cdd743b-5686-4689-a7bb-eea02a49b9e5",
+      "rule": "csharpsquid:S3776",
+      "severity": "CRITICAL",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 895,
+      "hash": "739f373e2675c409403ab7cf12b81355",
+      "textRange": {
+        "startLine": 895,
+        "endLine": 895,
+        "startOffset": 24,
+        "endOffset": 59
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 898,
+                "endLine": 898,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 898,
+                "endLine": 898,
+                "startOffset": 34,
+                "endOffset": 36
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 903,
+                "endLine": 903,
+                "startOffset": 8,
+                "endOffset": 15
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 907,
+                "endLine": 907,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 911,
+                "endLine": 911,
+                "startOffset": 12,
+                "endOffset": 16
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 915,
+                "endLine": 915,
+                "startOffset": 12,
+                "endOffset": 16
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 920,
+                "endLine": 920,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 920,
+                "endLine": 920,
+                "startOffset": 39,
+                "endOffset": 41
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 924,
+                "endLine": 924,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 926,
+                "endLine": 926,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+4 (incl 3 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 933,
+                "endLine": 933,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 933,
+                "endLine": 933,
+                "startOffset": 91,
+                "endOffset": 93
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 936,
+                "endLine": 936,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+4 (incl 3 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 936,
+                "endLine": 936,
+                "startOffset": 94,
+                "endOffset": 96
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 945,
+                "endLine": 945,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 945,
+                "endLine": 945,
+                "startOffset": 89,
+                "endOffset": 91
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 949,
+                "endLine": 949,
+                "startOffset": 16,
+                "endOffset": 23
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 951,
+                "endLine": 951,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+4 (incl 3 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 951,
+                "endLine": 951,
+                "startOffset": 95,
+                "endOffset": 97
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 956,
+                "endLine": 956,
+                "startOffset": 24,
+                "endOffset": 31
+              },
+              "msg": "+5 (incl 4 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 959,
+                "endLine": 959,
+                "startOffset": 28,
+                "endOffset": 30
+              },
+              "msg": "+6 (incl 5 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 963,
+                "endLine": 963,
+                "startOffset": 28,
+                "endOffset": 32
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 968,
+                "endLine": 968,
+                "startOffset": 28,
+                "endOffset": 30
+              },
+              "msg": "+6 (incl 5 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 968,
+                "endLine": 968,
+                "startOffset": 56,
+                "endOffset": 58
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 971,
+                "endLine": 971,
+                "startOffset": 32,
+                "endOffset": 34
+              },
+              "msg": "+7 (incl 6 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 971,
+                "endLine": 971,
+                "startOffset": 102,
+                "endOffset": 104
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Refactor this method to reduce its Cognitive Complexity from 64 to the 15 allowed.",
+      "effort": "6min",
+      "debt": "6min",
+      "author": "",
+      "tags": [
+        "brain-overload",
+        "architecture"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "d421bfc2-20f3-4d82-adb6-275020017b7e",
+      "rule": "csharpsquid:S1066",
+      "severity": "MAJOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 926,
+      "hash": "6fad4480a047d34fb0914df149f16323",
+      "textRange": {
+        "startLine": 926,
+        "endLine": 926,
+        "startOffset": 20,
+        "endOffset": 22
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 924,
+                "endLine": 924,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "Merge this if statement with its nested one.",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Merge this if statement with the enclosing one.",
+      "effort": "5min",
+      "debt": "5min",
+      "author": "",
+      "tags": [
+        "clumsy"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "CLEAR",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "6edc6f48-d355-41f1-80bd-858a2dd6d936",
+      "rule": "csharpsquid:S3776",
+      "severity": "CRITICAL",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "project": "api-nexsa",
+      "line": 986,
+      "hash": "98c87c91a7843e7e4f7340be98465441",
+      "textRange": {
+        "startLine": 986,
+        "endLine": 986,
+        "startOffset": 24,
+        "endOffset": 53
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 990,
+                "endLine": 990,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 994,
+                "endLine": 994,
+                "startOffset": 8,
+                "endOffset": 12
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 996,
+                "endLine": 996,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 996,
+                "endLine": 996,
+                "startOffset": 75,
+                "endOffset": 77
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 1000,
+                "endLine": 1000,
+                "startOffset": 12,
+                "endOffset": 16
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 1000,
+                "endLine": 1000,
+                "startOffset": 82,
+                "endOffset": 84
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 1006,
+                "endLine": 1006,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 1006,
+                "endLine": 1006,
+                "startOffset": 34,
+                "endOffset": 36
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 1011,
+                "endLine": 1011,
+                "startOffset": 8,
+                "endOffset": 15
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 1014,
+                "endLine": 1014,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 1018,
+                "endLine": 1018,
+                "startOffset": 12,
+                "endOffset": 16
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 1023,
+                "endLine": 1023,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+              "textRange": {
+                "startLine": 1023,
+                "endLine": 1023,
+                "startOffset": 32,
+                "endOffset": 34
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Refactor this method to reduce its Cognitive Complexity from 16 to the 15 allowed.",
+      "effort": "6min",
+      "debt": "6min",
+      "author": "",
+      "tags": [
+        "brain-overload",
+        "architecture"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "93a7e0d4-bf03-4f9a-be81-c303cba35e76",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioImagenes.cs",
+      "project": "api-nexsa",
+      "line": 103,
+      "hash": "60c88fb35cd93a5093ebf2f233cef221",
+      "textRange": {
+        "startLine": 103,
+        "endLine": 103,
+        "startOffset": 26,
+        "endOffset": 33
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioImagenes.cs",
+              "textRange": {
+                "startLine": 246,
+                "endLine": 246,
+                "startOffset": 22,
+                "endOffset": 29
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioImagenes.cs",
+              "textRange": {
+                "startLine": 327,
+                "endLine": 327,
+                "startOffset": 22,
+                "endOffset": 29
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioImagenes.cs",
+              "textRange": {
+                "startLine": 467,
+                "endLine": 467,
+                "startOffset": 22,
+                "endOffset": 29
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal 'Error' 4 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "45892a0f-0dda-4e2c-b423-97613dc6166a",
+      "rule": "csharpsquid:S1192",
+      "severity": "MINOR",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioImagenes.cs",
+      "project": "api-nexsa",
+      "line": 297,
+      "hash": "aa43c1e0d854a0a054347da690f11510",
+      "textRange": {
+        "startLine": 297,
+        "endLine": 297,
+        "startOffset": 29,
+        "endOffset": 44
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioImagenes.cs",
+              "textRange": {
+                "startLine": 304,
+                "endLine": 304,
+                "startOffset": 46,
+                "endOffset": 61
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioImagenes.cs",
+              "textRange": {
+                "startLine": 413,
+                "endLine": 413,
+                "startOffset": 29,
+                "endOffset": 44
+              },
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioImagenes.cs",
+              "textRange": {
+                "startLine": 420,
+                "endLine": 420,
+                "startOffset": 39,
+                "endOffset": 54
+              },
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Define a constant instead of using this literal '[@directorio]' 4 times.",
+      "effort": "4min",
+      "debt": "4min",
+      "author": "",
+      "tags": [
+        "design"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-01-30T17:11:11-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "DISTINCT",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    },
+    {
+      "key": "a48b8804-4842-4fce-9064-dc90132442ff",
+      "rule": "csharpsquid:S3776",
+      "severity": "CRITICAL",
+      "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+      "project": "api-nexsa",
+      "line": 1013,
+      "hash": "15ee6c7ded687ab036e335ab36d9c0a4",
+      "textRange": {
+        "startLine": 1013,
+        "endLine": 1013,
+        "startOffset": 26,
+        "endOffset": 59
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+              "textRange": {
+                "startLine": 1016,
+                "endLine": 1016,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+              "textRange": {
+                "startLine": 1016,
+                "endLine": 1016,
+                "startOffset": 37,
+                "endOffset": 39
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+              "textRange": {
+                "startLine": 1020,
+                "endLine": 1020,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+              "textRange": {
+                "startLine": 1023,
+                "endLine": 1023,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+              "textRange": {
+                "startLine": 1026,
+                "endLine": 1026,
+                "startOffset": 20,
+                "endOffset": 22
+              },
+              "msg": "+4 (incl 3 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+              "textRange": {
+                "startLine": 1035,
+                "endLine": 1035,
+                "startOffset": 12,
+                "endOffset": 14
+              },
+              "msg": "+2 (incl 1 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+              "textRange": {
+                "startLine": 1035,
+                "endLine": 1035,
+                "startOffset": 77,
+                "endOffset": 79
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+              "textRange": {
+                "startLine": 1039,
+                "endLine": 1039,
+                "startOffset": 16,
+                "endOffset": 18
+              },
+              "msg": "+3 (incl 2 for nesting)",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+              "textRange": {
+                "startLine": 1047,
+                "endLine": 1047,
+                "startOffset": 8,
+                "endOffset": 10
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        },
+        {
+          "locations": [
+            {
+              "component": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+              "textRange": {
+                "startLine": 1053,
+                "endLine": 1053,
+                "startOffset": 46,
+                "endOffset": 47
+              },
+              "msg": "+1",
+              "msgFormattings": []
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Refactor this method to reduce its Cognitive Complexity from 19 to the 15 allowed.",
+      "effort": "6min",
+      "debt": "6min",
+      "author": "",
+      "tags": [
+        "brain-overload",
+        "architecture"
+      ],
+      "creationDate": "2026-01-30T17:11:11-05:00",
+      "updateDate": "2026-02-01T13:11:45-05:00",
+      "type": "CODE_SMELL",
+      "pullRequest": "19665",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "FOCUSED",
+      "cleanCodeAttributeCategory": "ADAPTABLE",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false
+    }
+  ],
+  "components": [
+    {
+      "key": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "ObtencionDatosPlanServicio.cs",
+      "longName": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "path": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionDatosPlanServicio.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "RegistroAffinityCasoDeUso.cs",
+      "longName": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+      "path": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/RegistroAffinityCasoDeUso.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+      "longName": "src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+      "path": "src/saludsa-catalogos-api/SaludSa.Catalogos.Core/Catalogo/Aplicacion/CasosDeUso/ObtenerCatalogoPorClaveGrpcCasoDeUso.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioImagenes.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "ServicioImagenes.cs",
+      "longName": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioImagenes.cs",
+      "path": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioImagenes.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "AffinityApiCliente.cs",
+      "longName": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+      "path": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Clientes/AffinityApiCliente.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "ServicioUsuarios.cs",
+      "longName": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+      "path": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ServicioUsuarios.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "ServicioAffinityCliente.cs",
+      "longName": "src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+      "path": "src/saludsa-catalogos-api/SaludSa.Catalogos.Infraestructura/Servicios/ServicioAffinityCliente.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "ConstruccionRequestServicio.cs",
+      "longName": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+      "path": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ConstruccionRequestServicio.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/EnriquecerCertificadoRequestDesdeVentaCasoDeUso.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "EnriquecerCertificadoRequestDesdeVentaCasoDeUso.cs",
+      "longName": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/EnriquecerCertificadoRequestDesdeVentaCasoDeUso.cs",
+      "path": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/CasosDeUso/EnriquecerCertificadoRequestDesdeVentaCasoDeUso.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionVendedorAffinityServicio.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "ObtencionVendedorAffinityServicio.cs",
+      "longName": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionVendedorAffinityServicio.cs",
+      "path": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/ObtencionVendedorAffinityServicio.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa:src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "CatalogosServicioGrpc.cs",
+      "longName": "src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+      "path": "src/saludsa-catalogos-api/SaludSa.Catalogos.Api/Grpc/CatalogosServicioGrpc.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa:src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/EnriquecerCertificadoRequestDesdeVentaServicio.cs",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "EnriquecerCertificadoRequestDesdeVentaServicio.cs",
+      "longName": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/EnriquecerCertificadoRequestDesdeVentaServicio.cs",
+      "path": "src/saludsa-ventas-api/SaludSa.Ventas.Infraestructura/Servicios/EnriquecerCertificadoRequestDesdeVentaServicio.cs",
+      "pullRequest": "19665"
+    },
+    {
+      "key": "api-nexsa",
+      "enabled": true,
+      "qualifier": "TRK",
+      "name": "api-nexsa",
+      "longName": "api-nexsa",
+      "pullRequest": "19665"
+    }
+  ],
+  "facets": []
+}

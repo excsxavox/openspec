@@ -1,9 +1,10 @@
 using AutoMapper;
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -15,16 +16,16 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
 {
     private readonly IServicioCache _cache;
     private readonly IMapper _mapper;
-    private readonly ILogger<ObtenerGruposProductoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerGruposProductoCasoDeUso(
         IServicioCache cache,
         IMapper mapper,
-        ILogger<ObtenerGruposProductoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _cache = cache;
         _mapper = mapper;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -69,7 +70,10 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
             
             if (planesArray.ValueKind != JsonValueKind.Array)
             {
-                _logger.LogError("Formato inválido de planes en Redis para Sponsor {IdSponsor}", request.idSponsor);
+                _loggerEventGrid.Error(
+                    "Formato inválido de planes en Redis para Sponsor",
+                    null,
+                    new Dictionary<string, string> { { "IdSponsor", request.idSponsor.ToString() } });
                 return new ObtenerGruposProductoResultado(
                     Exitoso: false,
                     MensajeError: "Error al procesar datos de planes",
@@ -104,9 +108,10 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, 
-                "Error al obtener grupos de productos para Sponsor {IdSponsor}",
-                request.idSponsor);
+            _loggerEventGrid.Error(
+                "Error al obtener grupos de productos para Sponsor",
+                ex,
+                new Dictionary<string, string> { { "IdSponsor", request.idSponsor.ToString() } });
 
             return new ObtenerGruposProductoResultado(
                 Exitoso: false,
@@ -143,7 +148,10 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al validar sponsor {SponsorId}", sponsorId);
+            _loggerEventGrid.Error(
+                "Error al validar sponsor",
+                ex,
+                new Dictionary<string, string> { { "SponsorId", sponsorId.ToString() } });
             return (false, "Error al validar sponsor", null);
         }
     }
@@ -155,7 +163,7 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
 
         if (string.IsNullOrEmpty(jsonEmpresas))
         {
-            _logger.LogWarning("Catálogo de empresas no disponible en caché");
+            _loggerEventGrid.Warning("Catálogo de empresas no disponible en caché", new Dictionary<string, string>());
             return null;
         }
 
@@ -207,7 +215,13 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Error al procesar un plan individual");
+                _loggerEventGrid.Warning(
+                    "Error al procesar un plan individual",
+                    new Dictionary<string, string>
+                    {
+                        { "ExceptionMessage", ex.Message },
+                        { "ExceptionType", ex.GetType().Name }
+                    });
             }
         }
 

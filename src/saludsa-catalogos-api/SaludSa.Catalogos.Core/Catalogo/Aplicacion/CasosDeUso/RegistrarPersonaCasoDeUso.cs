@@ -1,8 +1,9 @@
 using AutoMapper;
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -15,7 +16,7 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
 {
     private readonly IServicioAffinityCliente _affinityCliente;
-    private readonly ILogger<RegistrarPersonaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
@@ -27,11 +28,11 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
 
     public RegistrarPersonaCasoDeUso(
         IServicioAffinityCliente affinityCliente,
-        ILogger<RegistrarPersonaCasoDeUso> logger,
+        ILoggerPort loggerEventGrid,
         IMapper mapper)
     {
         _affinityCliente = affinityCliente;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _mapper = mapper;
     }
 
@@ -41,12 +42,9 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Registrando persona en Affinity - Identificación: {Identificacion}",
-                    request.Identificacion);
-            }
+            _loggerEventGrid.Info(
+                "Registrando persona en Affinity",
+                new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
             // Transformar request frontend -> Affinity usando AutoMapper
             var affinityRequest = _mapper.Map<AffinityPersonaRequest>(request);
@@ -54,13 +52,10 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
             // Serializar el request con snake_case para Affinity
             var jsonBody = JsonSerializer.Serialize(affinityRequest, _jsonOptions);
 
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                var jsonPreview = jsonBody.Length > 1000 ? string.Concat(jsonBody.AsSpan(0, 1000), "...") : jsonBody;
-                _logger.LogDebug(
-                    "JSON a enviar a Affinity: {JsonBody}",
-                    jsonPreview);
-            }
+            var jsonPreview = jsonBody.Length > 1000 ? string.Concat(jsonBody.AsSpan(0, 1000), "...") : jsonBody;
+            _loggerEventGrid.Info(
+                "JSON a enviar a Affinity",
+                new Dictionary<string, string> { { "JsonBody", jsonPreview } });
 
             // Llamar a Affinity
             // Nota: El BaseAddress ya incluye /api, por lo que el endpoint debe ser /sales/person (sin /api)
@@ -73,13 +68,13 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
             {
                 var mensajeErrorFinal = mensajeError ?? "Error al registrar persona en Affinity";
                 
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning(
-                        "Error al registrar persona en Affinity: {Error}. Respuesta: {Respuesta}",
-                        mensajeErrorFinal,
-                        jsonRespuesta ?? "(vacía)");
-                }
+                _loggerEventGrid.Warning(
+                    "Error al registrar persona en Affinity",
+                    new Dictionary<string, string>
+                    {
+                        { "Error", mensajeErrorFinal },
+                        { "Respuesta", jsonRespuesta ?? "(vacía)" }
+                    });
 
                 return new RegistrarPersonaResultado(
                     Exitoso: false,
@@ -93,12 +88,13 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
                 ? JsonSerializer.Deserialize<RegistrarPersonaResponse>(jsonRespuesta, _jsonOptions)
                 : null;
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Persona registrada exitosamente - VentaId: {VentaId}, Certificado: {Certificado}",
-                    response?.VentaId, response?.NumeroCertificado);
-            }
+            _loggerEventGrid.Info(
+                "Persona registrada exitosamente",
+                new Dictionary<string, string>
+                {
+                    { "VentaId", response?.VentaId?.ToString() ?? "N/A" },
+                    { "Certificado", response?.NumeroCertificado ?? "N/A" }
+                });
 
             return new RegistrarPersonaResultado(
                 Exitoso: true,
@@ -108,12 +104,10 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
         catch (AutoMapper.AutoMapperMappingException mapperEx)
         {
             var mensajeError = $"Error al mapear datos para Affinity: {mapperEx.Message}";
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(mapperEx,
-                    "Error de AutoMapper al registrar persona en Affinity para identificación: {Identificacion}",
-                    request.Identificacion);
-            }
+            _loggerEventGrid.Error(
+                "Error de AutoMapper al registrar persona en Affinity",
+                mapperEx,
+                new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
             return new RegistrarPersonaResultado(
                 Exitoso: false,
@@ -126,14 +120,15 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
         catch (Exception ex)
         {
             var mensajeError = $"Error interno al procesar la solicitud: {ex.Message}";
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex,
-                    "Error al registrar persona en Affinity para identificación: {Identificacion}. Tipo: {TipoExcepcion}, Mensaje: {Mensaje}",
-                    request.Identificacion,
-                    ex.GetType().Name,
-                    ex.Message);
-            }
+            _loggerEventGrid.Error(
+                "Error al registrar persona en Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Identificacion", request.Identificacion },
+                    { "TipoExcepcion", ex.GetType().Name },
+                    { "Mensaje", ex.Message }
+                });
 
             return new RegistrarPersonaResultado(
                 Exitoso: false,

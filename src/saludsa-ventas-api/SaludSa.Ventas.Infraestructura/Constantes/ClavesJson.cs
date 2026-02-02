@@ -40,4 +40,8 @@ public static class ClavesJson
     public const string Contenido = "contenido";
     public const string Estructura = "estructura";
     public const string ContenidoEstructura = "contenidoEstructura";
+    public const string PlanIdSnakeCase = "plan_id";
+    public const string DirectorioPlaceholder = "[@directorio]";
+    public const string DetailPlanIdSnakeCase = "detail_plan_id";
+    public const string DetailPlanIdCamelCase = "detailPlanId";
 }

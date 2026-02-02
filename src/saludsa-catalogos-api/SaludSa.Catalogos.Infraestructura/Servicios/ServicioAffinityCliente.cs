@@ -5,7 +5,6 @@ using System.Text.Json;
 using System.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
@@ -391,11 +390,11 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                     null,
                     new Dictionary<string, string>
                     {
-                        { "Endpoint", endpoint },
-                        { "FullUrl", fullUrl },
-                        { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
-                        { "StatusCode", ((int)statusCode).ToString() },
-                        { "Status", statusCode.ToString() },
+                        { ClavesLogging.Endpoint, endpoint },
+                        { ClavesLogging.FullUrl, fullUrl },
+                        { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                        { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
+                        { ClavesLogging.Status, statusCode.ToString() },
                         { "MensajeError", mensajeError },
                         { ClavesLogging.ContenidoRespuesta, contenidoRespuesta ?? "N/A" },
                         { ClavesLogging.JsonBodyPreview, jsonBody.Length > 500 ? string.Concat(jsonBody.AsSpan(0, 500), "...") : jsonBody }
@@ -443,7 +442,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                     { ClavesLogging.FullUrl, fullUrl },
                     { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
                     { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
-                    { "Status", statusCode.ToString() },
+                    { ClavesLogging.Status, statusCode.ToString() },
                     { "ExceptionMessage", httpEx.Message },
                     { "InnerException", httpEx.InnerException?.Message ?? "N/A" },
                     { "ContenidoRespuesta", contenidoRespuesta ?? "N/A" },
@@ -539,8 +538,8 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 "Respuesta HTTP recibida de Affinity para plantillas de certificado",
                 new Dictionary<string, string>
                 {
-                    { "StatusCode", ((int)statusCode).ToString() },
-                    { "Status", statusCode.ToString() },
+                    { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
+                    { ClavesLogging.Status, statusCode.ToString() },
                     { "IsSuccessStatusCode", respuesta.IsSuccessStatusCode.ToString() },
                     { "ResponseContentLength", contenidoRespuesta?.Length.ToString() ?? "0" },
                     { "ResponsePreview", contenidoRespuesta?.Length > 500 
@@ -560,9 +559,9 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                         { "PlanId", planId.ToString() },
                         { "PaymentTypeId", paymentTypeId.ToString() },
                         { "Endpoint", endpoint },
-                        { "FullUrl", fullUrl },
-                        { "StatusCode", ((int)statusCode).ToString() },
-                        { "Status", statusCode.ToString() },
+                        { ClavesLogging.FullUrl, fullUrl },
+                        { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
+                        { ClavesLogging.Status, statusCode.ToString() },
                         { "ContenidoRespuesta", contenidoRespuesta ?? "N/A" }
                     });
                 return null;
@@ -600,7 +599,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                         { "ClientTypeId", clientTypeId.ToString() },
                         { "PlanId", planId.ToString() },
                         { "PaymentTypeId", paymentTypeId.ToString() },
-                        { "FullUrl", fullUrl },
+                        { ClavesLogging.FullUrl, fullUrl },
                         { "Status", resultado?.Status.ToString() ?? "null" },
                         { "DataNull", (resultado?.Data == null).ToString() },
                         { "HtmlContentNull", (resultado?.Data?.HtmlContent == null).ToString() },
@@ -635,8 +634,8 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                     { "PlanId", planId.ToString() },
                     { "PaymentTypeId", paymentTypeId.ToString() },
                     { "Endpoint", endpoint },
-                    { "FullUrl", fullUrl },
-                    { "StatusCode", ((int)statusCode).ToString() }
+                    { ClavesLogging.FullUrl, fullUrl },
+                    { ClavesLogging.StatusCode, ((int)statusCode).ToString() }
                 });
             return null;
         }

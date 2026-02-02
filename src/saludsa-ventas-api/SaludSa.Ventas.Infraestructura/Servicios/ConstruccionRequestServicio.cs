@@ -104,58 +104,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         var direccion = datos.IntervinienteTitular.Direccion ?? string.Empty;
 
         // Construir objeto holder si idTipoCliente = 2 (titular diferente del contratante)
-        object? titular = null;
-        if (datos.IdTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes && datos.DatosContratante != null && datos.IntervinienteContratante != null)
-        {
-            // Validar campos requeridos del contratante para holder
-            if (string.IsNullOrWhiteSpace(datos.DatosContratante.NumeroIdentificacion))
-            {
-                throw new InvalidOperationException("El número de identificación del contratante (holder) es requerido");
-            }
-            if (string.IsNullOrWhiteSpace(datos.DatosContratante.Nombres))
-            {
-                throw new InvalidOperationException("El nombre del contratante (holder) es requerido");
-            }
-            if (string.IsNullOrWhiteSpace(datos.DatosContratante.Apellidos))
-            {
-                throw new InvalidOperationException("El apellido del contratante (holder) es requerido");
-            }
-
-            var direccionContratante = datos.IntervinienteContratante.Direccion ?? string.Empty;
-            var telefonosContratante = new List<object>();
-            if (!string.IsNullOrWhiteSpace(datos.DatosContactoContratante?.Telefono))
-            {
-                telefonosContratante.Add(new
-                {
-                    acronym = datos.DatosContactoContratante.TipoTelefonoAcronimo ?? "CEL",
-                    phone_number = datos.DatosContactoContratante.Telefono
-                });
-            }
-
-            // Usar el código de identificación convertido si está disponible, sino usar el GUID como fallback
-            var codigoIdentificacionContratanteFinal = !string.IsNullOrWhiteSpace(datos.CodigoIdentificacionContratante)
-                ? datos.CodigoIdentificacionContratante
-                : datos.DatosContratante.TipoIdentificacion ?? "CED";
-
-            // Limpiar número de identificación del contratante
-            var numeroIdentificacionContratanteLimpio = LimpiarNumeroIdentificacion(datos.DatosContratante.NumeroIdentificacion);
-
-            titular = new
-            {
-                codigoIdentificacion = codigoIdentificacionContratanteFinal,
-                identificacion = numeroIdentificacionContratanteLimpio,
-                nombre = datos.DatosContratante.Nombres,
-                apellido = datos.DatosContratante.Apellidos,
-                generoId = datos.GeneroIdContratante ?? 0,
-                fechaNacimiento = datos.DatosContratante.FechaNacimiento?.ToString("yyyy-MM-ddTHH:mm:ssZ") ?? string.Empty,
-                provinciaId = datos.DatosUbicacionContratante?.ProvinciaId ?? 0,
-                ciudadId = datos.DatosUbicacionContratante?.CiudadId ?? 0,
-                direccion = direccionContratante,
-                telefono = datos.DatosContactoContratante?.Telefono ?? string.Empty,
-                tipoTelefonoAcronimo = datos.DatosContactoContratante?.TipoTelefonoAcronimo ?? "CEL",
-                email = datos.DatosContactoContratante?.Email ?? string.Empty
-            };
-        }
+        var titular = ConstruirTitularSiEsNecesario(datos);
 
         // Usar el código de identificación convertido si está disponible, sino usar el GUID como fallback
         var codigoIdentificacionFinal = !string.IsNullOrWhiteSpace(datos.CodigoIdentificacionTitular)
@@ -329,7 +278,6 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
     {
         try
         {
-            // Intentar deserializar el JSON
             var detalleEstructura = DetalleEstructuraHelper.Deserializar(detalleEstructuraJson);
             
             if (detalleEstructura == null || detalleEstructura.Count == 0)
@@ -337,21 +285,10 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
                 return null;
             }
 
-            // Convertir cada item a texto legible
             var partesDetalle = new List<string>();
             foreach (var item in detalleEstructura)
             {
-                var materiales = new List<string>();
-                if (item.Hormigon) materiales.Add("Hormigón");
-                if (item.Metalica) materiales.Add("Metálica");
-                if (item.Madera) materiales.Add("Madera");
-                if (item.LadrilloBloque) materiales.Add("Ladrillo/Bloque");
-                if (item.Eternit) materiales.Add("Eternit");
-
-                var materialesTexto = materiales.Count > 0 
-                    ? string.Join(", ", materiales) 
-                    : "Ninguno";
-
+                var materialesTexto = ObtenerMaterialesTexto(item);
                 partesDetalle.Add($"{item.Parte}: {materialesTexto}");
             }
 
@@ -359,8 +296,85 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         }
         catch
         {
-            // Si falla la deserialización, retornar el texto original (fallback)
             return detalleEstructuraJson.Trim();
         }
+    }
+
+    private static string ObtenerMaterialesTexto(DetalleEstructuraItemDto item)
+    {
+        var materiales = new List<string>();
+        if (item.Hormigon) materiales.Add("Hormigón");
+        if (item.Metalica) materiales.Add("Metálica");
+        if (item.Madera) materiales.Add("Madera");
+        if (item.LadrilloBloque) materiales.Add("Ladrillo/Bloque");
+        if (item.Eternit) materiales.Add("Eternit");
+
+        return materiales.Count > 0 ? string.Join(", ", materiales) : "Ninguno";
+    }
+
+    private static object? ConstruirTitularSiEsNecesario(DatosRequestRegistrarPersona datos)
+    {
+        // Solo construir titular si idTipoCliente = 2 (titular diferente del contratante)
+        if (datos.IdTipoCliente != ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes)
+        {
+            return null;
+        }
+
+        // Validar que existan datos del contratante
+        if (datos.DatosContratante == null || datos.IntervinienteContratante == null)
+        {
+            return null;
+        }
+
+        // Validar campos requeridos del contratante
+        ValidarDatosContratante(datos.DatosContratante);
+
+        return ConstruirObjetoTitular(datos);
+    }
+
+    private static void ValidarDatosContratante(DatosCliente datosContratante)
+    {
+        if (string.IsNullOrWhiteSpace(datosContratante.NumeroIdentificacion))
+        {
+            throw new InvalidOperationException("El número de identificación del contratante es requerido cuando idTipoCliente = 2");
+        }
+        if (string.IsNullOrWhiteSpace(datosContratante.Nombres))
+        {
+            throw new InvalidOperationException("El nombre del contratante es requerido cuando idTipoCliente = 2");
+        }
+        if (string.IsNullOrWhiteSpace(datosContratante.Apellidos))
+        {
+            throw new InvalidOperationException("El apellido del contratante es requerido cuando idTipoCliente = 2");
+        }
+        if (string.IsNullOrWhiteSpace(datosContratante.TipoIdentificacion))
+        {
+            throw new InvalidOperationException("El tipo de identificación del contratante es requerido cuando idTipoCliente = 2");
+        }
+    }
+
+    private static object ConstruirObjetoTitular(DatosRequestRegistrarPersona datos)
+    {
+        var codigoIdentificacionContratante = !string.IsNullOrWhiteSpace(datos.CodigoIdentificacionContratante)
+            ? datos.CodigoIdentificacionContratante
+            : datos.DatosContratante!.TipoIdentificacion ?? "CED";
+
+        var numeroIdentificacionLimpio = LimpiarNumeroIdentificacion(datos.DatosContratante!.NumeroIdentificacion);
+        var direccionContratante = datos.IntervinienteContratante!.Direccion ?? string.Empty;
+
+        return new
+        {
+            codigoIdentificacion = codigoIdentificacionContratante,
+            identificacion = numeroIdentificacionLimpio,
+            nombre = datos.DatosContratante.Nombres,
+            apellido = datos.DatosContratante.Apellidos,
+            generoId = datos.GeneroIdContratante!.Value,
+            fechaNacimiento = datos.DatosContratante.FechaNacimiento?.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+            provinciaId = datos.DatosUbicacionContratante!.ProvinciaId,
+            ciudadId = datos.DatosUbicacionContratante.CiudadId,
+            direccion = direccionContratante,
+            telefono = datos.DatosContactoContratante!.Telefono ?? string.Empty,
+            tipoTelefonoAcronimo = datos.DatosContactoContratante.TipoTelefonoAcronimo ?? "CEL",
+            email = datos.DatosContactoContratante.Email ?? string.Empty
+        };
     }
 }

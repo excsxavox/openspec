@@ -6,11 +6,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Utilities;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Collections.Generic;
 using SaludSa.Ventas.Infraestructura.Constantes;
+using ClavesLogging = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
+using AffinityConstantes = SaludSa.Ventas.Infraestructura.Constantes.AffinityConstantes;
 
 namespace SaludSa.Ventas.Infraestructura.Clientes;
 
@@ -74,7 +75,7 @@ public class AffinityApiCliente : IAffinityApiCliente
     {
         try
         {
-            var username = _configuration["Affinity:Username"];
+            var username = _configuration[AffinityConstantes.ConfigKeyUsername];
             var password = _configuration["Affinity:Password"];
 
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
@@ -119,7 +120,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                     {
                         { "StatusCode", respuesta.StatusCode.ToString() },
                         { "Url", url },
-                        { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                        { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
                         { "Respuesta", contenidoRespuesta ?? "(vacía)" },
                         { "Username", username ?? string.Empty },
                         { "IsBadGateway", (respuesta.StatusCode == System.Net.HttpStatusCode.BadGateway).ToString() }
@@ -160,8 +161,8 @@ public class AffinityApiCliente : IAffinityApiCliente
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Username", _configuration["Affinity:Username"] ?? string.Empty },
-                    { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                    { ClavesLogging.Username, _configuration[AffinityConstantes.ConfigKeyUsername] ?? string.Empty },
+                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
                     { "Url", url },
                     { "ExceptionMessage", ex.Message },
                     { "InnerException", ex.InnerException?.Message ?? "N/A" }
@@ -176,7 +177,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Username", _configuration["Affinity:Username"] ?? string.Empty }
+                    { ClavesLogging.Username, _configuration[AffinityConstantes.ConfigKeyUsername] ?? string.Empty }
                 });
             throw new InvalidOperationException("Error al procesar la respuesta de autenticación de Affinity", ex);
         }
@@ -187,7 +188,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Username", _configuration["Affinity:Username"] ?? string.Empty }
+                    { ClavesLogging.Username, _configuration[AffinityConstantes.ConfigKeyUsername] ?? string.Empty }
                 });
             throw;
         }
@@ -208,7 +209,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                     { "ClientTypeId", clientTypeId.ToString() },
                     { "PlanId", planId.ToString() },
                     { "PaymentTypeId", paymentTypeId.ToString() },
-                    { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" },
+                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
                     { "TokenNull", (_token == null).ToString() }
                 });
                 return null;
@@ -223,7 +224,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                 { "PlanId", planId.ToString() },
                 { "PaymentTypeId", paymentTypeId.ToString() },
                 { "Url", url },
-                { "FullUrl", fullUrl }
+                { ClavesLogging.FullUrl, fullUrl }
             });
 
             var response = await EjecutarRequestConReintentoAutenticacionAsync(url, cancellationToken);
@@ -236,7 +237,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                     { "PlanId", planId.ToString() },
                     { "PaymentTypeId", paymentTypeId.ToString() },
                     { "Url", url },
-                    { "FullUrl", fullUrl }
+                    { ClavesLogging.FullUrl, fullUrl }
                 });
                 return null;
             }
@@ -252,7 +253,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                     { "PlanId", planId.ToString() },
                     { "PaymentTypeId", paymentTypeId.ToString() },
                     { "Url", url },
-                    { "FullUrl", fullUrl },
+                    { ClavesLogging.FullUrl, fullUrl },
                     { "ResponseContent", responseContent ?? "(vacía)" }
                 });
                 return null;
@@ -362,7 +363,7 @@ public class AffinityApiCliente : IAffinityApiCliente
             _loggerEventGrid.Error("No se pudo reautenticar después de recibir 401 Unauthorized", null, new Dictionary<string, string>
             {
                 { "Url", url },
-                { "FullUrl", fullUrl }
+                { ClavesLogging.FullUrl, fullUrl }
             });
             return null;
         }
@@ -373,7 +374,7 @@ public class AffinityApiCliente : IAffinityApiCliente
             _loggerEventGrid.Error("Token obtenido en reintento pero no asignado al campo _token", null, new Dictionary<string, string>
             {
                 { "Url", url },
-                { "FullUrl", fullUrl },
+                { ClavesLogging.FullUrl, fullUrl },
                 { "TokenLength", token?.Length.ToString() ?? "0" }
             });
             _token = token; // Asignar manualmente como fallback

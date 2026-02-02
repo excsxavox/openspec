@@ -1,9 +1,10 @@
 using AutoMapper;
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -15,16 +16,16 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
 {
     private readonly IServicioCache _cache;
     private readonly IMapper _mapper;
-    private readonly ILogger<ObtenerProductosCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerProductosCasoDeUso(
         IServicioCache cache,
         IMapper mapper,
-        ILogger<ObtenerProductosCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _cache = cache;
         _mapper = mapper;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<ObtenerProductosResultado> EjecutarAsync(
@@ -82,9 +83,10 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al obtener productos para Sponsor {IdSponsor}",
-                request.idSponsor);
+            _loggerEventGrid.Error(
+                "Error al obtener productos para Sponsor",
+                ex,
+                new Dictionary<string, string> { { "IdSponsor", request.idSponsor.ToString() } });
 
             return new ObtenerProductosResultado(
                 Exitoso: false,
@@ -118,7 +120,10 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al validar sponsor {SponsorId}", sponsorId);
+            _loggerEventGrid.Error(
+                "Error al validar sponsor",
+                ex,
+                new Dictionary<string, string> { { "SponsorId", sponsorId.ToString() } });
             return (false, "Error al validar sponsor", null);
         }
     }
@@ -130,7 +135,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
 
         if (string.IsNullOrEmpty(jsonEmpresas))
         {
-            _logger.LogWarning("Catálogo de empresas no disponible en caché");
+            _loggerEventGrid.Warning("Catálogo de empresas no disponible en caché", new Dictionary<string, string>());
             return null;
         }
 
@@ -172,7 +177,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al filtrar productos");
+            _loggerEventGrid.Error("Error al filtrar productos", ex, new Dictionary<string, string>());
             return new List<ProductoDto>();
         }
     }
@@ -193,7 +198,13 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Error al procesar un plan individual");
+                _loggerEventGrid.Warning(
+                    "Error al procesar un plan individual",
+                    new Dictionary<string, string>
+                    {
+                        { "ExceptionMessage", ex.Message },
+                        { "ExceptionType", ex.GetType().Name }
+                    });
             }
         }
 

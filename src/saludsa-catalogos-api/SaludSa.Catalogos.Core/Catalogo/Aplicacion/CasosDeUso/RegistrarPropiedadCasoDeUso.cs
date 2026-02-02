@@ -1,8 +1,9 @@
 using AutoMapper;
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -15,7 +16,7 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
 {
     private readonly IServicioAffinityCliente _affinityCliente;
-    private readonly ILogger<RegistrarPropiedadCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
@@ -27,11 +28,11 @@ public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
 
     public RegistrarPropiedadCasoDeUso(
         IServicioAffinityCliente affinityCliente,
-        ILogger<RegistrarPropiedadCasoDeUso> logger,
+        ILoggerPort loggerEventGrid,
         IMapper mapper)
     {
         _affinityCliente = affinityCliente;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _mapper = mapper;
     }
 
@@ -41,12 +42,9 @@ public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Registrando propiedad en Affinity - Identificación: {Identificacion}",
-                    request.Identificacion);
-            }
+            _loggerEventGrid.Info(
+                "Registrando propiedad en Affinity",
+                new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
             // Transformar request frontend -> Affinity usando AutoMapper
             var affinityRequest = _mapper.Map<AffinityPropiedadRequest>(request);
@@ -63,12 +61,9 @@ public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
 
             if (!exitoso)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning(
-                        "Error al registrar propiedad en Affinity: {Error}",
-                        mensajeError);
-                }
+                _loggerEventGrid.Warning(
+                    "Error al registrar propiedad en Affinity",
+                    new Dictionary<string, string> { { "Error", mensajeError ?? "N/A" } });
 
                 return new RegistrarPropiedadResultado(
                     Exitoso: false,
@@ -82,12 +77,13 @@ public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
                 ? JsonSerializer.Deserialize<RegistrarPropiedadResponse>(jsonRespuesta, _jsonOptions)
                 : null;
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Propiedad registrada exitosamente - ContratoId: {ContratoId}, Certificado: {Certificado}",
-                    response?.ContratoId, response?.NumeroCertificado);
-            }
+            _loggerEventGrid.Info(
+                "Propiedad registrada exitosamente",
+                new Dictionary<string, string>
+                {
+                    { "ContratoId", response?.ContratoId?.ToString() ?? "N/A" },
+                    { "Certificado", response?.NumeroCertificado ?? "N/A" }
+                });
 
             return new RegistrarPropiedadResultado(
                 Exitoso: true,
@@ -96,12 +92,10 @@ public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex,
-                    "Error al registrar propiedad en Affinity para identificación: {Identificacion}",
-                    request.Identificacion);
-            }
+            _loggerEventGrid.Error(
+                "Error al registrar propiedad en Affinity",
+                ex,
+                new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
             return new RegistrarPropiedadResultado(
                 Exitoso: false,
