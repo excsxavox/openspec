@@ -13,6 +13,11 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
     private readonly MenuGrpc.MenuGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Constructor del cliente gRPC
+    /// </summary>
+    /// <param name="cliente">Cliente gRPC para comunicación con el servicio de menú</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public ClienteGrpcPermiso(
         MenuGrpc.MenuGrpcClient cliente,
         ILoggerPort loggerEventGrid)
@@ -21,6 +26,12 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
         _loggerEventGrid = loggerEventGrid;
     }
 
+    /// <summary>
+    /// Obtiene permisos por sus IDs desde el servicio externo vía gRPC
+    /// </summary>
+    /// <param name="idsPermisos">Lista de IDs de permisos a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de Value Objects de permisos externos</returns>
     public async Task<List<PermisoExternoVO>> ObtenerPermisosPorIdsAsync(
         List<Guid> idsPermisos,
         CancellationToken cancellationToken = default)
@@ -61,6 +72,12 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
         }
     }
 
+    /// <summary>
+    /// Obtiene los permisos de un componente UI desde el servicio externo vía gRPC
+    /// </summary>
+    /// <param name="idComponenteUI">ID del componente UI</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de relaciones ComponenteUI-Permiso</returns>
     public async Task<List<ComponenteUiPermisoExternoVO>> ObtenerPermisosPorComponenteAsync(
         Guid idComponenteUI,
         CancellationToken cancellationToken = default)

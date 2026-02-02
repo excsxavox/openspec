@@ -5,15 +5,28 @@ using SaludSa.Autenticacion.Infraestructura.Persistencia;
 
 namespace SaludSa.Autenticacion.Infraestructura.Repositorios;
 
+/// <summary>
+/// Implementación del repositorio de RefreshToken
+/// </summary>
 public class RefreshTokenRepositorio : IRefreshTokenRepositorio
 {
     private readonly AutenticacionContextoDb _contexto;
 
+    /// <summary>
+    /// Constructor del repositorio
+    /// </summary>
+    /// <param name="contexto">Contexto de base de datos</param>
     public RefreshTokenRepositorio(AutenticacionContextoDb contexto)
     {
         _contexto = contexto;
     }
 
+    /// <summary>
+    /// Guarda un nuevo refresh token en la base de datos
+    /// </summary>
+    /// <param name="token">Refresh token a guardar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Refresh token guardado con ID asignado</returns>
     public async Task<RefreshToken> GuardarRefreshTokenAsync(RefreshToken token, CancellationToken cancellationToken = default)
     {
         _contexto.RefreshTokens.Add(token);
@@ -21,6 +34,12 @@ public class RefreshTokenRepositorio : IRefreshTokenRepositorio
         return token;
     }
 
+    /// <summary>
+    /// Vincula un refresh token con una sesión
+    /// </summary>
+    /// <param name="idRefreshToken">ID del refresh token</param>
+    /// <param name="idSesion">ID de la sesión</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public async Task VincularConSesionAsync(Guid idRefreshToken, Guid idSesion, CancellationToken cancellationToken = default)
     {
         var token = await _contexto.RefreshTokens.FindAsync(new object[] { idRefreshToken }, cancellationToken);
@@ -37,6 +56,12 @@ public class RefreshTokenRepositorio : IRefreshTokenRepositorio
             .FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
     }
 
+    /// <summary>
+    /// Revoca un refresh token marcándolo como revocado
+    /// </summary>
+    /// <param name="idToken">ID del refresh token</param>
+    /// <param name="motivo">Motivo de revocación (ej: "LOGOUT", "ROTATION")</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public async Task RevocarTokenAsync(Guid idToken, string motivo, CancellationToken cancellationToken = default)
     {
         var token = await _contexto.RefreshTokens.FindAsync(new object[] { idToken }, cancellationToken);
@@ -49,6 +74,12 @@ public class RefreshTokenRepositorio : IRefreshTokenRepositorio
         }
     }
 
+    /// <summary>
+    /// Obtiene un refresh token activo (no revocado) por su hash
+    /// </summary>
+    /// <param name="tokenHash">Hash SHA-256 del token</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Refresh token activo encontrado o null si no existe o está revocado</returns>
     public async Task<RefreshToken?> ObtenerTokenActivoPorHashAsync(
         string tokenHash, 
         CancellationToken cancellationToken = default)
@@ -68,6 +99,12 @@ public class RefreshTokenRepositorio : IRefreshTokenRepositorio
             .ToListAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Revoca todos los refresh tokens activos de una sesión
+    /// </summary>
+    /// <param name="idSesion">ID de la sesión</param>
+    /// <param name="motivo">Motivo de revocación (ej: "LOGOUT")</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public async Task RevocarTokensDeSesionAsync(
         Guid idSesion, 
         string motivo, 

@@ -23,6 +23,12 @@ public class LugarUsuarioControlador : ControllerBase
     private readonly ILogger<LugarUsuarioControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Constructor del controlador de lugares de usuario
+    /// </summary>
+    /// <param name="obtenerLugarPorIdCasoDeUso">Caso de uso para obtener lugar por ID</param>
+    /// <param name="logger">Logger estándar</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public LugarUsuarioControlador(
         ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
         ILogger<LugarUsuarioControlador> logger,

@@ -41,6 +41,10 @@ public partial class CrearUsuarioCasoDeUso
     private readonly ILoggerPort _loggerEventGrid;
     private readonly JerarquiaHelper _jerarquiaHelper;
 
+    /// <summary>
+    /// Constructor del caso de uso para crear usuarios
+    /// </summary>
+    /// <param name="datos">Datos de dependencias necesarias para el caso de uso</param>
     public CrearUsuarioCasoDeUso(DatosCrearUsuarioCasoDeUso datos)
     {
         ArgumentNullException.ThrowIfNull(datos);
@@ -59,6 +63,12 @@ public partial class CrearUsuarioCasoDeUso
         _jerarquiaHelper = datos.JerarquiaHelper;
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para crear un usuario desde un comando
+    /// </summary>
+    /// <param name="comando">Comando con la solicitud de creación de usuario</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con el usuario creado</returns>
     public Task<UsuarioRespuesta> EjecutarAsync(
         CrearUsuarioComando comando,
         CancellationToken cancellationToken = default)
@@ -67,6 +77,12 @@ public partial class CrearUsuarioCasoDeUso
         return EjecutarAsync(comando.Solicitud, cancellationToken);
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para crear un usuario desde una solicitud
+    /// </summary>
+    /// <param name="solicitud">Solicitud con los datos del usuario a crear</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con el usuario creado</returns>
     public async Task<UsuarioRespuesta> EjecutarAsync(
         CrearUsuarioSolicitud solicitud,
         CancellationToken cancellationToken = default)
@@ -260,11 +276,22 @@ public partial class CrearUsuarioCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Crea una entidad Usuario a partir de una solicitud de creación
+    /// </summary>
+    /// <param name="solicitud">Solicitud con los datos del usuario a crear</param>
+    /// <param name="tipoCompania">Tipo de compañía (Interno/Externo)</param>
+    /// <param name="idTenant">ID del tenant de la compañía</param>
+    /// <returns>Entidad Usuario creada</returns>
     private static UsuarioEntidad CrearUsuarioEntidad(
         CrearUsuarioSolicitud solicitud,
         TipoUsuario tipoCompania,
         Guid idTenant)
     {
+        var nombreUsuario = !string.IsNullOrWhiteSpace(solicitud.CodigoUsuario) 
+            ? solicitud.CodigoUsuario 
+            : solicitud.Correo;
+
         return new UsuarioEntidad(new DatosUsuario(
             solicitud.Correo,
             solicitud.Nombres,
@@ -272,15 +299,25 @@ public partial class CrearUsuarioCasoDeUso
             tipoCompania,
             idTenant,
             Documento: solicitud.Identificacion ?? string.Empty,
-            NombreUsuario: solicitud.Correo,
+            NombreUsuario: nombreUsuario,
             UsuarioAuditoria: UsuarioSistema));
     }
 
     private static void AplicarEstadoUsuario(UsuarioEntidad usuario, bool? estado)
     {
-        if (estado.HasValue && !estado.Value)
+        // Si viene explícitamente false, desactivar
+        // Si viene explícitamente true, activar (aunque ya está activo por defecto, lo activamos explícitamente)
+        // Si viene null, mantener el valor por defecto (activo)
+        if (estado.HasValue)
         {
-            usuario.Desactivar(UsuarioSistema);
+            if (estado.Value)
+            {
+                usuario.Activar(UsuarioSistema);
+            }
+            else
+            {
+                usuario.Desactivar(UsuarioSistema);
+            }
         }
     }
 

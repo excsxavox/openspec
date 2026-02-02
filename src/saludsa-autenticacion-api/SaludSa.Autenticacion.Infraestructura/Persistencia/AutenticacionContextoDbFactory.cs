@@ -13,6 +13,12 @@ namespace SaludSa.Autenticacion.Infraestructura.Persistencia;
 /// </summary>
 public class AutenticacionContextoDbFactory : IDesignTimeDbContextFactory<AutenticacionContextoDb>
 {
+    /// <summary>
+    /// Crea una instancia del DbContext para migraciones
+    /// </summary>
+    /// <param name="args">Argumentos de línea de comandos</param>
+    /// <returns>Instancia configurada del DbContext</returns>
+    /// <exception cref="InvalidOperationException">Si no se puede obtener la configuración de conexión</exception>
     public AutenticacionContextoDb CreateDbContext(string[] args)
     {
         // Construir configuración desde appsettings.Development.json

@@ -63,6 +63,7 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarInfoClienteCasoDeUso>();
         services.AddScoped<ConsultarClientesListadoCasoDeUso>();
         services.AddScoped<ObtenerVentaCasoDeUso>();
+        services.AddScoped<ObtenerVentaCompletaPorIdCasoDeUso>();
         services.AddScoped<CrearVentaCasoDeUso>();
         services.AddScoped<ActualizarVentaCasoDeUso>();
         services.AddScoped<EliminarVentaCasoDeUso>();
@@ -145,6 +146,15 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<IDocumentoRepositorio>(),
                 sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>()));
+
+        // Registrar RepositoriosCliente para reducir duplicación entre casos de uso
+        services.AddScoped<RepositoriosCliente>(sp =>
+            new RepositoriosCliente(
+                sp.GetRequiredService<IInmuebleRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IContactoRepositorio>(),
+                sp.GetService<Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio>()));
 
         return services;
     }

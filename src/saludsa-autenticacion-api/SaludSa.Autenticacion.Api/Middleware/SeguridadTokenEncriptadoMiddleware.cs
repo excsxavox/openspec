@@ -12,6 +12,11 @@ public class SeguridadTokenEncriptadoMiddleware
     private readonly RequestDelegate _next;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Constructor del middleware
+    /// </summary>
+    /// <param name="next">Siguiente middleware en el pipeline</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public SeguridadTokenEncriptadoMiddleware(
         RequestDelegate next,
         ILoggerPort loggerEventGrid)
@@ -20,6 +25,10 @@ public class SeguridadTokenEncriptadoMiddleware
         _loggerEventGrid = loggerEventGrid;
     }
 
+    /// <summary>
+    /// Procesa la petición HTTP agregando headers de seguridad
+    /// </summary>
+    /// <param name="context">Contexto HTTP de la petición</param>
     public async Task InvokeAsync(HttpContext context)
     {
         try
@@ -86,6 +95,11 @@ public class SeguridadTokenEncriptadoMiddleware
 /// </summary>
 public static class SeguridadTokenEncriptadoMiddlewareExtensions
 {
+    /// <summary>
+    /// Registra el middleware de seguridad de token encriptado en el pipeline HTTP
+    /// </summary>
+    /// <param name="builder">Constructor de la aplicación</param>
+    /// <returns>Constructor de la aplicación para encadenamiento</returns>
     public static IApplicationBuilder UseSeguridadTokenEncriptado(this IApplicationBuilder builder)
     {
         return builder.UseMiddleware<SeguridadTokenEncriptadoMiddleware>();
