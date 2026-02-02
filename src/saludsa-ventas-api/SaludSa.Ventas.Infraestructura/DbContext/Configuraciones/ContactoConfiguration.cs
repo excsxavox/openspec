@@ -4,6 +4,9 @@ using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
+/// <summary>
+/// Configuración de Entity Framework para la entidad Contacto
+/// </summary>
 public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
 {
     public void Configure(EntityTypeBuilder<Contacto> builder)

@@ -5,8 +5,14 @@ using System.Threading.Tasks;
 
 namespace SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 
+/// <summary>
+/// Repositorio para operaciones de Método de Pago
+/// </summary>
 public interface IMetodoPagoRepositorio
 {
+    /// <summary>
+    /// Obtiene los métodos de pago asociados a una venta
+    /// </summary>
     Task<IEnumerable<MetodoPago>> ObtenerPorVentaAsync(
         Guid idVentas,
         CancellationToken cancellationToken);
@@ -25,6 +31,9 @@ public interface IMetodoPagoRepositorio
         Guid idMetodosPago,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Agrega un nuevo método de pago
+    /// </summary>
     Task<MetodoPago> AgregarAsync(
         MetodoPago metodoPago,
         CancellationToken cancellationToken);

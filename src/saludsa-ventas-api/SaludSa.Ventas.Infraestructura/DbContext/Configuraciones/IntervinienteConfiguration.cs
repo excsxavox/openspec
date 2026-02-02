@@ -4,6 +4,9 @@ using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
+/// <summary>
+/// Configuración de Entity Framework para la entidad Interviniente
+/// </summary>
 public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente>
 {
     public void Configure(EntityTypeBuilder<Interviniente> builder)

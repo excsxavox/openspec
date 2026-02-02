@@ -4,6 +4,9 @@ using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
+/// <summary>
+/// Configuración de Entity Framework para la entidad ClienteDireccion
+/// </summary>
 public class ClienteDireccionConfiguration : IEntityTypeConfiguration<ClienteDireccion>
 {
     public void Configure(EntityTypeBuilder<ClienteDireccion> builder)

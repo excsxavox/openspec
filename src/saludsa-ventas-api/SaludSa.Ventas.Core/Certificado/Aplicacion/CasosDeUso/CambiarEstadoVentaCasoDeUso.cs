@@ -84,11 +84,15 @@ public class CambiarEstadoVentaCasoDeUso : ICambiarEstadoVentaCasoDeUso
 
     private static bool EsCambioEstadoValido(string estadoActual, string nuevoEstado)
     {
+        var nuevoEstadoNormalizado = nuevoEstado?.Trim().ToUpperInvariant() ?? string.Empty;
+        var estadoActualNormalizado = estadoActual?.Trim().ToUpperInvariant() ?? string.Empty;
+
         // Reglas de negocio explícitas
-        return estadoActual switch
+        return estadoActualNormalizado switch
         {
-            "PENDIENTE" => nuevoEstado is "ACEPTADA" or "RECHAZADA",
-            "ACEPTADA" => false,
+            "PENDIENTE" => nuevoEstadoNormalizado is "ACEPTADA" or "RECHAZADA" or "COMPLETADO",
+            "ACEPTADA" => nuevoEstadoNormalizado is "COMPLETADO",
+            "COMPLETADO" => false,
             "RECHAZADA" => false,
             "CANCELADA" => false,
             _ => false
