@@ -362,7 +362,7 @@ public class VentaRepositorio : IVentaRepositorio
         }
 
         // Filtro por múltiples clientes (busca donde contratante O titular esté en la lista)
-        if (filtros.IdsClientes != null && filtros.IdsClientes.Count() > 0)
+        if (filtros.IdsClientes != null && filtros.IdsClientes.Any())
         {
             var idsClientesList = filtros.IdsClientes.ToList();
             query = query.Where(v => 

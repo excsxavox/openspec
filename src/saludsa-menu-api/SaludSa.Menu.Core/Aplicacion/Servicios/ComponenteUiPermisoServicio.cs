@@ -44,7 +44,7 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
             new[] { idComponenteUI }, 
             cancellationToken);
         
-        if (componente.Count() == 0)
+        if (!componente.Any())
         {
             throw new EntidadNoEncontradaExcepcion("ComponenteUI", idComponenteUI);
         }
@@ -74,7 +74,7 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
             new[] { idComponenteUI }, 
             cancellationToken);
         
-        if (componente.Count() == 0)
+        if (!componente.Any())
         {
             throw new EntidadNoEncontradaExcepcion("ComponenteUI", idComponenteUI);
         }
