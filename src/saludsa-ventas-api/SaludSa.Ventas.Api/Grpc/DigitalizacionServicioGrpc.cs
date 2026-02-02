@@ -282,10 +282,6 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
 
             return idsClientes;
         }
-        catch (Exception ex)
-        {
-            throw;
-        }
     }
 
     /// <summary>
