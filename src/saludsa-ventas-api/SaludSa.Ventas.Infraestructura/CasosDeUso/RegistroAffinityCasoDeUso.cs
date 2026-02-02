@@ -146,40 +146,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var (idTipoPago, _, _, _) = _dependencias.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
             
             // Obtener idSponsor y detail_plan_id del catálogo de Affinity (secuencial porque detailPlan depende de idSponsor)
-            var (idSponsor, encontradoSponsor) = await _dependencias.ServicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(venta.IdCompania, cancellationToken);
-            
-            if (!encontradoSponsor || !idSponsor.HasValue)
-            {
-                throw new InvalidOperationException(
-                    $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {venta.IdCompania}. " +
-                    "No se puede obtener el detail_plan_id del catálogo de Affinity sin el idSponsor.");
-            }
-
-            var detailPlanIdAffinityNullable = await _dependencias.ObtencionDatosPlanServicio.ObtenerDetailPlanIdDesdeCatalogoAsync(
-                idSponsor.Value, venta.IdGrupoProducto, venta.IdPlan, cancellationToken);
-
-            if (!detailPlanIdAffinityNullable.HasValue)
-            {
-                var mensajeError = $"No se pudo obtener el detail_plan_id del catálogo de Affinity para el plan {venta.IdPlan} " +
-                    $"del grupo de producto {venta.IdGrupoProducto} con idSponsor {idSponsor.Value}. " +
-                    "El campo detail_plan_id es requerido para registrar la persona en Affinity. " +
-                    $"Verifique en la consola los logs detallados de la respuesta gRPC de planes-con-precios para diagnosticar el problema.";
-                
-                _loggerEventGrid.Error(
-                    mensajeError,
-                    null,
-                    new Dictionary<string, string>
-                    {
-                        { ClavesLoggingCore.IdVentas, venta.IdVentas.ToString() },
-                        { ClavesLoggingCore.IdPlan, venta.IdPlan.ToString() },
-                        { ClavesLoggingInfraestructura.IdSponsor, idSponsor.Value.ToString() },
-                        { ClavesLoggingInfraestructura.IdGrupoProducto, venta.IdGrupoProducto.ToString() }
-                    });
-                
-                throw new InvalidOperationException(mensajeError);
-            }
-
-            var detailPlanIdAffinity = detailPlanIdAffinityNullable.Value;
+            var idSponsor = await ObtenerIdSponsorAffinityAsync(venta, cancellationToken);
+            var detailPlanIdAffinity = await ObtenerDetailPlanIdAffinityAsync(venta, idSponsor, cancellationToken);
             
             // OPTIMIZACIÓN: Paralelizar obtención de códigos de identificación para titular y contratante
             Task<string?> codigoIdentificacionTitularTask = ObtenerCodigoIdentificacionConFallbackAsync(
@@ -287,42 +255,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var direccion = ConstruirDireccionDesdeInmueble(inmueble);
             var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
             var tieneCoberturaContenido = true; // Por defecto, los bienes tienen cobertura de contenido
-
-            // Obtener idSponsor y detail_plan_id del catálogo de Affinity (secuencial porque detailPlan depende de idSponsor)
-            var (idSponsor, encontradoSponsor) = await _dependencias.ServicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(venta.IdCompania, cancellationToken);
-            
-            if (!encontradoSponsor || !idSponsor.HasValue)
-            {
-                throw new InvalidOperationException(
-                    $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {venta.IdCompania}. " +
-                    "No se puede obtener el detail_plan_id del catálogo de Affinity sin el idSponsor.");
-            }
-
-            var detailPlanIdAffinityNullable = await _dependencias.ObtencionDatosPlanServicio.ObtenerDetailPlanIdDesdeCatalogoAsync(
-                idSponsor.Value, venta.IdGrupoProducto, venta.IdPlan, cancellationToken);
-
-            if (!detailPlanIdAffinityNullable.HasValue)
-            {
-                var mensajeError = $"No se pudo obtener el detail_plan_id del catálogo de Affinity para el plan {venta.IdPlan} " +
-                    $"del grupo de producto {venta.IdGrupoProducto} con idSponsor {idSponsor.Value}. " +
-                    "El campo detail_plan_id es requerido para registrar la propiedad en Affinity. " +
-                    $"Verifique en la consola los logs detallados de la respuesta gRPC de planes-con-precios para diagnosticar el problema.";
-                
-                _loggerEventGrid.Error(
-                    mensajeError,
-                    null,
-                    new Dictionary<string, string>
-                    {
-                        { ClavesLoggingCore.IdVentas, venta.IdVentas.ToString() },
-                        { ClavesLoggingCore.IdPlan, venta.IdPlan.ToString() },
-                        { ClavesLoggingInfraestructura.IdSponsor, idSponsor.Value.ToString() },
-                        { ClavesLoggingInfraestructura.IdGrupoProducto, venta.IdGrupoProducto.ToString() }
-                    });
-                
-                throw new InvalidOperationException(mensajeError);
-            }
-
-            var detailPlanIdAffinity = detailPlanIdAffinityNullable.Value;
+            var idSponsor = await ObtenerIdSponsorAffinityAsync(venta, cancellationToken);
+            var detailPlanIdAffinity = await ObtenerDetailPlanIdAffinityAsync(venta, idSponsor, cancellationToken);
 
             var datosRequest = new DatosRequestRegistrarPropiedad(
                 datosTitular, venta, provinciaIdAffinity, ciudadIdAffinity, vendedorIdAffinity,
@@ -924,5 +858,58 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 : $"No se pudo convertir el código de género '{codigoGenero}' a ID de Affinity. El servicio de catálogos puede no estar disponible o el código no existe en el catálogo.";
             throw new InvalidOperationException(mensajeGenero);
         }
+    }
+
+    private async Task<int> ObtenerIdSponsorAffinityAsync(
+        Venta venta,
+        CancellationToken cancellationToken)
+    {
+        var (idSponsor, encontradoSponsor) = await _dependencias.ServicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+            venta.IdCompania,
+            cancellationToken);
+
+        if (!encontradoSponsor || !idSponsor.HasValue)
+        {
+            throw new InvalidOperationException(
+                $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {venta.IdCompania}. " +
+                "No se puede obtener el detail_plan_id del catálogo de Affinity sin el idSponsor.");
+        }
+
+        return idSponsor.Value;
+    }
+
+    private async Task<int> ObtenerDetailPlanIdAffinityAsync(
+        Venta venta,
+        int idSponsor,
+        CancellationToken cancellationToken)
+    {
+        var detailPlanIdAffinityNullable = await _dependencias.ObtencionDatosPlanServicio.ObtenerDetailPlanIdDesdeCatalogoAsync(
+            idSponsor,
+            venta.IdGrupoProducto,
+            venta.IdPlan,
+            cancellationToken);
+
+        if (detailPlanIdAffinityNullable.HasValue)
+        {
+            return detailPlanIdAffinityNullable.Value;
+        }
+
+        var mensajeError = $"No se pudo obtener el detail_plan_id del catálogo de Affinity para el plan {venta.IdPlan} " +
+            $"del grupo de producto {venta.IdGrupoProducto} con idSponsor {idSponsor}. " +
+            "El campo detail_plan_id es requerido para registrar el contrato en Affinity. " +
+            "Verifique en la consola los logs detallados de la respuesta gRPC de planes-con-precios para diagnosticar el problema.";
+
+        _loggerEventGrid.Error(
+            mensajeError,
+            null,
+            new Dictionary<string, string>
+            {
+                { ClavesLoggingCore.IdVentas, venta.IdVentas.ToString() },
+                { ClavesLoggingCore.IdPlan, venta.IdPlan.ToString() },
+                { ClavesLoggingInfraestructura.IdSponsor, idSponsor.ToString() },
+                { ClavesLoggingInfraestructura.IdGrupoProducto, venta.IdGrupoProducto.ToString() }
+            });
+
+        throw new InvalidOperationException(mensajeError);
     }
 }

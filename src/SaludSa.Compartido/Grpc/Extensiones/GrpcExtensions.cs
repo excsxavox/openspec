@@ -69,17 +69,6 @@ public static class GrpcExtensions
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
             };
 
-            // En desarrollo, ignorar errores de certificado SSL para permitir certificados autofirmados
-            // SOLO para desarrollo local, NO usar en producción
-            if (!isHttps || grpcUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase))
-            {
-                handler.SslOptions = new System.Net.Security.SslClientAuthenticationOptions
-                {
-                    // NOSONAR S4830: Requerido para gRPC local con certificados autofirmados
-                    RemoteCertificateValidationCallback = (sender, certificate, chain, sslPolicyErrors) => true
-                };
-            }
-
             options.HttpHandler = handler;
 
             // SIEMPRE forzar HTTP/2 para gRPC (requerido por el protocolo)

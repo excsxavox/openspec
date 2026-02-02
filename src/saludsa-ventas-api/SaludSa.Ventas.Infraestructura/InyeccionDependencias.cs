@@ -179,21 +179,23 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>()));
         
         services.AddScoped<DependenciasRegistroAffinity>(sp =>
-            new DependenciasRegistroAffinity(
-                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IInmuebleRepositorio>(),
-                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.ICatalogosGrpcClient>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio>(),
-                sp.GetRequiredService<DependenciasServiciosPreparacionDatos>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConstruccionRequestServicio>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosPlanServicio>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IServicioUsuarios>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionMetodosPagoServicio>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosClienteServicio>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
-                sp.GetRequiredService<IDbContextFactory<VentasDbContext>>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionEmailContactoServicio>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionVendedorAffinityServicio>()));
+            new DependenciasRegistroAffinity
+            {
+                IntervinienteRepositorio = sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                InmuebleRepositorio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IInmuebleRepositorio>(),
+                CatalogosGrpcClient = sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.ICatalogosGrpcClient>(),
+                ConversionCodigosAffinityServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio>(),
+                ServiciosPreparacionDatos = sp.GetRequiredService<DependenciasServiciosPreparacionDatos>(),
+                ConstruccionRequestServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConstruccionRequestServicio>(),
+                ObtencionDatosPlanServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosPlanServicio>(),
+                ServicioUsuarios = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IServicioUsuarios>(),
+                ObtencionMetodosPagoServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionMetodosPagoServicio>(),
+                ObtencionDatosClienteServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosClienteServicio>(),
+                ClienteRepositorio = sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
+                DbContextFactory = sp.GetRequiredService<IDbContextFactory<VentasDbContext>>(),
+                ObtencionEmailContactoServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionEmailContactoServicio>(),
+                ObtencionVendedorAffinityServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionVendedorAffinityServicio>()
+            });
         
         services.AddScoped<DependenciasConfiguracionAffinity>(sp =>
             new DependenciasConfiguracionAffinity(

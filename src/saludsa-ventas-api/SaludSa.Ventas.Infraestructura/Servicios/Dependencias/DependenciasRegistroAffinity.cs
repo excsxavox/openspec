@@ -9,55 +9,27 @@ using SaludSa.Ventas.Infraestructura.DbContext;
 namespace SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 
 /// <summary>
-/// Dependencias agrupadas para RegistroAffinityCasoDeUso para reducir parámetros del constructor
+/// Dependencias agrupadas para <see cref="RegistroAffinityCasoDeUso"/>.
+/// 
+/// Se configura mediante inicialización de propiedades en la inyección de dependencias
+/// para evitar constructores con demasiados parámetros (regla Sonar S107) y mantener
+/// la intención de contenedor de dependencias fuertemente tipado.
 /// </summary>
 public class DependenciasRegistroAffinity
 {
-    public IIntervinienteRepositorio IntervinienteRepositorio { get; }
-    public IInmuebleRepositorio InmuebleRepositorio { get; }
-    public ICatalogosGrpcClient CatalogosGrpcClient { get; }
-    public IConversionCodigosAffinityServicio ConversionCodigosAffinityServicio { get; }
-    public DependenciasServiciosPreparacionDatos ServiciosPreparacionDatos { get; }
-    public IConstruccionRequestServicio ConstruccionRequestServicio { get; }
-    public IObtencionDatosPlanServicio ObtencionDatosPlanServicio { get; }
-    public IServicioUsuarios ServicioUsuarios { get; }
-    public IObtencionMetodosPagoServicio ObtencionMetodosPagoServicio { get; }
-    public IObtencionDatosClienteServicio ObtencionDatosClienteServicio { get; }
-    public IClienteRepositorio ClienteRepositorio { get; }
-    public IDbContextFactory<VentasDbContext> DbContextFactory { get; }
-    public IObtencionEmailContactoServicio ObtencionEmailContactoServicio { get; }
-    public IObtencionVendedorAffinityServicio ObtencionVendedorAffinityServicio { get; }
-
-    // NOSONAR S107: Contenedor de DI con muchas dependencias; agrupar alteraría el patrón de inyección
-    public DependenciasRegistroAffinity(
-        IIntervinienteRepositorio intervinienteRepositorio,
-        IInmuebleRepositorio inmuebleRepositorio,
-        ICatalogosGrpcClient catalogosGrpcClient,
-        IConversionCodigosAffinityServicio conversionCodigosAffinityServicio,
-        DependenciasServiciosPreparacionDatos serviciosPreparacionDatos,
-        IConstruccionRequestServicio construccionRequestServicio,
-        IObtencionDatosPlanServicio obtencionDatosPlanServicio,
-        IServicioUsuarios servicioUsuarios,
-        IObtencionMetodosPagoServicio obtencionMetodosPagoServicio,
-        IObtencionDatosClienteServicio obtencionDatosClienteServicio,
-        IClienteRepositorio clienteRepositorio,
-        IDbContextFactory<VentasDbContext> dbContextFactory,
-        IObtencionEmailContactoServicio obtencionEmailContactoServicio,
-        IObtencionVendedorAffinityServicio obtencionVendedorAffinityServicio)
-    {
-        IntervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        InmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
-        CatalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
-        ConversionCodigosAffinityServicio = conversionCodigosAffinityServicio ?? throw new ArgumentNullException(nameof(conversionCodigosAffinityServicio));
-        ServiciosPreparacionDatos = serviciosPreparacionDatos ?? throw new ArgumentNullException(nameof(serviciosPreparacionDatos));
-        ConstruccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
-        ObtencionDatosPlanServicio = obtencionDatosPlanServicio ?? throw new ArgumentNullException(nameof(obtencionDatosPlanServicio));
-        ServicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
-        ObtencionMetodosPagoServicio = obtencionMetodosPagoServicio ?? throw new ArgumentNullException(nameof(obtencionMetodosPagoServicio));
-        ObtencionDatosClienteServicio = obtencionDatosClienteServicio ?? throw new ArgumentNullException(nameof(obtencionDatosClienteServicio));
-        ClienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        DbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
-        ObtencionEmailContactoServicio = obtencionEmailContactoServicio ?? throw new ArgumentNullException(nameof(obtencionEmailContactoServicio));
-        ObtencionVendedorAffinityServicio = obtencionVendedorAffinityServicio ?? throw new ArgumentNullException(nameof(obtencionVendedorAffinityServicio));
-    }
+    public IIntervinienteRepositorio IntervinienteRepositorio { get; init; } = default!;
+    public IInmuebleRepositorio InmuebleRepositorio { get; init; } = default!;
+    public ICatalogosGrpcClient CatalogosGrpcClient { get; init; } = default!;
+    public IConversionCodigosAffinityServicio ConversionCodigosAffinityServicio { get; init; } = default!;
+    public DependenciasServiciosPreparacionDatos ServiciosPreparacionDatos { get; init; } = default!;
+    public IConstruccionRequestServicio ConstruccionRequestServicio { get; init; } = default!;
+    public IObtencionDatosPlanServicio ObtencionDatosPlanServicio { get; init; } = default!;
+    public IServicioUsuarios ServicioUsuarios { get; init; } = default!;
+    public IObtencionMetodosPagoServicio ObtencionMetodosPagoServicio { get; init; } = default!;
+    public IObtencionDatosClienteServicio ObtencionDatosClienteServicio { get; init; } = default!;
+    public IClienteRepositorio ClienteRepositorio { get; init; } = default!;
+    public IDbContextFactory<VentasDbContext> DbContextFactory { get; init; } = default!;
+    public IObtencionEmailContactoServicio ObtencionEmailContactoServicio { get; init; } = default!;
+    public IObtencionVendedorAffinityServicio ObtencionVendedorAffinityServicio { get; init; } = default!;
 }
+
