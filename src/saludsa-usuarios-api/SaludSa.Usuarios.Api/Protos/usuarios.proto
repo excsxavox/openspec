@@ -44,6 +44,7 @@ message UsuarioRespuestaGrpc {
   string fecha_creacion = 8;
   string fecha_modificacion = 9;
   int32 id_affinity = 10; // IdAffinity del usuario (opcional, puede ser 0 si no tiene)
+  string documento = 11; // Número de identificación del usuario
 }
 
 // Solicitud para obtener IdAffinity por IdTenant
