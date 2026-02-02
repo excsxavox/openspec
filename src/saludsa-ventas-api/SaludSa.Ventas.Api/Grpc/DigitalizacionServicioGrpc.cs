@@ -398,7 +398,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
     /// <summary>
     /// Construye la respuesta de digitalización con ventas y paginación
     /// </summary>
-    private ConsultarDigitalizacionRespuesta ConstruirRespuesta(RespuestaConsultaRepositorio<Core.Certificado.Aplicacion.Ventas.VentaConClienteDto> resultado)
+    private static ConsultarDigitalizacionRespuesta ConstruirRespuesta(RespuestaConsultaRepositorio<Core.Certificado.Aplicacion.Ventas.VentaConClienteDto> resultado)
     {
         var respuesta = new ConsultarDigitalizacionRespuesta
         {
