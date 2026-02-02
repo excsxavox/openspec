@@ -1,3 +1,4 @@
+using System.Globalization;
 using Google.Protobuf;
 using Grpc.Core;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -27,6 +28,8 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly ILoggerPort _logger;
 
+    private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
+
     public DigitalizacionServicioGrpc(
         ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
@@ -51,42 +54,10 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
     {
         try
         {
-            // Buscar clientes por número de identificación del titular si se proporciona
-            List<Guid>? idsClientes = null;
-            if (!string.IsNullOrWhiteSpace(request.IdentificacionTitular))
-            {
-                idsClientes = await BuscarClientesPorIdentificacionTitularAsync(
-                    request.IdentificacionTitular,
-                    context.CancellationToken);
-            }
-
-            // Construir el request con los filtros disponibles
-            DateTime? fechaDesde = null;
-            DateTime? fechaHasta = null;
-            
-            if (!string.IsNullOrWhiteSpace(request.FechaDesde) && DateTime.TryParse(request.FechaDesde, out var fechaDesdeParsed))
-            {
-                fechaDesde = fechaDesdeParsed;
-            }
-            
-            if (!string.IsNullOrWhiteSpace(request.FechaHasta) && DateTime.TryParse(request.FechaHasta, out var fechaHastaParsed))
-            {
-                fechaHasta = fechaHastaParsed;
-            }
-
-            var consultarVentasRequest = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(
-                idCatEstado: string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
-                idGrupoProducto: request.GrupoProducto > 0 ? request.GrupoProducto : null,
-                fechaVentaDesde: fechaDesde,
-                fechaVentaHasta: fechaHasta,
-                idsClientes: idsClientes);
-
-            // Obtener idCompania desde el sponsor o del contexto
-            Guid? idCompania = null;
-            if (!string.IsNullOrWhiteSpace(request.Sponsor) && Guid.TryParse(request.Sponsor, out var sponsorGuid))
-            {
-                idCompania = sponsorGuid;
-            }
+            var idsClientes = await ObtenerIdsClientesSiExisteAsync(request, context.CancellationToken);
+            var (fechaDesde, fechaHasta) = ParsearFechas(request);
+            var consultarVentasRequest = ConstruirRequestConsulta(request, idsClientes, fechaDesde, fechaHasta);
+            var idCompania = ObtenerIdCompania(request);
 
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
                 consultarVentasRequest,
@@ -95,28 +66,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
                 request.TamanoPagina > 0 ? request.TamanoPagina : null,
                 context.CancellationToken);
 
-            var respuesta = new ConsultarDigitalizacionRespuesta
-            {
-                Exito = true,
-                Mensaje = "Digitalización consultada exitosamente"
-            };
-
-            // Mapear ventas
-            if (resultado.Datos != null)
-            {
-                foreach (var venta in resultado.Datos)
-                {
-                    respuesta.Ventas.Add(MapearVentaConClienteDto(venta));
-                }
-            }
-
-            // Mapear paginación
-            if (resultado.EsPaginada && resultado.Pagina.HasValue && resultado.TamanoPagina.HasValue)
-            {
-                respuesta.Paginacion = MapearPaginacionDto(resultado);
-            }
-
-            return respuesta;
+            return ConstruirRespuesta(resultado);
         }
         catch (Exception ex)
         {
@@ -237,11 +187,12 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
                 };
             }
 
+            var respuestaCreacion = resultado.Valor!;
             return new CrearDocumentoRespuesta
             {
                 Exito = true,
                 Mensaje = "Documento creado exitosamente",
-                Documento = MapearDocumentoDto(resultado.Valor.Documento)
+                Documento = MapearDocumentoDto(respuestaCreacion.Documento)
             };
         }
         catch (RpcException)
@@ -333,14 +284,14 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             if (idsIntervinientes.Count == 0)
             {
                 _logger.Info("No se encontraron intervinientes con el número de identificación proporcionado",
-                    new Dictionary<string, string> { { "NumeroIdentificacion", numeroIdentificacion } });
+                    new Dictionary<string, string> { { ClaveLogNumeroIdentificacion, numeroIdentificacion } });
                 return new List<Guid>();
             }
 
             _logger.Info("Búsqueda de intervinientes por número de identificación completada",
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion },
+                    { ClaveLogNumeroIdentificacion, numeroIdentificacion },
                     { "CantidadIntervinientes", idsIntervinientes.Count.ToString() }
                 });
 
@@ -360,7 +311,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             _logger.Info("Búsqueda de clientes asociados completada",
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion },
+                    { ClaveLogNumeroIdentificacion, numeroIdentificacion },
                     { "CantidadClientes", idsClientes.Count.ToString() }
                 });
 
@@ -369,9 +320,106 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         catch (Exception ex)
         {
             _logger.Error("Error al buscar clientes por número de identificación del titular", ex,
-                new Dictionary<string, string> { { "NumeroIdentificacion", numeroIdentificacion } });
+                new Dictionary<string, string> { { ClaveLogNumeroIdentificacion, numeroIdentificacion } });
             throw;
         }
+    }
+
+    /// <summary>
+    /// Obtiene los IDs de clientes si se proporciona identificación del titular
+    /// </summary>
+    private async Task<List<Guid>?> ObtenerIdsClientesSiExisteAsync(
+        ConsultarDigitalizacionSolicitud request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.IdentificacionTitular))
+        {
+            return null;
+        }
+
+        return await BuscarClientesPorIdentificacionTitularAsync(
+            request.IdentificacionTitular,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Parsea las fechas desde y hasta del request
+    /// </summary>
+    private static (DateTime? fechaDesde, DateTime? fechaHasta) ParsearFechas(ConsultarDigitalizacionSolicitud request)
+    {
+        DateTime? fechaDesde = null;
+        DateTime? fechaHasta = null;
+
+        if (!string.IsNullOrWhiteSpace(request.FechaDesde) && 
+            DateTime.TryParse(request.FechaDesde, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaDesdeParsed))
+        {
+            fechaDesde = fechaDesdeParsed;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.FechaHasta) && 
+            DateTime.TryParse(request.FechaHasta, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaHastaParsed))
+        {
+            fechaHasta = fechaHastaParsed;
+        }
+
+        return (fechaDesde, fechaHasta);
+    }
+
+    /// <summary>
+    /// Construye el request de consulta de ventas desde los parámetros de digitalización
+    /// </summary>
+    private static ConsultarVentasRequest ConstruirRequestConsulta(
+        ConsultarDigitalizacionSolicitud request,
+        List<Guid>? idsClientes,
+        DateTime? fechaDesde,
+        DateTime? fechaHasta)
+    {
+        return ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(
+            idCatEstado: string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
+            idGrupoProducto: request.GrupoProducto > 0 ? request.GrupoProducto : null,
+            fechaVentaDesde: fechaDesde,
+            fechaVentaHasta: fechaHasta,
+            idsClientes: idsClientes);
+    }
+
+    /// <summary>
+    /// Obtiene el ID de compañía desde el sponsor del request
+    /// </summary>
+    private static Guid? ObtenerIdCompania(ConsultarDigitalizacionSolicitud request)
+    {
+        if (!string.IsNullOrWhiteSpace(request.Sponsor) && Guid.TryParse(request.Sponsor, out var sponsorGuid))
+        {
+            return sponsorGuid;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Construye la respuesta de digitalización con ventas y paginación
+    /// </summary>
+    private ConsultarDigitalizacionRespuesta ConstruirRespuesta(RespuestaConsultaRepositorio<Core.Certificado.Aplicacion.Ventas.VentaConClienteDto> resultado)
+    {
+        var respuesta = new ConsultarDigitalizacionRespuesta
+        {
+            Exito = true,
+            Mensaje = "Digitalización consultada exitosamente"
+        };
+
+        if (resultado.Datos != null)
+        {
+            foreach (var venta in resultado.Datos)
+            {
+                respuesta.Ventas.Add(MapearVentaConClienteDto(venta));
+            }
+        }
+
+        if (resultado.EsPaginada && resultado.Pagina.HasValue && resultado.TamanoPagina.HasValue)
+        {
+            respuesta.Paginacion = MapearPaginacionDto(resultado);
+        }
+
+        return respuesta;
     }
 
     private static VentaConClienteDto MapearVentaConClienteDto(Core.Certificado.Aplicacion.Ventas.VentaConClienteDto venta)
