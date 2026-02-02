@@ -245,43 +245,40 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         string numeroIdentificacion,
         CancellationToken cancellationToken)
     {
-        try
+        // Buscar TODOS los intervinientes con este número de identificación
+        // porque puede haber duplicados en la base de datos
+        var filtrosInterviniente = new ConsultarIntervinientesFiltros(
+            IdCompania: null, // Buscar en todas las compañías
+            NumeroIdentificacion: numeroIdentificacion);
+
+        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
+            filtrosInterviniente,
+            cancellationToken);
+
+        var idsIntervinientes = intervinientes
+            .Where(p => p.Activo)
+            .Select(p => p.IdIntervinientes)
+            .ToList();
+
+        if (idsIntervinientes.Count == 0)
         {
-            // Buscar TODOS los intervinientes con este número de identificación
-            // porque puede haber duplicados en la base de datos
-            var filtrosInterviniente = new ConsultarIntervinientesFiltros(
-                IdCompania: null, // Buscar en todas las compañías
-                NumeroIdentificacion: numeroIdentificacion);
-
-            var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
-                filtrosInterviniente,
-                cancellationToken);
-
-            var idsIntervinientes = intervinientes
-                .Where(p => p.Activo)
-                .Select(p => p.IdIntervinientes)
-                .ToList();
-
-            if (idsIntervinientes.Count == 0)
-            {
-                return new List<Guid>();
-            }
-
-            // Buscar TODOS los clientes de TODOS los intervinientes encontrados
-            var idsClientes = new List<Guid>();
-            foreach (var idInterviniente in idsIntervinientes)
-            {
-                var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente);
-                var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
-                var clientesActivos = clientes.Where(c => c.Activo).Select(c => c.IdClientes);
-                idsClientes.AddRange(clientesActivos);
-            }
-
-            // Eliminar duplicados
-            idsClientes = idsClientes.Distinct().ToList();
-
-            return idsClientes;
+            return new List<Guid>();
         }
+
+        // Buscar TODOS los clientes de TODOS los intervinientes encontrados
+        var idsClientes = new List<Guid>();
+        foreach (var idInterviniente in idsIntervinientes)
+        {
+            var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente);
+            var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
+            var clientesActivos = clientes.Where(c => c.Activo).Select(c => c.IdClientes);
+            idsClientes.AddRange(clientesActivos);
+        }
+
+        // Eliminar duplicados
+        idsClientes = idsClientes.Distinct().ToList();
+
+        return idsClientes;
     }
 
     /// <summary>
