@@ -268,7 +268,7 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
                 resultado,
                 diccionarioZonas,
                 tiposZonaPorNivel,
-                new List<(string Codigo, string Nombre, Guid IdZona)>());
+                new List<(Guid IdLugar, string Nombre, Guid IdZona)>());
         }
 
         return resultado;
@@ -279,7 +279,7 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
         List<List<string>> resultado,
         Dictionary<Guid, JerarquiaZona> diccionarioZonas,
         List<string> tiposZonaPorNivel,
-        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel)
+        List<(Guid IdLugar, string Nombre, Guid IdZona)> lugaresPorNivel)
     {
         if (!diccionarioZonas.TryGetValue(componenteLugar.IdZona, out _))
         {
@@ -299,13 +299,13 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
         ProcesarHijosRecursivamente(hijos, resultado, diccionarioZonas, tiposZonaPorNivel, lugaresActuales);
     }
 
-    private static List<(string Codigo, string Nombre, Guid IdZona)> AgregarLugarActual(
-        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
+    private static List<(Guid IdLugar, string Nombre, Guid IdZona)> AgregarLugarActual(
+        List<(Guid IdLugar, string Nombre, Guid IdZona)> lugaresPorNivel,
         ILugarComponente componenteLugar)
     {
-        var lugaresActuales = new List<(string Codigo, string Nombre, Guid IdZona)>(lugaresPorNivel)
+        var lugaresActuales = new List<(Guid IdLugar, string Nombre, Guid IdZona)>(lugaresPorNivel)
         {
-            (componenteLugar.CodigoLugar, componenteLugar.NombreLugar, componenteLugar.IdZona)
+            (componenteLugar.IdLugar, componenteLugar.NombreLugar, componenteLugar.IdZona)
         };
         return lugaresActuales;
     }
@@ -322,7 +322,7 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
         List<List<string>> resultado,
         Dictionary<Guid, JerarquiaZona> diccionarioZonas,
         List<string> tiposZonaPorNivel,
-        List<(string Codigo, string Nombre, Guid IdZona)> lugaresActuales)
+        List<(Guid IdLugar, string Nombre, Guid IdZona)> lugaresActuales)
     {
         foreach (var hijo in hijos)
         {
@@ -331,7 +331,7 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
     }
 
     private static List<string> ConstruirFilaDesdeLugaresHoja(
-        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
+        List<(Guid IdLugar, string Nombre, Guid IdZona)> lugaresPorNivel,
         Dictionary<Guid, JerarquiaZona> diccionarioZonas,
         List<string> tiposZonaPorNivel)
     {
@@ -339,21 +339,24 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
     }
 
     private static List<string> ConstruirFilaDesdeMapeoPorNivel(
-        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
+        List<(Guid IdLugar, string Nombre, Guid IdZona)> lugaresPorNivel,
         Dictionary<Guid, JerarquiaZona> diccionarioZonas,
         List<string> tiposZonaPorNivel)
     {
         var fila = new List<string>();
         
-        // Mapear lugares por nivel real usando IdZona como identificador único
+        // Mapear lugares por nivel real usando IdZona solo para obtener el nivel de la zona
+        // Pero guardar IdLugar para mostrar en el Excel
         // Cada lugar en lugaresPorNivel corresponde a un nivel específico en la jerarquía
-        var lugaresPorNivelReal = new Dictionary<int, (string Codigo, string Nombre)>();
+        var lugaresPorNivelReal = new Dictionary<int, (Guid IdLugar, string Nombre)>();
         foreach (var lugar in lugaresPorNivel)
         {
-            // Usar el nivel como clave, pero solo si no existe ya (evitar sobrescribir)
+            // Usar IdZona solo para obtener el nivel de la zona desde el diccionario
+            // Pero guardar IdLugar que es lo que queremos mostrar en el Excel
             if (diccionarioZonas.TryGetValue(lugar.IdZona, out var zona) && !lugaresPorNivelReal.ContainsKey(zona.Nivel))
             {
-                lugaresPorNivelReal[zona.Nivel] = (lugar.Codigo, lugar.Nombre);
+                // IMPORTANTE: Guardar IdLugar, no IdZona
+                lugaresPorNivelReal[zona.Nivel] = (lugar.IdLugar, lugar.Nombre);
             }
         }
         
@@ -365,12 +368,13 @@ public class ProveedorDatosPlantillaUsuario : IProveedorDatosPlantillaUsuario
             .Take(tiposZonaPorNivel.Count)
             .ToList();
         
-        // Para cada nivel esperado, buscar el lugar correspondiente
+        // Para cada nivel esperado, buscar el lugar correspondiente y usar su IdLugar
         foreach (var nivel in nivelesOrdenados)
         {
             if (lugaresPorNivelReal.TryGetValue(nivel, out var lugar))
             {
-                fila.Add(lugar.Codigo);
+                // Usar IdLugar, no IdZona
+                fila.Add(lugar.IdLugar.ToString());
                 fila.Add(lugar.Nombre);
             }
             else

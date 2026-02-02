@@ -13,6 +13,12 @@ namespace SaludSa.Menu.Infraestructura;
 /// </summary>
 public static class InyeccionDependenciasInfraestructura
 {
+    /// <summary>
+    /// Agrega los servicios de infraestructura (DbContext, repositorios) al contenedor de dependencias
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <returns>Colección de servicios para encadenamiento</returns>
     public static IServiceCollection AgregarInfraestructuraMenu(
         this IServiceCollection services,
         IConfiguration configuration)

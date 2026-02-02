@@ -47,6 +47,14 @@ public class IntentoIncorrecto
         MotivoFallo = string.Empty;
     }
 
+    /// <summary>
+    /// Constructor de la entidad IntentoIncorrecto
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario que intentó autenticarse</param>
+    /// <param name="correo">Correo del usuario (puede ser incorrecto)</param>
+    /// <param name="ipAddress">Dirección IP desde la que se realizó el intento</param>
+    /// <param name="motivoFallo">Motivo o razón del fallo</param>
+    /// <param name="userAgent">User Agent del navegador (opcional)</param>
     public IntentoIncorrecto(
         Guid idUsuario,
         string correo,

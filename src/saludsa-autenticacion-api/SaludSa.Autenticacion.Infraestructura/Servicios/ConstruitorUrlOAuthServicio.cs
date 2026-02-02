@@ -12,6 +12,11 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
     private readonly IProveedorConfiguracionOAuth _proveedorConfig;
     private readonly ILoggerPort _logger;
 
+    /// <summary>
+    /// Constructor del servicio constructor de URLs OAuth
+    /// </summary>
+    /// <param name="proveedorConfig">Proveedor de configuración OAuth</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ConstruitorUrlOAuthServicio(
         IProveedorConfiguracionOAuth proveedorConfig,
         ILoggerPort logger)
@@ -20,6 +25,14 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
         _logger = logger;
     }
 
+    /// <summary>
+    /// Construye la URL de autorización OAuth con soporte para PKCE según el tipo de usuario
+    /// </summary>
+    /// <param name="tipoUsuario">Tipo de usuario: 1=INTERNO (Entra ID), 2=EXTERNO (B2C)</param>
+    /// <param name="state">State único para protección CSRF</param>
+    /// <param name="nonce">Nonce para prevenir replay attacks</param>
+    /// <param name="codeChallenge">Code challenge para PKCE (opcional)</param>
+    /// <returns>URL completa de autorización OAuth</returns>
     public string ConstruirUrl(int tipoUsuario, string state, string nonce, string? codeChallenge = null)
     {
         try
@@ -75,6 +88,13 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
         return url;
     }
 
+    /// <summary>
+    /// Construye la URL de autorización OAuth para usuarios externos (Entra External ID / B2C)
+    /// </summary>
+    /// <param name="state">State único para protección CSRF</param>
+    /// <param name="nonce">Nonce para prevenir replay attacks</param>
+    /// <param name="codeChallenge">Code challenge para PKCE (opcional)</param>
+    /// <returns>URL completa de autorización OAuth para Entra External ID</returns>
     private async Task<string> ConstruirUrlEntraB2c(string state, string nonce, string? codeChallenge = null)
     {
         var config = await _proveedorConfig.ObtenerConfiguracionExternaAsync();

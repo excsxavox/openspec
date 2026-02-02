@@ -13,6 +13,12 @@ namespace SaludSa.Requerimientos.Infraestructura.Persistencia;
 /// </summary>
 public class RequerimientosContextoDbFactory : IDesignTimeDbContextFactory<RequerimientosContextoDb>
 {
+    /// <summary>
+    /// Crea una instancia del DbContext para migraciones
+    /// </summary>
+    /// <param name="args">Argumentos de línea de comandos</param>
+    /// <returns>Instancia configurada del DbContext</returns>
+    /// <exception cref="InvalidOperationException">Si no se puede obtener la configuración de conexión</exception>
     public RequerimientosContextoDb CreateDbContext(string[] args)
     {
         // Construir configuración desde appsettings.Development.json

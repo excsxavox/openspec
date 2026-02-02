@@ -14,6 +14,11 @@ public class ClienteGrpcMenu : IServicioMenuExterno
     private readonly MenuGrpc.MenuGrpcClient _cliente;
     private readonly ILogger<ClienteGrpcMenu> _logger;
 
+    /// <summary>
+    /// Constructor del cliente gRPC
+    /// </summary>
+    /// <param name="cliente">Cliente gRPC para comunicación con el servicio de menú</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ClienteGrpcMenu(
         MenuGrpc.MenuGrpcClient cliente,
         ILogger<ClienteGrpcMenu> logger)
@@ -22,6 +27,13 @@ public class ClienteGrpcMenu : IServicioMenuExterno
         _logger = logger;
     }
 
+    /// <summary>
+    /// Obtiene una lista de componentes de menú por sus IDs desde el servicio externo vía gRPC
+    /// </summary>
+    /// <param name="idsComponentes">Lista de IDs de los componentes a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de Value Objects de ComponenteMenuVO</returns>
+    /// <exception cref="InvalidOperationException">Si hay un error en la comunicación gRPC</exception>
     public async Task<List<ComponenteMenuVO>> ObtenerComponentesPorIdsAsync(
         List<Guid> idsComponentes,
         CancellationToken cancellationToken = default)

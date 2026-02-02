@@ -10,6 +10,8 @@ public static class ComponenteUIFactory
     /// <summary>
     /// Construye un árbol completo de componentes Composite desde una lista plana de entidades
     /// </summary>
+    /// <param name="componentes">Lista plana de componentes de dominio</param>
+    /// <returns>Lista de componentes raíz con estructura jerárquica construida</returns>
     public static List<IComponenteUI> ConstruirArbolCompleto(IEnumerable<ComponenteUI> componentes)
     {
         var componentesLista = componentes.ToList();
@@ -56,6 +58,8 @@ public static class ComponenteUIFactory
     /// <summary>
     /// Crea un componente hoja (elemento final sin hijos)
     /// </summary>
+    /// <param name="componente">Entidad de componente UI</param>
+    /// <returns>Instancia de ComponenteHoja</returns>
     private static ComponenteHoja CrearHoja(ComponenteUI componente)
     {
         return new ComponenteHoja(
@@ -72,6 +76,8 @@ public static class ComponenteUIFactory
     /// <summary>
     /// Crea un componente compuesto (contenedor con hijos)
     /// </summary>
+    /// <param name="componente">Entidad de componente UI</param>
+    /// <returns>Instancia de ComponenteCompuesto</returns>
     private static ComponenteCompuesto CrearCompuesto(ComponenteUI componente)
     {
         return new ComponenteCompuesto(

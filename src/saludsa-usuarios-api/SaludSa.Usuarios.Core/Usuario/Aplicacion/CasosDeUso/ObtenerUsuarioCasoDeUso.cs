@@ -22,6 +22,16 @@ public class ObtenerUsuarioCasoDeUso
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly JerarquiaHelper _jerarquiaHelper;
 
+    /// <summary>
+    /// Constructor del caso de uso para obtener usuario por ID
+    /// </summary>
+    /// <param name="usuarioRepositorio">Repositorio para acceso a usuarios</param>
+    /// <param name="usuarioZonaRepositorio">Repositorio para acceso a relaciones usuario-zona</param>
+    /// <param name="usuarioLugarRepositorio">Repositorio para acceso a relaciones usuario-lugar</param>
+    /// <param name="jerarquiaZonaRepositorio">Repositorio para acceso a jerarquía de zonas</param>
+    /// <param name="lugarRepositorio">Repositorio para acceso a lugares</param>
+    /// <param name="servicioPerfilUsuario">Servicio para obtener información de perfiles de usuarios</param>
+    /// <param name="jerarquiaHelper">Helper para construcción de jerarquías</param>
     public ObtenerUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
@@ -40,6 +50,13 @@ public class ObtenerUsuarioCasoDeUso
         _jerarquiaHelper = jerarquiaHelper;
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para obtener un usuario por su ID con toda su información
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con la información completa del usuario</returns>
+    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe</exception>
     public async Task<UsuarioRespuesta> EjecutarAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default)

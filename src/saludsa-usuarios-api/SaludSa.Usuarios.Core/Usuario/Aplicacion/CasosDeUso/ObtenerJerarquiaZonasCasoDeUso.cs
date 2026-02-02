@@ -15,6 +15,11 @@ public class ObtenerJerarquiaZonasCasoDeUso
     private readonly IServicioJerarquiaZona _servicioJerarquiaZona;
     private readonly ILogger<ObtenerJerarquiaZonasCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso para obtener jerarquía de zonas
+    /// </summary>
+    /// <param name="servicioJerarquiaZona">Servicio para construcción de jerarquía de zonas</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ObtenerJerarquiaZonasCasoDeUso(
         IServicioJerarquiaZona servicioJerarquiaZona,
         ILogger<ObtenerJerarquiaZonasCasoDeUso> logger)
@@ -23,6 +28,14 @@ public class ObtenerJerarquiaZonasCasoDeUso
         _logger = logger;
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para obtener la jerarquía completa de zonas de un tenant
+    /// </summary>
+    /// <param name="idCompania">ID del tenant (IdTenant de CompaniaNegocio)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con la jerarquía completa de zonas</returns>
+    /// <exception cref="ArgumentException">Si el ID del tenant es inválido</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentran zonas para la compañía</exception>
     public async Task<JerarquiaZonasRespuesta> EjecutarAsync(
         Guid idCompania, // NOTA: Ahora representa IdTenant de CompaniaNegocio
         CancellationToken cancellationToken = default)

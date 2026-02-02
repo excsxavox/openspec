@@ -1,0 +1,45 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'digitalizacion-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+            - test
+
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Digitalización API'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-digitalizacion-dev'
+    appNameTest: 'app-digitalizacion-nexsa-test'
+    environmentDev: 'app-digitalizacion-dev'
+    environmentTest: 'app-digitalizacion-nexsa-test'
+
+# Despliegue adicional a app-digitalizacion-nexsa-dev
+stages:
+  - stage: Deploy_Dev_Nexsa
+    displayName: 'Deploy to Dev Nexsa'
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+    dependsOn: Deploy_Dev
+    jobs:
+      - job: Deploy_Dev_Nexsa
+        displayName: 'Deploy Dev Nexsa'
+        steps:
+          - download: ci
+            artifact: drop
+            patterns: '**/*.zip'
+
+          - task: AzureWebApp@1
+            displayName: 'Deploy web app (Dev Nexsa)'
+            inputs:
+              azureSubscription: 'Nexsa dev'
+              appType: 'webAppLinux'
+              appName: 'app-digitalizacion-nexsa-dev'
+              package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'

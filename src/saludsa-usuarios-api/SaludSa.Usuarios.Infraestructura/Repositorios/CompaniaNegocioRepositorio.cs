@@ -278,10 +278,12 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
             opciones.IdTenantRaiz, 
             cancellationToken);
 
-        // Paso 5: Construir lista completa con filtros aplicados (jerarquía + rol) y ordenar
+        // Paso 5: Construir lista completa con filtros aplicados (jerarquía + rol + nombre compañía) y ordenar
         var todosLosNegocios = negociosConCompania
             .Where(x => nivelesPorTenant.ContainsKey(x.Negocio.IdTenant))
             .Where(x => x.Negocio.IdCodigoRol == opciones.IdCodigoRol)
+            .Where(x => string.IsNullOrWhiteSpace(opciones.NombreCompania) 
+                || x.Compania.RazonSocial.Contains(opciones.NombreCompania, StringComparison.OrdinalIgnoreCase))
             .Select(x => CrearJerarquiaCompletaDto(x, nivelesPorTenant[x.Negocio.IdTenant]))
             .OrderBy(x => x.Nivel)
             .ThenBy(x => x.IdCompaniaRelacionada)

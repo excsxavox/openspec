@@ -12,11 +12,21 @@ public class ComponenteUIRepositorio : IComponenteUIRepositorio
 {
     private readonly MenuContextoDb _contexto;
 
+    /// <summary>
+    /// Constructor del repositorio
+    /// </summary>
+    /// <param name="contexto">Contexto de base de datos</param>
     public ComponenteUIRepositorio(MenuContextoDb contexto)
     {
         _contexto = contexto;
     }
 
+    /// <summary>
+    /// Obtiene componentes UI por sus IDs
+    /// </summary>
+    /// <param name="ids">Lista de IDs de componentes</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de componentes encontrados, ordenados por orden</returns>
     public async Task<IEnumerable<ComponenteUI>> ObtenerPorIdsAsync(
         IEnumerable<Guid> ids,
         CancellationToken cancellationToken = default)
@@ -27,6 +37,11 @@ public class ComponenteUIRepositorio : IComponenteUIRepositorio
             .ToListAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Obtiene todos los componentes activos y visibles
+    /// </summary>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de componentes activos y visibles, ordenados por orden</returns>
     public async Task<IEnumerable<ComponenteUI>> ObtenerTodosActivosYVisiblesAsync(
         CancellationToken cancellationToken = default)
     {

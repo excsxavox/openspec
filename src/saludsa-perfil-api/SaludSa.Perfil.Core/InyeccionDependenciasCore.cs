@@ -9,6 +9,11 @@ namespace SaludSa.Perfil.Core;
 /// </summary>
 public static class InyeccionDependenciasCore
 {
+    /// <summary>
+    /// Agrega los servicios y casos de uso de la capa Core al contenedor de dependencias
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <returns>Colección de servicios para encadenamiento</returns>
     public static IServiceCollection AgregarNucleoPerfil(this IServiceCollection services)
     {
         // Servicios de dominio

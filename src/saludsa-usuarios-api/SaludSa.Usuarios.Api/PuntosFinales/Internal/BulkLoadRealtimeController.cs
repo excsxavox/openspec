@@ -14,6 +14,11 @@ public class BulkLoadRealtimeController : ControllerBase
     private readonly IRealtimeNotificationService _notificationService;
     private readonly ILogger<BulkLoadRealtimeController> _logger;
 
+    /// <summary>
+    /// Constructor del controlador de notificaciones en tiempo real para carga masiva
+    /// </summary>
+    /// <param name="notificationService">Servicio de notificaciones en tiempo real</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public BulkLoadRealtimeController(
         IRealtimeNotificationService notificationService,
         ILogger<BulkLoadRealtimeController> logger)
