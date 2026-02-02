@@ -1,11 +1,20 @@
 namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
+/// <summary>
+/// Servicio para operaciones de estado de venta
+/// </summary>
 public interface IServicioVenta
 {
+    /// <summary>
+    /// Obtiene el estado actual de una venta
+    /// </summary>
     Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
         Guid ventaId,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Actualiza el estado de una venta
+    /// </summary>
     Task<bool> ActualizarEstadoAsync(
         Guid ventaId,
         string nuevoEstado,
@@ -14,6 +23,9 @@ public interface IServicioVenta
         CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// DTO con el estado actual de una venta
+/// </summary>
 public class VentaEstadoActual
 {
     public Guid VentaId { get; set; }

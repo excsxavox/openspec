@@ -8,7 +8,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 /// Controlador para cambiar el estado de ventas
 /// </summary>
 [ApiController]
-[Route("api/ventas/v1")]
+[Route("api/ventas/v1/ventas")]
 [Produces("application/json")]
 public class VentasCambiarEstadoControlador : ControllerBase
 {
