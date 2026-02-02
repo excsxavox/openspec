@@ -12,6 +12,9 @@ using System.Threading.Tasks;
 
 namespace SaludSa.Ventas.Infraestructura.Repositorios;
 
+/// <summary>
+/// Implementación del repositorio de Método de Pago
+/// </summary>
 public class MetodoPagoRepositorio : IMetodoPagoRepositorio
 {
     private const string ClaveLogMensaje = "Mensaje";
