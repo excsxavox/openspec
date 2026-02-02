@@ -85,38 +85,21 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var (idProvincia, idCiudad) = ExtraerGuidsProvinciaYCiudad(
                 intervinienteTitular.IdCatProvincia, intervinienteTitular.IdCatCiudad);
             
+            // Preparar datos comunes (ubicación, género, contacto, método de pago, vendedor)
+            var datosComunes = await PrepararDatosComunesParaRegistroAsync(
+                intervinienteTitular, intervinienteFacturacion, clienteTitular,
+                idProvincia, idCiudad, venta.IdClienteTipoTitular, metodoPagoActivo, cancellationToken);
+            
             // Calcular idTipoCliente temprano para determinar si necesitamos datos del contratante
             var idTipoCliente = venta.IdClienteTipoContratante == venta.IdClienteTipoTitular 
                 ? ValoresAdicionales.IdTipoClienteMismoContratanteTitular 
                 : ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes;
-            
-            // Convertir género desde GUID o código (necesario para determinar si es GUID)
-            var codigoGenero = PrepararDatosGenero(clienteTitular);
-            var esGeneroGuid = Guid.TryParse(codigoGenero, out var guidGenero);
-            
-            ValidarIdsProvinciaYCiudad(idProvincia, idCiudad);
-            
-            var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ObtenerIdsAffinityUbicacionYGeneroAsync(
-                idProvincia.Value, idCiudad.Value, esGeneroGuid, guidGenero, codigoGenero, cancellationToken);
-            
-            // NOTA: Las consultas deben ejecutarse secuencialmente porque los servicios usan repositorios que comparten la misma instancia de DbContext
-            // Entity Framework no permite operaciones concurrentes en la misma instancia de DbContext
-            var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync();
-            var (telefono, tipoTelefonoAcronimo, email) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosContactoServicio.PrepararDatosContactoAsync(
-                intervinienteTitular, intervinienteFacturacion, venta.IdClienteTipoTitular, cancellationToken);
-            var (_, numeroCuentaFinal, tipoCuentaIdAffinity) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoAsync(
-                metodoPagoActivo, cancellationToken);
             
             // Procesar datos del contratante si idTipoCliente es diferente
             var datosContratanteCompletos = await PrepararDatosContratanteSiEsNecesarioAsync(
                 idTipoCliente, venta.IdClienteTipoContratante, intervinienteFacturacion, cancellationToken);
             
             ValidarDatosRequeridosPersona(datosTitular);
-            
-            var datosUbicacion = new DatosUbicacionAffinity(provinciaIdAffinity, ciudadIdAffinity);
-            var datosContacto = new DatosContactoAffinity(telefono, tipoTelefonoAcronimo, email);
-            var datosMetodoPago = new DatosMetodoPagoAffinity(tipoCuentaIdAffinity, numeroCuentaFinal);
-            var datosVendedorZona = new DatosVendedorZonaAffinity(vendedorIdAffinity, zonificacionIdAffinity);
             
             // Obtener idSponsor y detail_plan_id del catálogo de Affinity (secuencial porque detailPlan depende de idSponsor)
             var (idSponsor, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
@@ -129,8 +112,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 datosTitular.TipoIdentificacion, cancellationToken);
             
             var datosRequest = new DatosRequestRegistrarPersona(
-                datosTitular, generoIdAffinity, datosUbicacion, datosVendedorZona,
-                intervinienteTitular, datosContacto, venta.IdPlan, datosMetodoPago, detailPlanIdAffinity,
+                datosTitular, datosComunes.GeneroIdAffinity, datosComunes.DatosUbicacion, datosComunes.DatosVendedorZona,
+                intervinienteTitular, datosComunes.DatosContacto, venta.IdPlan, datosComunes.DatosMetodoPago, detailPlanIdAffinity,
                 idTipoPago, idTipoCliente,
                 datosContratanteCompletos.DatosCliente, datosContratanteCompletos.Interviniente, datosContratanteCompletos.GeneroId,
                 datosContratanteCompletos.DatosUbicacion, datosContratanteCompletos.DatosContacto,
@@ -167,43 +150,19 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var (idProvincia, idCiudad) = ExtraerGuidsProvinciaYCiudad(
                 inmueble.IdCatProvincia, inmueble.IdCatCiudad);
             
-            // NOTA: Las consultas que usan repositorios deben ejecutarse secuencialmente porque comparten la misma instancia de DbContext
-            // Entity Framework no permite operaciones concurrentes en la misma instancia de DbContext
-            // Las consultas a servicios externos (gRPC) pueden ejecutarse en paralelo si no usan DbContext
-            var ubicacionTask = _dependencias.ServiciosPreparacionDatos.PreparacionDatosUbicacionServicio.ObtenerIdsAffinityDesdeInmuebleAsync(
-                idProvincia, idCiudad, cancellationToken);
-            var vendedorTask = _dependencias.ObtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
-            var metodoPagoTask = _dependencias.ServiciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoParaBienesAsync(
-                metodoPagoActivo, cancellationToken);
-            var codigoIdentificacionTask = ObtenerCodigoIdentificacionConFallbackAsync(
-                datosTitular.TipoIdentificacion, cancellationToken);
+            // Preparar datos comunes para bienes (ubicación, vendedor, método de pago, código identificación, email, facturación)
+            var datosBienes = await PrepararDatosComunesParaBienesAsync(
+                idProvincia, idCiudad, intervinienteTitular, intervinienteFacturacion,
+                venta.IdClienteTipoTitular, datosTitular.TipoIdentificacion,
+                metodoPagoActivo, inmueble, venta, cancellationToken);
             
-            // Ejecutar consultas a servicios externos en paralelo (no usan DbContext)
-            await Task.WhenAll(ubicacionTask, vendedorTask, metodoPagoTask, codigoIdentificacionTask);
-            
-            var (provinciaIdAffinity, ciudadIdAffinity) = await ubicacionTask;
-            var vendedorIdAffinity = await vendedorTask;
-            var (_, numeroCuenta, tipoCuentaIdAffinity) = await metodoPagoTask;
-            var codigoIdentificacion = await codigoIdentificacionTask;
-            
-            // Ejecutar consultas que usan repositorios secuencialmente (comparten DbContext)
-            var email = await ObtenerEmailConFallbackAsync(
-                intervinienteTitular, intervinienteFacturacion, venta.IdClienteTipoTitular, cancellationToken);
-            var datosFacturacion = intervinienteFacturacion != null
-                ? await _dependencias.ServiciosPreparacionDatos.PreparacionDatosFacturacionServicio.PrepararDatosFacturacionAsync(intervinienteFacturacion, cancellationToken)
-                : null;
-            
-            var (telefono, tipoTelefonoId) = ObtenerDatosTelefonoParaBienes(intervinienteTitular);
-            var direccion = ConstruirDireccionDesdeInmueble(inmueble);
-            var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
-            var tieneCoberturaContenido = true; // Por defecto, los bienes tienen cobertura de contenido
             var (idSponsor, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
 
             var datosRequest = new DatosRequestRegistrarPropiedad(
-                datosTitular, venta, provinciaIdAffinity, ciudadIdAffinity, vendedorIdAffinity,
-                tipoCuentaIdAffinity, tieneCoberturaContenido, tieneCoberturaEstructura,
-                estructuraId, nombreNegocio, direccion, email, telefono, tipoTelefonoId,
-                inmueble, codigoIdentificacion ?? ValoresAdicionales.Cedula, detailPlanIdAffinity, datosFacturacion, numeroCuenta);
+                datosTitular, venta, datosBienes.ProvinciaIdAffinity, datosBienes.CiudadIdAffinity, datosBienes.VendedorIdAffinity,
+                datosBienes.TipoCuentaIdAffinity, datosBienes.TieneCoberturaContenido, datosBienes.TieneCoberturaEstructura,
+                datosBienes.EstructuraId, datosBienes.NombreNegocio, datosBienes.Direccion, datosBienes.Email, datosBienes.Telefono, datosBienes.TipoTelefonoId,
+                inmueble, datosBienes.CodigoIdentificacion ?? ValoresAdicionales.Cedula, detailPlanIdAffinity, datosBienes.DatosFacturacion, datosBienes.NumeroCuenta);
             var registrarPropiedadRequest = _dependencias.ConstruccionRequestServicio.ConstruirRequestRegistrarPropiedad(datosRequest);
 
             return await EnviarRegistroPropiedadAsync(
@@ -469,71 +428,19 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var datosContratante = await datosContratanteTask;
             var intervinienteContratante = await ObtenerIntervinienteTitularAsyncConRepositorio(clienteContratante, intervinienteRepositorio2, cancellationToken);
             
-            // Preparar datos de ubicación (reutilizando la misma lógica que para el titular)
-            if (!Guid.TryParse(intervinienteContratante.IdCatProvincia, out var guidProvinciaContratante))
-            {
-                throw new InvalidOperationException(
-                    $"El IdCatProvincia del contratante no es un GUID válido: 'null'. " +
-                    MensajesLogging.SeEsperaGuidParaBuscarEnCatalogoDetalles);
-            }
+            // Preparar datos de ubicación y género (reutilizando método compartido)
+            var (idProvinciaContratante, idCiudadContratante) = ExtraerGuidsProvinciaYCiudad(
+                intervinienteContratante.IdCatProvincia, intervinienteContratante.IdCatCiudad);
             
-            if (!Guid.TryParse(intervinienteContratante.IdCatCiudad, out var guidCiudadContratante))
-            {
-                throw new InvalidOperationException(
-                    $"El IdCatCiudad del contratante no es un GUID válido: 'null'. " +
-                    MensajesLogging.SeEsperaGuidParaBuscarEnCatalogoDetalles);
-            }
+            ValidarIdsProvinciaYCiudad(idProvinciaContratante, idCiudadContratante);
             
-            // Convertir género desde GUID o código (necesario para determinar si es GUID)
             var codigoGeneroContratante = PrepararDatosGenero(clienteContratante);
             var esGeneroGuidContratante = Guid.TryParse(codigoGeneroContratante, out var guidGeneroContratante);
             
-            // OPTIMIZACIÓN: Paralelizar consultas de provincia, ciudad y género
-            var provinciaTaskContratante = _dependencias.ConversionCodigosAffinityServicio.ObtenerIdAffinityProvinciaDesdeGuidAsync(
-                guidProvinciaContratante, cancellationToken);
-            var ciudadTaskContratante = _dependencias.ConversionCodigosAffinityServicio.ObtenerIdAffinityCiudadDesdeGuidAsync(
-                guidCiudadContratante, cancellationToken);
-            
-            var generoTaskContratante = esGeneroGuidContratante
-                ? _dependencias.ConversionCodigosAffinityServicio.ObtenerIdAffinityGeneroDesdeGuidAsync(
-                    guidGeneroContratante, cancellationToken)
-                : _dependencias.ConversionCodigosAffinityServicio.ConvertirCodigoGeneroAIdAffinityAsync(
-                    codigoGeneroContratante, cancellationToken);
-            
-            // OPTIMIZACIÓN: Ejecutar consultas de ubicación y género en paralelo
-            await Task.WhenAll(provinciaTaskContratante, ciudadTaskContratante, generoTaskContratante);
-            
-            var provinciaIdAffinityNullableContratante = await provinciaTaskContratante;
-            var ciudadIdAffinityNullableContratante = await ciudadTaskContratante;
-            var generoIdAffinityNullableContratante = await generoTaskContratante;
-            
-            if (!provinciaIdAffinityNullableContratante.HasValue)
-            {
-                throw new InvalidOperationException(
-                    $"No se pudo obtener ID de Affinity para la provincia del contratante. " +
-                    $"IdCatProvincia: {guidProvinciaContratante}. " +
-                    $"Verifique que el catálogo 'PROVINCIAS' tenga un registro con este GUID y que tenga CodigoAffinity configurado.");
-            }
-            
-            if (!ciudadIdAffinityNullableContratante.HasValue)
-            {
-                throw new InvalidOperationException(
-                    $"No se pudo obtener ID de Affinity para la ciudad del contratante. " +
-                    $"IdCatCiudad: {guidCiudadContratante}. " +
-                    $"Verifique que el catálogo 'CIUDADES' tenga un registro con este GUID y que tenga CodigoAffinity configurado.");
-            }
-            
-            if (!generoIdAffinityNullableContratante.HasValue)
-            {
-                var mensajeGeneroContratante = esGeneroGuidContratante
-                    ? $"No se pudo obtener ID de Affinity para el género del contratante. IdCatGenero: {guidGeneroContratante}. Verifique que el catálogo 'GENEROS' tenga un registro con este GUID y que tenga CodigoAffinity configurado."
-                    : $"No se pudo convertir el código de género '{codigoGeneroContratante}' a ID de Affinity para el contratante. El servicio de catálogos puede no estar disponible o el código no existe en el catálogo.";
-                throw new InvalidOperationException(mensajeGeneroContratante);
-            }
-            
-            var provinciaIdAffinityContratante = provinciaIdAffinityNullableContratante.Value;
-            var ciudadIdAffinityContratante = ciudadIdAffinityNullableContratante.Value;
-            var generoIdAffinityContratante = generoIdAffinityNullableContratante.Value;
+            var (provinciaIdAffinityContratante, ciudadIdAffinityContratante, generoIdAffinityContratante) = 
+                await ObtenerIdsAffinityUbicacionYGeneroAsync(
+                    idProvinciaContratante!.Value, idCiudadContratante!.Value, 
+                    esGeneroGuidContratante, guidGeneroContratante, codigoGeneroContratante, cancellationToken);
             
             // Preparar datos de contacto (reutilizando servicio existente)
             (string? telefonoContratante, string? tipoTelefonoAcronimoContratante, string? emailContratante) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosContactoServicio.PrepararDatosContactoAsync(
@@ -728,6 +635,99 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 new Dictionary<string, string>());
             throw;
         }
+    }
+
+    /// <summary>
+    /// Prepara datos comunes necesarios para el registro de bienes (ubicación, vendedor, método de pago, código identificación, email, facturación, teléfono, dirección, coberturas).
+    /// Método compartido que elimina duplicación y reduce complejidad cognitiva en RegistrarBienesEnAffinityAsync.
+    /// </summary>
+    private async Task<(int ProvinciaIdAffinity, int CiudadIdAffinity, int VendedorIdAffinity, int TipoCuentaIdAffinity, string NumeroCuenta, string CodigoIdentificacion, string Email, DatosFacturacionAffinity? DatosFacturacion, string Telefono, int TipoTelefonoId, string Direccion, bool TieneCoberturaContenido, bool TieneCoberturaEstructura, int? EstructuraId, string? NombreNegocio)> PrepararDatosComunesParaBienesAsync(
+        Guid? idProvincia,
+        Guid? idCiudad,
+        Interviniente intervinienteTitular,
+        Interviniente? intervinienteFacturacion,
+        Guid idClienteTipoTitular,
+        string? tipoIdentificacion,
+        MetodoPagoCliente? metodoPagoActivo,
+        Inmueble inmueble,
+        Venta venta,
+        CancellationToken cancellationToken)
+    {
+        // NOTA: Las consultas que usan repositorios deben ejecutarse secuencialmente porque comparten la misma instancia de DbContext
+        // Las consultas a servicios externos (gRPC) pueden ejecutarse en paralelo si no usan DbContext
+        var ubicacionTask = _dependencias.ServiciosPreparacionDatos.PreparacionDatosUbicacionServicio.ObtenerIdsAffinityDesdeInmuebleAsync(
+            idProvincia, idCiudad, cancellationToken);
+        var vendedorTask = _dependencias.ObtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
+        var metodoPagoTask = _dependencias.ServiciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoParaBienesAsync(
+            metodoPagoActivo, cancellationToken);
+        var codigoIdentificacionTask = ObtenerCodigoIdentificacionConFallbackAsync(
+            tipoIdentificacion, cancellationToken);
+        
+        // Ejecutar consultas a servicios externos en paralelo (no usan DbContext)
+        await Task.WhenAll(ubicacionTask, vendedorTask, metodoPagoTask, codigoIdentificacionTask);
+        
+        var (provinciaIdAffinity, ciudadIdAffinity) = await ubicacionTask;
+        var vendedorIdAffinity = await vendedorTask;
+        var (_, numeroCuenta, tipoCuentaIdAffinity) = await metodoPagoTask;
+        var codigoIdentificacion = await codigoIdentificacionTask;
+        
+        // Ejecutar consultas que usan repositorios secuencialmente (comparten DbContext)
+        var email = await ObtenerEmailConFallbackAsync(
+            intervinienteTitular, intervinienteFacturacion, idClienteTipoTitular, cancellationToken);
+        var datosFacturacion = intervinienteFacturacion != null
+            ? await _dependencias.ServiciosPreparacionDatos.PreparacionDatosFacturacionServicio.PrepararDatosFacturacionAsync(intervinienteFacturacion, cancellationToken)
+            : null;
+        
+        var (telefono, tipoTelefonoId) = ObtenerDatosTelefonoParaBienes(intervinienteTitular);
+        var direccion = ConstruirDireccionDesdeInmueble(inmueble);
+        var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
+        var tieneCoberturaContenido = true; // Por defecto, los bienes tienen cobertura de contenido
+        
+        return (
+            provinciaIdAffinity, ciudadIdAffinity, vendedorIdAffinity, tipoCuentaIdAffinity, numeroCuenta,
+            codigoIdentificacion ?? ValoresAdicionales.Cedula, email, datosFacturacion,
+            telefono, tipoTelefonoId, direccion, tieneCoberturaContenido,
+            tieneCoberturaEstructura, estructuraId, nombreNegocio
+        );
+    }
+
+    /// <summary>
+    /// Prepara datos comunes necesarios para el registro (ubicación, género, contacto, método de pago, vendedor).
+    /// Método compartido que elimina duplicación entre RegistrarPersonaEnAffinityAsync y reduce complejidad cognitiva.
+    /// </summary>
+    private async Task<(int GeneroIdAffinity, DatosUbicacionAffinity DatosUbicacion, DatosContactoAffinity DatosContacto, DatosMetodoPagoAffinity DatosMetodoPago, DatosVendedorZonaAffinity DatosVendedorZona)> PrepararDatosComunesParaRegistroAsync(
+        Interviniente intervinienteTitular,
+        Interviniente? intervinienteFacturacion,
+        ClienteEntity? clienteTitular,
+        Guid? idProvincia,
+        Guid? idCiudad,
+        Guid idClienteTipoTitular,
+        MetodoPagoCliente? metodoPagoActivo,
+        CancellationToken cancellationToken)
+    {
+        // Convertir género desde GUID o código
+        var codigoGenero = PrepararDatosGenero(clienteTitular);
+        var esGeneroGuid = Guid.TryParse(codigoGenero, out var guidGenero);
+        
+        ValidarIdsProvinciaYCiudad(idProvincia, idCiudad);
+        
+        var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ObtenerIdsAffinityUbicacionYGeneroAsync(
+            idProvincia!.Value, idCiudad!.Value, esGeneroGuid, guidGenero, codigoGenero, cancellationToken);
+        
+        // NOTA: Las consultas deben ejecutarse secuencialmente porque los servicios usan repositorios que comparten la misma instancia de DbContext
+        var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync();
+        var (telefono, tipoTelefonoAcronimo, email) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosContactoServicio.PrepararDatosContactoAsync(
+            intervinienteTitular, intervinienteFacturacion, idClienteTipoTitular, cancellationToken);
+        var (_, numeroCuentaFinal, tipoCuentaIdAffinity) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoAsync(
+            metodoPagoActivo, cancellationToken);
+        
+        return (
+            generoIdAffinity,
+            new DatosUbicacionAffinity(provinciaIdAffinity, ciudadIdAffinity),
+            new DatosContactoAffinity(telefono, tipoTelefonoAcronimo, email),
+            new DatosMetodoPagoAffinity(tipoCuentaIdAffinity, numeroCuentaFinal),
+            new DatosVendedorZonaAffinity(vendedorIdAffinity, zonificacionIdAffinity)
+        );
     }
 
     /// <summary>

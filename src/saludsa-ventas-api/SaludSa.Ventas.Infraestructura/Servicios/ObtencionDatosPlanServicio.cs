@@ -979,12 +979,8 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         foreach (var planVariante in planesVariante.EnumerateArray())
         {
             var planIdVariante = ObtenerPlanIdDesdeVariante(planVariante);
-            if (!planIdVariante.HasValue || planIdVariante.Value != (long)idPlanInterno)
-            {
-                continue;
-            }
-
-            if (planVariante.TryGetProperty(ClavesJsonInfra.PlanIdAlt, out var planIdVarAffinity) &&
+            if (planIdVariante.HasValue && planIdVariante.Value == (long)idPlanInterno &&
+                planVariante.TryGetProperty(ClavesJsonInfra.PlanIdAlt, out var planIdVarAffinity) &&
                 planIdVarAffinity.ValueKind == JsonValueKind.Number)
             {
                 return planIdVarAffinity.GetInt32();
