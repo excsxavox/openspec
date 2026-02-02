@@ -72,7 +72,6 @@ scripts/seed-*.sql
 
 ## Documentación local (no subir)
 docs/
-*.md
 !README.md
 tools/SaludSaLoggingApi/*.md
 tools/scripts/
