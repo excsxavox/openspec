@@ -21,6 +21,7 @@ public class Cliente : EntidadAuditable
     public string? IdCatProvinciaTrabajo { get; private set; }
     public string? IdCatCiudadTrabajo { get; private set; }
     public string? TelefonoTrabajo { get; private set; }
+    public int? IdAffinity { get; private set; }
 
     // Navegación
     public Interviniente Interviniente { get; private set; } = null!;
@@ -58,6 +59,7 @@ public class Cliente : EntidadAuditable
         IdCatProvinciaTrabajo = configuracion.IdCatProvinciaTrabajo;
         IdCatCiudadTrabajo = configuracion.IdCatCiudadTrabajo;
         TelefonoTrabajo = configuracion.TelefonoTrabajo?.Trim();
+        IdAffinity = configuracion.IdAffinity;
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -89,6 +91,7 @@ public class Cliente : EntidadAuditable
         IdCatProvinciaTrabajo = configuracion.IdCatProvinciaTrabajo;
         IdCatCiudadTrabajo = configuracion.IdCatCiudadTrabajo;
         TelefonoTrabajo = configuracion.TelefonoTrabajo?.Trim();
+        IdAffinity = configuracion.IdAffinity;
 
         MarcarModificacion(usuarioAuditoria);
     }
@@ -119,5 +122,6 @@ public class Cliente : EntidadAuditable
         public string? IdCatProvinciaTrabajo { get; set; }
         public string? IdCatCiudadTrabajo { get; set; }
         public string? TelefonoTrabajo { get; set; }
+        public int? IdAffinity { get; set; }
     }
 }

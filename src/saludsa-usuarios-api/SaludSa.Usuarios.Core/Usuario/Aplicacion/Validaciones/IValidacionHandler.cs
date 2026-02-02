@@ -62,9 +62,26 @@ public abstract class ValidacionHandlerBase : IValidacionHandler
 
 /// <summary>
 /// Valida que los campos requeridos no estén vacíos
+/// Los campos de jerarquía y zonificación son opcionales si la compañía no tiene zonas/lugares asignados
 /// </summary>
 public class ValidacionCamposRequeridosHandler : ValidacionHandlerBase
 {
+    private readonly bool _tieneZonasDisponibles;
+    private readonly bool _tieneLugaresDisponibles;
+
+    /// <summary>
+    /// Constructor que permite indicar si hay zonas y lugares disponibles para la compañía
+    /// </summary>
+    /// <param name="tieneZonasDisponibles">Indica si la compañía tiene zonas asignadas</param>
+    /// <param name="tieneLugaresDisponibles">Indica si la compañía tiene lugares asignados</param>
+    public ValidacionCamposRequeridosHandler(
+        bool tieneZonasDisponibles = false,
+        bool tieneLugaresDisponibles = false)
+    {
+        _tieneZonasDisponibles = tieneZonasDisponibles;
+        _tieneLugaresDisponibles = tieneLugaresDisponibles;
+    }
+
     protected override void ValidarEspecifico(FilaCargaMasivaDto fila, List<string> errores)
     {
         if (string.IsNullOrWhiteSpace(fila.Nombres))
@@ -85,11 +102,17 @@ public class ValidacionCamposRequeridosHandler : ValidacionHandlerBase
         if (!fila.IdPerfil.HasValue || fila.IdPerfil.Value == Guid.Empty)
             errores.Add($"Fila {fila.NumeroFila}: El campo IDPERFIL* es requerido");
 
-        if (!fila.IdJerarquia.HasValue || fila.IdJerarquia.Value == Guid.Empty)
-            errores.Add($"Fila {fila.NumeroFila}: El campo ID JERARQUÍA* es requerido");
+        // Solo validar jerarquía si la compañía tiene zonas asignadas
+        if (_tieneZonasDisponibles && (!fila.IdJerarquia.HasValue || fila.IdJerarquia.Value == Guid.Empty))
+        {
+            errores.Add($"Fila {fila.NumeroFila}: El campo ID JERARQUÍA* es requerido porque la compañía tiene zonas asignadas");
+        }
 
-        if (fila.IdsLugares == null || fila.IdsLugares.Count == 0)
-            errores.Add($"Fila {fila.NumeroFila}: Al menos un campo de ZONIFICACIÓN* (ID de lugar) es requerido");
+        // Solo validar zonificación si la compañía tiene lugares asignados
+        if (_tieneLugaresDisponibles && (fila.IdsLugares == null || fila.IdsLugares.Count == 0))
+        {
+            errores.Add($"Fila {fila.NumeroFila}: Al menos un campo de ZONIFICACIÓN* (ID de lugar) es requerido porque la compañía tiene lugares asignados");
+        }
     }
 }
 
@@ -332,22 +355,17 @@ public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
             }
 
             // Validar que el primer nivel sea un lugar raíz (sin padre)
-            if (i == 0)
+            if (i == 0 && lugarActual.IdLugarPadre.HasValue)
             {
-                if (lugarActual.IdLugarPadre.HasValue)
-                {
-                    errores.Add($"Fila {fila.NumeroFila}: El ID de lugar ZONIFICACIÓN NIVEL {numeroNivel} '{idLugar}' debe ser un lugar raíz (sin padre), pero tiene padre.");
-                    return;
-                }
+                errores.Add($"Fila {fila.NumeroFila}: El ID de lugar ZONIFICACIÓN NIVEL {numeroNivel} '{idLugar}' debe ser un lugar raíz (sin padre), pero tiene padre.");
+                return;
             }
-            else
+            
+            // Validar que cada nivel siguiente sea hijo del anterior
+            if (i > 0 && (!lugarActual.IdLugarPadre.HasValue || lugarActual.IdLugarPadre.Value != lugarPadre!.IdLugar))
             {
-                // Validar que cada nivel siguiente sea hijo del anterior
-                if (!lugarActual.IdLugarPadre.HasValue || lugarActual.IdLugarPadre.Value != lugarPadre!.IdLugar)
-                {
-                    errores.Add($"Fila {fila.NumeroFila}: El ID de lugar ZONIFICACIÓN NIVEL {numeroNivel} '{idLugar}' debe ser hijo directo del ID de lugar ZONIFICACIÓN NIVEL {i} '{fila.IdsLugares[i - 1]}'.");
-                    return;
-                }
+                errores.Add($"Fila {fila.NumeroFila}: El ID de lugar ZONIFICACIÓN NIVEL {numeroNivel} '{idLugar}' debe ser hijo directo del ID de lugar ZONIFICACIÓN NIVEL {i} '{fila.IdsLugares[i - 1]}'.");
+                return;
             }
 
             lugarPadre = lugarActual;

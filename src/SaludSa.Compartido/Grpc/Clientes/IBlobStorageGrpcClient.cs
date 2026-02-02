@@ -1,7 +1,7 @@
 namespace SaludSa.Compartido.Grpc.Clientes;
 
 /// <summary>
-/// Interface del cliente gRPC para consumir el servicio de Blob Storage
+/// Interface del cliente gRPC para consumir el servicio de Digitalización (anteriormente Blob Storage)
 /// </summary>
 public interface IBlobStorageGrpcClient
 {

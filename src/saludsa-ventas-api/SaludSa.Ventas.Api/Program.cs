@@ -141,6 +141,10 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
 
+// gRPC
+builder.Services.AddGrpc();
+builder.Services.AddGrpcReflection();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -198,6 +202,15 @@ app.UseAutenticacionJwt();
 app.UseAuthentication();
 
 app.UseAuthorization();
+
+// Mapear servicios gRPC (antes de MapControllers)
+app.MapGrpcService<SaludSa.Ventas.Api.Grpc.DigitalizacionServicioGrpc>();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapGrpcReflectionService();
+}
+
 app.MapControllers();
 
 await app.RunAsync();

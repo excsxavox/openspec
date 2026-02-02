@@ -21,6 +21,12 @@ public class ZonaControlador : JerarquiaControladorBase<ZonaControlador>
     private readonly ObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
     private readonly ObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
 
+    /// <summary>
+    /// Constructor del controlador de zonas
+    /// </summary>
+    /// <param name="obtenerJerarquiaZonasCasoDeUso">Caso de uso para obtener jerarquía de zonas</param>
+    /// <param name="obtenerZonaPorIdCasoDeUso">Caso de uso para obtener zona por ID</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public ZonaControlador(
         ObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso,
         ObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,

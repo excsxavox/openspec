@@ -13,6 +13,11 @@ public class ObtenerZonaPorIdCasoDeUso
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly ILogger<ObtenerZonaPorIdCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso para obtener zona por ID
+    /// </summary>
+    /// <param name="jerarquiaZonaRepositorio">Repositorio para acceso a zonas</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ObtenerZonaPorIdCasoDeUso(
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
         ILogger<ObtenerZonaPorIdCasoDeUso> logger)
@@ -21,6 +26,14 @@ public class ObtenerZonaPorIdCasoDeUso
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para obtener una zona por su ID
+    /// </summary>
+    /// <param name="idZona">ID de la zona a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Detalle completo de la zona</returns>
+    /// <exception cref="ArgumentException">Si el ID de la zona es inválido</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si la zona no existe</exception>
     public async Task<ZonaDetalleDto> EjecutarAsync(
         Guid idZona,
         CancellationToken cancellationToken = default)

@@ -12,6 +12,9 @@ using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoValidacionH
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.CasosDeUso;
 
+/// <summary>
+/// Caso de uso para agregar un método de pago a un cliente
+/// </summary>
 public class AgregarMetodoPagoClienteCasoDeUso : IAgregarMetodoPagoClienteCasoDeUso
 {
     private readonly IMetodoPagoClienteRepositorio _repositorio;
@@ -25,6 +28,9 @@ public class AgregarMetodoPagoClienteCasoDeUso : IAgregarMetodoPagoClienteCasoDe
         _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para agregar un método de pago al cliente
+    /// </summary>
     public async Task<Resultado<AgregarMetodoPagoClienteResponse>> EjecutarAsync(
         AgregarMetodoPagoClienteRequest request,
         CancellationToken cancellationToken = default)

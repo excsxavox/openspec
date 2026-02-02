@@ -15,6 +15,11 @@ public class SaludControlador : ControllerBase
     private readonly ILogger<SaludControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Constructor del controlador de salud
+    /// </summary>
+    /// <param name="logger">Logger estándar</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public SaludControlador(
         ILogger<SaludControlador> logger,
         ILoggerPort loggerEventGrid)

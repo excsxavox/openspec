@@ -5,13 +5,22 @@ using System.Threading.Tasks;
 
 namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
+/// <summary>
+/// Servicio para operaciones de ventas realizadas
+/// </summary>
 public interface IServicioVentasRealizadas
 {
+    /// <summary>
+    /// Obtiene las ventas realizadas de un usuario
+    /// </summary>
     Task<IEnumerable<VentaRealizada>> ObtenerAsync(
         int usuarioId,
         CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// DTO que representa una venta realizada
+/// </summary>
 public sealed class VentaRealizada
 {
     public Guid VentaId { get; init; }
