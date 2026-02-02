@@ -1,33 +1,18 @@
+using SaludSa.Compartido.Aplicacion.Abstracciones;
+
 namespace SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
 /// <summary>
-/// Proveedor de configuración JWT que obtiene valores desde Azure Key Vault
+/// Proveedor de configuración JWT que obtiene valores desde Azure Key Vault.
+/// Extiende la interfaz compartida con métodos adicionales específicos del microservicio de autenticación.
 /// </summary>
-public interface IProveedorConfiguracionJwt
+public interface IProveedorConfiguracionJwt : SaludSa.Compartido.Aplicacion.Abstracciones.IProveedorConfiguracionJwt
 {
-    /// <summary>
-    /// Obtiene la clave secreta JWT desde Azure Key Vault con caché en memoria
-    /// </summary>
-    /// <returns>Clave secreta JWT</returns>
-    Task<string> ObtenerSecretKeyAsync();
-
     /// <summary>
     /// Obtiene los minutos de expiración del Access Token desde Azure Key Vault con caché en memoria
     /// </summary>
     /// <returns>Minutos de expiración del Access Token</returns>
     Task<int> ObtenerAccessTokenExpirationMinutesAsync();
-
-    /// <summary>
-    /// Obtiene el Issuer del token JWT desde Azure Key Vault con caché en memoria
-    /// </summary>
-    /// <returns>Issuer del token JWT</returns>
-    Task<string> ObtenerIssuerAsync();
-
-    /// <summary>
-    /// Obtiene el Audience del token JWT desde Azure Key Vault con caché en memoria
-    /// </summary>
-    /// <returns>Audience del token JWT</returns>
-    Task<string> ObtenerAudienceAsync();
 
     /// <summary>
     /// Obtiene los minutos de expiración del Refresh Token desde Azure Key Vault con caché en memoria

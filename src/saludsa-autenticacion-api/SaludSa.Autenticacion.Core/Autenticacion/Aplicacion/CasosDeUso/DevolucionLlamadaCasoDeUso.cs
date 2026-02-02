@@ -20,7 +20,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
     private readonly IServicioClienteUsuarios _servicioClienteUsuarios;
-    private readonly IProveedorConfiguracionJwt _proveedorJwt;
+    private readonly Dominio.Servicios.IProveedorConfiguracionJwt _proveedorJwt;
 
     /// <summary>
     /// Constructor del caso de uso
@@ -35,7 +35,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,
         IServicioClienteUsuarios servicioClienteUsuarios,
-        IProveedorConfiguracionJwt proveedorJwt)
+        Dominio.Servicios.IProveedorConfiguracionJwt proveedorJwt)
     {
         _cadenaCallback = fabricaCadenaCallback.CrearCadena();
         _loggerEventGrid = loggerEventGrid;

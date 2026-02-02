@@ -109,7 +109,7 @@ public static class InyeccionDependencias
         });
 
         // Servicios de dominio
-        services.AddSingleton<IProveedorConfiguracionJwt, ProveedorConfiguracionJwt>();
+        services.AddSingleton<Core.Autenticacion.Dominio.Servicios.IProveedorConfiguracionJwt, ProveedorConfiguracionJwt>();
         services.AddScoped<IProveedorConfiguracionOAuth, ProveedorConfiguracionOAuthKeyVault>();
         services.AddScoped<IValidadorCorreoServicio, ValidadorCorreoServicio>();
         services.AddScoped<IConstruitorUrlOAuthServicio, ConstruitorUrlOAuthServicio>();

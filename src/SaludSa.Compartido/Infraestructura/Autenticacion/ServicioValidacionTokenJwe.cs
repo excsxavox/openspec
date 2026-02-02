@@ -2,58 +2,48 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
-using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Compartido.Infraestructura.Autenticacion;
 
 /// <summary>
 /// Adaptador de infraestructura para validar tokens JWE (JSON Web Encryption).
 /// Implementa el puerto IServicioValidacionToken para desencriptar y validar tokens JWT.
-/// Obtiene la clave secreta desde Azure Key Vault.
+/// Obtiene la configuración JWT desde Azure Key Vault mediante IProveedorConfiguracionJwt.
 /// </summary>
 public class ServicioValidacionTokenJwe : IServicioValidacionToken
 {
-    private readonly IConfiguration _configuration;
-    private readonly IServicioKeyVault _keyVault;
+    private readonly IProveedorConfiguracionJwt _proveedorJwt;
     private readonly JwtSecurityTokenHandler _tokenHandler;
-    private readonly ILogger<ServicioValidacionTokenJwe> _logger;
-    private readonly string _issuer;
-    private readonly string _audience;
-    private string? _jwtSecretCache;
+    private readonly ILoggerPort _logger;
 
     public ServicioValidacionTokenJwe(
-        IConfiguration configuration,
-        IServicioKeyVault keyVault,
-        ILogger<ServicioValidacionTokenJwe> logger)
+        IProveedorConfiguracionJwt proveedorJwt,
+        ILoggerPort logger)
     {
-        _configuration = configuration;
-        _keyVault = keyVault;
-        _logger = logger;
+        _proveedorJwt = proveedorJwt;
         _tokenHandler = new JwtSecurityTokenHandler();
-
-        // Obtener configuración JWT
-        _issuer = configuration["Jwt:Issuer"] 
-            ?? throw new InvalidOperationException("Jwt:Issuer no está configurado");
-        _audience = configuration["Jwt:Audience"] 
-            ?? throw new InvalidOperationException("Jwt:Audience no está configurado");
+        _logger = logger;
     }
 
     public ClaimsPrincipal? ValidarToken(string token)
     {
         try
         {
+            Console.WriteLine($"[ValidacionToken] Iniciando validación de token. Longitud: {token?.Length ?? 0}");
+            
+            // Obtener configuración desde Key Vault mediante el proveedor
+            var jwtSecret = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
+            var issuer = _proveedorJwt.ObtenerIssuerAsync().GetAwaiter().GetResult();
+            var audience = _proveedorJwt.ObtenerAudienceAsync().GetAwaiter().GetResult();
 
-            // Obtener clave desde Key Vault (con caché)
-            var jwtSecret = ObtenerJwtSecret();
+            Console.WriteLine($"[ValidacionToken] Configuración obtenida - Issuer: {issuer}, Audience: {audience}, SecretKeyLength: {jwtSecret?.Length ?? 0}");
 
             var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret));
             var decryptionKeyBytes = DerivarClave256Bits(jwtSecret);
             var decryptionKey = new SymmetricSecurityKey(decryptionKeyBytes);
-
 
             var validationParameters = new TokenValidationParameters
             {
@@ -61,118 +51,73 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
                 ValidateAudience = true,
                 ValidateLifetime = true,
                 ValidateIssuerSigningKey = true,
-                ValidIssuer = _issuer,
-                ValidAudience = _audience,
+                ValidIssuer = issuer,
+                ValidAudience = audience,
                 IssuerSigningKey = signingKey,
                 TokenDecryptionKey = decryptionKey,
                 ClockSkew = TimeSpan.FromMinutes(5) // Permitir 5 minutos de diferencia de reloj entre servidores
             };
 
+            Console.WriteLine($"[ValidacionToken] Parámetros de validación configurados - ClockSkew: {validationParameters.ClockSkew.TotalMinutes} minutos");
+
+            // Intentar leer el token sin validar para obtener información
+            try
+            {
+                var tokenLeido = _tokenHandler.ReadJwtToken(token);
+                Console.WriteLine($"[ValidacionToken] Token leído - Issuer: {tokenLeido.Issuer}, Audience: {string.Join(", ", tokenLeido.Audiences)}, Expires: {tokenLeido.ValidTo:yyyy-MM-dd HH:mm:ss} UTC, Now: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC");
+            }
+            catch (Exception exRead)
+            {
+                Console.WriteLine($"[ValidacionToken] Error al leer token sin validar: {exRead.GetType().Name} - {exRead.Message}");
+            }
+
             // Validar y desencriptar
             var principal = _tokenHandler.ValidateToken(token, validationParameters, out _);
 
+            Console.WriteLine($"[ValidacionToken] Token validado exitosamente");
             return principal;
         }
         catch (SecurityTokenExpiredException ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Token expirado: {Message}", ex.Message);
-            }
-            return null;
-        }
-        catch (SecurityTokenDecryptionFailedException ex)
-        {
-            _logger.LogWarning(ex, "Error al desencriptar token JWE: {Message}. Verifique que la clave secreta sea correcta.", ex.Message);
-            return null;
-        }
-        catch (SecurityTokenInvalidSignatureException ex)
-        {
-            _logger.LogWarning(ex, "Firma del token inválida: {Message}. Verifique que la clave secreta coincida con la usada para firmar el token.", ex.Message);
-            return null;
-        }
-        catch (SecurityTokenInvalidAudienceException ex)
-        {
-            _logger.LogWarning(ex, "Audience del token inválido. Esperado: {ExpectedAudience}, Recibido: {ActualAudience}", _audience, ex.InvalidAudience);
+            Console.WriteLine($"[ValidacionToken] ERROR: Token expirado - Expires: {ex.Expires}, Now: {DateTime.UtcNow}");
+            _logger.Error("Error al validar token JWE - Token expirado", ex);
             return null;
         }
         catch (SecurityTokenInvalidIssuerException ex)
         {
-            _logger.LogWarning(ex, "Issuer del token inválido. Esperado: {ExpectedIssuer}, Recibido: {ActualIssuer}", _issuer, ex.InvalidIssuer);
+            Console.WriteLine($"[ValidacionToken] ERROR: Issuer inválido - Esperado: {ex.InvalidIssuer}, Token tiene: {ex.InvalidIssuer}");
+            _logger.Error("Error al validar token JWE - Issuer inválido", ex);
+            return null;
+        }
+        catch (SecurityTokenInvalidAudienceException ex)
+        {
+            Console.WriteLine($"[ValidacionToken] ERROR: Audience inválido - Esperado: {ex.InvalidAudience}, Token tiene: {ex.InvalidAudience}");
+            _logger.Error("Error al validar token JWE - Audience inválido", ex);
+            return null;
+        }
+        catch (SecurityTokenDecryptionFailedException ex)
+        {
+            Console.WriteLine($"[ValidacionToken] ERROR: Fallo al desencriptar token - {ex.Message}");
+            _logger.Error("Error al validar token JWE - Fallo al desencriptar", ex);
+            return null;
+        }
+        catch (SecurityTokenInvalidSignatureException ex)
+        {
+            Console.WriteLine($"[ValidacionToken] ERROR: Firma inválida - {ex.Message}");
+            _logger.Error("Error al validar token JWE - Firma inválida", ex);
             return null;
         }
         catch (SecurityTokenException ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Token inválido: {Message}", ex.Message);
-            }
+            Console.WriteLine($"[ValidacionToken] ERROR: SecurityTokenException - Tipo: {ex.GetType().Name}, Mensaje: {ex.Message}");
+            _logger.Error("Error al validar token JWE", ex);
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error inesperado al validar token JWE: {Message}", ex.Message);
+            Console.WriteLine($"[ValidacionToken] ERROR: Excepción inesperada - Tipo: {ex.GetType().Name}, Mensaje: {ex.Message}, StackTrace: {ex.StackTrace}");
+            _logger.Error("Error inesperado al validar token JWE", ex);
             return null;
-        }
-    }
-
-    private string ObtenerJwtSecret()
-    {
-        // Usar caché para evitar llamadas repetidas a Key Vault
-        if (!string.IsNullOrEmpty(_jwtSecretCache))
-        {
-            return _jwtSecretCache;
-        }
-
-        // Primero intentar obtener desde configuración local (desarrollo)
-        var secretLocal = _configuration["Jwt:SecretKey"];
-        if (!string.IsNullOrEmpty(secretLocal))
-        {
-            _jwtSecretCache = secretLocal;
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("JWT Secret obtenido desde configuración local (Jwt:SecretKey)");
-            }
-            return _jwtSecretCache;
-        }
-
-        // Si no está en configuración local, intentar obtener desde Key Vault
-        try
-        {
-            var secretName = _configuration["KeyVault:JwtSecretKey"] 
-                ?? throw new InvalidOperationException("KeyVault:JwtSecretKey no está configurado y Jwt:SecretKey tampoco está disponible");
-
-            // Obtener desde Key Vault
-            _jwtSecretCache = _keyVault.ObtenerSecretoAsync(secretName).GetAwaiter().GetResult();
-
-            if (string.IsNullOrEmpty(_jwtSecretCache))
-            {
-                throw new InvalidOperationException($"No se pudo obtener el secreto {secretName} desde Key Vault");
-            }
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("JWT Secret obtenido desde Key Vault");
-            }
-
-            return _jwtSecretCache;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Error al obtener JWT Secret desde Key Vault. Intentando usar configuración local como fallback.");
-            
-            // Fallback final: intentar obtener desde configuración local con otro nombre
-            var fallbackSecret = _configuration["Jwt:SecretKey"];
-            if (!string.IsNullOrEmpty(fallbackSecret))
-            {
-                _jwtSecretCache = fallbackSecret;
-                _logger.LogWarning("Usando JWT Secret desde configuración local como fallback");
-                return _jwtSecretCache;
-            }
-
-            throw new InvalidOperationException(
-                "No se pudo obtener el JWT Secret ni desde Key Vault ni desde configuración local. " +
-                "Configure Jwt:SecretKey en appsettings.json para desarrollo local.", ex);
         }
     }
 
