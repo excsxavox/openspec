@@ -11,6 +11,10 @@ public class ServicioValidacionSesion : IServicioValidacionSesion
 {
     private readonly ISesionRepositorio _sesionRepositorio;
 
+    /// <summary>
+    /// Constructor del servicio de validación de sesiones
+    /// </summary>
+    /// <param name="sesionRepositorio">Repositorio para acceso a sesiones</param>
     public ServicioValidacionSesion(ISesionRepositorio sesionRepositorio)
     {
         _sesionRepositorio = sesionRepositorio;

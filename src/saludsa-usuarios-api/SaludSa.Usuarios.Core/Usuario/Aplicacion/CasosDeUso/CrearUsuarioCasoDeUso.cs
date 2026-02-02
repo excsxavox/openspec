@@ -260,14 +260,21 @@ public partial class CrearUsuarioCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Crea una entidad Usuario a partir de una solicitud de creación
+    /// </summary>
+    /// <param name="solicitud">Solicitud con los datos del usuario a crear</param>
+    /// <param name="tipoCompania">Tipo de compañía (Interno/Externo)</param>
+    /// <param name="idTenant">ID del tenant de la compañía</param>
+    /// <returns>Entidad Usuario creada</returns>
     private static UsuarioEntidad CrearUsuarioEntidad(
         CrearUsuarioSolicitud solicitud,
         TipoUsuario tipoCompania,
         Guid idTenant)
     {
-        // Si CodigoUsuario es null, usar el correo como fallback
-        // Si CodigoUsuario viene vacío, guardar string.Empty
-        var nombreUsuario = solicitud.CodigoUsuario ?? string.Empty;
+        var nombreUsuario = !string.IsNullOrWhiteSpace(solicitud.CodigoUsuario) 
+            ? solicitud.CodigoUsuario 
+            : solicitud.Correo;
 
         return new UsuarioEntidad(new DatosUsuario(
             solicitud.Correo,

@@ -16,6 +16,13 @@ public class ObtenerMenuUsuarioCasoDeUso
     private readonly ServicioConstruccionMenu _constructorMenu;
     private readonly ILogger<ObtenerMenuUsuarioCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="repositorioPerfil">Repositorio para obtener perfiles de usuario</param>
+    /// <param name="servicioMenu">Servicio externo para obtener componentes de menú</param>
+    /// <param name="constructorMenu">Servicio para construir el árbol de menú</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ObtenerMenuUsuarioCasoDeUso(
         IRepositorioUsuarioPerfil repositorioPerfil,
         IServicioMenuExterno servicioMenu,
@@ -28,6 +35,13 @@ public class ObtenerMenuUsuarioCasoDeUso
         _logger = logger;
     }
 
+    /// <summary>
+    /// Ejecuta la obtención del menú completo del usuario basado en su perfil activo
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario para obtener su menú</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Menú completo del usuario con estructura jerárquica</returns>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si el usuario no tiene un perfil activo asignado</exception>
     public async Task<MenuUsuarioRespuesta> EjecutarAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default)

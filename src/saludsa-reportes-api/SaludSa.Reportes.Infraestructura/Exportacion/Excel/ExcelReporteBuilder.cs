@@ -20,6 +20,9 @@ public class ExcelReporteBuilder : IReporteBuilder
     private DateTime? _fechaDesde;
     private DateTime? _fechaHasta;
 
+    /// <summary>
+    /// Crea un nuevo builder con un libro y hoja "Reporte" listos para usar.
+    /// </summary>
     public ExcelReporteBuilder()
     {
         _workbook = new XLWorkbook();
@@ -27,6 +30,9 @@ public class ExcelReporteBuilder : IReporteBuilder
         _filaActual = 1;
     }
 
+    /// <summary>
+    /// Agrega el encabezado del reporte con título y rango de fechas (opcional).
+    /// </summary>
     public void AddHeader(string titulo, DateTime? fechaDesde = null, DateTime? fechaHasta = null)
     {
         _fechaDesde = fechaDesde;
@@ -47,6 +53,9 @@ public class ExcelReporteBuilder : IReporteBuilder
         _filaActual++;
     }
 
+    /// <summary>
+    /// Agrega el logo del reporte (opcional); se redimensiona y se usa al construir el documento.
+    /// </summary>
     public void AddLogo(byte[]? logo)
     {
         if (logo == null) return;
@@ -73,6 +82,9 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     private byte[]? _logoBytes;
 
+    /// <summary>
+    /// Redimensiona la imagen manteniendo la proporción para que quepa en el ancho y alto máximos.
+    /// </summary>
     private Image RedimensionarImagen(Image imagenOriginal, int anchoMaximo, int altoMaximo)
     {
         var ratioX = (double)anchoMaximo / imagenOriginal.Width;
@@ -91,6 +103,9 @@ public class ExcelReporteBuilder : IReporteBuilder
         return nuevaImagen;
     }
 
+    /// <summary>
+    /// Agrega la tabla con los datos del reporte; las columnas se obtienen por reflexión o por columnMappings.
+    /// </summary>
     public void AddTable<T>(List<T> data, Dictionary<string, string>? columnMappings = null)
     {
         if (data == null)
@@ -234,6 +249,9 @@ public class ExcelReporteBuilder : IReporteBuilder
         _worksheet.Columns().AdjustToContents();
     }
 
+    /// <summary>
+    /// Agrega un mensaje cuando no hay datos (texto en lugar de la tabla).
+    /// </summary>
     public void AddMensajeSinDatos(string mensaje)
     {
         // Este método se llama después de AddTable cuando no hay datos
@@ -259,6 +277,10 @@ public class ExcelReporteBuilder : IReporteBuilder
         _filaActual++;
     }
 
+    /// <summary>
+    /// Construye y retorna el documento Excel en bytes.
+    /// </summary>
+    /// <returns>Documento Excel en bytes</returns>
     public byte[] Build()
     {
         using var stream = new MemoryStream();

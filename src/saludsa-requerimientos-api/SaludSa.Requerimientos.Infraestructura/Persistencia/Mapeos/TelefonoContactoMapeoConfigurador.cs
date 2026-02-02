@@ -9,6 +9,10 @@ namespace SaludSa.Requerimientos.Infraestructura.Persistencia.Mapeos;
 /// </summary>
 public class TelefonoContactoMapeoConfigurador : IEntityTypeConfiguration<TelefonoContacto>
 {
+    /// <summary>
+    /// Configura el mapeo de la entidad TelefonoContacto a la tabla TelefonosContacto
+    /// </summary>
+    /// <param name="builder">Constructor de configuración de la entidad</param>
     public void Configure(EntityTypeBuilder<TelefonoContacto> builder)
     {
         builder.ToTable("TelefonosContacto", "AtencionCliente");

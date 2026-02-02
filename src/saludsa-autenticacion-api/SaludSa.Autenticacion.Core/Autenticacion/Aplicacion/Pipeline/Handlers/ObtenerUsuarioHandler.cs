@@ -12,6 +12,11 @@ public class ObtenerUsuarioHandler : CallbackHandler
     private readonly IServicioClienteUsuarios _servicioClienteUsuarios;
     private readonly ILogger<ObtenerUsuarioHandler> _logger;
 
+    /// <summary>
+    /// Constructor del handler
+    /// </summary>
+    /// <param name="servicioClienteUsuarios">Servicio cliente gRPC para obtener usuarios</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ObtenerUsuarioHandler(
         IServicioClienteUsuarios servicioClienteUsuarios,
         ILogger<ObtenerUsuarioHandler> logger)
@@ -20,6 +25,11 @@ public class ObtenerUsuarioHandler : CallbackHandler
         _logger = logger;
     }
 
+    /// <summary>
+    /// Obtiene el usuario de la base de datos vía gRPC y valida que esté activo
+    /// </summary>
+    /// <param name="contexto">Contexto compartido del callback OAuth</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     protected override async Task EjecutarAsync(CallbackContexto contexto, CancellationToken cancellationToken)
     {
         // Si hay errores previos o faltan datos clave, saltar este handler

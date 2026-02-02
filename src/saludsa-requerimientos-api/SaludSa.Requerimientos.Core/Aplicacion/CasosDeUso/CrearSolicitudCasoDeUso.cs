@@ -22,6 +22,11 @@ public class CrearSolicitudCasoDeUso
 
     private const string AccionCrearSolicitud = "CrearSolicitud";
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="repositorio">Repositorio para acceso a solicitudes</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public CrearSolicitudCasoDeUso(
         IRepositorioSolicitud repositorio,
         ILoggerPort loggerEventGrid)
@@ -57,6 +62,11 @@ public class CrearSolicitudCasoDeUso
         return CrearRespuesta(solicitudCreada);
     }
 
+    /// <summary>
+    /// Valida los datos de la solicitud antes de crear la entidad
+    /// </summary>
+    /// <param name="solicitud">Solicitud a validar</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si hay errores de validación</exception>
     private static void ValidarSolicitud(CrearSolicitudSolicitud solicitud)
     {
         ValidarCamposRequeridos(solicitud);
@@ -64,6 +74,11 @@ public class CrearSolicitudCasoDeUso
         ValidarTelefonosContacto(solicitud);
     }
 
+    /// <summary>
+    /// Valida que los campos requeridos estén presentes
+    /// </summary>
+    /// <param name="solicitud">Solicitud a validar</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si algún campo requerido está vacío</exception>
     private static void ValidarCamposRequeridos(CrearSolicitudSolicitud solicitud)
     {
         if (solicitud.IdClientes == Guid.Empty)
@@ -89,6 +104,11 @@ public class CrearSolicitudCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Valida que si el tipo de solicitante es "Otro", se proporcionen nombre y relación
+    /// </summary>
+    /// <param name="solicitud">Solicitud a validar</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si falta nombre o relación cuando el tipo es "Otro"</exception>
     private static void ValidarSolicitanteTipoOtro(CrearSolicitudSolicitud solicitud)
     {
         var esTipoOtro = solicitud.IdCatTipoSolicitante.Equals("T_STNTE_OTRO", StringComparison.OrdinalIgnoreCase) ||
@@ -110,6 +130,11 @@ public class CrearSolicitudCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Valida que haya al menos un teléfono de contacto y que solo haya uno principal
+    /// </summary>
+    /// <param name="solicitud">Solicitud a validar</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si no hay teléfonos o hay más de uno principal</exception>
     private static void ValidarTelefonosContacto(CrearSolicitudSolicitud solicitud)
     {
         if (solicitud.TelefonosContacto == null || solicitud.TelefonosContacto.Count == 0)
@@ -129,6 +154,11 @@ public class CrearSolicitudCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Valida que un teléfono tenga todos los campos requeridos
+    /// </summary>
+    /// <param name="telefono">Teléfono a validar</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si falta algún campo requerido</exception>
     private static void ValidarTelefono(dynamic telefono)
     {
         if (string.IsNullOrWhiteSpace(telefono.IdCatTipoContacto))
@@ -147,6 +177,12 @@ public class CrearSolicitudCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Crea la entidad Solicitud desde el DTO de solicitud
+    /// </summary>
+    /// <param name="solicitud">DTO con los datos de la solicitud</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
+    /// <returns>Entidad Solicitud creada</returns>
     private static Solicitud CrearEntidadSolicitud(CrearSolicitudSolicitud solicitud, string usuarioAuditoria)
     {
         var datosCreacion = new SolicitudDatosCreacion
@@ -171,6 +207,12 @@ public class CrearSolicitudCasoDeUso
         return Solicitud.Crear(datosCreacion);
     }
 
+    /// <summary>
+    /// Asigna los teléfonos de contacto a la solicitud
+    /// </summary>
+    /// <param name="entidadSolicitud">Entidad de solicitud</param>
+    /// <param name="solicitud">DTO con los teléfonos</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la asignación</param>
     private static void AsignarTelefonosAlSolicitud(
         Solicitud entidadSolicitud,
         CrearSolicitudSolicitud solicitud,
@@ -182,6 +224,10 @@ public class CrearSolicitudCasoDeUso
         entidadSolicitud.AgregarTelefonosContacto(telefonos, usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Registra un log cuando la solicitud es creada exitosamente
+    /// </summary>
+    /// <param name="solicitud">Solicitud creada</param>
     private void LogSolicitudCreada(Solicitud solicitud)
     {
         _loggerEventGrid.Info(
@@ -195,6 +241,11 @@ public class CrearSolicitudCasoDeUso
             });
     }
 
+    /// <summary>
+    /// Crea el DTO de respuesta con la información de la solicitud creada
+    /// </summary>
+    /// <param name="solicitud">Solicitud creada</param>
+    /// <returns>DTO con la información básica de la solicitud</returns>
     private static SolicitudCreadaDto CrearRespuesta(Solicitud solicitud)
     {
         return new SolicitudCreadaDto(

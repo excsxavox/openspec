@@ -76,6 +76,9 @@ public class ReporteControlador : ControllerBase
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly string _servicioOrigen;
 
+    /// <summary>
+    /// Inicializa el controlador con logger, auditoría, casos de uso, servicio de exportación y configuración.
+    /// </summary>
     public ReporteControlador(
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,

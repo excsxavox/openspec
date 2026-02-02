@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -19,6 +20,12 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="serviciosRefrescoToken">Servicios necesarios para el refresco de tokens</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
+    /// <param name="auditoria">Servicio de auditoría</param>
     public RefrescarTokenCasoDeUso(
         IServiciosRefrescoToken serviciosRefrescoToken,
         ILoggerPort loggerEventGrid,
@@ -29,6 +36,15 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
         _auditoria = auditoria;
     }
 
+    /// <summary>
+    /// Ejecuta el refresco de un access token usando un refresh token válido
+    /// </summary>
+    /// <param name="solicitud">Solicitud con el refresh token</param>
+    /// <param name="ipOrigen">IP de origen de la petición</param>
+    /// <param name="userAgent">User-Agent del cliente</param>
+    /// <param name="correlationId">ID de correlación para trazabilidad</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado con nuevos tokens (access y refresh) o errores</returns>
     public async Task<Resultado<TokenRespuesta>> EjecutarAsync(
         RefrescarTokenSolicitud solicitud,
         string ipOrigen,
@@ -168,7 +184,35 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                 "EntraID");
             await _auditoria.RegistrarEventoAsync(eventoRefresh);
 
-            // 11. Construir respuesta
+            // 11. Obtener IdAffinity de CompaniaNegocio
+            int? idAffinity = null;
+            if (usuario.IdCompania.HasValue)
+            {
+                try
+                {
+                    var (idAffinityObtenido, encontrado) = await _serviciosRefrescoToken.ServicioClienteUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                        usuario.IdCompania.Value,
+                        cancellationToken);
+                    
+                    if (encontrado && idAffinityObtenido.HasValue)
+                    {
+                        idAffinity = idAffinityObtenido.Value;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _loggerEventGrid.Warning(
+                        "No se pudo obtener IdAffinity de CompaniaNegocio",
+                        new Dictionary<string, string>
+                        {
+                            { "IdCompania", usuario.IdCompania?.ToString() ?? "null" },
+                            { "Error", ex.Message }
+                        });
+                    // Continuar sin IdAffinity si hay error
+                }
+            }
+
+            // 12. Construir respuesta
             var respuesta = new TokenRespuesta(
                 AccessToken: nuevoAccessToken,
                 RefreshToken: nuevoRefreshToken,
@@ -181,7 +225,8 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                     usuario.Apellido,
                     usuario.NombreCompleto,
                     usuario.TipoUsuario,
-                    usuario.IdCompania
+                    usuario.IdCompania,
+                    idAffinity
                 )
             );
 
@@ -197,6 +242,9 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
     /// <summary>
     /// Método de la interfaz ICasoDeUso - llama a la sobrecarga con datos HTTP por defecto
     /// </summary>
+    /// <param name="solicitud">Solicitud con el refresh token</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado del refresco de token</returns>
     public Task<Resultado<TokenRespuesta>> EjecutarAsync(
         RefrescarTokenSolicitud solicitud, 
         CancellationToken cancellationToken = default)
@@ -207,6 +255,8 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
     /// <summary>
     /// Calcula el hash SHA-256 de un string
     /// </summary>
+    /// <param name="input">String a hashear</param>
+    /// <returns>Hash SHA-256 en formato hexadecimal en minúsculas</returns>
     private static string ComputeSha256Hash(string input)
     {
         var bytes = Encoding.UTF8.GetBytes(input);

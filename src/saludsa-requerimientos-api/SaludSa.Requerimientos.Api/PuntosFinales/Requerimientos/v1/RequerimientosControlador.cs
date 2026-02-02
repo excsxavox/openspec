@@ -34,6 +34,12 @@ public class RequerimientosControlador : ControllerBase
     private const string ErrorAutenticacion = "ErrorAutenticacion";
     private const string ErrorGeneral = "ErrorGeneral";
 
+    /// <summary>
+    /// Constructor del controlador
+    /// </summary>
+    /// <param name="crearSolicitudCasoDeUso">Caso de uso para crear solicitudes</param>
+    /// <param name="consultarRequerimientosCasoDeUso">Caso de uso para consultar requerimientos</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public RequerimientosControlador(
         CrearSolicitudCasoDeUso crearSolicitudCasoDeUso,
         ConsultarRequerimientosCasoDeUso consultarRequerimientosCasoDeUso,
@@ -49,14 +55,74 @@ public class RequerimientosControlador : ControllerBase
     /// </summary>
     /// <remarks>
     /// Requiere autenticación mediante token JWT en el header: Authorization: Bearer {token}
+    /// 
+    /// El endpoint crea una solicitud con la siguiente información:
+    /// - Datos básicos del requerimiento (cliente, tipo de solicitud, tipo de solicitante)
+    /// - Información del solicitante (nombre y relación con titular si el tipo es "Otro")
+    /// - Observaciones opcionales
+    /// - Teléfonos de contacto (mínimo uno, solo uno puede ser principal)
+    /// - Estado de la solicitud (opcional, por defecto "PROCESO")
+    /// 
+    /// Validaciones:
+    /// - IdClientes es requerido y no puede ser vacío
+    /// - IdCatTipoSolicitud es requerido
+    /// - IdCatTipoSolicitante es requerido
+    /// - Si TipoSolicitante es "Otro", NombreSolicitante y RelacionConTitular son requeridos
+    /// - Debe proporcionar al menos un teléfono de contacto
+    /// - Solo puede haber un teléfono principal por solicitud
+    /// - Cada teléfono debe tener IdCatTipoContacto, IdCatCodigoPais y NumeroTelefono
     /// </remarks>
-    /// <param name="solicitud">Datos del requerimiento a crear</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Requerimiento creado con información básica</returns>
-    /// <response code="201">Requerimiento creado exitosamente</response>
-    /// <response code="400">Error de validación (datos inválidos, teléfonos faltantes, etc.)</response>
-    /// <response code="401">Token inválido o no proporcionado</response>
-    /// <response code="500">Error interno del servidor</response>
+    /// <param name="solicitud">Datos del requerimiento a crear. Debe incluir:
+    /// - IdClientes (Guid requerido): ID del cliente asociado
+    /// - IdCatTipoSolicitud (string requerido): Código del tipo de solicitud
+    /// - IdCatTipoSolicitante (string requerido): Código del tipo de solicitante
+    /// - NombreSolicitante (string opcional): Requerido si TipoSolicitante es "Otro"
+    /// - RelacionConTitular (string opcional): Requerido si TipoSolicitante es "Otro"
+    /// - Observacion (string opcional): Observaciones adicionales
+    /// - IdCatEstadoSolicitud (string opcional): Estado inicial (por defecto "PROCESO")
+    /// - IdUsuarioAsignado (Guid opcional): Usuario asignado a la solicitud
+    /// - IdVenta (Guid opcional): ID de venta asociada
+    /// - IdEjecutivoCallCenter (Guid opcional): ID del ejecutivo de call center
+    /// - IdEjecutivoCallCenterAffinity (string opcional): ID del ejecutivo Affinity
+    /// - IdAffinity (int opcional): ID Affinity
+    /// - TelefonosContacto (List requerido): Lista de teléfonos de contacto (mínimo uno)
+    /// </param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>
+    /// Respuesta con código 201 Created que incluye:
+    /// - success: true
+    /// - statusCode: 201
+    /// - message: "Requerimiento creado exitosamente"
+    /// - data: SolicitudCreadaDto con:
+    ///   - IdSolicitud (Guid): ID único de la solicitud creada
+    ///   - IdClientes (Guid): ID del cliente asociado
+    ///   - IdCatTipoSolicitud (string): Tipo de solicitud
+    ///   - FechaCreacion (DateTime): Fecha y hora de creación
+    ///   - TotalTelefonosContacto (int): Cantidad de teléfonos asociados
+    /// - errors: null
+    /// </returns>
+    /// <response code="201">Requerimiento creado exitosamente. Retorna RespuestaApi con SolicitudCreadaDto en la propiedad data.</response>
+    /// <response code="400">Error de validación. Retorna RespuestaApi con:
+    /// - success: false
+    /// - statusCode: 400
+    /// - message: "Error de validación"
+    /// - data: null
+    /// - errors: Lista de mensajes de error específicos (ej: "El IdClientes no puede ser vacío", "Debe proporcionar al menos un teléfono de contacto", "Solo puede haber un teléfono principal por solicitud")
+    /// </response>
+    /// <response code="401">Token inválido o no proporcionado. Retorna RespuestaApi con:
+    /// - success: false
+    /// - statusCode: 401
+    /// - message: "Token inválido o no proporcionado"
+    /// - data: null
+    /// - errors: Lista con el mensaje de error de autenticación
+    /// </response>
+    /// <response code="500">Error interno del servidor. Retorna RespuestaApi con:
+    /// - success: false
+    /// - statusCode: 500
+    /// - message: "Error al crear el requerimiento"
+    /// - data: null
+    /// - errors: Lista con detalles del error
+    /// </response>
     [HttpPost("requerimientos")]
     [ProducesResponseType(typeof(RespuestaApi<SolicitudCreadaDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
@@ -126,7 +192,7 @@ public class RequerimientosControlador : ControllerBase
     }
 
     /// <summary>
-    /// Consulta requerimientos con los filtros especificados. Y parámetros de paginación opcionales.
+    /// Consulta requerimientos con los filtros especificados y parámetros de paginación opcionales.
     /// </summary>
     /// <remarks>
     /// Requiere autenticación mediante token JWT en el header: Authorization: Bearer {token}
@@ -134,6 +200,17 @@ public class RequerimientosControlador : ControllerBase
     /// Paginación:
     /// - Si se proporcionan query params ?pagina=1&amp;tamanoPagina=25, la respuesta será paginada.
     /// - Si NO se proporcionan, se retornan todos los datos sin paginación.
+    /// - Los resultados se ordenan por FechaCreacion descendente (más recientes primero).
+    /// - Solo se incluyen teléfonos de contacto activos (no eliminados).
+    /// 
+    /// Filtros disponibles:
+    /// - IdSolicitudes: Filtrar por ID específico de solicitud
+    /// - IdCatEstadoSolicitud: Filtrar por estado (ej: "PROCESO", "RESUELTO")
+    /// - FechaDesde: Filtrar desde una fecha (formato: dd/MM/yyyy)
+    /// - FechaHasta: Filtrar hasta una fecha (formato: dd/MM/yyyy)
+    /// - IdClientes: Filtrar por ID de cliente
+    /// - IdCatTipoSolicitud: Filtrar por tipo de solicitud
+    /// - IdUsuarioAsignado: Filtrar por usuario asignado
     /// 
     /// Ejemplo con paginación:
     /// POST /api/requerimientos/v1/requerimientos/consultar?pagina=1&amp;tamanoPagina=25
@@ -143,15 +220,78 @@ public class RequerimientosControlador : ControllerBase
     /// POST /api/requerimientos/v1/requerimientos/consultar
     /// Body: { "idCatEstadoSolicitud": "PROCESO" }
     /// </remarks>
-    /// <param name="request">Filtros de la consulta</param>
-    /// <param name="pagina">Página solicitada (opcional, null si no hay paginación)</param>
-    /// <param name="tamanoPagina">Tamaño de página (opcional, null si no hay paginación)</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de requerimientos con información de paginación si se solicitó</returns>
-    /// <response code="200">Consulta completada exitosamente (con o sin paginación)</response>
-    /// <response code="400">Error de validación (parámetros de paginación inválidos)</response>
-    /// <response code="401">Token inválido o no proporcionado</response>
-    /// <response code="500">Error interno del servidor</response>
+    /// <param name="request">Filtros de la consulta. Todos los campos son opcionales:
+    /// - IdSolicitudes (Guid?): ID específico de solicitud
+    /// - IdCatEstadoSolicitud (string): Código del estado de solicitud
+    /// - FechaDesde (string): Fecha desde en formato dd/MM/yyyy
+    /// - FechaHasta (string): Fecha hasta en formato dd/MM/yyyy
+    /// - IdClientes (Guid?): ID del cliente
+    /// - IdCatTipoSolicitud (string): Código del tipo de solicitud
+    /// - IdUsuarioAsignado (Guid?): ID del usuario asignado
+    /// </param>
+    /// <param name="pagina">Número de página solicitada (inicia en 1). Opcional, null si no hay paginación.
+    /// Si se proporciona, también debe proporcionarse tamanoPagina.</param>
+    /// <param name="tamanoPagina">Cantidad de registros por página. Opcional, null si no hay paginación.
+    /// Si se proporciona, también debe proporcionarse pagina.</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>
+    /// Respuesta con código 200 OK que puede ser de dos tipos:
+    /// 
+    /// 1. Con paginación (cuando se proporcionan pagina y tamanoPagina):
+    /// - success: true
+    /// - statusCode: 200
+    /// - message: "Consulta exitosa"
+    /// - data: DatosPaginados con:
+    ///   - datos: Lista de RequerimientoReporteItemDto
+    ///   - totalRegistros: Total de registros que cumplen los filtros
+    ///   - pagina: Número de página actual
+    ///   - tamanoPagina: Tamaño de página solicitado
+    ///   - totalPaginas: Total de páginas calculado
+    /// - errors: null
+    /// 
+    /// 2. Sin paginación (cuando NO se proporcionan pagina y tamanoPagina):
+    /// - success: true
+    /// - statusCode: 200
+    /// - message: "Consulta exitosa"
+    /// - data: Lista directa de RequerimientoReporteItemDto
+    /// - errors: null
+    /// 
+    /// Cada RequerimientoReporteItemDto incluye:
+    /// - IdSolicitudes, IdClientes, IdCatTipoSolicitud, IdCatTipoSolicitante
+    /// - NombreSolicitante, RelacionConTitular, Observacion
+    /// - IdCatEstadoSolicitud, IdUsuarioAsignado, IdVenta
+    /// - IdEjecutivoCallCenter, IdEjecutivoCallCenterAffinity, IdAffinity
+    /// - FechaResolucion, ObservacionResolucion
+    /// - FechaCreacion, FechaModificacion
+    /// - UsuarioCreacion, UsuarioModificacion
+    /// - TelefonosContacto: Lista de teléfonos activos con IdCatTipoContacto, IdCatCodigoPais, NumeroTelefono, EsPrincipal
+    /// </returns>
+    /// <response code="200">Consulta completada exitosamente. Retorna RespuestaApi con:
+    /// - DatosPaginados cuando se solicita paginación (incluye totalRegistros, pagina, tamanoPagina, totalPaginas)
+    /// - Lista directa cuando NO se solicita paginación
+    /// Ambos contienen RequerimientoReporteItemDto con todos los datos del requerimiento y sus teléfonos de contacto activos.
+    /// </response>
+    /// <response code="400">Error de validación. Retorna RespuestaApi con:
+    /// - success: false
+    /// - statusCode: 400
+    /// - message: Mensaje de error de validación
+    /// - data: null
+    /// - errors: Lista de errores específicos (ej: "La página debe ser mayor a 0", "El tamaño de página debe ser mayor a 0")
+    /// </response>
+    /// <response code="401">Token inválido o no proporcionado. Retorna RespuestaApi con:
+    /// - success: false
+    /// - statusCode: 401
+    /// - message: "Token inválido o no proporcionado"
+    /// - data: null
+    /// - errors: Lista con el mensaje de error de autenticación
+    /// </response>
+    /// <response code="500">Error interno del servidor. Retorna RespuestaApi con:
+    /// - success: false
+    /// - statusCode: 500
+    /// - message: "Error al consultar requerimientos"
+    /// - data: null
+    /// - errors: Lista con detalles del error
+    /// </response>
     [HttpPost("requerimientos/consultar")]
     [Tags("Reporte Requerimientos")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<RequerimientoReporteItemDto>>), StatusCodes.Status200OK)]

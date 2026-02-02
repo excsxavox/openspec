@@ -14,6 +14,17 @@ public interface IServicioClienteUsuarios
     /// Obtiene un usuario por su ID
     /// </summary>
     Task<UsuarioDto?> ObtenerPorIdAsync(Guid idUsuario, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el IdAffinity de CompaniaNegocio por IdTenant
+    /// NOTA: El parámetro idCompania es en realidad IdTenant de CompaniaNegocio
+    /// </summary>
+    /// <param name="idCompania">IdTenant de CompaniaNegocio (viene del claim id_compania del token)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con (IdAffinity, Encontrado). IdAffinity será null si no se encuentra o no tiene valor.</returns>
+    Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

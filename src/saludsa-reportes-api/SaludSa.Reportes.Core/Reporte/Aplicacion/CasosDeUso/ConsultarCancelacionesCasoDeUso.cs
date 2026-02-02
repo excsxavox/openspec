@@ -16,6 +16,9 @@ public class ConsultarCancelacionesCasoDeUso
     private readonly ICancelacionRepositorio _repositorio;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Inicializa el caso de uso con el repositorio de cancelaciones y el logger.
+    /// </summary>
     public ConsultarCancelacionesCasoDeUso(
         ICancelacionRepositorio repositorio,
         ILoggerPort loggerEventGrid)
@@ -67,13 +70,14 @@ public class ConsultarCancelacionesCasoDeUso
             {
                 var requestExportar = new ReporteCancelacionesExportarRequest(
                     FechaHasta: request.FechaHasta,
-                    FechaDesde: request.FechaDesde,  // Puede ser null
+                    FechaDesde: request.FechaDesde,
                     GruposProducto: request.GruposProducto,
                     Productos: request.Productos,
                     Planes: request.Planes,
                     Sponsors: request.Sponsors,
                     Vendedores: request.Vendedores,
-                    TipoCancelacion: request.TipoCancelacion  // Campo renombrado para evitar conflicto
+                    TipoCancelacion: request.TipoCancelacion,
+                    TipoReporte: request.TipoReporte
                 )
                 {
                     FiltrosDinamicos = request.FiltrosDinamicos

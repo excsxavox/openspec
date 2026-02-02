@@ -11,6 +11,8 @@ public abstract class CallbackHandler
     /// <summary>
     /// Establece el siguiente handler en la cadena
     /// </summary>
+    /// <param name="siguiente">Handler siguiente en la cadena</param>
+    /// <returns>El handler siguiente para permitir encadenamiento</returns>
     public CallbackHandler EstablecerSiguiente(CallbackHandler siguiente)
     {
         _siguiente = siguiente;
@@ -20,6 +22,8 @@ public abstract class CallbackHandler
     /// <summary>
     /// Maneja la solicitud y opcionalmente pasa al siguiente handler
     /// </summary>
+    /// <param name="contexto">Contexto compartido con información del callback OAuth</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public async Task ManejarAsync(CallbackContexto contexto, CancellationToken cancellationToken = default)
     {
         await EjecutarAsync(contexto, cancellationToken);
@@ -33,5 +37,7 @@ public abstract class CallbackHandler
     /// <summary>
     /// Método abstracto que cada handler concreto debe implementar
     /// </summary>
+    /// <param name="contexto">Contexto compartido con información del callback OAuth</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     protected abstract Task EjecutarAsync(CallbackContexto contexto, CancellationToken cancellationToken);
 }
