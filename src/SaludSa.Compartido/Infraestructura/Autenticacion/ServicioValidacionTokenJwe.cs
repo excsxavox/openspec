@@ -32,14 +32,10 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
     {
         try
         {
-            Console.WriteLine($"[ValidacionToken] Iniciando validación de token. Longitud: {token?.Length ?? 0}");
-            
             // Obtener configuración desde Key Vault mediante el proveedor
             var jwtSecret = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
             var issuer = _proveedorJwt.ObtenerIssuerAsync().GetAwaiter().GetResult();
             var audience = _proveedorJwt.ObtenerAudienceAsync().GetAwaiter().GetResult();
-
-            Console.WriteLine($"[ValidacionToken] Configuración obtenida - Issuer: {issuer}, Audience: {audience}, SecretKeyLength: {jwtSecret?.Length ?? 0}");
 
             var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret));
             var decryptionKeyBytes = DerivarClave256Bits(jwtSecret);
@@ -58,64 +54,43 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
                 ClockSkew = TimeSpan.FromMinutes(5) // Permitir 5 minutos de diferencia de reloj entre servidores
             };
 
-            Console.WriteLine($"[ValidacionToken] Parámetros de validación configurados - ClockSkew: {validationParameters.ClockSkew.TotalMinutes} minutos");
-
-            // Intentar leer el token sin validar para obtener información
-            try
-            {
-                var tokenLeido = _tokenHandler.ReadJwtToken(token);
-                Console.WriteLine($"[ValidacionToken] Token leído - Issuer: {tokenLeido.Issuer}, Audience: {string.Join(", ", tokenLeido.Audiences)}, Expires: {tokenLeido.ValidTo:yyyy-MM-dd HH:mm:ss} UTC, Now: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC");
-            }
-            catch (Exception exRead)
-            {
-                Console.WriteLine($"[ValidacionToken] Error al leer token sin validar: {exRead.GetType().Name} - {exRead.Message}");
-            }
-
             // Validar y desencriptar
             var principal = _tokenHandler.ValidateToken(token, validationParameters, out _);
 
-            Console.WriteLine($"[ValidacionToken] Token validado exitosamente");
             return principal;
         }
         catch (SecurityTokenExpiredException ex)
         {
-            Console.WriteLine($"[ValidacionToken] ERROR: Token expirado - Expires: {ex.Expires}, Now: {DateTime.UtcNow}");
             _logger.Error("Error al validar token JWE - Token expirado", ex);
             return null;
         }
         catch (SecurityTokenInvalidIssuerException ex)
         {
-            Console.WriteLine($"[ValidacionToken] ERROR: Issuer inválido - Esperado: {ex.InvalidIssuer}, Token tiene: {ex.InvalidIssuer}");
             _logger.Error("Error al validar token JWE - Issuer inválido", ex);
             return null;
         }
         catch (SecurityTokenInvalidAudienceException ex)
         {
-            Console.WriteLine($"[ValidacionToken] ERROR: Audience inválido - Esperado: {ex.InvalidAudience}, Token tiene: {ex.InvalidAudience}");
             _logger.Error("Error al validar token JWE - Audience inválido", ex);
             return null;
         }
         catch (SecurityTokenDecryptionFailedException ex)
         {
-            Console.WriteLine($"[ValidacionToken] ERROR: Fallo al desencriptar token - {ex.Message}");
             _logger.Error("Error al validar token JWE - Fallo al desencriptar", ex);
             return null;
         }
         catch (SecurityTokenInvalidSignatureException ex)
         {
-            Console.WriteLine($"[ValidacionToken] ERROR: Firma inválida - {ex.Message}");
             _logger.Error("Error al validar token JWE - Firma inválida", ex);
             return null;
         }
         catch (SecurityTokenException ex)
         {
-            Console.WriteLine($"[ValidacionToken] ERROR: SecurityTokenException - Tipo: {ex.GetType().Name}, Mensaje: {ex.Message}");
             _logger.Error("Error al validar token JWE", ex);
             return null;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ValidacionToken] ERROR: Excepción inesperada - Tipo: {ex.GetType().Name}, Mensaje: {ex.Message}, StackTrace: {ex.StackTrace}");
             _logger.Error("Error inesperado al validar token JWE", ex);
             return null;
         }
