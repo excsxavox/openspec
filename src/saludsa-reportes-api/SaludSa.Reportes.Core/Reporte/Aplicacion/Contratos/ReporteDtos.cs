@@ -407,6 +407,9 @@ public class ReporteCancelacionesItemDto
     public string? MotivoCancelacion { get; set; }             // 16. MOTIVO CANCELACIÓN
     public string? Observaciones { get; set; }                 // 17. OBSERVACIONES
     public string? Canal { get; set; }                          // 18. CANAL
+    public string? FechaDigitalizacion { get; set; }           // 19. FECHA DIGITALIZACIÓN (Formato: dd/MM/yyyy HH:mm:ss)
+    public string? FechaCoberturaDesde { get; set; }            // 20. FECHA COBERTURA DESDE (Formato: dd/MM/yyyy HH:mm:ss)
+    public string? FechaCoberturaHasta { get; set; }            // 21. FECHA COBERTURA HASTA (Formato: dd/MM/yyyy HH:mm:ss)
 
     /// <summary>
     /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON

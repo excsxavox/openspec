@@ -13,6 +13,7 @@ public class ZonaComposite : IZonaComponente
     public string RutaZona { get; }
     public int Nivel { get; }
     public bool Activo { get; }
+    public int? IdAffinity { get; }
 
     private readonly List<IZonaComponente> _hijos;
 
@@ -28,6 +29,7 @@ public class ZonaComposite : IZonaComponente
         RutaZona = datos.RutaZona;
         Nivel = datos.Nivel;
         Activo = datos.Activo;
+        IdAffinity = datos.IdAffinity;
         _hijos = new List<IZonaComponente>();
     }
 
@@ -77,7 +79,8 @@ public sealed record DatosZonaComposite(
     string NombreZona,
     string RutaZona,
     int Nivel,
-    bool Activo);
+    bool Activo,
+    int? IdAffinity);
 
 public static class FabricaZonaComposite
 {

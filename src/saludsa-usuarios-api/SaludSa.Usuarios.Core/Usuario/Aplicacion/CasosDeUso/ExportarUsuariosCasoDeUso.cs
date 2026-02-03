@@ -13,6 +13,12 @@ public class ExportarUsuariosCasoDeUso
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
 
+    /// <summary>
+    /// Constructor del caso de uso para exportar usuarios
+    /// </summary>
+    /// <param name="usuarioRepositorio">Repositorio para acceso a usuarios</param>
+    /// <param name="servicioPerfilUsuario">Servicio para obtener información de perfiles de usuarios</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ExportarUsuariosCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
         IServicioPerfilUsuario servicioPerfilUsuario,
@@ -22,6 +28,15 @@ public class ExportarUsuariosCasoDeUso
         _servicioPerfilUsuario = servicioPerfilUsuario;
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para exportar usuarios con filtros opcionales
+    /// </summary>
+    /// <param name="perfil">Filtro opcional por nombre de perfil (búsqueda parcial)</param>
+    /// <param name="estado">Filtro opcional por estado (ACTIVO/INACTIVO)</param>
+    /// <param name="identificacion">Filtro opcional por identificación (búsqueda parcial)</param>
+    /// <param name="correo">Filtro opcional por correo (búsqueda parcial)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de usuarios para exportar</returns>
     public async Task<List<UsuarioListadoRespuesta>> EjecutarAsync(
         string? perfil = null,
         string? estado = null,

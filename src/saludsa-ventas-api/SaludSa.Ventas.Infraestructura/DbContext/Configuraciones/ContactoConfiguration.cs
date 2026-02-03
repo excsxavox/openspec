@@ -4,6 +4,9 @@ using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
+/// <summary>
+/// Configuración de Entity Framework para la entidad Contacto
+/// </summary>
 public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
 {
     public void Configure(EntityTypeBuilder<Contacto> builder)
@@ -28,8 +31,7 @@ public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
                .IsRequired();
 
         builder.Property(c => c.IdCatTipoContacto)
-               .HasMaxLength(100)
-               .IsRequired();
+               .ConfigureCatalogoRequerido();
 
         builder.Property(c => c.Correo)
                .HasMaxLength(200)
@@ -39,28 +41,10 @@ public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
                .HasMaxLength(200)
                .IsRequired();
 
-        builder.Property(c => c.Activo)
-               .IsRequired()
-               .HasDefaultValue(true);
+        builder.Property(c => c.IdAffinity)
+               .IsRequired(false);
 
-        builder.Property(c => c.FechaCreacion)
-               .IsRequired();
-
-        builder.Property(c => c.FechaModificacion)
-               .IsRequired();
-
-        builder.Property(c => c.FechaEliminacion);
-
-        builder.Property(c => c.UsuarioCreacion)
-               .HasMaxLength(100)
-               .IsRequired();
-
-        builder.Property(c => c.UsuarioModificacion)
-               .HasMaxLength(100)
-               .IsRequired();
-
-        builder.Property(c => c.UsuarioEliminacion)
-               .HasMaxLength(100);
+        builder.ConfigureAuditoria();
 
         // Índice único compuesto: IdClientes + Identificacion
         // No puede existir el mismo número de identificación para el mismo cliente

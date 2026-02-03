@@ -13,6 +13,11 @@ public class ObtenerLugarPorIdCasoDeUso
     private readonly ILugarRepositorio _lugarRepositorio;
     private readonly ILogger<ObtenerLugarPorIdCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso para obtener lugar por ID
+    /// </summary>
+    /// <param name="lugarRepositorio">Repositorio para acceso a lugares</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ObtenerLugarPorIdCasoDeUso(
         ILugarRepositorio lugarRepositorio,
         ILogger<ObtenerLugarPorIdCasoDeUso> logger)
@@ -21,6 +26,14 @@ public class ObtenerLugarPorIdCasoDeUso
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para obtener un lugar por su ID
+    /// </summary>
+    /// <param name="idLugar">ID del lugar a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Detalle completo del lugar</returns>
+    /// <exception cref="ArgumentException">Si el ID del lugar es inválido</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si el lugar no existe</exception>
     public async Task<LugarDetalleDto> EjecutarAsync(
         Guid idLugar,
         CancellationToken cancellationToken = default)

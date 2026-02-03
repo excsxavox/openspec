@@ -4,7 +4,7 @@ option csharp_namespace = "SaludSa.Compartido.Grpc.BlobStorage";
 
 package blobstorage;
 
-// Servicio gRPC de Blob Storage
+// Servicio gRPC de Blob Storage (para almacenamiento de archivos)
 service BlobStorageGrpc {
   // Crea un nuevo blob
   rpc CrearBlob (CrearBlobSolicitud) returns (BlobRespuesta);

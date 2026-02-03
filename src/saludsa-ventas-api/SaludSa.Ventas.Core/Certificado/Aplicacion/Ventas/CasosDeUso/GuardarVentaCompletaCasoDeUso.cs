@@ -27,6 +27,11 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class GuardarVentaCompletaCasoDeUso
 {
     private const string CLAVE_LOG_ID_VENTAS = "IdVentas";
+    private const string CLAVE_LOG_ID_INMUEBLES = "IdInmuebles";
+    private const string CLAVE_LOG_IDS_INMUEBLES_ADDED = "IdsInmueblesAdded";
+    private const string CLAVE_LOG_IDS_INMUEBLES_MODIFIED = "IdsInmueblesModified";
+    private const string CLAVE_LOG_CANTIDAD_INMUEBLES_ADDED = "CantidadInmueblesAdded";
+    private const string CLAVE_LOG_CANTIDAD_INMUEBLES_MODIFIED = "CantidadInmueblesModified";
 
     private readonly IVentasUnidadTrabajo _unidadTrabajo;
     private readonly ILoggerPort _loggerEventGrid;
@@ -172,6 +177,7 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         var idVenta = request.IdVentas!.Value;
+        // IMPORTANTE: Cargar la venta sin incluir relaciones de navegación para evitar conflictos con el ChangeTracker
         var venta = await _unidadTrabajo.Ventas
             .FirstOrDefaultAsync(v => v.IdVentas == idVenta && v.Activo, cancellationToken);
 
@@ -186,6 +192,9 @@ public class GuardarVentaCompletaCasoDeUso
             return Resultado<Venta>.Fallo(
                 "La venta no pertenece a la compañía especificada");
         }
+        
+        // CRÍTICO: Desasociar cualquier inmueble que pueda estar en la propiedad de navegación
+        DesasociarInmuebleDeNavegacionVenta(venta, "Desasociando inmueble de la propiedad de navegación de Venta", usarWarning: false);
 
         venta.IdVentasPadre = request.IdVentasPadre;
         venta.IdClienteTipoContratante = request.IdClienteTipoContratante;
@@ -629,114 +638,385 @@ public class GuardarVentaCompletaCasoDeUso
             return Resultado<List<InmuebleDto>>.Exito(inmueblesDto);
         }
 
-        foreach (var inmuebleRequest in inmueblesRequest)
-        {
-            var validacionInmueble = ValidarInmueble(inmuebleRequest);
-            if (validacionInmueble != null)
-            {
-                return Resultado<List<InmuebleDto>>.Fallo(validacionInmueble);
-            }
+        DesasociarNavegacionInmuebleDeVenta(venta);
 
-            Inmueble inmueble;
-            if (inmuebleRequest.IdInmuebles == null || inmuebleRequest.IdInmuebles == Guid.Empty)
-            {
-                inmueble = new Inmueble
+        if (inmueblesRequest.Count > 1)
+        {
+            _loggerEventGrid.Warning(
+                "Se recibieron múltiples inmuebles en el request, solo se procesará el primero",
+                new Dictionary<string, string>
                 {
-                    IdInmuebles = Guid.NewGuid(),
-                    IdVentas = venta.IdVentas,
-                    IdCatTipoBien = inmuebleRequest.IdCatTipoBien,
-                    IdCatProvincia = inmuebleRequest.IdCatProvincia,
-                    IdCatCiudad = inmuebleRequest.IdCatCiudad,
-                    CallePrincipal = inmuebleRequest.CallePrincipal ?? string.Empty,
-                    CalleSecundaria = inmuebleRequest.CalleSecundaria,
-                    Sector = inmuebleRequest.Sector,
-                    NombreConjunto = inmuebleRequest.NombreConjunto,
-                    NumeroManzana = inmuebleRequest.NumeroManzana,
-                    NumeroCasa = inmuebleRequest.NumeroCasa,
-                    AnioConstruccion = inmuebleRequest.AnioConstruccion,
-                    NumeroPisos = inmuebleRequest.NumeroPisos,
-                    DistanciaMarMetros = inmuebleRequest.DistanciaMarMetros,
-                    EsRegionInsular = inmuebleRequest.EsRegionInsular,
-                    EsZonaUrbana = inmuebleRequest.EsZonaUrbana,
-                    CumpleValidaciones = inmuebleRequest.CumpleValidaciones,
-                    Observaciones = inmuebleRequest.Observaciones,
-                    DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura),
-                    Activo = true,
-                    FechaCreacion = DateTime.UtcNow,
-                    UsuarioCreacion = usuarioAuditoria
-                };
-                await _unidadTrabajo.Inmuebles.AddAsync(inmueble, cancellationToken);
+                    { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                    { "CantidadInmuebles", inmueblesRequest.Count.ToString() }
+                });
+        }
+
+        var todasLasEntradasInmuebles = _unidadTrabajo.ChangeTracker.Entries<Inmueble>()
+            .Where(e => e.Entity.IdVentas == venta.IdVentas)
+            .ToList();
+        DesasociarEntradasInmuebles(todasLasEntradasInmuebles);
+
+        _loggerEventGrid.Info(
+            "Iniciando procesamiento de inmuebles",
+            new Dictionary<string, string>
+            {
+                { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                { "CantidadInmueblesRequest", inmueblesRequest.Count.ToString() },
+                { "EntradasDesasociadas", todasLasEntradasInmuebles.Count.ToString() }
+            });
+
+        var inmueblesAProcesar = inmueblesRequest.Take(1).ToList();
+        foreach (var inmuebleRequest in inmueblesAProcesar)
+        {
+            var resultadoError = await ProcesarUnInmuebleAsync(inmuebleRequest, venta, inmueblesDto, usuarioAuditoria, cancellationToken);
+            if (resultadoError != null)
+            {
+                return resultadoError;
+            }
+        }
+
+        return Resultado<List<InmuebleDto>>.Exito(inmueblesDto);
+    }
+
+    private void DesasociarNavegacionInmuebleDeVenta(Venta venta)
+    {
+        DesasociarInmuebleDeNavegacionVenta(
+            venta,
+            "Desasociando inmueble de la propiedad de navegación de Venta en ProcesarInmueblesAsync",
+            usarWarning: true);
+    }
+
+    /// <summary>
+    /// Desasocia el inmueble de la propiedad de navegación de la venta y lo desvincula del ChangeTracker.
+    /// </summary>
+    private void DesasociarInmuebleDeNavegacionVenta(Venta venta, string mensajeLog, bool usarWarning)
+    {
+        if (venta.Inmueble == null)
+        {
+            return;
+        }
+
+        var idInmuebles = venta.Inmueble.IdInmuebles;
+        var entry = GetEntradaInmueblePorId(idInmuebles);
+        if (entry != null)
+        {
+            var dict = new Dictionary<string, string>
+            {
+                { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                { CLAVE_LOG_ID_INMUEBLES, idInmuebles.ToString() },
+                { "EstadoEnChangeTracker", entry.State.ToString() }
+            };
+            if (usarWarning)
+            {
+                _loggerEventGrid.Warning(mensajeLog, dict);
             }
             else
             {
-                var idInmueble = inmuebleRequest.IdInmuebles!.Value;
-                var inmuebleEncontrado = await _unidadTrabajo.Inmuebles
-                    .FirstOrDefaultAsync(i => i.IdInmuebles == idInmueble, cancellationToken);
-
-                if (inmuebleEncontrado == null)
-                {
-                    return Resultado<List<InmuebleDto>>.Fallo(
-                        $"No se encontró el inmueble con ID {idInmueble}");
-                }
-
-                inmueble = inmuebleEncontrado;
-
-                if (inmueble.IdVentas != venta.IdVentas)
-                {
-                    return Resultado<List<InmuebleDto>>.Fallo(
-                        "El inmueble no pertenece a esta venta");
-                }
-
-                inmueble.IdCatTipoBien = inmuebleRequest.IdCatTipoBien;
-                inmueble.IdCatProvincia = inmuebleRequest.IdCatProvincia;
-                inmueble.IdCatCiudad = inmuebleRequest.IdCatCiudad;
-                inmueble.CallePrincipal = inmuebleRequest.CallePrincipal ?? string.Empty;
-                inmueble.CalleSecundaria = inmuebleRequest.CalleSecundaria;
-                inmueble.Sector = inmuebleRequest.Sector;
-                inmueble.NombreConjunto = inmuebleRequest.NombreConjunto;
-                inmueble.NumeroManzana = inmuebleRequest.NumeroManzana;
-                inmueble.NumeroCasa = inmuebleRequest.NumeroCasa;
-                inmueble.AnioConstruccion = inmuebleRequest.AnioConstruccion;
-                inmueble.NumeroPisos = inmuebleRequest.NumeroPisos;
-                inmueble.DistanciaMarMetros = inmuebleRequest.DistanciaMarMetros;
-                inmueble.EsRegionInsular = inmuebleRequest.EsRegionInsular;
-                inmueble.EsZonaUrbana = inmuebleRequest.EsZonaUrbana;
-                inmueble.CumpleValidaciones = inmuebleRequest.CumpleValidaciones;
-                inmueble.Observaciones = inmuebleRequest.Observaciones;
-                inmueble.DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura);
-                inmueble.FechaModificacion = DateTime.UtcNow;
-                inmueble.UsuarioModificacion = usuarioAuditoria;
+                _loggerEventGrid.Info(mensajeLog, dict);
             }
 
-            inmueblesDto.Add(new InmuebleDto(
-                IdInmuebles: inmueble.IdInmuebles,
-                IdVentas: inmueble.IdVentas,
-                IdCatTipoBien: inmueble.IdCatTipoBien,
-                IdCatProvincia: inmueble.IdCatProvincia,
-                IdCatCiudad: inmueble.IdCatCiudad,
-                CallePrincipal: inmueble.CallePrincipal,
-                CalleSecundaria: inmueble.CalleSecundaria,
-                Sector: inmueble.Sector,
-                NombreConjunto: inmueble.NombreConjunto,
-                NumeroManzana: inmueble.NumeroManzana,
-                NumeroCasa: inmueble.NumeroCasa,
-                AnioConstruccion: inmueble.AnioConstruccion,
-                NumeroPisos: inmueble.NumeroPisos,
-                DistanciaMarMetros: inmueble.DistanciaMarMetros,
-                EsRegionInsular: inmueble.EsRegionInsular,
-                EsZonaUrbana: inmueble.EsZonaUrbana,
+            entry.State = EntityState.Detached;
+        }
+
+        venta.Inmueble = null;
+    }
+
+    private Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>? GetEntradaInmueblePorId(Guid idInmuebles)
+    {
+        return _unidadTrabajo.ChangeTracker.Entries<Inmueble>()
+            .FirstOrDefault(e => e.Entity.IdInmuebles == idInmuebles);
+    }
+
+    private static void DesasociarEntradasInmuebles(
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> entradas)
+    {
+        foreach (var entrada in entradas)
+        {
+            entrada.State = EntityState.Detached;
+        }
+    }
+
+    /// <summary>
+    /// Desasocia las entradas del ChangeTracker registrando un mensaje por cada una (Info o Warning).
+    /// </summary>
+    private void DesasociarEntradasInmueblesConLog(
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> entradas,
+        Venta venta,
+        string mensajeLog,
+        bool usarWarning)
+    {
+        foreach (var entrada in entradas)
+        {
+            var dict = new Dictionary<string, string>
+            {
+                { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                { CLAVE_LOG_ID_INMUEBLES, entrada.Entity.IdInmuebles.ToString() },
+                { "Estado", entrada.State.ToString() }
+            };
+            if (usarWarning)
+            {
+                _loggerEventGrid.Warning(mensajeLog, dict);
+            }
+            else
+            {
+                _loggerEventGrid.Info(mensajeLog, dict);
+            }
+
+            entrada.State = EntityState.Detached;
+        }
+    }
+
+    private static InmuebleDto CrearInmuebleDto(Inmueble inmueble)
+    {
+        return new InmuebleDto(
+            IdInmuebles: inmueble.IdInmuebles,
+            IdVentas: inmueble.IdVentas,
+            IdCatTipoBien: inmueble.IdCatTipoBien,
+            IdCatProvincia: inmueble.IdCatProvincia,
+            IdCatCiudad: inmueble.IdCatCiudad,
+            CallePrincipal: inmueble.CallePrincipal,
+            CalleSecundaria: inmueble.CalleSecundaria,
+            Sector: inmueble.Sector,
+            NombreConjunto: inmueble.NombreConjunto,
+            NumeroManzana: inmueble.NumeroManzana,
+            NumeroCasa: inmueble.NumeroCasa,
+            AnioConstruccion: inmueble.AnioConstruccion,
+            NumeroPisos: inmueble.NumeroPisos,
+            DistanciaMarMetros: inmueble.DistanciaMarMetros,
+            EsRegionInsular: inmueble.EsRegionInsular,
+            EsZonaUrbana: inmueble.EsZonaUrbana,
             CumpleValidaciones: inmueble.CumpleValidaciones,
             Observaciones: inmueble.Observaciones,
             DetalleEstructura: inmueble.DetalleEstructura,
             Activo: inmueble.Activo,
-                FechaCreacion: inmueble.FechaCreacion,
-                FechaModificacion: inmueble.FechaModificacion,
-                FechaEliminacion: inmueble.FechaEliminacion,
-                UsuarioCreacion: inmueble.UsuarioCreacion,
-                UsuarioModificacion: inmueble.UsuarioModificacion,
-                UsuarioEliminacion: inmueble.UsuarioEliminacion));
+            FechaCreacion: inmueble.FechaCreacion,
+            FechaModificacion: inmueble.FechaModificacion,
+            FechaEliminacion: inmueble.FechaEliminacion,
+            UsuarioCreacion: inmueble.UsuarioCreacion,
+            UsuarioModificacion: inmueble.UsuarioModificacion,
+            UsuarioEliminacion: inmueble.UsuarioEliminacion);
+    }
+
+    private void DesasociarEntradasInmueblesAntesDeBuscar(Venta venta)
+    {
+        var entradas = _unidadTrabajo.ChangeTracker.Entries<Inmueble>()
+            .Where(e => e.Entity.IdVentas == venta.IdVentas)
+            .ToList();
+        DesasociarEntradasInmueblesConLog(
+            entradas,
+            venta,
+            "Desasociando entrada de inmueble del ChangeTracker antes de buscar en BD",
+            usarWarning: false);
+    }
+
+    private Task<Resultado<List<InmuebleDto>>?> ActualizarInmuebleExistenteAsync(
+        Inmueble inmueble,
+        InmuebleCompletoRequest request,
+        Venta venta,
+        string usuarioAuditoria)
+    {
+        _loggerEventGrid.Info(
+            "Inmueble existente encontrado en BD con tracking, actualizando propiedades directamente",
+            new Dictionary<string, string>
+            {
+                { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                { "IdInmueblesExistente", inmueble.IdInmuebles.ToString() },
+                { "IdInmueblesRequest", request.IdInmuebles?.ToString() ?? "null" }
+            });
+
+        if (request.IdInmuebles.HasValue &&
+            request.IdInmuebles.Value != Guid.Empty &&
+            inmueble.IdInmuebles != request.IdInmuebles.Value)
+        {
+            return Task.FromResult<Resultado<List<InmuebleDto>>?>(
+                Resultado<List<InmuebleDto>>.Fallo(
+                    $"El IdInmuebles del request ({request.IdInmuebles.Value}) no coincide con el inmueble existente ({inmueble.IdInmuebles}) para esta venta"));
         }
 
+        var entradasConflictivas = _unidadTrabajo.ChangeTracker.Entries<Inmueble>()
+            .Where(e => e.Entity.IdVentas == venta.IdVentas && e.Entity.IdInmuebles != inmueble.IdInmuebles)
+            .ToList();
+        DesasociarEntradasInmueblesConLog(
+            entradasConflictivas,
+            venta,
+            "Desasociando entrada conflictiva de inmueble antes de actualizar",
+            usarWarning: true);
+
+        AplicarPropiedadesInmuebleDesdeRequest(inmueble, request, usuarioAuditoria);
+        AsegurarEstadoModifiedYDesasociarAdded(inmueble, venta);
+        return Task.FromResult<Resultado<List<InmuebleDto>>?>(null);
+    }
+
+    private static void AplicarPropiedadesInmuebleDesdeRequest(Inmueble inmueble, InmuebleCompletoRequest request, string usuarioAuditoria)
+    {
+        inmueble.Activo = true;
+        inmueble.IdCatTipoBien = request.IdCatTipoBien;
+        inmueble.IdCatProvincia = request.IdCatProvincia;
+        inmueble.IdCatCiudad = request.IdCatCiudad;
+        inmueble.CallePrincipal = request.CallePrincipal ?? string.Empty;
+        inmueble.CalleSecundaria = request.CalleSecundaria;
+        inmueble.Sector = request.Sector;
+        inmueble.NombreConjunto = request.NombreConjunto;
+        inmueble.NumeroManzana = request.NumeroManzana;
+        inmueble.NumeroCasa = request.NumeroCasa;
+        inmueble.AnioConstruccion = request.AnioConstruccion;
+        inmueble.NumeroPisos = request.NumeroPisos;
+        inmueble.DistanciaMarMetros = request.DistanciaMarMetros;
+        inmueble.EsRegionInsular = request.EsRegionInsular;
+        inmueble.EsZonaUrbana = request.EsZonaUrbana;
+        inmueble.CumpleValidaciones = request.CumpleValidaciones;
+        inmueble.Observaciones = request.Observaciones;
+        inmueble.DetalleEstructura = DetalleEstructuraHelper.Serializar(request.DetalleEstructura);
+        inmueble.FechaModificacion = DateTime.UtcNow;
+        inmueble.UsuarioModificacion = usuarioAuditoria;
+    }
+
+    private void AsegurarEstadoModifiedYDesasociarAdded(Inmueble inmueble, Venta venta)
+    {
+        var entryFinal = GetEntradaInmueblePorId(inmueble.IdInmuebles);
+        if (entryFinal != null)
+        {
+            if (entryFinal.State != EntityState.Modified && entryFinal.State != EntityState.Unchanged)
+            {
+                _loggerEventGrid.Warning(
+                    "El estado del inmueble no es Modified o Unchanged, corrigiendo a Modified",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                        { CLAVE_LOG_ID_INMUEBLES, inmueble.IdInmuebles.ToString() },
+                        { "EstadoActual", entryFinal.State.ToString() }
+                    });
+                entryFinal.State = EntityState.Modified;
+            }
+            _loggerEventGrid.Info(
+                "Inmueble actualizado directamente, estado en ChangeTracker",
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                    { CLAVE_LOG_ID_INMUEBLES, inmueble.IdInmuebles.ToString() },
+                    { "EstadoFinal", entryFinal.State.ToString() }
+                });
+        }
+
+        var todasLasEntradasFinales = _unidadTrabajo.ChangeTracker.Entries<Inmueble>()
+            .Where(e => e.Entity.IdVentas == venta.IdVentas && e.Entity.IdInmuebles != inmueble.IdInmuebles && e.State == EntityState.Added)
+            .ToList();
+        if (todasLasEntradasFinales.Count > 0)
+        {
+            _loggerEventGrid.Error(
+                "Se encontraron entradas con estado Added después de actualizar, desasociándolas",
+                null,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                    { "CantidadEntradasAdded", todasLasEntradasFinales.Count.ToString() },
+                    { CLAVE_LOG_IDS_INMUEBLES_ADDED, string.Join(", ", todasLasEntradasFinales.Select(e => e.Entity.IdInmuebles.ToString())) },
+                    { "IdInmueblesCorrecto", inmueble.IdInmuebles.ToString() }
+                });
+            foreach (var e in todasLasEntradasFinales)
+                e.State = EntityState.Detached;
+        }
+    }
+
+    private async Task<(Inmueble? Inmueble, Resultado<List<InmuebleDto>>? Error)> ObtenerOCrearInmuebleCuandoNoExisteAsync(
+        Venta venta,
+        InmuebleCompletoRequest request,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        Inmueble? inmueble = null;
+        if (request.IdInmuebles.HasValue && request.IdInmuebles.Value != Guid.Empty)
+        {
+            inmueble = await _unidadTrabajo.Inmuebles
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(i => i.IdInmuebles == request.IdInmuebles!.Value, cancellationToken);
+            if (inmueble != null)
+            {
+                if (inmueble.IdVentas != venta.IdVentas)
+                    return (null, Resultado<List<InmuebleDto>>.Fallo(
+                        $"El inmueble {request.IdInmuebles.Value} pertenece a otra venta y no puede asociarse a esta."));
+                _loggerEventGrid.Info(
+                    "Inmueble existente encontrado por IdInmuebles (edición), actualizando",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                        { CLAVE_LOG_ID_INMUEBLES, inmueble.IdInmuebles.ToString() }
+                    });
+                AplicarPropiedadesInmuebleDesdeRequest(inmueble, request, usuarioAuditoria);
+                var entryPorId = GetEntradaInmueblePorId(inmueble.IdInmuebles);
+                if (entryPorId != null && entryPorId.State != EntityState.Modified && entryPorId.State != EntityState.Unchanged)
+                    entryPorId.State = EntityState.Modified;
+                return (inmueble, null);
+            }
+        }
+
+        _loggerEventGrid.Info(
+            "Creando nuevo inmueble (no existe en BD y no viene IdInmuebles)",
+            new Dictionary<string, string> { { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() } });
+        inmueble = new Inmueble
+        {
+            IdInmuebles = Guid.NewGuid(),
+            IdVentas = venta.IdVentas,
+            IdCatTipoBien = request.IdCatTipoBien,
+            IdCatProvincia = request.IdCatProvincia,
+            IdCatCiudad = request.IdCatCiudad,
+            CallePrincipal = request.CallePrincipal ?? string.Empty,
+            CalleSecundaria = request.CalleSecundaria,
+            Sector = request.Sector,
+            NombreConjunto = request.NombreConjunto,
+            NumeroManzana = request.NumeroManzana,
+            NumeroCasa = request.NumeroCasa,
+            AnioConstruccion = request.AnioConstruccion,
+            NumeroPisos = request.NumeroPisos,
+            DistanciaMarMetros = request.DistanciaMarMetros,
+            EsRegionInsular = request.EsRegionInsular,
+            EsZonaUrbana = request.EsZonaUrbana,
+            CumpleValidaciones = request.CumpleValidaciones,
+            Observaciones = request.Observaciones,
+            DetalleEstructura = DetalleEstructuraHelper.Serializar(request.DetalleEstructura),
+            Activo = true,
+            FechaCreacion = DateTime.UtcNow,
+            UsuarioCreacion = usuarioAuditoria
+        };
+        await _unidadTrabajo.Inmuebles.AddAsync(inmueble, cancellationToken);
+        return (inmueble, null);
+    }
+
+    private async Task<Resultado<List<InmuebleDto>>?> ProcesarUnInmuebleAsync(
+        InmuebleCompletoRequest inmuebleRequest,
+        Venta venta,
+        List<InmuebleDto> inmueblesDto,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var validacionInmueble = ValidarInmueble(inmuebleRequest);
+        if (validacionInmueble != null)
+            return Resultado<List<InmuebleDto>>.Fallo(validacionInmueble);
+
+        DesasociarEntradasInmueblesAntesDeBuscar(venta);
+
+        Inmueble? inmueble = await _unidadTrabajo.Inmuebles
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(i => i.IdVentas == venta.IdVentas, cancellationToken);
+
+        if (inmueble != null)
+        {
+            var error = await ActualizarInmuebleExistenteAsync(inmueble, inmuebleRequest, venta, usuarioAuditoria);
+            if (error != null)
+                return error;
+        }
+        else
+        {
+            var (inmuebleObtenido, error) = await ObtenerOCrearInmuebleCuandoNoExisteAsync(venta, inmuebleRequest, usuarioAuditoria, cancellationToken);
+            if (error != null)
+                return error;
+            inmueble = inmuebleObtenido;
+        }
+
+        if (inmueble == null)
+            return Resultado<List<InmuebleDto>>.Fallo("Error interno: no se pudo resolver el inmueble para la venta.");
+
+        inmueblesDto.Add(CrearInmuebleDto(inmueble));
         return Resultado<List<InmuebleDto>>.Exito(inmueblesDto);
     }
 
@@ -1103,16 +1383,163 @@ public class GuardarVentaCompletaCasoDeUso
     }
 
     /// <summary>
-    /// Guarda los cambios en la base de datos y confirma la transacción
+    /// Obtiene las entradas de ChangeTracker para inmuebles de la venta (todas, Added y Modified).
     /// </summary>
-    private async Task GuardarCambiosYConfirmarTransaccionAsync(
+    private static (List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> Todas,
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> Added,
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> Modified)
+        ObtenerEntradasInmueblesPorVenta(
+            IEnumerable<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> entradasInmuebles,
+            Guid idVentas)
+    {
+        var todas = entradasInmuebles.Where(e => e.Entity.IdVentas == idVentas).ToList();
+        var added = todas.Where(e => e.State == EntityState.Added).ToList();
+        var modified = todas.Where(e => e.State == EntityState.Modified).ToList();
+        return (todas, added, modified);
+    }
+
+    /// <summary>
+    /// Normaliza las entradas de inmuebles en el ChangeTracker: si hay Modified no puede haber Added;
+    /// si hay varios Modified o varios Added, deja solo uno.
+    /// </summary>
+    private void NormalizarEntradasInmueblesEnChangeTracker(
         Venta venta,
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> inmueblesAdded,
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> inmueblesModified)
+    {
+        if (inmueblesModified.Count > 0 && inmueblesAdded.Count > 0)
+        {
+            _loggerEventGrid.Error(
+                "ERROR CRÍTICO: Se encontraron inmuebles con estado Added cuando hay Modified, desasociando TODOS los Added",
+                null,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                    { CLAVE_LOG_CANTIDAD_INMUEBLES_ADDED, inmueblesAdded.Count.ToString() },
+                    { CLAVE_LOG_CANTIDAD_INMUEBLES_MODIFIED, inmueblesModified.Count.ToString() },
+                    { CLAVE_LOG_IDS_INMUEBLES_ADDED, string.Join(", ", inmueblesAdded.Select(e => e.Entity.IdInmuebles.ToString())) },
+                    { CLAVE_LOG_IDS_INMUEBLES_MODIFIED, string.Join(", ", inmueblesModified.Select(e => e.Entity.IdInmuebles.ToString())) }
+                });
+            foreach (var e in inmueblesAdded)
+                e.State = EntityState.Detached;
+        }
+
+        if (inmueblesModified.Count > 0)
+        {
+            if (inmueblesModified.Count > 1)
+            {
+                _loggerEventGrid.Warning(
+                    "Se encontraron múltiples inmuebles con estado Modified, manteniendo solo el primero",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                        { CLAVE_LOG_CANTIDAD_INMUEBLES_MODIFIED, inmueblesModified.Count.ToString() },
+                        { CLAVE_LOG_IDS_INMUEBLES_MODIFIED, string.Join(", ", inmueblesModified.Select(e => e.Entity.IdInmuebles.ToString())) }
+                    });
+                foreach (var e in inmueblesModified.Skip(1))
+                    e.State = EntityState.Detached;
+            }
+            return;
+        }
+
+        if (inmueblesAdded.Count > 1)
+        {
+            _loggerEventGrid.Warning(
+                "Se encontraron múltiples inmuebles con estado Added para la misma venta, desasociando duplicados",
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                    { CLAVE_LOG_CANTIDAD_INMUEBLES_ADDED, inmueblesAdded.Count.ToString() },
+                    { CLAVE_LOG_IDS_INMUEBLES_ADDED, string.Join(", ", inmueblesAdded.Select(e => e.Entity.IdInmuebles.ToString())) }
+                });
+            foreach (var e in inmueblesAdded.Skip(1))
+                e.State = EntityState.Detached;
+        }
+    }
+
+    private List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> ObtenerEntradasInmueblesAddedPorVenta(Guid idVentas)
+    {
+        return _unidadTrabajo.ChangeTracker.Entries<Inmueble>()
+            .Where(e => e.Entity.IdVentas == idVentas && e.State == EntityState.Added)
+            .ToList();
+    }
+
+    private void LogYDesasociarEntradasAddedReconsulta(
+        Venta venta,
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> added,
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> modified,
+        string mensajeError)
+    {
+        _loggerEventGrid.Error(
+            mensajeError,
+            null,
+            new Dictionary<string, string>
+            {
+                { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
+                { CLAVE_LOG_CANTIDAD_INMUEBLES_ADDED, added.Count.ToString() },
+                { CLAVE_LOG_CANTIDAD_INMUEBLES_MODIFIED, modified.Count.ToString() },
+                { CLAVE_LOG_IDS_INMUEBLES_ADDED, string.Join(", ", added.Select(e => e.Entity.IdInmuebles.ToString())) },
+                { CLAVE_LOG_IDS_INMUEBLES_MODIFIED, string.Join(", ", modified.Select(e => e.Entity.IdInmuebles.ToString())) }
+            });
+        DesasociarEntradasInmuebles(added);
+    }
+
+    /// <summary>
+    /// Obtiene las listas finales de inmuebles Added/Modified y garantiza consistencia (existe en BD → sin Added;
+    /// si hay Modified no puede haber Added).
+    /// </summary>
+    private async Task<(List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> Added,
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> Modified)>
+        ObtenerListasFinalesYGarantizarConsistenciaAsync(Venta venta, CancellationToken cancellationToken)
+    {
+        var entradasInmuebles = _unidadTrabajo.ChangeTracker.Entries<Inmueble>();
+        var added = entradasInmuebles
+            .Where(e => e.Entity.IdVentas == venta.IdVentas && e.State == EntityState.Added)
+            .ToList();
+        var modified = entradasInmuebles
+            .Where(e => e.Entity.IdVentas == venta.IdVentas && e.State == EntityState.Modified)
+            .ToList();
+
+        var existeInmuebleEnBD = await _unidadTrabajo.Inmuebles
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .AnyAsync(i => i.IdVentas == venta.IdVentas, cancellationToken);
+
+        if (existeInmuebleEnBD && added.Count > 0)
+        {
+            LogYDesasociarEntradasAddedReconsulta(
+                venta,
+                added,
+                modified,
+                "ERROR CRÍTICO: Existe inmueble en BD pero hay entradas con estado Added. Desasociando TODAS las Added");
+            added = ObtenerEntradasInmueblesAddedPorVenta(venta.IdVentas);
+        }
+
+        if (modified.Count > 0 && added.Count > 0)
+        {
+            LogYDesasociarEntradasAddedReconsulta(
+                venta,
+                added,
+                modified,
+                "ERROR CRÍTICO ANTES DE GUARDAR: Se encontraron inmuebles Added cuando hay Modified. Desasociando TODOS los Added");
+            added = ObtenerEntradasInmueblesAddedPorVenta(venta.IdVentas);
+        }
+
+        return (added, modified);
+    }
+
+    /// <summary>
+    /// Ejecuta SaveChangesAsync, commit de la transacción y logging.
+    /// </summary>
+    private async Task EjecutarSaveChangesYCommitAsync(
+        Venta venta,
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> inmueblesAddedFinal,
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<Inmueble>> inmueblesModifiedFinal,
         Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction,
         CancellationToken cancellationToken)
     {
-        // Solo aquí se persisten todos los cambios de forma atómica
-        var cambiosMetodosPago = _unidadTrabajo.ChangeTracker.Entries<SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente>()
-            .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added)
+        var cambiosMetodosPago = _unidadTrabajo.ChangeTracker.Entries<MetodoPagoCliente>()
+            .Where(e => e.State == EntityState.Added)
             .ToList();
 
         _loggerEventGrid.Info(
@@ -1121,7 +1548,11 @@ public class GuardarVentaCompletaCasoDeUso
             {
                 { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
                 { "CantidadMetodosPagoEnContexto", cambiosMetodosPago.Count.ToString() },
-                { "IdsMetodosPago", string.Join(", ", cambiosMetodosPago.Select(e => e.Entity.IdMetodosPago.ToString())) }
+                { "IdsMetodosPago", string.Join(", ", cambiosMetodosPago.Select(e => e.Entity.IdMetodosPago.ToString())) },
+                { "CantidadInmueblesAddedFinal", inmueblesAddedFinal.Count.ToString() },
+                { "CantidadInmueblesModifiedFinal", inmueblesModifiedFinal.Count.ToString() },
+                { "IdsInmueblesAddedFinal", string.Join(", ", inmueblesAddedFinal.Select(e => e.Entity.IdInmuebles.ToString())) },
+                { "IdsInmueblesModifiedFinal", string.Join(", ", inmueblesModifiedFinal.Select(e => e.Entity.IdInmuebles.ToString())) }
             });
 
         try
@@ -1149,13 +1580,31 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         await transaction.CommitAsync(cancellationToken);
-
         _loggerEventGrid.Info(
             "Transacción completada exitosamente",
             new Dictionary<string, string>
             {
                 { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() }
             });
+    }
+
+    /// <summary>
+    /// Guarda los cambios en la base de datos y confirma la transacción
+    /// </summary>
+    private async Task GuardarCambiosYConfirmarTransaccionAsync(
+        Venta venta,
+        Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        DesasociarNavegacionInmuebleDeVenta(venta);
+
+        var entradasInmuebles = _unidadTrabajo.ChangeTracker.Entries<Inmueble>();
+        var (_, inmueblesAdded, inmueblesModified) = ObtenerEntradasInmueblesPorVenta(entradasInmuebles, venta.IdVentas);
+        NormalizarEntradasInmueblesEnChangeTracker(venta, inmueblesAdded, inmueblesModified);
+
+        var (inmueblesAddedFinal, inmueblesModifiedFinal) = await ObtenerListasFinalesYGarantizarConsistenciaAsync(venta, cancellationToken);
+
+        await EjecutarSaveChangesYCommitAsync(venta, inmueblesAddedFinal, inmueblesModifiedFinal, transaction, cancellationToken);
     }
 
     /// <summary>
