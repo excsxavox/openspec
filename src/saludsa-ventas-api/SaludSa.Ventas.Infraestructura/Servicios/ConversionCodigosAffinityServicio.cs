@@ -379,7 +379,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
         foreach (var provincia in provincias)
         {
-            var idAffinity = ConvertirIdAffinityLongAInt(provincia.Id);
+            var idAffinity = ConvertirIdLongAInt(provincia.Id);
             if (!idAffinity.HasValue)
             {
                 continue;
@@ -387,7 +387,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
             AgregarProvinciaParaLogging(provincia, idAffinity.Value, provinciasEncontradas);
 
-            var resultadoPorCodigo = BuscarProvinciaPorCodigo(provincia.Code, codigoNormalizado, idAffinity.Value);
+            var resultadoPorCodigo = BuscarPorCodigo(provincia.Code, codigoNormalizado, idAffinity.Value);
             if (resultadoPorCodigo.HasValue)
             {
                 return resultadoPorCodigo.Value;
@@ -411,7 +411,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
         foreach (var ciudad in ciudades)
         {
-            var idValue = ConvertirIdCiudadLongAInt(ciudad.Id);
+            var idValue = ConvertirIdLongAInt(ciudad.Id);
             if (!idValue.HasValue)
             {
                 continue;
@@ -419,13 +419,13 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
             AgregarCiudadParaLogging(ciudad, idValue.Value, ciudadesEncontradas);
 
-            var resultadoPorCodigo = BuscarCiudadPorCodigo(ciudad.Code, codigoNormalizado, idValue.Value);
+            var resultadoPorCodigo = BuscarPorCodigo(ciudad.Code, codigoNormalizado, idValue.Value);
             if (resultadoPorCodigo.HasValue)
             {
                 return resultadoPorCodigo.Value;
             }
 
-            var resultadoPorNombre = BuscarCiudadPorNombre(ciudad.Name, codigoNormalizado, idValue.Value);
+            var resultadoPorNombre = BuscarPorNombre(ciudad.Name, codigoNormalizado, idValue.Value);
             if (resultadoPorNombre.HasValue)
             {
                 return resultadoPorNombre.Value;
@@ -441,19 +441,19 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
     {
         foreach (var genero in generos)
         {
-            var idAffinity = ConvertirIdGeneroLongAInt(genero.Id);
+            var idAffinity = ConvertirIdLongAInt(genero.Id);
             if (!idAffinity.HasValue)
             {
                 continue;
             }
 
-            var resultadoPorCodigo = BuscarGeneroPorCodigo(genero.Code, codigoNormalizado, idAffinity.Value);
+            var resultadoPorCodigo = BuscarPorCodigo(genero.Code, codigoNormalizado, idAffinity.Value);
             if (resultadoPorCodigo.HasValue)
             {
                 return resultadoPorCodigo.Value;
             }
 
-            var resultadoPorNombre = BuscarGeneroPorNombre(genero.Name, codigoNormalizado, idAffinity.Value);
+            var resultadoPorNombre = BuscarPorNombre(genero.Name, codigoNormalizado, idAffinity.Value);
             if (resultadoPorNombre.HasValue)
             {
                 return resultadoPorNombre.Value;
@@ -481,7 +481,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         var accountTypeCategoryId = (int)accountTypeCategoryIdLong;
 
         // Buscar por código (account_type_code)
-        var resultadoPorCodigo = BuscarTipoCuentaPorCodigo(
+        var resultadoPorCodigo = BuscarPorCodigo(
             accountTypeCode, codigoNormalizado, accountTypeCategoryId);
         if (resultadoPorCodigo.HasValue)
         {
@@ -489,7 +489,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         }
 
         // Buscar por nombre (account_type_name)
-        var resultadoPorNombre = BuscarTipoCuentaPorNombre(
+        var resultadoPorNombre = BuscarPorNombre(
             accountTypeName, codigoNormalizado, accountTypeCategoryId);
         if (resultadoPorNombre.HasValue)
         {
@@ -505,31 +505,17 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         return null;
     }
 
-    private static int? ConvertirIdAffinityLongAInt(long idAffinityLong)
+    /// <summary>
+    /// Convierte un ID de Affinity de long a int, validando el rango
+    /// Método genérico para eliminar duplicación entre ConvertirIdAffinityLongAInt, ConvertirIdCiudadLongAInt, ConvertirIdGeneroLongAInt
+    /// </summary>
+    private static int? ConvertirIdLongAInt(long idLong)
     {
-        if (idAffinityLong > int.MaxValue || idAffinityLong < int.MinValue)
+        if (idLong > int.MaxValue || idLong < int.MinValue)
         {
             return null;
         }
-        return (int)idAffinityLong;
-    }
-
-    private static int? ConvertirIdCiudadLongAInt(long idCiudadLong)
-    {
-        if (idCiudadLong > int.MaxValue || idCiudadLong < int.MinValue)
-        {
-            return null;
-        }
-        return (int)idCiudadLong;
-    }
-
-    private static int? ConvertirIdGeneroLongAInt(long idGeneroLong)
-    {
-        if (idGeneroLong > int.MaxValue || idGeneroLong < int.MinValue)
-        {
-            return null;
-        }
-        return (int)idGeneroLong;
+        return (int)idLong;
     }
 
     private static void AgregarProvinciaParaLogging(AffinityDtos.ProvinciaDto provincia, int idAffinity, List<string> provinciasEncontradas)
@@ -540,15 +526,19 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         }
     }
 
-    private static int? BuscarProvinciaPorCodigo(string? codeValue, string codigoNormalizado, int idAffinity)
+    /// <summary>
+    /// Busca un elemento por código normalizado
+    /// Método genérico para eliminar duplicación entre métodos Buscar*PorCodigo
+    /// </summary>
+    private static int? BuscarPorCodigo(string? codeValue, string codigoNormalizado, int idAffinity)
     {
         if (string.IsNullOrWhiteSpace(codeValue))
         {
             return null;
         }
 
-        var codeNormalizado = codeValue.Trim().ToUpperInvariant();
-        if (codeNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
+        var codeNormalizadoEncontrado = codeValue.Trim().ToUpperInvariant();
+        if (codeNormalizadoEncontrado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
         {
             return idAffinity;
         }
@@ -556,6 +546,9 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         return null;
     }
 
+    /// <summary>
+    /// Busca una provincia por nombre con búsqueda flexible (contiene/está contenido)
+    /// </summary>
     private static int? BuscarProvinciaPorNombre(string? nameValue, string codigoNormalizado, int idAffinity)
     {
         if (string.IsNullOrWhiteSpace(nameValue))
@@ -574,6 +567,26 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         return null;
     }
 
+    /// <summary>
+    /// Busca un elemento por nombre normalizado (búsqueda exacta)
+    /// Método genérico para eliminar duplicación entre métodos Buscar*PorNombre
+    /// </summary>
+    private static int? BuscarPorNombre(string? nameValue, string codigoNormalizado, int idAffinity)
+    {
+        if (string.IsNullOrWhiteSpace(nameValue))
+        {
+            return null;
+        }
+
+        var nameNormalizado = nameValue.Trim().ToUpperInvariant();
+        if (nameNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
+        {
+            return idAffinity;
+        }
+        
+        return null;
+    }
+
     private static void AgregarCiudadParaLogging(AffinityDtos.CiudadDto ciudad, int idValue, List<string> ciudadesEncontradas)
     {
         if (!string.IsNullOrWhiteSpace(ciudad.Code) || !string.IsNullOrWhiteSpace(ciudad.Name))
@@ -582,170 +595,55 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         }
     }
 
-    private static int? BuscarCiudadPorCodigo(string? codeValue, string codigoNormalizado, int idValue)
-    {
-        if (string.IsNullOrWhiteSpace(codeValue))
-        {
-            return null;
-        }
-
-        var codeNormalizadoEncontrado = codeValue.Trim().ToUpperInvariant();
-        if (codeNormalizadoEncontrado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return idValue;
-        }
-        
-        return null;
-    }
-
-    private static int? BuscarCiudadPorNombre(string? nameValue, string codigoNormalizado, int idValue)
-    {
-        if (string.IsNullOrWhiteSpace(nameValue))
-        {
-            return null;
-        }
-
-        var nameNormalizado = nameValue.Trim().ToUpperInvariant();
-        if (nameNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return idValue;
-        }
-        
-        return null;
-    }
-
-    private static int? BuscarGeneroPorCodigo(string? codeValue, string codigoNormalizado, int idAffinity)
-    {
-        if (string.IsNullOrWhiteSpace(codeValue))
-        {
-            return null;
-        }
-
-        var codeNormalizadoEncontrado = codeValue.Trim().ToUpperInvariant();
-        if (codeNormalizadoEncontrado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return idAffinity;
-        }
-
-        return null;
-    }
-
-    private static int? BuscarGeneroPorNombre(string? nameValue, string codigoNormalizado, int idAffinity)
-    {
-        if (string.IsNullOrWhiteSpace(nameValue))
-        {
-            return null;
-        }
-
-        var nameNormalizado = nameValue.Trim().ToUpperInvariant();
-        if (nameNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return idAffinity;
-        }
-
-        return null;
-    }
-
-    private static int? BuscarTipoCuentaPorCodigo(
-        string? accountTypeCode,
-        string codigoNormalizado,
-        int accountTypeCategoryId)
-    {
-        if (string.IsNullOrWhiteSpace(accountTypeCode))
-        {
-            return null;
-        }
-
-        var codeNormalizadoEncontrado = accountTypeCode.Trim().ToUpperInvariant();
-        if (codeNormalizadoEncontrado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return accountTypeCategoryId;
-        }
-
-        return null;
-    }
-
-    private static int? BuscarTipoCuentaPorNombre(
-        string? accountTypeName,
-        string codigoNormalizado,
-        int accountTypeCategoryId)
-    {
-        if (string.IsNullOrWhiteSpace(accountTypeName))
-        {
-            return null;
-        }
-
-        var nameNormalizado = accountTypeName.Trim().ToUpperInvariant();
-        if (nameNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return accountTypeCategoryId;
-        }
-
-        return null;
-    }
 
 
-    public async Task<int?> ObtenerIdAffinityProvinciaDesdeGuidAsync(
-        Guid guidProvincia,
-        CancellationToken cancellationToken = default)
+
+    /// <summary>
+    /// Obtiene el ID de Affinity desde un GUID del catálogo
+    /// Método genérico para eliminar duplicación entre ObtenerIdAffinityProvinciaDesdeGuidAsync, 
+    /// ObtenerIdAffinityCiudadDesdeGuidAsync y ObtenerIdAffinityGeneroDesdeGuidAsync
+    /// </summary>
+    private async Task<int?> ObtenerIdAffinityDesdeGuidAsync(
+        Guid guidCatalogo,
+        string codigoCatalogo,
+        CancellationToken cancellationToken)
     {
         var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(
-            guidProvincia, CodigoCatalogoProvincias, cancellationToken);
+            guidCatalogo, codigoCatalogo, cancellationToken);
         
         if (string.IsNullOrWhiteSpace(codigoAffinity))
         {
             return null;
         }
 
-        // CodigoAffinity es directamente el ID de Affinity (ej: "2")
+        // CodigoAffinity es directamente el ID de Affinity (ej: "2", "16", "1", "2")
         if (int.TryParse(codigoAffinity, out var idAffinity))
         {
             return idAffinity;
         }
 
         return null;
+    }
+
+    public async Task<int?> ObtenerIdAffinityProvinciaDesdeGuidAsync(
+        Guid guidProvincia,
+        CancellationToken cancellationToken = default)
+    {
+        return await ObtenerIdAffinityDesdeGuidAsync(guidProvincia, CodigoCatalogoProvincias, cancellationToken);
     }
 
     public async Task<int?> ObtenerIdAffinityCiudadDesdeGuidAsync(
         Guid guidCiudad,
         CancellationToken cancellationToken = default)
     {
-        var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(
-            guidCiudad, CodigoCatalogoCiudades, cancellationToken);
-        
-        if (string.IsNullOrWhiteSpace(codigoAffinity))
-        {
-            return null;
-        }
-
-        // CodigoAffinity es directamente el ID de Affinity (ej: "16")
-        if (int.TryParse(codigoAffinity, out var idAffinity))
-        {
-            return idAffinity;
-        }
-
-        return null;
+        return await ObtenerIdAffinityDesdeGuidAsync(guidCiudad, CodigoCatalogoCiudades, cancellationToken);
     }
 
     public async Task<int?> ObtenerIdAffinityGeneroDesdeGuidAsync(
         Guid guidGenero,
         CancellationToken cancellationToken = default)
     {
-        var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(
-            guidGenero, CodigoCatalogoGeneros, cancellationToken);
-        
-        if (string.IsNullOrWhiteSpace(codigoAffinity))
-        {
-            return null;
-        }
-
-        // CodigoAffinity es directamente el ID de Affinity (ej: "1" para masculino, "2" para femenino)
-        if (int.TryParse(codigoAffinity, out var idAffinity))
-        {
-            return idAffinity;
-        }
-
-        return null;
+        return await ObtenerIdAffinityDesdeGuidAsync(guidGenero, CodigoCatalogoGeneros, cancellationToken);
     }
 
     public async Task<string?> ObtenerCodigoAffinityDesdeGuidAsync(
@@ -887,8 +785,8 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
     {
         foreach (var tipoIdentificacion in tiposIdentificacion)
         {
-            var codigoEncontrado = BuscarPorCodigo(tipoIdentificacion, codigoBuscado) 
-                                   ?? BuscarPorNombre(tipoIdentificacion, codigoBuscado);
+            var codigoEncontrado = BuscarCodigoEnJsonElement(tipoIdentificacion, codigoBuscado) 
+                                   ?? BuscarNombreEnJsonElement(tipoIdentificacion, codigoBuscado);
             if (codigoEncontrado != null)
             {
                 return codigoEncontrado;
@@ -898,7 +796,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         return null;
     }
 
-    private static string? BuscarPorCodigo(JsonElement tipoIdentificacion, string codigoBuscado)
+    private static string? BuscarCodigoEnJsonElement(JsonElement tipoIdentificacion, string codigoBuscado)
     {
         if (!tipoIdentificacion.TryGetProperty(ClavesJsonInfra.Code, out var codeElement))
         {
@@ -911,7 +809,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             : null;
     }
 
-    private static string? BuscarPorNombre(JsonElement tipoIdentificacion, string codigoBuscado)
+    private static string? BuscarNombreEnJsonElement(JsonElement tipoIdentificacion, string codigoBuscado)
     {
         if (!tipoIdentificacion.TryGetProperty(ClavesJsonInfra.Name, out var nameElement))
         {

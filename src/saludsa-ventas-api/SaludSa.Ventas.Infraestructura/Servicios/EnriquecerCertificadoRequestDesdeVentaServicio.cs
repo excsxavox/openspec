@@ -1347,15 +1347,16 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
 
     /// <summary>
-    /// Convierte un IdAffinity de long a int, validando el rango
+    /// Convierte un ID de Affinity de long a int, validando el rango
+    /// Método genérico para eliminar duplicación
     /// </summary>
-    private static int? ConvertirIdAffinityLongAInt(long idAffinityLong)
+    private static int? ConvertirIdLongAInt(long idLong)
     {
-        if (idAffinityLong > int.MaxValue || idAffinityLong < int.MinValue)
+        if (idLong > int.MaxValue || idLong < int.MinValue)
         {
             return null;
         }
-        return (int)idAffinityLong;
+        return (int)idLong;
     }
 
     /// <summary>
@@ -1370,17 +1371,18 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
     /// <summary>
-    /// Busca una provincia por código y retorna su ID si se encuentra
+    /// Busca un elemento por código normalizado
+    /// Método genérico para eliminar duplicación
     /// </summary>
-    private static int? BuscarProvinciaPorCodigo(string? codeValue, string codigoNormalizado, int idAffinity)
+    private static int? BuscarPorCodigo(string? codeValue, string codigoNormalizado, int idAffinity)
     {
         if (string.IsNullOrWhiteSpace(codeValue))
         {
             return null;
         }
 
-        var codeNormalizado = codeValue.Trim().ToUpperInvariant();
-        if (codeNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
+        var codeNormalizadoEncontrado = codeValue.Trim().ToUpperInvariant();
+        if (codeNormalizadoEncontrado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
         {
             return idAffinity;
         }
@@ -1413,17 +1415,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
 
-    /// <summary>
-    /// Convierte un IdAffinity de ciudad de long a int, validando el rango
-    /// </summary>
-    private static int? ConvertirIdCiudadLongAInt(long idCiudadLong)
-    {
-        if (idCiudadLong > int.MaxValue || idCiudadLong < int.MinValue)
-        {
-            return null;
-        }
-        return (int)idCiudadLong;
-    }
 
     /// <summary>
     /// Agrega información de ciudad para logging
@@ -1436,29 +1427,12 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
     }
 
-    /// <summary>
-    /// Busca una ciudad por código y retorna su ID si se encuentra
-    /// </summary>
-    private static int? BuscarCiudadPorCodigo(string? codeValue, string codigoNormalizado, int idValue)
-    {
-        if (string.IsNullOrWhiteSpace(codeValue))
-        {
-            return null;
-        }
-
-        var codeNormalizadoEncontrado = codeValue.Trim().ToUpperInvariant();
-        if (codeNormalizadoEncontrado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return idValue;
-        }
-        
-        return null;
-    }
 
     /// <summary>
-    /// Busca una ciudad por nombre y retorna su ID si se encuentra
+    /// Busca un elemento por nombre normalizado (búsqueda exacta)
+    /// Método genérico para eliminar duplicación
     /// </summary>
-    private static int? BuscarCiudadPorNombre(string? nameValue, string codigoNormalizado, int idValue)
+    private static int? BuscarPorNombre(string? nameValue, string codigoNormalizado, int idAffinity)
     {
         if (string.IsNullOrWhiteSpace(nameValue))
         {
@@ -1468,7 +1442,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var nameNormalizado = nameValue.Trim().ToUpperInvariant();
         if (nameNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
         {
-            return idValue;
+            return idAffinity;
         }
         
         return null;
@@ -1822,7 +1796,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
         foreach (var provincia in provincias)
         {
-            var idAffinity = ConvertirIdAffinityLongAInt(provincia.Id);
+            var idAffinity = ConvertirIdLongAInt(provincia.Id);
             if (!idAffinity.HasValue)
             {
                 continue;
@@ -1830,7 +1804,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
             AgregarProvinciaParaLogging(provincia, idAffinity.Value, provinciasEncontradas);
 
-            var resultadoPorCodigo = BuscarProvinciaPorCodigo(provincia.Code, codigoNormalizado, idAffinity.Value);
+            var resultadoPorCodigo = BuscarPorCodigo(provincia.Code, codigoNormalizado, idAffinity.Value);
             if (resultadoPorCodigo.HasValue)
             {
                 return resultadoPorCodigo.Value;
@@ -1941,7 +1915,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
         foreach (var ciudad in ciudades)
         {
-            var idValue = ConvertirIdCiudadLongAInt(ciudad.Id);
+            var idValue = ConvertirIdLongAInt(ciudad.Id);
             if (!idValue.HasValue)
             {
                 continue;
@@ -1949,13 +1923,13 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
             AgregarCiudadParaLogging(ciudad, idValue.Value, ciudadesEncontradas);
 
-            var resultadoPorCodigo = BuscarCiudadPorCodigo(ciudad.Code, codigoNormalizado, idValue.Value);
+            var resultadoPorCodigo = BuscarPorCodigo(ciudad.Code, codigoNormalizado, idValue.Value);
             if (resultadoPorCodigo.HasValue)
             {
                 return resultadoPorCodigo.Value;
             }
 
-            var resultadoPorNombre = BuscarCiudadPorNombre(ciudad.Name, codigoNormalizado, idValue.Value);
+            var resultadoPorNombre = BuscarPorNombre(ciudad.Name, codigoNormalizado, idValue.Value);
             if (resultadoPorNombre.HasValue)
             {
                 return resultadoPorNombre.Value;
@@ -2032,19 +2006,19 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     {
         foreach (var genero in generos)
         {
-            var idAffinity = ConvertirIdGeneroLongAInt(genero.Id);
+            var idAffinity = ConvertirIdLongAInt(genero.Id);
             if (!idAffinity.HasValue)
             {
                 continue;
             }
 
-            var resultadoPorCodigo = BuscarGeneroPorCodigo(genero.Code, codigoNormalizado, idAffinity.Value);
+            var resultadoPorCodigo = BuscarPorCodigo(genero.Code, codigoNormalizado, idAffinity.Value);
             if (resultadoPorCodigo.HasValue)
             {
                 return resultadoPorCodigo.Value;
             }
 
-            var resultadoPorNombre = BuscarGeneroPorNombre(genero.Name, codigoNormalizado, idAffinity.Value);
+            var resultadoPorNombre = BuscarPorNombre(genero.Name, codigoNormalizado, idAffinity.Value);
             if (resultadoPorNombre.HasValue)
             {
                 return resultadoPorNombre.Value;
@@ -2054,36 +2028,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         return null;
     }
 
-    /// <summary>
-    /// Convierte el ID de género de long a int, validando el rango
-    /// </summary>
-    private static int? ConvertirIdGeneroLongAInt(long idGeneroLong)
-    {
-        if (idGeneroLong > int.MaxValue || idGeneroLong < int.MinValue)
-        {
-            return null;
-        }
-        return (int)idGeneroLong;
-    }
 
-    /// <summary>
-    /// Busca un género por código
-    /// </summary>
-    private static int? BuscarGeneroPorCodigo(string? codeValue, string codigoNormalizado, int idAffinity)
-    {
-        if (string.IsNullOrWhiteSpace(codeValue))
-        {
-            return null;
-        }
-
-        var codeNormalizadoEncontrado = codeValue.Trim().ToUpperInvariant();
-        if (codeNormalizadoEncontrado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return idAffinity;
-        }
-
-        return null;
-    }
 
     /// <summary>
     /// Busca un género por nombre
@@ -2258,7 +2203,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var accountTypeCategoryId = (int)accountTypeCategoryIdLong;
 
         // Buscar por código (account_type_code)
-        var resultadoPorCodigo = BuscarTipoCuentaPorCodigo(
+        var resultadoPorCodigo = BuscarPorCodigo(
             accountTypeCode, codigoNormalizado, accountTypeCategoryId);
         if (resultadoPorCodigo.HasValue)
         {
@@ -2266,7 +2211,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
 
         // Buscar por nombre (account_type_name)
-        var resultadoPorNombre = BuscarTipoCuentaPorNombre(
+        var resultadoPorNombre = BuscarPorNombre(
             accountTypeName, codigoNormalizado, accountTypeCategoryId);
         if (resultadoPorNombre.HasValue)
         {
@@ -2282,49 +2227,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         return null;
     }
 
-    /// <summary>
-    /// Busca tipo de cuenta por código
-    /// </summary>
-    private static int? BuscarTipoCuentaPorCodigo(
-        string? accountTypeCode,
-        string codigoNormalizado,
-        int accountTypeCategoryId)
-    {
-        if (string.IsNullOrWhiteSpace(accountTypeCode))
-        {
-            return null;
-        }
-
-        var codeNormalizadoEncontrado = accountTypeCode.Trim().ToUpperInvariant();
-        if (codeNormalizadoEncontrado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return accountTypeCategoryId;
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Busca tipo de cuenta por nombre
-    /// </summary>
-    private static int? BuscarTipoCuentaPorNombre(
-        string? accountTypeName,
-        string codigoNormalizado,
-        int accountTypeCategoryId)
-    {
-        if (string.IsNullOrWhiteSpace(accountTypeName))
-        {
-            return null;
-        }
-
-        var nameNormalizado = accountTypeName.Trim().ToUpperInvariant();
-        if (nameNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return accountTypeCategoryId;
-        }
-
-        return null;
-    }
 
 
     /// <summary>
@@ -2389,8 +2291,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     {
         foreach (var tipoIdentificacion in tiposIdentificacion)
         {
-            var codigoEncontrado = BuscarPorCodigo(tipoIdentificacion, codigoBuscado) 
-                                   ?? BuscarPorNombre(tipoIdentificacion, codigoBuscado);
+            var codigoEncontrado = BuscarCodigoEnJsonElement(tipoIdentificacion, codigoBuscado) 
+                                   ?? BuscarNombreEnJsonElement(tipoIdentificacion, codigoBuscado);
             if (codigoEncontrado != null)
             {
                 return codigoEncontrado;
@@ -2403,7 +2305,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca el código de identificación por código
     /// </summary>
-    private static string? BuscarPorCodigo(JsonElement tipoIdentificacion, string codigoBuscado)
+    private static string? BuscarCodigoEnJsonElement(JsonElement tipoIdentificacion, string codigoBuscado)
     {
         if (!tipoIdentificacion.TryGetProperty(ClavesJsonInfraestructura.Code, out var codeElement))
         {
@@ -2419,7 +2321,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca el código de identificación por nombre
     /// </summary>
-    private static string? BuscarPorNombre(JsonElement tipoIdentificacion, string codigoBuscado)
+    private static string? BuscarNombreEnJsonElement(JsonElement tipoIdentificacion, string codigoBuscado)
     {
         if (!tipoIdentificacion.TryGetProperty(ClavesJsonInfraestructura.Name, out var nameElement))
         {

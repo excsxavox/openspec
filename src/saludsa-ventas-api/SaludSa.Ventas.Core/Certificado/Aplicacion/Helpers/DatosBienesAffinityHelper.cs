@@ -115,28 +115,11 @@ public static class DatosBienesAffinityHelper
     /// </summary>
     public static string ConstruirDireccionCompleta(Certificado.Entidades.Inmueble inmueble)
     {
-        var partes = new List<string>();
-
-        if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
-            partes.Add(inmueble.CallePrincipal.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
-            partes.Add(inmueble.NumeroCasa.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.Sector))
-            partes.Add(inmueble.Sector.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
-            partes.Add(inmueble.CalleSecundaria.ToUpperInvariant());
-
-        var direccion = string.Join(" Y ", partes);
-
-        if (string.IsNullOrWhiteSpace(direccion))
-        {
-            direccion = "DIRECCIÓN NO ESPECIFICADA";
-        }
-
-        return direccion;
+        return ConstruirDireccionCompletaInterno(
+            inmueble.CallePrincipal,
+            inmueble.NumeroCasa,
+            inmueble.Sector,
+            inmueble.CalleSecundaria);
     }
 
     /// <summary>
@@ -144,19 +127,36 @@ public static class DatosBienesAffinityHelper
     /// </summary>
     public static string ConstruirDireccionCompletaDesdeDto(Inmuebles.InmuebleDto inmueble)
     {
+        return ConstruirDireccionCompletaInterno(
+            inmueble.CallePrincipal,
+            inmueble.NumeroCasa,
+            inmueble.Sector,
+            inmueble.CalleSecundaria);
+    }
+
+    /// <summary>
+    /// Método interno genérico para construir dirección completa desde campos individuales
+    /// Elimina duplicación entre ConstruirDireccionCompleta y ConstruirDireccionCompletaDesdeDto
+    /// </summary>
+    private static string ConstruirDireccionCompletaInterno(
+        string? callePrincipal,
+        string? numeroCasa,
+        string? sector,
+        string? calleSecundaria)
+    {
         var partes = new List<string>();
 
-        if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
-            partes.Add(inmueble.CallePrincipal.ToUpperInvariant());
+        if (!string.IsNullOrWhiteSpace(callePrincipal))
+            partes.Add(callePrincipal.ToUpperInvariant());
 
-        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
-            partes.Add(inmueble.NumeroCasa.ToUpperInvariant());
+        if (!string.IsNullOrWhiteSpace(numeroCasa))
+            partes.Add(numeroCasa.ToUpperInvariant());
 
-        if (!string.IsNullOrWhiteSpace(inmueble.Sector))
-            partes.Add(inmueble.Sector.ToUpperInvariant());
+        if (!string.IsNullOrWhiteSpace(sector))
+            partes.Add(sector.ToUpperInvariant());
 
-        if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
-            partes.Add(inmueble.CalleSecundaria.ToUpperInvariant());
+        if (!string.IsNullOrWhiteSpace(calleSecundaria))
+            partes.Add(calleSecundaria.ToUpperInvariant());
 
         var direccion = string.Join(" Y ", partes);
 
