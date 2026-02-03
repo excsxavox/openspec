@@ -1092,16 +1092,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
     // Método ConvertirIdLongAInt ahora se usa desde ConversionCodigosAffinityHelper para eliminar duplicación
 
-    /// <summary>
-    /// Agrega información de provincia para logging
-    /// </summary>
-    private static void AgregarProvinciaParaLogging(AffinityDtos.ProvinciaDto provincia, int idAffinity, List<string> provinciasEncontradas)
-    {
-        if (!string.IsNullOrWhiteSpace(provincia.Code) || !string.IsNullOrWhiteSpace(provincia.Name))
-        {
-            provinciasEncontradas.Add($"id:{idAffinity} code:{provincia.Code} name:{provincia.Name}");
-        }
-    }
+    // Método AgregarProvinciaParaLogging ahora se usa desde BusquedaListaAffinityHelper para eliminar duplicación
 
     // Método BuscarPorCodigo ahora se usa desde ConversionCodigosAffinityHelper para eliminar duplicación
 
@@ -1131,16 +1122,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
 
 
-    /// <summary>
-    /// Agrega información de ciudad para logging
-    /// </summary>
-    private static void AgregarCiudadParaLogging(AffinityDtos.CiudadDto ciudad, int idValue, List<string> ciudadesEncontradas)
-    {
-        if (!string.IsNullOrWhiteSpace(ciudad.Code) || !string.IsNullOrWhiteSpace(ciudad.Name))
-        {
-            ciudadesEncontradas.Add($"id:{idValue} code:{ciudad.Code ?? string.Empty} name:{ciudad.Name ?? string.Empty}");
-        }
-    }
+    // Método AgregarCiudadParaLogging ahora se usa desde BusquedaListaAffinityHelper para eliminar duplicación
 
 
     // Método BuscarPorNombre ahora se usa desde ConversionCodigosAffinityHelper para eliminar duplicación
@@ -1490,31 +1472,26 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         string codigoNormalizado)
     {
         var provinciasEncontradas = new List<string>();
-
-        foreach (var provincia in provincias)
+        var resultado = BusquedaListaAffinityHelper.BuscarEnLista(provincias, codigoNormalizado, true, provinciasEncontradas);
+        
+        // Si no se encontró por código/nombre exacto, intentar búsqueda flexible por nombre
+        if (!resultado.HasValue)
         {
-            var idAffinity = ConversionCodigosAffinityHelper.ConvertirIdLongAInt(provincia.Id);
-            if (!idAffinity.HasValue)
+            foreach (var provincia in provincias)
             {
-                continue;
-            }
-
-            AgregarProvinciaParaLogging(provincia, idAffinity.Value, provinciasEncontradas);
-
-            var resultadoPorCodigo = ConversionCodigosAffinityHelper.BuscarPorCodigo(provincia.Code, codigoNormalizado, idAffinity.Value);
-            if (resultadoPorCodigo.HasValue)
-            {
-                return resultadoPorCodigo.Value;
-            }
-
-            var resultadoPorNombre = BuscarProvinciaPorNombre(provincia.Name, codigoNormalizado, idAffinity.Value);
-            if (resultadoPorNombre.HasValue)
-            {
-                return resultadoPorNombre.Value;
+                var idAffinity = ConversionCodigosAffinityHelper.ConvertirIdLongAInt(provincia.Id);
+                if (idAffinity.HasValue)
+                {
+                    var resultadoPorNombre = BusquedaListaAffinityHelper.BuscarProvinciaPorNombre(provincia.Name, codigoNormalizado, idAffinity.Value);
+                    if (resultadoPorNombre.HasValue)
+                    {
+                        return resultadoPorNombre.Value;
+                    }
+                }
             }
         }
-
-        return null;
+        
+        return resultado;
     }
 
 
@@ -1609,31 +1586,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         string codigoNormalizado)
     {
         var ciudadesEncontradas = new List<string>();
-
-        foreach (var ciudad in ciudades)
-        {
-            var idValue = ConversionCodigosAffinityHelper.ConvertirIdLongAInt(ciudad.Id);
-            if (!idValue.HasValue)
-            {
-                continue;
-            }
-
-            AgregarCiudadParaLogging(ciudad, idValue.Value, ciudadesEncontradas);
-
-            var resultadoPorCodigo = ConversionCodigosAffinityHelper.BuscarPorCodigo(ciudad.Code, codigoNormalizado, idValue.Value);
-            if (resultadoPorCodigo.HasValue)
-            {
-                return resultadoPorCodigo.Value;
-            }
-
-            var resultadoPorNombre = ConversionCodigosAffinityHelper.BuscarPorNombre(ciudad.Name, codigoNormalizado, idValue.Value);
-            if (resultadoPorNombre.HasValue)
-            {
-                return resultadoPorNombre.Value;
-            }
-        }
-
-        return null;
+        return BusquedaListaAffinityHelper.BuscarEnLista(ciudades, codigoNormalizado, true, ciudadesEncontradas);
     }
 
 
@@ -1701,28 +1654,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         List<AffinityDtos.GeneroDto> generos,
         string codigoNormalizado)
     {
-        foreach (var genero in generos)
-        {
-            var idAffinity = ConversionCodigosAffinityHelper.ConvertirIdLongAInt(genero.Id);
-            if (!idAffinity.HasValue)
-            {
-                continue;
-            }
-
-            var resultadoPorCodigo = ConversionCodigosAffinityHelper.BuscarPorCodigo(genero.Code, codigoNormalizado, idAffinity.Value);
-            if (resultadoPorCodigo.HasValue)
-            {
-                return resultadoPorCodigo.Value;
-            }
-
-            var resultadoPorNombre = ConversionCodigosAffinityHelper.BuscarPorNombre(genero.Name, codigoNormalizado, idAffinity.Value);
-            if (resultadoPorNombre.HasValue)
-            {
-                return resultadoPorNombre.Value;
-            }
-        }
-
-        return null;
+        return BusquedaListaAffinityHelper.BuscarEnLista(generos, codigoNormalizado, false, null);
     }
 
 
@@ -1815,7 +1747,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             // El campo que debe usarse para Affinity es account_type_category_id (no account_type_id)
             foreach (var tipoCuenta in respuesta.Datos)
             {
-                var resultado = BuscarTipoCuentaEnCatalogo(tipoCuenta, codigoNormalizado);
+                var resultado = TipoCuentaAffinityHelper.BuscarTipoCuentaEnCatalogo(tipoCuenta, codigoNormalizado);
                 if (resultado.HasValue)
                 {
                     return resultado.Value;
@@ -1834,50 +1766,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
     }
 
-    /// <summary>
-    /// Busca un tipo de cuenta en el catálogo por código, nombre o ID
-    /// </summary>
-    private static int? BuscarTipoCuentaEnCatalogo(
-        AffinityDtos.TipoCuentaDto tipoCuenta,
-        string codigoNormalizado)
-    {
-        var accountTypeCode = tipoCuenta.AccountTypeCode;
-        var accountTypeName = tipoCuenta.AccountTypeName;
-        var accountTypeCategoryIdLong = tipoCuenta.AccountTypeCategoryId;
-        var accountTypeIdLong = tipoCuenta.AccountTypeId;
-
-        // Convertir long a int (los IDs de Affinity normalmente caben en int)
-        if (accountTypeCategoryIdLong > int.MaxValue || accountTypeCategoryIdLong < int.MinValue)
-        {
-            return null;
-        }
-
-        var accountTypeCategoryId = (int)accountTypeCategoryIdLong;
-
-        // Buscar por código (account_type_code)
-        var resultadoPorCodigo = ConversionCodigosAffinityHelper.BuscarPorCodigo(
-            accountTypeCode, codigoNormalizado, accountTypeCategoryId);
-        if (resultadoPorCodigo.HasValue)
-        {
-            return resultadoPorCodigo.Value;
-        }
-
-        // Buscar por nombre (account_type_name)
-        var resultadoPorNombre = ConversionCodigosAffinityHelper.BuscarPorNombre(
-            accountTypeName, codigoNormalizado, accountTypeCategoryId);
-        if (resultadoPorNombre.HasValue)
-        {
-            return resultadoPorNombre.Value;
-        }
-
-        // Buscar por account_type_id como string
-        if (codigoNormalizado == accountTypeIdLong.ToString())
-        {
-            return accountTypeCategoryId;
-        }
-
-        return null;
-    }
+    // Método BuscarTipoCuentaEnCatalogo ahora se usa desde TipoCuentaAffinityHelper para eliminar duplicación
 
 
 

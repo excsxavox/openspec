@@ -142,3 +142,56 @@ public static class ConversionCodigosAffinityHelper
         return (int)idLong;
     }
 }
+
+/// <summary>
+/// Helper para búsqueda de tipos de cuenta en catálogo de Affinity
+/// </summary>
+public static class TipoCuentaAffinityHelper
+{
+    /// <summary>
+    /// Busca un tipo de cuenta en el catálogo por código, nombre o ID
+    /// </summary>
+    public static int? BuscarTipoCuentaEnCatalogo(
+        object tipoCuenta,
+        string codigoNormalizado)
+    {
+        // Usar reflexión para acceder a las propiedades sin depender de tipos específicos de Infraestructura
+        var tipo = tipoCuenta.GetType();
+        var accountTypeCode = tipo.GetProperty("AccountTypeCode")?.GetValue(tipoCuenta) as string;
+        var accountTypeName = tipo.GetProperty("AccountTypeName")?.GetValue(tipoCuenta) as string;
+        var accountTypeCategoryIdLong = (long)(tipo.GetProperty("AccountTypeCategoryId")?.GetValue(tipoCuenta) ?? 0L);
+        var accountTypeIdLong = (long)(tipo.GetProperty("AccountTypeId")?.GetValue(tipoCuenta) ?? 0L);
+
+        // Convertir long a int (los IDs de Affinity normalmente caben en int)
+        if (accountTypeCategoryIdLong > int.MaxValue || accountTypeCategoryIdLong < int.MinValue)
+        {
+            return null;
+        }
+
+        var accountTypeCategoryId = (int)accountTypeCategoryIdLong;
+
+        // Buscar por código (account_type_code)
+        var resultadoPorCodigo = ConversionCodigosAffinityHelper.BuscarPorCodigo(
+            accountTypeCode, codigoNormalizado, accountTypeCategoryId);
+        if (resultadoPorCodigo.HasValue)
+        {
+            return resultadoPorCodigo.Value;
+        }
+
+        // Buscar por nombre (account_type_name)
+        var resultadoPorNombre = ConversionCodigosAffinityHelper.BuscarPorNombre(
+            accountTypeName, codigoNormalizado, accountTypeCategoryId);
+        if (resultadoPorNombre.HasValue)
+        {
+            return resultadoPorNombre.Value;
+        }
+
+        // Buscar por account_type_id como string
+        if (codigoNormalizado == accountTypeIdLong.ToString())
+        {
+            return accountTypeCategoryId;
+        }
+
+        return null;
+    }
+}
