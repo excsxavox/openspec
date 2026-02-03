@@ -3,6 +3,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.Constantes;
 using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
+using ClavesLoggingCore = SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesLogging;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -43,7 +44,7 @@ public class ObtencionEmailContactoServicio : IObtencionEmailContactoServicio
             _loggerEventGrid.Error(
                 "Error al obtener email desde Contactos",
                 ex,
-                new Dictionary<string, string> { { ClavesLoggingInfra.IdClientes, idCliente.ToString() } });
+                new Dictionary<string, string> { { ClavesLoggingCore.IdClientes, idCliente.ToString() } });
             return null;
         }
     }

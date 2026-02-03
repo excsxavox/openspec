@@ -102,7 +102,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC",
                 new Dictionary<string, string>
                 {
-                    { ClavesLoggingInfraestructura.IdVentas, request.IdVentas.ToString() },
+                    { ClavesLoggingCore.IdVentas, request.IdVentas.ToString() },
                     { ClavesLoggingInfraestructura.IdCompania, venta.IdCompania.ToString() },
                     { ClavesLoggingInfraestructura.StatusCode, ex.StatusCode.ToString() }
                 });
@@ -446,7 +446,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClavesLoggingInfraestructura.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfraestructura.IdEmpresa, idEmpresa.Value.ToString() }
                 });
             return null;
@@ -553,7 +553,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 {
                     { ClavesLoggingInfraestructura.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfraestructura.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfraestructura.IdPlan, idPlan.ToString() }
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                 });
             
             return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, null, cancellationToken);
@@ -567,7 +567,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 {
                     { ClavesLoggingInfraestructura.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfraestructura.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfraestructura.IdPlan, idPlan.ToString() }
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                 });
             
             return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, null, cancellationToken);
@@ -633,7 +633,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 {
                     { ClavesLoggingInfraestructura.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfraestructura.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfraestructura.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfraestructura.ResponseContent, responseContent.Length > 500 ? string.Concat(responseContent.AsSpan(0, 500), "...") : responseContent }
                 });
             return null;
@@ -724,7 +724,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 "Error al obtener IdAffinity desde CompaniaNegocio mediante gRPC, usando valor por defecto 9",
                 new Dictionary<string, string>
                 {
-                    { ClavesLoggingInfraestructura.IdVentas, idVentas.ToString() },
+                    { ClavesLoggingCore.IdVentas, idVentas.ToString() },
                     { ClavesLoggingInfraestructura.IdCompania, idCompania.ToString() },
                     { "Error", ex.Message }
                 });
@@ -1516,7 +1516,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 {
                             { ClavesLoggingInfraestructura.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfraestructura.IdProducto, idProducto.ToString() },
-                    { ClavesLoggingInfraestructura.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfraestructura.HttpError, httpEx.Message }
                 });
             // Por defecto, asumir que es persona
@@ -1531,7 +1531,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 {
                             { ClavesLoggingInfraestructura.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfraestructura.IdProducto, idProducto.ToString() },
-                    { ClavesLoggingInfraestructura.IdPlan, idPlan.ToString() }
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                 });
             // Por defecto, asumir que es persona
             return true;
@@ -1545,7 +1545,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 {
                             { ClavesLoggingInfraestructura.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfraestructura.IdProducto, idProducto.ToString() },
-                    { ClavesLoggingInfraestructura.IdPlan, idPlan.ToString() }
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                 });
             // Por defecto, asumir que es persona
             return true;
@@ -1559,7 +1559,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 {
                             { ClavesLoggingInfraestructura.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfraestructura.IdProducto, idProducto.ToString() },
-                    { ClavesLoggingInfraestructura.IdPlan, idPlan.ToString() }
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                 });
             // Por defecto, asumir que es persona
             return true;
@@ -1671,7 +1671,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 {
                     { ClavesLoggingInfraestructura.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfraestructura.IdProducto, idProducto.ToString() },
-                    { ClavesLoggingInfraestructura.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfraestructura.ResponseContent, responseContent.Length > 500 ? string.Concat(responseContent.AsSpan(0, 500), "...") : responseContent }
                 });
             throw new InvalidOperationException(
@@ -2081,38 +2081,13 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             _loggerEventGrid.Error(
                 "Error al obtener email desde Contactos",
                 ex,
-                new Dictionary<string, string> { { ClavesLoggingInfraestructura.IdClientes, idClientes.ToString() } });
+                new Dictionary<string, string> { { ClavesLoggingCore.IdClientes, idClientes.ToString() } });
             return null;
         }
     }
 
 
-    /// <summary>
-    /// Obtiene los datos de teléfono desde el interviniente
-    /// Retorna (telefono, tipoTelefonoAcronimo, tipoTelefonoId)
-    /// Lanza excepción si no hay teléfono disponible
-    /// </summary>
-    private static (string Telefono, string TipoTelefonoAcronimo, int TipoTelefonoId) ObtenerDatosTelefono(
-        Interviniente? interviniente)
-    {
-        if (interviniente == null)
-        {
-            throw new InvalidOperationException("No se puede obtener teléfono: el interviniente es null");
-        }
-
-        // Priorizar celular sobre teléfono fijo
-        if (!string.IsNullOrWhiteSpace(interviniente.Celular))
-        {
-            return (interviniente.Celular.Trim(), ValoresAdicionales.Cel, 1);
-        }
-
-        if (!string.IsNullOrWhiteSpace(interviniente.Telefono))
-        {
-            return (interviniente.Telefono.Trim(), ValoresAdicionales.Tel, 2);
-        }
-
-        throw new InvalidOperationException("No se puede obtener teléfono: el interviniente no tiene celular ni teléfono");
-    }
+    // Método ObtenerDatosTelefono movido a IntervinienteHelper para eliminar duplicación
 
     /// <summary>
     /// Convierte un código de tipo de cuenta a ID de Affinity
@@ -2436,8 +2411,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClavesLoggingInfraestructura.IdVentas, venta.IdVentas.ToString() },
-                    { ClavesLoggingInfraestructura.IdPlan, venta.IdPlan.ToString() }
+                    { ClavesLoggingCore.IdVentas, venta.IdVentas.ToString() },
+                    { ClavesLoggingCore.IdPlan, venta.IdPlan.ToString() }
                 });
             throw;
         }
@@ -2921,7 +2896,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         Venta venta,
         CancellationToken cancellationToken)
     {
-        var (telefono, tipoTelefonoAcronimo, _) = ObtenerDatosTelefono(intervinienteTitular);
+        var (telefono, tipoTelefonoAcronimo, _) = IntervinienteHelper.ObtenerDatosTelefono(intervinienteTitular);
         
         var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
         if (string.IsNullOrWhiteSpace(email))
@@ -3038,10 +3013,10 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
         if (respuesta.TryGetProperty(ClavesJsonInfraestructura.Datos, out var datosElement))
         {
-            numeroCertificado = datosElement.TryGetProperty(ClavesJsonInfraestructura.NumeroCertificado, out var certElement)
+            numeroCertificado = datosElement.TryGetProperty(ClavesJsonCore.NumeroCertificado, out var certElement)
                 ? certElement.GetString()
                 : null;
-            ventaId = datosElement.TryGetProperty(ClavesJsonInfraestructura.VentaId, out var ventaIdElement)
+            ventaId = datosElement.TryGetProperty(ClavesJsonCore.VentaId, out var ventaIdElement)
                 ? ventaIdElement.GetInt64()
                 : (long?)null;
         }
@@ -3132,8 +3107,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClavesLoggingInfraestructura.IdVentas, venta.IdVentas.ToString() },
-                    { ClavesLoggingInfraestructura.IdPlan, venta.IdPlan.ToString() }
+                    { ClavesLoggingCore.IdVentas, venta.IdVentas.ToString() },
+                    { ClavesLoggingCore.IdPlan, venta.IdPlan.ToString() }
                 });
             throw;
         }
@@ -3443,15 +3418,15 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
         if (respuesta.TryGetProperty(ClavesJsonInfraestructura.Datos, out var datosElement))
         {
-            if (datosElement.TryGetProperty(ClavesJsonInfraestructura.NumeroCertificado, out var certElement) ||
-                datosElement.TryGetProperty(ClavesJsonInfraestructura.NumeroCertificadoSnakeCase, out certElement))
+            if (datosElement.TryGetProperty(ClavesJsonCore.NumeroCertificado, out var certElement) ||
+                datosElement.TryGetProperty(ClavesJsonCore.NumeroCertificadoSnakeCase, out certElement))
             {
                 numeroCertificado = certElement.GetString();
             }
             
-            if (datosElement.TryGetProperty(ClavesJsonInfraestructura.ContratoId, out var contratoIdElement) ||
-                datosElement.TryGetProperty(ClavesJsonInfraestructura.ContratoIdSnakeCase, out contratoIdElement) ||
-                datosElement.TryGetProperty(ClavesJsonInfraestructura.ContratoIdPascalCase, out contratoIdElement))
+            if (datosElement.TryGetProperty(ClavesJsonCore.ContratoId, out var contratoIdElement) ||
+                datosElement.TryGetProperty(ClavesJsonCore.ContratoIdSnakeCase, out contratoIdElement) ||
+                datosElement.TryGetProperty(ClavesJsonCore.ContratoIdPascalCase, out contratoIdElement))
             {
                 contratoId = contratoIdElement.GetInt64();
             }

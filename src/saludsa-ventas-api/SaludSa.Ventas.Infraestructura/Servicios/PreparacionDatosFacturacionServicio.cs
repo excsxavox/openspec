@@ -1,5 +1,6 @@
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
@@ -61,7 +62,7 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
         int tipoTelefonoIdFacturacion = 0;
         try
         {
-            var datosTelefono = ObtenerDatosTelefono(intervinienteFacturacion);
+            var datosTelefono = IntervinienteHelper.ObtenerDatosTelefono(intervinienteFacturacion);
             telefonoFacturacion = datosTelefono.Telefono;
             tipoTelefonoIdFacturacion = datosTelefono.TipoTelefonoId;
         }
@@ -81,7 +82,7 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
         }
 
         // Determinar nombre y apellido (puede ser persona o empresa)
-        var (nombre, apellido) = ObtenerNombreYApellido(intervinienteFacturacion);
+        var (nombre, apellido) = IntervinienteHelper.ObtenerNombreYApellido(intervinienteFacturacion);
 
         return new DatosFacturacionAffinity(
             codigoIdentificacion,
@@ -198,26 +199,4 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
 
         return ciudadId;
     }
-
-    private static (string? Nombre, string Apellido) ObtenerNombreYApellido(Interviniente intervinienteFacturacion)
-    {
-        var esEmpresa = !string.IsNullOrWhiteSpace(intervinienteFacturacion.RazonSocial);
-        
-        var nombre = esEmpresa
-            ? intervinienteFacturacion.RazonSocial
-            : intervinienteFacturacion.Nombres ?? string.Empty;
-        
-        // Affinity requiere que LastName siempre tenga un valor, incluso para empresas
-        var apellido = esEmpresa
-            ? "-" // Si es empresa, usar "-" como valor por defecto para cumplir con el requerimiento de Affinity
-            : ObtenerApellidoPersona(intervinienteFacturacion.Apellidos);
-
-        return (nombre, apellido);
-    }
-
-    private static string ObtenerApellidoPersona(string? apellidos)
-    {
-        return !string.IsNullOrWhiteSpace(apellidos) ? apellidos : "-";
-    }
-
 }

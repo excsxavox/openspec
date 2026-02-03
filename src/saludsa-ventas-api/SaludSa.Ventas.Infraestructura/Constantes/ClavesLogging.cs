@@ -5,9 +5,9 @@ namespace SaludSa.Ventas.Infraestructura.Constantes;
 /// </summary>
 public static class ClavesLogging
 {
-    public const string IdVentas = "IdVentas";
+    // Constantes IdVentas, IdPlan, IdClientes movidas a Core.Certificado.Dominio.Constantes.ClavesLogging
+    // Usar: SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesLogging
     public const string StatusCode = "StatusCode";
-    public const string IdPlan = "IdPlan";
     public const string IdSponsor = "IdSponsor";
     public const string IdProducto = "IdProducto";
     public const string IdGrupoProducto = "IdGrupoProducto";

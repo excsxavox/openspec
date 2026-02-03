@@ -7,6 +7,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
+using ClavesLoggingCore = SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesLogging;
 using ClavesJsonInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesJson;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -52,7 +53,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfra.IdEmpresa, idEmpresa.Value.ToString() }
                 });
             return null;
@@ -74,7 +75,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() }
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                 });
             
             var respuestaGrpc = await _catalogosGrpcClient.ObtenerPlanesConPreciosAsync(
@@ -92,7 +93,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     {
                         { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                         { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                        { ClavesLoggingInfra.IdPlan, idPlan.ToString() }
+                        { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                     });
                 
                 return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, null, idVentas, cancellationToken);
@@ -107,7 +108,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     {
                         { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                         { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                        { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                        { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                         { ClavesLoggingInfra.ResponseContent, respuestaGrpc.DatosJson != null && respuestaGrpc.DatosJson.Length > 500 ? string.Concat(respuestaGrpc.DatosJson.AsSpan(0, 500), "...") : respuestaGrpc.DatosJson ?? "null" }
                     });
                 
@@ -125,7 +126,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() }
                 });
             
@@ -140,7 +141,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() }
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                 });
             
             return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, null, idVentas, cancellationToken);
@@ -167,7 +168,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfra.ResponseContent, responseContent.Length > 500 ? string.Concat(responseContent.AsSpan(0, 500), "...") : responseContent }
                 });
             return null;
@@ -193,7 +194,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 new Dictionary<string, string>
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfra.EsPersona, esPersonaValue.ToString() },
                     { ClavesLoggingInfra.NombrePlan, resultado.nombrePlan ?? "null" }
                 });
@@ -207,7 +208,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 new Dictionary<string, string>
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfra.NombrePlan, resultado.nombrePlan ?? "null" }
                 });
             
@@ -220,7 +221,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             new Dictionary<string, string>
             {
                 { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                { ClavesLoggingInfra.IdPlan, idPlan.ToString() }
+                { ClavesLoggingCore.IdPlan, idPlan.ToString() }
             });
         
         return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, null, idVentas, cancellationToken);
@@ -238,9 +239,9 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             new Dictionary<string, string>
             {
                 { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                 { ClavesLoggingInfra.NombrePlan, nombrePlanDesdeCatalogo ?? "null" },
-                { ClavesLoggingInfra.IdVentas, idVentas.ToString() }
+                { ClavesLoggingCore.IdVentas, idVentas.ToString() }
             });
         
         if (idSponsor == 9)
@@ -250,8 +251,8 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 new Dictionary<string, string>
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                    { ClavesLoggingInfra.IdVentas, idVentas.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() }
+                    { ClavesLoggingCore.IdVentas, idVentas.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                 });
             
             var tieneInmuebles = await VerificarSiVentaTieneInmueblesAsync(idVentas, cancellationToken);
@@ -262,8 +263,8 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 new Dictionary<string, string>
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                    { ClavesLoggingInfra.IdVentas, idVentas.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdVentas, idVentas.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfra.EsPersona, esPersona.ToString() },
                     { "TieneInmuebles", tieneInmuebles.ToString() }
                 });
@@ -282,8 +283,8 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             new Dictionary<string, string>
             {
                 { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
-                { ClavesLoggingInfra.IdVentas, idVentas.ToString() }
+                { ClavesLoggingCore.IdPlan, idPlan.ToString() },
+                { ClavesLoggingCore.IdVentas, idVentas.ToString() }
             });
         
         throw new InvalidOperationException(mensajeError);
@@ -309,7 +310,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClavesLoggingInfra.IdVentas, idVentas.ToString() }
+                    { ClavesLoggingCore.IdVentas, idVentas.ToString() }
                 });
             
             // En caso de error, asumir que NO tiene inmuebles (es persona) para evitar errores
@@ -516,7 +517,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() }
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                 });
             
             // 1. Obtener el JSON original de planes desde el catálogo (no planes-con-precios)
@@ -535,7 +536,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     {
                         { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                         { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                        { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                        { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                         { "MensajeGrpc", respuestaGrpc.Mensaje ?? "null" }
                     });
                 return null;
@@ -557,7 +558,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { "ResponseStructure", planesResponse.Value.ValueKind.ToString() },
                     { "ResponsePreview", responsePreview }
                 });
@@ -593,7 +594,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             {
                 { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                 { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                 { "StatusCode", rpcEx.StatusCode.ToString() },
                 { "Detail", rpcEx.Status.Detail ?? "null" }
             });
@@ -608,7 +609,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             {
                 { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                 { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                { ClavesLoggingInfra.IdPlan, idPlan.ToString() }
+                { ClavesLoggingCore.IdPlan, idPlan.ToString() }
             });
     }
 
@@ -621,7 +622,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             {
                 { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                 { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                 { "ResponseStructure", planesResponse.ValueKind.ToString() },
                 { "ResponsePreview", responsePreview }
             });
@@ -803,7 +804,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlanInterno.ToString() }
+                    { ClavesLoggingCore.IdPlan, idPlanInterno.ToString() }
                 });
             
             // Consultar planes-con-precios que tiene el mapeo entre ID interno y plan_id de Affinity
@@ -822,7 +823,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     {
                         { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                         { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                        { ClavesLoggingInfra.IdPlan, idPlanInterno.ToString() }
+                        { ClavesLoggingCore.IdPlan, idPlanInterno.ToString() }
                     });
                 return null;
             }
@@ -842,7 +843,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     "plan_id de Affinity encontrado",
                     new Dictionary<string, string>
                     {
-                        { ClavesLoggingInfra.IdPlan, idPlanInterno.ToString() },
+                        { ClavesLoggingCore.IdPlan, idPlanInterno.ToString() },
                         { "PlanIdAffinity", planIdAffinity.Value.ToString() }
                     });
             }
@@ -852,7 +853,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     "No se encontró plan_id de Affinity para el ID interno",
                     new Dictionary<string, string>
                     {
-                        { ClavesLoggingInfra.IdPlan, idPlanInterno.ToString() }
+                        { ClavesLoggingCore.IdPlan, idPlanInterno.ToString() }
                     });
             }
             
@@ -867,7 +868,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlanInterno.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlanInterno.ToString() },
                     { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() }
                 });
             return null;
@@ -881,7 +882,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlanInterno.ToString() }
+                    { ClavesLoggingCore.IdPlan, idPlanInterno.ToString() }
                 });
             return null;
         }
@@ -1003,7 +1004,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                     {
                         { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                         { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                        { ClavesLoggingInfra.IdPlan, idPlan.ToString() }
+                        { ClavesLoggingCore.IdPlan, idPlan.ToString() }
                     });
                 return null;
             }
@@ -1019,7 +1020,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 {
                     { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
                     { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingInfra.IdPlan, idPlan.ToString() },
+                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfra.ResponseContent, previewJson }
                 });
             return null;

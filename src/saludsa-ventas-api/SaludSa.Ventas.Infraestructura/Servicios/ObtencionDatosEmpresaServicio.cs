@@ -3,6 +3,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
+using ClavesLoggingCore = SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesLogging;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -62,7 +63,7 @@ public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
             new Dictionary<string, string>
             {
                 { ClavesLoggingInfra.IdCompania, idCompania.ToString() },
-                { ClavesLoggingInfra.IdVentas, idVentas.ToString() }
+                { ClavesLoggingCore.IdVentas, idVentas.ToString() }
             });
 
         return 9; // Valor por defecto para pruebas
