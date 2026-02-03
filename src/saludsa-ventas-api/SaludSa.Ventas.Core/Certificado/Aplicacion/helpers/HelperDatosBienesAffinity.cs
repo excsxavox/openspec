@@ -1,6 +1,8 @@
 using System;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
@@ -105,5 +107,108 @@ public static class HelperDatosBienesAffinity
         }
 
         throw new InvalidOperationException("No se puede obtener teléfono: el interviniente no tiene celular ni teléfono");
+    }
+
+    /// <summary>
+    /// Construye la dirección completa del inmueble para mostrar en mensajes de error o validación
+    /// Versión simplificada que usa formato " Y " como separador
+    /// </summary>
+    public static string ConstruirDireccionCompleta(Certificado.Entidades.Inmueble inmueble)
+    {
+        var partes = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
+            partes.Add(inmueble.CallePrincipal.ToUpperInvariant());
+
+        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
+            partes.Add(inmueble.NumeroCasa.ToUpperInvariant());
+
+        if (!string.IsNullOrWhiteSpace(inmueble.Sector))
+            partes.Add(inmueble.Sector.ToUpperInvariant());
+
+        if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
+            partes.Add(inmueble.CalleSecundaria.ToUpperInvariant());
+
+        var direccion = string.Join(" Y ", partes);
+
+        if (string.IsNullOrWhiteSpace(direccion))
+        {
+            direccion = "DIRECCIÓN NO ESPECIFICADA";
+        }
+
+        return direccion;
+    }
+
+    /// <summary>
+    /// Construye la dirección completa desde un DTO de inmueble
+    /// </summary>
+    public static string ConstruirDireccionCompletaDesdeDto(Inmuebles.InmuebleDto inmueble)
+    {
+        var partes = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
+            partes.Add(inmueble.CallePrincipal.ToUpperInvariant());
+
+        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
+            partes.Add(inmueble.NumeroCasa.ToUpperInvariant());
+
+        if (!string.IsNullOrWhiteSpace(inmueble.Sector))
+            partes.Add(inmueble.Sector.ToUpperInvariant());
+
+        if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
+            partes.Add(inmueble.CalleSecundaria.ToUpperInvariant());
+
+        var direccion = string.Join(" Y ", partes);
+
+        if (string.IsNullOrWhiteSpace(direccion))
+        {
+            direccion = "DIRECCIÓN NO ESPECIFICADA";
+        }
+
+        return direccion;
+    }
+
+    /// <summary>
+    /// Normaliza un texto para comparación (mayúsculas, sin espacios extra)
+    /// </summary>
+    public static string NormalizarTexto(string texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+            return string.Empty;
+
+        return texto.Trim().ToUpperInvariant();
+    }
+
+    /// <summary>
+    /// Compara si dos inmuebles tienen la misma dirección
+    /// </summary>
+    public static bool SonDireccionesIguales(
+        Ventas.InmuebleCompletoRequest inmueble1,
+        Certificado.Entidades.Inmueble inmueble2)
+    {
+        // Normalizar y comparar los campos principales de la dirección
+        var callePrincipal1 = NormalizarTexto(inmueble1.CallePrincipal ?? string.Empty);
+        var callePrincipal2 = NormalizarTexto(inmueble2.CallePrincipal ?? string.Empty);
+
+        var numeroCasa1 = NormalizarTexto(inmueble1.NumeroCasa ?? string.Empty);
+        var numeroCasa2 = NormalizarTexto(inmueble2.NumeroCasa ?? string.Empty);
+
+        var sector1 = NormalizarTexto(inmueble1.Sector ?? string.Empty);
+        var sector2 = NormalizarTexto(inmueble2.Sector ?? string.Empty);
+
+        // Comparar provincia y ciudad
+        var mismaProvincia = inmueble1.IdCatProvincia == inmueble2.IdCatProvincia;
+        var mismaCiudad = inmueble1.IdCatCiudad == inmueble2.IdCatCiudad;
+
+        // Dos direcciones son iguales si:
+        // - Misma provincia y ciudad
+        // - Misma calle principal
+        // - Mismo número de casa
+        // - Mismo sector (si ambos tienen sector)
+        return mismaProvincia &&
+               mismaCiudad &&
+               callePrincipal1 == callePrincipal2 &&
+               numeroCasa1 == numeroCasa2 &&
+               (string.IsNullOrWhiteSpace(sector1) || string.IsNullOrWhiteSpace(sector2) || sector1 == sector2);
     }
 }

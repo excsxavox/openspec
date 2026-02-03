@@ -19,7 +19,7 @@ public static class ConstructorEntidadesHelper
         string usuarioAuditoria)
     {
         // Si interviniente existe, no se debe construir/actualizar, solo usar el existente
-        // Este m├®todo solo se llama cuando intervinienteExistente es null (nueva creaci├│n)
+        // Este método solo se llama cuando intervinienteExistente es null (nueva creaci├│n)
         if (intervinienteExistente != null)
         {
             // No se actualiza, solo se retorna el existente
@@ -64,7 +64,7 @@ public static class ConstructorEntidadesHelper
         var clienteRequest = request.Cliente;
 
         // Si cliente existe, no se debe construir/actualizar, solo usar la existente
-        // Este m├®todo solo se llama cuando clienteExistente es null (nueva creaci├│n)
+        // Este método solo se llama cuando clienteExistente es null (nueva creaci├│n)
         if (clienteExistente != null)
         {
             // No se actualiza, solo se retorna el existente

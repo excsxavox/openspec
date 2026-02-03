@@ -300,77 +300,6 @@ public class ServicioUsuarios : IServicioUsuarios
         return (idUsuario, ((string?)null, (string?)null));
     }
 
-    private async Task<(Guid idUsuario, (string? nombreCompleto, string? numeroIdentificacion) info)> ProcesarRespuestaExitosaUsuarioAsync(
-        Guid idUsuario,
-        HttpResponseMessage response,
-        CancellationToken cancellationToken)
-    {
-        var content = await response.Content.ReadAsStringAsync(cancellationToken);
-        
-        LogRespuestaApiUsuarioRecibida(idUsuario, content);
-        
-        try
-        {
-            // Primero verificar si la respuesta tiene status: false (error del servicio externo)
-            var respuestaConStatus = JsonSerializer.Deserialize<RespuestaApiConStatus>(content, JsonOptions);
-            
-            if (respuestaConStatus?.Status == false)
-            {
-                // El servicio externo retornó HTTP 200 pero con status: false
-                var mensajeError = ExtraerMensajeErrorDesdeRespuesta(respuestaConStatus, content);
-                
-                _loggerEventGrid.Error(
-                    "El servicio externo retornó error en la respuesta (status: false)",
-                    null,
-                    new Dictionary<string, string>
-                    {
-                        { ClaveLogIdUsuario, idUsuario.ToString() },
-                        { ClaveLogMensaje, mensajeError },
-                        { ClaveLogContentPreview, content.Length > 1000 ? string.Concat(content.AsSpan(0, 1000), "...") : content }
-                    });
-                
-                // Lanzar excepción para que se propague el error correctamente
-                throw new InvalidOperationException(mensajeError);
-            }
-            
-            var respuestaApi = JsonSerializer.Deserialize<RespuestaApi<UsuarioDtoConIdentificacion>>(content, JsonOptions);
-            
-            if (respuestaApi?.Data != null)
-            {
-                _loggerEventGrid.Info("Datos de usuario deserializados correctamente", new Dictionary<string, string>
-                {
-                    { ClaveLogIdUsuario, idUsuario.ToString() },
-                    { "NombreCompleto", respuestaApi.Data.NombreCompleto ?? "null" },
-                    { "Nombre", respuestaApi.Data.Nombre ?? "null" },
-                    { "Apellido", respuestaApi.Data.Apellido ?? "null" },
-                    { "Identificacion", respuestaApi.Data.Identificacion ?? respuestaApi.Data.Documento ?? "null" }
-                });
-                
-                return ProcesarDatosUsuario(idUsuario, respuestaApi.Data);
-            }
-            
-            LogRespuestaSinDatos(idUsuario, respuestaApi);
-        }
-        catch (InvalidOperationException)
-        {
-            // Re-lanzar excepciones de negocio
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al obtener información de usuario por gRPC",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogIdUsuario, idUsuario.ToString() },
-                    { ClaveLogMensaje, ex.Message }
-                });
-        }
-        
-        return (idUsuario, ((string?)null, (string?)null));
-    }
-    
     private static string ExtraerMensajeErrorDesdeRespuesta(RespuestaApiConStatus respuesta, string contenidoCompleto)
     {
         if (respuesta.Error.HasValue && respuesta.Error.Value.ValueKind == JsonValueKind.Object)
@@ -468,11 +397,16 @@ public class ServicioUsuarios : IServicioUsuarios
         Guid idUsuario,
         UsuarioDtoConIdentificacion usuario)
     {
-        var nombreCompleto = !string.IsNullOrWhiteSpace(usuario.NombreCompleto)
-            ? usuario.NombreCompleto
-            : (!string.IsNullOrWhiteSpace(usuario.Nombre) && !string.IsNullOrWhiteSpace(usuario.Apellido)
-                ? $"{usuario.Nombre} {usuario.Apellido}".Trim()
-                : null);
+        // Determinar nombre completo: usar NombreCompleto si está disponible, sino construir desde Nombre y Apellido
+        string? nombreCompleto = null;
+        if (!string.IsNullOrWhiteSpace(usuario.NombreCompleto))
+        {
+            nombreCompleto = usuario.NombreCompleto;
+        }
+        else if (!string.IsNullOrWhiteSpace(usuario.Nombre) && !string.IsNullOrWhiteSpace(usuario.Apellido))
+        {
+            nombreCompleto = $"{usuario.Nombre} {usuario.Apellido}".Trim();
+        }
         
         // Usar Identificacion o Documento como fallback
         var identificacion = !string.IsNullOrWhiteSpace(usuario.Identificacion) 
@@ -504,19 +438,6 @@ public class ServicioUsuarios : IServicioUsuarios
         });
     }
 
-    private async Task ProcesarRespuestaErrorUsuarioAsync(
-        Guid idUsuario,
-        HttpResponseMessage response,
-        CancellationToken cancellationToken)
-    {
-        var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-        _loggerEventGrid.Warning("Error al obtener usuario", new Dictionary<string, string>
-        {
-            { ClaveLogIdUsuario, idUsuario.ToString() },
-            { ClaveLogStatusCode, response.StatusCode.ToString() },
-            { "ErrorContent", errorContent.Length > 500 ? string.Concat(errorContent.AsSpan(0, 500), "...") : errorContent }
-        });
-    }
 
     private void LogResumenUsuariosObtenidos(
         List<Guid> idsUsuariosList,

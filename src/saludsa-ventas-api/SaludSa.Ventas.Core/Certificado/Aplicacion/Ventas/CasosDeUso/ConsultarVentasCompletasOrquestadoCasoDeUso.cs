@@ -5,6 +5,7 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -190,7 +191,7 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
     {
         foreach (var inmueble in inmuebles)
         {
-            var direccion = ConstruirDireccionCompleta(inmueble);
+            var direccion = HelperDatosBienesAffinity.ConstruirDireccionCompletaDesdeDto(inmueble);
             if (EsDireccionValida(direccion) && !direccionesBienes.Contains(direccion))
             {
                 direccionesBienes.Add(direccion);
@@ -272,28 +273,7 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
     /// </summary>
     private static string ConstruirDireccionCompleta(InmuebleDto inmueble)
     {
-        var partes = new List<string>();
-
-        if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
-            partes.Add(inmueble.CallePrincipal.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
-            partes.Add(inmueble.NumeroCasa.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.Sector))
-            partes.Add(inmueble.Sector.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
-            partes.Add(inmueble.CalleSecundaria.ToUpperInvariant());
-
-        var direccion = string.Join(" Y ", partes);
-        
-        if (string.IsNullOrWhiteSpace(direccion))
-        {
-            direccion = "DIRECCIÓN NO ESPECIFICADA";
-        }
-
-        return direccion;
+        return HelperDatosBienesAffinity.ConstruirDireccionCompletaDesdeDto(inmueble);
     }
 
     /// <summary>
