@@ -211,9 +211,9 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
         // Solo el primer nivel tiene asterisco
         for (int i = 0; i < tiposZonaPorNivel.Count; i++)
         {
-            var nivel = i + 1;
+            var nombreZona = tiposZonaPorNivel[i].ToUpper();
             var asterisco = i == 0 ? "*" : "";
-            cabeceras.Add($"COD. ZONIFICACIÓN NIVEL {nivel}{asterisco} (ver catálogo)");
+            cabeceras.Add($"COD. {nombreZona}{asterisco} (ver catálogo)");
         }
 
         return cabeceras;
