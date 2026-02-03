@@ -22,12 +22,10 @@ using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using DatosClienteInfraestructura = SaludSa.Ventas.Infraestructura.Servicios.Datos.DatosCliente;
 using DatosRegistroAffinityInfraestructura = SaludSa.Ventas.Infraestructura.Servicios.Datos.DatosRegistroAffinity;
-using DatosRequestRegistrarPersonaInfraestructura = SaludSa.Ventas.Infraestructura.Servicios.Datos.DatosRequestRegistrarPersona;
-using DatosRequestRegistrarPropiedadInfraestructura = SaludSa.Ventas.Infraestructura.Servicios.Datos.DatosRequestRegistrarPropiedad;
 using DatosClienteCore = SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos.DatosCliente;
 using DatosRegistroAffinityCore = SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos.DatosRegistroAffinity;
-using DatosRequestRegistrarPersonaCore = SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos.DatosRequestRegistrarPersona;
-using DatosRequestRegistrarPropiedadCore = SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos.DatosRequestRegistrarPropiedad;
+using DatosRequestRegistrarPersona = SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos.DatosRequestRegistrarPersona;
+using DatosRequestRegistrarPropiedad = SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos.DatosRequestRegistrarPropiedad;
 using ClavesLoggingInfraestructura = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
 using ClavesLoggingCore = SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesLogging;
 using ClavesJsonInfraestructura = SaludSa.Ventas.Infraestructura.Constantes.ClavesJson;
@@ -2030,26 +2028,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
 
 
-    /// <summary>
-    /// Busca un género por nombre
-    /// </summary>
-    private static int? BuscarGeneroPorNombre(string? nameValue, string codigoNormalizado, int idAffinity)
-    {
-        if (string.IsNullOrWhiteSpace(nameValue))
-        {
-            return null;
-        }
-
-        var nameNormalizado = nameValue.Trim().ToUpperInvariant();
-        if (nameNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return idAffinity;
-        }
-
-        return null;
-    }
-
-
 
 
 
@@ -2440,7 +2418,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 FechaNacimiento = datosTitular.FechaNacimiento
             };
             
-            var datosRequest = new DatosRequestRegistrarPersonaCore(
+            var datosRequest = new DatosRequestRegistrarPersona(
                 datosTitularCore, generoIdAffinity, datosUbicacion, datosVendedorZona,
                 intervinienteTitular, datosContacto, venta.IdPlan, datosMetodoPago, 
                 detailPlanIdAffinity, idTipoPago, idTipoCliente);
@@ -3003,7 +2981,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Construye el request para registrar persona en Affinity
     /// </summary>
-    private static object ConstruirRequestRegistrarPersona(DatosRequestRegistrarPersonaCore datos)
+    private static object ConstruirRequestRegistrarPersona(DatosRequestRegistrarPersona datos)
     {
         // Obtener dirección del interviniente, usar string vacío si está vacía
         var direccion = datos.IntervinienteTitular.Direccion ?? string.Empty;
@@ -3137,7 +3115,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             };
             
             var catalogosBaseUrl = _configuracionAffinity.Configuration[ValoresConstantes.CatalogosApiBaseUrl]!;
-            var datosRequest = new DatosRequestRegistrarPropiedadCore(
+            var datosRequest = new DatosRequestRegistrarPropiedad(
                 datosTitularCore, venta, provinciaIdAffinity, ciudadIdAffinity, vendedorIdAffinity,
                 tipoCuentaIdAffinity, tieneCoberturaContenido, tieneCoberturaEstructura,
                 estructuraId, nombreNegocio, direccion, email, telefono, tipoTelefonoId,
@@ -3327,7 +3305,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// Construye el request para registrar propiedad
     /// Todos los datos de dirección, calles y demás campos del inmueble se toman de la tabla Inmuebles
     /// </summary>
-    private static object ConstruirRequestRegistrarPropiedad(DatosRequestRegistrarPropiedadCore datos)
+    private static object ConstruirRequestRegistrarPropiedad(DatosRequestRegistrarPropiedad datos)
     {
         // Construir sucursal con TODOS los datos del INMUEBLE (no del interviniente)
         var sucursal = new
