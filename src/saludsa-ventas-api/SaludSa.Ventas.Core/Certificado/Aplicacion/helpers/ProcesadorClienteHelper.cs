@@ -5,7 +5,7 @@ using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 public class ProcesadorClienteHelper
 {

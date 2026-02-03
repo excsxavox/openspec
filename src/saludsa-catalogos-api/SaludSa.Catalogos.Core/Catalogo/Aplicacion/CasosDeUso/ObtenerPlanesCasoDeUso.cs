@@ -1,9 +1,10 @@
 using AutoMapper;
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 
@@ -16,16 +17,16 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
 {
     private readonly IServicioCache _cache;
     private readonly IMapper _mapper;
-    private readonly ILogger<ObtenerPlanesCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerPlanesCasoDeUso(
         IServicioCache cache,
         IMapper mapper,
-        ILogger<ObtenerPlanesCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _cache = cache;
         _mapper = mapper;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<ObtenerPlanesResultado> EjecutarAsync(
@@ -48,7 +49,9 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
 
             if (string.IsNullOrEmpty(jsonPlanes))
             {
-                _logger.LogWarning("Catálogo de planes no disponible en caché para Sponsor {IdSponsor}", request.idSponsor);
+                _loggerEventGrid.Warning(
+                    "Catálogo de planes no disponible en caché para Sponsor",
+                    new Dictionary<string, string> { { "IdSponsor", request.idSponsor.ToString() } });
                 return new ObtenerPlanesResultado(
                     Exitoso: false,
                     MensajeError: $"No se encontraron planes disponibles para el sponsor {request.idSponsor}"
@@ -60,10 +63,13 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
                 request.idSponsor,
                 request.idProductos);
 
-            if (_logger.IsEnabled(LogLevel.Information))
-                _logger.LogInformation(
-                    "Se encontraron {CantidadPlanes} planes para Sponsor {IdSponsor}",
-                    planes.Count, request.idSponsor);
+            _loggerEventGrid.Info(
+                "Se encontraron planes para Sponsor",
+                new Dictionary<string, string>
+                {
+                    { "CantidadPlanes", planes.Count.ToString() },
+                    { "IdSponsor", request.idSponsor.ToString() }
+                });
 
             // Validar si hay resultados
             if (planes == null || planes.Count == 0)
@@ -89,9 +95,10 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al obtener planes para Sponsor {IdSponsor}",
-                request.idSponsor);
+            _loggerEventGrid.Error(
+                "Error al obtener planes para Sponsor",
+                ex,
+                new Dictionary<string, string> { { "IdSponsor", request.idSponsor.ToString() } });
 
             return new ObtenerPlanesResultado(
                 Exitoso: false,
@@ -125,7 +132,10 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al validar sponsor {SponsorId}", sponsorId);
+            _loggerEventGrid.Error(
+                "Error al validar sponsor",
+                ex,
+                new Dictionary<string, string> { { "SponsorId", sponsorId.ToString() } });
             return (false, "Error al validar sponsor", null);
         }
     }
@@ -137,7 +147,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
 
         if (string.IsNullOrEmpty(jsonEmpresas))
         {
-            _logger.LogWarning("Catálogo de empresas no disponible en caché");
+            _loggerEventGrid.Warning("Catálogo de empresas no disponible en caché", new Dictionary<string, string>());
             return null;
         }
 
@@ -179,7 +189,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al filtrar planes");
+            _loggerEventGrid.Error("Error al filtrar planes", ex, new Dictionary<string, string>());
             return new List<PlanDto>();
         }
     }
@@ -205,7 +215,13 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Error al procesar un plan individual");
+                _loggerEventGrid.Warning(
+                    "Error al procesar un plan individual",
+                    new Dictionary<string, string>
+                    {
+                        { "ExceptionMessage", ex.Message },
+                        { "ExceptionType", ex.GetType().Name }
+                    });
             }
         }
 
@@ -216,15 +232,15 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
             var primerosRechazos = planesRechazados.Take(10).Select(r => 
                 $"plan_id={r.planId}, product_id={r.productId}, razón={r.razon}").ToList();
             
-            _logger.LogWarning(
-                "No se encontraron planes después del filtrado. " +
-                "Productos buscados: [{Productos}]. " +
-                "Total planes procesados: {Total}, Planes rechazados: {Rechazados}. " +
-                "Primeros rechazos: {PrimerosRechazos}",
-                productosBuscados,
-                planesRechazados.Count,
-                planesRechazados.Count,
-                string.Join("; ", primerosRechazos));
+            _loggerEventGrid.Warning(
+                "No se encontraron planes después del filtrado",
+                new Dictionary<string, string>
+                {
+                    { "Productos", productosBuscados },
+                    { "Total", planesRechazados.Count.ToString() },
+                    { "Rechazados", planesRechazados.Count.ToString() },
+                    { "PrimerosRechazos", string.Join("; ", primerosRechazos) }
+                });
         }
 
         return planesDict;

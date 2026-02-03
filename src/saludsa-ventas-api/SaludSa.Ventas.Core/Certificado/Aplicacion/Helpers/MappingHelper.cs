@@ -1,6 +1,6 @@
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
 /// Helper para operaciones de mapeo comunes en casos de uso de ventas

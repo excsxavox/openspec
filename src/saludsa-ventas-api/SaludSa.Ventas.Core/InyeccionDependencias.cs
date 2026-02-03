@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes.CasosDeUso;
@@ -14,6 +14,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
@@ -122,6 +123,9 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerCertificadoExistenteCasoDeUso, ObtenerCertificadoExistenteCasoDeUso>();
         services.AddScoped<IProcesarSalidaPdfCasoDeUso, ProcesarSalidaPdfCasoDeUso>();
         services.AddScoped<IOrquestarGeneracionCertificadoCasoDeUso, OrquestarGeneracionCertificadoCasoDeUso>();
+        
+        // Servicios de aplicación de Certificados (orquestadores)
+        // Las implementaciones están en Infraestructura
         
         // Casos de uso de Digitalización (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();

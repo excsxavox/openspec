@@ -11,7 +11,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 
@@ -361,7 +361,7 @@ public class DigitalizacionControlador : VentasControladorBase
             {
                 var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente);
                 var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
-                var clientesActivos = clientes.Where(c => c.Activo).Select(c => c.IdClientes);
+                var clientesActivos = VentaConsultaHelper.ObtenerIdsClientesActivos(clientes);
                 idsClientes.AddRange(clientesActivos);
             }
 

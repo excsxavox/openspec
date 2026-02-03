@@ -1,9 +1,9 @@
 using Moq;
-using Microsoft.Extensions.Logging;
 using AutoMapper;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Core.PruebasUnitarias.GruposProducto;
@@ -16,14 +16,14 @@ public class ObtenerGruposProductoPruebasUnitarias
 {
     private readonly Mock<IServicioCache> _mockCache;
     private readonly Mock<IMapper> _mockMapper;
-    private readonly Mock<ILogger<ObtenerGruposProductoCasoDeUso>> _mockLogger;
+    private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ObtenerGruposProductoCasoDeUso _casoDeUso;
 
     public ObtenerGruposProductoPruebasUnitarias()
     {
         _mockCache = new Mock<IServicioCache>();
         _mockMapper = new Mock<IMapper>();
-        _mockLogger = new Mock<ILogger<ObtenerGruposProductoCasoDeUso>>();
+        _mockLogger = new Mock<ILoggerPort>();
         _casoDeUso = new ObtenerGruposProductoCasoDeUso(_mockCache.Object, _mockMapper.Object, _mockLogger.Object);
     }
 

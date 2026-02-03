@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using System.Threading;
@@ -9,26 +9,23 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 public class VentasApiCliente : IVentasApiCliente
 {
     private readonly IVentaRepositorio _repositorio;
-    private readonly ILogger<VentasApiCliente> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public VentasApiCliente(
         IVentaRepositorio repositorio,
-        ILogger<VentasApiCliente> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public Task<VentaEstadoActual?> ObtenerEstadoVentaAsync(
         Guid ventaId,
         CancellationToken cancellationToken)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Obteniendo estado de venta {VentaId} desde repositorio",
-                ventaId);
-        }
+        _loggerEventGrid.Info(
+            "Obteniendo estado de venta desde repositorio",
+            new Dictionary<string, string> { { "VentaId", ventaId.ToString() } });
 
         return _repositorio.ObtenerEstadoActualAsync(ventaId, cancellationToken);
     }
@@ -40,13 +37,13 @@ public class VentasApiCliente : IVentasApiCliente
         string? observacion,
         CancellationToken cancellationToken)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Actualizando estado de venta {VentaId} a {NuevoEstado} desde repositorio",
-                ventaId,
-                nuevoEstado);
-        }
+        _loggerEventGrid.Info(
+            "Actualizando estado de venta desde repositorio",
+            new Dictionary<string, string>
+            {
+                { "VentaId", ventaId.ToString() },
+                { "NuevoEstado", nuevoEstado }
+            });
 
         return _repositorio.ActualizarEstadoAsync(
             ventaId,

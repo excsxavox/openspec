@@ -9,7 +9,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Api.Grpc;
@@ -271,7 +271,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         {
             var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente);
             var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
-            var clientesActivos = clientes.Where(c => c.Activo).Select(c => c.IdClientes);
+            var clientesActivos = VentaConsultaHelper.ObtenerIdsClientesActivos(clientes);
             idsClientes.AddRange(clientesActivos);
         }
 

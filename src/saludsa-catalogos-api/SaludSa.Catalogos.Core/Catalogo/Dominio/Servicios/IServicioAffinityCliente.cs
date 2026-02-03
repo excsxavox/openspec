@@ -37,6 +37,20 @@ public interface IServicioAffinityCliente
         string endpoint,
         string jsonBody,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene las plantillas HTML de certificado desde Affinity
+    /// </summary>
+    /// <param name="clientTypeId">ID del tipo de cliente</param>
+    /// <param name="planId">ID del plan</param>
+    /// <param name="paymentTypeId">ID del tipo de pago</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de plantillas HTML o null si hay error</returns>
+    Task<List<string>?> ObtenerPlantillasCertificadoAsync(
+        long clientTypeId,
+        long planId,
+        long paymentTypeId,
+        CancellationToken cancellationToken = default);
 }
 
 
