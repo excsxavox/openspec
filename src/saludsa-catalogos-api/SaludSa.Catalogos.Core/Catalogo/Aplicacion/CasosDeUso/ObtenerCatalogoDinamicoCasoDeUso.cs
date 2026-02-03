@@ -1,10 +1,11 @@
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -19,7 +20,7 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
     private readonly ITransformadorParametrosServicio _transformadorParametros;
     private readonly IConstruccionClaveCacheServicio _construccionClaveCache;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
-    private readonly ILogger<ObtenerCatalogoDinamicoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerCatalogoDinamicoCasoDeUso(
         IServicioCache cache,
@@ -27,14 +28,14 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
         ITransformadorParametrosServicio transformadorParametros,
         IConstruccionClaveCacheServicio construccionClaveCache,
         IOptions<AffinityEndpointsOptions> catalogosOptions,
-        ILogger<ObtenerCatalogoDinamicoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _cache = cache;
         _affinityCliente = affinityCliente;
         _transformadorParametros = transformadorParametros;
         _construccionClaveCache = construccionClaveCache;
         _catalogosConfig = catalogosOptions.Value.Catalogos;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<ObtenerCatalogoDinamicoResultado> EjecutarAsync(
@@ -69,7 +70,10 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener catálogo: {TipoCatalogo}", request.TipoCatalogo);
+            _loggerEventGrid.Error(
+                "Error al obtener catálogo",
+                ex,
+                new Dictionary<string, string> { { "TipoCatalogo", request.TipoCatalogo } });
             return CrearResultadoErrorInterno(ex.Message);
         }
     }
@@ -101,8 +105,9 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
 
         if (redisTieneArrayVacio)
         {
-            _logger.LogWarning("Redis contiene array vacío para {Catalogo}. Retornando 'No se encontraron resultados' sin consultar Affinity", 
-                tipoCatalogo);
+            _loggerEventGrid.Warning(
+                "Redis contiene array vacío. Retornando 'No se encontraron resultados' sin consultar Affinity",
+                new Dictionary<string, string> { { "Catalogo", tipoCatalogo } });
             return null;
         }
 
@@ -245,7 +250,10 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
 
     private (ObtenerCatalogoDinamicoResultado error, string? jsonRaw) ManejarErrorAffinity(string tipoCatalogo, Exception ex)
     {
-        _logger.LogError(ex, "Error al obtener catálogo desde Affinity: {TipoCatalogo}", tipoCatalogo);
+        _loggerEventGrid.Error(
+            "Error al obtener catálogo desde Affinity",
+            ex,
+            new Dictionary<string, string> { { "TipoCatalogo", tipoCatalogo } });
         var resultadoError = new ObtenerCatalogoDinamicoResultado(
             Exitoso: false,
             Mensaje: $"Error al obtener catálogo '{tipoCatalogo}' desde Affinity",
@@ -267,8 +275,9 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             // Si no hay resultados después del filtro, retornar array vacío
             if (elementosFiltrados.Count == 0)
             {
-                if (_logger.IsEnabled(LogLevel.Information))
-                    _logger.LogInformation("No se encontraron elementos con classification_id={ClassificationId}", classificationIdBuscado);
+                _loggerEventGrid.Info(
+                    "No se encontraron elementos con classification_id",
+                    new Dictionary<string, string> { { "ClassificationId", classificationIdBuscado.ToString() } });
                 return new List<object>();
             }
             
@@ -278,8 +287,10 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al aplicar filtro por classification_id={ClassificationId}, retornando datos sin filtrar", 
-                classificationIdBuscado);
+            _loggerEventGrid.Error(
+                "Error al aplicar filtro por classification_id, retornando datos sin filtrar",
+                ex,
+                new Dictionary<string, string> { { "ClassificationId", classificationIdBuscado.ToString() } });
             // Continuar con datos sin filtrar si falla el filtrado
             return JsonSerializer.Deserialize<object>(JsonSerializer.Serialize(elementoJson))!;
         }
@@ -338,7 +349,14 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Error al agregar hierarchy_code a {TipoCatalogo}, retornando datos originales", tipoCatalogo);
+                _loggerEventGrid.Warning(
+                    "Error al agregar hierarchy_code, retornando datos originales",
+                    new Dictionary<string, string>
+                    {
+                        { "TipoCatalogo", tipoCatalogo },
+                        { "ExceptionMessage", ex.Message },
+                        { "ExceptionType", ex.GetType().Name }
+                    });
                 // Continuar con datos originales si falla
             }
         }

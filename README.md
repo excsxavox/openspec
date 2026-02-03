@@ -33,6 +33,6 @@ DEFINICION DE DOMINIOS  GRPC            HTTP
 4. MENU:                5004            7004
 5. REPORTES:            5005            7005
 6. CATALOGOS:           5006            7006
-7. BLOB STORAGE:        5007            7007
+7. BLOB STORAGE:        5010            7010
 8. SEGURIDAD:           5009            7009
-9. REQUERIMIENTOS:      5010            7010
+9. REQUERIMIENTOS:      (sin asignar)

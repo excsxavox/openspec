@@ -4,12 +4,12 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -37,20 +37,17 @@ public class GuardarVentaCompletaCasoDeUso
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
     private readonly ISeguridadGrpcClient _seguridadGrpcClient;
-    private readonly ILogger<GuardarVentaCompletaCasoDeUso> _logger;
 
     public GuardarVentaCompletaCasoDeUso(
         IVentasUnidadTrabajo unidadTrabajo,
         ILoggerPort loggerEventGrid,
         IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
-        ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger<GuardarVentaCompletaCasoDeUso> logger)
+        ISeguridadGrpcClient seguridadGrpcClient)
     {
         _unidadTrabajo = unidadTrabajo ?? throw new ArgumentNullException(nameof(unidadTrabajo));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
         _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     #region Métodos Auxiliares para Refactorización
@@ -336,7 +333,6 @@ public class GuardarVentaCompletaCasoDeUso
             metodoPagoRequest.TransferenciaBancaria,
             metodoPagoRequest.IdCatTipoMetodoPago,
             _seguridadGrpcClient,
-            _logger,
             cancellationToken);
 
         var metodoPagoCliente = new MetodoPagoCliente
@@ -379,7 +375,6 @@ public class GuardarVentaCompletaCasoDeUso
             metodoPagoRequest.TransferenciaBancaria,
             metodoPagoRequest.IdCatTipoMetodoPago,
             _seguridadGrpcClient,
-            _logger,
             cancellationToken);
 
         metodoPagoCliente.IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago;
@@ -1000,40 +995,13 @@ public class GuardarVentaCompletaCasoDeUso
         if (inmueble == null)
             return Resultado<List<InmuebleDto>>.Fallo("Error interno: no se pudo resolver el inmueble para la venta.");
 
-        inmueblesDto.Add(CrearInmuebleDto(inmueble));
+        inmueblesDto.Add(VentaCompletaHelper.ConvertirInmuebleADto(inmueble));
         return Resultado<List<InmuebleDto>>.Exito(inmueblesDto);
     }
 
     private static VentaDto CrearVentaDto(Venta venta)
     {
-        return new VentaDto(
-            IdVentas: venta.IdVentas,
-            IdVentasPadre: venta.IdVentasPadre,
-            IdCompania: venta.IdCompania,
-            IdClienteTipoContratante: venta.IdClienteTipoContratante,
-            IdClienteTipoTitular: venta.IdClienteTipoTitular,
-            IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
-            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
-            IdGrupoProducto: venta.IdGrupoProducto,
-            IdProducto: venta.IdProducto,
-            IdPlan: venta.IdPlan,
-            IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
-            Monto: venta.Monto,
-            IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear GUID string o JSON array a List<Guid>?
-            IdCatEtapa: venta.IdCatEtapa,
-            IdCatEstado: venta.IdCatEstado ?? string.Empty,
-            IdCatTipoVenta: venta.IdCatTipoVenta,
-            IdVendedor: venta.IdVendedor,
-            IdJerarquiaZona: venta.IdJerarquiaZona,
-            IdLugar: venta.IdLugar,
-            FechaVenta: venta.FechaVenta,
-            Activo: venta.Activo,
-            FechaCreacion: venta.FechaCreacion,
-            FechaModificacion: venta.FechaModificacion,
-            FechaEliminacion: venta.FechaEliminacion,
-            UsuarioCreacion: venta.UsuarioCreacion,
-            UsuarioModificacion: venta.UsuarioModificacion,
-            UsuarioEliminacion: venta.UsuarioEliminacion);
+        return VentaMapperHelper.MapearADto(venta);
     }
 
     private static Resultado<GuardarVentaCompletaResponse>? ValidarRequestInicial(
@@ -1758,7 +1726,7 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         // Verificar si es cliente natural (sin razón social)
-        var esClienteNatural = string.IsNullOrWhiteSpace(clienteContratante.Interviniente.RazonSocial);
+        var esClienteNatural = VentaConsultaHelper.EsClienteNatural(clienteContratante.Interviniente);
         if (!esClienteNatural)
         {
             return null; // Solo validar para clientes naturales
@@ -1772,7 +1740,7 @@ public class GuardarVentaCompletaCasoDeUso
                        v.IdGrupoProducto == request.IdGrupoProducto &&
                        (v.IdClienteTipoContratante == request.IdClienteTipoContratante ||
                         v.IdClienteTipoTitular == request.IdClienteTipoContratante) &&
-                       (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADO" || v.IdCatEstado == "APROBADO"))
+                       VentaConsultaHelper.EsEstadoVentaActivo(v.IdCatEstado))
             .ToListAsync(cancellationToken);
 
         if (ventasActivasBienes.Count == 0)
@@ -1793,12 +1761,12 @@ public class GuardarVentaCompletaCasoDeUso
         foreach (var inmuebleNuevo in request.Inmuebles)
         {
             var inmuebleDuplicado = inmueblesExistentes
-                .FirstOrDefault(i => SonDireccionesIguales(inmuebleNuevo, i));
+                .FirstOrDefault(i => DatosBienesAffinityHelper.SonDireccionesIguales(inmuebleNuevo, i));
 
             if (inmuebleDuplicado != null)
             {
                 // Construir la dirección completa para el mensaje de error
-                var direccionCompleta = ConstruirDireccionCompleta(inmuebleDuplicado);
+                var direccionCompleta = DatosBienesAffinityHelper.ConstruirDireccionCompleta(inmuebleDuplicado);
 
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
                     $"El cliente ya dispone de un plan activo para el bien en la dirección: {direccionCompleta}. No puede continuar con la venta.");

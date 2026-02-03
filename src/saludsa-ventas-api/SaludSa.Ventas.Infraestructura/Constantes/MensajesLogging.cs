@@ -13,4 +13,5 @@ public static class MensajesLogging
     public const string ErrorObtenerCodigoIdentificacion = "Error al obtener código de identificación desde catálogo de Affinity";
     public const string NoSePudoObtenerProvincias = "No se pudo obtener provincias desde el catálogo de Affinity";
     public const string NoSePudoObtenerCiudades = "No se pudo obtener ciudades desde el catálogo de Affinity";
+    public const string SeEsperaGuidParaBuscarEnCatalogoDetalles = "Se espera un GUID para buscar en CatalogoDetalles.";
 }

@@ -14,6 +14,18 @@ service CatalogosGrpc {
   
   // Ejecuta la precarga de todos los catalogos en Redis
   rpc PrecargarCatalogos (PrecargarSolicitud) returns (PrecargarRespuesta);
+  
+  // Obtiene planes con precios organizados jerárquicamente
+  rpc ObtenerPlanesConPrecios (ObtenerPlanesConPreciosSolicitud) returns (CatalogoRespuesta);
+  
+  // Registra una persona/venta en Affinity
+  rpc RegistrarPersona (RegistrarPersonaSolicitud) returns (CatalogoRespuesta);
+  
+  // Registra una propiedad/venta en Affinity
+  rpc RegistrarPropiedad (RegistrarPropiedadSolicitud) returns (CatalogoRespuesta);
+  
+  // Obtiene las plantillas HTML de certificado desde Affinity
+  rpc ObtenerPlantillasCertificado (ObtenerPlantillasCertificadoSolicitud) returns (CatalogoRespuesta);
 }
 
 // Solicitud para obtener un catalogo especifico
@@ -55,6 +67,31 @@ message PrecargarRespuesta {
   int32 catalogos_actualizados = 3;
   repeated string catalogos = 4;
   string fecha_precarga = 5;
+}
+
+// Solicitud para obtener planes con precios
+message ObtenerPlanesConPreciosSolicitud {
+  int64 id_sponsor = 1;
+  repeated int64 id_grupos_producto = 2;
+  string periodicidad = 3;
+  int32 tipo_identificacion = 4;
+}
+
+// Solicitud para registrar persona (JSON serializado)
+message RegistrarPersonaSolicitud {
+  string datos_json = 1;  // JSON serializado de RegistrarPersonaRequest
+}
+
+// Solicitud para registrar propiedad (JSON serializado)
+message RegistrarPropiedadSolicitud {
+  string datos_json = 1;  // JSON serializado de RegistrarPropiedadRequest
+}
+
+// Solicitud para obtener plantillas de certificado
+message ObtenerPlantillasCertificadoSolicitud {
+  int64 client_type_id = 1;
+  int64 plan_id = 2;
+  int64 payment_type_id = 3;
 }
 
 

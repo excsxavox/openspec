@@ -4,6 +4,14 @@ using Entidades = SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Compartido.Utilities.Mapping;
 using System.Text.Json;
+using AffinityPersonaRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityPersonaRequest;
+using AffinityPhoneRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityPhoneRequest;
+using AffinityHolderRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityHolderRequest;
+using AffinityPropiedadRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityPropiedadRequest;
+using AffinityAccountRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityAccountRequest;
+using AffinityTelephoneRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityTelephoneRequest;
+using AffinityBillingRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityBillingRequest;
+using AffinitySubsidiaryRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinitySubsidiaryRequest;
 
 namespace SaludSa.Catalogos.Infraestructura.Mapping;
 
@@ -61,7 +69,7 @@ public class CatalogoMappingProfile : Profile
             .ForMember(dest => dest.Holder, opt => opt.MapFrom(src => src.Titular));
 
         // Titular frontend → Holder Affinity
-        CreateMap<TitularRequest, HolderRequest>()
+        CreateMap<TitularRequest, AffinityHolderRequest>()
             .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => src.CodigoIdentificacion))
             .ForMember(dest => dest.Identification, opt => opt.MapFrom(src => src.Identificacion))
             .ForMember(dest => dest.Firstname, opt => opt.MapFrom(src => src.Nombre))
@@ -86,6 +94,11 @@ public class CatalogoMappingProfile : Profile
             .ForMember(dest => dest.ProvinceId, opt => opt.MapFrom(src => src.ProvinciaId))
             .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.CiudadId))
             .ForMember(dest => dest.AccountTypeId, opt => opt.MapFrom(src => src.TipoCuentaId))
+            .ForMember(dest => dest.Account, opt => opt.MapFrom(src => new AffinityAccountRequest
+            {
+                AccountTypeId = src.TipoCuentaId,
+                AccountNumber = src.NumeroCuenta ?? string.Empty
+            }))
             .ForMember(dest => dest.HasContentCoverage, opt => opt.MapFrom(src => src.TieneCoberturaContenido))
             .ForMember(dest => dest.HasStructureCoverage, opt => opt.MapFrom(src => src.TieneCoberturaEstructura))
             .ForMember(dest => dest.StructureId, opt => opt.MapFrom(src => src.EstructuraId))
@@ -127,14 +140,14 @@ public class CatalogoMappingProfile : Profile
             .ForMember(dest => dest.StructurePartMaterial, opt => opt.MapFrom(src => src.MaterialesEstructura));
     }
 
-    private static List<PhoneRequest> CrearListaTelefonos(string telefono, string tipoTelefonoAcronimo)
+    private static List<AffinityPhoneRequest> CrearListaTelefonos(string telefono, string tipoTelefonoAcronimo)
     {
         if (string.IsNullOrWhiteSpace(telefono))
-            return new List<PhoneRequest>();
+            return new List<AffinityPhoneRequest>();
 
-        return new List<PhoneRequest>
+        return new List<AffinityPhoneRequest>
         {
-            new PhoneRequest(tipoTelefonoAcronimo, telefono)
+            new AffinityPhoneRequest(tipoTelefonoAcronimo, telefono)
         };
     }
 

@@ -27,12 +27,8 @@ public static class ClavesJson
     public const string NumeroCuenta = "NumeroCuenta";
     public const string TipoCuenta = "TipoCuenta";
     public const string TransferenciaBancaria = "TransferenciaBancaria";
-    public const string NumeroCertificado = "numeroCertificado";
-    public const string NumeroCertificadoSnakeCase = "numero_certificado";
-    public const string VentaId = "ventaId";
-    public const string ContratoId = "contratoId";
-    public const string ContratoIdSnakeCase = "contrato_id";
-    public const string ContratoIdPascalCase = "ContratoId";
+    // Constantes NumeroCertificado, VentaId, ContratoId movidas a Core.Certificado.Dominio.Constantes.ClavesJson
+    // Usar: SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesJson
     public const string Variantes = "variantes";
     public const string Code = "code";
     public const string Name = "name";
@@ -40,4 +36,8 @@ public static class ClavesJson
     public const string Contenido = "contenido";
     public const string Estructura = "estructura";
     public const string ContenidoEstructura = "contenidoEstructura";
+    public const string PlanIdSnakeCase = "plan_id";
+    public const string DirectorioPlaceholder = "[@directorio]";
+    public const string DetailPlanIdSnakeCase = "detail_plan_id";
+    public const string DetailPlanIdCamelCase = "detailPlanId";
 }

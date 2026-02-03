@@ -1,12 +1,12 @@
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
-namespace SaludSa.Ventas.Infraestructura.Servicios.Datos;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 
 /// <summary>
 /// Datos para construir request de registrar propiedad
 /// </summary>
-internal sealed record DatosRequestRegistrarPropiedad(
+public sealed record DatosRequestRegistrarPropiedad(
     DatosCliente DatosTitular,
     Venta Venta,
     int ProvinciaIdAffinity,
@@ -22,4 +22,7 @@ internal sealed record DatosRequestRegistrarPropiedad(
     string Telefono,
     int TipoTelefonoId,
     Inmueble Inmueble,
-    string CodigoIdentificacion);
+    string CodigoIdentificacion,
+    int DetailPlanIdAffinity,
+    DatosFacturacionAffinity? DatosFacturacion = null,
+    string? NumeroCuenta = null);

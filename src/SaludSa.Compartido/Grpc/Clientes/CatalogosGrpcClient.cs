@@ -14,6 +14,8 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 /// </summary>
 public class CatalogosGrpcClient : ICatalogosGrpcClient
 {
+    private const string CLAVE_STATUS = "Status";
+    
     private readonly CatalogosGrpc.CatalogosGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly JsonSerializerOptions _opcionesJson;
@@ -58,7 +60,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Status", ex.StatusCode.ToString() }
+                    { CLAVE_STATUS, ex.StatusCode.ToString() }
                 });
             throw;
         }
@@ -182,6 +184,160 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
             DatosJson: respuesta.DatosJson,
             TotalRegistros: respuesta.TotalRegistros
         );
+    }
+
+    /// <inheritdoc />
+    public async Task<CatalogoRespuestaDto> ObtenerPlanesConPreciosAsync(
+        long idSponsor,
+        List<long>? idGruposProducto = null,
+        string? periodicidad = null,
+        int? tipoIdentificacion = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ObtenerPlanesConPreciosSolicitud
+            {
+                IdSponsor = idSponsor,
+                Periodicidad = periodicidad ?? string.Empty,
+                TipoIdentificacion = tipoIdentificacion ?? 0
+            };
+
+            if (idGruposProducto != null && idGruposProducto.Count > 0)
+            {
+                solicitud.IdGruposProducto.AddRange(idGruposProducto);
+            }
+
+            var respuesta = await _cliente.ObtenerPlanesConPreciosAsync(solicitud, cancellationToken: cancellationToken);
+
+            return new CatalogoRespuestaDto(
+                Exito: respuesta.Exito,
+                Mensaje: respuesta.Mensaje,
+                DatosJson: respuesta.DatosJson,
+                TotalRegistros: respuesta.TotalRegistros
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener planes con precios",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdSponsor", idSponsor.ToString() },
+                    { "Status", ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<CatalogoRespuestaDto> RegistrarPersonaAsync(
+        string datosJson,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new RegistrarPersonaSolicitud
+            {
+                DatosJson = datosJson
+            };
+
+            var respuesta = await _cliente.RegistrarPersonaAsync(solicitud, cancellationToken: cancellationToken);
+
+            return new CatalogoRespuestaDto(
+                Exito: respuesta.Exito,
+                Mensaje: respuesta.Mensaje,
+                DatosJson: respuesta.DatosJson,
+                TotalRegistros: respuesta.TotalRegistros
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al registrar persona",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_STATUS, ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<CatalogoRespuestaDto> RegistrarPropiedadAsync(
+        string datosJson,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new RegistrarPropiedadSolicitud
+            {
+                DatosJson = datosJson
+            };
+
+            var respuesta = await _cliente.RegistrarPropiedadAsync(solicitud, cancellationToken: cancellationToken);
+
+            return new CatalogoRespuestaDto(
+                Exito: respuesta.Exito,
+                Mensaje: respuesta.Mensaje,
+                DatosJson: respuesta.DatosJson,
+                TotalRegistros: respuesta.TotalRegistros
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al registrar propiedad",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_STATUS, ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<CatalogoRespuestaDto> ObtenerPlantillasCertificadoAsync(
+        long clientTypeId,
+        long planId,
+        long paymentTypeId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ObtenerPlantillasCertificadoSolicitud
+            {
+                ClientTypeId = clientTypeId,
+                PlanId = planId,
+                PaymentTypeId = paymentTypeId
+            };
+
+            var respuesta = await _cliente.ObtenerPlantillasCertificadoAsync(solicitud, cancellationToken: cancellationToken);
+
+            return new CatalogoRespuestaDto(
+                Exito: respuesta.Exito,
+                Mensaje: respuesta.Mensaje,
+                DatosJson: respuesta.DatosJson,
+                TotalRegistros: respuesta.TotalRegistros
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener plantillas de certificado",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_STATUS, ex.StatusCode.ToString() },
+                    { "ClientTypeId", clientTypeId.ToString() },
+                    { "PlanId", planId.ToString() },
+                    { "PaymentTypeId", paymentTypeId.ToString() }
+                });
+            throw;
+        }
     }
 }
 
