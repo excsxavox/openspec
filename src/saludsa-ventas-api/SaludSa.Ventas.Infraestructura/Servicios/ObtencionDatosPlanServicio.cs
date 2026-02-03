@@ -2,6 +2,7 @@ using System.Text.Json;
 using Grpc.Core;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -321,118 +322,12 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
 
     private static JsonElement? ExtraerArrayPlanes(JsonElement planesResponse)
     {
-        // Si la respuesta es directamente un array, retornarlo
-        if (planesResponse.ValueKind == JsonValueKind.Array)
-        {
-            return planesResponse;
-        }
-
-        // Intentar estructura POST (data.planes o data.productos)
-        var resultadoData = ExtraerArrayPlanesDesdeData(planesResponse);
-        if (resultadoData.HasValue)
-        {
-            return resultadoData.Value;
-        }
-
-        // También intentar con "datos" (versión en español)
-        var resultadoDatos = ExtraerArrayPlanesDesdeDatos(planesResponse);
-        if (resultadoDatos.HasValue)
-        {
-            return resultadoDatos.Value;
-        }
-
-        // Intentar buscar productos o planes directamente en la raíz
-        var resultadoRaiz = BuscarArrayEnRaiz(planesResponse);
-        if (resultadoRaiz.HasValue)
-        {
-            return resultadoRaiz.Value;
-        }
-
-        return null;
+        return JsonPlanesHelper.ExtraerArrayPlanes(planesResponse);
     }
 
-    private static JsonElement? BuscarArrayEnRaiz(JsonElement planesResponse)
-    {
-        var propiedadesRaiz = new[] 
-        { 
-            (ClavesJsonInfra.PlanesAgrupados, "raíz.planesAgrupados"),
-            (ClavesJsonInfra.Productos, "raíz.productos"),
-            (ClavesJsonInfra.Planes, "raíz.planes")
-        };
+    // Métodos ExtraerArrayPlanes, BuscarArrayEnRaiz, ExtraerArrayPlanesDesdeData y BuscarArrayEnPropiedad
+    // ahora se usan desde JsonPlanesHelper para eliminar duplicación
 
-        foreach (var (propiedad, _) in propiedadesRaiz)
-        {
-            var resultado = BuscarArrayEnPropiedad(planesResponse, propiedad);
-            if (resultado.HasValue)
-            {
-                return resultado.Value;
-            }
-        }
-
-        return null;
-    }
-
-    private static JsonElement? ExtraerArrayPlanesDesdeData(JsonElement planesResponse)
-    {
-        if (!planesResponse.TryGetProperty(ClavesJsonInfra.Data, out var dataElement))
-            return null;
-
-        var resultado = BuscarArrayEnPropiedad(dataElement, ClavesJsonInfra.PlanesAgrupados);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        resultado = BuscarArrayEnPropiedad(dataElement, ClavesJsonInfra.Productos);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        resultado = BuscarArrayEnPropiedad(dataElement, ClavesJsonInfra.Planes);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        // Intentar estructura GET (data es array directamente)
-        if (dataElement.ValueKind == JsonValueKind.Array)
-        {
-            return dataElement;
-        }
-
-        return null;
-    }
-
-    private static JsonElement? BuscarArrayEnPropiedad(JsonElement elemento, string nombrePropiedad)
-    {
-        if (elemento.TryGetProperty(nombrePropiedad, out var propiedadElement) && 
-            propiedadElement.ValueKind == JsonValueKind.Array)
-        {
-            return propiedadElement;
-        }
-        return null;
-    }
-
-    private static JsonElement? ExtraerArrayPlanesDesdeDatos(JsonElement planesResponse)
-    {
-        if (!planesResponse.TryGetProperty(ClavesJsonInfra.Datos, out var datosElement))
-            return null;
-
-        var resultado = BuscarArrayEnPropiedad(datosElement, ClavesJsonInfra.PlanesAgrupados);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        resultado = BuscarArrayEnPropiedad(datosElement, ClavesJsonInfra.Productos);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        resultado = BuscarArrayEnPropiedad(datosElement, ClavesJsonInfra.Planes);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        // Intentar estructura GET (datos es array directamente)
-        if (datosElement.ValueKind == JsonValueKind.Array)
-        {
-            return datosElement;
-        }
-
-        return null;
-    }
 
     private static (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnPlanesConPrecios(JsonElement? planesArray, int idPlan)
     {
@@ -493,7 +388,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         }
 
         // Buscar el tipo de plan en diferentes ubicaciones del JSON
-        var tipoPlanResultado = BuscarTipoPlanEnPlan(plan);
+        var tipoPlanResultado = TipoPlanHelper.BuscarTipoPlanEnPlan(plan);
         if (tipoPlanResultado.HasValue)
         {
             return (true, tipoPlanResultado.Value, nombrePlan);

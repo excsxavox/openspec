@@ -1,8 +1,11 @@
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Contratos;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using System.Text.Json;
+using AffinityPhoneRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityPhoneRequest;
+using AffinityHolderRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityHolderRequest;
+using AffinityPersonaRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityPersonaRequest;
 
 namespace SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
 
@@ -14,7 +17,7 @@ namespace SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
 public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDeUso
 {
     private readonly IServicioVentaAffinity _servicioVentaAffinity;
-    private readonly ILogger<RegistrarPersonaAffinityCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
@@ -25,10 +28,10 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
 
     public RegistrarPersonaAffinityCasoDeUso(
         IServicioVentaAffinity servicioVentaAffinity,
-        ILogger<RegistrarPersonaAffinityCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _servicioVentaAffinity = servicioVentaAffinity;
-        _logger = logger;
+        _servicioVentaAffinity = servicioVentaAffinity ?? throw new ArgumentNullException(nameof(servicioVentaAffinity));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<RegistrarPersonaAffinityResultado> EjecutarAsync(
@@ -37,13 +40,9 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var identificacion = request.Identificacion;
-                _logger.LogInformation(
-                    "Registrando persona en Affinity - Identificación: {Identificacion}",
-                    identificacion);
-            }
+            _loggerEventGrid.Info(
+                "Registrando persona en Affinity",
+                new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
             // Transformar request frontend -> Affinity
             var affinityRequest = MapearAAffinityRequest(request);
@@ -58,13 +57,9 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
 
             if (!exitoso)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    var errorMsg = mensajeError;
-                    _logger.LogWarning(
-                        "Error al registrar persona en Affinity: {Error}",
-                        errorMsg);
-                }
+                _loggerEventGrid.Warning(
+                    "Error al registrar persona en Affinity",
+                    new Dictionary<string, string> { { "Error", mensajeError ?? "N/A" } });
 
                 return new RegistrarPersonaAffinityResultado(
                     Exitoso: false,
@@ -77,14 +72,13 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
                 ? JsonSerializer.Deserialize<RegistrarPersonaAffinityResponse>(jsonRespuesta, _jsonOptions)
                 : null;
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var ventaId = response?.VentaId;
-                var certificado = response?.NumeroCertificado;
-                _logger.LogInformation(
-                    "Persona registrada exitosamente en Affinity - VentaId: {VentaId}, Certificado: {Certificado}",
-                    ventaId, certificado);
-            }
+            _loggerEventGrid.Info(
+                "Persona registrada exitosamente en Affinity",
+                new Dictionary<string, string>
+                {
+                    { "VentaId", response?.VentaId?.ToString() ?? "N/A" },
+                    { "Certificado", response?.NumeroCertificado ?? "N/A" }
+                });
 
             return new RegistrarPersonaAffinityResultado(
                 Exitoso: true,
@@ -93,13 +87,10 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                var identificacion = request.Identificacion;
-                _logger.LogError(ex,
-                    "Error al registrar persona en Affinity para identificación: {Identificacion}",
-                    identificacion);
-            }
+            _loggerEventGrid.Error(
+                "Error al registrar persona en Affinity",
+                ex,
+                new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
             return new RegistrarPersonaAffinityResultado(
                 Exitoso: false,
@@ -129,16 +120,16 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
             AccountTypeId = request.TipoCuentaId,
             AccountNumber = request.NumeroCuenta,
             HasDigitalAcceptance = request.AceptacionDigital,
-            Phones = new List<PhoneAffinityRequest>
+            Phones = new List<AffinityPhoneRequest>
             {
-                new PhoneAffinityRequest(request.TipoTelefonoAcronimo, request.Telefono)
+                new AffinityPhoneRequest(request.TipoTelefonoAcronimo, request.Telefono)
             }
         };
 
         // Mapear titular si existe
         if (request.Titular != null)
         {
-            affinityRequest.Holder = new HolderAffinityRequest
+            affinityRequest.Holder = new AffinityHolderRequest
             {
                 IdentificationType = request.Titular.CodigoIdentificacion,
                 Identification = request.Titular.Identificacion,
@@ -150,9 +141,9 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
                 CityId = request.Titular.CiudadId,
                 Address = request.Titular.Direccion,
                 Email = request.Titular.Email,
-                Phones = new List<PhoneAffinityRequest>
+                Phones = new List<AffinityPhoneRequest>
                 {
-                    new PhoneAffinityRequest(request.Titular.TipoTelefonoAcronimo, request.Titular.Telefono)
+                    new AffinityPhoneRequest(request.Titular.TipoTelefonoAcronimo, request.Titular.Telefono)
                 }
             };
         }

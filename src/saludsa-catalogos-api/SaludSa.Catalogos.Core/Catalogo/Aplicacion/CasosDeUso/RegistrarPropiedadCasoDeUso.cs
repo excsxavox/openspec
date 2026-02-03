@@ -1,5 +1,6 @@
 using AutoMapper;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using AffinityPropiedadRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityPropiedadRequest;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;

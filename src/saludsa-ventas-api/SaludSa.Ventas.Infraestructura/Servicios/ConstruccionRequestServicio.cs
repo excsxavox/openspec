@@ -81,26 +81,8 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
     public object ConstruirRequestRegistrarPersona(DatosRequestRegistrarPersona datos)
     {
         // Validar campos requeridos antes de construir el request
-        if (string.IsNullOrWhiteSpace(datos.DatosTitular.NumeroIdentificacion))
-        {
-            throw new InvalidOperationException("El número de identificación del titular es requerido");
-        }
-        if (string.IsNullOrWhiteSpace(datos.DatosTitular.Nombres))
-        {
-            throw new InvalidOperationException("El nombre del titular es requerido");
-        }
-        if (string.IsNullOrWhiteSpace(datos.DatosTitular.Apellidos))
-        {
-            throw new InvalidOperationException("El apellido del titular es requerido");
-        }
-        if (string.IsNullOrWhiteSpace(datos.DatosMetodoPago.NumeroCuenta))
-        {
-            throw new InvalidOperationException("El número de cuenta es requerido");
-        }
-        if (string.IsNullOrWhiteSpace(datos.DatosTitular.TipoIdentificacion))
-        {
-            throw new InvalidOperationException("El tipo de identificación del titular es requerido");
-        }
+        ValidarDatosTitular(datos.DatosTitular);
+        ValidarDatosMetodoPago(datos.DatosMetodoPago);
 
         var direccion = datos.IntervinienteTitular.Direccion ?? string.Empty;
 
@@ -331,6 +313,34 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         ValidarDatosContratante(datos.DatosContratante);
 
         return ConstruirObjetoTitular(datos);
+    }
+
+    private static void ValidarDatosTitular(DatosCliente datosTitular)
+    {
+        if (string.IsNullOrWhiteSpace(datosTitular.NumeroIdentificacion))
+        {
+            throw new InvalidOperationException("El número de identificación del titular es requerido");
+        }
+        if (string.IsNullOrWhiteSpace(datosTitular.Nombres))
+        {
+            throw new InvalidOperationException("El nombre del titular es requerido");
+        }
+        if (string.IsNullOrWhiteSpace(datosTitular.Apellidos))
+        {
+            throw new InvalidOperationException("El apellido del titular es requerido");
+        }
+        if (string.IsNullOrWhiteSpace(datosTitular.TipoIdentificacion))
+        {
+            throw new InvalidOperationException("El tipo de identificación del titular es requerido");
+        }
+    }
+
+    private static void ValidarDatosMetodoPago(DatosMetodoPagoAffinity datosMetodoPago)
+    {
+        if (string.IsNullOrWhiteSpace(datosMetodoPago.NumeroCuenta))
+        {
+            throw new InvalidOperationException("El número de cuenta es requerido");
+        }
     }
 
     private static void ValidarDatosContratante(DatosCliente datosContratante)

@@ -1,5 +1,6 @@
 using AutoMapper;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using AffinityPersonaRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityPersonaRequest;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;

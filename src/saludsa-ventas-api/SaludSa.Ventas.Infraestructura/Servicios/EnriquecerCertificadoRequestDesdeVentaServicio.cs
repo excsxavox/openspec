@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -43,10 +44,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private const string CodigoCatalogoCiudades = "CIUDADES";
     private const string CodigoCatalogoTiposIdentificacion = "TIPOS_IDENTIFICACION";
     
-    private static readonly JsonSerializerOptions JsonSerializerOptionsCaseInsensitive = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
     
     private readonly DependenciasRepositoriosVenta _repositorios;
     private readonly IServicioCatalogos _servicioCatalogos;
@@ -54,6 +51,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private readonly ILoggerPort _loggerEventGrid;
     private readonly DependenciasConfiguracionAffinity _configuracionAffinity;
     private readonly IConversionCodigosAffinityServicio _conversionCodigosAffinityServicio;
+    private readonly IObtencionDatosClienteServicio _obtencionDatosClienteServicio;
 
     public EnriquecerCertificadoRequestDesdeVentaServicio(
         DependenciasRepositoriosVenta repositorios,
@@ -61,7 +59,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         DependenciasGrpcClientes grpcClientes,
         ILoggerPort loggerEventGrid,
         DependenciasConfiguracionAffinity configuracionAffinity,
-        IConversionCodigosAffinityServicio conversionCodigosAffinityServicio)
+        IConversionCodigosAffinityServicio conversionCodigosAffinityServicio,
+        IObtencionDatosClienteServicio obtencionDatosClienteServicio)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
@@ -69,6 +68,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _configuracionAffinity = configuracionAffinity ?? throw new ArgumentNullException(nameof(configuracionAffinity));
         _conversionCodigosAffinityServicio = conversionCodigosAffinityServicio ?? throw new ArgumentNullException(nameof(conversionCodigosAffinityServicio));
+        _obtencionDatosClienteServicio = obtencionDatosClienteServicio ?? throw new ArgumentNullException(nameof(obtencionDatosClienteServicio));
     }
 
 
@@ -113,7 +113,17 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var idTipoCliente = CalcularIdTipoCliente(venta);
 
         // 4. Obtener datos del cliente titular (usado principalmente para el certificado)
-        var datosTitular = await ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+        var datosClienteCore = await _obtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+        var datosTitular = new DatosClienteInfraestructura
+        {
+            Nombres = datosClienteCore.Nombres,
+            Apellidos = datosClienteCore.Apellidos,
+            NombresCompletos = datosClienteCore.NombresCompletos,
+            NumeroIdentificacion = datosClienteCore.NumeroIdentificacion,
+            TipoIdentificacion = datosClienteCore.TipoIdentificacion,
+            TipoIdentificacion2 = datosClienteCore.TipoIdentificacion2,
+            FechaNacimiento = datosClienteCore.FechaNacimiento
+        };
         
         // 5. Obtener datos del interviniente de facturación
         var intervinienteFacturacion = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
@@ -181,48 +191,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         return venta.IdClienteTipoContratante == venta.IdClienteTipoTitular ? 1 : 2;
     }
 
-    /// <summary>
-    /// Obtiene los datos del cliente (interviniente + fecha de nacimiento)
-    /// </summary>
-    private async Task<DatosClienteInfraestructura> ObtenerDatosClienteAsync(
-        Guid idCliente,
-        CancellationToken cancellationToken)
-    {
-        var cliente = await _repositorios.ClienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
-        if (cliente == null)
-        {
-            throw new InvalidOperationException($"No se encontró el cliente con ID {idCliente}");
-        }
-
-        var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
-            cliente.IdIntervinientes, cancellationToken);
-        if (interviniente == null)
-        {
-            throw new InvalidOperationException($"No se encontró el interviniente con ID {cliente.IdIntervinientes}");
-        }
-
-        var nombresCompletos = !string.IsNullOrWhiteSpace(interviniente.Nombres) ||
-                              !string.IsNullOrWhiteSpace(interviniente.Apellidos)
-            ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
-            : interviniente.RazonSocial;
-
-        // Convertir GUID de tipo de identificación a su valor del catálogo (ej: "Cédula")
-        var tipoIdentificacionValor = await ObtenerValorDesdeGuidAsync(
-            interviniente.IdCatTipoIdentificacion,
-            CodigoCatalogoTiposIdentificacion,
-            cancellationToken);
-
-        return new DatosClienteInfraestructura
-        {
-            Nombres = interviniente.Nombres,
-            Apellidos = interviniente.Apellidos,
-            NombresCompletos = nombresCompletos,
-            NumeroIdentificacion = interviniente.NumeroIdentificacion,
-            TipoIdentificacion = tipoIdentificacionValor,
-            TipoIdentificacion2 = tipoIdentificacionValor, // Mismo valor para ambos campos
-            FechaNacimiento = cliente.FechaNacimiento
-        };
-    }
+    // Método ObtenerDatosClienteAsync eliminado - ahora usa IObtencionDatosClienteServicio para eliminar duplicación
 
     /// <summary>
     /// Obtiene el método de pago desde la tabla MetodosPago usando IdMetodosPago de Ventas
@@ -739,7 +708,17 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// </summary>
     private async Task<DatosRegistroAffinityInfraestructura> ObtenerDatosParaRegistroAsync(Venta venta, CancellationToken cancellationToken)
     {
-        var datosTitular = await ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+        var datosClienteCore = await _obtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+        var datosTitular = new DatosClienteInfraestructura
+        {
+            Nombres = datosClienteCore.Nombres,
+            Apellidos = datosClienteCore.Apellidos,
+            NombresCompletos = datosClienteCore.NombresCompletos,
+            NumeroIdentificacion = datosClienteCore.NumeroIdentificacion,
+            TipoIdentificacion = datosClienteCore.TipoIdentificacion,
+            TipoIdentificacion2 = datosClienteCore.TipoIdentificacion2,
+            FechaNacimiento = datosClienteCore.FechaNacimiento
+        };
         var intervinienteFacturacion = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
             venta.IdIntervinienteTipoFacturacion, cancellationToken);
         var metodosPago = await ObtenerMetodosPagoAsync(venta, cancellationToken);
@@ -873,133 +852,11 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// </summary>
     private static JsonElement? ExtraerArrayPlanes(JsonElement planesResponse)
     {
-        // Si la respuesta es directamente un array, retornarlo
-        if (planesResponse.ValueKind == JsonValueKind.Array)
-        {
-            return planesResponse;
-        }
-
-        // Intentar estructura POST (data.planes o data.productos)
-        var resultadoData = ExtraerArrayPlanesDesdeData(planesResponse);
-        if (resultadoData.HasValue)
-        {
-            return resultadoData.Value;
-        }
-
-        // También intentar con "datos" (versión en español)
-        var resultadoDatos = ExtraerArrayPlanesDesdeDatos(planesResponse);
-        if (resultadoDatos.HasValue)
-        {
-            return resultadoDatos.Value;
-        }
-
-        // Intentar buscar productos o planes directamente en la raíz
-        var resultadoRaiz = BuscarArrayEnRaiz(planesResponse);
-        if (resultadoRaiz.HasValue)
-        {
-            return resultadoRaiz.Value;
-        }
-
-        return null;
+        return JsonPlanesHelper.ExtraerArrayPlanes(planesResponse);
     }
 
-    /// <summary>
-    /// Busca array de planes en propiedades de la raíz
-    /// </summary>
-    private static JsonElement? BuscarArrayEnRaiz(JsonElement planesResponse)
-    {
-        var propiedadesRaiz = new[] 
-        { 
-            (ClavesJsonInfraestructura.PlanesAgrupados, "raíz.planesAgrupados"),
-            (ClavesJsonInfraestructura.Productos, "raíz.productos"),
-            (ClavesJsonInfraestructura.Planes, "raíz.planes")
-        };
-
-        foreach (var (propiedad, _) in propiedadesRaiz)
-        {
-            var resultado = BuscarArrayEnPropiedad(planesResponse, propiedad);
-            if (resultado.HasValue)
-            {
-                return resultado.Value;
-            }
-        }
-
-        return null;
-    }
-
-
-    /// <summary>
-    /// Extrae el array de planes desde la propiedad "data"
-    /// </summary>
-    private static JsonElement? ExtraerArrayPlanesDesdeData(JsonElement planesResponse)
-    {
-        if (!planesResponse.TryGetProperty(ClavesJsonInfraestructura.Data, out var dataElement))
-            return null;
-
-        // Buscar planesAgrupados primero (estructura de planes-con-precios)
-        var resultado = BuscarArrayEnPropiedad(dataElement, ClavesJsonInfraestructura.PlanesAgrupados);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        resultado = BuscarArrayEnPropiedad(dataElement, ClavesJsonInfraestructura.Productos);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        resultado = BuscarArrayEnPropiedad(dataElement, ClavesJsonInfraestructura.Planes);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        // Intentar estructura GET (data es array directamente)
-        if (dataElement.ValueKind == JsonValueKind.Array)
-        {
-            return dataElement;
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Busca un array en una propiedad del JsonElement
-    /// </summary>
-    private static JsonElement? BuscarArrayEnPropiedad(JsonElement elemento, string nombrePropiedad)
-    {
-        if (elemento.TryGetProperty(nombrePropiedad, out var propiedadElement) && 
-            propiedadElement.ValueKind == JsonValueKind.Array)
-        {
-            return propiedadElement;
-        }
-        return null;
-    }
-
-    /// <summary>
-    /// Extrae el array de planes desde la propiedad "datos"
-    /// </summary>
-    private static JsonElement? ExtraerArrayPlanesDesdeDatos(JsonElement planesResponse)
-    {
-        if (!planesResponse.TryGetProperty(ClavesJsonInfraestructura.Datos, out var datosElement))
-            return null;
-
-        // Buscar planesAgrupados primero (estructura de planes-con-precios)
-        var resultado = BuscarArrayEnPropiedad(datosElement, ClavesJsonInfraestructura.PlanesAgrupados);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        resultado = BuscarArrayEnPropiedad(datosElement, ClavesJsonInfraestructura.Productos);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        resultado = BuscarArrayEnPropiedad(datosElement, ClavesJsonInfraestructura.Planes);
-        if (resultado.HasValue)
-            return resultado.Value;
-
-        // Intentar estructura GET (datos es array directamente)
-        if (datosElement.ValueKind == JsonValueKind.Array)
-        {
-            return datosElement;
-        }
-
-        return null;
-    }
+    // Métodos BuscarArrayEnRaiz, ExtraerArrayPlanesDesdeData, ExtraerArrayPlanesDesdeDatos y BuscarArrayEnPropiedad
+    // ahora se usan desde JsonPlanesHelper para eliminar duplicación
 
     /// <summary>
     /// Busca un plan en un array de planes con precios y determina si es de tipo persona
@@ -1069,7 +926,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
 
         // Buscar el tipo de plan en diferentes ubicaciones del JSON
-        var tipoPlanResultado = BuscarTipoPlanEnPlan(plan);
+        var tipoPlanResultado = TipoPlanHelper.BuscarTipoPlanEnPlan(plan);
         if (tipoPlanResultado.HasValue)
         {
             return (true, tipoPlanResultado.Value, nombrePlan);
@@ -1167,7 +1024,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var nombrePlan = ExtraerNombrePlan(precioElement, planAgrupado);
 
         // Buscar el tipo de plan en el planAgrupado (no en el precio)
-        var tipoPlanResultado = BuscarTipoPlanEnPlan(planAgrupado);
+        var tipoPlanResultado = TipoPlanHelper.BuscarTipoPlanEnPlan(planAgrupado);
         if (tipoPlanResultado.HasValue)
         {
             return (true, tipoPlanResultado.Value, nombrePlan);
@@ -1196,120 +1053,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
 
-    /// <summary>
-    /// Busca el tipo de plan (persona/bienes) en diferentes ubicaciones del elemento plan JSON
-    /// </summary>
-    private static bool? BuscarTipoPlanEnPlan(JsonElement plan)
-    {
-        var resultado = BuscarTipoPlanEnMetadata(plan);
-        if (resultado.HasValue)
-        {
-            return resultado.Value;
-        }
-
-        resultado = BuscarTipoPlanPorPlanProductTypeName(plan);
-        if (resultado.HasValue)
-        {
-            return resultado.Value;
-        }
-
-        resultado = BuscarTipoPlanPorTipoCliente(plan);
-        if (resultado.HasValue)
-        {
-            return resultado.Value;
-        }
-
-        resultado = BuscarTipoPlanPorTipoProducto(plan);
-        if (resultado.HasValue)
-        {
-            return resultado.Value;
-        }
-
-        return null;
-    }
-
-
-    /// <summary>
-    /// Busca el tipo de plan en la sección metadata del JSON
-    /// </summary>
-    private static bool? BuscarTipoPlanEnMetadata(JsonElement plan)
-    {
-        if (!plan.TryGetProperty(ClavesJsonInfraestructura.Metadata, out var metadataElement))
-            return null;
-
-        if (!metadataElement.TryGetProperty(ClavesJsonInfraestructura.TipoProducto, out var tipoProductoElement))
-            return null;
-
-        var tipoProducto = tipoProductoElement.GetString();
-        if (string.IsNullOrWhiteSpace(tipoProducto))
-            return null;
-
-        return ConvertirTipoProductoATipoPlan(tipoProducto);
-    }
-
-    /// <summary>
-    /// Busca el tipo de plan por plan_product_type_name
-    /// </summary>
-    private static bool? BuscarTipoPlanPorPlanProductTypeName(JsonElement plan)
-    {
-        if (!plan.TryGetProperty(ClavesJsonInfraestructura.PlanProductTypeName, out var planProductTypeElement))
-            return null;
-
-        var planProductType = planProductTypeElement.GetString();
-        if (string.IsNullOrWhiteSpace(planProductType))
-            return null;
-
-        return ConvertirTipoProductoATipoPlan(planProductType);
-    }
-
-    /// <summary>
-    /// Busca el tipo de plan por tipoCliente
-    /// </summary>
-    private static bool? BuscarTipoPlanPorTipoCliente(JsonElement plan)
-    {
-        if (!plan.TryGetProperty(ClavesJsonInfraestructura.TipoCliente, out var tipoClienteElement))
-            return null;
-
-        var tipoCliente = tipoClienteElement.GetString();
-        if (string.IsNullOrWhiteSpace(tipoCliente))
-            return null;
-
-        var tipoClienteUpper = tipoCliente.ToUpperInvariant();
-        if (tipoClienteUpper == ValoresTipoPlan.Natural)
-            return true;
-        if (tipoClienteUpper == ValoresTipoPlan.Juridica || tipoClienteUpper == ValoresTipoPlan.JuridicaConAcento)
-            return false;
-
-        return null;
-    }
-
-    /// <summary>
-    /// Busca el tipo de plan por tipoProducto
-    /// </summary>
-    private static bool? BuscarTipoPlanPorTipoProducto(JsonElement plan)
-    {
-        if (!plan.TryGetProperty(ClavesJsonInfraestructura.TipoProducto, out var tipoProductoDirecto))
-            return null;
-
-        var tipoProducto = tipoProductoDirecto.GetString();
-        if (string.IsNullOrWhiteSpace(tipoProducto))
-            return null;
-
-        return ConvertirTipoProductoATipoPlan(tipoProducto);
-    }
-
-    /// <summary>
-    /// Convierte un string de tipo producto a bool? (true = persona, false = bienes, null = desconocido)
-    /// </summary>
-    private static bool? ConvertirTipoProductoATipoPlan(string tipoProducto)
-    {
-        var tipoProductoUpper = tipoProducto.ToUpperInvariant();
-        if (tipoProductoUpper == ValoresTipoPlan.Persona)
-            return true;
-        if (tipoProductoUpper == ValoresTipoPlan.Bienes || tipoProductoUpper == ValoresTipoPlan.Propiedad || tipoProductoUpper == ValoresTipoPlan.Propiedades)
-            return false;
-        return null;
-    }
+    // Métodos BuscarTipoPlanEnPlan, BuscarTipoPlanEnMetadata, BuscarTipoPlanPorPlanProductTypeName,
+    // BuscarTipoPlanPorTipoCliente, BuscarTipoPlanPorTipoProducto y ConvertirTipoProductoATipoPlan
+    // ahora se usan desde TipoPlanHelper para eliminar duplicación
 
     /// <summary>
     /// Busca un plan en un array y determina si es de tipo persona
@@ -1321,7 +1067,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var planId = ObtenerPlanIdDelElemento(plan);
             if (planId.HasValue && planId.Value == (long)idPlan)
             {
-                return BuscarTipoPlanEnPlan(plan);
+                return TipoPlanHelper.BuscarTipoPlanEnPlan(plan);
             }
         }
         return null;
@@ -1344,18 +1090,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
 
-    /// <summary>
-    /// Convierte un ID de Affinity de long a int, validando el rango
-    /// Método genérico para eliminar duplicación
-    /// </summary>
-    private static int? ConvertirIdLongAInt(long idLong)
-    {
-        if (idLong > int.MaxValue || idLong < int.MinValue)
-        {
-            return null;
-        }
-        return (int)idLong;
-    }
+    // Método ConvertirIdLongAInt ahora se usa desde ConversionCodigosAffinityHelper para eliminar duplicación
 
     /// <summary>
     /// Agrega información de provincia para logging
@@ -1368,25 +1103,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
     }
 
-    /// <summary>
-    /// Busca un elemento por código normalizado
-    /// Método genérico para eliminar duplicación
-    /// </summary>
-    private static int? BuscarPorCodigo(string? codeValue, string codigoNormalizado, int idAffinity)
-    {
-        if (string.IsNullOrWhiteSpace(codeValue))
-        {
-            return null;
-        }
-
-        var codeNormalizadoEncontrado = codeValue.Trim().ToUpperInvariant();
-        if (codeNormalizadoEncontrado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return idAffinity;
-        }
-        
-        return null;
-    }
+    // Método BuscarPorCodigo ahora se usa desde ConversionCodigosAffinityHelper para eliminar duplicación
 
 
 
@@ -1426,25 +1143,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
 
-    /// <summary>
-    /// Busca un elemento por nombre normalizado (búsqueda exacta)
-    /// Método genérico para eliminar duplicación
-    /// </summary>
-    private static int? BuscarPorNombre(string? nameValue, string codigoNormalizado, int idAffinity)
-    {
-        if (string.IsNullOrWhiteSpace(nameValue))
-        {
-            return null;
-        }
-
-        var nameNormalizado = nameValue.Trim().ToUpperInvariant();
-        if (nameNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return idAffinity;
-        }
-        
-        return null;
-    }
+    // Método BuscarPorNombre ahora se usa desde ConversionCodigosAffinityHelper para eliminar duplicación
 
 
     /// <summary>
@@ -1794,7 +1493,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
         foreach (var provincia in provincias)
         {
-            var idAffinity = ConvertirIdLongAInt(provincia.Id);
+            var idAffinity = ConversionCodigosAffinityHelper.ConvertirIdLongAInt(provincia.Id);
             if (!idAffinity.HasValue)
             {
                 continue;
@@ -1802,7 +1501,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
             AgregarProvinciaParaLogging(provincia, idAffinity.Value, provinciasEncontradas);
 
-            var resultadoPorCodigo = BuscarPorCodigo(provincia.Code, codigoNormalizado, idAffinity.Value);
+            var resultadoPorCodigo = ConversionCodigosAffinityHelper.BuscarPorCodigo(provincia.Code, codigoNormalizado, idAffinity.Value);
             if (resultadoPorCodigo.HasValue)
             {
                 return resultadoPorCodigo.Value;
@@ -1913,7 +1612,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
         foreach (var ciudad in ciudades)
         {
-            var idValue = ConvertirIdLongAInt(ciudad.Id);
+            var idValue = ConversionCodigosAffinityHelper.ConvertirIdLongAInt(ciudad.Id);
             if (!idValue.HasValue)
             {
                 continue;
@@ -1921,13 +1620,13 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
             AgregarCiudadParaLogging(ciudad, idValue.Value, ciudadesEncontradas);
 
-            var resultadoPorCodigo = BuscarPorCodigo(ciudad.Code, codigoNormalizado, idValue.Value);
+            var resultadoPorCodigo = ConversionCodigosAffinityHelper.BuscarPorCodigo(ciudad.Code, codigoNormalizado, idValue.Value);
             if (resultadoPorCodigo.HasValue)
             {
                 return resultadoPorCodigo.Value;
             }
 
-            var resultadoPorNombre = BuscarPorNombre(ciudad.Name, codigoNormalizado, idValue.Value);
+            var resultadoPorNombre = ConversionCodigosAffinityHelper.BuscarPorNombre(ciudad.Name, codigoNormalizado, idValue.Value);
             if (resultadoPorNombre.HasValue)
             {
                 return resultadoPorNombre.Value;
@@ -2004,19 +1703,19 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     {
         foreach (var genero in generos)
         {
-            var idAffinity = ConvertirIdLongAInt(genero.Id);
+            var idAffinity = ConversionCodigosAffinityHelper.ConvertirIdLongAInt(genero.Id);
             if (!idAffinity.HasValue)
             {
                 continue;
             }
 
-            var resultadoPorCodigo = BuscarPorCodigo(genero.Code, codigoNormalizado, idAffinity.Value);
+            var resultadoPorCodigo = ConversionCodigosAffinityHelper.BuscarPorCodigo(genero.Code, codigoNormalizado, idAffinity.Value);
             if (resultadoPorCodigo.HasValue)
             {
                 return resultadoPorCodigo.Value;
             }
 
-            var resultadoPorNombre = BuscarPorNombre(genero.Name, codigoNormalizado, idAffinity.Value);
+            var resultadoPorNombre = ConversionCodigosAffinityHelper.BuscarPorNombre(genero.Name, codigoNormalizado, idAffinity.Value);
             if (resultadoPorNombre.HasValue)
             {
                 return resultadoPorNombre.Value;
@@ -2156,7 +1855,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var accountTypeCategoryId = (int)accountTypeCategoryIdLong;
 
         // Buscar por código (account_type_code)
-        var resultadoPorCodigo = BuscarPorCodigo(
+        var resultadoPorCodigo = ConversionCodigosAffinityHelper.BuscarPorCodigo(
             accountTypeCode, codigoNormalizado, accountTypeCategoryId);
         if (resultadoPorCodigo.HasValue)
         {
@@ -2164,7 +1863,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
 
         // Buscar por nombre (account_type_name)
-        var resultadoPorNombre = BuscarPorNombre(
+        var resultadoPorNombre = ConversionCodigosAffinityHelper.BuscarPorNombre(
             accountTypeName, codigoNormalizado, accountTypeCategoryId);
         if (resultadoPorNombre.HasValue)
         {
@@ -2203,7 +1902,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 return null;
             }
 
-            return BuscarCodigoIdentificacionEnLista(tiposIdentificacion, codigoTipoIdentificacion);
+            return CodigoIdentificacionHelper.BuscarCodigoIdentificacionEnLista(tiposIdentificacion, codigoTipoIdentificacion);
         }
         catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
         {
@@ -2240,61 +1939,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca el código de identificación en la lista de tipos de identificación
     /// </summary>
-    private static string? BuscarCodigoIdentificacionEnLista(List<JsonElement> tiposIdentificacion, string codigoBuscado)
-    {
-        foreach (var tipoIdentificacion in tiposIdentificacion)
-        {
-            var codigoEncontrado = BuscarCodigoEnJsonElement(tipoIdentificacion, codigoBuscado) 
-                                   ?? BuscarNombreEnJsonElement(tipoIdentificacion, codigoBuscado);
-            if (codigoEncontrado != null)
-            {
-                return codigoEncontrado;
-            }
-        }
-        
-        return null;
-    }
-
-    /// <summary>
-    /// Busca el código de identificación por código
-    /// </summary>
-    private static string? BuscarCodigoEnJsonElement(JsonElement tipoIdentificacion, string codigoBuscado)
-    {
-        if (!tipoIdentificacion.TryGetProperty(ClavesJsonInfraestructura.Code, out var codeElement))
-        {
-            return null;
-        }
-        
-        var codeValue = codeElement.GetString();
-        return codeValue?.Equals(codigoBuscado, StringComparison.OrdinalIgnoreCase) == true 
-            ? codeValue 
-            : null;
-    }
-
-    /// <summary>
-    /// Busca el código de identificación por nombre
-    /// </summary>
-    private static string? BuscarNombreEnJsonElement(JsonElement tipoIdentificacion, string codigoBuscado)
-    {
-        if (!tipoIdentificacion.TryGetProperty(ClavesJsonInfraestructura.Name, out var nameElement))
-        {
-            return null;
-        }
-        
-        var nameValue = nameElement.GetString();
-        if (nameValue?.Equals(codigoBuscado, StringComparison.OrdinalIgnoreCase) != true)
-        {
-            return null;
-        }
-        
-        // Si encontramos por nombre, retornar el código
-        if (tipoIdentificacion.TryGetProperty(ClavesJsonInfraestructura.Code, out var codeFromName))
-        {
-            return codeFromName.GetString();
-        }
-        
-        return null;
-    }
+    // Métodos BuscarCodigoIdentificacionEnLista, BuscarCodigoEnJsonElement y BuscarNombreEnJsonElement
+    // ahora se usan desde CodigoIdentificacionHelper para eliminar duplicación
 
     /// <summary>
     /// Registra un warning cuando el servicio de catálogos no está disponible
@@ -2612,7 +2258,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             // Deserializar el catálogo completo
             var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(
                 respuesta.DatosJson,
-                JsonSerializerOptionsCaseInsensitive);
+                JsonSerializerOptionsHelper.CaseInsensitive);
 
             if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
             {
@@ -2694,7 +2340,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             // Deserializar el catálogo completo
             var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(
                 respuesta.DatosJson,
-                JsonSerializerOptionsCaseInsensitive);
+                JsonSerializerOptionsHelper.CaseInsensitive);
 
             if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
             {
@@ -2781,7 +2427,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             // Deserializar el catálogo completo
             var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(
                 respuesta.DatosJson,
-                JsonSerializerOptionsCaseInsensitive);
+                JsonSerializerOptionsHelper.CaseInsensitive);
 
             if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
             {

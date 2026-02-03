@@ -3,6 +3,7 @@ using Grpc.Core;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Infraestructura.Constantes;
@@ -17,10 +18,6 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
 {
     private const string CodigoCatalogoTiposIdentificacion = "TIPOS_IDENTIFICACION";
     
-    private static readonly JsonSerializerOptions JsonSerializerOptionsCaseInsensitive = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
     
     private readonly DependenciasRepositoriosVenta _repositorios;
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
@@ -109,7 +106,7 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             // Deserializar el catálogo completo
             var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(
                 respuesta.DatosJson,
-                JsonSerializerOptionsCaseInsensitive);
+                JsonSerializerOptionsHelper.CaseInsensitive);
 
             if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
             {

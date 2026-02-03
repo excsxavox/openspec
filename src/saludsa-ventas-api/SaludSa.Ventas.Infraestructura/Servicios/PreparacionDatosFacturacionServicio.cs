@@ -96,29 +96,6 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
             telefonoFacturacion);
     }
 
-
-    private static (string Telefono, string TipoTelefonoAcronimo, int TipoTelefonoId) ObtenerDatosTelefono(
-        Interviniente? interviniente)
-    {
-        if (interviniente == null)
-        {
-            throw new InvalidOperationException("No se puede obtener teléfono: el interviniente es null");
-        }
-
-        // Priorizar celular sobre teléfono fijo
-        if (!string.IsNullOrWhiteSpace(interviniente.Celular))
-        {
-            return (interviniente.Celular.Trim(), ValoresAdicionales.Cel, 1);
-        }
-
-        if (!string.IsNullOrWhiteSpace(interviniente.Telefono))
-        {
-            return (interviniente.Telefono.Trim(), ValoresAdicionales.Tel, 2);
-        }
-
-        throw new InvalidOperationException("No se puede obtener teléfono: el interviniente no tiene celular ni teléfono");
-    }
-
     private async Task<int?> ObtenerIdAffinityProvinciaDesdeGuidAsync(
         Guid guidProvincia,
         CancellationToken cancellationToken)

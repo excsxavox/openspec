@@ -2,12 +2,14 @@ using System.Text.Json;
 using Grpc.Core;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Infraestructura.Constantes;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using CodigoIdentificacionHelper = SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers.CodigoIdentificacionHelper;
 using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
 using ClavesJsonInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesJson;
 
@@ -23,10 +25,6 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
     private const string CodigoCatalogoGeneros = "GENEROS";
     private const string CodigoCatalogoTiposIdentificacion = "TIPOS_IDENTIFICACION";
     
-    private static readonly JsonSerializerOptions JsonSerializerOptionsCaseInsensitive = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
     
     private readonly DependenciasGrpcClientes _grpcClientes;
     private readonly ILoggerPort _loggerEventGrid;
@@ -43,21 +41,17 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         string codigoProvincia,
         CancellationToken cancellationToken = default)
     {
+        // Validar y normalizar código usando helper compartido
+        var idDirecto = ConversionCodigosAffinityHelper.ValidarYNormalizarCodigo(codigoProvincia);
+        if (idDirecto.HasValue)
+        {
+            return idDirecto.Value;
+        }
+        
+        // La validación de null ya está incluida en ValidarYNormalizarCodigo, pero se mantiene por seguridad
         if (string.IsNullOrWhiteSpace(codigoProvincia))
         {
             return null;
-        }
-
-        // Validar que no se esté pasando un GUID directamente
-        if (Guid.TryParse(codigoProvincia, out _))
-        {
-            return null; // Retornar null para que el código superior maneje el error
-        }
-
-        // Si es un número, podría ser directamente el ID de Affinity
-        if (int.TryParse(codigoProvincia, out var idAffinityDirecto) && idAffinityDirecto > 0)
-        {
-            return idAffinityDirecto;
         }
 
         try
@@ -68,13 +62,15 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 return null;
             }
 
-            var codigoNormalizado = codigoProvincia.Trim().ToUpperInvariant();
+            var codigoNormalizado = ConversionCodigosAffinityHelper.NormalizarCodigoParaBusqueda(codigoProvincia);
 
             return BuscarProvinciaEnLista(respuesta.Datos, codigoNormalizado);
         }
         catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
         {
-            _loggerEventGrid.Warning(
+            ConversionCodigosAffinityHelper.ManejarExcepcionRpc(
+                rpcEx,
+                _loggerEventGrid,
                 MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
                 new Dictionary<string, string>
                 {
@@ -86,17 +82,19 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         }
         catch (JsonException jsonEx)
         {
-            _loggerEventGrid.Error(
-                "Error al deserializar respuesta JSON del catálogo de provincias",
+            ConversionCodigosAffinityHelper.ManejarExcepcionJson(
                 jsonEx,
+                _loggerEventGrid,
+                "Error al deserializar respuesta JSON del catálogo de provincias",
                 new Dictionary<string, string> { { ClavesLoggingInfra.CodigoProvincia, codigoProvincia } });
             return null;
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                MensajesLogging.ErrorConvertirCodigoProvincia,
+            ConversionCodigosAffinityHelper.ManejarExcepcionGenerica(
                 ex,
+                _loggerEventGrid,
+                MensajesLogging.ErrorConvertirCodigoProvincia,
                 new Dictionary<string, string> { { ClavesLoggingInfra.CodigoProvincia, codigoProvincia } });
             return null;
         }
@@ -107,21 +105,17 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         int provinciaIdAffinity,
         CancellationToken cancellationToken = default)
     {
+        // Validar y normalizar código usando helper compartido
+        var idDirecto = ConversionCodigosAffinityHelper.ValidarYNormalizarCodigo(codigoCiudad);
+        if (idDirecto.HasValue)
+        {
+            return idDirecto.Value;
+        }
+        
+        // La validación de null ya está incluida en ValidarYNormalizarCodigo, pero se mantiene por seguridad
         if (string.IsNullOrWhiteSpace(codigoCiudad))
         {
             return null;
-        }
-
-        // Validar que no se esté pasando un GUID directamente
-        if (Guid.TryParse(codigoCiudad, out _))
-        {
-            return null; // Retornar null para que el código superior maneje el error
-        }
-
-        // Si es un número, podría ser directamente el ID de Affinity
-        if (int.TryParse(codigoCiudad, out var idAffinityDirecto) && idAffinityDirecto > 0)
-        {
-            return idAffinityDirecto;
         }
 
         try
@@ -130,7 +124,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count == 0)
                 return null;
 
-            var codigoNormalizado = codigoCiudad.Trim().ToUpperInvariant();
+            var codigoNormalizado = ConversionCodigosAffinityHelper.NormalizarCodigoParaBusqueda(codigoCiudad);
 
             // Buscar por código o nombre
             // Nota: El JSON puede venir con 'id' como long, pero Affinity espera int en los requests
@@ -144,7 +138,9 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         }
         catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
         {
-            _loggerEventGrid.Warning(
+            ConversionCodigosAffinityHelper.ManejarExcepcionRpc(
+                rpcEx,
+                _loggerEventGrid,
                 MensajesLogging.ServicioCatalogosNoDisponibleGrpc,
                 new Dictionary<string, string>
                 {
@@ -157,9 +153,10 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         }
         catch (JsonException jsonEx)
         {
-            _loggerEventGrid.Error(
-                MensajesLogging.ErrorDeserializarJsonCiudades,
+            ConversionCodigosAffinityHelper.ManejarExcepcionJson(
                 jsonEx,
+                _loggerEventGrid,
+                MensajesLogging.ErrorDeserializarJsonCiudades,
                 new Dictionary<string, string>
                 {
                     { ClavesLoggingInfra.CodigoCiudad, codigoCiudad },
@@ -169,9 +166,10 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                MensajesLogging.ErrorConvertirCodigoCiudad,
+            ConversionCodigosAffinityHelper.ManejarExcepcionGenerica(
                 ex,
+                _loggerEventGrid,
+                MensajesLogging.ErrorConvertirCodigoCiudad,
                 new Dictionary<string, string>
                 {
                     { ClavesLoggingInfra.CodigoCiudad, codigoCiudad },
@@ -278,52 +276,45 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         string codigoGenero,
         CancellationToken cancellationToken = default)
     {
-        int? provinciaId;
-        
-        // Si es un GUID, obtener directamente CodigoAffinity desde CatalogoDetalles
-        if (Guid.TryParse(codigoProvincia, out var guidProvincia))
+        // Método helper para consolidar el patrón repetido de conversión GUID vs código
+        async Task<int?> ConvertirCodigoOGuidAsync(
+            string codigo,
+            Func<Guid, CancellationToken, Task<int?>> convertirDesdeGuid,
+            Func<string, CancellationToken, Task<int?>> convertirDesdeCodigo,
+            CancellationToken ct)
         {
-            provinciaId = await ObtenerIdAffinityProvinciaDesdeGuidAsync(guidProvincia, cancellationToken);
+            if (Guid.TryParse(codigo, out var guid))
+            {
+                return await convertirDesdeGuid(guid, ct);
+            }
+            return await convertirDesdeCodigo(codigo, ct);
         }
-        else
-        {
-            // Si es código, buscar en el catálogo de Affinity
-            provinciaId = await ConvertirCodigoProvinciaAIdAffinityAsync(codigoProvincia, cancellationToken);
-        }
+
+        var provinciaId = await ConvertirCodigoOGuidAsync(
+            codigoProvincia,
+            ObtenerIdAffinityProvinciaDesdeGuidAsync,
+            ConvertirCodigoProvinciaAIdAffinityAsync,
+            cancellationToken);
         
         ValidacionesAffinityHelper.ValidarConversionExitosa(provinciaId, codigoProvincia, "provincia");
 
-        int? ciudadId;
-        
-        // Si es un GUID, obtener directamente CodigoAffinity desde CatalogoDetalles
-        if (Guid.TryParse(codigoCiudad, out var guidCiudad))
-        {
-            ciudadId = await ObtenerIdAffinityCiudadDesdeGuidAsync(guidCiudad, cancellationToken);
-        }
-        else
-        {
-            // Si es código, buscar en el catálogo de Affinity
-            ciudadId = await ConvertirCodigoCiudadAIdAffinityAsync(codigoCiudad, provinciaId.Value, cancellationToken);
-        }
+        var ciudadId = await ConvertirCodigoOGuidAsync(
+            codigoCiudad,
+            ObtenerIdAffinityCiudadDesdeGuidAsync,
+            (codigo, ct) => ConvertirCodigoCiudadAIdAffinityAsync(codigo, provinciaId!.Value, ct),
+            cancellationToken);
         
         ValidacionesAffinityHelper.ValidarConversionExitosa(ciudadId, codigoCiudad, "ciudad");
 
-        int? generoId;
-        
-        // Si es un GUID, obtener directamente CodigoAffinity desde CatalogoDetalles
-        if (Guid.TryParse(codigoGenero, out var guidGenero))
-        {
-            generoId = await ObtenerIdAffinityGeneroDesdeGuidAsync(guidGenero, cancellationToken);
-        }
-        else
-        {
-            // Si es código, buscar en el catálogo de Affinity
-            generoId = await ConvertirCodigoGeneroAIdAffinityAsync(codigoGenero, cancellationToken);
-        }
+        var generoId = await ConvertirCodigoOGuidAsync(
+            codigoGenero,
+            ObtenerIdAffinityGeneroDesdeGuidAsync,
+            ConvertirCodigoGeneroAIdAffinityAsync,
+            cancellationToken);
         
         ValidacionesAffinityHelper.ValidarConversionExitosa(generoId, codigoGenero, "género");
 
-        return (provinciaId.Value, ciudadId.Value, generoId.Value);
+        return (provinciaId!.Value, ciudadId!.Value, generoId!.Value);
     }
 
     public async Task<string?> ObtenerCodigoIdentificacionDesdeCatalogoAsync(
@@ -351,7 +342,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
                 return null;
             }
 
-            return BuscarCodigoIdentificacionEnLista(tiposIdentificacion, tipoIdentificacion);
+            return CodigoIdentificacionHelper.BuscarCodigoIdentificacionEnLista(tiposIdentificacion, tipoIdentificacion);
         }
         catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
         {
@@ -666,7 +657,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             // Deserializar el catálogo completo
             var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(
                 respuesta.DatosJson,
-                JsonSerializerOptionsCaseInsensitive);
+                JsonSerializerOptionsHelper.CaseInsensitive);
 
             if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
             {
