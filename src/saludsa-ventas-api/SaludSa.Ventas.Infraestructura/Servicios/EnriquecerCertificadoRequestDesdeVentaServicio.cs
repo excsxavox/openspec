@@ -42,7 +42,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private const string IdCatTipoDocumentoCertificado = "CERTIFICADO";
     private const string CodigoCatalogoProvincias = "PROVINCIAS";
     private const string CodigoCatalogoCiudades = "CIUDADES";
-    private const string CodigoCatalogoTiposIdentificacion = "TIPOS_IDENTIFICACION";
     
     
     private readonly DependenciasRepositoriosVenta _repositorios;
@@ -2111,100 +2110,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Aplica validaciones y fallbacks para códigos de ubicación
     /// </summary>
-
-    /// <summary>
-    /// Obtiene el Valor desde un GUID de IdCatalogoDetalles consultando el catálogo completo
-    /// </summary>
-    private async Task<string?> ObtenerValorDesdeGuidAsync(
-        string? idCatalogoDetalles,
-        string codigoCatalogo,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(idCatalogoDetalles))
-        {
-            return null;
-        }
-
-        // Intentar parsear como GUID
-        if (!Guid.TryParse(idCatalogoDetalles, out var guidCatalogoDetalles))
-        {
-            // Si no es un GUID, retornar el valor tal cual (ya es un código o valor)
-            return idCatalogoDetalles;
-        }
-
-        try
-        {
-            var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
-                codigoCatalogo,
-                idEmpresa: null,
-                cancellationToken);
-
-            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
-            {
-                return null;
-            }
-
-            // Deserializar el catálogo completo
-            var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(
-                respuesta.DatosJson,
-                JsonSerializerOptionsHelper.CaseInsensitive);
-
-            if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
-            {
-                return null;
-            }
-
-            // Buscar el detalle que coincida con el GUID
-            var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
-                d.IdCatalogoDetalles == guidCatalogoDetalles && d.Activo);
-
-            if (detalle == null)
-            {
-                return null;
-            }
-
-            // Retornar el Valor del catálogo (ej: "Cédula")
-            return string.IsNullOrWhiteSpace(detalle.Valor) ? null : detalle.Valor;
-        }
-        catch (JsonException jsonEx)
-        {
-            _loggerEventGrid.Error(
-                $"Error al deserializar respuesta del catálogo '{codigoCatalogo}'",
-                jsonEx,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfraestructura.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLoggingInfraestructura.IdCatalogoDetalles, idCatalogoDetalles }
-                });
-            return null;
-        }
-        catch (RpcException rpcEx)
-        {
-            _loggerEventGrid.Error(
-                $"Error gRPC al obtener catálogo '{codigoCatalogo}'",
-                rpcEx,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfraestructura.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLoggingInfraestructura.IdCatalogoDetalles, idCatalogoDetalles },
-                    { ClavesLoggingInfraestructura.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLoggingInfraestructura.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
-                });
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                $"Error al obtener valor del catálogo '{codigoCatalogo}'",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfraestructura.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLoggingInfraestructura.IdCatalogoDetalles, idCatalogoDetalles }
-                });
-            return null;
-        }
-    }
 
     /// <summary>
     /// Obtiene el CodigoAffinity desde un GUID de IdCatalogoDetalles consultando el catálogo completo

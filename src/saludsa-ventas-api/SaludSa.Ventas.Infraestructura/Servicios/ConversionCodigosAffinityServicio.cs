@@ -628,55 +628,8 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         return respuesta.Datos;
     }
 
-    private static string? BuscarCodigoIdentificacionEnLista(List<JsonElement> tiposIdentificacion, string codigoBuscado)
-    {
-        foreach (var tipoIdentificacion in tiposIdentificacion)
-        {
-            var codigoEncontrado = BuscarCodigoEnJsonElement(tipoIdentificacion, codigoBuscado) 
-                                   ?? BuscarNombreEnJsonElement(tipoIdentificacion, codigoBuscado);
-            if (codigoEncontrado != null)
-            {
-                return codigoEncontrado;
-            }
-        }
-        
-        return null;
-    }
-
-    private static string? BuscarCodigoEnJsonElement(JsonElement tipoIdentificacion, string codigoBuscado)
-    {
-        if (!tipoIdentificacion.TryGetProperty(ClavesJsonInfra.Code, out var codeElement))
-        {
-            return null;
-        }
-        
-        var codeValue = codeElement.GetString();
-        return codeValue?.Equals(codigoBuscado, StringComparison.OrdinalIgnoreCase) == true 
-            ? codeValue 
-            : null;
-    }
-
-    private static string? BuscarNombreEnJsonElement(JsonElement tipoIdentificacion, string codigoBuscado)
-    {
-        if (!tipoIdentificacion.TryGetProperty(ClavesJsonInfra.Name, out var nameElement))
-        {
-            return null;
-        }
-        
-        var nameValue = nameElement.GetString();
-        if (nameValue?.Equals(codigoBuscado, StringComparison.OrdinalIgnoreCase) != true)
-        {
-            return null;
-        }
-        
-        // Si encontramos por nombre, retornar el código
-        if (tipoIdentificacion.TryGetProperty(ClavesJsonInfra.Code, out var codeFromName))
-        {
-            return codeFromName.GetString();
-        }
-        
-        return null;
-    }
+    // Métodos BuscarCodigoIdentificacionEnLista, BuscarCodigoEnJsonElement y BuscarNombreEnJsonElement
+    // ahora se usan desde CodigoIdentificacionHelper para eliminar duplicación
 
     private void LogWarningServicioNoDisponible(string? codigoTipoIdentificacion, RpcException rpcEx)
     {

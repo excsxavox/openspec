@@ -3,11 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace SaludSa.Compartido.Aplicacion.DTOs;
 
-/// <summary>
-/// DTOs compartidos para comunicación con Affinity API
-/// Estos DTOs son compartidos entre microservicios para evitar duplicación
-/// </summary>
-
 #region Affinity Persona Request
 
 /// <summary>
