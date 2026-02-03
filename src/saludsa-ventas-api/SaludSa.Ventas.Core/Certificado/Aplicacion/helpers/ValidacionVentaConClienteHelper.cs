@@ -161,11 +161,7 @@ public static class ValidacionVentaConClienteHelper
             camposFaltantes.Add("IdLugar");
     }
 
-    private static void ValidarMetodosPago(GuardarVentaCompletaRequest request, List<string> camposFaltantes)
-    {
-        if (request.MetodosPago == null || request.MetodosPago.Count == 0)
-            camposFaltantes.Add("MetodosPago (al menos uno es requerido)");
-    }
+    // Método eliminado: Los métodos de pago son opcionales, no se validan como obligatorios
 
     public static bool IntentarCrearVenta(CrearVentaConClienteRequest request)
     {

@@ -82,10 +82,10 @@ public class CreadorVentaCompletaHelper
             // Crear métodos de pago y obtener sus IDs
             var idsMetodosPago = await CrearMetodosPagoAsync(request, usuarioAuditoria, cancellationToken);
             
-            // Actualizar la venta con los IDs de los métodos de pago guardados
+            // Actualizar la venta con el primer ID de método de pago (guardado como GUID string, sin JSON)
             if (idsMetodosPago.Count > 0)
             {
-                ventaGuardada.IdMetodosPago = JsonSerializer.Serialize(idsMetodosPago);
+                ventaGuardada.IdMetodosPago = idsMetodosPago[0].ToString();
                 ventaGuardada = await _ventaRepositorio.ActualizarAsync(ventaGuardada, cancellationToken);
             }
 
@@ -120,37 +120,7 @@ public class CreadorVentaCompletaHelper
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) ? "PENDIENTE" : request.IdCatEstado;
-
-        var venta = new Venta
-        {
-            IdVentas = Guid.NewGuid(),
-            IdVentasPadre = request.IdVentasPadre,
-            IdCompania = idCompania,
-            IdClienteTipoContratante = request.IdClienteTipoContratante,
-            IdClienteTipoTitular = request.IdClienteTipoTitular,
-            IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion,
-            IdIntervinienteEmpresa = request.IdIntervinienteEmpresa,
-            IdGrupoProducto = request.IdGrupoProducto,
-            IdProducto = request.IdProducto,
-            IdPlan = request.IdPlan,
-            IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
-            Monto = request.Monto,
-            // IdMetodosPago se serializa a JSON string (se llena después de procesar los métodos de pago)
-            // Inicializar con array JSON vacío para evitar NULL en la base de datos
-            IdMetodosPago = "[]",
-            IdCatEtapa = request.IdCatEtapa,
-            IdCatEstado = estadoVenta,
-            IdCatTipoVenta = request.IdCatTipoVenta,
-            IdVendedor = request.IdVendedor,
-            IdJerarquiaZona = request.IdJerarquiaZona,
-            IdLugar = request.IdLugar,
-            FechaVenta = request.FechaVenta,
-            Activo = true,
-            FechaCreacion = DateTime.UtcNow,
-            UsuarioCreacion = usuarioAuditoria
-        };
-
+        var venta = VentaEntidadBuilderHelper.ConstruirVentaDesdeRequest(request, idCompania, usuarioAuditoria);
         return await _ventaRepositorio.CrearAsync(venta, cancellationToken);
     }
 
@@ -172,35 +142,8 @@ public class CreadorVentaCompletaHelper
             throw new InvalidOperationException($"No se encontró la venta con ID {request.IdVentas.Value}");
         }
 
-        var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) 
-            ? ventaExistente.IdCatEstado 
-            : request.IdCatEstado;
-
-        // Actualizar campos de la venta
-        ventaExistente.IdVentasPadre = request.IdVentasPadre;
-        ventaExistente.IdClienteTipoContratante = request.IdClienteTipoContratante;
-        ventaExistente.IdClienteTipoTitular = request.IdClienteTipoTitular;
-        ventaExistente.IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion;
-        ventaExistente.IdIntervinienteEmpresa = request.IdIntervinienteEmpresa;
-        ventaExistente.IdGrupoProducto = request.IdGrupoProducto;
-        ventaExistente.IdProducto = request.IdProducto;
-        ventaExistente.IdPlan = request.IdPlan;
-        ventaExistente.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
-        ventaExistente.Monto = request.Monto;
-        ventaExistente.IdCatEtapa = request.IdCatEtapa;
-        ventaExistente.IdCatEstado = estadoVenta;
-        ventaExistente.IdCatTipoVenta = request.IdCatTipoVenta;
-        ventaExistente.IdVendedor = request.IdVendedor;
-        ventaExistente.IdJerarquiaZona = request.IdJerarquiaZona;
-        ventaExistente.IdLugar = request.IdLugar;
-        
-        if (request.FechaVenta.HasValue)
-        {
-            ventaExistente.FechaVenta = request.FechaVenta.Value;
-        }
-
-        ventaExistente.FechaModificacion = DateTime.UtcNow;
-        ventaExistente.UsuarioModificacion = usuarioAuditoria;
+        // Actualizar campos de la venta usando el helper compartido
+        VentaEntidadBuilderHelper.AplicarPropiedadesVentaDesdeRequest(ventaExistente, request, usuarioAuditoria);
 
         return await _ventaRepositorio.ActualizarAsync(ventaExistente, cancellationToken);
     }
@@ -216,26 +159,8 @@ public class CreadorVentaCompletaHelper
 
         foreach (var documentoRequest in request.Documentos)
         {
-            var documento = new Documento
-            {
-                IdDocumentos = Guid.NewGuid(),
-                IdVentas = idVentas,
-                IdCatTipoDocumento = documentoRequest.IdCatTipoDocumento,
-                NumeroCertificado = documentoRequest.NumeroCertificado,
-                Repositorio = documentoRequest.Repositorio,
-                NombreArchivo = documentoRequest.NombreArchivo,
-                Extension = documentoRequest.Extension,
-                Tamanio = documentoRequest.Tamanio,
-                IdCatEstadoDocumento = documentoRequest.IdCatEstadoDocumento,
-                IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario,
-                FechaGeneracion = documentoRequest.FechaGeneracion ?? DateTime.UtcNow,
-                ReferenciaExterna = documentoRequest.ReferenciaExterna,
-                IdContratoAffinity = documentoRequest.IdContratoAffinity,
-                Activo = true,
-                FechaCreacion = DateTime.UtcNow,
-                UsuarioCreacion = usuarioAuditoria
-            };
-
+            var documento = VentaEntidadBuilderHelper.ConstruirDocumentoDesdeRequest(
+                documentoRequest, idVentas, usuarioAuditoria);
             await _documentoRepositorio.CrearAsync(documento, cancellationToken);
         }
     }
@@ -279,32 +204,8 @@ public class CreadorVentaCompletaHelper
 
         foreach (var inmuebleRequest in request.Inmuebles)
         {
-            var inmueble = new Inmueble
-            {
-                IdInmuebles = Guid.NewGuid(),
-                IdVentas = idVentas,
-                IdCatTipoBien = inmuebleRequest.IdCatTipoBien,
-                IdCatProvincia = inmuebleRequest.IdCatProvincia,
-                IdCatCiudad = inmuebleRequest.IdCatCiudad,
-                CallePrincipal = inmuebleRequest.CallePrincipal,
-                CalleSecundaria = inmuebleRequest.CalleSecundaria,
-                Sector = inmuebleRequest.Sector,
-                NombreConjunto = inmuebleRequest.NombreConjunto,
-                NumeroManzana = inmuebleRequest.NumeroManzana,
-                NumeroCasa = inmuebleRequest.NumeroCasa,
-                AnioConstruccion = inmuebleRequest.AnioConstruccion,
-                NumeroPisos = inmuebleRequest.NumeroPisos,
-                DistanciaMarMetros = inmuebleRequest.DistanciaMarMetros,
-                EsRegionInsular = inmuebleRequest.EsRegionInsular,
-                EsZonaUrbana = inmuebleRequest.EsZonaUrbana,
-                CumpleValidaciones = inmuebleRequest.CumpleValidaciones,
-                Observaciones = inmuebleRequest.Observaciones,
-                DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura),
-                Activo = true,
-                FechaCreacion = DateTime.UtcNow,
-                UsuarioCreacion = usuarioAuditoria
-            };
-
+            var inmueble = VentaEntidadBuilderHelper.ConstruirInmuebleDesdeRequest(
+                inmuebleRequest, idVentas, usuarioAuditoria);
             await _inmuebleRepositorio.CrearAsync(inmueble, cancellationToken);
         }
     }
@@ -332,26 +233,8 @@ public class CreadorVentaCompletaHelper
             if (existente != null)
             {
                 // Actualizar el inmueble existente en lugar de insertar uno nuevo (evita violar IX_Inmuebles_IdVentas)
-                existente.Activo = true;
-                existente.IdCatTipoBien = inmuebleRequest.IdCatTipoBien;
-                existente.IdCatProvincia = inmuebleRequest.IdCatProvincia;
-                existente.IdCatCiudad = inmuebleRequest.IdCatCiudad;
-                existente.CallePrincipal = inmuebleRequest.CallePrincipal ?? string.Empty;
-                existente.CalleSecundaria = inmuebleRequest.CalleSecundaria;
-                existente.Sector = inmuebleRequest.Sector ?? string.Empty;
-                existente.NombreConjunto = inmuebleRequest.NombreConjunto;
-                existente.NumeroManzana = inmuebleRequest.NumeroManzana;
-                existente.NumeroCasa = inmuebleRequest.NumeroCasa ?? string.Empty;
-                existente.AnioConstruccion = inmuebleRequest.AnioConstruccion;
-                existente.NumeroPisos = inmuebleRequest.NumeroPisos;
-                existente.DistanciaMarMetros = inmuebleRequest.DistanciaMarMetros;
-                existente.EsRegionInsular = inmuebleRequest.EsRegionInsular;
-                existente.EsZonaUrbana = inmuebleRequest.EsZonaUrbana;
-                existente.CumpleValidaciones = inmuebleRequest.CumpleValidaciones;
-                existente.Observaciones = inmuebleRequest.Observaciones;
-                existente.DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura);
-                existente.FechaModificacion = DateTime.UtcNow;
-                existente.UsuarioModificacion = usuarioAuditoria;
+                VentaEntidadBuilderHelper.AplicarPropiedadesInmuebleDesdeRequest(
+                    existente, inmuebleRequest, usuarioAuditoria);
                 await _inmuebleRepositorio.ActualizarAsync(existente, cancellationToken);
                 return;
             }

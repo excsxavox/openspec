@@ -2880,5 +2880,4 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         return (numeroCertificado, contratoId);
     }
 
-
 }
