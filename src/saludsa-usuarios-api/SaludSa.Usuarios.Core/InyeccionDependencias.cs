@@ -7,7 +7,6 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Servicios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Servicios;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 
 namespace SaludSa.Usuarios.Nucleo;
