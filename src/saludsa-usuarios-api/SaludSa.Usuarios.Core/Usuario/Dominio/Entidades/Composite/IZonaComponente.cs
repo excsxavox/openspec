@@ -46,6 +46,11 @@ public interface IZonaComponente
     bool Activo { get; }
 
     /// <summary>
+    /// Identificador de Affinity (nullable)
+    /// </summary>
+    int? IdAffinity { get; }
+
+    /// <summary>
     /// Obtiene todas las zonas (incluyendo esta y sus descendientes)
     /// </summary>
     List<IZonaComponente> ObtenerTodasLasZonas();
