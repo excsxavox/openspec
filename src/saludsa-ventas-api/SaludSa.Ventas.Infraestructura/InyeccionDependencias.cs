@@ -137,7 +137,11 @@ public static class InyeccionDependencias
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
-        services.AddScoped<IServicioUsuarios, ServicioUsuarios>();
+        services.AddScoped<IServicioUsuarios>(sp =>
+            new ServicioUsuarios(
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Usuarios.UsuariosGrpc.UsuariosGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
         services.AddScoped<ICatalogoCertificadosServicio, CertificadoAdaptador>();
