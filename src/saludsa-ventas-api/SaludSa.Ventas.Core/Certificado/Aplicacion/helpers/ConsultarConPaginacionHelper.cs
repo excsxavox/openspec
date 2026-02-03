@@ -2,16 +2,16 @@ using System.Diagnostics.CodeAnalysis;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
-/// Helper genérico para consultas con paginación opcional
-/// Elimina duplicación de código entre casos de uso similares
+/// Helper gen├®rico para consultas con paginaci├│n opcional
+/// Elimina duplicaci├│n de c├│digo entre casos de uso similares
 /// </summary>
 public static class ConsultarConPaginacionHelper
 {
     /// <summary>
-    /// Configuración de la consulta con filtros y paginación
+    /// Configuraci├│n de la consulta con filtros y paginaci├│n
     /// </summary>
     public sealed class ConfiguracionConsulta<TFiltros>
     {
@@ -21,7 +21,7 @@ public static class ConsultarConPaginacionHelper
     }
 
     /// <summary>
-    /// Encapsula el par Entity/Dto para reducir parámetros genéricos
+    /// Encapsula el par Entity/Dto para reducir par├ímetros gen├®ricos
     /// </summary>
     public sealed class ConsultaMapeable<TEntity, TDto>
     {
@@ -35,7 +35,7 @@ public static class ConsultarConPaginacionHelper
     [SuppressMessage(
         "Major Code Smell",
         "S2326:Unused type parameters should be removed",
-        Justification = "TFiltros es necesario para mantener el type safety en el método EjecutarConsultaAsync y para la inferencia de tipos. Aunque no se use directamente en las propiedades de la clase, es requerido para el casting seguro de las funciones almacenadas como object.")]
+        Justification = "TFiltros es necesario para mantener el type safety en el m├®todo EjecutarConsultaAsync y para la inferencia de tipos. Aunque no se use directamente en las propiedades de la clase, es requerido para el casting seguro de las funciones almacenadas como object.")]
     public sealed class FuncionesConsulta<TFiltros>
     {
         internal object ConsultarPaginado { get; set; } = null!;
@@ -72,16 +72,16 @@ public static class ConsultarConPaginacionHelper
     }
 
     /// <summary>
-    /// Ejecuta una consulta con paginación opcional
+    /// Ejecuta una consulta con paginaci├│n opcional
     /// </summary>
     /// <typeparam name="TEntity">Tipo de entidad del dominio</typeparam>
     /// <typeparam name="TDto">Tipo de DTO de respuesta</typeparam>
     /// <typeparam name="TFiltros">Tipo de filtros del repositorio</typeparam>
-    /// <param name="configuracionConsulta">Configuración de filtros y paginación</param>
+    /// <param name="configuracionConsulta">Configuraci├│n de filtros y paginaci├│n</param>
     /// <param name="funcionesConsulta">Funciones para consultar y mapear datos</param>
     /// <param name="loggingContext">Contexto de logging para errores</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Respuesta con datos paginados o sin paginación</returns>
+    /// <param name="cancellationToken">Token de cancelaci├│n</param>
+    /// <returns>Respuesta con datos paginados o sin paginaci├│n</returns>
     public static async Task<RespuestaConsultaRepositorio<TDto>> EjecutarConsultaAsync<TEntity, TDto, TFiltros>(
         ConfiguracionConsulta<TFiltros> configuracionConsulta,
         FuncionesConsulta<TFiltros> funcionesConsulta,
@@ -115,7 +115,7 @@ public static class ConsultarConPaginacionHelper
             }
             else
             {
-                // Consulta sin paginación (todos los registros)
+                // Consulta sin paginaci├│n (todos los registros)
                 var entidades = await consultarTodos(
                     configuracionConsulta.Filtros,
                     cancellationToken);

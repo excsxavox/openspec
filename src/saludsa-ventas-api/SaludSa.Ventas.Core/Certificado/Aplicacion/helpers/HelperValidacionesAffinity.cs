@@ -1,6 +1,6 @@
 using System;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
 /// Helper compartido para validaciones relacionadas con Affinity.

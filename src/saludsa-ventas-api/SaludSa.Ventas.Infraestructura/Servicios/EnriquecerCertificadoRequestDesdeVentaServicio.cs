@@ -19,7 +19,7 @@ using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Infraestructura.Constantes;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using DatosClienteInfraestructura = SaludSa.Ventas.Infraestructura.Servicios.Datos.DatosCliente;
 using DatosRegistroAffinityInfraestructura = SaludSa.Ventas.Infraestructura.Servicios.Datos.DatosRegistroAffinity;
 using DatosRequestRegistrarPersonaInfraestructura = SaludSa.Ventas.Infraestructura.Servicios.Datos.DatosRequestRegistrarPersona;

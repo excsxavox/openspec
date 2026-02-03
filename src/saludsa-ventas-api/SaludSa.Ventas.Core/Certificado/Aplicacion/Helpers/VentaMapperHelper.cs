@@ -2,7 +2,7 @@ using System.Text.Json;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
 /// Helper para mapear entidades de Venta a DTOs

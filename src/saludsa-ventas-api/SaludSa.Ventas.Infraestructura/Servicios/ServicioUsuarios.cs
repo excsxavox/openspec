@@ -1,4 +1,7 @@
+using System.Net.Http;
+using System.Text.Json;
 using Grpc.Core;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -17,6 +20,13 @@ public class ServicioUsuarios : IServicioUsuarios
     private const string ClaveLogIdZona = "IdZona";
     private const string ClaveLogIdLugar = "IdLugar";
     private const string ClaveLogIdUsuario = "IdUsuario";
+    private const string ClaveLogContentPreview = "ContentPreview";
+    private const string ClaveLogStatusCode = "StatusCode";
+    
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
     
     private readonly IUsuariosGrpcClient _usuariosGrpcClient;
     private readonly UsuariosGrpc.UsuariosGrpcClient _usuariosGrpcClientDirecto;
@@ -283,7 +293,6 @@ public class ServicioUsuarios : IServicioUsuarios
                 new Dictionary<string, string>
                 {
                     { ClaveLogIdUsuario, idUsuario.ToString() },
-                    { ClaveLogIdCompania, idCompania?.ToString() ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
         }
@@ -324,7 +333,7 @@ public class ServicioUsuarios : IServicioUsuarios
                 throw new InvalidOperationException(mensajeError);
             }
             
-            var respuestaApi = JsonSerializer.Deserialize<RespuestaApi<UsuarioDto>>(content, JsonOptions);
+            var respuestaApi = JsonSerializer.Deserialize<RespuestaApi<UsuarioDtoConIdentificacion>>(content, JsonOptions);
             
             if (respuestaApi?.Data != null)
             {
@@ -334,7 +343,7 @@ public class ServicioUsuarios : IServicioUsuarios
                     { "NombreCompleto", respuestaApi.Data.NombreCompleto ?? "null" },
                     { "Nombre", respuestaApi.Data.Nombre ?? "null" },
                     { "Apellido", respuestaApi.Data.Apellido ?? "null" },
-                    { "Identificacion", respuestaApi.Data.Identificacion ?? "null" }
+                    { "Identificacion", respuestaApi.Data.Identificacion ?? respuestaApi.Data.Documento ?? "null" }
                 });
                 
                 return ProcesarDatosUsuario(idUsuario, respuestaApi.Data);
@@ -420,6 +429,31 @@ public class ServicioUsuarios : IServicioUsuarios
         public string? Message { get; set; }
     }
 
+    // DTO local para compatibilidad con código entrante que espera Identificacion
+    private sealed class UsuarioDtoConIdentificacion
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("idUsuario")]
+        public Guid IdUsuario { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("correo")]
+        public string? Correo { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("nombre")]
+        public string? Nombre { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("apellido")]
+        public string? Apellido { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("nombreCompleto")]
+        public string? NombreCompleto { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("identificacion")]
+        public string? Identificacion { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("documento")]
+        public string? Documento { get; set; }
+    }
+
     private void LogRespuestaApiUsuarioRecibida(Guid idUsuario, string content)
     {
         _loggerEventGrid.Info("Respuesta del API de usuarios recibida", new Dictionary<string, string>
@@ -432,15 +466,22 @@ public class ServicioUsuarios : IServicioUsuarios
 
     private (Guid idUsuario, (string? nombreCompleto, string? numeroIdentificacion) info) ProcesarDatosUsuario(
         Guid idUsuario,
-        UsuarioDto usuario)
+        UsuarioDtoConIdentificacion usuario)
     {
         var nombreCompleto = !string.IsNullOrWhiteSpace(usuario.NombreCompleto)
             ? usuario.NombreCompleto
-            : $"{usuario.Nombre} {usuario.Apellido}".Trim();
+            : (!string.IsNullOrWhiteSpace(usuario.Nombre) && !string.IsNullOrWhiteSpace(usuario.Apellido)
+                ? $"{usuario.Nombre} {usuario.Apellido}".Trim()
+                : null);
         
-        LogUsuarioObtenidoExitosamente(idUsuario, nombreCompleto, usuario.Identificacion);
+        // Usar Identificacion o Documento como fallback
+        var identificacion = !string.IsNullOrWhiteSpace(usuario.Identificacion) 
+            ? usuario.Identificacion 
+            : usuario.Documento;
         
-        return (idUsuario, (nombreCompleto, usuario.Identificacion));
+        LogUsuarioObtenidoExitosamente(idUsuario, nombreCompleto, identificacion);
+        
+        return (idUsuario, (nombreCompleto, identificacion));
     }
 
     private void LogUsuarioObtenidoExitosamente(Guid idUsuario, string? nombreCompleto, string? identificacion)
@@ -453,7 +494,7 @@ public class ServicioUsuarios : IServicioUsuarios
         });
     }
 
-    private void LogRespuestaSinDatos(Guid idUsuario, RespuestaApi<UsuarioDto>? respuestaApi)
+    private void LogRespuestaSinDatos(Guid idUsuario, RespuestaApi<UsuarioDtoConIdentificacion>? respuestaApi)
     {
         _loggerEventGrid.Warning("Respuesta del API no contiene datos", new Dictionary<string, string>
         {

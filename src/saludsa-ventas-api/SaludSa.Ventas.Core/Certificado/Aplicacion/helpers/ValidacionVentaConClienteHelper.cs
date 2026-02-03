@@ -2,7 +2,7 @@ using System.Linq;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 public static class ValidacionVentaConClienteHelper
 {
@@ -90,19 +90,19 @@ public static class ValidacionVentaConClienteHelper
     }
 
     /// <summary>
-    /// Determina si el request corresponde a un cliente jurídico (empresa)
-    /// basándose en el tipo de identificación (RUC) o si tiene razón social
+    /// Determina si el request corresponde a un cliente jur├¡dico (empresa)
+    /// bas├índose en el tipo de identificaci├│n (RUC) o si tiene raz├│n social
     /// </summary>
     private static bool EsClienteJuridico(GuardarIntervinienteCompletaRequest request)
     {
-        // Es cliente jurídico si el tipo de identificación es RUC
+        // Es cliente jur├¡dico si el tipo de identificaci├│n es RUC
         if (!string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion) &&
             request.IdCatTipoIdentificacion.Equals("RUC", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        // También es cliente jurídico si tiene razón social (aunque tenga otro tipo de identificación)
+        // Tambi├®n es cliente jur├¡dico si tiene raz├│n social (aunque tenga otro tipo de identificaci├│n)
         if (!string.IsNullOrWhiteSpace(request.RazonSocial))
         {
             return true;
@@ -146,7 +146,7 @@ public static class ValidacionVentaConClienteHelper
     {
         if (string.IsNullOrWhiteSpace(request.IdCatEtapa))
             camposFaltantes.Add("IdCatEtapa");
-        // IdCatEstado es opcional: si no se envía, se establece "PENDIENTE" por defecto
+        // IdCatEstado es opcional: si no se env├¡a, se establece "PENDIENTE" por defecto
         if (string.IsNullOrWhiteSpace(request.IdCatTipoVenta))
             camposFaltantes.Add("IdCatTipoVenta");
     }

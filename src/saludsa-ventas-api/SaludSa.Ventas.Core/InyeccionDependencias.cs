@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes.CasosDeUso;

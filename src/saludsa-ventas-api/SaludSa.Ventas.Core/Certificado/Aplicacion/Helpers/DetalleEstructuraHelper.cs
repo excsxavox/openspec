@@ -1,6 +1,7 @@
 using System.Text.Json;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
 /// Helper para serializar y deserializar DetalleEstructura

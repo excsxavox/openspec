@@ -1,7 +1,7 @@
 using System;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
 /// Helper compartido para normalizar códigos de catálogos a códigos de Affinity.

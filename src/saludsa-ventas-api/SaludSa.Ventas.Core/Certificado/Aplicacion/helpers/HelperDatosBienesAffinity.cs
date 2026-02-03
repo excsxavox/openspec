@@ -2,7 +2,7 @@ using System;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
 /// Helper compartido para métodos relacionados con la preparación de datos de bienes para Affinity.

@@ -11,7 +11,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 

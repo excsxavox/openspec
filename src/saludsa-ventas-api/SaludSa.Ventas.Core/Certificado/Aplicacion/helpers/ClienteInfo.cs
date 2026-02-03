@@ -1,6 +1,6 @@
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 public class ClienteInfo
 {
@@ -8,16 +8,13 @@ public class ClienteInfo
     public Guid IdInterviniente { get; set; }  // Renombrado de IdPersona para mejor entendimiento de negocio
     public bool ClienteCreado { get; set; }
     public bool EsActualizacion { get; set; }
-    public Interviniente? IntervinienteExistente { get; set; }  // Renombrado de PersonaExistente
-    
-    
-    // Nuevo: tipo de cliente
+    public Interviniente? IntervinienteExistente { get; set; }
     public TipoCliente Tipo { get; set; }
 }
 
 public enum TipoCliente
 {
-    Contratante,
-    Titular,
-    Facturacion
+    Contratante = 1,
+    Titular = 2,
+    Facturacion = 3
 }

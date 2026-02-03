@@ -4,7 +4,7 @@ using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using EntidadesCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
 /// Helper para operaciones comunes relacionadas con ventas completas

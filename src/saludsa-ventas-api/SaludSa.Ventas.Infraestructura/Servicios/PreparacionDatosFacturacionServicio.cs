@@ -95,6 +95,25 @@ public class PreparacionDatosFacturacionServicio : IPreparacionDatosFacturacionS
             telefonoFacturacion);
     }
 
+    private async Task<string> ObtenerCodigoIdentificacionConFallbackAsync(
+        string? tipoIdentificacion,
+        CancellationToken cancellationToken)
+    {
+        var codigoIdentificacion = ValoresAdicionales.Cedula;
+        
+        if (!string.IsNullOrWhiteSpace(tipoIdentificacion))
+        {
+            var codigoIdentificacionObtenido = await _conversionCodigosAffinityServicio.ObtenerCodigoIdentificacionDesdeCatalogoAsync(
+                tipoIdentificacion, cancellationToken);
+            
+            if (!string.IsNullOrWhiteSpace(codigoIdentificacionObtenido))
+            {
+                codigoIdentificacion = codigoIdentificacionObtenido;
+            }
+        }
+
+        return codigoIdentificacion;
+    }
 
     private static (string Telefono, string TipoTelefonoAcronimo, int TipoTelefonoId) ObtenerDatosTelefono(
         Interviniente? interviniente)

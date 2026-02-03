@@ -4,12 +4,12 @@ using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using IntervinienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente;
 using DatosInterviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.DatosInterviniente;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 public static class ConstructorEntidadesHelper
 {
     /// <summary>
-    /// Construye un nuevo Interviniente (solo creación, no actualización)
+    /// Construye un nuevo Interviniente (solo creaci├│n, no actualizaci├│n)
     /// (Renombrado de Persona para mejor entendimiento de negocio)
     /// </summary>
     public static IntervinienteEntity ConstruirInterviniente(
@@ -19,14 +19,14 @@ public static class ConstructorEntidadesHelper
         string usuarioAuditoria)
     {
         // Si interviniente existe, no se debe construir/actualizar, solo usar el existente
-        // Este método solo se llama cuando intervinienteExistente es null (nueva creación)
+        // Este m├®todo solo se llama cuando intervinienteExistente es null (nueva creaci├│n)
         if (intervinienteExistente != null)
         {
             // No se actualiza, solo se retorna el existente
             return intervinienteExistente;
         }
 
-        // Creación nueva - TODOS LOS CAMPOS SON OPCIONALES, usar valores por defecto si son null
+        // Creaci├│n nueva - TODOS LOS CAMPOS SON OPCIONALES, usar valores por defecto si son null
         var datosInterviniente = new DatosInterviniente(
             IdCompania: idCompania,
             IdCatTipoIdentificacion: request.IdCatTipoIdentificacion ?? string.Empty,
@@ -47,7 +47,7 @@ public static class ConstructorEntidadesHelper
     }
 
     /// <summary>
-    /// Construye un nuevo Cliente (solo creación, no actualización)
+    /// Construye un nuevo Cliente (solo creaci├│n, no actualizaci├│n)
     /// </summary>
     public static ClienteEntity ConstruirCliente(
         GuardarIntervinienteCompletaRequest request,
@@ -64,20 +64,20 @@ public static class ConstructorEntidadesHelper
         var clienteRequest = request.Cliente;
 
         // Si cliente existe, no se debe construir/actualizar, solo usar la existente
-        // Este método solo se llama cuando clienteExistente es null (nueva creación)
+        // Este m├®todo solo se llama cuando clienteExistente es null (nueva creaci├│n)
         if (clienteExistente != null)
         {
             // No se actualiza, solo se retorna el existente
             return clienteExistente;
         }
 
-        // Creación nueva - TODOS LOS CAMPOS SON OPCIONALES
+        // Creaci├│n nueva - TODOS LOS CAMPOS SON OPCIONALES
         // Usar fecha por defecto si FechaNacimiento es null (la BD requiere un valor)
         var fechaNacimientoPorDefecto = new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
         
         var configuracion = new ClienteEntity.ClienteConfiguracion
         {
-            // Todos los campos son opcionales, usar valores por defecto si son null o vacíos
+            // Todos los campos son opcionales, usar valores por defecto si son null o vac├¡os
             IdCatGenero = clienteRequest.IdCatGenero ?? string.Empty,
             IdCatEstadoCivil = clienteRequest.IdCatEstadoCivil ?? string.Empty,
             IdCatNacionalidad = clienteRequest.IdCatNacionalidad ?? string.Empty,
@@ -96,18 +96,18 @@ public static class ConstructorEntidadesHelper
     }
 
     /// <summary>
-    /// Determina si un request corresponde a un cliente jurídico (empresa)
+    /// Determina si un request corresponde a un cliente jur├¡dico (empresa)
     /// </summary>
     private static bool EsClienteJuridico(GuardarIntervinienteCompletaRequest request)
     {
-        // Es cliente jurídico si el tipo de identificación es RUC
+        // Es cliente jur├¡dico si el tipo de identificaci├│n es RUC
         if (!string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion) &&
             request.IdCatTipoIdentificacion.Equals("RUC", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        // También es cliente jurídico si tiene razón social (aunque tenga otro tipo de identificación)
+        // Tambi├®n es cliente jur├¡dico si tiene raz├│n social (aunque tenga otro tipo de identificaci├│n)
         if (!string.IsNullOrWhiteSpace(request.RazonSocial))
         {
             return true;
