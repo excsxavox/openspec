@@ -53,7 +53,7 @@ public class PreparacionDatosUbicacionServicio : IPreparacionDatosUbicacionServi
         // Solo aplicar validaciones y fallbacks si no son GUIDs
         if (!idProvincia.HasValue && !idCiudad.HasValue)
         {
-            HelperNormalizacionCodigosAffinity.AplicarValidacionesYFallbacksUbicacion(ref codigoProvincia, ref codigoCiudad);
+            NormalizacionCodigosAffinityHelper.AplicarValidacionesYFallbacksUbicacion(ref codigoProvincia, ref codigoCiudad);
         }
         
         return (codigoProvincia, codigoCiudad);

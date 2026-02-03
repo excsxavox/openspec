@@ -6,7 +6,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// Helper compartido para validaciones relacionadas con Affinity.
 /// Reduce duplicidad entre múltiples servicios y casos de uso.
 /// </summary>
-public static class HelperValidacionesAffinity
+public static class ValidacionesAffinityHelper
 {
     /// <summary>
     /// Valida que la conversión de código a ID de Affinity haya sido exitosa

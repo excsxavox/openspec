@@ -7,7 +7,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// Helper compartido para normalizar códigos de catálogos a códigos de Affinity.
 /// Reduce duplicidad entre múltiples servicios y casos de uso.
 /// </summary>
-public static class HelperNormalizacionCodigosAffinity
+public static class NormalizacionCodigosAffinityHelper
 {
     /// <summary>
     /// Normaliza código de género desde IdCatGenero a código de Affinity

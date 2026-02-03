@@ -2497,7 +2497,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var (codigoProvincia, codigoCiudad) = await PrepararDatosUbicacionAsync(
                 intervinienteTitular, cancellationToken);
             
-            var codigoGenero = HelperNormalizacionCodigosAffinity.PrepararDatosGenero(clienteTitular?.IdCatGenero);
+            var codigoGenero = NormalizacionCodigosAffinityHelper.PrepararDatosGenero(clienteTitular?.IdCatGenero);
             
             var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ConvertirCodigosAIdsAffinityAsync(
                 codigoProvincia, codigoCiudad, codigoGenero, cancellationToken);
@@ -2511,7 +2511,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var tipoCuentaIdAffinityNullable = await ConvertirCodigoTipoCuentaAIdAffinityAsync(tipoCuenta, cancellationToken);
             var tipoCuentaIdAffinity = tipoCuentaIdAffinityNullable ?? 0;
             
-            HelperValidacionesAffinity.ValidarDatosRequeridosPersona(datosTitular.FechaNacimiento);
+            ValidacionesAffinityHelper.ValidarDatosRequeridosPersona(datosTitular.FechaNacimiento);
             
             // Calcular idTipoCliente
             var idTipoCliente = venta.IdClienteTipoContratante == venta.IdClienteTipoTitular 
@@ -2605,7 +2605,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var codigoCiudad = await ConvertirCodigoCiudadDesdeOriginalAsync(
             intervinienteTitular.IdCatCiudad, cancellationToken);
         
-        HelperNormalizacionCodigosAffinity.AplicarValidacionesYFallbacksUbicacion(ref codigoProvincia, ref codigoCiudad);
+        NormalizacionCodigosAffinityHelper.AplicarValidacionesYFallbacksUbicacion(ref codigoProvincia, ref codigoCiudad);
         
         return (codigoProvincia, codigoCiudad);
     }
@@ -2627,7 +2627,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             return await ConvertirProvinciaDesdeIdNumericoAsync(idNumerico, cancellationToken);
         }
         
-        return HelperNormalizacionCodigosAffinity.NormalizarCodigoProvincia(codigoProvinciaOriginal);
+        return NormalizacionCodigosAffinityHelper.NormalizarCodigoProvincia(codigoProvinciaOriginal);
     }
 
     /// <summary>
@@ -2665,7 +2665,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             return CodigosProvincia.Pic; // Valor por defecto
         }
         
-        return HelperNormalizacionCodigosAffinity.ProcesarCodigoAffinity(codigoAffinity, HelperNormalizacionCodigosAffinity.NormalizarCodigoProvincia);
+        return NormalizacionCodigosAffinityHelper.ProcesarCodigoAffinity(codigoAffinity, NormalizacionCodigosAffinityHelper.NormalizarCodigoProvincia);
     }
 
     /// <summary>
@@ -2684,7 +2684,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             return idNumerico.ToString();
         }
         
-        return HelperNormalizacionCodigosAffinity.ProcesarCodigoAffinity(codigoAffinity, HelperNormalizacionCodigosAffinity.NormalizarCodigoProvincia);
+        return NormalizacionCodigosAffinityHelper.ProcesarCodigoAffinity(codigoAffinity, NormalizacionCodigosAffinityHelper.NormalizarCodigoProvincia);
     }
 
     /// <summary>
@@ -3000,13 +3000,13 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         CancellationToken cancellationToken)
     {
         var provinciaId = await ConvertirCodigoProvinciaAIdAffinityAsync(codigoProvincia, cancellationToken);
-        HelperValidacionesAffinity.ValidarConversionExitosa(provinciaId, codigoProvincia, "provincia");
+        ValidacionesAffinityHelper.ValidarConversionExitosa(provinciaId, codigoProvincia, "provincia");
 
         var ciudadId = await ConvertirCodigoCiudadAIdAffinityAsync(codigoCiudad, provinciaId.Value, cancellationToken);
-        HelperValidacionesAffinity.ValidarConversionExitosa(ciudadId, codigoCiudad, "ciudad");
+        ValidacionesAffinityHelper.ValidarConversionExitosa(ciudadId, codigoCiudad, "ciudad");
 
         var generoId = await ConvertirCodigoGeneroAIdAffinityAsync(codigoGenero, cancellationToken);
-        HelperValidacionesAffinity.ValidarConversionExitosa(generoId, codigoGenero, "género");
+        ValidacionesAffinityHelper.ValidarConversionExitosa(generoId, codigoGenero, "género");
 
         return (provinciaId.Value, ciudadId.Value, generoId.Value);
     }
@@ -3192,7 +3192,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var (provinciaIdAffinity, ciudadIdAffinity) = await ConvertirCodigosUbicacionAIdsAsync(
                 codigoProvincia, codigoCiudad, cancellationToken);
             var vendedorIdAffinity = await _configuracionAffinity.ObtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
-            var (telefono, tipoTelefonoId) = HelperDatosBienesAffinity.ObtenerDatosTelefonoParaBienes(intervinienteTitular);
+            var (telefono, tipoTelefonoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(intervinienteTitular);
             var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
             if (string.IsNullOrWhiteSpace(email))
             {
@@ -3202,7 +3202,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             {
                 throw new InvalidOperationException($"No se puede registrar: el correo electrónico es requerido para el cliente {venta.IdClienteTipoTitular}");
             }
-            var direccion = HelperDatosBienesAffinity.ConstruirDireccionDesdeInmueble(inmueble);
+            var direccion = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
             var (_, _, tipoCuentaIdAffinity) = await PrepararDatosMetodoPagoParaBienesAsync(
                 metodoPagoActivo, cancellationToken);
             var codigoIdentificacion = ValoresAdicionales.Cedula;
@@ -3215,7 +3215,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                     codigoIdentificacion = codigoObtenido;
                 }
             }
-            var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = HelperDatosBienesAffinity.DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
+            var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DatosBienesAffinityHelper.DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
             var tieneCoberturaContenido = true; // Por defecto, los bienes tienen cobertura de contenido
 
 

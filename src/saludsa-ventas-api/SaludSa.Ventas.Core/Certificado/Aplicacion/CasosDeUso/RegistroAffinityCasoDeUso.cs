@@ -103,7 +103,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var datosContratanteCompletos = await PrepararDatosContratanteSiEsNecesarioAsync(
                 idTipoCliente, venta.IdClienteTipoContratante, intervinienteFacturacion, cancellationToken);
             
-            HelperValidacionesAffinity.ValidarDatosRequeridosPersona(datosTitular.FechaNacimiento);
+            ValidacionesAffinityHelper.ValidarDatosRequeridosPersona(datosTitular.FechaNacimiento);
             
             // Obtener detail_plan_id del catálogo de Affinity
             var (_, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
@@ -233,7 +233,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             return codigoGeneroOriginal;
         }
         
-        return HelperNormalizacionCodigosAffinity.NormalizarCodigoGenero(codigoGeneroOriginal);
+        return NormalizacionCodigosAffinityHelper.NormalizarCodigoGenero(codigoGeneroOriginal);
     }
 
     private static async Task<(int vendedorId, int? zonificacionId)> ObtenerIdsVendedorYZonaAsync()
@@ -296,7 +296,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var (idProvinciaContratante, idCiudadContratante) = ExtraerGuidsProvinciaYCiudad(
                 intervinienteContratante.IdCatProvincia, intervinienteContratante.IdCatCiudad);
             
-            HelperValidacionesAffinity.ValidarIdsProvinciaYCiudad(idProvinciaContratante, idCiudadContratante);
+            ValidacionesAffinityHelper.ValidarIdsProvinciaYCiudad(idProvinciaContratante, idCiudadContratante);
             
             var codigoGeneroContratante = PrepararDatosGenero(clienteContratante);
             var esGeneroGuidContratante = Guid.TryParse(codigoGeneroContratante, out var guidGeneroContratante);
@@ -476,9 +476,9 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             ? await _dependencias.ServiciosPreparacionDatos.PreparacionDatosFacturacionServicio.PrepararDatosFacturacionAsync(datosIntervinientes.IntervinienteFacturacion, cancellationToken)
             : null;
         
-        var (telefono, tipoTelefonoId) = HelperDatosBienesAffinity.ObtenerDatosTelefonoParaBienes(datosIntervinientes.IntervinienteTitular);
-        var direccion = HelperDatosBienesAffinity.ConstruirDireccionDesdeInmueble(inmueble);
-        var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = HelperDatosBienesAffinity.DeterminarCoberturasYBienes(inmueble, datosIntervinientes.IntervinienteTitular);
+        var (telefono, tipoTelefonoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(datosIntervinientes.IntervinienteTitular);
+        var direccion = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
+        var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DatosBienesAffinityHelper.DeterminarCoberturasYBienes(inmueble, datosIntervinientes.IntervinienteTitular);
         var tieneCoberturaContenido = true;
         
         return (
@@ -510,7 +510,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         var codigoGenero = PrepararDatosGenero(parametros.ClienteTitular);
         var esGeneroGuid = Guid.TryParse(codigoGenero, out var guidGenero);
         
-        HelperValidacionesAffinity.ValidarIdsProvinciaYCiudad(parametros.IdProvincia, parametros.IdCiudad);
+        ValidacionesAffinityHelper.ValidarIdsProvinciaYCiudad(parametros.IdProvincia, parametros.IdCiudad);
         
         var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ObtenerIdsAffinityUbicacionYGeneroAsync(
             parametros.IdProvincia!.Value, parametros.IdCiudad!.Value, esGeneroGuid, guidGenero, codigoGenero, cancellationToken);

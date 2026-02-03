@@ -191,7 +191,7 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
     {
         foreach (var inmueble in inmuebles)
         {
-            var direccion = HelperDatosBienesAffinity.ConstruirDireccionCompletaDesdeDto(inmueble);
+            var direccion = DatosBienesAffinityHelper.ConstruirDireccionCompletaDesdeDto(inmueble);
             if (EsDireccionValida(direccion) && !direccionesBienes.Contains(direccion))
             {
                 direccionesBienes.Add(direccion);
@@ -273,7 +273,7 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
     /// </summary>
     private static string ConstruirDireccionCompleta(InmuebleDto inmueble)
     {
-        return HelperDatosBienesAffinity.ConstruirDireccionCompletaDesdeDto(inmueble);
+        return DatosBienesAffinityHelper.ConstruirDireccionCompletaDesdeDto(inmueble);
     }
 
     /// <summary>

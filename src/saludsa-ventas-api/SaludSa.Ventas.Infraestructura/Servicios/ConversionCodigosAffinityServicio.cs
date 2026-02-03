@@ -291,7 +291,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             provinciaId = await ConvertirCodigoProvinciaAIdAffinityAsync(codigoProvincia, cancellationToken);
         }
         
-        HelperValidacionesAffinity.ValidarConversionExitosa(provinciaId, codigoProvincia, "provincia");
+        ValidacionesAffinityHelper.ValidarConversionExitosa(provinciaId, codigoProvincia, "provincia");
 
         int? ciudadId;
         
@@ -306,7 +306,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             ciudadId = await ConvertirCodigoCiudadAIdAffinityAsync(codigoCiudad, provinciaId.Value, cancellationToken);
         }
         
-        HelperValidacionesAffinity.ValidarConversionExitosa(ciudadId, codigoCiudad, "ciudad");
+        ValidacionesAffinityHelper.ValidarConversionExitosa(ciudadId, codigoCiudad, "ciudad");
 
         int? generoId;
         
@@ -321,7 +321,7 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             generoId = await ConvertirCodigoGeneroAIdAffinityAsync(codigoGenero, cancellationToken);
         }
         
-        HelperValidacionesAffinity.ValidarConversionExitosa(generoId, codigoGenero, "género");
+        ValidacionesAffinityHelper.ValidarConversionExitosa(generoId, codigoGenero, "género");
 
         return (provinciaId.Value, ciudadId.Value, generoId.Value);
     }

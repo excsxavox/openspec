@@ -111,7 +111,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
 
             // Construir la lista de direcciones únicas
             var direcciones = inmueblesActivos
-                .Select(HelperDatosBienesAffinity.ConstruirDireccionCompleta)
+                .Select(DatosBienesAffinityHelper.ConstruirDireccionCompleta)
                 .Where(d => !string.IsNullOrWhiteSpace(d) && d != "DIRECCIÓN NO ESPECIFICADA")
                 .Distinct()
                 .OrderBy(d => d)

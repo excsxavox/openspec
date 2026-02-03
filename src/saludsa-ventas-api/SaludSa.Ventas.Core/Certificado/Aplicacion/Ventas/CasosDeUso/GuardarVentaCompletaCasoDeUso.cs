@@ -1801,12 +1801,12 @@ public class GuardarVentaCompletaCasoDeUso
         foreach (var inmuebleNuevo in request.Inmuebles)
         {
             var inmuebleDuplicado = inmueblesExistentes
-                .FirstOrDefault(i => HelperDatosBienesAffinity.SonDireccionesIguales(inmuebleNuevo, i));
+                .FirstOrDefault(i => DatosBienesAffinityHelper.SonDireccionesIguales(inmuebleNuevo, i));
 
             if (inmuebleDuplicado != null)
             {
                 // Construir la dirección completa para el mensaje de error
-                var direccionCompleta = HelperDatosBienesAffinity.ConstruirDireccionCompleta(inmuebleDuplicado);
+                var direccionCompleta = DatosBienesAffinityHelper.ConstruirDireccionCompleta(inmuebleDuplicado);
 
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
                     $"El cliente ya dispone de un plan activo para el bien en la dirección: {direccionCompleta}. No puede continuar con la venta.");
