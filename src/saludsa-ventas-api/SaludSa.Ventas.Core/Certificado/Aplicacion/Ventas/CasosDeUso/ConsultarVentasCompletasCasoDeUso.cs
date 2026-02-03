@@ -305,7 +305,7 @@ public class ConsultarVentasCompletasCasoDeUso
                     {
                         var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterv);
                         var clientes = await _repositoriosCliente.ClienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
-                        var clientesActivos = clientes.Where(c => c.Activo).Select(c => c.IdClientes);
+                        var clientesActivos = VentaConsultaHelper.ObtenerIdsClientesActivos(clientes);
                         idsClientes.AddRange(clientesActivos);
                     }
                     

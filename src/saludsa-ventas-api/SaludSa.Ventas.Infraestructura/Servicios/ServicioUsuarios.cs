@@ -20,7 +20,6 @@ public class ServicioUsuarios : IServicioUsuarios
     private const string ClaveLogIdZona = "IdZona";
     private const string ClaveLogIdLugar = "IdLugar";
     private const string ClaveLogIdUsuario = "IdUsuario";
-    private const string ClaveLogContentPreview = "ContentPreview";
     private readonly IUsuariosGrpcClient _usuariosGrpcClient;
     private readonly UsuariosGrpc.UsuariosGrpcClient _usuariosGrpcClientDirecto;
     private readonly ILoggerPort _loggerEventGrid;

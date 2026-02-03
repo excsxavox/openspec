@@ -51,4 +51,5 @@ public static class VentaConsultaHelper
     {
         return string.IsNullOrWhiteSpace(razonSocial);
     }
+
 }
