@@ -2,6 +2,7 @@ using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
@@ -205,7 +206,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        var fechaHastaExclusiva = fechaHasta.AddDays(1);
+        var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusiva(fechaHasta);
         
         // Si FechaDesde viene, aplicar filtro completo. Si no, solo filtrar por FechaHasta
         if (fechaDesde.HasValue)
