@@ -82,7 +82,7 @@ public static class FiltrosDinamicosHelper
             {
                 JsonValueKind.String => jsonElement.GetString(),
                 JsonValueKind.Number => jsonElement.GetInt32().ToString(),
-                JsonValueKind.Array => ExtraerValorDeArray(jsonElement, key, logger),
+                JsonValueKind.Array => ExtraerValorDeArray(jsonElement),
                 _ => null
             };
         }
@@ -100,7 +100,7 @@ public static class FiltrosDinamicosHelper
     /// Extrae el primer valor válido de un array JSON.
     /// Si el array tiene múltiples valores, toma el primero.
     /// </summary>
-    private static string? ExtraerValorDeArray(JsonElement arrayElement, string key, ILogger? logger)
+    private static string? ExtraerValorDeArray(JsonElement arrayElement)
     {
         if (arrayElement.GetArrayLength() == 0)
             return null;
