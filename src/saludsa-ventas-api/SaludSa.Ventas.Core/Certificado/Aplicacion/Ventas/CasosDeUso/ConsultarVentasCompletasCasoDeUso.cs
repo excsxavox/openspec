@@ -338,7 +338,7 @@ public class ConsultarVentasCompletasCasoDeUso
             
             if (clientes.Count != 0)
             {
-                idsClientes = clientes.Where(c => c.Activo).Select(c => c.IdClientes).ToList();
+                idsClientes = VentaConsultaHelper.ObtenerIdsClientesActivos(clientes).ToList();
             }
         }
 

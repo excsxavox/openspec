@@ -60,7 +60,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
             }
 
             // Verificar si es cliente natural (sin razón social) o jurídico (con razón social)
-            var esClienteNatural = string.IsNullOrWhiteSpace(interviniente.RazonSocial);
+            var esClienteNatural = VentaConsultaHelper.EsClienteNatural(interviniente.RazonSocial);
             
             // Buscar el cliente asociado al interviniente
             var cliente = await _unidadTrabajo.Clientes
@@ -88,7 +88,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
                            v.IdCompania == request.IdCompania &&
                            (v.IdClienteTipoContratante == cliente.IdClientes ||
                             v.IdClienteTipoTitular == cliente.IdClientes) &&
-                           (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADO" || v.IdCatEstado == "APROBADO"))
+                           VentaConsultaHelper.EsEstadoVentaActivo(v.IdCatEstado))
                 .Select(v => v.IdVentas)
                 .ToListAsync(cancellationToken);
 

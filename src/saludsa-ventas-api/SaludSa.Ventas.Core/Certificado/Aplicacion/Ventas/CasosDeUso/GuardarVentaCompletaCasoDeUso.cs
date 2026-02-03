@@ -1011,40 +1011,13 @@ public class GuardarVentaCompletaCasoDeUso
         if (inmueble == null)
             return Resultado<List<InmuebleDto>>.Fallo("Error interno: no se pudo resolver el inmueble para la venta.");
 
-        inmueblesDto.Add(CrearInmuebleDto(inmueble));
+        inmueblesDto.Add(VentaCompletaHelper.ConvertirInmuebleADto(inmueble));
         return Resultado<List<InmuebleDto>>.Exito(inmueblesDto);
     }
 
     private static VentaDto CrearVentaDto(Venta venta)
     {
-        return new VentaDto(
-            IdVentas: venta.IdVentas,
-            IdVentasPadre: venta.IdVentasPadre,
-            IdCompania: venta.IdCompania,
-            IdClienteTipoContratante: venta.IdClienteTipoContratante,
-            IdClienteTipoTitular: venta.IdClienteTipoTitular,
-            IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
-            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
-            IdGrupoProducto: venta.IdGrupoProducto,
-            IdProducto: venta.IdProducto,
-            IdPlan: venta.IdPlan,
-            IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
-            Monto: venta.Monto,
-            IdMetodosPago: VentaMapperHelper.ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear JSON string a List<Guid>?
-            IdCatEtapa: venta.IdCatEtapa,
-            IdCatEstado: venta.IdCatEstado ?? string.Empty,
-            IdCatTipoVenta: venta.IdCatTipoVenta,
-            IdVendedor: venta.IdVendedor,
-            IdJerarquiaZona: venta.IdJerarquiaZona,
-            IdLugar: venta.IdLugar,
-            FechaVenta: venta.FechaVenta,
-            Activo: venta.Activo,
-            FechaCreacion: venta.FechaCreacion,
-            FechaModificacion: venta.FechaModificacion,
-            FechaEliminacion: venta.FechaEliminacion,
-            UsuarioCreacion: venta.UsuarioCreacion,
-            UsuarioModificacion: venta.UsuarioModificacion,
-            UsuarioEliminacion: venta.UsuarioEliminacion);
+        return VentaMapperHelper.MapearADto(venta);
     }
 
     private static Resultado<GuardarVentaCompletaResponse>? ValidarRequestInicial(
@@ -1766,7 +1739,7 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         // Verificar si es cliente natural (sin razón social)
-        var esClienteNatural = string.IsNullOrWhiteSpace(clienteContratante.Interviniente.RazonSocial);
+        var esClienteNatural = VentaConsultaHelper.EsClienteNatural(clienteContratante.Interviniente);
         if (!esClienteNatural)
         {
             return null; // Solo validar para clientes naturales
@@ -1780,7 +1753,7 @@ public class GuardarVentaCompletaCasoDeUso
                        v.IdGrupoProducto == request.IdGrupoProducto &&
                        (v.IdClienteTipoContratante == request.IdClienteTipoContratante ||
                         v.IdClienteTipoTitular == request.IdClienteTipoContratante) &&
-                       (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADO" || v.IdCatEstado == "APROBADO"))
+                       VentaConsultaHelper.EsEstadoVentaActivo(v.IdCatEstado))
             .ToListAsync(cancellationToken);
 
         if (ventasActivasBienes.Count == 0)

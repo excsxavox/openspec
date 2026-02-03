@@ -30,7 +30,7 @@ public static class VentaMapperHelper
             Monto: venta.Monto,
             IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago),
             IdCatEtapa: venta.IdCatEtapa,
-            IdCatEstado: venta.IdCatEstado,
+            IdCatEstado: venta.IdCatEstado ?? string.Empty,
             IdCatTipoVenta: venta.IdCatTipoVenta,
             IdVendedor: venta.IdVendedor,
             IdJerarquiaZona: venta.IdJerarquiaZona,
