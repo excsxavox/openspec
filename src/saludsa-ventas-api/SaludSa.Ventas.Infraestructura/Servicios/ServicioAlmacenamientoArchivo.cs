@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -11,14 +10,11 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
 {
     private readonly IConfiguration _configuration;
-    private readonly ILogger<ServicioAlmacenamientoArchivo> _logger;
 
     public ServicioAlmacenamientoArchivo(
-        IConfiguration configuration,
-        ILogger<ServicioAlmacenamientoArchivo> logger)
+        IConfiguration configuration)
     {
         _configuration = configuration;
-        _logger = logger;
     }
 
     public async Task<(bool Exito, string NombreArchivoRepositorio, string RutaArchivo, string? MensajeError)> AlmacenarArchivoAsync(
@@ -55,10 +51,6 @@ public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-                _logger.LogError(ex, 
-                    "Error al almacenar archivo. Nombre original: {NombreOriginal}, IdCertificado: {IdCertificado}",
-                    nombreArchivoOriginal, idCertificado);
             return (false, string.Empty, string.Empty, $"Error al almacenar el archivo: {ex.Message}");
         }
     }

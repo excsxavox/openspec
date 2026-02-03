@@ -71,9 +71,21 @@ public class CertificadoControlador : ControllerBase
             idUsuario = Guid.Parse("00000000-0000-0000-0000-000000000001");
         }
         
+        // Obtener IdCompania del token del usuario (es el IdEmpresa/idSponsor)
+        Guid? idCompaniaDelToken = null;
+        try
+        {
+            idCompaniaDelToken = User.ObtenerIdCompania();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Si no se puede obtener del token, se usará el IdCompania de la venta
+        }
+        
         var resultado = await _orquestarGeneracionCertificadoCasoDeUso.EjecutarDesdeVentaConRegistroAsync(
             request,
             idUsuario,
+            idCompaniaDelToken,
             cancellationToken);
 
         return ProcesarResultadoCertificado(resultado);

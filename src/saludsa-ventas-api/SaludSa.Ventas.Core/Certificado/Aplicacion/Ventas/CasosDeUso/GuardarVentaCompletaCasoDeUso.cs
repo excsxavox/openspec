@@ -4,12 +4,12 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -37,20 +37,17 @@ public class GuardarVentaCompletaCasoDeUso
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
     private readonly ISeguridadGrpcClient _seguridadGrpcClient;
-    private readonly ILogger<GuardarVentaCompletaCasoDeUso> _logger;
 
     public GuardarVentaCompletaCasoDeUso(
         IVentasUnidadTrabajo unidadTrabajo,
         ILoggerPort loggerEventGrid,
         IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
-        ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger<GuardarVentaCompletaCasoDeUso> logger)
+        ISeguridadGrpcClient seguridadGrpcClient)
     {
         _unidadTrabajo = unidadTrabajo ?? throw new ArgumentNullException(nameof(unidadTrabajo));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
         _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     #region Métodos Auxiliares para Refactorización
@@ -352,7 +349,6 @@ public class GuardarVentaCompletaCasoDeUso
             metodoPagoRequest.TransferenciaBancaria,
             metodoPagoRequest.IdCatTipoMetodoPago,
             _seguridadGrpcClient,
-            _logger,
             cancellationToken);
 
         var metodoPagoCliente = new MetodoPagoCliente
@@ -395,7 +391,6 @@ public class GuardarVentaCompletaCasoDeUso
             metodoPagoRequest.TransferenciaBancaria,
             metodoPagoRequest.IdCatTipoMetodoPago,
             _seguridadGrpcClient,
-            _logger,
             cancellationToken);
 
         metodoPagoCliente.IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago;
@@ -1016,40 +1011,13 @@ public class GuardarVentaCompletaCasoDeUso
         if (inmueble == null)
             return Resultado<List<InmuebleDto>>.Fallo("Error interno: no se pudo resolver el inmueble para la venta.");
 
-        inmueblesDto.Add(CrearInmuebleDto(inmueble));
+        inmueblesDto.Add(VentaCompletaHelper.ConvertirInmuebleADto(inmueble));
         return Resultado<List<InmuebleDto>>.Exito(inmueblesDto);
     }
 
     private static VentaDto CrearVentaDto(Venta venta)
     {
-        return new VentaDto(
-            IdVentas: venta.IdVentas,
-            IdVentasPadre: venta.IdVentasPadre,
-            IdCompania: venta.IdCompania,
-            IdClienteTipoContratante: venta.IdClienteTipoContratante,
-            IdClienteTipoTitular: venta.IdClienteTipoTitular,
-            IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
-            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
-            IdGrupoProducto: venta.IdGrupoProducto,
-            IdProducto: venta.IdProducto,
-            IdPlan: venta.IdPlan,
-            IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
-            Monto: venta.Monto,
-            IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear JSON string a List<Guid>?
-            IdCatEtapa: venta.IdCatEtapa,
-            IdCatEstado: venta.IdCatEstado ?? string.Empty,
-            IdCatTipoVenta: venta.IdCatTipoVenta,
-            IdVendedor: venta.IdVendedor,
-            IdJerarquiaZona: venta.IdJerarquiaZona,
-            IdLugar: venta.IdLugar,
-            FechaVenta: venta.FechaVenta,
-            Activo: venta.Activo,
-            FechaCreacion: venta.FechaCreacion,
-            FechaModificacion: venta.FechaModificacion,
-            FechaEliminacion: venta.FechaEliminacion,
-            UsuarioCreacion: venta.UsuarioCreacion,
-            UsuarioModificacion: venta.UsuarioModificacion,
-            UsuarioEliminacion: venta.UsuarioEliminacion);
+        return VentaMapperHelper.MapearADto(venta);
     }
 
     private static Resultado<GuardarVentaCompletaResponse>? ValidarRequestInicial(
@@ -1771,7 +1739,7 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         // Verificar si es cliente natural (sin razón social)
-        var esClienteNatural = string.IsNullOrWhiteSpace(clienteContratante.Interviniente.RazonSocial);
+        var esClienteNatural = VentaConsultaHelper.EsClienteNatural(clienteContratante.Interviniente);
         if (!esClienteNatural)
         {
             return null; // Solo validar para clientes naturales
@@ -1785,7 +1753,7 @@ public class GuardarVentaCompletaCasoDeUso
                        v.IdGrupoProducto == request.IdGrupoProducto &&
                        (v.IdClienteTipoContratante == request.IdClienteTipoContratante ||
                         v.IdClienteTipoTitular == request.IdClienteTipoContratante) &&
-                       (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADO" || v.IdCatEstado == "APROBADO"))
+                       VentaConsultaHelper.EsEstadoVentaActivo(v.IdCatEstado))
             .ToListAsync(cancellationToken);
 
         if (ventasActivasBienes.Count == 0)
@@ -1806,12 +1774,12 @@ public class GuardarVentaCompletaCasoDeUso
         foreach (var inmuebleNuevo in request.Inmuebles)
         {
             var inmuebleDuplicado = inmueblesExistentes
-                .FirstOrDefault(i => SonDireccionesIguales(inmuebleNuevo, i));
+                .FirstOrDefault(i => DatosBienesAffinityHelper.SonDireccionesIguales(inmuebleNuevo, i));
 
             if (inmuebleDuplicado != null)
             {
                 // Construir la dirección completa para el mensaje de error
-                var direccionCompleta = ConstruirDireccionCompleta(inmuebleDuplicado);
+                var direccionCompleta = DatosBienesAffinityHelper.ConstruirDireccionCompleta(inmuebleDuplicado);
 
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
                     $"El cliente ya dispone de un plan activo para el bien en la dirección: {direccionCompleta}. No puede continuar con la venta.");
@@ -1821,100 +1789,7 @@ public class GuardarVentaCompletaCasoDeUso
         return null;
     }
 
-    /// <summary>
-    /// Compara si dos inmuebles tienen la misma dirección
-    /// </summary>
-    private static bool SonDireccionesIguales(
-        InmuebleCompletoRequest inmueble1,
-        Inmueble inmueble2)
-    {
-        // Normalizar y comparar los campos principales de la dirección
-        var callePrincipal1 = NormalizarTexto(inmueble1.CallePrincipal ?? string.Empty);
-        var callePrincipal2 = NormalizarTexto(inmueble2.CallePrincipal ?? string.Empty);
 
-        var numeroCasa1 = NormalizarTexto(inmueble1.NumeroCasa ?? string.Empty);
-        var numeroCasa2 = NormalizarTexto(inmueble2.NumeroCasa ?? string.Empty);
-
-        var sector1 = NormalizarTexto(inmueble1.Sector ?? string.Empty);
-        var sector2 = NormalizarTexto(inmueble2.Sector ?? string.Empty);
-
-        // Comparar provincia y ciudad
-        var mismaProvincia = inmueble1.IdCatProvincia == inmueble2.IdCatProvincia;
-        var mismaCiudad = inmueble1.IdCatCiudad == inmueble2.IdCatCiudad;
-
-        // Dos direcciones son iguales si:
-        // - Misma provincia y ciudad
-        // - Misma calle principal
-        // - Mismo número de casa
-        // - Mismo sector (si ambos tienen sector)
-        return mismaProvincia &&
-               mismaCiudad &&
-               callePrincipal1 == callePrincipal2 &&
-               numeroCasa1 == numeroCasa2 &&
-               (string.IsNullOrWhiteSpace(sector1) || string.IsNullOrWhiteSpace(sector2) || sector1 == sector2);
-    }
-
-    /// <summary>
-    /// Normaliza un texto para comparación (mayúsculas, sin espacios extra)
-    /// </summary>
-    private static string NormalizarTexto(string texto)
-    {
-        if (string.IsNullOrWhiteSpace(texto))
-            return string.Empty;
-
-        return texto.Trim().ToUpperInvariant();
-    }
-
-    /// <summary>
-    /// Construye la dirección completa del inmueble para mostrar en el mensaje de error
-    /// </summary>
-    private static string ConstruirDireccionCompleta(Inmueble inmueble)
-    {
-        var partes = new List<string>();
-
-        if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
-            partes.Add(inmueble.CallePrincipal.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
-            partes.Add(inmueble.NumeroCasa.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.Sector))
-            partes.Add(inmueble.Sector.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
-            partes.Add(inmueble.CalleSecundaria.ToUpperInvariant());
-
-        var direccion = string.Join(" Y ", partes);
-
-        if (string.IsNullOrWhiteSpace(direccion))
-        {
-            direccion = "DIRECCIÓN NO ESPECIFICADA";
-        }
-
-        return direccion;
-    }
-
-    /// <summary>
-    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
-    /// </summary>
-    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
-    {
-        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
-        {
-            return null;
-        }
-
-        try
-        {
-            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
-            return ids;
-        }
-        catch
-        {
-            // Si falla el parseo, retornar null
-            return null;
-        }
-    }
 
     #endregion
 }

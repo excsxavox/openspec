@@ -312,14 +312,17 @@ public class ServicioPdf : IServicioPdf
             }
 
             // Cargar el HTML
+            // Timeout aumentado a 180 segundos (3 minutos) para dar tiempo a renderizar imágenes Base64
+            // especialmente cuando hay muchas imágenes o HTML grande
+            // Usar Load en lugar de Networkidle0 porque las imágenes Base64 no requieren red
             await page.SetContentAsync(htmlCombinado, new NavigationOptions
             {
-                WaitUntil = new[] { WaitUntilNavigation.Networkidle0 },
-                Timeout = 30000
+                WaitUntil = new[] { WaitUntilNavigation.Load },
+                Timeout = 180000
             });
 
-            // Esperar a que las imágenes Base64 se rendericen
-            await Task.Delay(300, cancellationToken);
+            // Esperar un poco más para que las imágenes Base64 se rendericen completamente
+            await Task.Delay(1000, cancellationToken);
 
             // Generar PDF usando configuración de appsettings.json
             var pdfBytes = await page.PdfDataAsync(new PdfOptions

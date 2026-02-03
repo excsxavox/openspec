@@ -23,5 +23,6 @@ public interface IEnriquecerCertificadoRequestDesdeVentaServicio
     Task<GenerarCertificadoRequest> EnriquecerDesdeVentaConRegistroAsync(
         GenerarCertificadoDesdeVentaRequest request,
         Guid? idUsuario,
+        Guid? idCompaniaDelToken,
         CancellationToken cancellationToken = default);
 }

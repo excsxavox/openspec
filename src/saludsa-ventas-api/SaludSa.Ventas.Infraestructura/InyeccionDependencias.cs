@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -12,9 +13,11 @@ using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+using SaludSa.Ventas.Infraestructura.Adaptadores;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using Microsoft.EntityFrameworkCore;
 
 namespace SaludSa.Ventas.Infraestructura;
 
@@ -94,7 +97,42 @@ public static class InyeccionDependencias
             });
         }
 
-        // ServicioUsuarios ahora usa solo gRPC, no requiere HttpClient
+        // Cliente HTTP para consumir el microservicio de Catalogos (HTTP REST)
+        // Usa la configuración: CatalogosApi:BaseUrl
+        var catalogosBaseUrl = configuration["CatalogosApi:BaseUrl"];
+        if (!string.IsNullOrEmpty(catalogosBaseUrl))
+        {
+            services.AddHttpClient("CatalogosApi", client =>
+            {
+                client.BaseAddress = NormalizarBaseUri(catalogosBaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(90); // Timeout aumentado para operaciones que incluyen descarga de imágenes
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+
+        // Cliente HTTP para consumir el microservicio de Usuarios
+        // Usa la configuración: Usuarios:BaseUrl (puerto 5109 para HTTP REST)
+        // NO usar gRPC:UsuariosUrl aquí porque es para gRPC (puerto 5012)
+        var usuariosBaseUrl = configuration["Usuarios:BaseUrl"];
+        
+        if (!string.IsNullOrEmpty(usuariosBaseUrl))
+        {
+            services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
+            {
+                client.BaseAddress = NormalizarBaseUri(usuariosBaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(60); // Aumentado para evitar timeouts durante generación de certificados
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+        else
+        {
+            // En desarrollo, si Usuarios no está configurado, registrar sin BaseAddress
+            services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(60); // Aumentado para evitar timeouts durante generación de certificados
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
 
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
@@ -106,9 +144,10 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
+        services.AddScoped<ICatalogoCertificadosServicio, CertificadoAdaptador>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
-        // Registrar dependencias agrupadas para EnriquecerCertificadoRequestDesdeVentaServicio
+        // Registrar dependencias agrupadas para servicios de infraestructura
         services.AddScoped<DependenciasRepositoriosVenta>(sp =>
             new DependenciasRepositoriosVenta(
                 sp.GetRequiredService<IVentaRepositorio>(),
@@ -124,7 +163,81 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.ICatalogosGrpcClient>()));
         
-        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, EnriquecerCertificadoRequestDesdeVentaServicio>();
+        services.AddScoped<DependenciasServiciosPreparacionDatos>(sp =>
+            new DependenciasServiciosPreparacionDatos(
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosUbicacionServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosContactoServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosMetodoPagoServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosFacturacionServicio>()));
+        
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasServiciosObtencionDatos, DependenciasServiciosObtencionDatos>(sp =>
+            new DependenciasServiciosObtencionDatos(
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosVentaServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosEmpresaServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosClienteServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionMetodosPagoServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosPlanServicio>()));
+        
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasRepositoriosCertificado, DependenciasRepositoriosCertificado>(sp =>
+            new DependenciasRepositoriosCertificado(
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>()));
+        
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasRegistroAffinity, DependenciasRegistroAffinity>(sp =>
+            new DependenciasRegistroAffinity
+            {
+                IntervinienteRepositorio = sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                InmuebleRepositorio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IInmuebleRepositorio>(),
+                CatalogosGrpcClient = sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.ICatalogosGrpcClient>(),
+                ConversionCodigosAffinityServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio>(),
+                ServiciosPreparacionDatos = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasServiciosPreparacionDatos>(),
+                ConstruccionRequestServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConstruccionRequestServicio>(),
+                ObtencionDatosPlanServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosPlanServicio>(),
+                ServicioUsuarios = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IServicioUsuarios>(),
+                ObtencionMetodosPagoServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionMetodosPagoServicio>(),
+                ObtencionDatosClienteServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosClienteServicio>(),
+                ClienteRepositorio = sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
+                RepositorioFactory = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IRepositorioFactory>(),
+                ObtencionEmailContactoServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionEmailContactoServicio>(),
+                ObtencionVendedorAffinityServicio = sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionVendedorAffinityServicio>()
+            });
+        
+        services.AddScoped<DependenciasConfiguracionAffinity>(sp =>
+            new DependenciasConfiguracionAffinity(
+                sp.GetRequiredService<IHttpClientFactory>(),
+                sp.GetRequiredService<IConfiguration>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionEmailContactoServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionVendedorAffinityServicio>()));
+        
+        // Registrar servicios refactorizados
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosVentaServicio, ObtencionDatosVentaServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosEmpresaServicio, ObtencionDatosEmpresaServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosClienteServicio, ObtencionDatosClienteServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionMetodosPagoServicio, ObtencionMetodosPagoServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosPlanServicio, ObtencionDatosPlanServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio, ConversionCodigosAffinityServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosUbicacionServicio, PreparacionDatosUbicacionServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosContactoServicio, PreparacionDatosContactoServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionEmailContactoServicio, ObtencionEmailContactoServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionVendedorAffinityServicio, ObtencionVendedorAffinityServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosMetodoPagoServicio, PreparacionDatosMetodoPagoServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosFacturacionServicio, PreparacionDatosFacturacionServicio>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConstruccionRequestServicio, ConstruccionRequestServicio>();
+        
+        // Factory para crear repositorios (para paralelización)
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IRepositorioFactory, Servicios.RepositorioFactory>();
+        
+        // Dependencias agrupadas de servicios de preparación de datos
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasServiciosPreparacionDatos, DependenciasServiciosPreparacionDatos>(sp =>
+            new DependenciasServiciosPreparacionDatos(
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosUbicacionServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosContactoServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosMetodoPagoServicio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IPreparacionDatosFacturacionServicio>()));
+        
+        // Casos de uso de Certificados (orquestadores) - implementaciones en Core/Certificado/Aplicacion/CasosDeUso
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.EnriquecerCertificadoRequestDesdeVentaCasoDeUso>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IRegistroAffinityServicio, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.RegistroAffinityCasoDeUso>();
         
         // Servicio para ventas en Affinity (registro de personas y propiedades)
         services.AddScoped<IServicioVentaAffinity, ServicioVentaAffinity>();
@@ -161,8 +274,8 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioAlmacenamientoArchivo, ServicioAlmacenamientoArchivo>();
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioEtapaVenta, ServicioEtapaVenta>();
 
-        // Servicio para actualizar número de certificado en tablas de reportes
-        services.AddScoped<IActualizarNumeroCertificadoReportesServicio, ActualizarNumeroCertificadoReportesServicio>();
+        // Adaptador para actualizar número de certificado en tablas de reportes
+        services.AddScoped<IActualizarNumeroCertificadoReportesServicio, ActualizarNumeroCertificadoReportesAdaptador>();
 
         // Servicio para exportar ventas a Excel
         services.AddScoped<IExportarVentasExcelServicio, ExportarVentasExcelServicio>();

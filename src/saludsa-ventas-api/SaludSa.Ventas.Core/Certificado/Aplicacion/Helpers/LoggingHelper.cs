@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using SaludSa.Compartido.Logging.Abstractions;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
 /// Helper para simplificar el logging en casos de uso de ventas

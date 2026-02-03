@@ -39,6 +39,7 @@ public static class InyeccionDependencias
         // Casos de uso - Affinity/Ventas (escritura)
         services.AddScoped<IRegistrarPersonaCasoDeUso, RegistrarPersonaCasoDeUso>();
         services.AddScoped<IRegistrarPropiedadCasoDeUso, RegistrarPropiedadCasoDeUso>();
+        services.AddScoped<IObtenerPlantillasCertificadoCasoDeUso, ObtenerPlantillasCertificadoCasoDeUso>();
 
         // Registrar servicios de agrupación (reduce parámetros del constructor)
         services.AddScoped<CatalogoCasosDeUsoConsultas>();
