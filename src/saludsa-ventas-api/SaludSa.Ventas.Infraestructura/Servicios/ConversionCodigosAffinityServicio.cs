@@ -408,37 +408,13 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
 
     // Método ConvertirIdLongAInt ahora se usa desde ConversionCodigosAffinityHelper para eliminar duplicación
 
-    private static void AgregarProvinciaParaLogging(AffinityDtos.ProvinciaDto provincia, int idAffinity, List<string> provinciasEncontradas)
-    {
-        if (!string.IsNullOrWhiteSpace(provincia.Code) || !string.IsNullOrWhiteSpace(provincia.Name))
-        {
-            provinciasEncontradas.Add($"id:{idAffinity} code:{provincia.Code} name:{provincia.Name}");
-        }
-    }
+    // Método AgregarProvinciaParaLogging ahora se usa desde BusquedaListaAffinityHelper para eliminar duplicación
 
     // Método BuscarPorCodigo ahora se usa desde ConversionCodigosAffinityHelper para eliminar duplicación
 
     // Método BuscarProvinciaPorNombre ahora se usa desde BusquedaListaAffinityHelper para eliminar duplicación
 
-    /// <summary>
-    /// Busca un elemento por nombre normalizado (búsqueda exacta)
-    /// Método genérico para eliminar duplicación entre métodos Buscar*PorNombre
-    /// </summary>
-    private static int? BuscarPorNombre(string? nameValue, string codigoNormalizado, int idAffinity)
-    {
-        if (string.IsNullOrWhiteSpace(nameValue))
-        {
-            return null;
-        }
-
-        var nameNormalizado = nameValue.Trim().ToUpperInvariant();
-        if (nameNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-        {
-            return idAffinity;
-        }
-        
-        return null;
-    }
+    // Método BuscarPorNombre ahora se usa desde ConversionCodigosAffinityHelper para eliminar duplicación
 
     // Método AgregarCiudadParaLogging ahora se usa desde BusquedaListaAffinityHelper para eliminar duplicación
 

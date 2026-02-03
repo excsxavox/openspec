@@ -85,7 +85,6 @@ public static class BusquedaListaAffinityHelper
         
         if (!string.IsNullOrWhiteSpace(code) || !string.IsNullOrWhiteSpace(name))
         {
-            var tipoNombre = typeof(T).Name.Replace("Dto", "");
             elementosEncontrados.Add($"id:{idAffinity} code:{code ?? string.Empty} name:{name ?? string.Empty}");
         }
     }
