@@ -34,7 +34,7 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         }
 
         /// <summary>
-        /// Garantiza que todo cliente nuevo tenga FechaCreacion y FechaModificacion antes de persistir.
+        /// Garantiza que tod-o cliente nuevo tenga FechaCreacion y FechaModificacion antes de persistir.
         /// </summary>
         private void AsegurarFechasAuditoriaClientesNuevos()
         {
