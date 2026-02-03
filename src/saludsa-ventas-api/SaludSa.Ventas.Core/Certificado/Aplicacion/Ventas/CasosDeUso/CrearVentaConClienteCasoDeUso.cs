@@ -454,7 +454,7 @@ public class CrearVentaConClienteCasoDeUso
     /// </summary>
     private async Task<Resultado<ClienteInfo>> ProcesarTitularDiferenteAsync(
         ClienteIntervinienteRequest titularRequest,
-        ClienteInfo contratanteInfo,
+        ClienteInfo? contratanteInfo,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
@@ -468,8 +468,8 @@ public class CrearVentaConClienteCasoDeUso
 
         var titularInfo = resultado.Valor!;
 
-        // Verificar nuevamente si después de procesar resultó ser el mismo interviniente
-        if (EsMismoIntervinienteDespuesDeProcesar(titularInfo, contratanteInfo))
+        // Verificar nuevamente si después de procesar resultó ser el mismo interviniente (solo si hay contratante)
+        if (contratanteInfo != null && EsMismoIntervinienteDespuesDeProcesar(titularInfo, contratanteInfo))
         {
             return CrearClienteInfoMismoContratante(contratanteInfo);
         }

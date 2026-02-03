@@ -107,36 +107,7 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) ? "PENDIENTE" : request.IdCatEstado;
-
-        var venta = new Venta
-        {
-            IdVentas = Guid.NewGuid(),
-            IdVentasPadre = request.IdVentasPadre,
-            IdCompania = idCompania,
-            IdClienteTipoContratante = request.IdClienteTipoContratante,
-            IdClienteTipoTitular = request.IdClienteTipoTitular,
-            IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion,
-            IdIntervinienteEmpresa = request.IdIntervinienteEmpresa,
-            IdGrupoProducto = request.IdGrupoProducto,
-            IdProducto = request.IdProducto,
-            IdPlan = request.IdPlan,
-            IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
-            Monto = request.Monto,
-            // IdMetodosPago se llena después de procesar los métodos de pago (guardado como GUID string)
-            // Inicializar como null (el campo es nullable)
-            IdMetodosPago = null, // Se actualizará con el primer ID después de guardar los métodos de pago
-            IdCatEtapa = request.IdCatEtapa,
-            IdCatEstado = estadoVenta,
-            IdCatTipoVenta = request.IdCatTipoVenta,
-            IdVendedor = request.IdVendedor,
-            IdJerarquiaZona = request.IdJerarquiaZona,
-            IdLugar = request.IdLugar,
-            FechaVenta = request.FechaVenta,
-            Activo = true,
-            FechaCreacion = DateTime.UtcNow,
-            UsuarioCreacion = usuarioAuditoria
-        };
+        var venta = VentaEntidadBuilderHelper.ConstruirVentaDesdeRequest(request, idCompania, usuarioAuditoria);
 
         // Solo agregar al contexto, NO guardar aún.
         // El SaveChangesAsync se hará al final de la transacción para garantizar atomicidad.
@@ -177,26 +148,8 @@ public class GuardarVentaCompletaCasoDeUso
         // CRÍTICO: Desasociar cualquier inmueble que pueda estar en la propiedad de navegación
         DesasociarInmuebleDeNavegacionVenta(venta, "Desasociando inmueble de la propiedad de navegación de Venta", usarWarning: false);
 
-        venta.IdVentasPadre = request.IdVentasPadre;
-        venta.IdClienteTipoContratante = request.IdClienteTipoContratante;
-        venta.IdClienteTipoTitular = request.IdClienteTipoTitular;
-        venta.IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion;
-        venta.IdIntervinienteEmpresa = request.IdIntervinienteEmpresa;
-        venta.IdGrupoProducto = request.IdGrupoProducto;
-        venta.IdProducto = request.IdProducto;
-        venta.IdPlan = request.IdPlan;
-        venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
-        venta.Monto = request.Monto;
-        // IdMetodosPago se actualiza después de procesar los métodos de pago (ver línea 762)
-        // No se actualiza aquí porque viene como List<Guid>? y necesita serializarse a JSON
-        venta.IdCatEtapa = request.IdCatEtapa;
-        venta.IdCatEstado = request.IdCatEstado ?? "PENDIENTE";
-        venta.IdCatTipoVenta = request.IdCatTipoVenta;
-        venta.IdVendedor = request.IdVendedor;
-        venta.IdJerarquiaZona = request.IdJerarquiaZona;
-        venta.IdLugar = request.IdLugar;
-        venta.FechaModificacion = DateTime.UtcNow;
-        venta.UsuarioModificacion = usuarioAuditoria;
+        // Actualizar campos de la venta usando el helper compartido
+        VentaEntidadBuilderHelper.AplicarPropiedadesVentaDesdeRequest(venta, request, usuarioAuditoria);
 
         return Resultado<Venta>.Exito(venta);
     }
@@ -291,7 +244,7 @@ public class GuardarVentaCompletaCasoDeUso
             }
 
             var metodoPagoCliente = resultadoMetodoPago.Valor!;
-            var metodoPagoDto = CrearMetodoPagoDto(metodoPagoCliente, venta.IdVentas);
+            var metodoPagoDto = VentaCompletaHelper.ConvertirMetodoPagoClienteADto(metodoPagoCliente, venta.IdVentas);
             metodosPagoDto.Add(metodoPagoDto);
         }
 
@@ -412,19 +365,6 @@ public class GuardarVentaCompletaCasoDeUso
         return Resultado<MetodoPagoCliente>.Exito(metodoPagoEncontrado);
     }
 
-    private static MetodoPagoDto CrearMetodoPagoDto(MetodoPagoCliente metodoPagoCliente, Guid idVentas)
-    {
-        return new MetodoPagoDto
-        {
-            IdMetodosPago = metodoPagoCliente.IdMetodosPago,
-            IdVentas = idVentas,
-            IdCatTipoMetodoPago = metodoPagoCliente.IdCatTipoMetodoPago,
-            InformacionMetodoPago = metodoPagoCliente.InformacionMetodoPago,
-            Observaciones = metodoPagoCliente.Observaciones,
-            Activo = metodoPagoCliente.Activo,
-            FechaCreacion = metodoPagoCliente.FechaCreacion
-        };
-    }
 
     private async Task<Resultado<List<DocumentoDto>>> ProcesarDocumentosAsync(
         List<DocumentoCompletoRequest>? documentosRequest,
@@ -481,7 +421,7 @@ public class GuardarVentaCompletaCasoDeUso
 
         await ActualizarNumeroCertificadoEnReportesAsync(documento, cancellationToken);
 
-        return Resultado<DocumentoDto>.Exito(MapearDocumentoADto(documento));
+        return Resultado<DocumentoDto>.Exito(VentaCompletaHelper.ConvertirDocumentoADto(documento));
     }
 
     private async Task<Resultado<Documento>> CrearDocumentoNuevoAsync(
@@ -490,26 +430,8 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var documento = new Documento
-        {
-            IdDocumentos = Guid.NewGuid(),
-            IdVentas = venta.IdVentas,
-            IdCatTipoDocumento = documentoRequest.IdCatTipoDocumento,
-            NumeroCertificado = documentoRequest.NumeroCertificado,
-            Repositorio = documentoRequest.Repositorio,
-            NombreArchivo = documentoRequest.NombreArchivo,
-            Extension = documentoRequest.Extension,
-            Tamanio = documentoRequest.Tamanio,
-            IdCatEstadoDocumento = documentoRequest.IdCatEstadoDocumento,
-            IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario,
-            FechaGeneracion = documentoRequest.FechaGeneracion,
-            ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty,
-            IdContratoAffinity = documentoRequest.IdContratoAffinity,
-            CodigoDigitalizacion = documentoRequest.CodigoDigitalizacion,
-            Activo = true,
-            FechaCreacion = DateTime.UtcNow,
-            UsuarioCreacion = usuarioAuditoria
-        };
+        var documento = VentaEntidadBuilderHelper.ConstruirDocumentoDesdeRequest(
+            documentoRequest, venta.IdVentas, usuarioAuditoria);
 
         await _unidadTrabajo.Documentos.AddAsync(documento, cancellationToken);
         return Resultado<Documento>.Exito(documento);
@@ -535,20 +457,8 @@ public class GuardarVentaCompletaCasoDeUso
             return Resultado<Documento>.Fallo("El documento no pertenece a esta venta");
         }
 
-        documento.IdCatTipoDocumento = documentoRequest.IdCatTipoDocumento;
-        documento.NumeroCertificado = documentoRequest.NumeroCertificado;
-        documento.Repositorio = documentoRequest.Repositorio;
-        documento.NombreArchivo = documentoRequest.NombreArchivo;
-        documento.Extension = documentoRequest.Extension;
-        documento.Tamanio = documentoRequest.Tamanio;
-        documento.IdCatEstadoDocumento = documentoRequest.IdCatEstadoDocumento;
-        documento.IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario;
-        documento.FechaGeneracion = documentoRequest.FechaGeneracion;
-        documento.ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty;
-        documento.IdContratoAffinity = documentoRequest.IdContratoAffinity;
-        documento.CodigoDigitalizacion = documentoRequest.CodigoDigitalizacion;
-        documento.FechaModificacion = DateTime.UtcNow;
-        documento.UsuarioModificacion = usuarioAuditoria;
+        // Actualizar propiedades usando el helper compartido
+        VentaEntidadBuilderHelper.AplicarPropiedadesDocumentoDesdeRequest(documento, documentoRequest, usuarioAuditoria);
 
         return Resultado<Documento>.Exito(documento);
     }
@@ -578,31 +488,6 @@ public class GuardarVentaCompletaCasoDeUso
         }
     }
 
-    private static DocumentoDto MapearDocumentoADto(Documento documento)
-    {
-        return new DocumentoDto(
-            IdDocumentos: documento.IdDocumentos,
-            IdVentas: documento.IdVentas,
-            IdCatTipoDocumento: documento.IdCatTipoDocumento,
-            NumeroCertificado: documento.NumeroCertificado,
-            Repositorio: documento.Repositorio,
-            NombreArchivo: documento.NombreArchivo,
-            Extension: documento.Extension,
-            Tamanio: documento.Tamanio,
-            IdCatEstadoDocumento: documento.IdCatEstadoDocumento,
-            IdGeneradoPorUsuario: documento.IdGeneradoPorUsuario,
-            FechaGeneracion: documento.FechaGeneracion,
-            ReferenciaExterna: documento.ReferenciaExterna,
-            IdContratoAffinity: documento.IdContratoAffinity,
-            CodigoDigitalizacion: documento.CodigoDigitalizacion,
-            Activo: documento.Activo,
-            FechaCreacion: documento.FechaCreacion,
-            FechaModificacion: documento.FechaModificacion,
-            FechaEliminacion: documento.FechaEliminacion,
-            UsuarioCreacion: documento.UsuarioCreacion,
-            UsuarioModificacion: documento.UsuarioModificacion,
-            UsuarioEliminacion: documento.UsuarioEliminacion);
-    }
 
     private async Task<Resultado<List<InmuebleDto>>> ProcesarInmueblesAsync(
         List<InmuebleCompletoRequest>? inmueblesRequest,
@@ -745,36 +630,6 @@ public class GuardarVentaCompletaCasoDeUso
         }
     }
 
-    private static InmuebleDto CrearInmuebleDto(Inmueble inmueble)
-    {
-        return new InmuebleDto(
-            IdInmuebles: inmueble.IdInmuebles,
-            IdVentas: inmueble.IdVentas,
-            IdCatTipoBien: inmueble.IdCatTipoBien,
-            IdCatProvincia: inmueble.IdCatProvincia,
-            IdCatCiudad: inmueble.IdCatCiudad,
-            CallePrincipal: inmueble.CallePrincipal,
-            CalleSecundaria: inmueble.CalleSecundaria,
-            Sector: inmueble.Sector,
-            NombreConjunto: inmueble.NombreConjunto,
-            NumeroManzana: inmueble.NumeroManzana,
-            NumeroCasa: inmueble.NumeroCasa,
-            AnioConstruccion: inmueble.AnioConstruccion,
-            NumeroPisos: inmueble.NumeroPisos,
-            DistanciaMarMetros: inmueble.DistanciaMarMetros,
-            EsRegionInsular: inmueble.EsRegionInsular,
-            EsZonaUrbana: inmueble.EsZonaUrbana,
-            CumpleValidaciones: inmueble.CumpleValidaciones,
-            Observaciones: inmueble.Observaciones,
-            DetalleEstructura: inmueble.DetalleEstructura,
-            Activo: inmueble.Activo,
-            FechaCreacion: inmueble.FechaCreacion,
-            FechaModificacion: inmueble.FechaModificacion,
-            FechaEliminacion: inmueble.FechaEliminacion,
-            UsuarioCreacion: inmueble.UsuarioCreacion,
-            UsuarioModificacion: inmueble.UsuarioModificacion,
-            UsuarioEliminacion: inmueble.UsuarioEliminacion);
-    }
 
     private void DesasociarEntradasInmueblesAntesDeBuscar(Venta venta)
     {
@@ -828,26 +683,8 @@ public class GuardarVentaCompletaCasoDeUso
 
     private static void AplicarPropiedadesInmuebleDesdeRequest(Inmueble inmueble, InmuebleCompletoRequest request, string usuarioAuditoria)
     {
-        inmueble.Activo = true;
-        inmueble.IdCatTipoBien = request.IdCatTipoBien;
-        inmueble.IdCatProvincia = request.IdCatProvincia;
-        inmueble.IdCatCiudad = request.IdCatCiudad;
-        inmueble.CallePrincipal = request.CallePrincipal ?? string.Empty;
-        inmueble.CalleSecundaria = request.CalleSecundaria;
-        inmueble.Sector = request.Sector;
-        inmueble.NombreConjunto = request.NombreConjunto;
-        inmueble.NumeroManzana = request.NumeroManzana;
-        inmueble.NumeroCasa = request.NumeroCasa;
-        inmueble.AnioConstruccion = request.AnioConstruccion;
-        inmueble.NumeroPisos = request.NumeroPisos;
-        inmueble.DistanciaMarMetros = request.DistanciaMarMetros;
-        inmueble.EsRegionInsular = request.EsRegionInsular;
-        inmueble.EsZonaUrbana = request.EsZonaUrbana;
-        inmueble.CumpleValidaciones = request.CumpleValidaciones;
-        inmueble.Observaciones = request.Observaciones;
-        inmueble.DetalleEstructura = DetalleEstructuraHelper.Serializar(request.DetalleEstructura);
-        inmueble.FechaModificacion = DateTime.UtcNow;
-        inmueble.UsuarioModificacion = usuarioAuditoria;
+        // Usar el helper compartido para reducir duplicación
+        VentaEntidadBuilderHelper.AplicarPropiedadesInmuebleDesdeRequest(inmueble, request, usuarioAuditoria);
     }
 
     private void AsegurarEstadoModifiedYDesasociarAdded(Inmueble inmueble, Venta venta)
@@ -932,31 +769,8 @@ public class GuardarVentaCompletaCasoDeUso
         _loggerEventGrid.Info(
             "Creando nuevo inmueble (no existe en BD y no viene IdInmuebles)",
             new Dictionary<string, string> { { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() } });
-        inmueble = new Inmueble
-        {
-            IdInmuebles = Guid.NewGuid(),
-            IdVentas = venta.IdVentas,
-            IdCatTipoBien = request.IdCatTipoBien,
-            IdCatProvincia = request.IdCatProvincia,
-            IdCatCiudad = request.IdCatCiudad,
-            CallePrincipal = request.CallePrincipal ?? string.Empty,
-            CalleSecundaria = request.CalleSecundaria,
-            Sector = request.Sector,
-            NombreConjunto = request.NombreConjunto,
-            NumeroManzana = request.NumeroManzana,
-            NumeroCasa = request.NumeroCasa,
-            AnioConstruccion = request.AnioConstruccion,
-            NumeroPisos = request.NumeroPisos,
-            DistanciaMarMetros = request.DistanciaMarMetros,
-            EsRegionInsular = request.EsRegionInsular,
-            EsZonaUrbana = request.EsZonaUrbana,
-            CumpleValidaciones = request.CumpleValidaciones,
-            Observaciones = request.Observaciones,
-            DetalleEstructura = DetalleEstructuraHelper.Serializar(request.DetalleEstructura),
-            Activo = true,
-            FechaCreacion = DateTime.UtcNow,
-            UsuarioCreacion = usuarioAuditoria
-        };
+        inmueble = VentaEntidadBuilderHelper.ConstruirInmuebleDesdeRequest(
+            request, venta.IdVentas, usuarioAuditoria);
         await _unidadTrabajo.Inmuebles.AddAsync(inmueble, cancellationToken);
         return (inmueble, null);
     }
@@ -1776,108 +1590,6 @@ public class GuardarVentaCompletaCasoDeUso
         return null;
     }
 
-    /// <summary>
-    /// Compara si dos inmuebles tienen la misma dirección
-    /// </summary>
-    private static bool SonDireccionesIguales(
-        InmuebleCompletoRequest inmueble1,
-        Inmueble inmueble2)
-    {
-        // Normalizar y comparar los campos principales de la dirección
-        var callePrincipal1 = NormalizarTexto(inmueble1.CallePrincipal ?? string.Empty);
-        var callePrincipal2 = NormalizarTexto(inmueble2.CallePrincipal ?? string.Empty);
-
-        var numeroCasa1 = NormalizarTexto(inmueble1.NumeroCasa ?? string.Empty);
-        var numeroCasa2 = NormalizarTexto(inmueble2.NumeroCasa ?? string.Empty);
-
-        var sector1 = NormalizarTexto(inmueble1.Sector ?? string.Empty);
-        var sector2 = NormalizarTexto(inmueble2.Sector ?? string.Empty);
-
-        // Comparar provincia y ciudad
-        var mismaProvincia = inmueble1.IdCatProvincia == inmueble2.IdCatProvincia;
-        var mismaCiudad = inmueble1.IdCatCiudad == inmueble2.IdCatCiudad;
-
-        // Dos direcciones son iguales si:
-        // - Misma provincia y ciudad
-        // - Misma calle principal
-        // - Mismo número de casa
-        // - Mismo sector (si ambos tienen sector)
-        return mismaProvincia &&
-               mismaCiudad &&
-               callePrincipal1 == callePrincipal2 &&
-               numeroCasa1 == numeroCasa2 &&
-               (string.IsNullOrWhiteSpace(sector1) || string.IsNullOrWhiteSpace(sector2) || sector1 == sector2);
-    }
-
-    /// <summary>
-    /// Normaliza un texto para comparación (mayúsculas, sin espacios extra)
-    /// </summary>
-    private static string NormalizarTexto(string texto)
-    {
-        if (string.IsNullOrWhiteSpace(texto))
-            return string.Empty;
-
-        return texto.Trim().ToUpperInvariant();
-    }
-
-    /// <summary>
-    /// Construye la dirección completa del inmueble para mostrar en el mensaje de error
-    /// </summary>
-    private static string ConstruirDireccionCompleta(Inmueble inmueble)
-    {
-        var partes = new List<string>();
-
-        if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
-            partes.Add(inmueble.CallePrincipal.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
-            partes.Add(inmueble.NumeroCasa.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.Sector))
-            partes.Add(inmueble.Sector.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
-            partes.Add(inmueble.CalleSecundaria.ToUpperInvariant());
-
-        var direccion = string.Join(" Y ", partes);
-
-        if (string.IsNullOrWhiteSpace(direccion))
-        {
-            direccion = "DIRECCIÓN NO ESPECIFICADA";
-        }
-
-        return direccion;
-    }
-
-    /// <summary>
-    /// Parsea IdMetodosPago (GUID string o JSON array) a List<Guid>?
-    /// Primero intenta parsear como GUID directo (nuevo formato), luego como JSON array (formato antiguo)
-    /// </summary>
-    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoString)
-    {
-        if (string.IsNullOrWhiteSpace(idMetodosPagoString))
-        {
-            return null;
-        }
-
-        // Intentar parsear como GUID directo (nuevo formato)
-        if (Guid.TryParse(idMetodosPagoString, out var guid))
-        {
-            return new List<Guid> { guid };
-        }
-
-        // Compatibilidad con formato antiguo (JSON array)
-        try
-        {
-            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoString);
-            return ids;
-        }
-        catch
-        {
-            // Si falla el parseo, retornar null
-            return null;
-        }
-    }
 
     #endregion
 }
