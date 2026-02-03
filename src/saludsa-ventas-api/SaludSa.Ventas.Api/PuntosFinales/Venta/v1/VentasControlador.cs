@@ -145,14 +145,7 @@ public class VentasControlador : VentasControladorBase
     /// Exporta las ventas filtradas a un archivo Excel
     /// Utiliza los mismos filtros que el endpoint de consulta para mantener consistencia
     /// </summary>
-    /// <param name="idCatEstado">Filtro opcional por estado de la venta</param>
-    /// <param name="fechaVentaDesde">Filtro opcional por fecha de venta desde (inclusive)</param>
-    /// <param name="fechaVentaHasta">Filtro opcional por fecha de venta hasta (inclusive)</param>
-    /// <param name="idVendedor">Filtro opcional por ID del vendedor</param>
-    /// <param name="idCliente">Filtro opcional por ID del cliente</param>
-    /// <param name="idPlan">Filtro opcional por ID del plan</param>
-    /// <param name="numeroIdentificacion">Filtro opcional por número de identificación del cliente (búsqueda parcial)</param>
-    /// <param name="nombreCliente">Filtro opcional por nombre del cliente (búsqueda parcial)</param>
+    /// <param name="request">Request con los filtros opcionales para exportar ventas</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Archivo Excel con las ventas filtradas</returns>
     [HttpGet("ventas/exportar")]
@@ -160,28 +153,23 @@ public class VentasControlador : VentasControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarVentasExcel(
-        [FromQuery] string? idCatEstado = null,
-        [FromQuery] DateTime? fechaVentaDesde = null,
-        [FromQuery] DateTime? fechaVentaHasta = null,
-        [FromQuery] Guid? idVendedor = null,
-        [FromQuery] Guid? idCliente = null,
-        [FromQuery] int? idPlan = null,
-        [FromQuery] string? numeroIdentificacion = null,
-        [FromQuery] string? nombreCliente = null,
+        [FromQuery] ExportarVentasRequest? request = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
+            request ??= new ExportarVentasRequest();
+            
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             
             // Si se proporciona número de identificación o nombre de cliente, buscar los IDs de clientes
             List<Guid>? idsClientes = null;
-            if (!string.IsNullOrWhiteSpace(numeroIdentificacion) || !string.IsNullOrWhiteSpace(nombreCliente))
+            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion) || !string.IsNullOrWhiteSpace(request.NombreCliente))
             {
                 idsClientes = await BuscarIdsClientesPorFiltrosAsync(
                     idCompania,
-                    numeroIdentificacion,
-                    nombreCliente,
+                    request.NumeroIdentificacion,
+                    request.NombreCliente,
                     cancellationToken);
                 
                 if (idsClientes == null || idsClientes.Count == 0)
@@ -190,20 +178,20 @@ public class VentasControlador : VentasControladorBase
                 }
             }
 
-            var request = ConstruirConsultarVentasRequest(
-                idCatEstado: idCatEstado,
-                fechaVentaDesde: fechaVentaDesde,
-                fechaVentaHasta: fechaVentaHasta,
-                idVendedor: idVendedor,
-                idCliente: idCliente,
+            var consultarVentasRequest = ConstruirConsultarVentasRequest(
+                idCatEstado: request.IdCatEstado,
+                fechaVentaDesde: request.FechaVentaDesde,
+                fechaVentaHasta: request.FechaVentaHasta,
+                idVendedor: request.IdVendedor,
+                idCliente: request.IdCliente,
                 idsClientes: idsClientes,
-                idPlan: idPlan);
+                idPlan: request.IdPlan);
 
             // Obtener todas las ventas sin paginación para la exportación completa
             // Al pasar null en ambos parámetros de paginación, el caso de uso ejecuta ConsultarTodosAsync
             // que retorna todos los registros que coincidan con los filtros aplicados
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
-                request,
+                consultarVentasRequest,
                 idCompania,
                 pagina: null,
                 tamanoPagina: null,
