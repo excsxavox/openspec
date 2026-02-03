@@ -17,36 +17,33 @@ public class ObtenerIdAffinityPorCompaniaCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene el IdAffinity de CompaniaNegocio por IdTenant
+    /// Obtiene el IdAffinity, IdCodigoRol, CodigoRol y NombreCompania de CompaniaNegocio por IdTenant
     /// NOTA: El parámetro idCompania en realidad es IdTenant de CompaniaNegocio (viene del claim id_compania del token)
     /// </summary>
     /// <param name="idCompania">IdTenant de CompaniaNegocio (viene del claim id_compania del token)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con (IdAffinity, Encontrado). IdAffinity será null si no se encuentra o no tiene valor.</returns>
-    public async Task<(int? IdAffinity, bool Encontrado)> EjecutarAsync(
+    /// <returns>Tupla con (IdAffinity, Encontrado, IdCodigoRol, CodigoRol, NombreCompania). Los valores serán null si no se encuentra o no tienen valor.</returns>
+    public async Task<(int? IdAffinity, bool Encontrado, Guid? IdCodigoRol, string? CodigoRol, string? NombreCompania)> EjecutarAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
         // NOTA: idCompania en realidad es IdTenant de CompaniaNegocio
-        // Buscar directamente por IdTenant (que es el identificador único del tenant)
-        var negocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
+        // Buscar directamente por IdTenant con Compania incluida
+        var resultado = await _companiaNegocioRepositorio.ObtenerPorIdConCompaniaAsync(idCompania, cancellationToken);
         
-        if (negocio == null)
+        if (resultado == null)
         {
-            return (null, false);
+            return (null, false, null, null, null);
         }
+
+        var (negocio, compania) = resultado.Value;
 
         if (!negocio.Activo)
         {
-            return (null, false);
+            return (null, false, null, null, null);
         }
 
-        if (negocio.IdAffinity.HasValue)
-        {
-            return (negocio.IdAffinity, true);
-        }
-
-        // Negocio encontrado pero sin IdAffinity
-        return (null, true);
+        // Retornar IdAffinity, IdCodigoRol, CodigoRol y NombreCompania (RazonSocial)
+        return (negocio.IdAffinity, true, negocio.IdCodigoRol, negocio.CodigoRol, compania.RazonSocial);
     }
 }
