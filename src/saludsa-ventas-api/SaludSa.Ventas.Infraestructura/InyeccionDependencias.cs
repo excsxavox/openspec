@@ -94,34 +94,16 @@ public static class InyeccionDependencias
             });
         }
 
-        // Cliente HTTP para consumir el microservicio de Usuarios
-        // Usa la configuración: Usuarios:BaseUrl (puerto 5109 para HTTP REST)
-        // NO usar gRPC:UsuariosUrl aquí porque es para gRPC (puerto 5012)
-        var usuariosBaseUrl = configuration["Usuarios:BaseUrl"];
-        
-        if (!string.IsNullOrEmpty(usuariosBaseUrl))
-        {
-            services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
-            {
-                client.BaseAddress = NormalizarBaseUri(usuariosBaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(30);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
-        else
-        {
-            // En desarrollo, si Usuarios no está configurado, registrar sin BaseAddress
-            services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
-            {
-                client.Timeout = TimeSpan.FromSeconds(30);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
+        // ServicioUsuarios ahora usa solo gRPC, no requiere HttpClient
 
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
-        services.AddScoped<IServicioUsuarios, ServicioUsuarios>();
+        services.AddScoped<IServicioUsuarios>(sp =>
+            new ServicioUsuarios(
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Usuarios.UsuariosGrpc.UsuariosGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
