@@ -9,12 +9,21 @@ public class ValidarCorreoHashHandler : CallbackHandler
 {
     private readonly ILogger<ValidarCorreoHashHandler> _logger;
 
+    /// <summary>
+    /// Constructor del handler
+    /// </summary>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ValidarCorreoHashHandler(
         ILogger<ValidarCorreoHashHandler> logger)
     {
         _logger = logger;
     }
 
+    /// <summary>
+    /// Valida que el correo de Microsoft coincida con el correo del usuario en la base de datos
+    /// </summary>
+    /// <param name="contexto">Contexto compartido del callback OAuth</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     protected override Task EjecutarAsync(CallbackContexto contexto, CancellationToken cancellationToken)
     {
         // Si hay errores previos o faltan datos, saltar este handler

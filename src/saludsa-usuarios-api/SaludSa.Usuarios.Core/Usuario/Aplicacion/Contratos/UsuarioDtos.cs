@@ -16,7 +16,8 @@ public record CrearUsuarioSolicitud(
     Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
     List<LugarSolicitud>? Lugares, // Opcional, lista de lugares a asignar al usuario
     Guid TipoIdentificacion, // Requerido, tipo de identificación
-    string CodigoIdentificacion // Requerido, código de identificación (CED, PAS, RUC)
+    string CodigoIdentificacion, // Requerido, código de identificación (CED, PAS, RUC)
+    string? CodigoUsuario = null // Opcional, código de usuario. Si no se proporciona, se usa el correo como fallback
 );
 
 /// <summary>
@@ -39,7 +40,8 @@ public record ActualizarUsuarioSolicitud(
     Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
     List<LugarActualizacionSolicitud>? Lugares, // Opcional, lista de lugares con su estado de operación
     Guid TipoIdentificacion, // Requerido, tipo de identificación
-    string CodigoIdentificacion // Requerido, código de identificación (CED, PAS, RUC)
+    string CodigoIdentificacion, // Requerido, código de identificación (CED, PAS, RUC)
+    string? CodigoUsuario = null // Opcional, código de usuario. Si no se proporciona, se usa el correo como fallback
 );
 
 /// <summary>
@@ -108,7 +110,8 @@ public record LugarJerarquiaDto(
     Guid IdZona,
     string CodigoLugar,
     string NombreLugar,
-    LugarJerarquiaDto? LugarPadre // null si es raíz
+    LugarJerarquiaDto? LugarPadre, // null si es raíz
+    DateTime? FechaCreacion // Fecha de creación desde UsuarioLugares (solo en el nivel raíz, null en niveles anidados)
 );
 
 /// <summary>

@@ -9,6 +9,10 @@ namespace SaludSa.Menu.Infraestructura.Persistencia.Mapeos;
 /// </summary>
 public class ComponenteUIMapeoConfigurador : IEntityTypeConfiguration<ComponenteUI>
 {
+    /// <summary>
+    /// Configura el mapeo de la entidad ComponenteUI a la tabla ComponentesUI
+    /// </summary>
+    /// <param name="builder">Constructor de configuración de la entidad</param>
     public void Configure(EntityTypeBuilder<ComponenteUI> builder)
     {
         builder.ToTable("ComponentesUI");

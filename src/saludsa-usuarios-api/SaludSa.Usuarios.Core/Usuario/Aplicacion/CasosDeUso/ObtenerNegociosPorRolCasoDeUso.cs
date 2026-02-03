@@ -21,24 +21,28 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene las relaciones de negocio activas filtradas por ID de código de rol
+    /// Obtiene las relaciones de negocio activas filtradas por ID de código de rol con paginación
     /// Solo retorna las relaciones de negocio que pertenecen a la jerarquía del usuario autenticado
     /// </summary>
     /// <param name="idTenant">IdTenant del usuario autenticado (obtenido del token JWT)</param>
-    /// <param name="idCodigoRol">ID del código de rol para filtrar las relaciones de negocio</param>
+    /// <param name="solicitud">Solicitud con parámetros de filtro y paginación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de relaciones de negocio activas para el rol especificado con información de compañía</returns>
+    /// <returns>Respuesta paginada de relaciones de negocio activas para el rol especificado con información de compañía</returns>
     /// <exception cref="ArgumentException">Si el IdTenant o IdCodigoRol son inválidos</exception>
     /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentra el CompaniaNegocio o no está activo</exception>
-    public async Task<List<CompaniaNegocioConCompaniaDto>> EjecutarAsync(
+    public async Task<NegociosPorRolPaginadosRespuesta> EjecutarAsync(
         Guid idTenant,
-        Guid idCodigoRol,
+        ListarNegociosPorRolSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        if (idCodigoRol == Guid.Empty)
+        // Validar parámetros de entrada
+        if (solicitud.IdCodigoRol == Guid.Empty)
         {
-            throw new ArgumentException("El ID de código de rol es requerido", nameof(idCodigoRol));
+            throw new ArgumentException("El ID de código de rol es requerido", nameof(solicitud));
         }
+
+        // Las validaciones de paginación se realizan automáticamente mediante [ValidarPaginacion]
+        // en el controlador antes de que este método se ejecute
 
         // Validar que el tenant existe y está activo
         await CompaniaNegocioValidador.ObtenerIdTenantValidadoAsync(
@@ -46,18 +50,28 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
             idTenant,
             cancellationToken);
 
-        // OPTIMIZACIÓN: Usar el método recursivo que filtra por rol ANTES de construir la jerarquía
-        // Esto evita cargar todos los negocios y luego filtrarlos
-        var jerarquiaConRol = await _companiaNegocioRepositorio.ObtenerJerarquiaCompletaRecursivaAsync(idTenant, idCodigoRol, cancellationToken);
+        // Crear opciones de paginación para el repositorio
+        var opciones = new ObtenerNegociosPorRolOpciones(
+            IdTenantRaiz: idTenant,
+            IdCodigoRol: solicitud.IdCodigoRol,
+            NumeroPagina: solicitud.Page,
+            TamanoPagina: solicitud.PageSize,
+            NombreCompania: solicitud.NombreCompania
+        );
 
-        // Convertir el DTO a CompaniaNegocioConCompaniaDto
-        return jerarquiaConRol.Select(dto => new CompaniaNegocioConCompaniaDto(
+        // Obtener datos paginados del repositorio (paginación realizada con LINQ en la base de datos)
+        var (negociosDto, total) = await _companiaNegocioRepositorio
+            .ObtenerJerarquiaPorRolConPaginacionAsync(opciones, cancellationToken);
+
+        // Convertir DTOs del repositorio a DTOs de respuesta
+        var negocios = negociosDto.Select(dto => new CompaniaNegocioConCompaniaDto(
             dto.IdTenant,
             dto.IdCompania,
             dto.IdCompaniaRelacionada,
             dto.IdCodigoRol,
             dto.CodigoRol,
             dto.NombreRol,
+            dto.IdAffinity,
             dto.Activo,
             dto.FechaCreacion,
             dto.FechaModificacion,
@@ -65,6 +79,17 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
             dto.RazonSocial,
             dto.TipoCompania))
             .ToList();
+
+        // Calcular total de páginas
+        var totalPaginas = total > 0 ? (int)Math.Ceiling(total / (double)solicitud.PageSize) : 0;
+
+        return new NegociosPorRolPaginadosRespuesta(
+            Negocios: negocios,
+            TotalRegistros: total,
+            NumeroPagina: solicitud.Page,
+            TamanoPagina: solicitud.PageSize,
+            TotalPaginas: totalPaginas
+        );
     }
 
 }

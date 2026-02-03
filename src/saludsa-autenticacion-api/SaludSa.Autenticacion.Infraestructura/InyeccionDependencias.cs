@@ -17,11 +17,18 @@ using SaludSa.Compartido.Aplicacion.Abstracciones;
 
 namespace SaludSa.Autenticacion.Infraestructura;
 
+/// <summary>
+/// Configuración de inyección de dependencias para la capa de Infraestructura
+/// </summary>
 public static class InyeccionDependencias
 {
     /// <summary>
-    /// Registra servicios de la capa de Infraestructura
+    /// Registra servicios de la capa de Infraestructura (DbContext, repositorios, servicios externos)
     /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <returns>Colección de servicios para encadenamiento</returns>
+    /// <exception cref="InvalidOperationException">Si faltan configuraciones requeridas</exception>
     public static IServiceCollection AgregarInfraestructuraAutenticacion(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -102,7 +109,7 @@ public static class InyeccionDependencias
         });
 
         // Servicios de dominio
-        services.AddSingleton<ProveedorConfiguracionJwt>();
+        services.AddSingleton<Core.Autenticacion.Dominio.Servicios.IProveedorConfiguracionJwt, ProveedorConfiguracionJwt>();
         services.AddScoped<IProveedorConfiguracionOAuth, ProveedorConfiguracionOAuthKeyVault>();
         services.AddScoped<IValidadorCorreoServicio, ValidadorCorreoServicio>();
         services.AddScoped<IConstruitorUrlOAuthServicio, ConstruitorUrlOAuthServicio>();

@@ -74,6 +74,7 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
                 request.IdVentas!.Value,
                 request.NumeroCertificado,
                 request.IdGeneradoPorUsuario!.Value,
+                request.IdContratoAffinity,
                 cancellationToken);
         }
 
@@ -91,6 +92,7 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
         Guid idVentas,
         string numeroCertificado,
         Guid idGeneradoPorUsuario,
+        int? idContratoAffinity,
         CancellationToken cancellationToken)
     {
         var documentoExistente = await ObtenerDocumentoPorVentasYNumeroCertificadoAsync(
@@ -103,7 +105,11 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
             return;
         }
 
-        var documento = CrearNuevoDocumento(numeroCertificado, idVentas, idGeneradoPorUsuario);
+        var documento = CrearNuevoDocumento(
+            numeroCertificado, 
+            idVentas, 
+            idGeneradoPorUsuario,
+            idContratoAffinity);
         await _documentoRepositorio.CrearAsync(documento, cancellationToken);
     }
 
@@ -192,7 +198,8 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
     private static Documento CrearNuevoDocumento(
         string numeroCertificado,
         Guid idVentas,
-        Guid idGeneradoPorUsuario)
+        Guid idGeneradoPorUsuario,
+        int? idContratoAffinity = null)
     {
         return new Documento
         {
@@ -208,6 +215,7 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
             IdGeneradoPorUsuario = idGeneradoPorUsuario,
             FechaGeneracion = DateTime.UtcNow,
             ReferenciaExterna = null,
+            IdContratoAffinity = idContratoAffinity,
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
             UsuarioCreacion = "SISTEMA"

@@ -4,6 +4,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -58,6 +59,13 @@ public class CompaniaControlador : ControllerBase
         public const string ErrorObtenerRelacionesNegocio = "Error al obtener las relaciones de negocio";
     }
 
+    /// <summary>
+    /// Constructor del controlador de compañías
+    /// </summary>
+    /// <param name="obtenerJerarquiaCompaniasCasoDeUso">Caso de uso para obtener jerarquía de compañías</param>
+    /// <param name="obtenerNegociosPorRolCasoDeUso">Caso de uso para obtener negocios por rol</param>
+    /// <param name="obtenerNegociosCasoDeUso">Caso de uso para obtener negocios</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public CompaniaControlador(
         IObtenerJerarquiaCompaniasCasoDeUso obtenerJerarquiaCompaniasCasoDeUso,
         IObtenerNegociosPorRolCasoDeUso obtenerNegociosPorRolCasoDeUso,
@@ -132,31 +140,43 @@ public class CompaniaControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene las relaciones de negocio activas filtradas por ID de código de rol con información de compañía
+    /// Obtiene las relaciones de negocio activas filtradas por ID de código de rol con información de compañía y paginación
     /// Solo retorna las relaciones de negocio que pertenecen a la jerarquía del usuario autenticado
     /// </summary>
     /// <remarks>
-    /// Retorna todas las relaciones de negocio activas asociadas a un rol específico (IdCodigoRol)
+    /// Retorna las relaciones de negocio activas asociadas a un rol específico (IdCodigoRol)
     /// que pertenecen a la jerarquía del usuario autenticado (desde su compañía hacia abajo).
     /// Realiza un join con la tabla Compania para incluir información de la compañía asociada.
     /// El token debe incluirse en el header: Authorization: Bearer {token}
+    /// 
+    /// Ejemplos de uso:
+    /// - Listar primera página: GET /negocios/por-rol/{idCodigoRol}?pagina=1&tamanoPagina=10
+    /// - Listar segunda página: GET /negocios/por-rol/{idCodigoRol}?pagina=2&tamanoPagina=20
+    /// - Filtrar por nombre: GET /negocios/por-rol/{idCodigoRol}?pagina=1&tamanoPagina=10&nombreCompania=Salud
     /// </remarks>
     /// <param name="idCodigoRol">ID del código de rol para filtrar las relaciones de negocio</param>
+    /// <param name="pagina">Número de página (mínimo 1, opcional, por defecto 1)</param>
+    /// <param name="tamanoPagina">Tamaño de página (entre 1 y 100, opcional, por defecto 10)</param>
+    /// <param name="nombreCompania">Filtro opcional por nombre de compañía (búsqueda parcial, case-insensitive)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de relaciones de negocio activas para el rol especificado con información de compañía</returns>
-    /// <response code="200">Lista de relaciones de negocio obtenida exitosamente (puede estar vacía)</response>
-    /// <response code="400">ID de código de rol inválido</response>
+    /// <returns>Respuesta paginada de relaciones de negocio activas para el rol especificado con información de compañía</returns>
+    /// <response code="200">Lista paginada de relaciones de negocio obtenida exitosamente</response>
+    /// <response code="400">ID de código de rol inválido o parámetros de paginación inválidos</response>
     /// <response code="401">Token inválido o no proporcionado</response>
     /// <response code="404">No se encontró la relación de negocio (tenant) o la compañía del usuario</response>
     /// <response code="500">Error interno del servidor</response>
     [HttpGet("negocios/por-rol/{idCodigoRol:guid}")]
-    [ProducesResponseType(typeof(RespuestaApi<List<CompaniaNegocioConCompaniaDto>>), StatusCodes.Status200OK)]
+    [ValidarPaginacion]
+    [ProducesResponseType(typeof(RespuestaApi<NegociosPorRolPaginadosRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerNegociosPorRol(
-        Guid idCodigoRol,
+        [FromRoute] Guid idCodigoRol,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        [FromQuery] string? nombreCompania = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -172,19 +192,39 @@ public class CompaniaControlador : ControllerBase
                 return this.BadRequest(MensajesError.TokenInvalido, MensajesError.NoInformacionTenant);
             }
 
-            LogInfo(MensajesLogging.SolicitudRelacionesNegocioPorRol, new Dictionary<string, string>
+            // Crear solicitud con paginación (valores por defecto si no vienen)
+            var solicitud = new ListarNegociosPorRolSolicitud(
+                IdCodigoRol: idCodigoRol,
+                Page: pagina ?? 1,
+                PageSize: tamanoPagina ?? 10,
+                NombreCompania: string.IsNullOrWhiteSpace(nombreCompania) ? null : nombreCompania.Trim()
+            );
+
+            var logData = new Dictionary<string, string>
             {
                 { ClavesLogging.Accion, MensajesLogging.AccionObtenerNegociosPorRol },
                 { ClavesLogging.IdCodigoRol, idCodigoRol.ToString() },
-                { ClavesLogging.IdTenant, idTenant.Value.ToString() }
-            });
+                { ClavesLogging.IdTenant, idTenant.Value.ToString() },
+                { "Pagina", solicitud.Page.ToString() },
+                { "TamanoPagina", solicitud.PageSize.ToString() }
+            };
 
-            var resultado = await _obtenerNegociosPorRolCasoDeUso.EjecutarAsync(idTenant.Value, idCodigoRol, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(solicitud.NombreCompania))
+            {
+                logData["NombreCompania"] = solicitud.NombreCompania;
+            }
+
+            LogInfo(MensajesLogging.SolicitudRelacionesNegocioPorRol, logData);
+
+            var resultado = await _obtenerNegociosPorRolCasoDeUso.EjecutarAsync(idTenant.Value, solicitud, cancellationToken);
 
             LogInfo(MensajesLogging.RelacionesNegocioObtenidasExitosamente, new Dictionary<string, string>
             {
                 { ClavesLogging.IdCodigoRol, idCodigoRol.ToString() },
-                { ClavesLogging.TotalNegocios, resultado.Count.ToString() }
+                { ClavesLogging.TotalNegocios, resultado.TotalRegistros.ToString() },
+                { "Pagina", resultado.NumeroPagina.ToString() },
+                { "TamanoPagina", resultado.TamanoPagina.ToString() },
+                { "TotalPaginas", resultado.TotalPaginas.ToString() }
             });
 
             return this.Ok(resultado, $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol}");

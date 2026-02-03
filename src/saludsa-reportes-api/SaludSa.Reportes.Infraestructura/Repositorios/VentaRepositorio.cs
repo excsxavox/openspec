@@ -2,6 +2,7 @@ using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
@@ -22,6 +23,9 @@ public class VentaRepositorio : IVentaRepositorio
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
 
+    /// <summary>
+    /// Inicializa el repositorio con la factoría de contexto, logger y mapper.
+    /// </summary>
     public VentaRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILoggerPort loggerEventGrid,
@@ -32,6 +36,14 @@ public class VentaRepositorio : IVentaRepositorio
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
+    /// <summary>
+    /// Consulta ventas con los filtros especificados y paginación.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (fechas, productos, sponsors, zonificación, etc.)</param>
+    /// <param name="pagina">Página solicitada (base 1)</param>
+    /// <param name="tamanoPagina">Cantidad de registros por página</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ítems y total de registros que coinciden con los filtros</returns>
     public async Task<(List<ReporteVentasItemDto> Datos, int TotalRegistros)> ConsultarVentasAsync(
         ReporteVentasConsultaRequest request,
         int pagina,
@@ -80,6 +92,12 @@ public class VentaRepositorio : IVentaRepositorio
         }
     }
 
+    /// <summary>
+    /// Consulta todas las ventas que coinciden con los filtros, sin paginación, para exportación.
+    /// </summary>
+    /// <param name="request">Criterios de la consulta (fechas, productos, sponsors, zonificación, etc.)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ítems para exportar</returns>
     public async Task<List<ReporteVentasItemDto>> ConsultarVentasParaExportarAsync(
         ReporteVentasExportarRequest request,
         CancellationToken cancellationToken = default)
@@ -166,12 +184,15 @@ public class VentaRepositorio : IVentaRepositorio
         return query;
     }
 
+    /// <summary>
+    /// Aplica filtro por rango de fechas (FechaVenta entre fechaDesde y fechaHasta).
+    /// </summary>
     private static IQueryable<DetalleVenta> AplicarFiltroFechaVentas(
         IQueryable<DetalleVenta> query,
         DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        var fechaHastaExclusiva = fechaHasta.AddDays(1);
+        var fechaHastaExclusiva = FechaHelper.CalcularFechaHastaExclusiva(fechaHasta);
         
         // Si FechaDesde viene, aplicar filtro completo. Si no, solo filtrar por FechaHasta
         if (fechaDesde.HasValue)
@@ -184,6 +205,9 @@ public class VentaRepositorio : IVentaRepositorio
         }
     }
 
+    /// <summary>
+    /// Filtra por IDs de producto; si la lista es null o vacía no aplica filtro.
+    /// </summary>
     private static IQueryable<DetalleVenta> AplicarFiltroProductosVentas(
         IQueryable<DetalleVenta> query,
         List<string>? productos)
@@ -194,6 +218,9 @@ public class VentaRepositorio : IVentaRepositorio
         return query.Where(dv => dv.IdProducto != null && idsValidos.Contains(dv.IdProducto.Value));
     }
 
+    /// <summary>
+    /// Filtra por IDs de plan; si la lista es null o vacía no aplica filtro.
+    /// </summary>
     private static IQueryable<DetalleVenta> AplicarFiltroPlanesVentas(
         IQueryable<DetalleVenta> query,
         List<string>? planes)
@@ -204,6 +231,9 @@ public class VentaRepositorio : IVentaRepositorio
         return query.Where(dv => dv.IdPlan != null && idsValidos.Contains(dv.IdPlan.Value));
     }
 
+    /// <summary>
+    /// Filtra por IDs de sponsor; si la lista es null o vacía no aplica filtro.
+    /// </summary>
     private static IQueryable<DetalleVenta> AplicarFiltroSponsorsVentas(
         IQueryable<DetalleVenta> query,
         List<string>? sponsors)
@@ -214,6 +244,9 @@ public class VentaRepositorio : IVentaRepositorio
         return query.Where(dv => dv.IdSponsor != null && idsValidos.Contains(dv.IdSponsor.Value));
     }
 
+    /// <summary>
+    /// Parsea una lista de strings a enteros; omite valores vacíos o no numéricos.
+    /// </summary>
     private static List<int> ParsearIdsInt(List<string>? valores)
     {
         if (valores == null || valores.Count == 0)
@@ -224,6 +257,9 @@ public class VentaRepositorio : IVentaRepositorio
             .ToList();
     }
 
+    /// <summary>
+    /// Parsea una lista de strings a short; omite valores vacíos o no numéricos.
+    /// </summary>
     private static List<short> ParsearIdsShort(List<string>? valores)
     {
         if (valores == null || valores.Count == 0)
@@ -234,6 +270,9 @@ public class VentaRepositorio : IVentaRepositorio
             .ToList();
     }
 
+    /// <summary>
+    /// Filtra por identificación de vendedor; si la lista es null o vacía no aplica filtro.
+    /// </summary>
     private static IQueryable<DetalleVenta> AplicarFiltroVendedoresVentas(
         IQueryable<DetalleVenta> query,
         List<string>? vendedores)
@@ -248,6 +287,9 @@ public class VentaRepositorio : IVentaRepositorio
         return query.Where(dv => dv.IdentificacionVendedor != null && itemsValidos.Contains(dv.IdentificacionVendedor));
     }
 
+    /// <summary>
+    /// Aplica filtros dinámicos de zonificación sobre ID_JSON (patrón LIKE por cada clave del diccionario).
+    /// </summary>
     private static IQueryable<DetalleVenta> AplicarFiltrosDinamicosVentas(
         IQueryable<DetalleVenta> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)

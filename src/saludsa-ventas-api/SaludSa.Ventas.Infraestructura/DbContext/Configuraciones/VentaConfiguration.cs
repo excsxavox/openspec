@@ -1,9 +1,13 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
+/// <summary>
+/// Configuración de Entity Framework para la entidad Venta
+/// </summary>
 public class VentaConfiguration : IEntityTypeConfiguration<Venta>
 {
     public void Configure(EntityTypeBuilder<Venta> builder)
@@ -52,9 +56,11 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .HasPrecision(18, 2)
                .IsRequired();
 
-        builder.Property(v => v.IdCatFormaPago)
-               .HasMaxLength(100)
-               .IsRequired();
+        builder.Property(v => v.IdMetodosPago)
+               .HasColumnName("IdMetodosPago")
+               .HasMaxLength(1000) // Suficiente para un array JSON de GUIDs
+               .IsRequired(false)
+               .HasMaxLength(1000); // JSON array de IDs puede ser largo
 
         builder.Property(v => v.IdCatEtapa)
                .HasMaxLength(100)

@@ -1,11 +1,15 @@
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 using SaludSa.Ventas.Core.ZonificacionVenta.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext
 {
-    public class VentasDbContext : Microsoft.EntityFrameworkCore.DbContext
+    public class VentasDbContext : Microsoft.EntityFrameworkCore.DbContext, IVentasUnidadTrabajo
     {
         public VentasDbContext(DbContextOptions<VentasDbContext> options)
             : base(options)
@@ -39,5 +43,12 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         public DbSet<Interviniente> Intervinientes { get; set; }
         public DbSet<Contacto> Contactos { get; set; }
         public DbSet<MetodoPagoCliente> MetodosPagoClientes { get; set; }
+
+        // Implementación de IVentasUnidadTrabajo
+        public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+        {
+            return Database.BeginTransactionAsync(cancellationToken);
+        }
+        public DbSet<ClienteDireccion> ClienteDirecciones { get; set; }
     }
 }

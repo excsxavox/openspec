@@ -41,6 +41,10 @@ public class BulkLoadMapperService
     /// <summary>
     /// Mapea una fila del Excel a CrearUsuarioSolicitud
     /// </summary>
+    /// <param name="fila">Fila del Excel con datos del usuario</param>
+    /// <param name="idCompania">ID de la compañía a la que pertenece el usuario</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>CrearUsuarioSolicitud si el mapeo fue exitoso, null en caso contrario</returns>
     public async Task<CrearUsuarioSolicitud?> MapearFilaAUsuarioAsync(
         FilaCargaMasivaDto fila,
         Guid idCompania,
@@ -56,6 +60,8 @@ public class BulkLoadMapperService
             var lugares = await MapearLugaresAsync(fila, idCompania, cancellationToken);
             var (tipoIdentificacion, codigoIdentificacion) = await MapearTipoIdentificacionAsync(fila, cancellationToken);
 
+            var codigoUsuario = ObtenerCodigoUsuario(fila);
+
             return new CrearUsuarioSolicitud(
                 Nombres: fila.Nombres ?? string.Empty,
                 Apellidos: fila.Apellidos ?? string.Empty,
@@ -67,7 +73,8 @@ public class BulkLoadMapperService
                 IdZonaJerarquia: idZonaJerarquia,
                 Lugares: lugares.Count > 0 ? lugares : null,
                 TipoIdentificacion: tipoIdentificacion,
-                CodigoIdentificacion: codigoIdentificacion
+                CodigoIdentificacion: codigoIdentificacion,
+                CodigoUsuario: codigoUsuario
             );
         }
         catch (Exception ex)
@@ -77,6 +84,12 @@ public class BulkLoadMapperService
         }
     }
 
+    /// <summary>
+    /// Valida y obtiene el ID de perfil de la fila
+    /// </summary>
+    /// <param name="fila">Fila con el ID de perfil a validar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>ID de perfil si es válido y existe, null en caso contrario</returns>
     private async Task<Guid?> ValidarYObtenerPerfilAsync(FilaCargaMasivaDto fila, CancellationToken cancellationToken)
     {
         if (!fila.IdPerfil.HasValue)
@@ -96,43 +109,86 @@ public class BulkLoadMapperService
         return fila.IdPerfil.Value;
     }
 
+    /// <summary>
+    /// Obtiene la zona jerárquica de la fila usando el GUID de IdJerarquia
+    /// </summary>
+    /// <param name="fila">Fila con información de zona</param>
+    /// <param name="idCompania">ID de la compañía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>ID de zona jerárquica si se encuentra, null en caso contrario</returns>
     private async Task<Guid?> ObtenerZonaJerarquicaAsync(FilaCargaMasivaDto fila, Guid idCompania, CancellationToken cancellationToken)
     {
-        if (!string.IsNullOrWhiteSpace(fila.Jerarquia))
-            return await ObtenerIdZonaPorCodigoAsync(fila.Jerarquia, idCompania, cancellationToken);
-        
-        if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel1))
-            return await ObtenerIdZonaPorCodigoAsync(fila.CodZonificacionNivel1, idCompania, cancellationToken);
+        if (fila.IdJerarquia.HasValue)
+            return await ValidarYRetornarZonaAsync(fila.IdJerarquia.Value, idCompania, cancellationToken);
         
         return null;
     }
 
+    /// <summary>
+    /// Valida que la zona exista y pertenezca a la compañía, retornando su ID si es válida
+    /// </summary>
+    /// <param name="idZona">ID de la zona a validar</param>
+    /// <param name="idCompania">ID de la compañía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>ID de zona si es válida y activa, null en caso contrario</returns>
+    private async Task<Guid?> ValidarYRetornarZonaAsync(Guid idZona, Guid idCompania, CancellationToken cancellationToken)
+    {
+        var zonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
+        var zona = zonas.FirstOrDefault(z => z.IdZona == idZona && z.Activo);
+        
+        if (zona == null)
+        {
+            _logger.LogWarning("No se encontró zona activa con ID '{IdZona}' para la compañía '{IdCompania}'", 
+                idZona, idCompania);
+            return null;
+        }
+        
+        return zona.IdZona;
+    }
+
+    /// <summary>
+    /// Mapea los lugares de zonificación usando GUIDs, retornando solo el último nivel (el más específico).
+    /// </summary>
+    /// <param name="fila">Fila con IDs de lugares</param>
+    /// <param name="idCompania">ID de la compañía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista con el lugar más específico encontrado, o lista vacía si no se encuentra ninguno</returns>
     private async Task<List<LugarSolicitud>> MapearLugaresAsync(FilaCargaMasivaDto fila, Guid idCompania, CancellationToken cancellationToken)
     {
-        var lugares = new List<LugarSolicitud>();
-        var codigosZonificacion = new[]
+        if (fila.IdsLugares == null || fila.IdsLugares.Count == 0)
         {
-            fila.CodZonificacionNivel1,
-            fila.CodZonificacionNivel2,
-            fila.CodZonificacionNivel3,
-            fila.CodZonificacionNivel4
-        };
+            return new List<LugarSolicitud>();
+        }
 
-        foreach (var codigo in codigosZonificacion)
+        // Recorrer los niveles de atrás hacia adelante (del más específico al menos específico)
+        // para encontrar el último nivel con datos válidos
+        for (int i = fila.IdsLugares.Count - 1; i >= 0; i--)
         {
-            if (string.IsNullOrWhiteSpace(codigo))
-                continue;
+            var idLugar = fila.IdsLugares[i];
 
-            var idLugar = await ObtenerIdLugarPorCodigoAsync(codigo, idCompania, cancellationToken);
-            if (idLugar.HasValue)
+            // Buscar lugar por GUID
+            var lugares = await _lugarRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
+            var lugar = lugares.FirstOrDefault(l => 
+                l.IdLugar == idLugar &&
+                l.Activo);
+
+            if (lugar != null)
             {
-                lugares.Add(new LugarSolicitud(idLugar.Value));
+                // Retornar solo el último lugar válido encontrado (el más específico)
+                return new List<LugarSolicitud> { new LugarSolicitud(lugar.IdLugar) };
             }
         }
 
-        return lugares;
+        // Si no se encontró ningún lugar válido, retornar lista vacía
+        return new List<LugarSolicitud>();
     }
 
+    /// <summary>
+    /// Mapea el tipo de identificación de la fila a GUID y código normalizado
+    /// </summary>
+    /// <param name="fila">Fila con tipo de identificación</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con GUID del tipo de identificación y código normalizado (CED, PAS, RUC)</returns>
     private async Task<(Guid tipoIdentificacion, string codigoIdentificacion)> MapearTipoIdentificacionAsync(
         FilaCargaMasivaDto fila, 
         CancellationToken cancellationToken)
@@ -162,31 +218,33 @@ public class BulkLoadMapperService
         return (tipoIdentificacion, codigoIdentificacion);
     }
 
-
-    private async Task<Guid?> ObtenerIdZonaPorCodigoAsync(string codigoZona, Guid idCompania, CancellationToken cancellationToken)
+    /// <summary>
+    /// Obtiene el código de usuario de la fila, usando CodUsuario si está disponible,
+    /// de lo contrario usa el Email como fallback, o string.Empty si ambos están vacíos
+    /// </summary>
+    /// <param name="fila">Fila con datos del usuario</param>
+    /// <returns>Código de usuario a utilizar</returns>
+    private static string ObtenerCodigoUsuario(FilaCargaMasivaDto fila)
     {
-        // Buscar zona por nombre en la compañía (JerarquiaZona no tiene CodigoZona, solo NombreZona)
-        var zonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
-        var zona = zonas.FirstOrDefault(z => 
-            z.NombreZona?.Equals(codigoZona, StringComparison.OrdinalIgnoreCase) == true ||
-            z.TipoZona?.Equals(codigoZona, StringComparison.OrdinalIgnoreCase) == true);
-        
-        return zona?.IdZona;
-    }
+        if (!string.IsNullOrWhiteSpace(fila.CodUsuario))
+        {
+            return fila.CodUsuario;
+        }
 
-    private async Task<Guid?> ObtenerIdLugarPorCodigoAsync(string codigoLugar, Guid idCompania, CancellationToken cancellationToken)
-    {
-        // Buscar lugar por código en la compañía
-        var lugares = await _lugarRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
-        var lugar = lugares.FirstOrDefault(l => 
-            l.CodigoLugar?.Equals(codigoLugar, StringComparison.OrdinalIgnoreCase) == true);
-        
-        return lugar?.IdLugar;
+        if (!string.IsNullOrWhiteSpace(fila.Email))
+        {
+            return fila.Email;
+        }
+
+        return string.Empty;
     }
 
     /// <summary>
     /// Obtiene el GUID del tipo de identificación desde el catálogo vía gRPC
     /// </summary>
+    /// <param name="codigoIdentificacion">Código del tipo de identificación (CED, PAS, RUC)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>GUID del tipo de identificación si se encuentra, Guid.Empty en caso contrario</returns>
     private async Task<Guid> ObtenerTipoIdentificacionPorCodigoAsync(string codigoIdentificacion, CancellationToken cancellationToken)
     {
         try

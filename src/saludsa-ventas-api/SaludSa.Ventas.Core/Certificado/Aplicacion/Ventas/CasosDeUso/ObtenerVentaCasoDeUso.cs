@@ -1,6 +1,7 @@
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -40,7 +41,7 @@ public class ObtenerVentaCasoDeUso
                     $"No se encontró la venta con ID {request.IdVentas}");
             }
 
-            var ventaDto = MapearADto(venta);
+            var ventaDto = VentaMapperHelper.MapearADto(venta);
             var response = new ObtenerVentaResponse(Venta: ventaDto);
 
             return Resultado<ObtenerVentaResponse>.Exito(response);
@@ -59,35 +60,4 @@ public class ObtenerVentaCasoDeUso
         }
     }
 
-    private static VentaDto MapearADto(Certificado.Entidades.Venta venta)
-    {
-        return new VentaDto(
-            IdVentas: venta.IdVentas,
-            IdVentasPadre: venta.IdVentasPadre,
-            IdCompania: venta.IdCompania,
-            IdClienteTipoContratante: venta.IdClienteTipoContratante,
-            IdClienteTipoTitular: venta.IdClienteTipoTitular,
-            IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
-            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
-            IdGrupoProducto: venta.IdGrupoProducto,
-            IdProducto: venta.IdProducto,
-            IdPlan: venta.IdPlan,
-            IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
-            Monto: venta.Monto,
-            IdCatFormaPago: venta.IdCatFormaPago,
-            IdCatEtapa: venta.IdCatEtapa,
-            IdCatEstado: venta.IdCatEstado,
-            IdCatTipoVenta: venta.IdCatTipoVenta,
-            IdVendedor: venta.IdVendedor,
-            IdJerarquiaZona: venta.IdJerarquiaZona,
-            IdLugar: venta.IdLugar,
-            FechaVenta: venta.FechaVenta,
-            Activo: venta.Activo,
-            FechaCreacion: venta.FechaCreacion,
-            FechaModificacion: venta.FechaModificacion,
-            FechaEliminacion: venta.FechaEliminacion,
-            UsuarioCreacion: venta.UsuarioCreacion,
-            UsuarioModificacion: venta.UsuarioModificacion,
-            UsuarioEliminacion: venta.UsuarioEliminacion);
-    }
 }

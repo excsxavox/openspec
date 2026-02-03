@@ -13,6 +13,10 @@ public class ServicioMapeoPerfilComponente
 {
     private readonly ILogger<ServicioMapeoPerfilComponente> _logger;
 
+    /// <summary>
+    /// Constructor del servicio
+    /// </summary>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ServicioMapeoPerfilComponente(ILogger<ServicioMapeoPerfilComponente> logger)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));

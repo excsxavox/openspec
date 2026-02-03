@@ -13,6 +13,9 @@ using System.Threading.Tasks;
 
 namespace SaludSa.Ventas.Infraestructura.Repositorios;
 
+/// <summary>
+/// Implementación del repositorio de Venta
+/// </summary>
 public class VentaRepositorio : IVentaRepositorio
 {
     private const string ClaveLogMensaje = "Mensaje";
@@ -267,9 +270,43 @@ public class VentaRepositorio : IVentaRepositorio
                 { "TotalDespuesFiltros", totalDespuesFiltros.ToString() }
             });
 
-            // Aplicar ordenamiento
+            // Aplicar ordenamiento y omitir IdCatFormaPago (no está en la entidad pero existe en BD)
             var resultados = await query
                 .OrderByDescending(v => v.FechaCreacion)
+                .Select(v => new Venta
+                {
+                    IdVentas = v.IdVentas,
+                    IdVentasPadre = v.IdVentasPadre,
+                    IdCompania = v.IdCompania,
+                    IdClienteTipoContratante = v.IdClienteTipoContratante,
+                    IdClienteTipoTitular = v.IdClienteTipoTitular,
+                    IdIntervinienteTipoFacturacion = v.IdIntervinienteTipoFacturacion,
+                    IdIntervinienteEmpresa = v.IdIntervinienteEmpresa,
+                    IdGrupoProducto = v.IdGrupoProducto,
+                    IdProducto = v.IdProducto,
+                    IdPlan = v.IdPlan,
+                    IdCatPeriodicidadPago = v.IdCatPeriodicidadPago,
+                    Monto = v.Monto,
+                    IdMetodosPago = v.IdMetodosPago,
+                    IdCatEtapa = v.IdCatEtapa,
+                    IdCatEstado = v.IdCatEstado,
+                    IdCatTipoVenta = v.IdCatTipoVenta,
+                    Activo = v.Activo,
+                    IdVendedor = v.IdVendedor,
+                    IdJerarquiaZona = v.IdJerarquiaZona,
+                    IdLugar = v.IdLugar,
+                    FechaVenta = v.FechaVenta,
+                    CoberturaHasta = v.CoberturaHasta,
+                    CoberturaMesGracia = v.CoberturaMesGracia,
+                    IdCatPeriodo = v.IdCatPeriodo,
+                    AceptacionManejoInformacion = v.AceptacionManejoInformacion,
+                    FechaCreacion = v.FechaCreacion,
+                    FechaModificacion = v.FechaModificacion,
+                    FechaEliminacion = v.FechaEliminacion,
+                    UsuarioCreacion = v.UsuarioCreacion,
+                    UsuarioModificacion = v.UsuarioModificacion,
+                    UsuarioEliminacion = v.UsuarioEliminacion
+                })
                 .ToListAsync(cancellationToken);
 
             _loggerEventGrid.Info("ConsultarTodosAsync - Resultados finales", new Dictionary<string, string>
@@ -362,7 +399,13 @@ public class VentaRepositorio : IVentaRepositorio
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
         {
-            query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado);
+            // Comparación case-insensitive usando ToUpper() que Entity Framework Core puede traducir a SQL
+            // EF Core traduce esto a UPPER() en SQL Server, que es eficiente y funciona correctamente
+            var estadoBuscado = filtros.IdCatEstado.Trim().ToUpper();
+#pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
+            query = query.Where(v => v.IdCatEstado != null && 
+                v.IdCatEstado.ToUpper() == estadoBuscado);
+#pragma warning restore CA1862
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
@@ -390,11 +433,23 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
+        // Filtros por FechaCreacion
         if (filtros.FechaCreacionDesde.HasValue)
             query = query.Where(v => v.FechaCreacion >= filtros.FechaCreacionDesde.Value);
 
         if (filtros.FechaCreacionHasta.HasValue)
             query = query.Where(v => v.FechaCreacion <= filtros.FechaCreacionHasta.Value);
+
+        // Filtros por FechaVenta (campo usado para el filtrado de fechas desde/hasta)
+        if (filtros.FechaVentaDesde.HasValue)
+            query = query.Where(v => v.FechaVenta != null && v.FechaVenta >= filtros.FechaVentaDesde.Value);
+
+        if (filtros.FechaVentaHasta.HasValue)
+        {
+            // Incluir el día completo: hasta las 23:59:59.999 del día especificado
+            var fechaHastaInclusive = filtros.FechaVentaHasta.Value.Date.AddDays(1).AddTicks(-1);
+            query = query.Where(v => v.FechaVenta != null && v.FechaVenta <= fechaHastaInclusive);
+        }
 
         return query;
     }

@@ -2,7 +2,6 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
@@ -15,17 +14,14 @@ namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 /// </summary>
 public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
 {
-    private readonly IConfiguration _configuration;
-    private readonly ProveedorConfiguracionJwt _proveedorJwt;
+    private readonly IProveedorConfiguracionJwt _proveedorJwt;
     private readonly JwtSecurityTokenHandler _tokenHandler;
     private readonly ILogger<ServicioGeneradorTokenJwtEncriptado> _logger;
 
     public ServicioGeneradorTokenJwtEncriptado(
-        IConfiguration configuration,
-        ProveedorConfiguracionJwt proveedorJwt,
+        IProveedorConfiguracionJwt proveedorJwt,
         ILogger<ServicioGeneradorTokenJwtEncriptado> logger)
     {
-        _configuration = configuration;
         _proveedorJwt = proveedorJwt;
         _tokenHandler = new JwtSecurityTokenHandler();
         _logger = logger;
@@ -83,15 +79,17 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
             var encryptingKeyBytes = DerivarClave256Bits(secretKey);
             var encryptingKey = new SymmetricSecurityKey(encryptingKeyBytes);
 
-            var expiresMinutes = int.Parse(_configuration["Jwt:AccessTokenExpirationMinutes"] ?? "60");
+            var expiresMinutes = _proveedorJwt.ObtenerAccessTokenExpirationMinutesAsync().GetAwaiter().GetResult();
+            var issuer = _proveedorJwt.ObtenerIssuerAsync().GetAwaiter().GetResult();
+            var audience = _proveedorJwt.ObtenerAudienceAsync().GetAwaiter().GetResult();
 
             // Crear descriptor del token con encriptación (JWE)
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(claims),
                 Expires = DateTime.UtcNow.AddMinutes(expiresMinutes),
-                Issuer = _configuration["Jwt:Issuer"],
-                Audience = _configuration["Jwt:Audience"],
+                Issuer = issuer,
+                Audience = audience,
                 SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256),
                 // JWE: Encriptación del token
                 EncryptingCredentials = new EncryptingCredentials(
@@ -146,14 +144,17 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
             var decryptionKeyBytes = DerivarClave256Bits(secretKey);
             var decryptionKey = new SymmetricSecurityKey(decryptionKeyBytes);
 
+            var issuer = _proveedorJwt.ObtenerIssuerAsync().GetAwaiter().GetResult();
+            var audience = _proveedorJwt.ObtenerAudienceAsync().GetAwaiter().GetResult();
+
             var validationParameters = new TokenValidationParameters
             {
                 ValidateIssuer = true,
                 ValidateAudience = true,
                 ValidateLifetime = true,
                 ValidateIssuerSigningKey = true,
-                ValidIssuer = _configuration["Jwt:Issuer"],
-                ValidAudience = _configuration["Jwt:Audience"],
+                ValidIssuer = issuer,
+                ValidAudience = audience,
                 IssuerSigningKey = key,
                 // JWE: Configurar la clave para desencriptar
                 TokenDecryptionKey = decryptionKey,

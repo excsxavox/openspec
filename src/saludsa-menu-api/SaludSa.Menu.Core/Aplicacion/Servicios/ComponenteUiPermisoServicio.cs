@@ -18,6 +18,13 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
     private readonly IPermisoRepositorio _permisoRepositorio;
     private readonly ILogger<ComponenteUiPermisoServicio> _logger;
 
+    /// <summary>
+    /// Constructor del servicio
+    /// </summary>
+    /// <param name="repositorio">Repositorio para acceso a relaciones ComponenteUI-Permiso</param>
+    /// <param name="componenteUIRepositorio">Repositorio para acceso a componentes UI</param>
+    /// <param name="permisoRepositorio">Repositorio para acceso a permisos</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ComponenteUiPermisoServicio(
         IComponenteUiPermisoRepositorio repositorio,
         IComponenteUIRepositorio componenteUIRepositorio,
@@ -30,6 +37,13 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
         _logger = logger;
     }
 
+    /// <summary>
+    /// Obtiene los permisos de un componente UI
+    /// </summary>
+    /// <param name="idComponenteUI">ID del componente UI</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de permisos del componente</returns>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si el componente UI no existe</exception>
     public async Task<IEnumerable<ComponenteUiPermisoDto>> ObtenerPermisosPorComponenteAsync(
         Guid idComponenteUI, 
         CancellationToken cancellationToken = default)
@@ -134,6 +148,14 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
         return MapearADto(nuevaRelacion, permiso);
     }
 
+    /// <summary>
+    /// Desasigna un permiso de un componente UI (soft delete)
+    /// </summary>
+    /// <param name="idComponenteUI">ID del componente UI</param>
+    /// <param name="idPermiso">ID del permiso a desasignar</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la desasignación</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si la relación no existe</exception>
     public async Task DesasignarPermisoAsync(
         Guid idComponenteUI, 
         Guid idPermiso, 
@@ -203,6 +225,12 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
         return MapearADto(relacion, permiso!);
     }
 
+    /// <summary>
+    /// Mapea una relación ComponenteUiPermiso a su DTO correspondiente
+    /// </summary>
+    /// <param name="relacion">Relación ComponenteUI-Permiso</param>
+    /// <param name="permiso">Permiso relacionado (opcional)</param>
+    /// <returns>DTO de la relación</returns>
     private static ComponenteUiPermisoDto MapearADto(ComponenteUiPermiso relacion, Permiso? permiso = null)
     {
         return new ComponenteUiPermisoDto

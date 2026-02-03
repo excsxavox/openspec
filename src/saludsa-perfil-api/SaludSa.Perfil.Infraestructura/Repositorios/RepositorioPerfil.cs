@@ -20,10 +20,16 @@ public class RepositorioPerfil : IRepositorioPerfil
     private const string ClaveIdCompania = "IdCompania";
     private const string ClaveIdPerfil = "IdPerfil";
     private const string ClaveCodigoPerfil = "CodigoPerfil";
+    private const string NombreEntidadPerfil = "Perfil";
 
     private readonly PerfilContextoDb _contexto;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Constructor del repositorio
+    /// </summary>
+    /// <param name="contexto">Contexto de base de datos</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public RepositorioPerfil(
         PerfilContextoDb contexto,
         ILoggerPort loggerEventGrid)
@@ -32,6 +38,14 @@ public class RepositorioPerfil : IRepositorioPerfil
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
+    /// <summary>
+    /// Consulta perfiles con paginación opcional y filtro por compañía
+    /// </summary>
+    /// <param name="idCompania">Filtro opcional por ID de compañía</param>
+    /// <param name="pagina">Número de página (opcional)</param>
+    /// <param name="tamanoPagina">Tamaño de página (opcional)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con lista de perfiles y total de registros</returns>
     public async Task<(List<PerfilItemDto> datos, int totalRegistros)> ConsultarPerfilesAsync(
         Guid? idCompania = null,
         int? pagina = null,
@@ -96,6 +110,12 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <summary>
+    /// Consulta todos los perfiles sin paginación (para exportación)
+    /// </summary>
+    /// <param name="idCompania">Filtro opcional por ID de compañía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista completa de perfiles</returns>
     public async Task<List<PerfilItemDto>> ConsultarTodosLosPerfilesAsync(
         Guid? idCompania = null,
         CancellationToken cancellationToken = default)
@@ -141,6 +161,16 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <summary>
+    /// Busca perfiles con paginación opcional y filtros avanzados (compañía, nombre y estado activo)
+    /// </summary>
+    /// <param name="idCompania">Filtro opcional por ID de compañía</param>
+    /// <param name="nombre">Filtro opcional por nombre de perfil (búsqueda parcial, case-insensitive)</param>
+    /// <param name="esActivo">Filtro opcional por estado activo (true = activos, false = inactivos, null = todos)</param>
+    /// <param name="pagina">Número de página (opcional)</param>
+    /// <param name="tamanoPagina">Tamaño de página (opcional)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con lista de perfiles y total de registros</returns>
     public async Task<(List<PerfilItemDto> datos, int totalRegistros)> BuscarPerfilesAsync(
         Guid? idCompania = null,
         string? nombre = null,
@@ -219,6 +249,14 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <summary>
+    /// Busca todos los perfiles sin paginación con filtros avanzados (compañía, nombre y estado activo)
+    /// </summary>
+    /// <param name="idCompania">Filtro opcional por ID de compañía</param>
+    /// <param name="nombre">Filtro opcional por nombre de perfil (búsqueda parcial, case-insensitive)</param>
+    /// <param name="esActivo">Filtro opcional por estado activo (true = activos, false = inactivos, null = todos)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista completa de perfiles</returns>
     public async Task<List<PerfilItemDto>> BuscarTodosLosPerfilesAsync(
         Guid? idCompania = null,
         string? nombre = null,
@@ -280,6 +318,12 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <summary>
+    /// Obtiene un perfil por su ID incluyendo sus relaciones con ComponentesUI activos
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil con sus componentes UI relacionados, o null si no existe</returns>
     public async Task<PerfilEntidad?> ObtenerPorIdConComponentesAsync(
         Guid idPerfil,
         CancellationToken cancellationToken = default)
@@ -333,6 +377,13 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <summary>
+    /// Verifica si existe un perfil con el nombre especificado para la compañía indicada
+    /// </summary>
+    /// <param name="nombrePerfil">Nombre del perfil a verificar (comparación case-insensitive)</param>
+    /// <param name="idCompania">ID de la compañía para la cual verificar el nombre</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>True si existe, False en caso contrario</returns>
     public async Task<bool> ExisteNombreAsync(
         string nombrePerfil,
         Guid idCompania,
@@ -369,6 +420,15 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <summary>
+    /// Verifica si existe otro perfil (diferente al especificado) con el nombre dado para una compañía.
+    /// Útil para validar duplicados al actualizar un perfil.
+    /// </summary>
+    /// <param name="nombrePerfil">Nombre del perfil a verificar</param>
+    /// <param name="idCompania">ID de la compañía a la que pertenece el perfil</param>
+    /// <param name="idPerfilExcluir">ID del perfil a excluir de la búsqueda (el que se está actualizando)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>True si existe otro perfil con el mismo nombre, False en caso contrario</returns>
     public async Task<bool> ExisteNombreParaOtroPerfilAsync(
         string nombrePerfil,
         Guid idCompania,
@@ -436,6 +496,12 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <summary>
+    /// Obtiene un perfil por su ID incluyendo TODOS sus componentes UI (activos e inactivos)
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil con todos sus componentes UI relacionados, o null si no existe</returns>
     public async Task<PerfilEntidad?> ObtenerPorIdConTodosLosComponentesAsync(
         Guid idPerfil,
         CancellationToken cancellationToken = default)
@@ -463,6 +529,12 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <summary>
+    /// Actualiza solo las propiedades del perfil (sin relaciones)
+    /// </summary>
+    /// <param name="perfil">Perfil a actualizar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil actualizado</returns>
     public async Task<PerfilEntidad> ActualizarSoloPerfilAsync(
         PerfilEntidad perfil,
         CancellationToken cancellationToken = default)
@@ -480,7 +552,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 
                 if (perfilDesdeDb == null)
                 {
-                    throw new EntidadNoEncontradaExcepcion("Perfil", perfil.IdPerfil);
+                    throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, perfil.IdPerfil);
                 }
                 
                 // Actualizar solo las propiedades del perfil usando los valores del perfil pasado
@@ -553,6 +625,11 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <summary>
+    /// Guarda las relaciones PerfilComponenteUI (crea, actualiza o elimina según corresponda)
+    /// </summary>
+    /// <param name="perfil">Perfil con las relaciones a guardar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public async Task GuardarRelacionesComponentesAsync(
         PerfilEntidad perfil,
         CancellationToken cancellationToken = default)
@@ -730,6 +807,12 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <summary>
+    /// Actualiza el perfil y sus relaciones en una transacción de EF Core
+    /// </summary>
+    /// <param name="perfil">Perfil con las relaciones a guardar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil actualizado</returns>
     public async Task<PerfilEntidad> ActualizarConRelacionesEnTransaccionAsync(
         PerfilEntidad perfil,
         CancellationToken cancellationToken = default)
@@ -774,6 +857,12 @@ public class RepositorioPerfil : IRepositorioPerfil
         });
     }
 
+    /// <summary>
+    /// Obtiene un perfil por su ID sin incluir relaciones (para evitar tracking de EF Core)
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil sin relaciones, o null si no existe</returns>
     public async Task<PerfilEntidad?> ObtenerPorIdAsync(
         Guid idPerfil,
         CancellationToken cancellationToken = default)
@@ -800,6 +889,11 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    /// <summary>
+    /// Guarda solo el perfil (sin relaciones). Desvincula los componentes antes de guardar.
+    /// </summary>
+    /// <param name="perfil">Perfil a guardar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     public async Task GuardarPerfilAsync(
         PerfilEntidad perfil,
         CancellationToken cancellationToken = default)
@@ -827,7 +921,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 
                 if (perfilDesdeDb == null)
                 {
-                    throw new EntidadNoEncontradaExcepcion("Perfil", perfil.IdPerfil);
+                    throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, perfil.IdPerfil);
                 }
                 
                 // Aplicar cambios desde el perfil en memoria
@@ -946,6 +1040,322 @@ public class RepositorioPerfil : IRepositorioPerfil
                 });
             throw new InvalidOperationException("Error al sincronizar componentes", ex);
         }
+    }
+
+    /// <summary>
+    /// Actualiza solo los datos básicos del perfil (nombre y descripción) sin modificar el IdCompania.
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a actualizar</param>
+    /// <param name="nombrePerfil">Nuevo nombre del perfil</param>
+    /// <param name="descripcionPerfil">Nueva descripción del perfil (puede ser null)</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil actualizado</returns>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
+    public async Task<PerfilEntidad> ActualizarDatosBasicosAsync(
+        Guid idPerfil,
+        string nombrePerfil,
+        string? descripcionPerfil,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await _contexto.Perfiles
+                .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+            if (perfil == null)
+            {
+                throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
+            }
+
+            // Actualizar solo nombre y descripción, manteniendo el IdCompania existente
+            perfil.Actualizar(
+                nombrePerfil,
+                perfil.IdCompania,
+                descripcionPerfil,
+                usuarioAuditoria);
+
+            await _contexto.SaveChangesAsync(cancellationToken);
+
+            return perfil;
+        }
+        catch (Exception ex) when (!(ex is EntidadNoEncontradaExcepcion))
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar datos básicos del perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, idPerfil.ToString() },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al actualizar datos básicos del perfil", ex);
+        }
+    }
+
+    /// <summary>
+    /// Actualiza el estado del perfil (activo/inactivo) sin modificar otros campos.
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a actualizar</param>
+    /// <param name="activo">True para activar, False para inactivar</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil actualizado</returns>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
+    public async Task<PerfilEntidad> ActualizarEstadoAsync(
+        Guid idPerfil,
+        bool activo,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await _contexto.Perfiles
+                .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+            if (perfil == null)
+            {
+                throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
+            }
+
+            // Cambiar el estado solo si es diferente
+            if (perfil.Activo != activo)
+            {
+                if (activo)
+                {
+                    perfil.Reactivar(usuarioAuditoria);
+                }
+                else
+                {
+                    perfil.Eliminar(usuarioAuditoria);
+                }
+
+                await _contexto.SaveChangesAsync(cancellationToken);
+            }
+
+            return perfil;
+        }
+        catch (Exception ex) when (!(ex is EntidadNoEncontradaExcepcion))
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar estado del perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, idPerfil.ToString() },
+                    { "Activo", activo.ToString() },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al actualizar estado del perfil", ex);
+        }
+    }
+
+    /// <summary>
+    /// Actualiza el perfil completo: datos básicos, estado y componentes UI en una sola operación transaccional.
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a actualizar</param>
+    /// <param name="nombrePerfil">Nuevo nombre del perfil</param>
+    /// <param name="descripcionPerfil">Nueva descripción del perfil (puede ser null)</param>
+    /// <param name="activo">Estado activo/inactivo</param>
+    /// <param name="componentesUI">Lista de componentes UI con su visibilidad</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con el perfil actualizado y estadísticas de componentes</returns>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
+    public async Task<(PerfilEntidad perfil, int componentesActivos, int componentesCreados, int componentesActualizados)> ActualizarPerfilCompletoAsync(
+        Guid idPerfil,
+        string nombrePerfil,
+        string? descripcionPerfil,
+        bool activo,
+        List<(Guid idComponenteUI, bool esVisible)> componentesUI,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await ObtenerPerfilParaActualizarAsync(idPerfil, cancellationToken);
+            var componentesBd = await ObtenerComponentesExistentesAsync(idPerfil, cancellationToken);
+            
+            var (componentesCreados, componentesActualizados) = CalcularEstadisticasComponentes(
+                componentesUI, componentesBd);
+
+            ActualizarDatosBasicosYEstado(perfil, nombrePerfil, descripcionPerfil, activo, usuarioAuditoria);
+            
+            SincronizarComponentes(perfil, componentesUI, componentesBd, usuarioAuditoria);
+            
+            await _contexto.SaveChangesAsync(cancellationToken);
+
+            var (perfilActualizado, componentesActivos) = await ObtenerPerfilConEstadisticasAsync(
+                idPerfil, cancellationToken);
+
+            return (perfilActualizado ?? perfil, componentesActivos, componentesCreados, componentesActualizados);
+        }
+        catch (Exception ex) when (!(ex is EntidadNoEncontradaExcepcion))
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar perfil completo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, idPerfil.ToString() },
+                    { "NombrePerfil", nombrePerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al actualizar perfil completo", ex);
+        }
+    }
+
+    private async Task<PerfilEntidad> ObtenerPerfilParaActualizarAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken)
+    {
+        var perfil = await _contexto.Perfiles
+            .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+        if (perfil == null)
+        {
+            throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
+        }
+
+        return perfil;
+    }
+
+    private async Task<List<PerfilComponenteUI>> ObtenerComponentesExistentesAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken)
+    {
+        return await _contexto.Set<PerfilComponenteUI>()
+            .Where(x => x.IdPerfil == idPerfil)
+            .ToListAsync(cancellationToken);
+    }
+
+    private static (int componentesCreados, int componentesActualizados) CalcularEstadisticasComponentes(
+        List<(Guid idComponenteUI, bool esVisible)> componentesUI,
+        List<PerfilComponenteUI> componentesBd)
+    {
+        var componentesBdDict = componentesBd.ToDictionary(x => x.IdComponenteUI);
+        
+        var componentesCreados = componentesUI
+            .Count(c => !componentesBdDict.TryGetValue(c.idComponenteUI, out _));
+        var componentesActualizados = componentesUI
+            .Count(c => componentesBdDict.TryGetValue(c.idComponenteUI, out _));
+
+        return (componentesCreados, componentesActualizados);
+    }
+
+    private static void ActualizarDatosBasicosYEstado(
+        PerfilEntidad perfil,
+        string nombrePerfil,
+        string? descripcionPerfil,
+        bool activo,
+        string usuarioAuditoria)
+    {
+        perfil.Actualizar(nombrePerfil, perfil.IdCompania, descripcionPerfil, usuarioAuditoria);
+
+        if (perfil.Activo != activo)
+        {
+            if (activo)
+            {
+                perfil.Reactivar(usuarioAuditoria);
+            }
+            else
+            {
+                perfil.Eliminar(usuarioAuditoria);
+            }
+        }
+    }
+
+    private void SincronizarComponentes(
+        PerfilEntidad perfil,
+        List<(Guid idComponenteUI, bool esVisible)> componentesUI,
+        List<PerfilComponenteUI> componentesBd,
+        string usuarioAuditoria)
+    {
+        var componentesBdDict = componentesBd.ToDictionary(x => x.IdComponenteUI);
+        var idsComponentesNuevos = componentesUI.Select(c => c.idComponenteUI).ToHashSet();
+
+        ActualizarOCrearComponentes(perfil.IdPerfil, componentesUI, componentesBdDict, usuarioAuditoria);
+        DesactivarComponentesRemovidos(componentesBd, idsComponentesNuevos, usuarioAuditoria);
+    }
+
+    private void ActualizarOCrearComponentes(
+        Guid idPerfil,
+        List<(Guid idComponenteUI, bool esVisible)> componentesUI,
+        Dictionary<Guid, PerfilComponenteUI> componentesBdDict,
+        string usuarioAuditoria)
+    {
+        foreach (var (idComponenteUI, esVisible) in componentesUI)
+        {
+            if (componentesBdDict.TryGetValue(idComponenteUI, out var componenteExistente))
+            {
+                ActualizarComponenteExistente(componenteExistente, esVisible, usuarioAuditoria);
+            }
+            else
+            {
+                CrearNuevoComponente(idPerfil, idComponenteUI, esVisible, usuarioAuditoria);
+            }
+        }
+    }
+
+    private static void ActualizarComponenteExistente(
+        PerfilComponenteUI componenteExistente,
+        bool esVisible,
+        string usuarioAuditoria)
+    {
+        if (componenteExistente.Activo)
+        {
+            componenteExistente.ActualizarVisibilidad(esVisible, usuarioAuditoria);
+        }
+        else
+        {
+            componenteExistente.Reactivar(usuarioAuditoria);
+            componenteExistente.ActualizarVisibilidad(esVisible, usuarioAuditoria);
+        }
+    }
+
+    private void CrearNuevoComponente(
+        Guid idPerfil,
+        Guid idComponenteUI,
+        bool esVisible,
+        string usuarioAuditoria)
+    {
+        var nuevoComponente = new PerfilComponenteUI(
+            idPerfil,
+            idComponenteUI,
+            esVisible,
+            usuarioAuditoria);
+        _contexto.Add(nuevoComponente);
+    }
+
+    private static void DesactivarComponentesRemovidos(
+        List<PerfilComponenteUI> componentesBd,
+        HashSet<Guid> idsComponentesNuevos,
+        string usuarioAuditoria)
+    {
+        foreach (var componenteBd in componentesBd)
+        {
+            if (!idsComponentesNuevos.Contains(componenteBd.IdComponenteUI) && componenteBd.Activo)
+            {
+                componenteBd.Eliminar(usuarioAuditoria);
+            }
+        }
+    }
+
+    private async Task<(PerfilEntidad? perfil, int componentesActivos)> ObtenerPerfilConEstadisticasAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken)
+    {
+        var perfilActualizado = await _contexto.Perfiles
+            .Include(p => p.PerfilComponentesUI)
+            .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+        var componentesActivos = perfilActualizado?.PerfilComponentesUI.Count(pc => pc.Activo) ?? 0;
+
+        return (perfilActualizado, componentesActivos);
     }
 }
 

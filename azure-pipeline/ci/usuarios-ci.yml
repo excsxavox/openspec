@@ -3,6 +3,12 @@ trigger:
     include:
       - develop
       - test
+  paths:
+    include:
+      - src/saludsa-usuarios-api/**
+      - src/SaludSa.Compartido/**
+      - azure-pipeline/ci/usuarios-ci.yml
+      - azure-pipeline/templates/**
 
 pr:
   branches:

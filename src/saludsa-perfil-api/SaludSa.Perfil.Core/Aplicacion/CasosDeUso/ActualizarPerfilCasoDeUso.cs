@@ -18,6 +18,12 @@ public class ActualizarPerfilCasoDeUso
     private readonly IServicioMenuExterno _servicioMenu;
     private readonly ILogger<ActualizarPerfilCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="repositorio">Repositorio para operaciones de perfil</param>
+    /// <param name="servicioMenu">Servicio externo para validar componentes de menú</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ActualizarPerfilCasoDeUso(
         IRepositorioPerfil repositorio,
         IServicioMenuExterno servicioMenu,
@@ -44,55 +50,39 @@ public class ActualizarPerfilCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        var idCompania = ValidarIdCompaniaDelToken(idCompaniaDelToken);
-        
         var perfil = await ObtenerYValidarPerfilAsync(solicitud.IdPerfil, cancellationToken);
         
-        await ValidarNombreDuplicadoAsync(solicitud, idCompania, cancellationToken);
+        // Usar el IdCompania del perfil existente para validaciones
+        await ValidarNombreDuplicadoAsync(solicitud, perfil.IdCompania, cancellationToken);
         
         await ValidarComponentesAsync(solicitud, cancellationToken);
 
-        ActualizarDatosBasicos(perfil, solicitud, idCompania, usuarioAuditoria);
-        
-        ActualizarEstadoPerfil(perfil, solicitud, usuarioAuditoria);
+        // Preparar componentes para sincronización
+        var componentesParaSincronizar = solicitud.ComponentesUI
+            .Select(c => (c.IdComponenteUI, c.EsVisible))
+            .ToList();
 
-        var componentesExistentesDict = await SincronizarComponentesEnMemoriaAsync(
-            perfil, 
-            solicitud, 
-            usuarioAuditoria, 
-            cancellationToken);
+        // Actualizar perfil completo en el repositorio (datos básicos, estado y componentes)
+        var (perfilActualizado, componentesActivos, componentesCreados, componentesActualizados) = 
+            await _repositorio.ActualizarPerfilCompletoAsync(
+                solicitud.IdPerfil,
+                solicitud.NombrePerfil,
+                solicitud.DescripcionPerfil,
+                solicitud.Activo,
+                componentesParaSincronizar,
+                usuarioAuditoria,
+                cancellationToken);
 
-        await GuardarCambiosAsync(perfil, cancellationToken);
-
-        var estadisticas = await CalcularEstadisticasAsync(
-            solicitud.IdPerfil, 
-            solicitud.ComponentesUI, 
-            componentesExistentesDict, 
-            cancellationToken);
-
-        return CrearRespuesta(perfil, estadisticas);
+        return CrearRespuesta(perfilActualizado, (componentesActivos, componentesCreados, componentesActualizados));
     }
 
-    private Guid ValidarIdCompaniaDelToken(Guid? idCompaniaDelToken)
-    {
-        if (!idCompaniaDelToken.HasValue || idCompaniaDelToken.Value == Guid.Empty)
-        {
-            LogIdCompaniaNoEncontrado();
-            throw new ValidacionDominioExcepcion(
-                "El IdCompania es requerido y debe estar presente en el token de autenticación");
-        }
-
-        return idCompaniaDelToken.Value;
-    }
-
-    private void LogIdCompaniaNoEncontrado()
-    {
-        if (_logger.IsEnabled(LogLevel.Error))
-        {
-            _logger.LogError("No se encontró IdCompania en el token de autenticación");
-        }
-    }
-
+    /// <summary>
+    /// Obtiene y valida que el perfil exista
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Entidad del perfil encontrado</returns>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
     private async Task<PerfilEntidad> ObtenerYValidarPerfilAsync(
         Guid idPerfil,
         CancellationToken cancellationToken)
@@ -108,6 +98,10 @@ public class ActualizarPerfilCasoDeUso
         return perfil;
     }
 
+    /// <summary>
+    /// Registra un log cuando el perfil no es encontrado
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil no encontrado</param>
     private void LogPerfilNoEncontrado(Guid idPerfil)
     {
         if (_logger.IsEnabled(LogLevel.Warning))
@@ -116,6 +110,13 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Valida que no exista otro perfil con el mismo nombre para la compañía
+    /// </summary>
+    /// <param name="solicitud">Solicitud con los datos del perfil a actualizar</param>
+    /// <param name="idCompania">ID de la compañía del perfil</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <exception cref="EntidadYaExisteExcepcion">Si ya existe otro perfil con el mismo nombre</exception>
     private async Task ValidarNombreDuplicadoAsync(
         ActualizarPerfilSolicitud solicitud,
         Guid idCompania,
@@ -134,6 +135,11 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Registra un log cuando se intenta actualizar con nombre duplicado
+    /// </summary>
+    /// <param name="nombrePerfil">Nombre del perfil duplicado</param>
+    /// <param name="idCompania">ID de la compañía</param>
     private void LogNombreDuplicado(string nombrePerfil, Guid idCompania)
     {
         if (_logger.IsEnabled(LogLevel.Warning))
@@ -145,6 +151,12 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Valida que los componentes UI existan y sean válidos
+    /// </summary>
+    /// <param name="solicitud">Solicitud con los componentes a validar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si hay componentes inválidos o no visibles</exception>
     private async Task ValidarComponentesAsync(
         ActualizarPerfilSolicitud solicitud,
         CancellationToken cancellationToken)
@@ -163,6 +175,12 @@ public class ActualizarPerfilCasoDeUso
         ValidarVisibilidadComponentes(solicitud.ComponentesUI, componentesMenu);
     }
 
+    /// <summary>
+    /// Valida que todos los componentes especificados existan en el servicio de menú
+    /// </summary>
+    /// <param name="idsComponentes">Lista de IDs de componentes a validar</param>
+    /// <param name="componentesMenu">Lista de componentes obtenidos del servicio de menú</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si algún componente no existe</exception>
     private void ValidarComponentesExisten(
         List<Guid> idsComponentes,
         List<ComponenteMenuVO> componentesMenu)
@@ -180,6 +198,10 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Registra un log cuando componentes no son encontrados
+    /// </summary>
+    /// <param name="componentes">Lista de componentes no encontrados</param>
     private void LogComponentesNoEncontrados(string componentes)
     {
         if (_logger.IsEnabled(LogLevel.Warning))
@@ -188,6 +210,12 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Valida que los componentes marcados como visibles en el perfil también sean visibles globalmente
+    /// </summary>
+    /// <param name="componentesSolicitud">Componentes de la solicitud con su visibilidad</param>
+    /// <param name="componentesMenu">Componentes obtenidos del servicio de menú</param>
+    /// <exception cref="ValidacionDominioExcepcion">Si un componente no visible se marca como visible</exception>
     private void ValidarVisibilidadComponentes(
         List<ComponenteUICrearDto> componentesSolicitud,
         List<ComponenteMenuVO> componentesMenu)
@@ -206,6 +234,10 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
+    /// <summary>
+    /// Registra un log cuando un componente no visible se solicita como visible
+    /// </summary>
+    /// <param name="codigo">Código del componente</param>
     private void LogComponenteNoVisible(string codigo)
     {
         if (_logger.IsEnabled(LogLevel.Warning))
@@ -216,86 +248,12 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
-    private static void ActualizarDatosBasicos(
-        PerfilEntidad perfil,
-        ActualizarPerfilSolicitud solicitud,
-        Guid idCompania,
-        string usuarioAuditoria)
-    {
-        perfil.Actualizar(
-            solicitud.NombrePerfil,
-            idCompania,
-            solicitud.DescripcionPerfil,
-            usuarioAuditoria);
-    }
-
-    private static void ActualizarEstadoPerfil(
-        PerfilEntidad perfil,
-        ActualizarPerfilSolicitud solicitud,
-        string usuarioAuditoria)
-    {
-        if (!solicitud.Activo && perfil.Activo)
-        {
-            perfil.Eliminar(usuarioAuditoria);
-        }
-        else if (solicitud.Activo && !perfil.Activo)
-        {
-            perfil.Reactivar(usuarioAuditoria);
-        }
-    }
-
-    private async Task<Dictionary<Guid, PerfilComponenteUI>> SincronizarComponentesEnMemoriaAsync(
-        PerfilEntidad perfil,
-        ActualizarPerfilSolicitud solicitud,
-        string usuarioAuditoria,
-        CancellationToken cancellationToken)
-    {
-        var perfilConComponentes = await _repositorio.ObtenerPorIdConTodosLosComponentesAsync(
-            solicitud.IdPerfil,
-            cancellationToken);
-
-        var componentesExistentesDict = perfilConComponentes?.PerfilComponentesUI
-            .ToDictionary(pc => pc.IdComponenteUI) ?? new Dictionary<Guid, PerfilComponenteUI>();
-
-        var componentesParaSincronizar = solicitud.ComponentesUI
-            .Select(c => (c.IdComponenteUI, c.EsVisible))
-            .ToList();
-
-        perfil.SincronizarComponentes(
-            componentesParaSincronizar,
-            componentesExistentesDict,
-            usuarioAuditoria);
-
-        return componentesExistentesDict;
-    }
-
-    private async Task GuardarCambiosAsync(
-        PerfilEntidad perfil,
-        CancellationToken cancellationToken)
-    {
-        await _repositorio.GuardarPerfilAsync(perfil, cancellationToken);
-        await _repositorio.SincronizarComponentesAsync(perfil, cancellationToken);
-    }
-
-    private async Task<(int componentesActivos, int componentesCreados, int componentesActualizados)> CalcularEstadisticasAsync(
-        Guid idPerfil,
-        List<ComponenteUICrearDto> componentesSolicitud,
-        Dictionary<Guid, PerfilComponenteUI> componentesExistentesDict,
-        CancellationToken cancellationToken)
-    {
-        var perfilActualizado = await _repositorio.ObtenerPorIdConTodosLosComponentesAsync(
-            idPerfil,
-            cancellationToken);
-
-        var componentesActivos = perfilActualizado?.PerfilComponentesUI.Count(pc => pc.Activo) ?? 0;
-        var componentesCreados = componentesSolicitud
-            .Count(c => !componentesExistentesDict.TryGetValue(c.IdComponenteUI, out _));
-        var componentesActualizados = componentesSolicitud
-            .Count(c => componentesExistentesDict.TryGetValue(c.IdComponenteUI, out _));
-
-        return (componentesActivos, componentesCreados, componentesActualizados);
-    }
-
+    /// <summary>
+    /// Crea el DTO de respuesta con el perfil actualizado y estadísticas de componentes
+    /// </summary>
+    /// <param name="perfil">Perfil actualizado</param>
+    /// <param name="estadisticas">Estadísticas de componentes (activos, creados, actualizados)</param>
+    /// <returns>DTO con la información del perfil actualizado</returns>
     private static PerfilActualizadoDto CrearRespuesta(
         PerfilEntidad perfil,
         (int componentesActivos, int componentesCreados, int componentesActualizados) estadisticas)

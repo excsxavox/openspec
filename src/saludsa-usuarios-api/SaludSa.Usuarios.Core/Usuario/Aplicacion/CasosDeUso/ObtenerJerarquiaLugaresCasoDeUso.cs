@@ -3,7 +3,6 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -15,18 +14,32 @@ public class ObtenerJerarquiaLugaresCasoDeUso
 {
     private readonly IServicioJerarquiaLugar _servicioJerarquiaLugar;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
-    private readonly ILogger<ObtenerJerarquiaLugaresCasoDeUso> _logger;
+    private readonly ObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
 
+    /// <summary>
+    /// Constructor del caso de uso para obtener jerarquía de lugares
+    /// </summary>
+    /// <param name="servicioJerarquiaLugar">Servicio para construcción de jerarquía de lugares</param>
+    /// <param name="companiaNegocioRepositorio">Repositorio para acceso a relaciones compañía-negocio</param>
+    /// <param name="obtenerJerarquiaZonasCasoDeUso">Caso de uso para obtener jerarquía de zonas</param>
     public ObtenerJerarquiaLugaresCasoDeUso(
         IServicioJerarquiaLugar servicioJerarquiaLugar,
         ICompaniaNegocioRepositorio companiaNegocioRepositorio,
-        ILogger<ObtenerJerarquiaLugaresCasoDeUso> logger)
+        ObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso)
     {
         _servicioJerarquiaLugar = servicioJerarquiaLugar;
         _companiaNegocioRepositorio = companiaNegocioRepositorio;
-        _logger = logger;
+        _obtenerJerarquiaZonasCasoDeUso = obtenerJerarquiaZonasCasoDeUso;
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para obtener la jerarquía completa de lugares de un tenant
+    /// </summary>
+    /// <param name="idCompania">ID del tenant (IdTenant de CompaniaNegocio)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta con la jerarquía completa de lugares y zonas</returns>
+    /// <exception cref="ArgumentException">Si el ID del tenant es inválido</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentran lugares para la compañía</exception>
     public async Task<JerarquiaLugaresRespuesta> EjecutarAsync(
         Guid idCompania, // NOTA: Ahora representa IdTenant de CompaniaNegocio
         CancellationToken cancellationToken = default)
@@ -38,7 +51,7 @@ public class ObtenerJerarquiaLugaresCasoDeUso
 
         try
         {
-            // Construir la jerarquía usando el servicio de dominio
+            // Construir la jerarquía de lugares usando el servicio de dominio
             var componentesLugar = await _servicioJerarquiaLugar.ConstruirJerarquiaPorCompaniaAsync(
                 idCompania,
                 cancellationToken);
@@ -48,6 +61,11 @@ public class ObtenerJerarquiaLugaresCasoDeUso
                 .Select(c => MapearComponenteADto(c))
                 .ToList();
 
+            // Obtener jerarquía de zonas
+            var jerarquiaZonasRespuesta = await _obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(
+                idCompania,
+                cancellationToken);
+
             // Obtener IdAffinity de CompaniaNegocio
             var companiaNegocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
             var idAffinity = companiaNegocio?.IdAffinity;
@@ -55,15 +73,12 @@ public class ObtenerJerarquiaLugaresCasoDeUso
             return new JerarquiaLugaresRespuesta(
                 IdCompania: idCompania,
                 IdAffinity: idAffinity,
-                Lugares: lugaresDto
+                Lugares: lugaresDto,
+                Zonas: jerarquiaZonasRespuesta.Zonas
             );
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error al obtener jerarquía de lugares para IdCompania: {IdCompania}", idCompania);
-            }
             throw new EntidadNoEncontradaExcepcion("Lugares", $"No se encontraron lugares para la compañía {idCompania}");
         }
     }
@@ -88,6 +103,7 @@ public class ObtenerJerarquiaLugaresCasoDeUso
             CodigoLugar: componente.CodigoLugar,
             NombreLugar: componente.NombreLugar,
             Activo: componente.Activo,
+            IdAffinity: componente.IdAffinity,
             Hijos: hijos.Count > 0 ? hijos : null // null si no tiene hijos para mantener el JSON limpio
         );
     }

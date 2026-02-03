@@ -94,7 +94,16 @@ public class BulkLoadServiceBusService
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            if (_logger.IsEnabled(LogLevel.Debug))
+            
+            // Log más visible para progreso al 100%
+            if (request.Progreso == 100)
+            {
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("Evento de progreso al 100% publicado exitosamente: JobId={JobId}, Progreso={Progreso}%", request.JobId, request.Progreso);
+                }
+            }
+            else if (_logger.IsEnabled(LogLevel.Debug))
             {
                 _logger.LogDebug("Evento de progreso publicado: JobId={JobId}, Progreso={Progreso}%", request.JobId, request.Progreso);
             }

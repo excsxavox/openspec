@@ -9,15 +9,15 @@ resources:
         branches:
           include:
             - develop
-            - test
-
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
     serviceName: 'Seguridad API'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-seguridad-dev'
+    appNameDev: 'app-seguridad-nexsa-dev'
     appNameTest: 'app-seguridad-nexsa-test'
-    environmentDev: 'app-seguridad-dev'
+    environmentDev: 'app-seguridad-nexsa-dev'
     environmentTest: 'app-seguridad-nexsa-test'
+    enableDev: true
+    enableTest: false

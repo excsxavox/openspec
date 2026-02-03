@@ -16,5 +16,6 @@ extends:
     serviceName: 'Requerimientos API'
     enableTest: false
     azureSubscriptionDev: 'Nexsa dev'
-    appNameDev: 'app-requerimientos-dev'
-    environmentDev: 'app-requerimientos-dev'
+    appNameDev: 'app-requerimientos-nexsa-dev'
+    environmentDev: 'app-requerimientos-nexsa-dev'
+    enableDev: true

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
@@ -45,8 +46,9 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         _credenciales = credencialesOptions.Value;
         _opcionesJson = opcionesJson?.Value ?? new JsonSerializerOptions
         {
-            PropertyNameCaseInsensitive = true,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            PropertyNameCaseInsensitive = true
+            // No usar PropertyNamingPolicy.CamelCase porque Affinity devuelve propiedades en camelCase
+            // pero nuestras clases usan PascalCase, y PropertyNameCaseInsensitive ya maneja esto
         };
 
         // BaseUrl es validado en Program.cs al inicio de la aplicación
@@ -436,18 +438,24 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     /// </summary>
     private sealed class AffinityRespuestaDinamica
     {
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        [System.Text.Json.Serialization.JsonInclude]
         [System.Diagnostics.CodeAnalysis.SuppressMessage(
             "Major Code Smell",
             "S1144:Unused private types or members should be removed",
             Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
         public bool Status { get; private set; }
 
+        [System.Text.Json.Serialization.JsonPropertyName("data")]
+        [System.Text.Json.Serialization.JsonInclude]
         [System.Diagnostics.CodeAnalysis.SuppressMessage(
             "Major Code Smell",
             "S1144:Unused private types or members should be removed",
             Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
         public System.Text.Json.JsonElement Data { get; private set; }
 
+        [System.Text.Json.Serialization.JsonPropertyName("message")]
+        [System.Text.Json.Serialization.JsonInclude]
         [System.Diagnostics.CodeAnalysis.SuppressMessage(
             "Major Code Smell",
             "S1144:Unused private types or members should be removed",

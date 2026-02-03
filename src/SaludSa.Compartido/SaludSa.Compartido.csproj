@@ -42,6 +42,8 @@
     <Protobuf Include="Grpc\Protos\documentos.proto" GrpcServices="Client" />
     <Protobuf Include="Grpc\Protos\seguridad.proto" GrpcServices="Client" />
     <Protobuf Include="Grpc\Protos\usuarios.proto" GrpcServices="Client" />
+    <Protobuf Include="Grpc\Protos\blobstorage.proto" GrpcServices="Client" />
+    <Protobuf Include="Grpc\Protos\digitalizacion.proto" GrpcServices="Client" />
     <!-- Usuarios: generar tanto cliente como servidor base para evitar duplicación -->
     <Protobuf Include="Grpc\Protos\usuarios.proto" GrpcServices="Both" />
   </ItemGroup>

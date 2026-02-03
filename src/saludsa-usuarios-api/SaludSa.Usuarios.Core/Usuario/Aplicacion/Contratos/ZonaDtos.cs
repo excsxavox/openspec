@@ -12,6 +12,7 @@ public record JerarquiaZonaDto(
     string RutaZona,
     int Nivel,
     bool Activo,
+    int? IdAffinity,
     List<JerarquiaZonaDto>? Hijos
 );
 
@@ -34,6 +35,7 @@ public record JerarquiaLugarDto(
     string CodigoLugar,
     string NombreLugar,
     bool Activo,
+    int? IdAffinity,
     List<JerarquiaLugarDto>? Hijos
 );
 
@@ -43,7 +45,8 @@ public record JerarquiaLugarDto(
 public record JerarquiaLugaresRespuesta(
     Guid IdCompania,
     int? IdAffinity,
-    List<JerarquiaLugarDto> Lugares
+    List<JerarquiaLugarDto> Lugares,
+    List<JerarquiaZonaDto> Zonas
 );
 
 /// <summary>

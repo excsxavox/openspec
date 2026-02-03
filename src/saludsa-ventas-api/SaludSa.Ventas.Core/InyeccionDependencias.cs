@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
@@ -58,7 +57,13 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarVentasCompletasCasoDeUso>();
         services.AddScoped<ConsultarVentasConClienteCasoDeUso>();
         services.AddScoped<ConsultarMetricasVentasCasoDeUso>();
+        services.AddScoped<ConsultarActividadRecienteCasoDeUso>();
+        services.AddScoped<ConsultarDatosClientePorSponsorCasoDeUso>();
+        services.AddScoped<ConsultarProductosClienteCasoDeUso>();
+        services.AddScoped<ConsultarInfoClienteCasoDeUso>();
+        services.AddScoped<ConsultarClientesListadoCasoDeUso>();
         services.AddScoped<ObtenerVentaCasoDeUso>();
+        services.AddScoped<ObtenerVentaCompletaPorIdCasoDeUso>();
         services.AddScoped<CrearVentaCasoDeUso>();
         services.AddScoped<ActualizarVentaCasoDeUso>();
         services.AddScoped<EliminarVentaCasoDeUso>();
@@ -108,8 +113,7 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<IInmuebleRepositorio>(),
                 sp.GetRequiredService<IMetodoPagoClienteRepositorio>(),
                 sp.GetRequiredService<IAgregarMetodoPagoClienteCasoDeUso>(),
-                sp.GetRequiredService<ISeguridadGrpcClient>(),
-                sp.GetRequiredService<ILogger<CreadorVentaCompletaHelper>>());
+                sp.GetRequiredService<ISeguridadGrpcClient>());
             return new CreadorVentaCompletaHelper(context);
         });
         
@@ -134,6 +138,23 @@ public static class InyeccionDependencias
         services.AddScoped<ActualizarZonificacionVentaCasoDeUso>();
         services.AddScoped<EliminarZonificacionVentaCasoDeUso>();
         services.AddScoped<ObtenerZonificacionesPorUsuarioCasoDeUso>();
+        
+        // Registrar dependencias agrupadas para ConsultarProductosClienteCasoDeUso
+        services.AddScoped<Certificado.Aplicacion.Dependencias.RepositoriosProductosCliente>(sp =>
+            new Certificado.Aplicacion.Dependencias.RepositoriosProductosCliente(
+                sp.GetRequiredService<IVentaRepositorio>(),
+                sp.GetRequiredService<IDocumentoRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>()));
+
+        // Registrar RepositoriosCliente para reducir duplicación entre casos de uso
+        services.AddScoped<RepositoriosCliente>(sp =>
+            new RepositoriosCliente(
+                sp.GetRequiredService<IInmuebleRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IContactoRepositorio>(),
+                sp.GetService<Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio>()));
 
         return services;
     }

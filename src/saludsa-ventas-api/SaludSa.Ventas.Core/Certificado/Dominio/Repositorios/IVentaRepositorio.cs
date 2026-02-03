@@ -5,12 +5,21 @@ using System.Threading.Tasks;
 
 namespace SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 
+/// <summary>
+/// Repositorio para operaciones de Venta
+/// </summary>
 public interface IVentaRepositorio
 {
+    /// <summary>
+    /// Obtiene el estado actual de una venta
+    /// </summary>
     Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
         Guid ventaId,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Actualiza el estado de una venta
+    /// </summary>
     Task<bool> ActualizarEstadoAsync(
         Guid ventaId,
         string nuevoEstado,
@@ -91,4 +100,6 @@ public record ConsultarVentasFiltros(
     decimal? MontoMinimo = null,
     decimal? MontoMaximo = null,
     DateTime? FechaCreacionDesde = null,
-    DateTime? FechaCreacionHasta = null);
+    DateTime? FechaCreacionHasta = null,
+    DateTime? FechaVentaDesde = null,
+    DateTime? FechaVentaHasta = null);

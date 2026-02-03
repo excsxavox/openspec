@@ -25,7 +25,7 @@ public class ActualizarVentaCompletaRequest
     public int? IdPlan { get; set; }
     public string? IdCatPeriodicidadPago { get; set; }
     public decimal? Monto { get; set; }
-    public string? IdCatFormaPago { get; set; }
+    public Guid? IdMetodosPago { get; set; }
     public string? IdCatEtapa { get; set; }
     public string? IdCatEstado { get; set; }
     public string? IdCatTipoVenta { get; set; }

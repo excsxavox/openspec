@@ -62,7 +62,7 @@ public static class FechaHelper
     /// Convierte una fecha string a DateTime usando Formato.StringToDateTime
     /// </summary>
     /// <param name="fechaStr">String de fecha a convertir</param>
-    /// <param name="nombreCampo">Nombre del campo para mensajes de error</param>
+    /// <param name="nombreCampo">Usado en mensajes de validación cuando la conversión falla</param>
     /// <returns>DateTime convertido</returns>
     /// <exception cref="ArgumentException">Si la fecha no puede ser convertida</exception>
     public static DateTime ConvertirFecha(string fechaStr, string nombreCampo)
@@ -82,6 +82,31 @@ public static class FechaHelper
         catch (ArgumentException ex)
         {
             throw new ArgumentException($"Error en el campo '{nombreCampo}': {ex.Message}", nombreCampo, ex);
+        }
+    }
+
+    /// <summary>
+    /// Calcula la fecha hasta exclusiva para filtros de rango de fechas.
+    /// Si fechaHasta tiene hora 23:59:59 (fin del día), establece el límite exclusivo al inicio del día siguiente (00:00:00).
+    /// De lo contrario, agrega 1 día normalmente.
+    /// 
+    /// Esto asegura que cuando se filtra hasta "13/02/2024", se incluyan todos los registros del día 13
+    /// pero se excluyan los del día 14.
+    /// </summary>
+    /// <param name="fechaHasta">Fecha hasta (inclusive) para el filtro</param>
+    /// <returns>Fecha hasta exclusiva que se usará en el filtro &lt; fechaHastaExclusiva</returns>
+    public static DateTime CalcularFechaHastaExclusiva(DateTime fechaHasta)
+    {
+        // Si fechaHasta tiene hora 23:59:59 (fin del día), establecer fechaHastaExclusiva al inicio del día siguiente
+        // De lo contrario, agregar 1 día normalmente
+        if (fechaHasta.Hour == 23 && fechaHasta.Minute == 59 && fechaHasta.Second == 59)
+        {
+            // Establecer al inicio del día siguiente (00:00:00)
+            return fechaHasta.Date.AddDays(1);
+        }
+        else
+        {
+            return fechaHasta.AddDays(1);
         }
     }
 }

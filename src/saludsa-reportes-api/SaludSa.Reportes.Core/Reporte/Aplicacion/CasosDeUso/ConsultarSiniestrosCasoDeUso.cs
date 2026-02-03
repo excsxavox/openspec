@@ -20,6 +20,9 @@ public class ConsultarSiniestrosCasoDeUso
     private readonly ISiniestrosRepositorio _repositorio;
     private readonly ILogger<ConsultarSiniestrosCasoDeUso> _logger;
 
+    /// <summary>
+    /// Inicializa el caso de uso con el repositorio de siniestros y el logger.
+    /// </summary>
     public ConsultarSiniestrosCasoDeUso(
         ISiniestrosRepositorio repositorio,
         ILogger<ConsultarSiniestrosCasoDeUso> logger)

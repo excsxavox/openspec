@@ -1,8 +1,73 @@
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+
+/// <summary>
+/// DTO con información del contratante de la venta
+/// Incluye datos del interviniente y del cliente completo
+/// </summary>
+public record ContratanteDto : ClienteIntervinienteDtoBase
+{
+    public string? RazonSocial { get; init; }
+    public string? GiroNegocio { get; init; }
+    
+    public ContratanteDto(
+        Guid IdClientes,
+        Guid IdIntervinientes,
+        string? NumeroIdentificacion,
+        string? TipoIdentificacion,
+        string? Nombres,
+        string? Apellidos,
+        string? NombreCompleto,
+        string? RazonSocial,
+        string? GiroNegocio,
+        string? CorreoElectronico,
+        string? Telefono,
+        string? Celular,
+        string? IdCatGenero = null,
+        string? IdCatEstadoCivil = null,
+        string? IdCatNacionalidad = null,
+        string? IdCatProvinciaNacimiento = null,
+        DateTime? FechaNacimiento = null,
+        string? IdCatProvinciaResidencia = null,
+        string? IdCatCiudadResidencia = null,
+        string? IdCatOcupacion = null,
+        string? NombreEmpresaTrabajo = null,
+        string? IdCatProvinciaTrabajo = null,
+        string? IdCatCiudadTrabajo = null,
+        string? TelefonoTrabajo = null,
+        string? IdCatProvincia = null,
+        string? IdCatCiudad = null,
+        string? Direccion = null)
+        : base(IdClientes, IdIntervinientes, NumeroIdentificacion, TipoIdentificacion, 
+                Nombres, Apellidos, NombreCompleto, CorreoElectronico, Telefono, Celular,
+                IdCatGenero, IdCatEstadoCivil, IdCatNacionalidad, IdCatProvinciaNacimiento,
+                FechaNacimiento, IdCatProvinciaResidencia, IdCatCiudadResidencia, IdCatOcupacion,
+                NombreEmpresaTrabajo, IdCatProvinciaTrabajo, IdCatCiudadTrabajo, TelefonoTrabajo,
+                IdCatProvincia, IdCatCiudad, Direccion)
+    {
+        this.RazonSocial = RazonSocial;
+        this.GiroNegocio = GiroNegocio;
+    }
+}
+
+/// <summary>
+/// DTO con información del facturador de la venta
+/// </summary>
+public record FacturacionDto(
+    Guid IdIntervinientes,
+    string? NumeroIdentificacion,
+    string? TipoIdentificacion,
+    string? Nombres,
+    string? Apellidos,
+    string? NombreCompleto,
+    string? RazonSocial,
+    string? CorreoElectronico,
+    string? Telefono,
+    string? Celular);
 
 /// <summary>
 /// DTO de venta completa con todas sus relaciones para consultas
@@ -10,6 +75,9 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 public record VentaCompletaDto(
     VentaDto Venta,
     TitularDto? Titular,
+    ContratanteDto? Contratante,
+    FacturacionDto? Facturacion,
     List<MetodoPagoDto> MetodosPago,
     List<DocumentoDto> Documentos,
-    List<InmuebleDto> Inmuebles);
+    List<InmuebleDto> Inmuebles,
+    List<ContactoDto> Contactos);

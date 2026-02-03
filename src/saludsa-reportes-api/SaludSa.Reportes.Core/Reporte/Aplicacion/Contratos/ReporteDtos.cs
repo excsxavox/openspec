@@ -349,6 +349,17 @@ public record ReporteTotalConsultaResponse(
 #region Reporte de Cancelaciones - DTOs
 
 /// <summary>
+/// Filtro por campo ESTADO: Consolidado (todos), Retenido (solo RETENIDO), Cancelado (todos excepto RETENIDO).
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum TipoReporteCancelaciones
+{
+    Consolidado,
+    Retenido,
+    Cancelado
+}
+
+/// <summary>
 /// Request para consultar Reporte de Cancelaciones (solo filtros, sin paginación)
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
@@ -360,7 +371,8 @@ public record ReporteCancelacionesConsultaRequest(
     List<string>? Planes = null,          // Filtro opcional: lista de planes
     List<string>? Sponsors = null,        // Filtro opcional: lista de sponsors (IDs)
     List<string>? Vendedores = null,     // Filtro opcional: lista de vendedores (IDs)
-    int? TipoCancelacion = null          // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado (renombrado para evitar conflicto)
+    int? TipoCancelacion = null,         // 1=Automáticas, 2=Retenidas, null=Consolidado (filtra por ID_TIPO_CANCELACION)
+    TipoReporteCancelaciones? TipoReporte = null  // Filtra por ESTADO: Consolidado (todos), Retenido, Cancelado
 )
 {
     /// <summary>
@@ -395,6 +407,9 @@ public class ReporteCancelacionesItemDto
     public string? MotivoCancelacion { get; set; }             // 16. MOTIVO CANCELACIÓN
     public string? Observaciones { get; set; }                 // 17. OBSERVACIONES
     public string? Canal { get; set; }                          // 18. CANAL
+    public string? FechaDigitalizacion { get; set; }           // 19. FECHA DIGITALIZACIÓN (Formato: dd/MM/yyyy HH:mm:ss)
+    public string? FechaCoberturaDesde { get; set; }            // 20. FECHA COBERTURA DESDE (Formato: dd/MM/yyyy HH:mm:ss)
+    public string? FechaCoberturaHasta { get; set; }            // 21. FECHA COBERTURA HASTA (Formato: dd/MM/yyyy HH:mm:ss)
 
     /// <summary>
     /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
@@ -415,7 +430,8 @@ public record ReporteCancelacionesExportarRequest(
     List<string>? Planes = null,          // Filtro opcional: lista de planes
     List<string>? Sponsors = null,        // Filtro opcional: lista de sponsors (IDs)
     List<string>? Vendedores = null,      // Filtro opcional: lista de vendedores (IDs)
-    int? TipoCancelacion = null          // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado (renombrado para evitar conflicto)
+    int? TipoCancelacion = null,         // 1=Automáticas, 2=Retenidas, null=Consolidado (filtra por ID_TIPO_CANCELACION)
+    TipoReporteCancelaciones? TipoReporte = null  // Filtra por ESTADO: Consolidado (todos), Retenido, Cancelado
 )
 {
     /// <summary>

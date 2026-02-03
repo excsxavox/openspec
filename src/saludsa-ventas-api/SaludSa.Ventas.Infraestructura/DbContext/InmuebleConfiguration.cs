@@ -4,6 +4,9 @@ using SaludSa.Ventas.Core.Certificado.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
+/// <summary>
+/// Configuración de Entity Framework para la entidad Inmueble
+/// </summary>
 public class InmuebleConfiguration : IEntityTypeConfiguration<Inmueble>
 {
     public void Configure(EntityTypeBuilder<Inmueble> builder)

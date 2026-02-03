@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
@@ -11,25 +13,32 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCertificadoCasoDeUso
 {
     private const string ExtensionPdf = ".pdf";
+    private const string EstadoCompletado = "COMPLETADO";
 
     private readonly IGenerarCertificadoCasoDeUso _generarCertificadoCasoDeUso;
     private readonly IObtenerCertificadoExistenteCasoDeUso _obtenerCertificadoExistenteCasoDeUso;
     private readonly IProcesarSalidaPdfCasoDeUso _procesarSalidaPdfCasoDeUso;
     private readonly IEnriquecerCertificadoRequestDesdeVentaServicio _enriquecerRequestServicio;
+    private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoVentaCasoDeUso;
     private readonly IConfiguration _configuration;
+    private readonly ILogger<OrquestarGeneracionCertificadoCasoDeUso> _logger;
 
     public OrquestarGeneracionCertificadoCasoDeUso(
         IGenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
         IObtenerCertificadoExistenteCasoDeUso obtenerCertificadoExistenteCasoDeUso,
         IProcesarSalidaPdfCasoDeUso procesarSalidaPdfCasoDeUso,
         IEnriquecerCertificadoRequestDesdeVentaServicio enriquecerRequestServicio,
-        IConfiguration configuration)
+        ICambiarEstadoVentaCasoDeUso cambiarEstadoVentaCasoDeUso,
+        IConfiguration configuration,
+        ILogger<OrquestarGeneracionCertificadoCasoDeUso> logger)
     {
         _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;
         _obtenerCertificadoExistenteCasoDeUso = obtenerCertificadoExistenteCasoDeUso;
         _procesarSalidaPdfCasoDeUso = procesarSalidaPdfCasoDeUso;
         _enriquecerRequestServicio = enriquecerRequestServicio ?? throw new ArgumentNullException(nameof(enriquecerRequestServicio));
+        _cambiarEstadoVentaCasoDeUso = cambiarEstadoVentaCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoVentaCasoDeUso));
         _configuration = configuration;
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     public async Task<OrquestarGeneracionCertificadoResponse> EjecutarAsync(
@@ -233,6 +242,80 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         catch (Exception ex)
         {
             return RetornarError($"Error al generar certificado desde venta: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Orquesta el ciclo completo desde una venta existente con registro en Affinity.
+    /// Consulta el catálogo de planes para determinar si usar registrar-persona o registrar-bienes.
+    /// Obtiene el número de certificado y el id de contrato desde Affinity.
+    /// Tras generar el certificado correctamente, cambia el estado de la venta a COMPLETADO (venta en oficina).
+    /// </summary>
+    public async Task<OrquestarGeneracionCertificadoResponse> EjecutarDesdeVentaConRegistroAsync(
+        GenerarCertificadoDesdeVentaRequest request,
+        Guid? idUsuario,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // 1. Enriquecer el request desde la venta con registro en Affinity
+            var requestEnriquecido = await _enriquecerRequestServicio.EnriquecerDesdeVentaConRegistroAsync(
+                request,
+                idUsuario,
+                cancellationToken);
+
+            // 2. Ejecutar el flujo normal con el request enriquecido
+            var resultado = await EjecutarAsync(requestEnriquecido, null, cancellationToken);
+
+            // 3. Si el certificado se generó correctamente, marcar la venta como COMPLETADO (venta en oficina)
+            if (resultado.EsExitoso)
+            {
+                await MarcarVentaComoCompletadoAsync(request.IdVentas, 0, "Venta en oficina - certificado generado", cancellationToken);
+            }
+
+            return resultado;
+        }
+        catch (Exception ex)
+        {
+            return RetornarError($"Error al generar certificado desde venta con registro: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Cambia el estado de la venta a COMPLETADO. Si falla, solo se registra en log sin afectar la respuesta.
+    /// </summary>
+    private async Task MarcarVentaComoCompletadoAsync(
+        Guid ventaId,
+        int usuarioId,
+        string? observacion,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var cambioEstadoRequest = new CambiarEstadoVentaRequest
+            {
+                VentaId = ventaId,
+                NuevoEstado = EstadoCompletado,
+                UsuarioId = usuarioId,
+                Observacion = observacion
+            };
+
+            var resultado = await _cambiarEstadoVentaCasoDeUso.EjecutarAsync(cambioEstadoRequest, cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                _logger.LogWarning(
+                    "No se pudo cambiar el estado de la venta {VentaId} a COMPLETADO: {Errores}",
+                    ventaId,
+                    string.Join("; ", resultado.Errores));
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Error al cambiar el estado de la venta {VentaId} a COMPLETADO (certificado ya generado)",
+                ventaId);
         }
     }
 }

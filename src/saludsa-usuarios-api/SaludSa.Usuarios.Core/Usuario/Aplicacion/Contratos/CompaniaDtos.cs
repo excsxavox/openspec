@@ -73,6 +73,7 @@ public record CompaniaNegocioConCompaniaDto(
     Guid IdCodigoRol,
     string CodigoRol,
     string NombreRol,
+    int? IdAffinity,
     bool Activo,
     DateTime FechaCreacion,
     DateTime FechaModificacion,
@@ -80,4 +81,25 @@ public record CompaniaNegocioConCompaniaDto(
     string? CodigoCompania,
     string RazonSocial,
     int TipoCompania
+);
+
+/// <summary>
+/// DTO para solicitud de listado de negocios por rol con paginación
+/// </summary>
+public record ListarNegociosPorRolSolicitud(
+    Guid IdCodigoRol,      // Requerido - ID del código de rol para filtrar
+    int Page = 1,           // Número de página (mínimo 1)
+    int PageSize = 10,      // Tamaño de página (entre 1 y 100)
+    string? NombreCompania = null  // Opcional - Filtro por nombre de compañía (RazonSocial)
+);
+
+/// <summary>
+/// DTO de respuesta paginada de negocios por rol
+/// </summary>
+public record NegociosPorRolPaginadosRespuesta(
+    List<CompaniaNegocioConCompaniaDto> Negocios,
+    int TotalRegistros,
+    int NumeroPagina,
+    int TamanoPagina,
+    int TotalPaginas
 );

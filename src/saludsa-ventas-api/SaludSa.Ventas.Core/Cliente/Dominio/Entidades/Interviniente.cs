@@ -11,15 +11,16 @@ public record DatosInterviniente(
     string? NumeroIdentificacion,
     string? Nombres,
     string? Apellidos,
-    string IdCatProvincia,
-    string IdCatCiudad,
+    string? IdCatProvincia,
+    string? IdCatCiudad,
     string Direccion,
     string? RazonSocial = null,
     string? NombreComercial = null,
     string? GiroNegocio = null,
     string? Telefono = null,
     string? CorreoElectronico = null,
-    string? Celular = null);
+    string? Celular = null,
+    int? IdAffinity = null);
 
 /// <summary>
 /// Entidad que representa un interviniente según el esquema Clientes_Intervinientes
@@ -36,12 +37,13 @@ public class Interviniente : EntidadAuditable
     public string? RazonSocial { get; private set; } // Para empresas
     public string? NombreComercial { get; private set; } // Para empresas
     public string? GiroNegocio { get; private set; } // Para empresas
-    public string IdCatProvincia { get; private set; } = string.Empty;
-    public string IdCatCiudad { get; private set; } = string.Empty;
+    public string? IdCatProvincia { get; private set; }
+    public string? IdCatCiudad { get; private set; }
     public string Direccion { get; private set; } = string.Empty;
     public string Telefono { get; private set; } = string.Empty;
     public string? Celular { get; private set; }
     public string CorreoElectronico { get; private set; } = string.Empty;
+    public int? IdAffinity { get; private set; }
 
     // Navegación
     public Cliente? Cliente { get; }
@@ -65,12 +67,13 @@ public class Interviniente : EntidadAuditable
         RazonSocial = datos.RazonSocial?.Trim();
         NombreComercial = datos.NombreComercial?.Trim();
         GiroNegocio = datos.GiroNegocio?.Trim();
-        IdCatProvincia = datos.IdCatProvincia;
-        IdCatCiudad = datos.IdCatCiudad;
+        IdCatProvincia = datos.IdCatProvincia?.Trim();
+        IdCatCiudad = datos.IdCatCiudad?.Trim();
         Direccion = datos.Direccion?.Trim() ?? string.Empty;
         Telefono = datos.Telefono?.Trim() ?? string.Empty;
         Celular = datos.Celular?.Trim();
         CorreoElectronico = datos.CorreoElectronico?.Trim() ?? string.Empty;
+        IdAffinity = datos.IdAffinity;
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -90,12 +93,13 @@ public class Interviniente : EntidadAuditable
         RazonSocial = datos.RazonSocial?.Trim();
         NombreComercial = datos.NombreComercial?.Trim();
         GiroNegocio = datos.GiroNegocio?.Trim();
-        IdCatProvincia = datos.IdCatProvincia;
-        IdCatCiudad = datos.IdCatCiudad;
+        IdCatProvincia = datos.IdCatProvincia?.Trim();
+        IdCatCiudad = datos.IdCatCiudad?.Trim();
         Direccion = datos.Direccion?.Trim() ?? string.Empty;
         Telefono = datos.Telefono?.Trim() ?? string.Empty;
         Celular = datos.Celular?.Trim();
         CorreoElectronico = datos.CorreoElectronico?.Trim() ?? string.Empty;
+        IdAffinity = datos.IdAffinity;
 
         MarcarModificacion(usuarioAuditoria);
     }

@@ -22,6 +22,14 @@ public class UsuarioComandoControlador : UsuarioControladorBase
     private readonly ActualizarUsuarioCasoDeUso _actualizarUsuarioCasoDeUso;
     private readonly CambiarEstadoUsuarioCasoDeUso _cambiarEstadoUsuarioCasoDeUso;
 
+    /// <summary>
+    /// Constructor del controlador de comandos de usuario
+    /// </summary>
+    /// <param name="crearUsuarioCasoDeUso">Caso de uso para crear usuarios</param>
+    /// <param name="actualizarUsuarioCasoDeUso">Caso de uso para actualizar usuarios</param>
+    /// <param name="cambiarEstadoUsuarioCasoDeUso">Caso de uso para cambiar estado de usuarios</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
+    /// <param name="auditoria">Servicio de auditoría</param>
     public UsuarioComandoControlador(
         CrearUsuarioCasoDeUso crearUsuarioCasoDeUso,
         ActualizarUsuarioCasoDeUso actualizarUsuarioCasoDeUso,
@@ -43,7 +51,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
     /// <returns>Usuario creado</returns>
     /// <response code="201">Usuario creado exitosamente</response>
     /// <response code="400">Error de validación</response>
-    /// <response code="409">El usuario ya existe (correo o identificación duplicados)</response>
+    /// <response code="409">El usuario con el correo {correo} ya existe (correo o identificación duplicados)</response>
     [HttpPost]
     [ProducesResponseType(typeof(RespuestaApi<UsuarioRespuesta>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
@@ -87,6 +95,17 @@ public class UsuarioComandoControlador : UsuarioControladorBase
 
             return this.Created(resultado, "Usuario creado exitosamente");
         }
+        catch (UsuarioNoExisteEnTenantExcepcion ex)
+        {
+            _loggerEventGrid.Info("Usuario no existe en tenant", new Dictionary<string, string>
+            {
+                { ClaveAccion, AccionCrearUsuario },
+                { ClaveError, "UsuarioNoExisteEnTenant" },
+                { "Correo", ex.Correo },
+                { ClaveMensaje, ex.Message }
+            });
+            return this.BadRequest($"El usuario con el correo {ex.Correo} no existe en el tenant", new List<string> { ex.Message });
+        }
         catch (ValidacionDominioExcepcion ex)
         {
             _loggerEventGrid.Info("Error de validación al crear usuario", new Dictionary<string, string>
@@ -105,7 +124,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
                 { ClaveError, ErrorUsuarioYaExiste },
                 { ClaveMensaje, ex.Message }
             });
-            var respuesta = RespuestaApi.Error(409, "El usuario ya existe", new List<string> { ex.Message });
+            var respuesta = RespuestaApi.Error(409, $"El usuario con el correo {dto.Correo} ya existe", new List<string> { ex.Message });
             return new ObjectResult(respuesta) { StatusCode = 409 };
         }
         catch (EntidadNoEncontradaExcepcion ex)

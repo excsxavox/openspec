@@ -4,6 +4,9 @@ using SaludSa.Ventas.Core.Certificado.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
+/// <summary>
+/// Configuración de Entity Framework para la entidad Documento
+/// </summary>
 public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
 {
     public void Configure(EntityTypeBuilder<Documento> builder)

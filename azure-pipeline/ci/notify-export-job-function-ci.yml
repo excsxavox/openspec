@@ -3,6 +3,11 @@ trigger:
     include:
       - develop
       - test
+  paths:
+    include:
+      - tools/SaludSaNotifyExportJobFunction/**
+      - azure-pipeline/ci/notify-export-job-function-ci.yml
+      - azure-pipeline/templates/**
 
 pr:
   branches:

@@ -16,6 +16,13 @@ public class ObtenerPerfilPorIdCasoDeUso
     private readonly ServicioMapeoPerfilComponente _servicioMapeo;
     private readonly ILogger<ObtenerPerfilPorIdCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso
+    /// </summary>
+    /// <param name="repositorio">Repositorio para operaciones de perfil</param>
+    /// <param name="servicioMenu">Servicio externo para obtener componentes de menú</param>
+    /// <param name="servicioMapeo">Servicio para mapear componentes</param>
+    /// <param name="logger">Logger para registro de eventos</param>
     public ObtenerPerfilPorIdCasoDeUso(
         IRepositorioPerfil repositorio,
         IServicioMenuExterno servicioMenu,

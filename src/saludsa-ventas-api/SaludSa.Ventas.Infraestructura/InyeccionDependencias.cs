@@ -2,14 +2,19 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
+using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
+using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Infraestructura;
 
@@ -57,6 +62,14 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:UsuariosUrl
         services.AgregarClienteGrpcUsuarios(configuration);
 
+        // Cliente gRPC para consumir el microservicio de Blob Storage
+        // Usa la configuración compartida: gRPC:BlobStorageUrl
+        services.AgregarClienteGrpcBlobStorage(configuration);
+
+        // Registrar IVentasUnidadTrabajo para abstraer el acceso a DbContext en casos de uso
+        // VentasDbContext ya está registrado en Program.cs, aquí solo registramos la interfaz
+        services.AddScoped<IVentasUnidadTrabajo>(sp => sp.GetRequiredService<VentasDbContext>());
+
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
         var affinityBaseUrl = configuration["Affinity:BaseUrl"];
@@ -81,46 +94,35 @@ public static class InyeccionDependencias
             });
         }
 
-        // Cliente HTTP para consumir el microservicio de Usuarios
-        // Usa la configuración: Usuarios:BaseUrl (puerto 5109 para HTTP REST)
-        // NO usar gRPC:UsuariosUrl aquí porque es para gRPC (puerto 5012)
-        var usuariosBaseUrl = configuration["Usuarios:BaseUrl"];
-        
-        if (!string.IsNullOrEmpty(usuariosBaseUrl))
-        {
-            services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
-            {
-                client.BaseAddress = NormalizarBaseUri(usuariosBaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(30);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
-        else
-        {
-            // En desarrollo, si Usuarios no está configurado, registrar sin BaseAddress
-            services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
-            {
-                client.Timeout = TimeSpan.FromSeconds(30);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
+        // ServicioUsuarios ahora usa solo gRPC, no requiere HttpClient
 
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
-        services.AddScoped<IServicioUsuarios, ServicioUsuarios>();
+        services.AddScoped<IServicioUsuarios>(sp =>
+            new ServicioUsuarios(
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Usuarios.UsuariosGrpc.UsuariosGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
         // Registrar dependencias agrupadas para EnriquecerCertificadoRequestDesdeVentaServicio
-        services.AddScoped<EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasRepositoriosVenta>(sp =>
-            new EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasRepositoriosVenta(
+        services.AddScoped<DependenciasRepositoriosVenta>(sp =>
+            new DependenciasRepositoriosVenta(
                 sp.GetRequiredService<IVentaRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<IDocumentoRepositorio>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio>()));
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio>(),
+                sp.GetRequiredService<IInmuebleRepositorio>()));
+        
+        services.AddScoped<DependenciasGrpcClientes>(sp =>
+            new DependenciasGrpcClientes(
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.ICatalogosGrpcClient>()));
         
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, EnriquecerCertificadoRequestDesdeVentaServicio>();
         
@@ -143,6 +145,7 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio, Repositorios.IntervinienteRepositorio>();
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio, Repositorios.ClienteRepositorio>();
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio, Repositorios.ContactoRepositorio>();
+        services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteDireccionRepositorio, Repositorios.ClienteDireccionRepositorio>();
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio, Repositorios.MetodoPagoClienteRepositorio>();
 
         // Repositorios de Zonificación de Venta
@@ -161,15 +164,21 @@ public static class InyeccionDependencias
         // Servicio para actualizar número de certificado en tablas de reportes
         services.AddScoped<IActualizarNumeroCertificadoReportesServicio, ActualizarNumeroCertificadoReportesServicio>();
 
+        // Servicio para exportar ventas a Excel
+        services.AddScoped<IExportarVentasExcelServicio, ExportarVentasExcelServicio>();
+
         // Casos de uso orquestados (requieren DbContext directamente)
-        services.AddScoped<CasosDeUso.GuardarVentaCompletaCasoDeUso>();
-        services.AddScoped<CasosDeUso.GuardarIntervinienteCompletaCasoDeUso>();
-        services.AddScoped<CasosDeUso.ActualizarIntervinienteCompletaCasoDeUso>();
-        services.AddScoped<CasosDeUso.RenovarVentaCasoDeUso>();
-        services.AddScoped<CasosDeUso.ConsultarDireccionesBienesActivasCasoDeUso>();
+        // Casos de uso de Ventas (Certificado)
+        services.AddScoped<Core.Certificado.Aplicacion.Ventas.CasosDeUso.GuardarVentaCompletaCasoDeUso>();
+        services.AddScoped<Core.Certificado.Aplicacion.Ventas.CasosDeUso.RenovarVentaCasoDeUso>();
+        services.AddScoped<Core.Certificado.Aplicacion.Ventas.CasosDeUso.ConsultarDireccionesBienesActivasCasoDeUso>();
+        
+        // Casos de uso de Intervinientes (Cliente)
+        services.AddScoped<Core.Cliente.Aplicacion.Intervinientes.CasosDeUso.GuardarIntervinienteCompletaCasoDeUso>();
+        services.AddScoped<Core.Cliente.Aplicacion.Intervinientes.CasosDeUso.ActualizarIntervinienteCompletaCasoDeUso>();
         
         // Caso de uso orquestado con interfaz (Puerto)
-        services.AddScoped<IConsultarVentasCompletasCasoDeUso, CasosDeUso.ConsultarVentasCompletasOrquestadoCasoDeUso>();
+        services.AddScoped<IConsultarVentasCompletasCasoDeUso, Core.Certificado.Aplicacion.Ventas.CasosDeUso.ConsultarVentasCompletasOrquestadoCasoDeUso>();
 
         return services;
     }

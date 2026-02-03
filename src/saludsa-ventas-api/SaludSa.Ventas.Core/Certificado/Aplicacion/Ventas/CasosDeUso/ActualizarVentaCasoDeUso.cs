@@ -71,7 +71,8 @@ public class ActualizarVentaCasoDeUso
             ventaParaActualizar.IdPlan = request.IdPlan;
             ventaParaActualizar.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
             ventaParaActualizar.Monto = request.Monto;
-            ventaParaActualizar.IdCatFormaPago = request.IdCatFormaPago;
+            // IdMetodosPago ya viene como JSON string desde el request
+            ventaParaActualizar.IdMetodosPago = request.IdMetodosPago;
             ventaParaActualizar.IdCatEtapa = request.IdCatEtapa;
             ventaParaActualizar.IdCatEstado = request.IdCatEstado;
             ventaParaActualizar.IdCatTipoVenta = request.IdCatTipoVenta;

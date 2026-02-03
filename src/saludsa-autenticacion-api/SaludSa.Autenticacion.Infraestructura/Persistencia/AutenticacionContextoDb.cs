@@ -8,6 +8,10 @@ namespace SaludSa.Autenticacion.Infraestructura.Persistencia;
 /// </summary>
 public class AutenticacionContextoDb : DbContext
 {
+    /// <summary>
+    /// Constructor del contexto de base de datos
+    /// </summary>
+    /// <param name="options">Opciones de configuración del DbContext</param>
     public AutenticacionContextoDb(DbContextOptions<AutenticacionContextoDb> options)
         : base(options)
     {

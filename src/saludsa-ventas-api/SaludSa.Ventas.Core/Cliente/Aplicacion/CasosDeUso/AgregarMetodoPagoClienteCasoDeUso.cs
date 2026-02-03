@@ -9,11 +9,13 @@ using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
-using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoDesencriptacionHelper;
 using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoValidacionHelper;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.CasosDeUso;
 
+/// <summary>
+/// Caso de uso para agregar un método de pago a un cliente
+/// </summary>
 public class AgregarMetodoPagoClienteCasoDeUso : IAgregarMetodoPagoClienteCasoDeUso
 {
     private readonly IMetodoPagoClienteRepositorio _repositorio;
@@ -30,6 +32,9 @@ public class AgregarMetodoPagoClienteCasoDeUso : IAgregarMetodoPagoClienteCasoDe
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
+    /// <summary>
+    /// Ejecuta el caso de uso para agregar un método de pago al cliente
+    /// </summary>
     public async Task<Resultado<AgregarMetodoPagoClienteResponse>> EjecutarAsync(
         AgregarMetodoPagoClienteRequest request,
         CancellationToken cancellationToken = default)
@@ -41,21 +46,14 @@ public class AgregarMetodoPagoClienteCasoDeUso : IAgregarMetodoPagoClienteCasoDe
             return Resultado<AgregarMetodoPagoClienteResponse>.Fallo(errorValidacion);
         }
 
-        // Extraer últimos 4 dígitos desencriptando si es necesario
-        var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
-            request.TarjetaCredito,
-            request.TransferenciaBancaria,
-            _seguridadGrpcClient,
-            _logger,
-            cancellationToken);
-
-        // Serializar información específica a JSON usando helper compartido con los últimos 4 dígitos
-        string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+        // Procesar y serializar método de pago usando helper compartido
+        string informacionMetodoPagoJson = await MetodoPagoProcesamientoHelper.ProcesarYSerializarMetodoPagoAsync(
             request.TarjetaCredito,
             request.TransferenciaBancaria,
             request.IdCatTipoMetodoPago,
-            ultimos4Digitos.Tarjeta,
-            ultimos4Digitos.Cuenta);
+            _seguridadGrpcClient,
+            _logger,
+            cancellationToken);
 
         // Crear entidad MetodoPagoCliente
         var metodoPago = new MetodoPagoCliente

@@ -12,11 +12,8 @@ public record FilaCargaMasivaDto(
     string? Email,
     string? CodUsuario,
     Guid? IdPerfil,
-    string? Jerarquia,
-    string? CodZonificacionNivel1,
-    string? CodZonificacionNivel2,
-    string? CodZonificacionNivel3,
-    string? CodZonificacionNivel4
+    Guid? IdJerarquia, // GUID para jerarquía
+    List<Guid> IdsLugares // Lista dinámica de IDs de lugares (GUIDs) para zonificación (del Excel, puede tener cualquier cantidad)
 );
 
 /// <summary>
