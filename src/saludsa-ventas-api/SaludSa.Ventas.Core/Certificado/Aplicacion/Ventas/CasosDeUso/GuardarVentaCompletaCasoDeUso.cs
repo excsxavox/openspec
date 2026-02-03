@@ -58,28 +58,12 @@ public class GuardarVentaCompletaCasoDeUso
     /// <summary>
     /// Valida los campos obligatorios básicos para la creación de una venta
     /// La validación de inmuebles se hace por separado basándose en el tipo de producto
+    /// NOTA: Los métodos de pago son OPCIONALES - no se validan como obligatorios
     /// </summary>
     private static Resultado<GuardarVentaCompletaResponse>? ValidarCreacionRequestBasico(GuardarVentaCompletaRequest request)
     {
-        if (request.MetodosPago == null || request.MetodosPago.Count == 0)
-        {
-            return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                "Los métodos de pago son obligatorios en la creación");
-        }
-
-        // Filtrar métodos de pago con tipo "OTRO" y idMetodosPago null (indica que no se envió método de pago)
-        // Si después del filtro no quedan métodos válidos, se permite continuar sin métodos de pago
-        var metodosPagoValidos = request.MetodosPago
-            .Where(mp => !(mp.IdCatTipoMetodoPago == "OTRO" && 
-                          (mp.IdMetodosPago == null || mp.IdMetodosPago == Guid.Empty)))
-            .ToList();
-
-        if (metodosPagoValidos.Count == 0)
-        {
-            // Si todos los métodos son "OTRO" con id null, se permite continuar sin métodos de pago
-            // Esto significa que no se registró método de pago y se omite
-            return null;
-        }
+        // Los métodos de pago son opcionales - no se validan como obligatorios
+        // Si vienen métodos de pago, se procesan; si no vienen, se permite continuar sin ellos
 
         // Nota: La validación de inmuebles se hace en ValidarInmueblesSegunTipoProducto
         // basándose en si el producto es tipo BIENES (requiere inmuebles) o PERSONA (no requiere)
@@ -142,9 +126,9 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            // IdMetodosPago se llena después de procesar los métodos de pago (ver línea 762)
-            // Inicializar con array JSON vacío para evitar NULL en la base de datos
-            IdMetodosPago = "[]", // Se actualizará con los IDs reales después de guardar los métodos de pago
+            // IdMetodosPago se llena después de procesar los métodos de pago (guardado como GUID string)
+            // Inicializar como null (el campo es nullable)
+            IdMetodosPago = null, // Se actualizará con el primer ID después de guardar los métodos de pago
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -1035,7 +1019,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan: venta.IdPlan,
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
-            IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear JSON string a List<Guid>?
+            IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear GUID string o JSON array a List<Guid>?
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado ?? string.Empty,
             IdCatTipoVenta: venta.IdCatTipoVenta,
@@ -1100,9 +1084,12 @@ public class GuardarVentaCompletaCasoDeUso
             return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Fallo(resultadoMetodosPago.Error);
         }
 
-        // Actualizar la venta con los IDs de los métodos de pago guardados
+        // Actualizar la venta con el primer ID de método de pago (guardado como GUID string, sin JSON)
         var idsMetodosPago = resultadoMetodosPago.Valor!.Select(mp => mp.IdMetodosPago).ToList();
-        venta.IdMetodosPago = JsonSerializer.Serialize(idsMetodosPago);
+        if (idsMetodosPago.Count > 0)
+        {
+            venta.IdMetodosPago = idsMetodosPago[0].ToString();
+        }
 
         var resultadoDocumentos = await ProcesarDocumentosAsync(request.Documentos, venta, usuarioAuditoria, cancellationToken);
         if (!resultadoDocumentos.EsExitoso)
@@ -1895,18 +1882,26 @@ public class GuardarVentaCompletaCasoDeUso
     }
 
     /// <summary>
-    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
+    /// Parsea IdMetodosPago (GUID string o JSON array) a List<Guid>?
+    /// Primero intenta parsear como GUID directo (nuevo formato), luego como JSON array (formato antiguo)
     /// </summary>
-    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
+    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoString)
     {
-        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
+        if (string.IsNullOrWhiteSpace(idMetodosPagoString))
         {
             return null;
         }
 
+        // Intentar parsear como GUID directo (nuevo formato)
+        if (Guid.TryParse(idMetodosPagoString, out var guid))
+        {
+            return new List<Guid> { guid };
+        }
+
+        // Compatibilidad con formato antiguo (JSON array)
         try
         {
-            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoString);
             return ids;
         }
         catch

@@ -82,10 +82,10 @@ public class CreadorVentaCompletaHelper
             // Crear métodos de pago y obtener sus IDs
             var idsMetodosPago = await CrearMetodosPagoAsync(request, usuarioAuditoria, cancellationToken);
             
-            // Actualizar la venta con los IDs de los métodos de pago guardados
+            // Actualizar la venta con el primer ID de método de pago (guardado como GUID string, sin JSON)
             if (idsMetodosPago.Count > 0)
             {
-                ventaGuardada.IdMetodosPago = JsonSerializer.Serialize(idsMetodosPago);
+                ventaGuardada.IdMetodosPago = idsMetodosPago[0].ToString();
                 ventaGuardada = await _ventaRepositorio.ActualizarAsync(ventaGuardada, cancellationToken);
             }
 
@@ -136,9 +136,9 @@ public class CreadorVentaCompletaHelper
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            // IdMetodosPago se serializa a JSON string (se llena después de procesar los métodos de pago)
-            // Inicializar con array JSON vacío para evitar NULL en la base de datos
-            IdMetodosPago = "[]",
+            // IdMetodosPago se guarda como GUID string (se llena después de procesar los métodos de pago)
+            // Inicializar como null (el campo es nullable)
+            IdMetodosPago = null,
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
