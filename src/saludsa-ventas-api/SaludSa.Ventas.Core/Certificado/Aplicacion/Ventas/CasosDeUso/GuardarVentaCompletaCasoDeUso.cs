@@ -1030,7 +1030,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdPlan: venta.IdPlan,
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
-            IdMetodosPago: ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear JSON string a List<Guid>?
+            IdMetodosPago: VentaMapperHelper.ParsearIdMetodosPago(venta.IdMetodosPago), // Parsear JSON string a List<Guid>?
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado ?? string.Empty,
             IdCatTipoVenta: venta.IdCatTipoVenta,
@@ -1817,27 +1817,6 @@ public class GuardarVentaCompletaCasoDeUso
     }
 
 
-    /// <summary>
-    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
-    /// </summary>
-    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
-    {
-        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
-        {
-            return null;
-        }
-
-        try
-        {
-            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
-            return ids;
-        }
-        catch
-        {
-            // Si falla el parseo, retornar null
-            return null;
-        }
-    }
 
     #endregion
 }

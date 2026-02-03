@@ -236,7 +236,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         CancellationToken cancellationToken)
     {
         // Si IdMetodosPago está presente (JSON array), buscar específicamente esos métodos de pago
-        var idsMetodosPago = ParsearIdMetodosPago(venta.IdMetodosPago);
+        var idsMetodosPago = VentaMapperHelper.ParsearIdMetodosPago(venta.IdMetodosPago);
         if (idsMetodosPago != null && idsMetodosPago.Count > 0)
         {
             var metodosPagoEncontrados = new List<MetodoPagoCliente>();
@@ -3581,25 +3581,4 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
 
-    /// <summary>
-    /// Parsea IdMetodosPago (JSON string) a List<Guid>?
-    /// </summary>
-    private static List<Guid>? ParsearIdMetodosPago(string? idMetodosPagoJson)
-    {
-        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
-        {
-            return null;
-        }
-
-        try
-        {
-            var ids = JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
-            return ids;
-        }
-        catch
-        {
-            // Si falla el parseo, retornar null
-            return null;
-        }
-    }
 }
