@@ -13,6 +13,7 @@ public class ZonaHoja : IZonaComponente
     public string RutaZona { get; }
     public int Nivel { get; }
     public bool Activo { get; }
+    public int? IdAffinity { get; }
 
     public ZonaHoja(DatosZonaHoja datos)
     {
@@ -26,6 +27,7 @@ public class ZonaHoja : IZonaComponente
         RutaZona = datos.RutaZona;
         Nivel = datos.Nivel;
         Activo = datos.Activo;
+        IdAffinity = datos.IdAffinity;
     }
 
     public List<IZonaComponente> ObtenerTodasLasZonas()
@@ -47,7 +49,8 @@ public sealed record DatosZonaHoja(
     string NombreZona,
     string RutaZona,
     int Nivel,
-    bool Activo);
+    bool Activo,
+    int? IdAffinity);
 
 public static class FabricaZonaHoja
 {

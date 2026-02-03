@@ -71,6 +71,7 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
             dto.IdCodigoRol,
             dto.CodigoRol,
             dto.NombreRol,
+            dto.IdAffinity,
             dto.Activo,
             dto.FechaCreacion,
             dto.FechaModificacion,
