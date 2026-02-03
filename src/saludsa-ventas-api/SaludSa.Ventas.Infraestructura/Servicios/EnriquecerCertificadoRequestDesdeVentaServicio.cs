@@ -55,19 +55,22 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private readonly DependenciasGrpcClientes _grpcClientes;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly DependenciasConfiguracionAffinity _configuracionAffinity;
+    private readonly IConversionCodigosAffinityServicio _conversionCodigosAffinityServicio;
 
     public EnriquecerCertificadoRequestDesdeVentaServicio(
         DependenciasRepositoriosVenta repositorios,
         IServicioCatalogos servicioCatalogos,
         DependenciasGrpcClientes grpcClientes,
         ILoggerPort loggerEventGrid,
-        DependenciasConfiguracionAffinity configuracionAffinity)
+        DependenciasConfiguracionAffinity configuracionAffinity,
+        IConversionCodigosAffinityServicio conversionCodigosAffinityServicio)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _grpcClientes = grpcClientes ?? throw new ArgumentNullException(nameof(grpcClientes));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _configuracionAffinity = configuracionAffinity ?? throw new ArgumentNullException(nameof(configuracionAffinity));
+        _conversionCodigosAffinityServicio = conversionCodigosAffinityServicio ?? throw new ArgumentNullException(nameof(conversionCodigosAffinityServicio));
     }
 
 
@@ -2160,88 +2163,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
     }
 
-    /// <summary>
-    /// Normaliza el código de provincia que viene de la base de datos
-    /// Convierte "NO_APLICA" o valores vacíos a código válido para buscar en Affinity (PIC por defecto)
-    /// El método de conversión buscará en el catálogo de Affinity por código (code) o nombre (name) y retornará el id numérico
-    /// </summary>
-    private static string NormalizarCodigoProvincia(string? idCatProvincia)
-    {
-        if (string.IsNullOrWhiteSpace(idCatProvincia))
-        {
-            return CodigosProvincia.Pic; // Valor por defecto: código de Pichincha (id: 19 en Affinity, code: "PIC")
-        }
-
-        var codigoNormalizado = idCatProvincia.Trim().ToUpperInvariant();
-
-        // Si es "NO_APLICA", usar valor por defecto
-        if (codigoNormalizado == ValoresConstantes.NoAplica)
-        {
-            return CodigosProvincia.Pic; // Valor por defecto: código de Pichincha (id: 19, code: "PIC")
-        }
-
-        // Si viene como "PICH", convertir a código corto "PIC" que es el que está en el catálogo
-        if (codigoNormalizado == CodigosProvincia.Pich)
-        {
-            return CodigosProvincia.Pic;
-        }
-
-        // Si viene como nombre completo "PICHINCHA", convertir a código corto "PIC"
-        if (codigoNormalizado == CodigosProvincia.Pichincha)
-        {
-            return CodigosProvincia.Pic;
-        }
-
-        // Si ya viene como código válido (PIC, etc.) o es numérico, retornar tal cual
-        // El método de conversión buscará por código (code) o nombre (name) en el catálogo de Affinity
-        // y retornará el id numérico correspondiente
-        return codigoNormalizado;
-    }
-
-    /// <summary>
-    /// Normaliza el código de género que viene de la base de datos
-    /// Convierte GUIDs, códigos de una letra (M/F) o valores vacíos a códigos válidos para Affinity
-    /// </summary>
-    private static string NormalizarCodigoGenero(string? idCatGenero)
-    {
-        if (string.IsNullOrWhiteSpace(idCatGenero))
-        {
-            return ValoresGenero.Masculino; // Valor por defecto
-        }
-
-        var codigoNormalizado = idCatGenero.Trim().ToUpperInvariant();
-
-        // Si es un código de una letra, convertir a nombre completo
-        if (codigoNormalizado == "M")
-        {
-            return ValoresGenero.Masculino;
-        }
-        
-        if (codigoNormalizado == "F")
-        {
-            return "FEMENINO";
-        }
-
-        // Si ya viene como "MASCULINO" o "FEMENINO", retornar tal cual
-        if (codigoNormalizado == ValoresGenero.Masculino || codigoNormalizado == ValoresGenero.Femenino)
-        {
-            return codigoNormalizado;
-        }
-
-        // Si es un GUID, no podemos convertirlo directamente sin consultar el catálogo interno
-        // Por ahora, usar valor por defecto y registrar un warning
-        if (Guid.TryParse(codigoNormalizado, out _))
-        {
-            // Es un GUID, usar valor por defecto
-            // LIMITACIÓN CONOCIDA: No hay método disponible para convertir GUID a código de Affinity.
-            // Actualmente no hay un método disponible para esta conversión, por lo que se usa "MASCULINO" como valor por defecto.
-            // Para resolver: Requiere implementación de método de conversión GUID -> código Affinity en el servicio de catálogos.
-            return ValoresGenero.Masculino; // Valor por defecto cuando viene como GUID
-        }
-
-        // Si no coincide con ningún patrón conocido, usar valor por defecto
-        return ValoresGenero.Masculino;
-    }
 
     /// <summary>
     /// Obtiene los datos de teléfono desde el interviniente
@@ -2576,7 +2497,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var (codigoProvincia, codigoCiudad) = await PrepararDatosUbicacionAsync(
                 intervinienteTitular, cancellationToken);
             
-            var codigoGenero = PrepararDatosGenero(clienteTitular);
+            var codigoGenero = HelperNormalizacionCodigosAffinity.PrepararDatosGenero(clienteTitular?.IdCatGenero);
             
             var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ConvertirCodigosAIdsAffinityAsync(
                 codigoProvincia, codigoCiudad, codigoGenero, cancellationToken);
@@ -2590,7 +2511,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var tipoCuentaIdAffinityNullable = await ConvertirCodigoTipoCuentaAIdAffinityAsync(tipoCuenta, cancellationToken);
             var tipoCuentaIdAffinity = tipoCuentaIdAffinityNullable ?? 0;
             
-            ValidarDatosRequeridosPersona(datosTitular);
+            HelperValidacionesAffinity.ValidarDatosRequeridosPersona(datosTitular.FechaNacimiento);
             
             // Calcular idTipoCliente
             var idTipoCliente = venta.IdClienteTipoContratante == venta.IdClienteTipoTitular 
@@ -2684,7 +2605,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var codigoCiudad = await ConvertirCodigoCiudadDesdeOriginalAsync(
             intervinienteTitular.IdCatCiudad, cancellationToken);
         
-        AplicarValidacionesYFallbacksUbicacion(ref codigoProvincia, ref codigoCiudad);
+        HelperNormalizacionCodigosAffinity.AplicarValidacionesYFallbacksUbicacion(ref codigoProvincia, ref codigoCiudad);
         
         return (codigoProvincia, codigoCiudad);
     }
@@ -2706,7 +2627,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             return await ConvertirProvinciaDesdeIdNumericoAsync(idNumerico, cancellationToken);
         }
         
-        return NormalizarCodigoProvincia(codigoProvinciaOriginal);
+        return HelperNormalizacionCodigosAffinity.NormalizarCodigoProvincia(codigoProvinciaOriginal);
     }
 
     /// <summary>
@@ -2737,14 +2658,14 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         Guid guidProvincia,
         CancellationToken cancellationToken)
     {
-        var codigoAffinity = await ObtenerCodigoAffinityDesdeGuidAsync(guidProvincia, CodigoCatalogoProvincias, cancellationToken);
+        var codigoAffinity = await _conversionCodigosAffinityServicio.ObtenerCodigoAffinityDesdeGuidAsync(guidProvincia, CodigoCatalogoProvincias, cancellationToken);
         
         if (string.IsNullOrWhiteSpace(codigoAffinity))
         {
             return CodigosProvincia.Pic; // Valor por defecto
         }
         
-        return ProcesarCodigoAffinity(codigoAffinity, NormalizarCodigoProvincia);
+        return HelperNormalizacionCodigosAffinity.ProcesarCodigoAffinity(codigoAffinity, HelperNormalizacionCodigosAffinity.NormalizarCodigoProvincia);
     }
 
     /// <summary>
@@ -2754,6 +2675,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         int idNumerico,
         CancellationToken cancellationToken)
     {
+        // Nota: ObtenerCodigoAffinityDesdeIdNumericoAsync no está disponible en IConversionCodigosAffinityServicio
+        // Mantener implementación local por ahora
         var codigoAffinity = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumerico, CodigoCatalogoProvincias, cancellationToken);
         
         if (string.IsNullOrWhiteSpace(codigoAffinity))
@@ -2761,7 +2684,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             return idNumerico.ToString();
         }
         
-        return ProcesarCodigoAffinity(codigoAffinity, NormalizarCodigoProvincia);
+        return HelperNormalizacionCodigosAffinity.ProcesarCodigoAffinity(codigoAffinity, HelperNormalizacionCodigosAffinity.NormalizarCodigoProvincia);
     }
 
     /// <summary>
@@ -2785,6 +2708,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         int idNumericoCiudad,
         CancellationToken cancellationToken)
     {
+        // Nota: ObtenerCodigoAffinityDesdeIdNumericoAsync no está disponible en IConversionCodigosAffinityServicio
+        // Mantener implementación local por ahora
         var codigoAffinityCiudad = await ObtenerCodigoAffinityDesdeIdNumericoAsync(idNumericoCiudad, CodigoCatalogoCiudades, cancellationToken);
         
         return string.IsNullOrWhiteSpace(codigoAffinityCiudad) 
@@ -2792,46 +2717,10 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             : codigoAffinityCiudad;
     }
 
-    /// <summary>
-    /// Procesa un código de Affinity: si es número lo retorna, si no aplica la función de normalización
-    /// </summary>
-    private static string ProcesarCodigoAffinity(string codigoAffinity, Func<string, string> normalizar)
-    {
-        return int.TryParse(codigoAffinity, out _) 
-            ? codigoAffinity 
-            : normalizar(codigoAffinity);
-    }
 
     /// <summary>
     /// Aplica validaciones y fallbacks para códigos de ubicación
     /// </summary>
-    private static void AplicarValidacionesYFallbacksUbicacion(ref string codigoProvincia, ref string codigoCiudad)
-    {
-        // Validación y fallback para Pichincha
-        if (codigoProvincia == CodigosProvincia.Pic && 
-            (string.IsNullOrWhiteSpace(codigoCiudad) || 
-             codigoCiudad.Equals(ValoresConstantes.NoAplica, StringComparison.OrdinalIgnoreCase)))
-        {
-            codigoCiudad = "QUITO";
-        }
-        
-        if (string.IsNullOrWhiteSpace(codigoCiudad))
-        {
-            throw new InvalidOperationException("No se puede registrar: la ciudad del interviniente es requerida");
-        }
-    }
-
-    /// <summary>
-    /// Prepara y normaliza los datos de género
-    /// </summary>
-    private static string PrepararDatosGenero(Cliente? clienteTitular)
-    {
-        var codigoGeneroOriginal = clienteTitular?.IdCatGenero;
-        var codigoGenero = NormalizarCodigoGenero(codigoGeneroOriginal);
-        
-        
-        return codigoGenero;
-    }
 
     /// <summary>
     /// Obtiene el Valor desde un GUID de IdCatalogoDetalles consultando el catálogo completo
@@ -3111,29 +3000,17 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         CancellationToken cancellationToken)
     {
         var provinciaId = await ConvertirCodigoProvinciaAIdAffinityAsync(codigoProvincia, cancellationToken);
-        ValidarConversionExitosa(provinciaId, codigoProvincia, "provincia");
+        HelperValidacionesAffinity.ValidarConversionExitosa(provinciaId, codigoProvincia, "provincia");
 
         var ciudadId = await ConvertirCodigoCiudadAIdAffinityAsync(codigoCiudad, provinciaId.Value, cancellationToken);
-        ValidarConversionExitosa(ciudadId, codigoCiudad, "ciudad");
+        HelperValidacionesAffinity.ValidarConversionExitosa(ciudadId, codigoCiudad, "ciudad");
 
         var generoId = await ConvertirCodigoGeneroAIdAffinityAsync(codigoGenero, cancellationToken);
-        ValidarConversionExitosa(generoId, codigoGenero, "género");
+        HelperValidacionesAffinity.ValidarConversionExitosa(generoId, codigoGenero, "género");
 
         return (provinciaId.Value, ciudadId.Value, generoId.Value);
     }
 
-    /// <summary>
-    /// Valida que la conversión de código a ID de Affinity haya sido exitosa
-    /// </summary>
-    private static void ValidarConversionExitosa(int? idNullable, string codigo, string tipo)
-    {
-        if (!idNullable.HasValue)
-        {
-            throw new InvalidOperationException(
-                $"No se pudo convertir el código de {tipo} '{codigo}' a ID de Affinity. " +
-                $"El servicio de catálogos puede no estar disponible o el código no existe en el catálogo.");
-        }
-    }
 
     /// <summary>
     /// Obtiene los IDs de vendedor y zona de Affinity
@@ -3219,16 +3096,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Valida que todos los datos requeridos para registrar persona estén presentes
     /// </summary>
-    private static void ValidarDatosRequeridosPersona(
-        DatosClienteInfraestructura datosTitular)
-    {
-        // La dirección se maneja en ConstruirRequestRegistrarPersona con valor por defecto si está vacía
-        
-        if (!datosTitular.FechaNacimiento.HasValue)
-        {
-            throw new InvalidOperationException("No se puede registrar persona: la fecha de nacimiento es requerida");
-        }
-    }
 
 
     /// <summary>
@@ -3482,7 +3349,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             throw new InvalidOperationException(
                 $"No se puede convertir un GUID de provincia directamente a ID de Affinity. " +
                 $"El GUID '{codigoProvincia}' debe convertirse primero a CodigoAffinity consultando el catálogo 'PROVINCIAS'. " +
-                $"Verifique que el método ObtenerCodigoAffinityDesdeGuidAsync esté funcionando correctamente.");
+                $"Verifique que el servicio ConversionCodigosAffinityServicio.ObtenerCodigoAffinityDesdeGuidAsync esté funcionando correctamente.");
         }
 
         var provinciaIdAffinityNullable = await ConvertirCodigoProvinciaAIdAffinityAsync(

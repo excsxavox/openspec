@@ -103,7 +103,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var datosContratanteCompletos = await PrepararDatosContratanteSiEsNecesarioAsync(
                 idTipoCliente, venta.IdClienteTipoContratante, intervinienteFacturacion, cancellationToken);
             
-            ValidarDatosRequeridosPersona(datosTitular);
+            HelperValidacionesAffinity.ValidarDatosRequeridosPersona(datosTitular.FechaNacimiento);
             
             // Obtener detail_plan_id del catálogo de Affinity
             var (_, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
@@ -233,44 +233,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             return codigoGeneroOriginal;
         }
         
-        return NormalizarCodigoGenero(codigoGeneroOriginal);
-    }
-
-    private static string NormalizarCodigoGenero(string? idCatGenero)
-    {
-        if (string.IsNullOrWhiteSpace(idCatGenero))
-        {
-            throw new InvalidOperationException(
-                $"No se puede normalizar código de género: el valor está vacío o es null. " +
-                $"IdCatGenero debe tener un valor válido (M, F, MASCULINO, FEMENINO, o GUID).");
-        }
-
-        var codigoNormalizado = idCatGenero.Trim().ToUpperInvariant();
-
-        if (Guid.TryParse(codigoNormalizado, out var guidGenero))
-        {
-            throw new InvalidOperationException(
-                $"NormalizarCodigoGenero NO debe recibir un GUID. " +
-                $"GUID recibido: {guidGenero}.");
-        }
-
-        if (codigoNormalizado == "M")
-        {
-            return ValoresGenero.Masculino;
-        }
-        
-        if (codigoNormalizado == "F")
-        {
-            return "FEMENINO";
-        }
-
-        if (codigoNormalizado == ValoresGenero.Masculino || codigoNormalizado == ValoresGenero.Femenino)
-        {
-            return codigoNormalizado;
-        }
-
-        throw new InvalidOperationException(
-            $"No se puede normalizar código de género: '{idCatGenero}' no es un código válido.");
+        return HelperNormalizacionCodigosAffinity.NormalizarCodigoGenero(codigoGeneroOriginal);
     }
 
     private static async Task<(int vendedorId, int? zonificacionId)> ObtenerIdsVendedorYZonaAsync()
@@ -278,30 +241,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         return (ValoresAdicionales.VendedorIdAffinityFallback, null);
     }
 
-    private static void ValidarIdsProvinciaYCiudad(Guid? idProvincia, Guid? idCiudad)
-    {
-        if (!idProvincia.HasValue)
-        {
-            throw new InvalidOperationException(
-                "El IdCatProvincia del titular no es un GUID válido: 'null'. " +
-                "Se espera un GUID para buscar en CatalogoDetalles.");
-        }
-
-        if (!idCiudad.HasValue)
-        {
-            throw new InvalidOperationException(
-                "El IdCatCiudad del titular no es un GUID válido: 'null'. " +
-                "Se espera un GUID para buscar en CatalogoDetalles.");
-        }
-    }
-
-    private static void ValidarDatosRequeridosPersona(DatosCliente datosTitular)
-    {
-        if (!datosTitular.FechaNacimiento.HasValue)
-        {
-            throw new InvalidOperationException("No se puede registrar persona: la fecha de nacimiento es requerida");
-        }
-    }
 
     private async Task<(string? numeroCertificado, long? ventaId)> EnviarRegistroPersonaAsync(
         object registrarPersonaRequest,
@@ -357,7 +296,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var (idProvinciaContratante, idCiudadContratante) = ExtraerGuidsProvinciaYCiudad(
                 intervinienteContratante.IdCatProvincia, intervinienteContratante.IdCatCiudad);
             
-            ValidarIdsProvinciaYCiudad(idProvinciaContratante, idCiudadContratante);
+            HelperValidacionesAffinity.ValidarIdsProvinciaYCiudad(idProvinciaContratante, idCiudadContratante);
             
             var codigoGeneroContratante = PrepararDatosGenero(clienteContratante);
             var esGeneroGuidContratante = Guid.TryParse(codigoGeneroContratante, out var guidGeneroContratante);
@@ -571,7 +510,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         var codigoGenero = PrepararDatosGenero(parametros.ClienteTitular);
         var esGeneroGuid = Guid.TryParse(codigoGenero, out var guidGenero);
         
-        ValidarIdsProvinciaYCiudad(parametros.IdProvincia, parametros.IdCiudad);
+        HelperValidacionesAffinity.ValidarIdsProvinciaYCiudad(parametros.IdProvincia, parametros.IdCiudad);
         
         var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ObtenerIdsAffinityUbicacionYGeneroAsync(
             parametros.IdProvincia!.Value, parametros.IdCiudad!.Value, esGeneroGuid, guidGenero, codigoGenero, cancellationToken);

@@ -1,3 +1,4 @@
+using System;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 

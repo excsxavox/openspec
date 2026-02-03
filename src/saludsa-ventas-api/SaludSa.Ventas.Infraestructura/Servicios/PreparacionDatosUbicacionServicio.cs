@@ -1,6 +1,7 @@
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
 using SaludSa.Ventas.Infraestructura.Constantes;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -52,7 +53,7 @@ public class PreparacionDatosUbicacionServicio : IPreparacionDatosUbicacionServi
         // Solo aplicar validaciones y fallbacks si no son GUIDs
         if (!idProvincia.HasValue && !idCiudad.HasValue)
         {
-            AplicarValidacionesYFallbacksUbicacion(ref codigoProvincia, ref codigoCiudad);
+            HelperNormalizacionCodigosAffinity.AplicarValidacionesYFallbacksUbicacion(ref codigoProvincia, ref codigoCiudad);
         }
         
         return (codigoProvincia, codigoCiudad);
@@ -114,20 +115,5 @@ public class PreparacionDatosUbicacionServicio : IPreparacionDatosUbicacionServi
         return (provinciaIdAffinity, ciudadIdAffinity);
     }
 
-    private static void AplicarValidacionesYFallbacksUbicacion(ref string codigoProvincia, ref string codigoCiudad)
-    {
-        // Validación y fallback para Pichincha
-        if (codigoProvincia == CodigosProvincia.Pic && 
-            (string.IsNullOrWhiteSpace(codigoCiudad) || 
-             codigoCiudad.Equals(ValoresConstantes.NoAplica, StringComparison.OrdinalIgnoreCase)))
-        {
-            codigoCiudad = "QUITO";
-        }
-        
-        if (string.IsNullOrWhiteSpace(codigoCiudad))
-        {
-            throw new InvalidOperationException("No se puede registrar: la ciudad del interviniente es requerida");
-        }
-    }
 
 }
