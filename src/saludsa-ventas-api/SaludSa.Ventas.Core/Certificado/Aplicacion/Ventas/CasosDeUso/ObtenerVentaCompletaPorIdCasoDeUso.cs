@@ -236,17 +236,6 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     }
 
     /// <summary>
-    /// Verifica si el string de método de pago está vacío o es inválido
-    /// Mantiene compatibilidad con formato antiguo (JSON array)
-    /// </summary>
-    /// <param name="idMetodosPagoString">GUID string o JSON con la lista de IDs de métodos de pago a validar</param>
-    /// <returns>True si está vacío, es null, contiene solo espacios en blanco o es un array vacío "[]"</returns>
-    private static bool EsJsonMetodosPagoVacio(string? idMetodosPagoString)
-    {
-        return string.IsNullOrWhiteSpace(idMetodosPagoString) || idMetodosPagoString == "[]";
-    }
-
-    /// <summary>
     /// Deserializa los IDs de métodos de pago desde GUID string o JSON array
     /// Primero intenta parsear como GUID directo (nuevo formato), luego como JSON array (formato antiguo)
     /// Maneja errores de deserialización registrándolos en el logger

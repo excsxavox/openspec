@@ -370,11 +370,18 @@ public class CrearVentaConClienteCasoDeUso
     /// </summary>
     private async Task<Resultado<ClienteInfo>> ProcesarTitularAsync(
         ClienteIntervinienteRequest titularRequest,
-        ClienteInfo contratanteInfo,
+        ClienteInfo? contratanteInfo,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
+        // Si no hay contratante, procesar titular como persona independiente
+        if (contratanteInfo == null)
+        {
+            return await ProcesarTitularDiferenteAsync(
+                titularRequest, null, idCompania, usuarioAuditoria, cancellationToken);
+        }
+
         // Verificar si es la misma persona que el contratante (por IdIntervinientes)
         if (EsMismoIntervinientePorId(titularRequest, contratanteInfo))
         {
@@ -397,8 +404,11 @@ public class CrearVentaConClienteCasoDeUso
     /// </summary>
     private static bool EsMismoIntervinientePorId(
         ClienteIntervinienteRequest titularRequest,
-        ClienteInfo contratanteInfo)
+        ClienteInfo? contratanteInfo)
     {
+        if (contratanteInfo == null)
+            return false;
+
         return titularRequest.IdIntervinientes.HasValue &&
                titularRequest.IdIntervinientes.Value == contratanteInfo.IdInterviniente &&
                contratanteInfo.IdInterviniente != Guid.Empty;
@@ -409,8 +419,11 @@ public class CrearVentaConClienteCasoDeUso
     /// </summary>
     private static bool EsMismoIntervinientePorIdentificacion(
         ClienteIntervinienteRequest titularRequest,
-        ClienteInfo contratanteInfo)
+        ClienteInfo? contratanteInfo)
     {
+        if (contratanteInfo == null)
+            return false;
+
         var numeroIdentificacionTitular = titularRequest.IntervinienteCompleto?.NumeroIdentificacion?.Trim();
         var numeroIdentificacionContratante = contratanteInfo.IntervinienteExistente?.NumeroIdentificacion?.Trim();
 
