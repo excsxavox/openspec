@@ -16,6 +16,15 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     private const string TipoSubtitle = "subtitle";
     private const string OrigenTextoLibre = "Texto libre";
     private const string OrigenBaseCatalogo = "Base - Catálogo";
+    
+    // Constantes para datos de ejemplo en la plantilla
+    private const string EjemploNombre = "Alejandra";
+    private const string EjemploApellido = "León";
+    private const string EjemploIdentificacion = "1715222277";
+    private const string EjemploEmail = "aleon@prueba.com";
+    private const string EjemploCodUsuario = "ABC001";
+    private const string TipoZonaAgencia = "AGENCIA";
+    private const string StringVacio = "";
 
     private static readonly JsonSerializerOptions JsonOptionsCamelCase = new JsonSerializerOptions
     {
@@ -134,7 +143,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                         new SectionConfig
                         {
                             Type = "example",
-                            Headers = ConstruirCabecerasEjemplo(datosPlantilla.TiposZonaPorNivel),
+                            Headers = ConstruirCabecerasPlantillaCargaMasiva(datosPlantilla.TiposZonaPorNivel),
                             Row = ConstruirFilaEjemplo(datosPlantilla)
                         }
                     }
@@ -189,9 +198,9 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     }
 
     /// <summary>
-    /// Construye las cabeceras para la plantilla de carga masiva
+    /// Construye las cabeceras para la plantilla de carga masiva y el ejemplo
     /// Incluye las columnas de zonificación dinámicas después de JERARQUÍA
-    /// Formato: COD. ZONIFICACIÓN NIVEL {NÚMERO}* (ver catálogo) - solo el primer nivel tiene asterisco
+    /// Formato: COD. {NOMBRE_ZONA}* (ver catálogo) - solo el primer nivel tiene asterisco
     /// </summary>
     private static List<string> ConstruirCabecerasPlantillaCargaMasiva(List<string> tiposZonaPorNivel)
     {
@@ -220,31 +229,6 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     }
 
     /// <summary>
-    /// Construye las cabeceras para el ejemplo de uso en la plantilla
-    /// </summary>
-    private static List<string> ConstruirCabecerasEjemplo(List<string> tiposZonaPorNivel)
-    {
-        var cabeceras = new List<string>
-        {
-            "NOMBRES",
-            "APELLIDOS",
-            "IDENTIFICACIÓN",
-            "EMAIL",
-            "COD USUARIO",
-            "IDPERFIL",
-            "JERARQUÍA"
-        };
-
-        // Agregar columnas de zonificación dinámicas
-        foreach (var tipoZona in tiposZonaPorNivel)
-        {
-            cabeceras.Add(tipoZona.ToUpper());
-        }
-
-        return cabeceras;
-    }
-
-    /// <summary>
     /// Construye la fila de ejemplo usando datos reales de los catálogos
     /// </summary>
     private static List<string> ConstruirFilaEjemplo(DatosPlantillaUsuarioExcel datosPlantilla)
@@ -252,32 +236,35 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
         var fila = new List<string>();
 
         // Nombres (ejemplo)
-        fila.Add("Alejandra");
+        fila.Add(EjemploNombre);
         
         // Apellidos (ejemplo)
-        fila.Add("León");
+        fila.Add(EjemploApellido);
 
-        // Identificación (usar código del primer tipo de identificación)
+        // Tipo Identificación (usar código del primer tipo de identificación)
         var tipoIdentificacion = datosPlantilla.TiposIdentificacion.FirstOrDefault();
-        fila.Add(tipoIdentificacion.Codigo != null ? "1715222277" : "");
+        fila.Add(!string.IsNullOrEmpty(tipoIdentificacion.Codigo) ? tipoIdentificacion.Codigo : StringVacio);
+
+        // Identificación (ejemplo)
+        fila.Add(EjemploIdentificacion);
 
         // Email (ejemplo)
-        fila.Add("aleon@prueba.com");
+        fila.Add(EjemploEmail);
 
         // Cod Usuario (ejemplo)
-        fila.Add("ABC001");
+        fila.Add(EjemploCodUsuario);
 
         // IdPerfil (usar ID del primer perfil)
         var perfil = datosPlantilla.Perfiles.FirstOrDefault();
-        fila.Add(perfil.Codigo ?? ""); // Codigo ahora contiene el IdPerfil como string
+        fila.Add(!string.IsNullOrEmpty(perfil.Codigo) ? perfil.Codigo : StringVacio); // Codigo ahora contiene el IdPerfil como string
 
         // Jerarquía (usar IdZona de Agencia si existe, sino el primero)
-        var jerarquia = datosPlantilla.Jerarquias.FirstOrDefault(j => j.TipoZona.Equals("AGENCIA", StringComparison.OrdinalIgnoreCase));
+        var jerarquia = datosPlantilla.Jerarquias.FirstOrDefault(j => j.TipoZona.Equals(TipoZonaAgencia, StringComparison.OrdinalIgnoreCase));
         if (jerarquia.IdZona == Guid.Empty && datosPlantilla.Jerarquias.Count > 0)
         {
             jerarquia = datosPlantilla.Jerarquias.FirstOrDefault();
         }
-        fila.Add(jerarquia.IdZona != Guid.Empty ? jerarquia.IdZona.ToString() : "");
+        fila.Add(jerarquia.IdZona != Guid.Empty ? jerarquia.IdZona.ToString() : StringVacio);
 
         // Valores de zonificación (usar la primera fila de zonificación si existe)
         if (datosPlantilla.ZonificacionFilas.Count > 0 && datosPlantilla.TiposZonaPorNivel.Count > 0)
@@ -288,7 +275,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
             for (int i = 0; i < datosPlantilla.TiposZonaPorNivel.Count && i * 2 < primeraFilaZonificacion.Count; i++)
             {
                 var codigoZona = primeraFilaZonificacion[i * 2];
-                fila.Add(codigoZona ?? "");
+                fila.Add(codigoZona ?? StringVacio);
             }
         }
         else
@@ -296,7 +283,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
             // Si no hay datos de zonificación, agregar strings vacíos
             foreach (var _ in datosPlantilla.TiposZonaPorNivel)
             {
-                fila.Add("");
+                fila.Add(StringVacio);
             }
         }
 
