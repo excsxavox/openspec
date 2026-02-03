@@ -41,6 +41,11 @@ public interface ILugarComponente
     bool Activo { get; }
 
     /// <summary>
+    /// Identificador de Affinity (nullable)
+    /// </summary>
+    int? IdAffinity { get; }
+
+    /// <summary>
     /// Obtiene todos los lugares (incluyendo este y sus descendientes)
     /// </summary>
     List<ILugarComponente> ObtenerTodosLosLugares();

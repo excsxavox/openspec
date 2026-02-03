@@ -22,7 +22,7 @@ public class ReporteCancelacionesMappingProfile : Profile
     {
         CreateMap<HechoCancelacion, ReporteCancelacionesItemDto>()
             // Mapeo automático de DateTime? a string? para todas las propiedades con el mismo nombre
-            // Esto mapea automáticamente: FechaVenta, FechaRegistro
+            // Esto mapea automáticamente: FechaVenta, FechaRegistro, FechaDigitalizacion, FechaCoberturaDesde, FechaCoberturaHasta
             .AutoMapDateTimeToString()
 
             // Ignorar propiedades del destino que no existen en el origen
@@ -44,7 +44,7 @@ public class ReporteCancelacionesMappingProfile : Profile
             // ResponsableCancelacion, Sponsor, CmpNombreGrupoProducto, CmpProducto, CmpPlanProducto,
             // NumeroCertificado, IdentificacionTitular, NombreTitular, CuotasCobradas,
             // IdentificacionVendedor, NombreVendedor, Estado, MotivoCancelacion,
-            // Observaciones, Canal
+            // Observaciones, Canal, FechaDigitalizacion, FechaCoberturaDesde, FechaCoberturaHasta
     }
 }
 

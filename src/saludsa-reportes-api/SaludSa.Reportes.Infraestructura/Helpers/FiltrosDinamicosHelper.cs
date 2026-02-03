@@ -82,6 +82,7 @@ public static class FiltrosDinamicosHelper
             {
                 JsonValueKind.String => jsonElement.GetString(),
                 JsonValueKind.Number => jsonElement.GetInt32().ToString(),
+                JsonValueKind.Array => ExtraerValorDeArray(jsonElement),
                 _ => null
             };
         }
@@ -93,6 +94,26 @@ public static class FiltrosDinamicosHelper
             }
             return null;
         }
+    }
+
+    /// <summary>
+    /// Extrae el primer valor válido de un array JSON.
+    /// Si el array tiene múltiples valores, toma el primero.
+    /// </summary>
+    private static string? ExtraerValorDeArray(JsonElement arrayElement)
+    {
+        if (arrayElement.GetArrayLength() == 0)
+            return null;
+
+        // Tomar el primer elemento del array
+        var firstElement = arrayElement[0];
+        
+        return firstElement.ValueKind switch
+        {
+            JsonValueKind.String => firstElement.GetString(),
+            JsonValueKind.Number => firstElement.GetInt32().ToString(),
+            _ => null
+        };
     }
 
     private static void LogWarningFiltroNoAplica(ILogger? logger, string key)
@@ -107,7 +128,8 @@ public static class FiltrosDinamicosHelper
     {
         var valorLimpio = value.Trim().Trim('"').Trim();
         var valorEscapado = EscaparParaLike(valorLimpio);
-        var pattern = $"%\"{keyMapeado}\":\"{valorEscapado}\"%";
+        // Usar % entre los dos puntos y el valor para manejar espacios: "agencia": "204" o "agencia":"204"
+        var pattern = $"%\"{keyMapeado}\":%\"{valorEscapado}\"%";
 
         if (logger != null && logger.IsEnabled(LogLevel.Information))
         {
