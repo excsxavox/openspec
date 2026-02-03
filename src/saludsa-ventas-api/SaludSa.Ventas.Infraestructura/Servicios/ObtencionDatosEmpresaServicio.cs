@@ -13,14 +13,14 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
 {
     private readonly DependenciasGrpcClientes _grpcClientes;
-    private readonly ILoggerPort _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtencionDatosEmpresaServicio(
         DependenciasGrpcClientes grpcClientes,
-        ILoggerPort logger)
+        ILoggerPort loggerEventGrid)
     {
         _grpcClientes = grpcClientes ?? throw new ArgumentNullException(nameof(grpcClientes));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<int?> ObtenerIdEmpresaDesdeCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default)
@@ -37,7 +37,7 @@ public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
         }
         catch (RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound || ex.StatusCode == Grpc.Core.StatusCode.Unavailable)
         {
-            _logger.Warning(
+            _loggerEventGrid.Warning(
                 "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC",
                 new Dictionary<string, string>
                 {
@@ -58,14 +58,19 @@ public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
             return idEmpresa.Value;
         }
 
-        _logger.Warning(
-            "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC, usando valor por defecto 9",
+        var excepcion = new InvalidOperationException(
+            $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {idCompania}. " +
+            "El idSponsor debe estar configurado en CompaniaNegocio y obtenerse del token del usuario.");
+        
+        _loggerEventGrid.Error(
+            "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC",
+            excepcion,
             new Dictionary<string, string>
             {
                 { ClavesLoggingInfra.IdCompania, idCompania.ToString() },
                 { ClavesLoggingCore.IdVentas, idVentas.ToString() }
             });
 
-        return 9; // Valor por defecto para pruebas
+        throw excepcion;
     }
 }

@@ -429,14 +429,16 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     public async Task<GenerarCertificadoRequest> EnriquecerDesdeVentaConRegistroAsync(
         GenerarCertificadoDesdeVentaRequest request,
         Guid? idUsuario,
+        Guid? idCompaniaDelToken,
         CancellationToken cancellationToken = default)
     {
         // 1. Obtener la venta
         var venta = await ObtenerVentaAsync(request.IdVentas, cancellationToken);
 
         // 2. Obtener idEmpresa (IdAffinity) desde CompaniaNegocio usando gRPC
-        // Si no se puede obtener, se usa 9 por defecto para pruebas
-        int idEmpresa = await ObtenerIdEmpresaDesdeCompaniaAsync(venta.IdCompania, venta.IdVentas, cancellationToken);
+        // Priorizar idCompaniaDelToken si está disponible, sino usar venta.IdCompania
+        var idCompaniaParaBuscar = idCompaniaDelToken ?? venta.IdCompania;
+        int idEmpresa = await ObtenerIdEmpresaDesdeCompaniaAsync(idCompaniaParaBuscar, venta.IdVentas, cancellationToken);
 
         // 3. Consultar catálogo de planes-con-precios para determinar si es bien o persona y obtener nombre del plan
         (bool esPersona, string? nombrePlanDesdeCatalogo) = await ObtenerTipoPlanYNombreDesdeCatalogoAsync(
@@ -662,7 +664,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
     /// <summary>
     /// Obtiene el idEmpresa (IdAffinity) desde CompaniaNegocio usando gRPC
-    /// Si no se puede obtener, retorna 9 por defecto para pruebas
+    /// Si no se puede obtener, lanza una excepción ya que es requerido
     /// </summary>
     private async Task<int> ObtenerIdEmpresaDesdeCompaniaAsync(Guid idCompania, Guid idVentas, CancellationToken cancellationToken)
     {
@@ -678,8 +680,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
         catch (RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound || ex.StatusCode == Grpc.Core.StatusCode.Unavailable)
         {
-            _loggerEventGrid.Warning(
-                "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC, usando valor por defecto 9",
+            _loggerEventGrid.Error(
+                "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC",
+                ex,
                 new Dictionary<string, string>
                 {
                     { ClavesLoggingInfraestructura.IdCompania, idCompania.ToString() },
@@ -688,17 +691,19 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Warning(
-                "Error al obtener IdAffinity desde CompaniaNegocio mediante gRPC, usando valor por defecto 9",
+            _loggerEventGrid.Error(
+                "Error al obtener IdAffinity desde CompaniaNegocio mediante gRPC",
+                ex,
                 new Dictionary<string, string>
                 {
                     { ClavesLoggingCore.IdVentas, idVentas.ToString() },
-                    { ClavesLoggingInfraestructura.IdCompania, idCompania.ToString() },
-                    { "Error", ex.Message }
+                    { ClavesLoggingInfraestructura.IdCompania, idCompania.ToString() }
                 });
         }
 
-        return 9; // Valor por defecto para pruebas
+        throw new InvalidOperationException(
+            $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {idCompania}. " +
+            "El idSponsor debe obtenerse del token del usuario o de la venta.");
     }
 
 

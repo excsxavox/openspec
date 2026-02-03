@@ -113,12 +113,25 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     public async Task<GenerarCertificadoRequest> EnriquecerDesdeVentaConRegistroAsync(
         GenerarCertificadoDesdeVentaRequest request,
         Guid? idUsuario,
+        Guid? idCompaniaDelToken,
         CancellationToken cancellationToken = default)
     {
         // 1. Obtener la venta usando el servicio refactorizado
         var venta = await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
 
-        int idEmpresa = 9;
+        // 2. Obtener idEmpresa (IdAffinity) desde CompaniaNegocio usando gRPC
+        // Priorizar idCompaniaDelToken si está disponible, sino usar venta.IdCompania
+        var idCompaniaParaBuscar = idCompaniaDelToken ?? venta.IdCompania;
+        var idEmpresaNullable = await _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(idCompaniaParaBuscar, cancellationToken);
+        
+        if (!idEmpresaNullable.HasValue)
+        {
+            throw new InvalidOperationException(
+                $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {idCompaniaParaBuscar}. " +
+                "El idSponsor debe obtenerse del token del usuario o de la venta.");
+        }
+        
+        int idEmpresa = idEmpresaNullable.Value;
 
         (bool esPersona, string? nombrePlanDesdeCatalogo) = await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerTipoPlanYNombreDesdeCatalogoAsync(
             (long)idEmpresa, 
