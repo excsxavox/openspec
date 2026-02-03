@@ -246,12 +246,9 @@ public class UsuarioMasivosControlador : UsuarioControladorBase
             }
 
             // Validar idPerfiles si se proporcionan
-            if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Count > 0)
+            if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Count > 0 && solicitud.IdPerfiles.Any(id => id == Guid.Empty))
             {
-                if (solicitud.IdPerfiles.Any(id => id == Guid.Empty))
-                {
-                    return this.BadRequest("Los IDs de perfiles deben ser GUIDs válidos", "Parámetro 'idPerfiles' inválido");
-                }
+                return this.BadRequest("Los IDs de perfiles deben ser GUIDs válidos", "Parámetro 'idPerfiles' inválido");
             }
 
             // Obtener todos los usuarios con filtros
