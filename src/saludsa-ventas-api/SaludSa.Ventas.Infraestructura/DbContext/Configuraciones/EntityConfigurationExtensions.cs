@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using SaludSa.Compartido.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
@@ -61,22 +62,46 @@ public static class EntityConfigurationExtensions
                .IsRequired()
                .HasDefaultValue(true);
 
+        // FechaCreacion y FechaModificacion son DateTime (no nullable) en EntidadAuditable
+        // Pero en la base de datos pueden ser NULL (registros antiguos)
+        // Usar conversión para manejar NULL: convertir NULL a DateTime.MinValue al leer de la BD
+        // ValueConverter<DateTime, DateTime?>: TModel (C#) -> TProvider (BD)
         builder.Property(e => e.FechaCreacion)
-               .IsRequired(false);
-
+               .HasColumnType("datetime2")
+               .HasConversion(
+                   new ValueConverter<DateTime, DateTime?>(
+                       v => v, // Al escribir a BD: DateTime -> DateTime? (siempre tiene valor)
+                       v => v ?? DateTime.MinValue)); // Al leer de BD: DateTime? -> DateTime (NULL -> MinValue)
+        
         builder.Property(e => e.FechaModificacion)
-               .IsRequired(false);
+               .HasColumnType("datetime2")
+               .HasConversion(
+                   new ValueConverter<DateTime, DateTime?>(
+                       v => v, // Al escribir a BD: DateTime -> DateTime? (siempre tiene valor)
+                       v => v ?? DateTime.MinValue)); // Al leer de BD: DateTime? -> DateTime (NULL -> MinValue)
 
+        // FechaEliminacion es DateTime? (nullable), se configura automáticamente como opcional
         builder.Property(e => e.FechaEliminacion);
 
+        // UsuarioCreacion y UsuarioModificacion son string (no nullable) en EntidadAuditable
+        // Pero en la base de datos pueden ser NULL (registros antiguos)
+        // Usar conversión para manejar NULL: convertir NULL a string vacío al leer de la BD
+        // ValueConverter<string, string?>: TModel (C#) -> TProvider (BD)
         builder.Property(e => e.UsuarioCreacion)
                .HasMaxLength(100)
-               .IsRequired(false);
+               .HasConversion(
+                   new ValueConverter<string, string?>(
+                       v => string.IsNullOrEmpty(v) ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
+                       v => v ?? string.Empty)); // Al leer de BD: string? -> string (NULL -> vacío)
 
         builder.Property(e => e.UsuarioModificacion)
                .HasMaxLength(100)
-               .IsRequired(false);
+               .HasConversion(
+                   new ValueConverter<string, string?>(
+                       v => string.IsNullOrEmpty(v) ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
+                       v => v ?? string.Empty)); // Al leer de BD: string? -> string (NULL -> vacío)
 
+        // UsuarioEliminacion es string? (nullable), se configura automáticamente como opcional
         builder.Property(e => e.UsuarioEliminacion)
                .HasMaxLength(100);
 

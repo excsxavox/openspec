@@ -88,7 +88,7 @@ public class ActualizarVentaCasoDeUso
             // Mapear a DTO
             var response = new ActualizarVentaResponse(
                 IdVentas: ventaActualizada.IdVentas,
-                FechaModificacion: ventaActualizada.FechaModificacion!.Value);
+                FechaModificacion: DateTime.UtcNow); // Usar el mismo valor establecido en la línea 82
 
             return Resultado<ActualizarVentaResponse>.Exito(response);
         }

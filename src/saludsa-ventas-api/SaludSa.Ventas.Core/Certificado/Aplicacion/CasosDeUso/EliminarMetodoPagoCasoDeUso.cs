@@ -70,7 +70,7 @@ public class EliminarMetodoPagoCasoDeUso : IEliminarMetodoPagoCasoDeUso
             var response = new EliminarMetodoPagoResponse
             {
                 IdMetodosPago = metodoPago.IdMetodosPago,
-                FechaEliminacion = metodoPago.FechaEliminacion!.Value
+                FechaEliminacion = metodoPago.FechaEliminacion ?? DateTime.UtcNow
             };
 
             return Resultado<EliminarMetodoPagoResponse>.Exito(response);

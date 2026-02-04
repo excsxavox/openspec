@@ -72,7 +72,7 @@ public class EliminarVentaCasoDeUso
             // Mapear a DTO
             var response = new EliminarVentaResponse(
                 IdVentas: venta.IdVentas,
-                FechaEliminacion: venta.FechaEliminacion!.Value);
+                FechaEliminacion: venta.FechaEliminacion ?? DateTime.UtcNow);
 
             return Resultado<EliminarVentaResponse>.Exito(response);
         }

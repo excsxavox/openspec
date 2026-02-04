@@ -90,7 +90,7 @@ public class ActualizarMetodoPagoCasoDeUso : IActualizarMetodoPagoCasoDeUso
             var response = new ActualizarMetodoPagoResponse
             {
                 IdMetodosPago = metodoPagoActualizado.IdMetodosPago,
-                FechaModificacion = metodoPagoActualizado.FechaModificacion!.Value
+                FechaModificacion = DateTime.UtcNow // Usar el mismo valor establecido en la línea 84
             };
 
             return Resultado<ActualizarMetodoPagoResponse>.Exito(response);

@@ -6,11 +6,11 @@ namespace SaludSa.Compartido.Dominio.Entidades;
 public abstract class EntidadAuditable
 {
     public bool Activo { get; set; } = true;
-    public DateTime? FechaCreacion { get; set; }
-    public DateTime? FechaModificacion { get; set; }
+    public DateTime FechaCreacion { get; set; }
+    public DateTime FechaModificacion { get; set; }
     public DateTime? FechaEliminacion { get; set; }
-    public string? UsuarioCreacion { get; set; }
-    public string? UsuarioModificacion { get; set; }
+    public string UsuarioCreacion { get; set; }
+    public string UsuarioModificacion { get; set; }
     public string? UsuarioEliminacion { get; set; }
 
     protected void MarcarCreacion(string usuarioAuditoria)

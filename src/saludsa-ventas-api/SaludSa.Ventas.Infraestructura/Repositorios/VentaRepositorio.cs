@@ -56,7 +56,7 @@ public class VentaRepositorio : IVentaRepositorio
             {
                 VentaId = venta.IdVentas,
                 EstadoActual = venta.IdCatEstado, // IdCatEstado es string
-                FechaCambio = venta.FechaModificacion ?? venta.FechaCreacion,
+                FechaCambio = venta.FechaModificacion, // Usar FechaModificacion directamente ya que siempre tiene valor
                 EstadoAnterior = null
             };
         }

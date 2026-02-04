@@ -72,7 +72,7 @@ public class EliminarDocumentoCasoDeUso
             // Mapear a DTO
             var response = new EliminarDocumentoResponse(
                 IdDocumentos: documento.IdDocumentos,
-                FechaEliminacion: documento.FechaEliminacion!.Value            );
+                FechaEliminacion: documento.FechaEliminacion ?? DateTime.UtcNow);
 
             return Resultado<EliminarDocumentoResponse>.Exito(response);
         }

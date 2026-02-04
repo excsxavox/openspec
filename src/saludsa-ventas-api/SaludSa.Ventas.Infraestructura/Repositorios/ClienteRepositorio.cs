@@ -127,9 +127,10 @@ public class ClienteRepositorio : IClienteRepositorio
         try
         {
             // Siempre incluir Interviniente para evitar consultas N+1
+            // Filtrar solo clientes activos que tienen interviniente
             IQueryable<Entidades.Cliente> query = _contexto.Clientes
                 .AsNoTracking()
-                .Where(c => c.Activo)
+                .Where(c => c.Activo && c.Interviniente != null)
                 .Include(c => c.Interviniente);
 
             // Aplicar filtros (el resultado es IQueryable, compatible con IIncludableQueryable)
@@ -168,24 +169,43 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         try
         {
+            Console.WriteLine("[ClienteRepositorio] Iniciando ConsultarTodosConIntervinienteAsync");
+            
             // Siempre incluir Interviniente para evitar consultas N+1
+            // Filtrar solo clientes activos que tienen interviniente
+            // LIMITAR desde el inicio para evitar bucles infinitos
             IQueryable<Entidades.Cliente> query = _contexto.Clientes
                 .AsNoTracking()
-                .Where(c => c.Activo)
-                .Include(c => c.Interviniente);
+                .Where(c => c.Activo && 
+                           c.IdIntervinientes != Guid.Empty &&
+                           c.Interviniente != null)
+                .Include(c => c.Interviniente)
+                .Take(100); // Limitar a 100 registros máximo para evitar problemas
+
+            Console.WriteLine("[ClienteRepositorio] Query base construida con límite de 100");
 
             // Aplicar filtros (el resultado es IQueryable, compatible con IIncludableQueryable)
             query = AplicarFiltros(query, filtros);
+            Console.WriteLine("[ClienteRepositorio] Filtros aplicados");
 
-            // Aplicar ordenamiento
+            // Aplicar ordenamiento y materializar
+            Console.WriteLine("[ClienteRepositorio] Intentando materializar con ToListAsync");
             var resultados = await query
                 .OrderByDescending(c => c.FechaCreacion)
                 .ToListAsync(cancellationToken);
-
+            
+            Console.WriteLine($"[ClienteRepositorio] Materialización exitosa. Resultados: {resultados.Count}");
             return resultados;
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[ClienteRepositorio] ERROR: {ex.GetType().Name}");
+            Console.WriteLine($"[ClienteRepositorio] Mensaje: {ex.Message}");
+            if (ex.InnerException != null)
+            {
+                Console.WriteLine($"[ClienteRepositorio] InnerException: {ex.InnerException.GetType().Name} - {ex.InnerException.Message}");
+            }
+            
             _loggerEventGrid.Error(
                 "Error al consultar todos los clientes con interviniente",
                 ex,
@@ -368,7 +388,8 @@ public class ClienteRepositorio : IClienteRepositorio
         // Filtro por compañía (obligatorio para búsquedas LIKE)
         if (filtros.IdCompania.HasValue)
         {
-            query = query.Where(c => c.Interviniente.IdCompania == filtros.IdCompania.Value &&
+            query = query.Where(c => c.Interviniente != null &&
+                                     c.Interviniente.IdCompania == filtros.IdCompania.Value &&
                                      c.Interviniente.Activo);
         }
 
@@ -381,18 +402,19 @@ public class ClienteRepositorio : IClienteRepositorio
         if (!string.IsNullOrWhiteSpace(filtros.NombresApellidos))
         {
             var textoBusqueda = filtros.NombresApellidos!.Trim();
-            query = query.Where(c => 
-                (c.Interviniente.Nombres != null && c.Interviniente.Nombres.Contains(textoBusqueda)) ||
-                (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.Contains(textoBusqueda)) ||
-                (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null && 
-                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(textoBusqueda)));
+            query = query.Where(c => c.Interviniente != null &&
+                ((c.Interviniente.Nombres != null && c.Interviniente.Nombres.Contains(textoBusqueda)) ||
+                 (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.Contains(textoBusqueda)) ||
+                 (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null && 
+                  (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(textoBusqueda))));
         }
 
         // Filtro LIKE en número de identificación del Interviniente
         if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
         {
             var numeroBusqueda = filtros.NumeroIdentificacion!.Trim();
-            query = query.Where(c => c.Interviniente.NumeroIdentificacion != null &&
+            query = query.Where(c => c.Interviniente != null &&
+                                     c.Interviniente.NumeroIdentificacion != null &&
                                      c.Interviniente.NumeroIdentificacion.Contains(numeroBusqueda));
         }
 

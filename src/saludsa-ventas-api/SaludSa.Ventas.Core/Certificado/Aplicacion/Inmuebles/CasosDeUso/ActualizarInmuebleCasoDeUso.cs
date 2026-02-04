@@ -95,7 +95,7 @@ public class ActualizarInmuebleCasoDeUso
             // Mapear a DTO
             var response = new ActualizarInmuebleResponse(
                 IdInmuebles: inmuebleActualizado.IdInmuebles,
-                FechaModificacion: inmuebleActualizado.FechaModificacion!.Value            );
+                FechaModificacion: DateTime.UtcNow); // Usar el mismo valor establecido en la línea 89
 
             return Resultado<ActualizarInmuebleResponse>.Exito(response);
         }

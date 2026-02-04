@@ -320,11 +320,11 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
             InformacionMetodoPago = metodoPagoCliente.InformacionMetodoPago,
             Observaciones = metodoPagoCliente.Observaciones,
             Activo = metodoPagoCliente.Activo,
-            FechaCreacion = metodoPagoCliente.FechaCreacion,
-            FechaModificacion = metodoPagoCliente.FechaModificacion,
+            FechaCreacion = metodoPagoCliente.FechaCreacion ?? DateTime.UtcNow,
+            FechaModificacion = metodoPagoCliente.FechaModificacion ?? DateTime.UtcNow,
             FechaEliminacion = metodoPagoCliente.FechaEliminacion,
-            UsuarioCreacion = metodoPagoCliente.UsuarioCreacion,
-            UsuarioModificacion = metodoPagoCliente.UsuarioModificacion,
+            UsuarioCreacion = metodoPagoCliente.UsuarioCreacion ?? string.Empty,
+            UsuarioModificacion = metodoPagoCliente.UsuarioModificacion ?? string.Empty,
             UsuarioEliminacion = metodoPagoCliente.UsuarioEliminacion
         };
     }

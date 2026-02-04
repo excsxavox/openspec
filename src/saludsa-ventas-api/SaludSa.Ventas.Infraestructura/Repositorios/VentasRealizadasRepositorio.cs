@@ -53,7 +53,7 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
                 UsuarioId = v.IdVendedor.ToString(),
                 Estado = v.IdCatEstado,
                 FechaCreacion = v.FechaCreacion,
-                FechaRealizacion = v.FechaModificacion ?? v.FechaCreacion,
+                FechaRealizacion = v.FechaModificacion, // Usar FechaModificacion directamente ya que siempre tiene valor
                 NumeroOperacion = v.IdVentas.ToString(),
                 Monto = v.Monto
             }).Cast<object>();

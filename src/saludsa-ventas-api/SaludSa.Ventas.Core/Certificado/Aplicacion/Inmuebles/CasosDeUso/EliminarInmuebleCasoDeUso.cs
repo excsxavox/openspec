@@ -72,7 +72,7 @@ public class EliminarInmuebleCasoDeUso
             // Mapear a DTO
             var response = new EliminarInmuebleResponse(
                 IdInmuebles: inmueble.IdInmuebles,
-                FechaEliminacion: inmueble.FechaEliminacion!.Value            );
+                FechaEliminacion: inmueble.FechaEliminacion ?? DateTime.UtcNow);
 
             return Resultado<EliminarInmuebleResponse>.Exito(response);
         }
