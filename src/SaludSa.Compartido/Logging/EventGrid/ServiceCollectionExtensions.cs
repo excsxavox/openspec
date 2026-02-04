@@ -97,13 +97,18 @@ public static class ServiceCollectionExtensions
     /// </summary>
     private static void LogTopicKeyEnUso(IServiceCollection services, string key, bool desdeKeyVault)
     {
-        var origen = desdeKeyVault ? "Key Vault" : "configuración local";
         var logger = services.BuildServiceProvider().GetService<ILoggerFactory>()
             ?.CreateLogger("SaludSa.Compartido.EventGrid");
-        logger?.LogInformation(
-            "EventGrid TopicKey en uso (solo desarrollo, quitar después) — origen: {Origen}, valor: {TopicKey}",
-            origen,
-            string.IsNullOrEmpty(key) ? "(vacía)" : key);
+        
+        if (logger?.IsEnabled(LogLevel.Information) == true)
+        {
+            var origen = desdeKeyVault ? "Key Vault" : "configuración local";
+            var valorKey = string.IsNullOrEmpty(key) ? "(vacía)" : key;
+            logger.LogInformation(
+                "EventGrid TopicKey en uso (solo desarrollo, quitar después) — origen: {Origen}, valor: {TopicKey}",
+                origen,
+                valorKey);
+        }
     }
 
     /// <summary>
