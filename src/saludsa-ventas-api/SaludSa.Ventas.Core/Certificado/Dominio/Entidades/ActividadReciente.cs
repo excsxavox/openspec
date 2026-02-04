@@ -6,7 +6,7 @@ namespace SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 public sealed class ActividadReciente
 {
     public Guid IdVenta { get; init; }
-    public DateTime FechaCreacion { get; init; }
+    public DateTime? FechaCreacion { get; init; }
     public string IdCatEstado { get; init; } = string.Empty;
     public string IdCatPeriodicidadPago { get; init; } = string.Empty;
     public int IdPlan { get; init; }

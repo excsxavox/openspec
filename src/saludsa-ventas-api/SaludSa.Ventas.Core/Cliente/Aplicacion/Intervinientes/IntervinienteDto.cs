@@ -21,7 +21,7 @@ public record IntervinienteDto(
     string? Celular,
     string CorreoElectronico,
     bool Activo,
-    DateTime FechaCreacion,
+    DateTime? FechaCreacion,
     DateTime? FechaModificacion,
-    string UsuarioCreacion,
+    string? UsuarioCreacion,
     string? UsuarioModificacion);

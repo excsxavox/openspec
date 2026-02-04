@@ -8,4 +8,4 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 public record CrearInmuebleResponse(
     Guid IdInmuebles,
     Guid IdVentas,
-    DateTime FechaCreacion);
+    DateTime? FechaCreacion);

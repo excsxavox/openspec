@@ -135,81 +135,21 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo);
 
-            // Contar ventas activas antes de aplicar filtros
-            var totalActivas = await query.CountAsync(cancellationToken);
-            
-            // Logging de filtros aplicados
+            // Aplicar filtros antes de cualquier operación costosa
+            query = AplicarFiltros(query, filtros);
+
+            // Logging de filtros aplicados (sin COUNT costoso)
             _loggerEventGrid.Info("ConsultarAsync - Filtros aplicados", new Dictionary<string, string>
             {
                 { LogKeyIdCompania, filtros.IdCompania?.ToString() ?? "null" },
                 { "IdCatEstado", filtros.IdCatEstado ?? "null" },
-                { "TotalVentasActivas", totalActivas.ToString() },
                 { "Pagina", pagina.ToString() },
-                { "TamanoPagina", tamanoPagina.ToString() }
+                { "TamanoPagina", tamanoPagina.ToString() },
+                { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
 
-            // Aplicar filtros
-            query = AplicarFiltros(query, filtros);
-
-            // DIAGNÓSTICO: Consultar valores reales en la BD antes de aplicar filtros
-            if (filtros.IdCompania.HasValue && !string.IsNullOrWhiteSpace(filtros.IdCatEstado))
-            {
-                try
-                {
-                    // Primero verificar qué IdCompanias existen en la BD
-                    var idCompaniasEnBD = await _context.Ventas
-                        .AsNoTracking()
-                        .Where(v => v.Activo)
-                        .Select(v => v.IdCompania)
-                        .Distinct()
-                        .Take(10)
-                        .ToListAsync(cancellationToken);
-
-                    // Variables de diagnóstico - se usan para logging interno
-                    _ = idCompaniasEnBD.Contains(filtros.IdCompania.Value);
-
-                    var valoresReales = await _context.Ventas
-                        .AsNoTracking()
-                        .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value)
-                        .Select(v => new { v.IdCatEstado })
-                        .Distinct()
-                        .ToListAsync(cancellationToken);
-
-                    var valoresEncontrados = string.Join(", ", valoresReales.Select(v => $"'{v.IdCatEstado}'"));
-                    _loggerEventGrid.Info("DIAGNÓSTICO: Valores de IdCatEstado que existen en la BD", new Dictionary<string, string>
-                    {
-                        { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
-                        { "IdCatEstadoBuscado", filtros.IdCatEstado },
-                        { "ValoresEncontrados", valoresEncontrados },
-                        { "CantidadValoresDistintos", valoresReales.Count.ToString() }
-                    });
-
-                    // Contar cuántas ventas hay con el estado buscado
-                    var countConEstado = await _context.Ventas
-                        .AsNoTracking()
-                        .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value && v.IdCatEstado == filtros.IdCatEstado)
-                        .CountAsync(cancellationToken);
-
-                    _loggerEventGrid.Info("DIAGNÓSTICO: Conteo directo con filtros", new Dictionary<string, string>
-                    {
-                        { "CountConEstado", countConEstado.ToString() },
-                        { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
-                        { "IdCatEstado", filtros.IdCatEstado }
-                    });
-                }
-                catch (Exception ex)
-                {
-                    _loggerEventGrid.Error("Error en consulta de diagnóstico", ex, new Dictionary<string, string>());
-                }
-            }
-
-            // Contar total (optimizado)
-            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
-            
-            _loggerEventGrid.Info("ConsultarAsync - Después de filtros", new Dictionary<string, string>
-            {
-                { "TotalRegistros", totalRegistros.ToString() }
-            });
+            // Contar total después de aplicar filtros (necesario para paginación)
+            var totalRegistros = await query.CountAsync(cancellationToken);
 
             // Aplicar ordenamiento y paginación
             var resultados = await query
@@ -220,6 +160,7 @@ public class VentaRepositorio : IVentaRepositorio
 
             _loggerEventGrid.Info("ConsultarAsync - Resultados finales", new Dictionary<string, string>
             {
+                { "TotalRegistros", totalRegistros.ToString() },
                 { "TotalResultados", resultados.Count.ToString() }
             });
 
@@ -248,29 +189,18 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo);
 
-            // Contar ventas activas antes de aplicar filtros
-            var totalActivas = await query.CountAsync(cancellationToken);
-            
-            // Logging de filtros aplicados
+            // Aplicar filtros antes de cualquier operación costosa
+            query = AplicarFiltros(query, filtros);
+
+            // Logging de filtros aplicados (sin COUNT costoso)
             _loggerEventGrid.Info("ConsultarTodosAsync - Filtros aplicados", new Dictionary<string, string>
             {
                 { LogKeyIdCompania, filtros.IdCompania?.ToString() ?? "null" },
                 { "IdCatEstado", filtros.IdCatEstado ?? "null" },
-                { "TotalVentasActivas", totalActivas.ToString() }
+                { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
 
-            // Aplicar filtros
-            query = AplicarFiltros(query, filtros);
-
-            // Contar después de aplicar filtros
-            var totalDespuesFiltros = await query.CountAsync(cancellationToken);
-            
-            _loggerEventGrid.Info("ConsultarTodosAsync - Después de filtros", new Dictionary<string, string>
-            {
-                { "TotalDespuesFiltros", totalDespuesFiltros.ToString() }
-            });
-
-            // Aplicar ordenamiento y omitir IdCatFormaPago (no está en la entidad pero existe en BD)
+            // Aplicar ordenamiento y proyección optimizada
             var resultados = await query
                 .OrderByDescending(v => v.FechaCreacion)
                 .Select(v => new Venta
@@ -362,6 +292,7 @@ public class VentaRepositorio : IVentaRepositorio
         }
 
         // Filtro por múltiples clientes (busca donde contratante O titular esté en la lista)
+        // Optimizado: usar Contains que EF Core traduce eficientemente con índices apropiados
         if (filtros.IdsClientes != null && filtros.IdsClientes.Any())
         {
             var idsClientesList = filtros.IdsClientes.ToList();

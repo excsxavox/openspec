@@ -118,6 +118,85 @@ public class ClienteRepositorio : IClienteRepositorio
         }
     }
 
+    public async Task<(List<Entidades.Cliente> Datos, int TotalRegistros)> ConsultarConIntervinienteAsync(
+        ConsultarClientesFiltros filtros,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Siempre incluir Interviniente para evitar consultas N+1
+            IQueryable<Entidades.Cliente> query = _contexto.Clientes
+                .AsNoTracking()
+                .Where(c => c.Activo)
+                .Include(c => c.Interviniente);
+
+            // Aplicar filtros (el resultado es IQueryable, compatible con IIncludableQueryable)
+            query = AplicarFiltros(query, filtros);
+
+            // Contar total (optimizado)
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+
+            // Aplicar ordenamiento y paginación
+            var resultados = await query
+                .OrderByDescending(c => c.FechaCreacion)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
+
+            return (resultados, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar clientes con interviniente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Pagina", pagina.ToString() },
+                    { "TamanoPagina", tamanoPagina.ToString() },
+                    { ClaveLogIdInterviniente, filtros.IdInterviniente?.ToString() ?? "N/A" }
+                });
+            throw new InvalidOperationException($"Error al consultar clientes con interviniente. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
+        }
+    }
+
+    public async Task<List<Entidades.Cliente>> ConsultarTodosConIntervinienteAsync(
+        ConsultarClientesFiltros filtros,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Siempre incluir Interviniente para evitar consultas N+1
+            IQueryable<Entidades.Cliente> query = _contexto.Clientes
+                .AsNoTracking()
+                .Where(c => c.Activo)
+                .Include(c => c.Interviniente);
+
+            // Aplicar filtros (el resultado es IQueryable, compatible con IIncludableQueryable)
+            query = AplicarFiltros(query, filtros);
+
+            // Aplicar ordenamiento
+            var resultados = await query
+                .OrderByDescending(c => c.FechaCreacion)
+                .ToListAsync(cancellationToken);
+
+            return resultados;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar todos los clientes con interviniente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdInterviniente, filtros.IdInterviniente?.ToString() ?? "N/A" }
+                });
+            throw new InvalidOperationException($"Error al consultar todos los clientes con interviniente. {ClaveLogIdInterviniente}: {filtros.IdInterviniente}", ex);
+        }
+    }
+
     public async Task<Entidades.Cliente?> ObtenerPorIdAsync(
         Guid idCliente,
         CancellationToken cancellationToken = default)

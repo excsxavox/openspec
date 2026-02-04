@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
+using SaludSa.Compartido.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Core.Certificado.Entidades
 {
     /// <summary>
     /// Entidad que representa una venta según el esquema Ventas_Ventas
     /// </summary>
-    public class Venta
+    public class Venta : EntidadAuditable
     {
         public Guid IdVentas { get; set; }
         public Guid? IdVentasPadre { get; set; }
@@ -24,7 +25,6 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public string IdCatEtapa { get; set; } = string.Empty; // Catálogo: Etapa (PREVENTA, CIERRE VENTA, POSTVENTA)
         public string IdCatEstado { get; set; } = string.Empty; // Catálogo: Estado (dentro de la Etapa)
         public string IdCatTipoVenta { get; set; } = string.Empty; // Catálogo: TipoVenta
-        public bool Activo { get; set; }
         public Guid IdVendedor { get; set; }
         public Guid IdJerarquiaZona { get; set; }
         public Guid IdLugar { get; set; }
@@ -33,12 +33,6 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public int? CoberturaMesGracia { get; set; }
         public string IdCatPeriodo { get; set; } = string.Empty; // Catálogo: Periodo
         public string? AceptacionManejoInformacion { get; set; } // Aceptación de manejo de información
-        public DateTime FechaCreacion { get; set; }
-        public DateTime? FechaModificacion { get; set; }
-        public DateTime? FechaEliminacion { get; set; }
-        public string UsuarioCreacion { get; set; } = string.Empty;
-        public string? UsuarioModificacion { get; set; }
-        public string? UsuarioEliminacion { get; set; }
 
         // Navegación
         public Venta? VentaPadre { get; set; }

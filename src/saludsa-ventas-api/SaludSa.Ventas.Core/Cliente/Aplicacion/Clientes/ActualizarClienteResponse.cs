@@ -5,4 +5,4 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 /// </summary>
 public record ActualizarClienteResponse(
     Guid IdClientes,
-    DateTime FechaModificacion);
+    DateTime? FechaModificacion);

@@ -19,28 +19,28 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
                .IsRequired();
 
         builder.Property(c => c.IdCatGenero)
-               .ConfigureCatalogoRequerido();
+               .ConfigureCatalogoOpcionalNullable();
 
         builder.Property(c => c.IdCatEstadoCivil)
-               .ConfigureCatalogoRequerido();
+               .ConfigureCatalogoOpcionalNullable();
 
         builder.Property(c => c.IdCatNacionalidad)
-               .ConfigureCatalogoRequerido();
+               .ConfigureCatalogoOpcionalNullable();
 
         builder.Property(c => c.IdCatProvinciaNacimiento)
-               .ConfigureCatalogoRequerido();
+               .ConfigureCatalogoOpcionalNullable();
 
         builder.Property(c => c.FechaNacimiento)
                .IsRequired(false);
 
         builder.Property(c => c.IdCatProvinciaResidencia)
-               .ConfigureCatalogoRequerido();
+               .ConfigureCatalogoOpcionalNullable();
 
         builder.Property(c => c.IdCatCiudadResidencia)
-               .ConfigureCatalogoRequerido();
+               .ConfigureCatalogoOpcionalNullable();
 
         builder.Property(c => c.IdCatOcupacion)
-               .ConfigureCatalogoRequerido();
+               .ConfigureCatalogoOpcionalNullable();
 
         builder.Property(c => c.NombreEmpresaTrabajo)
                .HasMaxLength(200);

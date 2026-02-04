@@ -70,22 +70,8 @@ public class InmuebleConfiguration : IEntityTypeConfiguration<Inmueble>
         builder.Property(i => i.DetalleEstructura)
                .HasMaxLength(int.MaxValue);
 
-        builder.Property(i => i.Activo)
-               .IsRequired()
-               .HasDefaultValue(true);
-
-        builder.Property(i => i.FechaCreacion)
-               .IsRequired();
-
-        builder.Property(i => i.UsuarioCreacion)
-               .HasMaxLength(100)
-               .IsRequired();
-
-        builder.Property(i => i.UsuarioModificacion)
-               .HasMaxLength(100);
-
-        builder.Property(i => i.UsuarioEliminacion)
-               .HasMaxLength(100);
+        // Configurar auditoría usando el método de extensión
+        builder.ConfigureAuditoria();
 
         // Relación con Venta
         builder.HasOne(i => i.Venta)

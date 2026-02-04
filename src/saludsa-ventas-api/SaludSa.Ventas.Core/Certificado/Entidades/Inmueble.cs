@@ -1,4 +1,5 @@
 using System;
+using SaludSa.Compartido.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Core.Certificado.Entidades
 {
@@ -6,7 +7,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     /// Entidad que representa un inmueble según el esquema Ventas_Inmuebles
     /// Reemplaza a DatosInmueble, TipoEstructura y ValidacionesInmueble
     /// </summary>
-    public class Inmueble
+    public class Inmueble : EntidadAuditable
     {
         public Guid IdInmuebles { get; set; }
         public Guid IdVentas { get; set; } // FK a Ventas_Ventas
@@ -27,13 +28,6 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public bool CumpleValidaciones { get; set; }
         public string? Observaciones { get; set; }
         public string? DetalleEstructura { get; set; }
-        public bool Activo { get; set; }
-        public DateTime FechaCreacion { get; set; }
-        public DateTime? FechaModificacion { get; set; }
-        public DateTime? FechaEliminacion { get; set; }
-        public string UsuarioCreacion { get; set; } = string.Empty;
-        public string? UsuarioModificacion { get; set; }
-        public string? UsuarioEliminacion { get; set; }
 
         // Navegación
         public Venta Venta { get; set; } = null!;

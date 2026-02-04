@@ -24,6 +24,22 @@ public interface IClienteRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Consulta clientes con filtros y paginación, siempre incluyendo Interviniente
+    /// </summary>
+    Task<(List<Entidades.Cliente> Datos, int TotalRegistros)> ConsultarConIntervinienteAsync(
+        ConsultarClientesFiltros filtros,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Consulta todos los clientes con filtros (sin paginación), siempre incluyendo Interviniente
+    /// </summary>
+    Task<List<Entidades.Cliente>> ConsultarTodosConIntervinienteAsync(
+        ConsultarClientesFiltros filtros,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene un cliente por su ID (sin tracking, para consultas)
     /// </summary>
     Task<Entidades.Cliente?> ObtenerPorIdAsync(

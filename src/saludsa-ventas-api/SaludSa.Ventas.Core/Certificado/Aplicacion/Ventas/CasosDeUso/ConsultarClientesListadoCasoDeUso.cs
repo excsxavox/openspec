@@ -41,12 +41,19 @@ public class ConsultarClientesListadoCasoDeUso
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken = default)
     {
+        Console.WriteLine($"[DEBUG] ConsultarClientesListadoCasoDeUso.EjecutarAsync - INICIO");
+        Console.WriteLine($"[DEBUG] Request - Pagina: {request.Pagina}, TamanoPagina: {request.TamanoPagina}, IdSponsor: {request.IdSponsor}, Busqueda: {request.Busqueda ?? "null"}");
+        
         try
         {
-            // Obtener clientes con filtros básicos
-            var (clientes, totalRegistros) = await ObtenerClientesAsync(request, cancellationToken);
+            Console.WriteLine($"[DEBUG] Paso 1: ObtenerClientesConIntervinientesAsync - INICIO");
+            // Obtener clientes con intervinientes incluidos en una sola consulta
+            var (clientes, totalRegistros, intervinientesDict) = await ObtenerClientesConIntervinientesAsync(request, cancellationToken);
+            Console.WriteLine($"[DEBUG] Paso 1: ObtenerClientesConIntervinientesAsync - FIN. Clientes: {clientes.Count}, TotalRegistros: {totalRegistros}");
+            
             if (clientes.Count == 0)
             {
+                Console.WriteLine($"[DEBUG] No hay clientes, retornando lista vacía");
                 return new ConsultarClientesListadoResponse
                 {
                     Clientes = new List<ClienteListadoDto>(),
@@ -55,12 +62,14 @@ public class ConsultarClientesListadoCasoDeUso
                     TamanoPagina = request.TamanoPagina
                 };
             }
-            // Obtener intervinientes para todos los clientes
-            var idsIntervinientes = clientes.Select(c => c.IdIntervinientes).ToList();
-            var intervinientesDict = await ObtenerIntervinientesAsync(idsIntervinientes, cancellationToken);
+            
+            Console.WriteLine($"[DEBUG] Paso 2: ObtenerVentasPorClientesAsync - INICIO. IdsClientes: {clientes.Count}");
             // Obtener ventas para determinar roles y sponsors
             var idsClientes = clientes.Select(c => c.IdClientes).ToList();
-            var ventasPorCliente = await ObtenerVentasPorClientesAsync(idsClientes, cancellationToken);
+            var ventasPorCliente = await ObtenerVentasPorClientesAsync(idsClientes, request.IdSponsor, cancellationToken);
+            Console.WriteLine($"[DEBUG] Paso 2: ObtenerVentasPorClientesAsync - FIN. VentasPorCliente: {ventasPorCliente.Count}");
+            
+            Console.WriteLine($"[DEBUG] Paso 3: ObtenerNombresSponsorsAsync - INICIO");
             // Obtener sponsors únicos y sus nombres
             var idsCompaniasUnicos = ventasPorCliente
                 .Values
@@ -68,6 +77,9 @@ public class ConsultarClientesListadoCasoDeUso
                 .Distinct()
                 .ToList();
             var nombresSponsorsDict = ObtenerNombresSponsorsAsync(idsCompaniasUnicos);
+            Console.WriteLine($"[DEBUG] Paso 3: ObtenerNombresSponsorsAsync - FIN. IdsCompanias: {idsCompaniasUnicos.Count}");
+            
+            Console.WriteLine($"[DEBUG] Paso 4: ConstruirClientesListadoAsync - INICIO");
             // Construir lista de clientes listado
             var clientesListado = await ConstruirClientesListadoAsync(
                 clientes,
@@ -76,6 +88,9 @@ public class ConsultarClientesListadoCasoDeUso
                 nombresSponsorsDict,
                 request,
                 cancellationToken);
+            Console.WriteLine($"[DEBUG] Paso 4: ConstruirClientesListadoAsync - FIN. ClientesListado: {clientesListado.Count}");
+            
+            Console.WriteLine($"[DEBUG] ConsultarClientesListadoCasoDeUso.EjecutarAsync - FIN EXITOSO");
             return new ConsultarClientesListadoResponse
             {
                 Clientes = clientesListado,
@@ -86,6 +101,8 @@ public class ConsultarClientesListadoCasoDeUso
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[DEBUG] ERROR en EjecutarAsync: {ex.Message}");
+            Console.WriteLine($"[DEBUG] StackTrace: {ex.StackTrace}");
             _loggerEventGrid.Error(
                 "Error al consultar listado de clientes",
                 ex,
@@ -102,28 +119,68 @@ public class ConsultarClientesListadoCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene clientes con paginación o sin paginación según el request
+    /// Obtiene clientes con intervinientes incluidos en una sola consulta LINQ usando Include
+    /// Usa métodos del repositorio que siempre incluyen Interviniente para optimizar en un solo SELECT
     /// </summary>
-    private async Task<(List<Cliente.Dominio.Entidades.Cliente> Clientes, int TotalRegistros)> ObtenerClientesAsync(
+    private async Task<(List<Cliente.Dominio.Entidades.Cliente> Clientes, int TotalRegistros, Dictionary<Guid, Interviniente> IntervinientesDict)> ObtenerClientesConIntervinientesAsync(
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken)
     {
+        Console.WriteLine($"[DEBUG] ObtenerClientesConIntervinientesAsync - INICIO");
         var filtrosCliente = new ConsultarClientesFiltros();
+        
+        List<Cliente.Dominio.Entidades.Cliente> clientes;
+        int totalRegistros;
+
         if (request.Pagina.HasValue && request.TamanoPagina.HasValue)
         {
-            // Consulta paginada
-            var (clientesPaginados, total) = await _clienteRepositorio.ConsultarAsync(
+            Console.WriteLine($"[DEBUG] Usando ConsultarConIntervinienteAsync con paginación - Pagina: {request.Pagina.Value}, TamanoPagina: {request.TamanoPagina.Value}");
+            // Limitar tamaño de página a máximo 100 para pruebas
+            var tamanoPaginaLimitado = Math.Min(request.TamanoPagina.Value, 100);
+            Console.WriteLine($"[DEBUG] Tamaño de página limitado a: {tamanoPaginaLimitado} (para pruebas)");
+            
+            // Usar método que siempre incluye Interviniente en un solo SELECT
+            var (clientesPaginados, total) = await _clienteRepositorio.ConsultarConIntervinienteAsync(
                 filtrosCliente,
                 request.Pagina.Value,
-                request.TamanoPagina.Value,
+                tamanoPaginaLimitado,
                 cancellationToken);
-            return (clientesPaginados, total);
+            
+            // Filtrar solo clientes activos
+            clientes = clientesPaginados
+                .Where(c => c.Activo)
+                .ToList();
+            totalRegistros = total;
+            Console.WriteLine($"[DEBUG] ConsultarConIntervinienteAsync completado - Clientes obtenidos: {clientesPaginados.Count}, Clientes activos: {clientes.Count}, Total: {total}");
         }
-        // Consulta sin paginación
-        var clientes = await _clienteRepositorio.ConsultarTodosAsync(
-            filtrosCliente,
-            cancellationToken);
-        return (clientes, clientes.Count);
+        else
+        {
+            Console.WriteLine($"[DEBUG] Usando ConsultarTodosConIntervinienteAsync sin paginación");
+            // Usar método que siempre incluye Interviniente en un solo SELECT
+            var todosClientes = await _clienteRepositorio.ConsultarTodosConIntervinienteAsync(
+                filtrosCliente,
+                cancellationToken);
+            
+            // LIMITAR A 100 CLIENTES ACTIVOS PARA PRUEBAS
+            Console.WriteLine($"[DEBUG] Filtrando solo clientes activos y limitando a 100 para pruebas");
+            clientes = todosClientes
+                .Where(c => c.Activo)
+                .Take(100)
+                .ToList();
+            totalRegistros = todosClientes.Count(c => c.Activo); // Total real de activos
+            Console.WriteLine($"[DEBUG] ConsultarTodosConIntervinienteAsync completado - Clientes obtenidos: {todosClientes.Count}, Clientes activos totales: {totalRegistros}, Limitados a: {clientes.Count}");
+        }
+
+        // Extraer intervinientes de los clientes ya cargados usando LINQ Select en una sola operación en memoria
+        // Los intervinientes ya vienen cargados gracias al Include en el repositorio
+        Console.WriteLine($"[DEBUG] Extrayendo intervinientes del diccionario");
+        var intervinientesDict = clientes
+            .Where(c => c.Interviniente != null)
+            .Select(c => new { c.IdIntervinientes, c.Interviniente })
+            .ToDictionary(x => x.IdIntervinientes, x => x.Interviniente!);
+        Console.WriteLine($"[DEBUG] ObtenerClientesConIntervinientesAsync - FIN. Intervinientes: {intervinientesDict.Count}");
+
+        return (clientes, totalRegistros, intervinientesDict);
     }
 
     /// <summary>
@@ -137,9 +194,26 @@ public class ConsultarClientesListadoCasoDeUso
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken)
     {
+        Console.WriteLine($"[DEBUG] ConstruirClientesListadoAsync - INICIO. Clientes: {clientes.Count}");
+        
+        // LIMITAR A 100 CLIENTES ACTIVOS PARA PRUEBAS (medida adicional de seguridad)
+        const int limitePruebas = 30;
+        var clientesProcesar = clientes
+            .Where(c => c.Activo)
+            .Take(limitePruebas)
+            .ToList();
+        
+        Console.WriteLine($"[DEBUG] Clientes a procesar (activos, limitados a {limitePruebas}): {clientesProcesar.Count}");
+        
         var clientesListado = new List<ClienteListadoDto>();
-        foreach (var cliente in clientes)
+        int contador = 0;
+        foreach (var cliente in clientesProcesar)
         {
+            contador++;
+            if (contador % 10 == 0)
+            {
+                Console.WriteLine($"[DEBUG] Procesando cliente {contador}/{clientesProcesar.Count}");
+            }
             var clienteListado = await ConstruirClienteListadoDtoAsync(
                 cliente,
                 intervinientesDict,
@@ -152,6 +226,7 @@ public class ConsultarClientesListadoCasoDeUso
                 clientesListado.Add(clienteListado);
             }
         }
+        Console.WriteLine($"[DEBUG] ConstruirClientesListadoAsync - FIN. ClientesListado: {clientesListado.Count}");
         return clientesListado;
     }
 
@@ -169,6 +244,7 @@ public class ConsultarClientesListadoCasoDeUso
         var interviniente = intervinientesDict.GetValueOrDefault(cliente.IdIntervinientes);
         if (interviniente == null)
         {
+            Console.WriteLine($"[DEBUG] Cliente {cliente.IdClientes} sin interviniente asociado, saltando");
             return null; // Saltar si no hay interviniente asociado
         }
         // Obtener ventas del cliente
@@ -228,17 +304,12 @@ public class ConsultarClientesListadoCasoDeUso
         List<Guid> idsIntervinientes,
         CancellationToken cancellationToken)
     {
-        var intervinientesDict = new Dictionary<Guid, Interviniente>();
-
-        foreach (var idInterviniente in idsIntervinientes)
+        if (idsIntervinientes.Count == 0)
         {
-            var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(idInterviniente, cancellationToken);
-            if (interviniente != null && interviniente.Activo)
-            {
-                intervinientesDict[idInterviniente] = interviniente;
-            }
+            return new Dictionary<Guid, Interviniente>();
         }
-        return intervinientesDict;
+        var intervinientes = await _intervinienteRepositorio.ObtenerPorIdsAsync(idsIntervinientes, cancellationToken);
+        return intervinientes.ToDictionary(i => i.IdIntervinientes);
     }
 
     /// <summary>
@@ -246,12 +317,20 @@ public class ConsultarClientesListadoCasoDeUso
     /// </summary>
     private async Task<Dictionary<Guid, List<Venta>>> ObtenerVentasPorClientesAsync(
         List<Guid> idsClientes,
+        Guid? idCompania,
         CancellationToken cancellationToken)
     {
+        Console.WriteLine($"[DEBUG] ObtenerVentasPorClientesAsync - INICIO. IdsClientes: {idsClientes.Count}, IdCompania: {idCompania?.ToString() ?? "null"}");
         var ventasPorCliente = new Dictionary<Guid, List<Venta>>();
-        // Obtener ventas donde el cliente es contratante o titular
-        var filtrosVentas = new ConsultarVentasFiltros(IdsClientes: idsClientes);
+        // Obtener ventas donde el cliente es contratante o titular, filtrando por compañía si se proporciona
+        var filtrosVentas = new ConsultarVentasFiltros(
+            IdCompania: idCompania,
+            IdsClientes: idsClientes);
+        Console.WriteLine($"[DEBUG] Llamando a ConsultarTodosAsync con filtros");
         var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtrosVentas, cancellationToken);
+        Console.WriteLine($"[DEBUG] ConsultarTodosAsync completado - Ventas obtenidas: {ventas.Count}");
+        
+        Console.WriteLine($"[DEBUG] Agrupando ventas por cliente");
         foreach (var venta in ventas)
         {
             // Agregar a contratante
@@ -275,6 +354,7 @@ public class ConsultarClientesListadoCasoDeUso
                 listaVentasTitular.Add(venta);
             }
         }
+        Console.WriteLine($"[DEBUG] ObtenerVentasPorClientesAsync - FIN. VentasPorCliente: {ventasPorCliente.Count}");
         return ventasPorCliente;
     }
 

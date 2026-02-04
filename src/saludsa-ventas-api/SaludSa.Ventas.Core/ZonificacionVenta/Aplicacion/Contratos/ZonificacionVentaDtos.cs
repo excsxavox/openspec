@@ -8,8 +8,8 @@ public record ZonificacionVentaDto(
     Guid IdLugar,
     Guid IdUsuario,
     bool Activo,
-    DateTime FechaCreacion,
-    DateTime FechaModificacion,
+    DateTime? FechaCreacion,
+    DateTime? FechaModificacion,
     Guid IdCompania);
 
 /// <summary>
@@ -27,7 +27,7 @@ public record CrearZonificacionVentaResponse(
     Guid IdLugar,
     Guid IdUsuario,
     bool Activo,
-    DateTime FechaCreacion,
+    DateTime? FechaCreacion,
     Guid IdCompania,
     string Mensaje);
 
