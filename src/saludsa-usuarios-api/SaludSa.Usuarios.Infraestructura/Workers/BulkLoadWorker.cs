@@ -278,7 +278,31 @@ public class BulkLoadWorker : BackgroundService
         BulkLoadJob Job,
         IBulkLoadJobRepositorio JobRepositorio,
         BulkLoadServiceBusService ServiceBusService,
-        ILogger<BulkLoadWorker> Logger);
+        ILogger<BulkLoadWorker> Logger,
+        List<string> HeadersZonificacion,
+        List<string> TiposZonaPorNivel);
+
+    /// <summary>
+    /// Contexto para obtener datos de validación (zonas, lugares, tipos identificación) de la compañía.
+    /// </summary>
+    private sealed record ObtenerDatosValidacionContext(
+        BulkLoadJob Job,
+        IBulkLoadJobRepositorio JobRepositorio,
+        BulkLoadServiceBusService ServiceBusService,
+        List<ProgresoPasoDto> PasosProgreso,
+        int TotalFilas);
+
+    /// <summary>
+    /// Contexto para descargar y leer el Excel de un job de carga masiva.
+    /// </summary>
+    private sealed record DescargarYLeerExcelContext(
+        BulkLoadJob Job,
+        IBulkLoadJobRepositorio JobRepositorio,
+        ExcelBulkLoadService ExcelService,
+        IBlobStorageService BlobStorageService,
+        BulkLoadServiceBusService ServiceBusService,
+        List<ProgresoPasoDto> PasosProgreso,
+        List<string> TiposZonaPorNivel);
 
     private sealed record ProcesarJobContext(
         IBulkLoadJobRepositorio JobRepositorio,
@@ -808,33 +832,27 @@ public class BulkLoadWorker : BackgroundService
     }
 
     private static async Task<(List<FilaCargaMasivaDto> Filas, List<string> HeadersZonificacion)> DescargarYLeerExcelAsync(
-        BulkLoadJob job,
-        IBulkLoadJobRepositorio jobRepositorio,
-        ExcelBulkLoadService excelService,
-        IBlobStorageService blobStorageService,
-        BulkLoadServiceBusService serviceBusService,
-        List<ProgresoPasoDto> pasosProgreso,
-        List<string> tiposZonaPorNivel,
+        DescargarYLeerExcelContext context,
         CancellationToken cancellationToken)
     {
-        await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(10, "Descargando archivo Excel desde Blob Storage...", pasosProgreso), cancellationToken);
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, new ActualizarProgresoRequest(10, "Descargando archivo Excel desde Blob Storage...", context.PasosProgreso), cancellationToken);
 
         Stream excelStream;
         try
         {
-            excelStream = await blobStorageService.DescargarArchivoAsync(job.RutaBlob, cancellationToken);
+            excelStream = await context.BlobStorageService.DescargarArchivoAsync(context.Job.RutaBlob, cancellationToken);
         }
         catch (Exception ex)
         {
             throw new InvalidOperationException($"Error al descargar el archivo Excel: {ex.Message}", ex);
         }
 
-        await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(20, "Leyendo archivo Excel...", pasosProgreso), cancellationToken);
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, new ActualizarProgresoRequest(20, "Leyendo archivo Excel...", context.PasosProgreso), cancellationToken);
 
         try
         {
-            var (filas, headersZonificacion) = await excelService.LeerExcelAsync(excelStream, tiposZonaPorNivel, cancellationToken);
-            job.TotalFilas = filas.Count;
+            var (filas, headersZonificacion) = await context.ExcelService.LeerExcelAsync(excelStream, context.TiposZonaPorNivel, cancellationToken);
+            context.Job.TotalFilas = filas.Count;
 
             if (filas.Count == 0)
             {
@@ -850,18 +868,14 @@ public class BulkLoadWorker : BackgroundService
     }
 
     private async Task<(Dictionary<Guid, int> nivelesPorIdZona, Dictionary<Guid, JerarquiaLugarDto> lugaresPorId, HashSet<string> tiposIdentificacion, List<string> tiposZonaPorNivel)> ObtenerDatosValidacionAsync(
-        BulkLoadJob job,
-        IBulkLoadJobRepositorio jobRepositorio,
-        BulkLoadServiceBusService serviceBusService,
-        List<ProgresoPasoDto> pasosProgreso,
-        int totalFilas,
+        ObtenerDatosValidacionContext context,
         CancellationToken cancellationToken)
     {
-        await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(25, "Obteniendo zonas disponibles de la compañía...", pasosProgreso, totalFilas), cancellationToken);
-        var (nivelesPorIdZona, tiposZonaPorNivel) = await ObtenerZonasDisponiblesAsync(job.IdCompania, cancellationToken);
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, new ActualizarProgresoRequest(25, "Obteniendo zonas disponibles de la compañía...", context.PasosProgreso, context.TotalFilas), cancellationToken);
+        var (nivelesPorIdZona, tiposZonaPorNivel) = await ObtenerZonasDisponiblesAsync(context.Job.IdCompania, cancellationToken);
 
-        await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(26, "Obteniendo lugares disponibles de la compañía...", pasosProgreso, totalFilas), cancellationToken);
-        var lugaresPorId = await ObtenerLugaresDisponiblesAsync(job.IdCompania, cancellationToken);
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, new ActualizarProgresoRequest(26, "Obteniendo lugares disponibles de la compañía...", context.PasosProgreso, context.TotalFilas), cancellationToken);
+        var lugaresPorId = await ObtenerLugaresDisponiblesAsync(context.Job.IdCompania, cancellationToken);
 
         var tiposIdentificacionValidos = await ObtenerTiposIdentificacionValidosAsync(cancellationToken);
 
@@ -874,16 +888,14 @@ public class BulkLoadWorker : BackgroundService
     /// </summary>
     private static async Task<bool> ValidarHeadersZonificacionAsync(
         ValidarHeadersZonificacionContext context,
-        List<string> headersZonificacion,
-        List<string> tiposZonaPorNivel,
         CancellationToken cancellationToken)
     {
-        if (tiposZonaPorNivel == null || tiposZonaPorNivel.Count == 0)
+        if (DebeOmitirValidacionHeadersZonificacion(context.TiposZonaPorNivel))
         {
             return false;
         }
 
-        var errores = ObtenerErroresValidacionHeadersZonificacion(headersZonificacion, tiposZonaPorNivel);
+        var errores = ObtenerErroresValidacionHeadersZonificacion(context.HeadersZonificacion, context.TiposZonaPorNivel);
         if (errores.Count == 0)
         {
             return false;
@@ -892,6 +904,12 @@ public class BulkLoadWorker : BackgroundService
         await MarcarJobFallidoPorHeadersZonificacionAsync(context, errores, cancellationToken);
         return true;
     }
+
+    /// <summary>
+    /// Indica si debe omitirse la validación de headers porque no hay tipos de zona por nivel configurados.
+    /// </summary>
+    private static bool DebeOmitirValidacionHeadersZonificacion(List<string>? tiposZonaPorNivel) =>
+        tiposZonaPorNivel == null || tiposZonaPorNivel.Count == 0;
 
     private static List<string> ObtenerErroresValidacionHeadersZonificacion(
         List<string> headersZonificacion,
@@ -1107,14 +1125,15 @@ public class BulkLoadWorker : BackgroundService
         {
             var pasosProgreso = await InicializarProcesamientoAsync(job, context.JobRepositorio, context.ServiceBusService, cancellationToken);
 
+            var contextDatosValidacion = new ObtenerDatosValidacionContext(job, context.JobRepositorio, context.ServiceBusService, pasosProgreso, 0);
             var (nivelesPorIdZona, lugaresPorId, tiposIdentificacion, tiposZonaPorNivel) =
-                await ObtenerDatosValidacionAsync(job, context.JobRepositorio, context.ServiceBusService, pasosProgreso, 0, cancellationToken);
+                await ObtenerDatosValidacionAsync(contextDatosValidacion, cancellationToken);
 
-            var (filas, headersZonificacion) = await DescargarYLeerExcelAsync(
-                job, context.JobRepositorio, context.ExcelService, context.BlobStorageService, context.ServiceBusService, pasosProgreso, tiposZonaPorNivel, cancellationToken);
+            var contextDescargar = new DescargarYLeerExcelContext(job, context.JobRepositorio, context.ExcelService, context.BlobStorageService, context.ServiceBusService, pasosProgreso, tiposZonaPorNivel);
+            var (filas, headersZonificacion) = await DescargarYLeerExcelAsync(contextDescargar, cancellationToken);
 
-            var contextHeaders = new ValidarHeadersZonificacionContext(job, context.JobRepositorio, context.ServiceBusService, context.Logger);
-            if (await ValidarHeadersZonificacionAsync(contextHeaders, headersZonificacion, tiposZonaPorNivel, cancellationToken))
+            var contextHeaders = new ValidarHeadersZonificacionContext(job, context.JobRepositorio, context.ServiceBusService, context.Logger, headersZonificacion, tiposZonaPorNivel);
+            if (await ValidarHeadersZonificacionAsync(contextHeaders, cancellationToken))
             {
                 return;
             }
