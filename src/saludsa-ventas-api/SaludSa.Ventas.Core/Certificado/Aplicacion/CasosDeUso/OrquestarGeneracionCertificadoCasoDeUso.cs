@@ -254,6 +254,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     public async Task<OrquestarGeneracionCertificadoResponse> EjecutarDesdeVentaConRegistroAsync(
         GenerarCertificadoDesdeVentaRequest request,
         Guid? idUsuario,
+        Guid? idCompaniaDelToken,
         CancellationToken cancellationToken = default)
     {
         try
@@ -262,6 +263,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
             var requestEnriquecido = await _enriquecerRequestServicio.EnriquecerDesdeVentaConRegistroAsync(
                 request,
                 idUsuario,
+                idCompaniaDelToken,
                 cancellationToken);
 
             // 2. Ejecutar el flujo normal con el request enriquecido
@@ -277,6 +279,12 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         }
         catch (Exception ex)
         {
+            // Si el error viene de Affinity (contiene JSON de error de validación), devolverlo directamente
+            if (ex.Message.TrimStart().StartsWith('{') && ex.Message.Contains("\"errors\"") && ex.Message.Contains("\"status\""))
+            {
+                return RetornarError(ex.Message);
+            }
+            
             return RetornarError($"Error al generar certificado desde venta con registro: {ex.Message}");
         }
     }

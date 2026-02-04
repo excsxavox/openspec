@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Api.Servicios;
 
@@ -20,18 +21,18 @@ public class EjecutorPrecargaInicialServicio
     private readonly IServiceScope _scope;
     private readonly IServicioCache _cache;
     private readonly IServicioEstadoPrecarga _precargaEstado;
-    private readonly ILogger _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public EjecutorPrecargaInicialServicio(
         IServiceScope scope,
         IServicioCache cache,
         IServicioEstadoPrecarga precargaEstado,
-        ILogger logger)
+        ILoggerPort loggerEventGrid)
     {
         _scope = scope ?? throw new ArgumentNullException(nameof(scope));
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
         _precargaEstado = precargaEstado ?? throw new ArgumentNullException(nameof(precargaEstado));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -40,7 +41,7 @@ public class EjecutorPrecargaInicialServicio
     /// </summary>
     public async Task EjecutarPrecargaConLockAsync(CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("========================================\nRedis vacio. Ejecutando precarga inicial con lock distribuido...\n========================================");
+        _loggerEventGrid.Info("Redis vacio. Ejecutando precarga inicial con lock distribuido...", new Dictionary<string, string>());
 
         // Intentar obtener lock distribuido (solo un pod precargará)
         var lockValue = Guid.NewGuid().ToString();
@@ -79,7 +80,7 @@ public class EjecutorPrecargaInicialServicio
             await precargaCasoDeUso.EjecutarAsync(solicitudPrecarga, cancellationToken);
 
             _precargaEstado.MarcarCompletada();
-            _logger.LogInformation("Precarga inicial completada exitosamente");
+            _loggerEventGrid.Info("Precarga inicial completada exitosamente", new Dictionary<string, string>());
         }
         finally
         {
@@ -90,7 +91,13 @@ public class EjecutorPrecargaInicialServicio
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Error al liberar el lock de precarga");
+                _loggerEventGrid.Warning(
+                    "Error al liberar el lock de precarga",
+                    new Dictionary<string, string>
+                    {
+                        { "ExceptionMessage", ex.Message },
+                        { "ExceptionType", ex.GetType().Name }
+                    });
             }
         }
     }
@@ -110,7 +117,7 @@ public class EjecutorPrecargaInicialServicio
             if (await _cache.ExisteAsync(ClaveReferenciaCache, cancellationToken))
             {
                 _precargaEstado.MarcarCompletada();
-                _logger.LogInformation("Precarga completada por otro pod. Estado marcado como completado.");
+                _loggerEventGrid.Info("Precarga completada por otro pod. Estado marcado como completado.", new Dictionary<string, string>());
                 break;
             }
 
@@ -119,7 +126,7 @@ public class EjecutorPrecargaInicialServicio
 
         if (intentos >= MaxIntentosEspera)
         {
-            _logger.LogWarning("Se agotaron los intentos esperando la precarga de otro pod. El microservicio continuará sin precarga.");
+            _loggerEventGrid.Warning("Se agotaron los intentos esperando la precarga de otro pod. El microservicio continuará sin precarga.", new Dictionary<string, string>());
         }
     }
 }

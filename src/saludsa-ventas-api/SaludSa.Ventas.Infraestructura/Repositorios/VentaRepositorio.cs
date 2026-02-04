@@ -436,11 +436,23 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
+        // Filtros por FechaCreacion
         if (filtros.FechaCreacionDesde.HasValue)
             query = query.Where(v => v.FechaCreacion >= filtros.FechaCreacionDesde.Value);
 
         if (filtros.FechaCreacionHasta.HasValue)
             query = query.Where(v => v.FechaCreacion <= filtros.FechaCreacionHasta.Value);
+
+        // Filtros por FechaVenta (campo usado para el filtrado de fechas desde/hasta)
+        if (filtros.FechaVentaDesde.HasValue)
+            query = query.Where(v => v.FechaVenta != null && v.FechaVenta >= filtros.FechaVentaDesde.Value);
+
+        if (filtros.FechaVentaHasta.HasValue)
+        {
+            // Incluir el día completo: hasta las 23:59:59.999 del día especificado
+            var fechaHastaInclusive = filtros.FechaVentaHasta.Value.Date.AddDays(1).AddTicks(-1);
+            query = query.Where(v => v.FechaVenta != null && v.FechaVenta <= fechaHastaInclusive);
+        }
 
         return query;
     }

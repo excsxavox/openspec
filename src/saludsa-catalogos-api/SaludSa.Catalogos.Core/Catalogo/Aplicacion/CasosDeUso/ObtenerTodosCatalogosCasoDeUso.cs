@@ -1,8 +1,9 @@
 using AutoMapper;
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
@@ -13,16 +14,16 @@ public class ObtenerTodosCatalogosCasoDeUso : IObtenerTodosCatalogosCasoDeUso
 {
     private readonly ICatalogoRepositorio _repositorio;
     private readonly IMapper _mapper;
-    private readonly ILogger<ObtenerTodosCatalogosCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerTodosCatalogosCasoDeUso(
         ICatalogoRepositorio repositorio,
         IMapper mapper,
-        ILogger<ObtenerTodosCatalogosCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
         _mapper = mapper;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<ObtenerTodosCatalogosResultado> EjecutarAsync(Guid? idCompania, CancellationToken cancellationToken = default)
@@ -42,7 +43,7 @@ public class ObtenerTodosCatalogosCasoDeUso : IObtenerTodosCatalogosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener catálogos");
+            _loggerEventGrid.Error("Error al obtener catálogos", ex, new Dictionary<string, string>());
 
             return new ObtenerTodosCatalogosResultado
             {

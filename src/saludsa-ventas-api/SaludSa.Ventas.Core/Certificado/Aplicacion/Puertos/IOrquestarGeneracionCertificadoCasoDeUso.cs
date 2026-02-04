@@ -31,6 +31,7 @@ public interface IOrquestarGeneracionCertificadoCasoDeUso
     Task<OrquestarGeneracionCertificadoResponse> EjecutarDesdeVentaConRegistroAsync(
         GenerarCertificadoDesdeVentaRequest request,
         Guid? idUsuario,
+        Guid? idCompaniaDelToken,
         CancellationToken cancellationToken = default);
 }
 

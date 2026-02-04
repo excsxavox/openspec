@@ -1,10 +1,12 @@
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using EntidadesCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
 /// Helper para operaciones comunes relacionadas con ventas completas
@@ -191,5 +193,55 @@ public static class VentaCompletaHelper
             CorreoElectronico: interviniente.CorreoElectronico,
             Telefono: interviniente.Telefono,
             Celular: interviniente.Celular);
+    }
+
+    /// <summary>
+    /// Convierte una entidad Documento a DTO
+    /// </summary>
+    public static DocumentoDto ConvertirDocumentoADto(Documento documento)
+    {
+        return new DocumentoDto(
+            IdDocumentos: documento.IdDocumentos,
+            IdVentas: documento.IdVentas,
+            IdCatTipoDocumento: documento.IdCatTipoDocumento,
+            NumeroCertificado: documento.NumeroCertificado,
+            Repositorio: documento.Repositorio,
+            NombreArchivo: documento.NombreArchivo,
+            Extension: documento.Extension,
+            Tamanio: documento.Tamanio,
+            IdCatEstadoDocumento: documento.IdCatEstadoDocumento,
+            IdGeneradoPorUsuario: documento.IdGeneradoPorUsuario,
+            FechaGeneracion: documento.FechaGeneracion,
+            ReferenciaExterna: documento.ReferenciaExterna,
+            IdContratoAffinity: documento.IdContratoAffinity,
+            CodigoDigitalizacion: documento.CodigoDigitalizacion,
+            Activo: documento.Activo,
+            FechaCreacion: documento.FechaCreacion,
+            FechaModificacion: documento.FechaModificacion,
+            FechaEliminacion: documento.FechaEliminacion,
+            UsuarioCreacion: documento.UsuarioCreacion,
+            UsuarioModificacion: documento.UsuarioModificacion,
+            UsuarioEliminacion: documento.UsuarioEliminacion);
+    }
+
+    /// <summary>
+    /// Convierte un método de pago del cliente a DTO
+    /// Mapea las propiedades básicas de la entidad al DTO y asocia el ID de la venta
+    /// </summary>
+    /// <param name="metodoPagoCliente">Entidad de método de pago del cliente a convertir</param>
+    /// <param name="idVentas">Identificador único de la venta para asociar el método de pago</param>
+    /// <returns>DTO del método de pago con las propiedades mapeadas</returns>
+    public static MetodoPagoDto ConvertirMetodoPagoClienteADto(EntidadesCliente.MetodoPagoCliente metodoPagoCliente, Guid idVentas)
+    {
+        return new MetodoPagoDto
+        {
+            IdMetodosPago = metodoPagoCliente.IdMetodosPago,
+            IdVentas = idVentas,
+            IdCatTipoMetodoPago = metodoPagoCliente.IdCatTipoMetodoPago,
+            InformacionMetodoPago = metodoPagoCliente.InformacionMetodoPago,
+            Observaciones = metodoPagoCliente.Observaciones,
+            Activo = metodoPagoCliente.Activo,
+            FechaCreacion = metodoPagoCliente.FechaCreacion
+        };
     }
 }

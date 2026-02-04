@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,26 +10,23 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 public class VentaRealizadaApiCliente : IVentaRealizadaApiCliente
 {
     private readonly IVentasRealizadasRepositorio _repositorio;
-    private readonly ILogger<VentaRealizadaApiCliente> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public VentaRealizadaApiCliente(
         IVentasRealizadasRepositorio repositorio,
-        ILogger<VentaRealizadaApiCliente> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<IEnumerable<VentaRealizadaApiDto>> ObtenerAsync(
         int usuarioId,
         CancellationToken cancellationToken)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Obteniendo ventas realizadas para usuario {UsuarioId} desde repositorio",
-                usuarioId);
-        }
+        _loggerEventGrid.Info(
+            "Obteniendo ventas realizadas para usuario desde repositorio",
+            new Dictionary<string, string> { { "UsuarioId", usuarioId.ToString() } });
 
         var resultados = await _repositorio.ObtenerRealizadasAsync(usuarioId, cancellationToken);
         
