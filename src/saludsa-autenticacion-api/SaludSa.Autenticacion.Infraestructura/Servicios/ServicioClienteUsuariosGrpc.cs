@@ -128,7 +128,7 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
         }
     }
 
-    public async Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+    public async Task<(int? IdAffinity, bool Encontrado, Guid? IdCodigoRol, string? CodigoRol, string? NombreCompania)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
@@ -146,11 +146,22 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
             // Convertir 0 a null (gRPC no acepta null en int32)
             int? idAffinity = respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity;
 
-            return (idAffinity, respuesta.Encontrado);
+            // Convertir strings vacíos a null
+            Guid? idCodigoRol = Guid.TryParse(respuesta.IdCodigoRol, out var idCodigoRolParsed) 
+                ? idCodigoRolParsed 
+                : null;
+            string? codigoRol = string.IsNullOrWhiteSpace(respuesta.CodigoRol) 
+                ? null 
+                : respuesta.CodigoRol;
+            string? nombreCompania = string.IsNullOrWhiteSpace(respuesta.NombreCompania) 
+                ? null 
+                : respuesta.NombreCompania;
+
+            return (idAffinity, respuesta.Encontrado, idCodigoRol, codigoRol, nombreCompania);
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)
         {
-            return (null, false);
+            return (null, false, null, null, null);
         }
         catch (Exception ex)
         {

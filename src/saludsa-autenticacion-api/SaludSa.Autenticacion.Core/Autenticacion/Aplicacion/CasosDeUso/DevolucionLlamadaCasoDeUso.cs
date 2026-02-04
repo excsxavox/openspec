@@ -111,25 +111,31 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 });
             }
 
-            // 6. Obtener IdAffinity de CompaniaNegocio
+            // 6. Obtener IdAffinity, IdCodigoRol, CodigoRol y NombreCompania de CompaniaNegocio
             int? idAffinity = null;
+            Guid? idCodigoRol = null;
+            string? codigoRol = null;
+            string? nombreCompania = null;
             if (contexto.Usuario.IdCompania.HasValue)
             {
                 try
                 {
-                    var (idAffinityObtenido, encontrado) = await _servicioClienteUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                    var (idAffinityObtenido, encontrado, idCodigoRolObtenido, codigoRolObtenido, nombreCompaniaObtenido) = await _servicioClienteUsuarios.ObtenerIdAffinityPorCompaniaAsync(
                         contexto.Usuario.IdCompania.Value,
                         cancellationToken);
                     
-                    if (encontrado && idAffinityObtenido.HasValue)
+                    if (encontrado)
                     {
-                        idAffinity = idAffinityObtenido.Value;
+                        idAffinity = idAffinityObtenido;
+                        idCodigoRol = idCodigoRolObtenido;
+                        codigoRol = codigoRolObtenido;
+                        nombreCompania = nombreCompaniaObtenido;
                     }
                 }
                 catch (Exception ex)
                 {
-                    _loggerEventGrid.Error($"No se pudo obtener IdAffinity de CompaniaNegocio para IdCompania: {contexto.Usuario.IdCompania}", ex);
-                    // Continuar sin IdAffinity si hay error
+                    _loggerEventGrid.Error($"No se pudo obtener información de CompaniaNegocio para IdCompania: {contexto.Usuario.IdCompania}", ex);
+                    // Continuar sin información adicional si hay error
                 }
             }
 
@@ -151,7 +157,10 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                     contexto.InfoUsuarioMicrosoft.NombreCompleto ?? contexto.Usuario.NombreCompleto,
                     contexto.Usuario.TipoUsuario,
                     contexto.Usuario.IdCompania,
-                    idAffinity
+                    idAffinity,
+                    idCodigoRol,
+                    codigoRol,
+                    nombreCompania
                 )
             );
 
