@@ -89,15 +89,16 @@ public class DigitalizacionControlador : VentasControladorBase
                 idJerarquiaZona = zonaGuid;
 
             // Construir el request con los filtros disponibles
-            var consultarVentasRequest = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(
-                idCatEstado: request.Estado,
-                idGrupoProducto: request.GrupoProducto,
-                idProducto: request.Producto,
-                idPlan: request.Plan,
-                idJerarquiaZona: idJerarquiaZona,
-                fechaVentaDesde: request.FechaDesde,
-                fechaVentaHasta: request.FechaHasta,
-                idsClientes: idsClientes);
+            var parametros = new ParametrosConsultaDigitalizacion(
+                IdCatEstado: request.Estado,
+                IdGrupoProducto: request.GrupoProducto,
+                IdProducto: request.Producto,
+                IdPlan: request.Plan,
+                IdJerarquiaZona: idJerarquiaZona,
+                FechaVentaDesde: request.FechaDesde,
+                FechaVentaHasta: request.FechaHasta,
+                IdsClientes: idsClientes);
+            var consultarVentasRequest = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
 
             // Si se proporciona sponsor, usarlo como idCompania
             Guid? idCompania = null;
