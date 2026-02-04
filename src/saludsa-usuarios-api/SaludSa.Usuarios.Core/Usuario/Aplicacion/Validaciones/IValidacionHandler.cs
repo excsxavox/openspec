@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Validaciones;
@@ -117,30 +118,81 @@ public class ValidacionCamposRequeridosHandler : ValidacionHandlerBase
 }
 
 /// <summary>
-/// Valida el número de dígitos de la cédula
+/// Valida que no se ingresen caracteres especiales en Nombres, Apellidos, Identificación (PAS) y Código de usuario.
+/// Nombres y Apellidos: solo letras (incl. tildes y ñ), espacios, guión y apóstrofe.
+/// Identificación (pasaporte): solo letras y números.
+/// Código de usuario: solo letras, números, guión bajo y guión.
+/// </summary>
+public class ValidacionCaracteresEspecialesHandler : ValidacionHandlerBase
+{
+    /// <summary>Letras (Unicode), espacios, guión, apóstrofe. Sin números ni símbolos.</summary>
+    private static readonly Regex SoloLetrasEspaciosGuionApostrofe = new(@"^[\p{L}\s\-']+$", RegexOptions.Compiled);
+
+    /// <summary>Solo letras y números (pasaporte).</summary>
+    private static readonly Regex SoloLetrasYNumeros = new(@"^[a-zA-Z0-9]+$", RegexOptions.Compiled);
+
+    /// <summary>Alfanumérico, guión bajo y guión (código de usuario).</summary>
+    private static readonly Regex SoloAlfanumericoGuion = new(@"^[a-zA-Z0-9_\-]*$", RegexOptions.Compiled);
+
+    protected override void ValidarEspecifico(FilaCargaMasivaDto fila, List<string> errores)
+    {
+        if (!string.IsNullOrWhiteSpace(fila.Nombres) && !SoloLetrasEspaciosGuionApostrofe.IsMatch(fila.Nombres.Trim()))
+        {
+            errores.Add($"Fila {fila.NumeroFila}: NOMBRES no debe contener caracteres especiales ni números. Solo letras, espacios, guión (-) y apóstrofe (').");
+        }
+
+        if (!string.IsNullOrWhiteSpace(fila.Apellidos) && !SoloLetrasEspaciosGuionApostrofe.IsMatch(fila.Apellidos.Trim()))
+        {
+            errores.Add($"Fila {fila.NumeroFila}: APELLIDOS no debe contener caracteres especiales ni números. Solo letras, espacios, guión (-) y apóstrofe (').");
+        }
+
+        var tipoIdentificacion = fila.TipoIdentificacion?.Trim().ToUpperInvariant() ?? string.Empty;
+        var esPasaporte = tipoIdentificacion == "PASAPORTE" || tipoIdentificacion == "PAS";
+        if (esPasaporte && !string.IsNullOrWhiteSpace(fila.Identificacion) && !SoloLetrasYNumeros.IsMatch(fila.Identificacion.Trim()))
+        {
+            errores.Add($"Fila {fila.NumeroFila}: IDENTIFICACIÓN (pasaporte) no debe contener caracteres especiales. Solo letras y números.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(fila.CodUsuario) && !SoloAlfanumericoGuion.IsMatch(fila.CodUsuario.Trim()))
+        {
+            errores.Add($"Fila {fila.NumeroFila}: CÓDIGO DE USUARIO no debe contener caracteres especiales. Solo letras, números, guión (-) y guión bajo (_).");
+        }
+    }
+}
+
+/// <summary>
+/// Valida el número de dígitos de la identificación según el tipo: cédula (10 dígitos) y RUC (13 dígitos).
 /// </summary>
 public class ValidacionDigitosCedulaHandler : ValidacionHandlerBase
 {
     private const int DigitosCedulaEcuador = 10;
+    private const int DigitosRucEcuador = 13;
 
     protected override void ValidarEspecifico(FilaCargaMasivaDto fila, List<string> errores)
     {
         if (string.IsNullOrWhiteSpace(fila.Identificacion))
             return; // Ya se validó en el handler anterior
 
-        // Validar que sea numérico
-        if (!fila.Identificacion.All(char.IsDigit))
+        var tipoNormalizado = fila.TipoIdentificacion?.Trim().ToUpperInvariant() ?? string.Empty;
+        var esCedula = tipoNormalizado == "CEDULA" || tipoNormalizado == "CÉDULA" || tipoNormalizado == "CED";
+        var esRuc = tipoNormalizado == "RUC";
+
+        // Cédula y RUC deben contener solo números
+        if ((esCedula || esRuc) && !fila.Identificacion.All(char.IsDigit))
         {
-            errores.Add($"Fila {fila.NumeroFila}: La IDENTIFICACIÓN debe contener solo números");
+            errores.Add($"Fila {fila.NumeroFila}: La IDENTIFICACIÓN debe contener solo números para {(esCedula ? "CÉDULA" : "RUC")}.");
             return;
         }
 
-        // Validar número de dígitos según tipo de identificación
-        if ((fila.TipoIdentificacion?.ToUpper() == "CEDULA" ||
-             fila.TipoIdentificacion?.ToUpper() == "CÉDULA") &&
-            fila.Identificacion.Length != DigitosCedulaEcuador)
+        if (esCedula && fila.Identificacion.Length != DigitosCedulaEcuador)
         {
             errores.Add($"Fila {fila.NumeroFila}: La CÉDULA debe tener {DigitosCedulaEcuador} dígitos. Valor actual: {fila.Identificacion.Length}");
+            return;
+        }
+
+        if (esRuc && fila.Identificacion.Length != DigitosRucEcuador)
+        {
+            errores.Add($"Fila {fila.NumeroFila}: El RUC debe tener {DigitosRucEcuador} dígitos. Valor actual: {fila.Identificacion.Length}");
         }
     }
 }
@@ -286,9 +338,11 @@ public class ValidacionJerarquiaZonaHandler : ValidacionHandlerBase
 }
 
 /// <summary>
-/// Valida que los IDs de lugares formen una jerarquía válida de lugares
-/// y que sean obligatorios según el nivel de la jerarquía seleccionada
-/// NIVEL 1 = lugar raíz (sin padre), NIVEL 2 = hijo de NIVEL 1, etc.
+/// Valida que la zonificación enviada corresponda exactamente a la jerarquía seleccionada:
+/// Si JERARQUÍA = región: debe enviar exactamente 1 campo (COD. REGIÓN).
+/// Si JERARQUÍA = zona: debe enviar 2 campos (COD. REGIÓN + COD. ZONA).
+/// Si JERARQUÍA = agencia: debe enviar 3 campos (COD. REGIÓN + COD. ZONA + COD. AGENCIA).
+/// Y así para todos los niveles. Valida que cada ID exista en la compañía y que formen cadena padre-hijo.
 /// </summary>
 public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
 {
@@ -315,16 +369,17 @@ public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
         if (!nivel.HasValue)
             return; // Esta validación ya se hizo en ValidacionJerarquiaZonaHandler
 
-        // Validar que al menos se tenga el número mínimo de niveles requeridos según la jerarquía
+        // La zonificación debe corresponder exactamente a la jerarquía seleccionada:
+        // REGIÓN = 1 campo (COD. REGIÓN), ZONA = 2 campos (COD. REGIÓN + COD. ZONA), AGENCIA = 3, etc.
         var nivelesRequeridos = nivel.Value;
-        if (fila.IdsLugares.Count < nivelesRequeridos)
+        if (fila.IdsLugares.Count != nivelesRequeridos)
         {
-            errores.Add($"Fila {fila.NumeroFila}: Se requieren al menos {nivelesRequeridos} nivel(es) de zonificación para la jerarquía con ID '{fila.IdJerarquia}', pero solo se encontraron {fila.IdsLugares.Count}.");
+            errores.Add($"Fila {fila.NumeroFila}: Según la jerarquía seleccionada debe enviar exactamente {nivelesRequeridos} campo(s) de zonificación (ej: REGIÓN=1, ZONA=2, AGENCIA=3). Encontrado: {fila.IdsLugares.Count}.");
             return;
         }
 
-        // Validar la jerarquía de lugares dinámicamente
-        ValidarJerarquiaLugaresDinamica(fila, errores);
+        // Validar que los IDs formen la cadena padre-hijo correspondiente a la zonificación
+        ValidarJerarquiaLugaresDinamica(fila, nivelesRequeridos, errores);
     }
 
     private int? ObtenerNivelJerarquia(Guid idJerarquia)
@@ -336,13 +391,13 @@ public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
     }
 
     /// <summary>
-    /// Valida la jerarquía de lugares de forma dinámica según los niveles que vengan en el Excel usando GUIDs
+    /// Valida la jerarquía de lugares: primer nivel = raíz, cada siguiente = hijo del anterior (zonificación correspondiente a la jerarquía).
     /// </summary>
-    private void ValidarJerarquiaLugaresDinamica(FilaCargaMasivaDto fila, List<string> errores)
+    private void ValidarJerarquiaLugaresDinamica(FilaCargaMasivaDto fila, int nivelesRequeridos, List<string> errores)
     {
         JerarquiaLugarDto? lugarPadre = null;
 
-        for (int i = 0; i < fila.IdsLugares.Count; i++)
+        for (int i = 0; i < nivelesRequeridos && i < fila.IdsLugares.Count; i++)
         {
             var idLugar = fila.IdsLugares[i];
             var numeroNivel = i + 1;

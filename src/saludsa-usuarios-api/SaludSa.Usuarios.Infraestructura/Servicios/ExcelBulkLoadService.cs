@@ -349,11 +349,12 @@ public class ExcelBulkLoadService
         var tieneLugaresDisponibles = lugaresPorId != null && lugaresPorId.Count > 0;
         
         var handler1 = new ValidacionCamposRequeridosHandler(tieneZonasDisponibles, tieneLugaresDisponibles);
+        var handlerCaracteres = new ValidacionCaracteresEspecialesHandler();
         var handler2 = new ValidacionDigitosCedulaHandler();
         var handler3 = new ValidacionEmailHandler();
         var handler4 = new ValidacionCatalogosHandler();
 
-        handlerDuplicados.SetNext(handler1).SetNext(handler2).SetNext(handler3).SetNext(handler4);
+        handlerDuplicados.SetNext(handler1).SetNext(handlerCaracteres).SetNext(handler2).SetNext(handler3).SetNext(handler4);
 
         IValidacionHandler ultimoHandler = handler4;
 
