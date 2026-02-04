@@ -4,7 +4,9 @@ using SaludSa.Compartido.Logging.Abstractions;
 namespace SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 
 /// <summary>
-/// Helper para parsear el campo Telefonos que ahora contiene un JSON con propiedades telefono1, telefono2, telefono3
+/// Helper para parsear el campo Telefonos del contacto.
+/// Soporta: array [{"IdCatTipoTelefono": "guid", "numero": "", "orden": 1}, ...],
+/// objeto legacy {"telefono1": {...}, "telefono2": {...}, "telefono3": {...}} y string simple.
 /// </summary>
 public static class TelefonosJsonHelper
 {
@@ -25,6 +27,12 @@ public static class TelefonosJsonHelper
 
         var trimmed = telefonosJson.Trim();
 
+        // Formato array: [{"IdCatTipoTelefono": "guid", "numero": "", "orden": 1}, ...]
+        if (trimmed.StartsWith('['))
+        {
+            return ParsearTelefonosArray(trimmed, telefonosJson, logger);
+        }
+
         // Si no es JSON (no empieza con {), tratar como string simple (compatibilidad hacia atrás)
         if (!trimmed.StartsWith('{'))
         {
@@ -32,6 +40,93 @@ public static class TelefonosJsonHelper
         }
 
         return ParsearTelefonosJson(trimmed, telefonosJson, logger);
+    }
+
+    /// <summary>
+    /// Parsea teléfonos desde un array JSON con formato [{ IdCatTipoTelefono, numero, orden }, ...].
+    /// Ordena por "orden" y devuelve los tres primeros números.
+    /// </summary>
+    private static (string? Telefono1, string? Telefono2, string? Telefono3) ParsearTelefonosArray(
+        string trimmed,
+        string? telefonosJsonOriginal,
+        ILoggerPort? logger)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(trimmed);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Array)
+            {
+                return (null, null, null);
+            }
+
+            var list = new List<(int Orden, string Numero)>();
+            var index = 0;
+            foreach (var element in root.EnumerateArray())
+            {
+                if (element.ValueKind != JsonValueKind.Object)
+                {
+                    continue;
+                }
+
+                string? numero = null;
+                if (element.TryGetProperty("numero", out var numeroProp) && numeroProp.ValueKind == JsonValueKind.String)
+                {
+                    numero = LimpiarTelefono(numeroProp.GetString());
+                }
+
+                if (string.IsNullOrWhiteSpace(numero))
+                {
+                    continue;
+                }
+
+                var orden = 0;
+                if (element.TryGetProperty("orden", out var ordenProp) && ordenProp.ValueKind == JsonValueKind.Number)
+                {
+                    orden = ordenProp.GetInt32();
+                }
+                else
+                {
+                    index++;
+                    orden = index;
+                }
+
+                list.Add((orden, numero!));
+            }
+
+            var ordenados = list
+                .OrderBy(x => x.Orden)
+                .Select(x => x.Numero)
+                .ToList();
+
+            return (
+                ordenados.Count > 0 ? ordenados[0] : null,
+                ordenados.Count > 1 ? ordenados[1] : null,
+                ordenados.Count > 2 ? ordenados[2] : null);
+        }
+        catch (JsonException ex)
+        {
+            logger?.Warning(
+                "Error al parsear JSON de teléfonos (array)",
+                new Dictionary<string, string>
+                {
+                    { "TelefonosJson", telefonosJsonOriginal ?? "null" },
+                    { "Mensaje", ex.Message }
+                });
+            return (null, null, null);
+        }
+        catch (Exception ex)
+        {
+            logger?.Error(
+                "Error inesperado al parsear JSON de teléfonos (array)",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "TelefonosJson", telefonosJsonOriginal ?? "null" },
+                    { "Mensaje", ex.Message }
+                });
+            return (null, null, null);
+        }
     }
 
     /// <summary>
