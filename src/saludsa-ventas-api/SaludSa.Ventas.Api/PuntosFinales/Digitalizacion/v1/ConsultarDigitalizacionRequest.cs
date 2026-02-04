@@ -30,6 +30,21 @@ public record ConsultarDigitalizacionRequest(
     int? GrupoProducto = null,
 
     /// <summary>
+    /// Filtro opcional por producto
+    /// </summary>
+    int? Producto = null,
+
+    /// <summary>
+    /// Filtro opcional por plan
+    /// </summary>
+    int? Plan = null,
+
+    /// <summary>
+    /// Filtro opcional por zona (IdJerarquiaZona, GUID como string)
+    /// </summary>
+    string? Zona = null,
+
+    /// <summary>
     /// Filtro opcional por región
     /// </summary>
     string? Region = null,
