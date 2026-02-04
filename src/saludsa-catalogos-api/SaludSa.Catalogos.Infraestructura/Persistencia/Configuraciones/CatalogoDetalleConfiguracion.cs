@@ -61,7 +61,7 @@ public class CatalogoDetalleConfiguracion : IEntityTypeConfiguration<Entidades.C
 
         builder.Property(cd => cd.FechaModificacion)
             .HasColumnName("FechaModificacion")
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(cd => cd.FechaEliminacion)
             .HasColumnName("FechaEliminacion");
@@ -74,7 +74,7 @@ public class CatalogoDetalleConfiguracion : IEntityTypeConfiguration<Entidades.C
         builder.Property(cd => cd.UsuarioModificacion)
             .HasColumnName("UsuarioModificacion")
             .HasMaxLength(100)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(cd => cd.UsuarioEliminacion)
             .HasColumnName("UsuarioEliminacion")

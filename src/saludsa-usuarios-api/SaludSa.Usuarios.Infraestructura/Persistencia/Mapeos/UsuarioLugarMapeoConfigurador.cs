@@ -42,7 +42,7 @@ public class UsuarioLugarMapeoConfigurador : IEntityTypeConfiguration<UsuarioLug
 
         builder.Property(e => e.FechaModificacion)
             .HasColumnName("FechaModificacion")
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(e => e.FechaEliminacion)
             .HasColumnName("FechaEliminacion");
@@ -55,7 +55,7 @@ public class UsuarioLugarMapeoConfigurador : IEntityTypeConfiguration<UsuarioLug
         builder.Property(e => e.UsuarioModificacion)
             .HasColumnName("UsuarioModificacion")
             .HasMaxLength(100)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(e => e.UsuarioEliminacion)
             .HasColumnName("UsuarioEliminacion")

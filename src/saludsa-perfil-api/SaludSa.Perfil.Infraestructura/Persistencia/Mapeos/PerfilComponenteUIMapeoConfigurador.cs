@@ -44,7 +44,7 @@ public class PerfilComponenteUIMapeoConfigurador : IEntityTypeConfiguration<Perf
 
         builder.Property(pc => pc.FechaModificacion)
             .HasColumnName("FechaModificacion")
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(pc => pc.FechaEliminacion)
             .HasColumnName("FechaEliminacion");
@@ -57,7 +57,7 @@ public class PerfilComponenteUIMapeoConfigurador : IEntityTypeConfiguration<Perf
         builder.Property(pc => pc.UsuarioModificacion)
             .HasColumnName("UsuarioModificacion")
             .HasMaxLength(100)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(pc => pc.UsuarioEliminacion)
             .HasColumnName("UsuarioEliminacion")

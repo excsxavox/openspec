@@ -64,7 +64,7 @@ public class PermisoMapeoConfigurador : IEntityTypeConfiguration<Permiso>
 
         builder.Property(p => p.FechaModificacion)
             .HasColumnName("FechaModificacion")
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(p => p.FechaEliminacion)
             .HasColumnName("FechaEliminacion");
@@ -77,7 +77,7 @@ public class PermisoMapeoConfigurador : IEntityTypeConfiguration<Permiso>
         builder.Property(p => p.UsuarioModificacion)
             .HasColumnName("UsuarioModificacion")
             .HasMaxLength(100)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(p => p.UsuarioEliminacion)
             .HasColumnName("UsuarioEliminacion")

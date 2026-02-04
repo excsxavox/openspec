@@ -48,7 +48,7 @@ public class ComponenteUiPermisoMapeoConfigurador : IEntityTypeConfiguration<Com
 
         builder.Property(cup => cup.FechaModificacion)
             .HasColumnName("FechaModificacion")
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(cup => cup.FechaEliminacion)
             .HasColumnName("FechaEliminacion");
@@ -61,7 +61,7 @@ public class ComponenteUiPermisoMapeoConfigurador : IEntityTypeConfiguration<Com
         builder.Property(cup => cup.UsuarioModificacion)
             .HasColumnName("UsuarioModificacion")
             .HasMaxLength(100)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(cup => cup.UsuarioEliminacion)
             .HasColumnName("UsuarioEliminacion")

@@ -57,7 +57,7 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
 
         builder.Property(p => p.FechaModificacion)
             .HasColumnName("FechaModificacion")
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(p => p.FechaEliminacion)
             .HasColumnName("FechaEliminacion");
@@ -70,7 +70,7 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
         builder.Property(p => p.UsuarioModificacion)
             .HasColumnName("UsuarioModificacion")
             .HasMaxLength(100)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(p => p.UsuarioEliminacion)
             .HasColumnName("UsuarioEliminacion")

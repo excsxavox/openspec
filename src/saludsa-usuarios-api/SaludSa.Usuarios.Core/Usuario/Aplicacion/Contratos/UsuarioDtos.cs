@@ -82,7 +82,7 @@ public record UsuarioRespuesta(
     Guid? IdPerfil, // ID del perfil activo del usuario (null si no tiene perfil)
     bool Activo,
     DateTime FechaCreacion,
-    DateTime FechaModificacion,
+    DateTime? FechaModificacion,
     ZonaJerarquiaDto? ZonaJerarquia, // Jerarquía de zona desde la hoja hacia arriba
     List<LugarJerarquiaDto> Lugares, // Lista de lugares con sus jerarquías hacia arriba
     Guid? TipoIdentificacion, // Tipo de identificación del usuario

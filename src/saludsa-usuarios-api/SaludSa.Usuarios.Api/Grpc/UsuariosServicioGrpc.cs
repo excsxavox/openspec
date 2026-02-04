@@ -159,7 +159,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             IdCompania = usuario.IdCompania.ToString(), // IdTenant de CompaniaNegocio
             EsActivo = usuario.Activo,
             FechaCreacion = usuario.FechaCreacion.ToString("o"),
-            FechaModificacion = usuario.FechaModificacion.ToString("o"),
+            FechaModificacion = usuario.FechaModificacion?.ToString("o") ?? string.Empty,
             IdAffinity = usuario.IdAffinity ?? 0, // Si es null, se envía 0 (gRPC no acepta null en int32)
             Documento = usuario.Identificacion ?? string.Empty // Número de identificación del usuario
         };
