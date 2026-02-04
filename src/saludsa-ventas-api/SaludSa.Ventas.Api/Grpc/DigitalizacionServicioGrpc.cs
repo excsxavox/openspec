@@ -330,12 +330,13 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         DateTime? fechaDesde,
         DateTime? fechaHasta)
     {
-        return ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(
-            idCatEstado: string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
-            idGrupoProducto: request.GrupoProducto > 0 ? request.GrupoProducto : null,
-            fechaVentaDesde: fechaDesde,
-            fechaVentaHasta: fechaHasta,
-            idsClientes: idsClientes);
+        var parametros = new ParametrosConsultaDigitalizacion(
+            IdCatEstado: string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
+            IdGrupoProducto: request.GrupoProducto > 0 ? request.GrupoProducto : null,
+            FechaVentaDesde: fechaDesde,
+            FechaVentaHasta: fechaHasta,
+            IdsClientes: idsClientes);
+        return ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
     }
 
     /// <summary>
