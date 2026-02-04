@@ -65,14 +65,16 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
 
             var jsonData = JsonSerializer.Serialize(evento, JsonOptions);
 
-            var cloudEvent = new Azure.Messaging.CloudEvent(
-                source: $"/microservicio/{_servicioOrigen}",
-                type: evento.TipoEvento,
+            var eventGridEvent = new EventGridEvent(
+                subject: $"/microservicio/{_servicioOrigen}",
+                eventType: evento.TipoEvento,
                 data: BinaryData.FromString(jsonData),
-                dataContentType: "application/json"
+                dataVersion: "1.0"
             );
 
-            await _eventGridClient.SendEventAsync(cloudEvent);
+            await _eventGridClient.SendEventAsync(eventGridEvent);
+            if (_logger != null && _logger.IsEnabled(LogLevel.Information))
+                _logger.LogInformation("Evento de auditoría publicado a Event Grid: {TipoEvento}", evento.TipoEvento);
         }
         catch (Exception ex)
         {
