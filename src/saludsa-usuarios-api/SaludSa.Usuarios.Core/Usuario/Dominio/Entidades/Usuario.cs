@@ -93,9 +93,6 @@ public class Usuario : EntidadAuditableConCompania
         if (datos.IdCompania == Guid.Empty)
             throw new ArgumentException("El ID de compañía es requerido");
 
-        if (string.IsNullOrWhiteSpace(datos.NombreUsuario))
-            throw new ArgumentException("El nombre de usuario es requerido");
-
         IdUsuario = Guid.NewGuid();
         Correo = datos.Correo;
         Nombre = datos.Nombre;
@@ -165,10 +162,8 @@ public class Usuario : EntidadAuditableConCompania
     /// </summary>
     public void ActualizarNombreUsuario(string nombreUsuario, string usuarioAuditoria = UsuarioSistema)
     {
-        if (nombreUsuario == null)
-            throw new ArgumentException("El nombre de usuario no puede ser null", nameof(nombreUsuario));
-
-        NombreUsuario = nombreUsuario;
+        // Si es null, usar string.Empty ya que la columna en BD no acepta NULL
+        NombreUsuario = nombreUsuario ?? string.Empty;
         MarcarModificacion(usuarioAuditoria);
     }
 

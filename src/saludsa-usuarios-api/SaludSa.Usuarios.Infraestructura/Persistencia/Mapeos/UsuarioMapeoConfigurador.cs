@@ -70,8 +70,7 @@ public class UsuarioMapeoConfigurador : IEntityTypeConfiguration<UsuarioEntidad>
 
         builder.Property(u => u.NombreUsuario)
             .HasColumnName("NombreUsuario")
-            .HasMaxLength(100)
-            .IsRequired();
+            .HasMaxLength(100);
 
         // Campos de auditoría (heredados de EntidadAuditable)
         builder.Property(u => u.Activo)
