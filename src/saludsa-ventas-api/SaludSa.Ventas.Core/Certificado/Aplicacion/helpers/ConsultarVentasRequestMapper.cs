@@ -14,6 +14,9 @@ public static class ConsultarVentasRequestMapper
     /// </summary>
     /// <param name="idCatEstado">Estado de la venta (opcional)</param>
     /// <param name="idGrupoProducto">ID del grupo de producto (opcional)</param>
+    /// <param name="idProducto">ID del producto (opcional)</param>
+    /// <param name="idPlan">ID del plan (opcional)</param>
+    /// <param name="idJerarquiaZona">ID de jerarquía zona (opcional)</param>
     /// <param name="fechaVentaDesde">Fecha de venta desde (opcional)</param>
     /// <param name="fechaVentaHasta">Fecha de venta hasta (opcional)</param>
     /// <param name="idsClientes">Lista de IDs de clientes (opcional)</param>
@@ -21,6 +24,9 @@ public static class ConsultarVentasRequestMapper
     public static ConsultarVentasRequest ConstruirDesdeParametrosDigitalizacion(
         string? idCatEstado = null,
         int? idGrupoProducto = null,
+        int? idProducto = null,
+        int? idPlan = null,
+        Guid? idJerarquiaZona = null,
         DateTime? fechaVentaDesde = null,
         DateTime? fechaVentaHasta = null,
         List<Guid>? idsClientes = null)
@@ -28,6 +34,9 @@ public static class ConsultarVentasRequestMapper
         return new ConsultarVentasRequest(
             IdCatEstado: idCatEstado,
             IdGrupoProducto: idGrupoProducto,
+            IdProducto: idProducto,
+            IdPlan: idPlan,
+            IdJerarquiaZona: idJerarquiaZona,
             FechaVentaDesde: fechaVentaDesde,
             FechaVentaHasta: fechaVentaHasta,
             IdsClientes: idsClientes);

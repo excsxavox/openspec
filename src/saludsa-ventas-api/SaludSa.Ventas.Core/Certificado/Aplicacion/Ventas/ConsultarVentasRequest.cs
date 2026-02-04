@@ -18,6 +18,7 @@ public record ConsultarVentasRequest(
     int? IdGrupoProducto = null,
     int? IdProducto = null,
     int? IdPlan = null,
+    Guid? IdJerarquiaZona = null,
     decimal? MontoMinimo = null,
     decimal? MontoMaximo = null,
     DateTime? FechaCreacionDesde = null,

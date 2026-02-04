@@ -21,55 +21,135 @@ public class ExcelBulkLoadService
 
     /// <summary>
     /// Detecta dinámicamente las columnas de zonificación buscando en la fila de headers
-    /// columnas que contengan "ZONIFICACIÓN" o "NIVEL" en su nombre
+    /// el formato "COD.{nombre jerarquía} (ver catálogo)" (ej: COD. PROVINCIA*, COD. CIUDAD, COD. ZONA/SUCURSAL).
+    /// Devuelve índices de columna y el texto del header de cada una (en orden).
     /// </summary>
-    private static List<int> DetectarColumnasZonificacion(IXLWorksheet worksheet, int filaHeader)
+    private static (List<int> Columnas, List<string> Headers) DetectarColumnasZonificacion(IXLWorksheet worksheet, int filaHeader)
     {
         var columnasZonificacion = new List<int>();
+        var headers = new List<string>();
         var lastColumnUsed = worksheet.LastColumnUsed();
         var maxColumn = lastColumnUsed?.ColumnNumber() ?? 0;
 
-        // Buscar desde la columna I (9) en adelante, ya que las columnas A-H son campos fijos
         for (int columna = 9; columna <= maxColumn; columna++)
         {
             var headerValue = worksheet.Cell(filaHeader, columna).GetString().Trim();
-            
-            // Buscar columnas que contengan "ZONIFICACIÓN" o "NIVEL" (case-insensitive)
-            if (!string.IsNullOrWhiteSpace(headerValue) &&
-                (headerValue.Contains("ZONIFICACIÓN", StringComparison.OrdinalIgnoreCase) ||
-                 headerValue.Contains("ZONIFICACION", StringComparison.OrdinalIgnoreCase) ||
-                 headerValue.Contains("NIVEL", StringComparison.OrdinalIgnoreCase)))
+
+            if (string.IsNullOrWhiteSpace(headerValue))
+            {
+                continue;
+            }
+
+            var esColumnaJerarquia = headerValue.Contains("COD.", StringComparison.OrdinalIgnoreCase) &&
+                (headerValue.Contains("(ver catálogo)", StringComparison.OrdinalIgnoreCase) ||
+                 headerValue.Contains("(ver catalogo)", StringComparison.OrdinalIgnoreCase));
+
+            if (esColumnaJerarquia)
             {
                 columnasZonificacion.Add(columna);
+                headers.Add(headerValue);
             }
         }
 
-        // Ordenar las columnas para mantener el orden de izquierda a derecha
-        columnasZonificacion.Sort();
-        
-        return columnasZonificacion;
+        return (columnasZonificacion, headers);
     }
 
     /// <summary>
-    /// Lee el archivo Excel desde Blob Storage y extrae las filas de la hoja 3
+    /// Detecta columnas de zonificación por tipos de zona de la jerarquía (ej. PROVINCIA, CIUDAD, ZONA/SUCURSAL).
+    /// Busca en orden: para cada tipo encuentra la primera columna cuyo header contenga ese tipo (case-insensitive).
+    /// Devuelve índices de columna y headers en el orden esperado por la plantilla.
     /// </summary>
-    public async Task<List<FilaCargaMasivaDto>> LeerExcelAsync(
+    private static (List<int> Columnas, List<string> Headers) DetectarColumnasZonificacionPorTipos(
+        IXLWorksheet worksheet,
+        int filaHeader,
+        List<string> tiposZonaPorNivel)
+    {
+        var columnasZonificacion = new List<int>();
+        var headers = new List<string>();
+        var lastColumnUsed = worksheet.LastColumnUsed();
+        var maxColumn = lastColumnUsed?.ColumnNumber() ?? 0;
+        var columnaInicio = 9;
+
+        foreach (var tipoZona in tiposZonaPorNivel)
+        {
+            if (string.IsNullOrWhiteSpace(tipoZona))
+            {
+                continue;
+            }
+
+            var tipoNormalizado = tipoZona.Trim();
+            var encontrada = false;
+
+            for (int columna = columnaInicio; columna <= maxColumn; columna++)
+            {
+                var headerValue = worksheet.Cell(filaHeader, columna).GetString().Trim();
+
+                if (!string.IsNullOrWhiteSpace(headerValue) &&
+                    headerValue.Contains(tipoNormalizado, StringComparison.OrdinalIgnoreCase))
+                {
+                    columnasZonificacion.Add(columna);
+                    headers.Add(headerValue);
+                    columnaInicio = columna + 1;
+                    encontrada = true;
+                    break;
+                }
+            }
+
+            if (!encontrada)
+            {
+                break;
+            }
+        }
+
+        return (columnasZonificacion, headers);
+    }
+
+    /// <summary>
+    /// Lee el archivo Excel y extrae las filas de la hoja 3.
+    /// Si se proporciona <paramref name="tiposZonaPorNivel"/>, detecta columnas de zonificación por tipo (ej. PROVINCIA, CIUDAD)
+    /// y devuelve los headers encontrados para validar que concuerden con la jerarquía de la compañía.
+    /// </summary>
+    /// <param name="excelStream">Stream del archivo Excel.</param>
+    /// <param name="tiposZonaPorNivel">Tipos de zona por nivel de la compañía (opcional). Si se envía, se detectan columnas por coincidencia de nombre.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de filas y lista de headers de zonificación (en orden) para validación.</returns>
+    public async Task<(List<FilaCargaMasivaDto> Filas, List<string> HeadersZonificacion)> LeerExcelAsync(
         Stream excelStream,
+        List<string>? tiposZonaPorNivel = null,
         CancellationToken cancellationToken = default)
     {
+        await Task.CompletedTask.ConfigureAwait(false);
+
         try
         {
             using var workbook = new XLWorkbook(excelStream);
             var worksheet = ObtenerHojaTres(workbook);
             var filaHeader = BuscarFilaHeaders(worksheet);
-            var columnasZonificacion = DetectarColumnasZonificacion(worksheet, filaHeader);
-            
-            if (columnasZonificacion.Count == 0)
+
+            List<int> columnasZonificacion;
+            List<string> headersZonificacion;
+
+            if (tiposZonaPorNivel != null && tiposZonaPorNivel.Count > 0)
             {
-                _logger.LogWarning("No se encontraron columnas de zonificación en el Excel. Se esperan columnas que contengan 'ZONIFICACIÓN' o 'NIVEL' en el header.");
+                (columnasZonificacion, headersZonificacion) = DetectarColumnasZonificacionPorTipos(worksheet, filaHeader, tiposZonaPorNivel);
+
+                if (columnasZonificacion.Count == 0)
+                {
+                    _logger.LogWarning("No se encontraron columnas de zonificación que coincidan con la jerarquía de la compañía. Tipos esperados: {Tipos}", string.Join(", ", tiposZonaPorNivel));
+                }
+            }
+            else
+            {
+                (columnasZonificacion, headersZonificacion) = DetectarColumnasZonificacion(worksheet, filaHeader);
+
+                if (columnasZonificacion.Count == 0)
+                {
+                    _logger.LogWarning("No se encontraron columnas de zonificación en el Excel. Se esperan headers con formato 'COD.{{nombre jerarquía}} (ver catálogo)' (ej: COD. PROVINCIA*, COD. CIUDAD, COD. ZONA/SUCURSAL).");
+                }
             }
 
-            return LeerFilasDatos(worksheet, filaHeader, columnasZonificacion);
+            var filas = LeerFilasDatos(worksheet, filaHeader, columnasZonificacion);
+            return (filas, headersZonificacion);
         }
         catch (Exception ex)
         {

@@ -83,10 +83,18 @@ public class DigitalizacionControlador : VentasControladorBase
                     cancellationToken);
             }
 
+            // Parsear Zona (GUID como string) a Guid? para el filtro
+            Guid? idJerarquiaZona = null;
+            if (!string.IsNullOrWhiteSpace(request.Zona) && Guid.TryParse(request.Zona, out var zonaGuid) && zonaGuid != Guid.Empty)
+                idJerarquiaZona = zonaGuid;
+
             // Construir el request con los filtros disponibles
             var consultarVentasRequest = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(
                 idCatEstado: request.Estado,
                 idGrupoProducto: request.GrupoProducto,
+                idProducto: request.Producto,
+                idPlan: request.Plan,
+                idJerarquiaZona: idJerarquiaZona,
                 fechaVentaDesde: request.FechaDesde,
                 fechaVentaHasta: request.FechaHasta,
                 idsClientes: idsClientes);

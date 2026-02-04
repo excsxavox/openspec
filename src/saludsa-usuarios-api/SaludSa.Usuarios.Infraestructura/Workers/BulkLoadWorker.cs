@@ -301,16 +301,18 @@ public class BulkLoadWorker : BackgroundService
             new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), request.Progreso, request.TotalFilas, request.FilasExitosas, request.FilasConErrores, request.Mensaje, request.PasosProgreso), cancellationToken);
     }
 
-    private async Task<Dictionary<Guid, int>> ObtenerZonasDisponiblesAsync(
+    private async Task<(Dictionary<Guid, int> NivelesPorIdZona, List<string> TiposZonaPorNivel)> ObtenerZonasDisponiblesAsync(
         Guid idCompania,
         CancellationToken cancellationToken)
     {
         var nivelesPorIdZona = new Dictionary<Guid, int>();
+        var tiposZonaPorNivel = new List<string>();
 
         try
         {
             var jerarquiaZonas = await ObtenerJerarquiaZonasAsync(idCompania, cancellationToken);
             ProcesarZonasPorId(jerarquiaZonas, nivelesPorIdZona);
+            tiposZonaPorNivel = ExtraerTiposZonaPorNivelOrdenados(jerarquiaZonas);
             LogZonasObtenidas(nivelesPorIdZona);
         }
         catch (Exception ex)
@@ -318,7 +320,48 @@ public class BulkLoadWorker : BackgroundService
             _logger.LogWarning(ex, "No se pudieron obtener las zonas disponibles para validación. Continuando con validación básica del Excel.");
         }
 
-        return nivelesPorIdZona;
+        return (nivelesPorIdZona, tiposZonaPorNivel);
+    }
+
+    /// <summary>
+    /// Extrae los tipos de zona (o nombres) por nivel ordenados según la jerarquía de la compañía.
+    /// Se usa para validar que los headers del Excel concuerden con la plantilla esperada.
+    /// </summary>
+    private static List<string> ExtraerTiposZonaPorNivelOrdenados(JerarquiaZonasRespuesta jerarquiaZonas)
+    {
+        var porNivel = new List<(int Nivel, string TipoONombre)>();
+
+        foreach (var zona in jerarquiaZonas.Zonas)
+        {
+            ExtraerTiposRecursivamente(zona, porNivel);
+        }
+
+        return porNivel
+            .OrderBy(x => x.Nivel)
+            .Select(x => x.TipoONombre)
+            .ToList();
+    }
+
+    private static void ExtraerTiposRecursivamente(
+        JerarquiaZonaDto zona,
+        List<(int Nivel, string TipoONombre)> porNivel)
+    {
+        var tipoONombre = !string.IsNullOrWhiteSpace(zona.TipoZona)
+            ? zona.TipoZona.Trim()
+            : (zona.NombreZona ?? string.Empty).Trim();
+
+        if (!string.IsNullOrEmpty(tipoONombre))
+        {
+            porNivel.Add((zona.Nivel, tipoONombre));
+        }
+
+        if (zona.Hijos != null)
+        {
+            foreach (var hijo in zona.Hijos)
+            {
+                ExtraerTiposRecursivamente(hijo, porNivel);
+            }
+        }
     }
 
     private async Task<JerarquiaZonasRespuesta> ObtenerJerarquiaZonasAsync(Guid idCompania, CancellationToken cancellationToken)
@@ -758,13 +801,14 @@ public class BulkLoadWorker : BackgroundService
         return pasosProgreso;
     }
 
-    private static async Task<List<FilaCargaMasivaDto>> DescargarYLeerExcelAsync(
+    private static async Task<(List<FilaCargaMasivaDto> Filas, List<string> HeadersZonificacion)> DescargarYLeerExcelAsync(
         BulkLoadJob job,
         IBulkLoadJobRepositorio jobRepositorio,
         ExcelBulkLoadService excelService,
         IBlobStorageService blobStorageService,
         BulkLoadServiceBusService serviceBusService,
         List<ProgresoPasoDto> pasosProgreso,
+        List<string> tiposZonaPorNivel,
         CancellationToken cancellationToken)
     {
         await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(10, "Descargando archivo Excel desde Blob Storage...", pasosProgreso), cancellationToken);
@@ -783,7 +827,7 @@ public class BulkLoadWorker : BackgroundService
 
         try
         {
-            var filas = await excelService.LeerExcelAsync(excelStream, cancellationToken);
+            var (filas, headersZonificacion) = await excelService.LeerExcelAsync(excelStream, tiposZonaPorNivel, cancellationToken);
             job.TotalFilas = filas.Count;
 
             if (filas.Count == 0)
@@ -791,7 +835,7 @@ public class BulkLoadWorker : BackgroundService
                 throw new InvalidOperationException("El archivo Excel no contiene filas de datos");
             }
 
-            return filas;
+            return (filas, headersZonificacion);
         }
         finally
         {
@@ -799,7 +843,7 @@ public class BulkLoadWorker : BackgroundService
         }
     }
 
-    private async Task<(Dictionary<Guid, int> nivelesPorIdZona, Dictionary<Guid, JerarquiaLugarDto> lugaresPorId, HashSet<string> tiposIdentificacion)> ObtenerDatosValidacionAsync(
+    private async Task<(Dictionary<Guid, int> nivelesPorIdZona, Dictionary<Guid, JerarquiaLugarDto> lugaresPorId, HashSet<string> tiposIdentificacion, List<string> tiposZonaPorNivel)> ObtenerDatosValidacionAsync(
         BulkLoadJob job,
         IBulkLoadJobRepositorio jobRepositorio,
         BulkLoadServiceBusService serviceBusService,
@@ -808,14 +852,79 @@ public class BulkLoadWorker : BackgroundService
         CancellationToken cancellationToken)
     {
         await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(25, "Obteniendo zonas disponibles de la compañía...", pasosProgreso, totalFilas), cancellationToken);
-        var nivelesPorIdZona = await ObtenerZonasDisponiblesAsync(job.IdCompania, cancellationToken);
+        var (nivelesPorIdZona, tiposZonaPorNivel) = await ObtenerZonasDisponiblesAsync(job.IdCompania, cancellationToken);
 
         await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(26, "Obteniendo lugares disponibles de la compañía...", pasosProgreso, totalFilas), cancellationToken);
         var lugaresPorId = await ObtenerLugaresDisponiblesAsync(job.IdCompania, cancellationToken);
 
         var tiposIdentificacionValidos = await ObtenerTiposIdentificacionValidosAsync(cancellationToken);
 
-        return (nivelesPorIdZona, lugaresPorId, tiposIdentificacionValidos);
+        return (nivelesPorIdZona, lugaresPorId, tiposIdentificacionValidos, tiposZonaPorNivel);
+    }
+
+    /// <summary>
+    /// Valida que los headers de zonificación del Excel concuerden con la jerarquía de la compañía (tipos por nivel).
+    /// Si la validación falla, marca el job como Fallido y publica el evento. Retorna true si hubo error, false si está ok.
+    /// </summary>
+    private static async Task<bool> ValidarHeadersZonificacionAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        BulkLoadServiceBusService serviceBusService,
+        List<string> headersZonificacion,
+        List<string> tiposZonaPorNivel,
+        List<ProgresoPasoDto> pasosProgreso,
+        ILogger<BulkLoadWorker> logger,
+        CancellationToken cancellationToken)
+    {
+        if (tiposZonaPorNivel == null || tiposZonaPorNivel.Count == 0)
+        {
+            return false;
+        }
+
+        var errores = new List<string>();
+
+        if (headersZonificacion.Count != tiposZonaPorNivel.Count)
+        {
+            var esperado = string.Join(", ", tiposZonaPorNivel);
+            var encontrado = headersZonificacion.Count > 0
+                ? string.Join(", ", headersZonificacion)
+                : "(ninguna columna de zonificación detectada)";
+            errores.Add($"La plantilla debe tener columnas de zonificación que concuerden con la jerarquía de la compañía. Esperado: {tiposZonaPorNivel.Count} nivel(es) ({esperado}). Encontrado: {headersZonificacion.Count} columna(s) ({encontrado}).");
+        }
+        else
+        {
+            for (int i = 0; i < tiposZonaPorNivel.Count; i++)
+            {
+                var tipoEsperado = tiposZonaPorNivel[i].Trim();
+                var headerEncontrado = i < headersZonificacion.Count ? headersZonificacion[i] : string.Empty;
+
+                if (string.IsNullOrWhiteSpace(headerEncontrado) ||
+                    !headerEncontrado.Contains(tipoEsperado, StringComparison.OrdinalIgnoreCase))
+                {
+                    errores.Add($"Columna de zonificación nivel {i + 1}: se esperaba un header que contenga '{tipoEsperado}' (ej: COD. {tipoEsperado}*). Encontrado: '{headerEncontrado}'.");
+                }
+            }
+        }
+
+        if (errores.Count == 0)
+        {
+            return false;
+        }
+
+        var erroresDto = errores.Select((e, idx) => new ErrorValidacionDto(idx + 1, "HeadersZonificacion", e)).ToList();
+        job.ErroresJson = JsonSerializer.Serialize(erroresDto);
+        job.FilasConErrores = 0;
+        job.FilasExitosas = 0;
+        job.Progreso = 28;
+        job.Estado = EstadoBulkLoadJob.Fallido;
+        job.FechaFinalizacion = DateTime.UtcNow;
+        job.Mensaje = "La plantilla no concuerda con la jerarquía de zonificación de la compañía. Revise los headers de las columnas de zonificación.";
+
+        await jobRepositorio.ActualizarAsync(job, cancellationToken);
+        await serviceBusService.PublicarEventoFallidoAsync(job.Id, job.Mensaje, erroresDto, cancellationToken);
+
+        logger.LogWarning("Validación de headers de zonificación fallida. JobId: {JobId}. Errores: {Errores}", job.Id, string.Join("; ", errores));
+        return true;
     }
 
     private static async Task<List<ResultadoValidacionFila>?> ValidarFilasExcelAsync(
@@ -982,10 +1091,17 @@ public class BulkLoadWorker : BackgroundService
         {
             var pasosProgreso = await InicializarProcesamientoAsync(job, context.JobRepositorio, context.ServiceBusService, cancellationToken);
 
-            var filas = await DescargarYLeerExcelAsync(job, context.JobRepositorio, context.ExcelService, context.BlobStorageService, context.ServiceBusService, pasosProgreso, cancellationToken);
+            var (nivelesPorIdZona, lugaresPorId, tiposIdentificacion, tiposZonaPorNivel) =
+                await ObtenerDatosValidacionAsync(job, context.JobRepositorio, context.ServiceBusService, pasosProgreso, 0, cancellationToken);
 
-            var (nivelesPorIdZona, lugaresPorId, tiposIdentificacion) =
-                await ObtenerDatosValidacionAsync(job, context.JobRepositorio, context.ServiceBusService, pasosProgreso, filas.Count, cancellationToken);
+            var (filas, headersZonificacion) = await DescargarYLeerExcelAsync(
+                job, context.JobRepositorio, context.ExcelService, context.BlobStorageService, context.ServiceBusService, pasosProgreso, tiposZonaPorNivel, cancellationToken);
+
+            if (await ValidarHeadersZonificacionAsync(
+                job, context.JobRepositorio, context.ServiceBusService, headersZonificacion, tiposZonaPorNivel, pasosProgreso, context.Logger, cancellationToken))
+            {
+                return;
+            }
 
             var contextValidacion = new ValidarFilasExcelContext(
                 job,
