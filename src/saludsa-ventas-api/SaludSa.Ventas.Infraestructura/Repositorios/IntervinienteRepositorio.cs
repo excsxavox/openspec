@@ -105,7 +105,8 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                     { ClaveLogNumeroIdentificacion, filtros.NumeroIdentificacion ?? "N/A" },
                     { "IdIntervinientes", filtros.IdIntervinientes?.ToString() ?? "N/A" }
                 });
-            throw new InvalidOperationException($"Error al consultar todos los intervinientes. IdCompania: {filtros.IdCompania}", ex);
+            var idCompaniaTexto = filtros.IdCompania.HasValue ? filtros.IdCompania.Value.ToString() : "N/A";
+            throw new InvalidOperationException($"Error al consultar todos los intervinientes. IdCompania: {idCompaniaTexto}", ex);
         }
     }
 
