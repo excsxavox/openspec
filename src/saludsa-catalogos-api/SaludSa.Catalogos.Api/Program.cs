@@ -245,12 +245,12 @@ static void ConfigurarOpciones(WebApplicationBuilder builder)
             .Get<Dictionary<string, CatalogoConfig>>() ?? new Dictionary<string, CatalogoConfig>();
     });
 
-    // Configurar credenciales de Affinity desde Key Vault
-    builder.Services.Configure<AffinityCredencialesOptions>(options =>
+    // Configurar credenciales de Affinity desde Key Vault usando IServicioKeyVault
+    builder.Services.AddSingleton<IConfigureOptions<AffinityCredencialesOptions>>(sp =>
     {
-        options.Username = builder.Configuration["Affinity:Username"] ?? "";
-        options.Password = builder.Configuration["Affinity:Password"] ?? "";
-        options.BaseUrl = builder.Configuration["Affinity:BaseUrl"] ?? "";
+        return new ConfigureAffinityCredencialesOptions(
+            sp.GetRequiredService<IServicioKeyVault>(),
+            builder.Configuration);
     });
 }
 
