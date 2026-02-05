@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Reflection;
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -1485,12 +1486,11 @@ public class ReporteControlador : ControllerBase
                 FechaEvento = DateTime.UtcNow
             };
 
-            // Obtener usuario e IP desde HttpContext
+            // Obtener usuario, IP y correlación desde HttpContext (documento H1-RVD: usuario, fecha, filtros)
             if (_httpContextAccessor?.HttpContext != null)
             {
-                evento.Usuario = _httpContextAccessor.HttpContext.User?.Identity?.Name 
-                    ?? _httpContextAccessor.HttpContext.User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
-                evento.IpCliente = _httpContextAccessor.HttpContext.Connection?.RemoteIpAddress?.ToString();
+                evento.Usuario = ObtenerUsuarioAuditoria(_httpContextAccessor.HttpContext.User);
+                evento.IpCliente = ObtenerIpCliente(_httpContextAccessor.HttpContext);
                 evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
             }
             else
@@ -1550,12 +1550,11 @@ public class ReporteControlador : ControllerBase
                 FechaEvento = DateTime.UtcNow
             };
 
-            // Obtener usuario e IP desde HttpContext
+            // Obtener usuario, IP y correlación desde HttpContext (documento H1-RVD: usuario, fecha, filtros)
             if (_httpContextAccessor?.HttpContext != null)
             {
-                evento.Usuario = _httpContextAccessor.HttpContext.User?.Identity?.Name 
-                    ?? _httpContextAccessor.HttpContext.User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
-                evento.IpCliente = _httpContextAccessor.HttpContext.Connection?.RemoteIpAddress?.ToString();
+                evento.Usuario = ObtenerUsuarioAuditoria(_httpContextAccessor.HttpContext.User);
+                evento.IpCliente = ObtenerIpCliente(_httpContextAccessor.HttpContext);
                 evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
             }
             else
@@ -1582,6 +1581,48 @@ public class ReporteControlador : ControllerBase
                 { ClaveTipoReporte, tipoReporte }
             });
         }
+    }
+
+    /// <summary>
+    /// Obtiene la IP del cliente para auditoría. Prioriza X-Forwarded-For (primer IP = cliente real tras proxy) y X-Real-IP; si no hay, usa RemoteIpAddress.
+    /// </summary>
+    private static string? ObtenerIpCliente(HttpContext context)
+    {
+        if (context?.Request?.Headers == null)
+            return null;
+
+        var forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(forwardedFor))
+        {
+            var firstIp = forwardedFor.Split(',')[0].Trim();
+            if (!string.IsNullOrWhiteSpace(firstIp))
+                return firstIp;
+        }
+
+        var realIp = context.Request.Headers["X-Real-IP"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(realIp))
+            return realIp;
+
+        return context.Connection?.RemoteIpAddress?.ToString();
+    }
+
+    /// <summary>
+    /// Obtiene el usuario para auditoría desde varios claims del JWT (documento H1-RVD: "qué usuario generó el reporte").
+    /// Orden: Name, Email, preferred_username, unique_name, sub.
+    /// </summary>
+    private static string? ObtenerUsuarioAuditoria(ClaimsPrincipal? user)
+    {
+        if (user == null)
+            return null;
+
+        var value = user.Identity?.Name
+            ?? user.FindFirst(ClaimTypes.Email)?.Value
+            ?? user.FindFirst("preferred_username")?.Value
+            ?? user.FindFirst("unique_name")?.Value
+            ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? user.FindFirst("sub")?.Value;
+
+        return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
     #endregion

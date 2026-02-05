@@ -132,11 +132,10 @@ public static class ServiceCollectionExtensions
         catch (Exception ex) when (ex is Azure.RequestFailedException || ex.InnerException is System.Net.Sockets.SocketException)
         {
             throw new InvalidOperationException(
-                $"No se pudo obtener EventGrid TopicKey desde KeyVault (secreto '{secretName}'). " +
-                $"Error: {ex.Message}", ex);
+                $"No se pudo obtener EventGrid TopicKey desde Key Vault (secreto '{secretName}'). Asegúrese de tener acceso a Key Vault. Error: {ex.Message}", ex);
         }
 
-        throw new InvalidOperationException($"EventGrid TopicKey no encontrado en KeyVault con el nombre '{secretName}'. Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}' en appsettings para desarrollo local");
+        throw new InvalidOperationException($"EventGrid TopicKey no encontrado en KeyVault con el nombre '{secretName}'.");
     }
 
     /// <summary>
