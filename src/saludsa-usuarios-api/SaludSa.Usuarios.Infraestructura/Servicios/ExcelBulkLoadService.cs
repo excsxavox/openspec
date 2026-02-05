@@ -275,8 +275,8 @@ public class ExcelBulkLoadService
     }
 
     /// <summary>
-    /// Valida todas las filas usando Chain of Responsibility
-    /// Primero detecta duplicados de email y cédula, luego aplica validaciones individuales
+    /// Valida todas las filas usando Chain of Responsibility.
+    /// Primero detecta duplicados de email (solo email; la cédula no se valida como duplicado), luego aplica validaciones individuales.
     /// </summary>
     public static List<ResultadoValidacionFila> ValidarFilas(
         List<FilaCargaMasivaDto> filas,
@@ -284,8 +284,8 @@ public class ExcelBulkLoadService
         Dictionary<Guid, JerarquiaLugarDto>? lugaresPorId = null,
         HashSet<string>? tiposIdentificacionValidos = null)
     {
-        var (emailsPorFila, cedulasPorFila) = DetectarDuplicados(filas);
-        var handlerDuplicados = new ValidacionDuplicadosHandler(emailsPorFila, cedulasPorFila);
+        var emailsPorFila = DetectarEmailsPorFila(filas);
+        var handlerDuplicados = new ValidacionDuplicadosHandler(emailsPorFila);
         var handlerPrincipal = ConstruirCadenaValidacion(
             handlerDuplicados,
             tiposIdentificacionValidos,
@@ -295,19 +295,16 @@ public class ExcelBulkLoadService
         return ValidarTodasLasFilas(filas, handlerPrincipal);
     }
 
-    private static (Dictionary<string, List<int>> emailsPorFila, Dictionary<string, List<int>> cedulasPorFila) DetectarDuplicados(
-        List<FilaCargaMasivaDto> filas)
+    private static Dictionary<string, List<int>> DetectarEmailsPorFila(List<FilaCargaMasivaDto> filas)
     {
         var emailsPorFila = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
-        var cedulasPorFila = new Dictionary<string, List<int>>();
 
         foreach (var fila in filas)
         {
             AgregarEmailSiExiste(fila, emailsPorFila);
-            AgregarCedulaSiExiste(fila, cedulasPorFila);
         }
 
-        return (emailsPorFila, cedulasPorFila);
+        return emailsPorFila;
     }
 
     private static void AgregarEmailSiExiste(FilaCargaMasivaDto fila, Dictionary<string, List<int>> emailsPorFila)
@@ -320,20 +317,6 @@ public class ExcelBulkLoadService
         {
             listaFilas = new List<int>();
             emailsPorFila[emailNormalizado] = listaFilas;
-        }
-        listaFilas.Add(fila.NumeroFila);
-    }
-
-    private static void AgregarCedulaSiExiste(FilaCargaMasivaDto fila, Dictionary<string, List<int>> cedulasPorFila)
-    {
-        if (string.IsNullOrWhiteSpace(fila.Identificacion))
-            return;
-
-        var identificacionNormalizada = fila.Identificacion.Trim();
-        if (!cedulasPorFila.TryGetValue(identificacionNormalizada, out var listaFilas))
-        {
-            listaFilas = new List<int>();
-            cedulasPorFila[identificacionNormalizada] = listaFilas;
         }
         listaFilas.Add(fila.NumeroFila);
     }
