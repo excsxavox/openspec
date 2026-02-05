@@ -498,13 +498,20 @@ public class BulkLoadWorker : BackgroundService
 
                 if (catalogoCompleto?.Detalles != null)
                 {
-                    var codigosValidos = catalogoCompleto.Detalles
-                        .Where(d => d.Activo && !string.IsNullOrWhiteSpace(d.Codigo))
-                        .Select(d => d.Codigo.Trim().ToUpperInvariant())
-                        .ToList();
-                    foreach (var codigo in codigosValidos)
+                    foreach (var detalle in catalogoCompleto.Detalles.Where(d => d.Activo && !string.IsNullOrWhiteSpace(d.Codigo)))
                     {
+                        var codigo = detalle.Codigo.Trim().ToUpperInvariant();
                         tiposIdentificacionValidos.Add(codigo);
+                        // Añadir código normalizado para que "PASAPORTE"/"PAS" y "CEDULA"/"CED" pasen la validación
+                        var codigoNormalizado = codigo switch
+                        {
+                            "PASAPORTE" or "PAS" => "PAS",
+                            "CEDULA" or "CÉDULA" or "CED" => "CED",
+                            "RUC" => "RUC",
+                            _ => null
+                        };
+                        if (codigoNormalizado != null)
+                            tiposIdentificacionValidos.Add(codigoNormalizado);
                     }
                 }
             }
@@ -1204,9 +1211,15 @@ public class BulkLoadWorker : BackgroundService
             var resultadoProcesamiento = await validarUsuariosHandler.ProcesarAsync(
                 filas, contextoProcesamiento, cancellationToken);
 
-            // Si el procesamiento falló (usuarios existentes encontrados), ya se manejó en el handler
+            // Si el procesamiento falló: si fue por usuarios existentes, el job ya se marcó Fallido en el handler.
+            // Si fue por errores durante la creación (ej. Interno + Entra ID), el job sigue en Procesando al 90%;
+            // hay que finalizarlo a 100% para que no quede colgado.
             if (!resultadoProcesamiento.Exitoso)
             {
+                if (job.Estado != EstadoBulkLoadJob.Fallido)
+                {
+                    await FinalizarJobAsync(job, context.JobRepositorio, context.ServiceBusService, context.Logger, pasosProgreso, cancellationToken);
+                }
                 return;
             }
 
