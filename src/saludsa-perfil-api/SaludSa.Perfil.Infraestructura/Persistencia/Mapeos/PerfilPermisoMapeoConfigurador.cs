@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using SaludSa.Perfil.Core.Dominio.Entidades;
 
 namespace SaludSa.Perfil.Infraestructura.Persistencia.Mapeos;
@@ -41,11 +42,21 @@ public class PerfilPermisoMapeoConfigurador : IEntityTypeConfiguration<PerfilPer
 
         builder.Property(pp => pp.FechaCreacion)
             .HasColumnName("FechaCreacion")
+            .HasColumnType("datetime2")
+            .HasConversion(
+                new ValueConverter<DateTime, DateTime?>(
+                    v => v, // Al escribir a BD: DateTime -> DateTime? (siempre tiene valor)
+                    v => v ?? DateTime.MinValue)) // Al leer de BD: DateTime? -> DateTime (NULL -> MinValue)
             .IsRequired();
 
         builder.Property(pp => pp.FechaModificacion)
             .HasColumnName("FechaModificacion")
-            .IsRequired(false);
+            .HasColumnType("datetime2")
+            .HasConversion(
+                new ValueConverter<DateTime, DateTime?>(
+                    v => v, // Al escribir a BD: DateTime -> DateTime? (siempre tiene valor)
+                    v => v ?? DateTime.MinValue)) // Al leer de BD: DateTime? -> DateTime (NULL -> MinValue)
+            .IsRequired();
 
         builder.Property(pp => pp.FechaEliminacion)
             .HasColumnName("FechaEliminacion");
@@ -53,12 +64,20 @@ public class PerfilPermisoMapeoConfigurador : IEntityTypeConfiguration<PerfilPer
         builder.Property(pp => pp.UsuarioCreacion)
             .HasColumnName("UsuarioCreacion")
             .HasMaxLength(100)
+            .HasConversion(
+                new ValueConverter<string, string?>(
+                    v => string.IsNullOrEmpty(v) ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
+                    v => v ?? string.Empty)) // Al leer de BD: string? -> string (NULL -> vacío)
             .IsRequired();
 
         builder.Property(pp => pp.UsuarioModificacion)
             .HasColumnName("UsuarioModificacion")
             .HasMaxLength(100)
-            .IsRequired(false);
+            .HasConversion(
+                new ValueConverter<string, string?>(
+                    v => string.IsNullOrEmpty(v) ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
+                    v => v ?? string.Empty)) // Al leer de BD: string? -> string (NULL -> vacío)
+            .IsRequired();
 
         builder.Property(pp => pp.UsuarioEliminacion)
             .HasColumnName("UsuarioEliminacion")
