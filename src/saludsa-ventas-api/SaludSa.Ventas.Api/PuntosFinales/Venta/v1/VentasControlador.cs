@@ -44,13 +44,7 @@ public class VentasControlador : VentasControladorBase
     /// <summary>
     /// Consulta una lista de ventas con información de clientes y filtros opcionales
     /// </summary>
-    /// <param name="idCatEstado">Filtro opcional por estado de la venta</param>
-    /// <param name="fechaVentaDesde">Filtro opcional por fecha de venta desde (inclusive)</param>
-    /// <param name="fechaVentaHasta">Filtro opcional por fecha de venta hasta (inclusive)</param>
-    /// <param name="numeroIdentificacion">Filtro opcional por número de identificación del cliente (búsqueda parcial)</param>
-    /// <param name="nombreCliente">Filtro opcional por nombre del cliente (búsqueda parcial)</param>
-    /// <param name="pagina">Número de página para paginación (opcional)</param>
-    /// <param name="tamanoPagina">Tamaño de página para paginación (opcional)</param>
+    /// <param name="request">Request con los filtros opcionales y parámetros de paginación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de ventas con información de clientes que coinciden con los filtros</returns>
     [HttpGet("ventas")]
@@ -58,31 +52,27 @@ public class VentasControlador : VentasControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarVentas(
-        [FromQuery] string? idCatEstado = null,
-        [FromQuery] DateTime? fechaVentaDesde = null,
-        [FromQuery] DateTime? fechaVentaHasta = null,
-        [FromQuery] string? numeroIdentificacion = null,
-        [FromQuery] string? nombreCliente = null,
-        [FromQuery] int? pagina = null,
-        [FromQuery] int? tamanoPagina = null,
+        [FromQuery] ConsultarVentasRequest? request = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
+            request ??= new ConsultarVentasRequest();
+            
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             
-            var request = new ConsultarVentasConFiltrosClienteRequest(
+            var consultarVentasRequest = new ConsultarVentasConFiltrosClienteRequest(
                 IdCompania: idCompania,
-                IdCatEstado: idCatEstado,
-                FechaVentaDesde: fechaVentaDesde,
-                FechaVentaHasta: fechaVentaHasta,
-                NumeroIdentificacion: numeroIdentificacion,
-                NombreCliente: nombreCliente,
-                Pagina: pagina,
-                TamanoPagina: tamanoPagina);
+                IdCatEstado: request.IdCatEstado,
+                FechaVentaDesde: request.FechaVentaDesde,
+                FechaVentaHasta: request.FechaVentaHasta,
+                NumeroIdentificacion: request.NumeroIdentificacion,
+                NombreCliente: request.NombreCliente,
+                Pagina: request.Pagina,
+                TamanoPagina: request.TamanoPagina);
 
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
-                request,
+                consultarVentasRequest,
                 cancellationToken);
 
             return this.RespuestaDesdeRepositorio(resultado, "Ventas consultadas exitosamente");

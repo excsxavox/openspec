@@ -84,25 +84,6 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     }
 
     /// <summary>
-    /// Busca los IDs de clientes por número de identificación o nombre
-    /// </summary>
-    private async Task<List<Guid>> BuscarIdsClientesPorFiltrosAsync(
-        Guid idCompania,
-        string? numeroIdentificacion,
-        string? nombreCliente,
-        CancellationToken cancellationToken)
-    {
-        var filtrosCliente = new ConsultarClientesFiltros(
-            IdCompania: idCompania,
-            NumeroIdentificacion: numeroIdentificacion,
-            NombresApellidos: nombreCliente);
-
-        var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
-        
-        return clientes.Select(c => c.IdClientes).Distinct().ToList();
-    }
-
-    /// <summary>
     /// Ejecuta la consulta de ventas con información de clientes (método interno)
     /// </summary>
     public async Task<RespuestaConsultaRepositorio<VentaConClienteDto>> EjecutarAsync(
@@ -139,6 +120,25 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 ("Mensaje", ex.Message));
             throw;
         }
+    }
+
+    /// <summary>
+    /// Busca los IDs de clientes por número de identificación o nombre
+    /// </summary>
+    private async Task<List<Guid>> BuscarIdsClientesPorFiltrosAsync(
+        Guid idCompania,
+        string? numeroIdentificacion,
+        string? nombreCliente,
+        CancellationToken cancellationToken)
+    {
+        var filtrosCliente = new ConsultarClientesFiltros(
+            IdCompania: idCompania,
+            NumeroIdentificacion: numeroIdentificacion,
+            NombresApellidos: nombreCliente);
+
+        var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
+        
+        return clientes.Select(c => c.IdClientes).Distinct().ToList();
     }
 
     /// <summary>
