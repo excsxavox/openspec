@@ -13,6 +13,15 @@ public abstract class EntidadAuditable
     public string UsuarioModificacion { get; protected set; } = string.Empty;
     public string? UsuarioEliminacion { get; protected set; }
 
+    /// <summary>
+    /// Constructor protegido para inicializar propiedades no-nullable con valores por defecto
+    /// </summary>
+    protected EntidadAuditable()
+    {
+        UsuarioCreacion = string.Empty;
+        UsuarioModificacion = string.Empty;
+    }
+
     protected void MarcarCreacion(string usuarioAuditoria)
     {
         var usuario = string.IsNullOrWhiteSpace(usuarioAuditoria) ? "sistema" : usuarioAuditoria;
