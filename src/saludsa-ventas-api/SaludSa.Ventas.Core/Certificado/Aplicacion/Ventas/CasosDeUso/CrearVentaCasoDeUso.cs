@@ -82,11 +82,9 @@ public class CrearVentaCasoDeUso
                 IdCatTipoVenta = request.IdCatTipoVenta,
                 IdVendedor = request.IdVendedor,
                 IdJerarquiaZona = request.IdJerarquiaZona,
-                IdLugar = request.IdLugar,
-                Activo = true,
-                FechaCreacion = DateTime.UtcNow,
-                UsuarioCreacion = usuarioAuditoria
+                IdLugar = request.IdLugar
             };
+            venta.MarcarCreacion(usuarioAuditoria);
 
             // Guardar en repositorio
             var ventaGuardada = await _repositorio.CrearAsync(venta, cancellationToken);

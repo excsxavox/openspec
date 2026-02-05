@@ -309,23 +309,50 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
 
     /// <summary>
     /// Mapea un MetodoPagoCliente a MetodoPago asignando el IdVentas correspondiente
+    /// Nota: Las propiedades de auditoría se establecen usando los métodos públicos de EntidadAuditable
     /// </summary>
     private static MetodoPago MapearMetodoPagoClienteAMetodoPago(MetodoPagoCliente metodoPagoCliente, Guid idVentas)
     {
-        return new MetodoPago
+        var metodoPago = new MetodoPago
         {
             IdMetodosPago = metodoPagoCliente.IdMetodosPago,
             IdVentas = idVentas,
             IdCatTipoMetodoPago = metodoPagoCliente.IdCatTipoMetodoPago,
             InformacionMetodoPago = metodoPagoCliente.InformacionMetodoPago,
-            Observaciones = metodoPagoCliente.Observaciones,
-            Activo = metodoPagoCliente.Activo,
-            FechaCreacion = metodoPagoCliente.FechaCreacion ?? DateTime.UtcNow,
-            FechaModificacion = metodoPagoCliente.FechaModificacion ?? DateTime.UtcNow,
-            FechaEliminacion = metodoPagoCliente.FechaEliminacion,
-            UsuarioCreacion = metodoPagoCliente.UsuarioCreacion ?? string.Empty,
-            UsuarioModificacion = metodoPagoCliente.UsuarioModificacion ?? string.Empty,
-            UsuarioEliminacion = metodoPagoCliente.UsuarioEliminacion
+            Observaciones = metodoPagoCliente.Observaciones
         };
+
+        // Establecer propiedades de auditoría usando los métodos públicos
+        var usuarioCreacion = metodoPagoCliente.UsuarioCreacion ?? "SISTEMA";
+        
+        // Primero establecer como creado (esto establece Activo=true, FechaCreacion, UsuarioCreacion)
+        metodoPago.MarcarCreacion(usuarioCreacion);
+        
+        // Luego aplicar el estado correspondiente según el método de pago cliente
+        if (!metodoPagoCliente.Activo)
+        {
+            if (metodoPagoCliente.FechaEliminacion.HasValue)
+            {
+                // Fue eliminado (soft delete)
+                var usuarioEliminacion = metodoPagoCliente.UsuarioEliminacion ?? usuarioCreacion;
+                metodoPago.MarcarEliminacion(usuarioEliminacion);
+            }
+            else
+            {
+                // Solo está desactivado
+                var usuarioModificacion = metodoPagoCliente.UsuarioModificacion ?? usuarioCreacion;
+                metodoPago.Desactivar(usuarioModificacion);
+            }
+        }
+        else if (metodoPagoCliente.FechaModificacion.HasValue && 
+                 metodoPagoCliente.FechaCreacion.HasValue &&
+                 metodoPagoCliente.FechaModificacion != metodoPagoCliente.FechaCreacion)
+        {
+            // Si fue modificado después de la creación, marcar como modificado
+            var usuarioModificacion = metodoPagoCliente.UsuarioModificacion ?? usuarioCreacion;
+            metodoPago.MarcarModificacion(usuarioModificacion);
+        }
+
+        return metodoPago;
     }
 }

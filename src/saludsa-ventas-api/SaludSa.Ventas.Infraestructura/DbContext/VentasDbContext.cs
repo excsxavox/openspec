@@ -48,7 +48,7 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
                     entry.Property(nameof(EntidadAuditable.FechaCreacion)).CurrentValue = ahora;
                 }
                 
-                if (!cliente.FechaModificacion.HasValue)
+                if (cliente.FechaModificacion == default)
                 {
                     entry.Property(nameof(EntidadAuditable.FechaModificacion)).CurrentValue = ahora;
                 }

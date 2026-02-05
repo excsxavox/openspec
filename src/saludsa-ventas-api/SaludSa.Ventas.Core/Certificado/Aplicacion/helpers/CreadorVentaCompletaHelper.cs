@@ -182,9 +182,7 @@ public class CreadorVentaCompletaHelper
             var documentosExistentes = await _documentoRepositorio.ObtenerPorIdVentasAsync(idVentas, cancellationToken);
             foreach (var docExistente in documentosExistentes.Where(d => d.Activo))
             {
-                docExistente.Activo = false;
-                docExistente.FechaModificacion = DateTime.UtcNow;
-                docExistente.UsuarioModificacion = usuarioAuditoria;
+                docExistente.Desactivar(usuarioAuditoria);
                 await _documentoRepositorio.ActualizarAsync(docExistente, cancellationToken);
             }
         }

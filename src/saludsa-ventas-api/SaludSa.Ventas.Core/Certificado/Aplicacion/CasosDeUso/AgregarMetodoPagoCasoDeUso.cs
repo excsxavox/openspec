@@ -48,11 +48,9 @@ public class AgregarMetodoPagoCasoDeUso : IAgregarMetodoPagoCasoDeUso
             IdVentas = request.IdVentas,
             IdCatTipoMetodoPago = request.IdCatTipoMetodoPago,
             InformacionMetodoPago = informacionMetodoPagoJson,
-            Observaciones = request.Observaciones,
-            Activo = true,
-            FechaCreacion = DateTime.UtcNow,
-            UsuarioCreacion = request.UsuarioCreacion
+            Observaciones = request.Observaciones
         };
+        metodoPago.MarcarCreacion(request.UsuarioCreacion);
 
         // Guardar en repositorio
         var metodoPagoGuardado = await _repositorio.AgregarAsync(metodoPago, cancellationToken);

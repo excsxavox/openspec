@@ -60,11 +60,7 @@ public class EliminarInmuebleCasoDeUso
             }
 
             // Soft delete
-            inmueble.Activo = false;
-            inmueble.FechaEliminacion = DateTime.UtcNow;
-            inmueble.UsuarioEliminacion = usuarioAuditoria;
-            inmueble.FechaModificacion = DateTime.UtcNow;
-            inmueble.UsuarioModificacion = usuarioAuditoria;
+            inmueble.MarcarEliminacion(usuarioAuditoria);
 
             // Guardar cambios (usando ActualizarAsync para soft delete)
             await _repositorio.ActualizarAsync(inmueble, cancellationToken);

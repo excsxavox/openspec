@@ -81,8 +81,7 @@ public class ActualizarMetodoPagoCasoDeUso : IActualizarMetodoPagoCasoDeUso
             metodoPagoParaActualizar.IdCatTipoMetodoPago = request.IdCatTipoMetodoPago;
             metodoPagoParaActualizar.InformacionMetodoPago = informacionMetodoPagoJson;
             metodoPagoParaActualizar.Observaciones = request.Observaciones;
-            metodoPagoParaActualizar.FechaModificacion = DateTime.UtcNow;
-            metodoPagoParaActualizar.UsuarioModificacion = usuarioAuditoria;
+            metodoPagoParaActualizar.MarcarModificacion(usuarioAuditoria);
 
             // Guardar cambios
             var metodoPagoActualizado = await _repositorio.ActualizarAsync(metodoPagoParaActualizar, cancellationToken);

@@ -60,11 +60,7 @@ public class EliminarDocumentoCasoDeUso
             }
 
             // Soft delete
-            documento.Activo = false;
-            documento.FechaEliminacion = DateTime.UtcNow;
-            documento.UsuarioEliminacion = usuarioAuditoria;
-            documento.FechaModificacion = DateTime.UtcNow;
-            documento.UsuarioModificacion = usuarioAuditoria;
+            documento.MarcarEliminacion(usuarioAuditoria);
 
             // Guardar cambios (usando ActualizarAsync para soft delete)
             await _repositorio.ActualizarAsync(documento, cancellationToken);

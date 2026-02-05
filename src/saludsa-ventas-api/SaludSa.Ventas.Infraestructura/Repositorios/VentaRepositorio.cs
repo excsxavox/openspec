@@ -102,8 +102,7 @@ public class VentaRepositorio : IVentaRepositorio
                 venta.IdCatEstado = nuevoEstado;
             }
             // Si está vacío, mantener el estado actual
-            venta.FechaModificacion = DateTime.UtcNow;
-            venta.UsuarioModificacion = usuarioId.ToString();
+            venta.MarcarModificacion(usuarioId.ToString());
 
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -201,6 +200,8 @@ public class VentaRepositorio : IVentaRepositorio
             });
 
             // Aplicar ordenamiento y proyección optimizada
+            // Nota: Las propiedades de auditoría (Activo, FechaCreacion, etc.) se manejan automáticamente por EF
+            // al materializar las entidades desde la base de datos, no es necesario incluirlas en el Select
             var resultados = await query
                 .OrderByDescending(v => v.FechaCreacion)
                 .Select(v => new Venta
@@ -221,7 +222,6 @@ public class VentaRepositorio : IVentaRepositorio
                     IdCatEtapa = v.IdCatEtapa,
                     IdCatEstado = v.IdCatEstado,
                     IdCatTipoVenta = v.IdCatTipoVenta,
-                    Activo = v.Activo,
                     IdVendedor = v.IdVendedor,
                     IdJerarquiaZona = v.IdJerarquiaZona,
                     IdLugar = v.IdLugar,
@@ -229,13 +229,7 @@ public class VentaRepositorio : IVentaRepositorio
                     CoberturaHasta = v.CoberturaHasta,
                     CoberturaMesGracia = v.CoberturaMesGracia,
                     IdCatPeriodo = v.IdCatPeriodo,
-                    AceptacionManejoInformacion = v.AceptacionManejoInformacion,
-                    FechaCreacion = v.FechaCreacion,
-                    FechaModificacion = v.FechaModificacion,
-                    FechaEliminacion = v.FechaEliminacion,
-                    UsuarioCreacion = v.UsuarioCreacion,
-                    UsuarioModificacion = v.UsuarioModificacion,
-                    UsuarioEliminacion = v.UsuarioEliminacion
+                    AceptacionManejoInformacion = v.AceptacionManejoInformacion
                 })
                 .ToListAsync(cancellationToken);
 
