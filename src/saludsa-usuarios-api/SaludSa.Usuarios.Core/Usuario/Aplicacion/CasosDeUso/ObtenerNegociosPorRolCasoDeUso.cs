@@ -81,13 +81,16 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
             .ToList();
 
         // Calcular total de páginas
-        var totalPaginas = total > 0 ? (int)Math.Ceiling(total / (double)solicitud.PageSize) : 0;
+        // Si PageSize es 0, significa que no hay paginación, entonces TotalPaginas = 1
+        var totalPaginas = solicitud.PageSize <= 0 
+            ? 1 
+            : (total > 0 ? (int)Math.Ceiling(total / (double)solicitud.PageSize) : 0);
 
         return new NegociosPorRolPaginadosRespuesta(
             Negocios: negocios,
             TotalRegistros: total,
-            NumeroPagina: solicitud.Page,
-            TamanoPagina: solicitud.PageSize,
+            NumeroPagina: solicitud.PageSize <= 0 ? 1 : solicitud.Page,
+            TamanoPagina: solicitud.PageSize <= 0 ? total : solicitud.PageSize,
             TotalPaginas: totalPaginas
         );
     }
