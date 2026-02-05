@@ -151,9 +151,6 @@ public class VentaRepositorio : IVentaRepositorio
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
             
-            // Logging después de aplicar filtros
-            var totalDespuesFiltros = await query.CountAsync(cancellationToken);
-
             // DIAGNÓSTICO: Consultar valores reales en la BD antes de aplicar filtros
             if (filtros.IdCompania.HasValue && !string.IsNullOrWhiteSpace(filtros.IdCatEstado))
             {

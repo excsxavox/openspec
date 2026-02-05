@@ -21,7 +21,7 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         var worksheet = workbook.Worksheets.Add(NombreHoja);
 
         // Determinar si las ventas son del tipo COMPLETADO para usar columnas diferentes
-        var esVentasCompletadas = ventasList.Any() && 
+        var esVentasCompletadas = ventasList.Count > 0 && 
             ventasList.All(v => string.Equals(v.IdCatEstado, "COMPLETADO", StringComparison.OrdinalIgnoreCase));
 
         string[] encabezados;
@@ -75,8 +75,11 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
             if (esVentasCompletadas)
             {
                 // Formato para ventas completadas
-                // Sucursal
-                worksheet.Cell(fila, 1).Value = venta.Sucursal ?? string.Empty;
+                // Sucursal - usar Sucursal o NombreLugar como fallback
+                var sucursal = !string.IsNullOrWhiteSpace(venta.Sucursal) 
+                    ? venta.Sucursal 
+                    : venta.NombreLugar ?? string.Empty;
+                worksheet.Cell(fila, 1).Value = sucursal;
                 // Producto
                 worksheet.Cell(fila, 2).Value = venta.NombreProducto ?? string.Empty;
                 // Plan
