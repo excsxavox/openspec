@@ -164,6 +164,7 @@ public class ProcesarLogUseCase
             { "FechaEvento", evento.FechaEvento },
             { "Usuario", evento.Usuario ?? "N/A" },
             { "IpCliente", evento.IpCliente ?? "N/A" },
+            { "IdCompania", evento.IdCompania?.ToString() ?? "N/A" },
             { "TipoReporte", evento.TipoReporte ?? "N/A" },
             { "Subreporte", evento.Subreporte ?? "N/A" },
             { "Accion", evento.Accion ?? "N/A" },

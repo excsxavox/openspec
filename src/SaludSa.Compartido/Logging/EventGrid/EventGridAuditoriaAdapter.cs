@@ -1,6 +1,7 @@
 using Azure.Messaging.EventGrid;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Text.Json;
 
@@ -62,6 +63,8 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
                 evento.Usuario = ObtenerUsuario();
             if (string.IsNullOrEmpty(evento.IpCliente))
                 evento.IpCliente = ObtenerIpCliente();
+            if (!evento.IdCompania.HasValue)
+                evento.IdCompania = _httpContextAccessor?.HttpContext?.User?.ObtenerIdCompania();
 
             var jsonData = JsonSerializer.Serialize(evento, JsonOptions);
 
