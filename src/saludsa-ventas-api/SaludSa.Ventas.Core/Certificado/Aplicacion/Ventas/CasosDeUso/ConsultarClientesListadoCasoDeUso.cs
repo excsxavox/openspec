@@ -111,7 +111,9 @@ public class ConsultarClientesListadoCasoDeUso
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken)
     {
-        var filtrosCliente = new ConsultarClientesFiltros();
+        // Pasar IdSponsor como IdCompania al filtro para filtrar desde el repositorio
+        var filtrosCliente = new ConsultarClientesFiltros(
+            IdCompania: request.IdSponsor);
         
         List<Cliente.Dominio.Entidades.Cliente> clientes;
         int totalRegistros;

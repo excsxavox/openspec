@@ -36,14 +36,18 @@ public class ClienteRepositorio : IClienteRepositorio
         {
             // Construir query base con Include de Interviniente (siempre necesario para filtros LIKE o respuesta completa)
             var necesitaJoinInterviniente = NecesitaJoinInterviniente(filtros);
-            var query = _contexto.Clientes
+            IQueryable<Entidades.Cliente> query = _contexto.Clientes
                 .AsNoTracking()
                 .Where(c => c.Activo);
 
             // Siempre incluir Interviniente cuando se necesitan filtros LIKE o cuando se requiere en la respuesta
+            // IMPORTANTE: Filtrar por IdIntervinientes != Guid.Empty e Interviniente != null antes del Include
+            // para evitar errores de "Data is Null" cuando se accede a propiedades de Interviniente
             if (necesitaJoinInterviniente)
             {
-                query = query.Include(c => c.Interviniente);
+                query = query
+                    .Where(c => c.IdIntervinientes != Guid.Empty && c.Interviniente != null)
+                    .Include(c => c.Interviniente);
             }
 
             // Aplicar filtros
@@ -84,14 +88,18 @@ public class ClienteRepositorio : IClienteRepositorio
         {
             // Construir query base con Include de Interviniente (siempre necesario para filtros LIKE o respuesta completa)
             var necesitaJoinInterviniente = NecesitaJoinInterviniente(filtros);
-            var query = _contexto.Clientes
+            IQueryable<Entidades.Cliente> query = _contexto.Clientes
                 .AsNoTracking()
                 .Where(c => c.Activo);
 
             // Siempre incluir Interviniente cuando se necesitan filtros LIKE o cuando se requiere en la respuesta
+            // IMPORTANTE: Filtrar por IdIntervinientes != Guid.Empty e Interviniente != null antes del Include
+            // para evitar errores de "Data is Null" cuando se accede a propiedades de Interviniente
             if (necesitaJoinInterviniente)
             {
-                query = query.Include(c => c.Interviniente);
+                query = query
+                    .Where(c => c.IdIntervinientes != Guid.Empty && c.Interviniente != null)
+                    .Include(c => c.Interviniente);
             }
 
             // Aplicar filtros
@@ -127,10 +135,12 @@ public class ClienteRepositorio : IClienteRepositorio
         try
         {
             // Siempre incluir Interviniente para evitar consultas N+1
-            // Filtrar solo clientes activos que tienen interviniente
+            // Filtrar solo clientes activos que tienen interviniente válido
             IQueryable<Entidades.Cliente> query = _contexto.Clientes
                 .AsNoTracking()
-                .Where(c => c.Activo && c.Interviniente != null)
+                .Where(c => c.Activo && 
+                           c.IdIntervinientes != Guid.Empty &&
+                           c.Interviniente != null)
                 .Include(c => c.Interviniente);
 
             // Aplicar filtros (el resultado es IQueryable, compatible con IIncludableQueryable)
