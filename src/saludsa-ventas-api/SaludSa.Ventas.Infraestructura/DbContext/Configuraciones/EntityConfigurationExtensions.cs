@@ -83,7 +83,7 @@ public static class EntityConfigurationExtensions
         // FechaEliminacion es DateTime? (nullable), se configura automáticamente como opcional
         builder.Property(e => e.FechaEliminacion);
 
-        // UsuarioCreacion y UsuarioModificacion son string (no nullable) en EntidadAuditable
+        // UsuarioCreacion es string (no nullable) en EntidadAuditable
         // Pero en la base de datos pueden ser NULL (registros antiguos)
         // Usar conversión para manejar NULL: convertir NULL a string vacío al leer de la BD
         // ValueConverter<string, string?>: TModel (C#) -> TProvider (BD)
@@ -94,12 +94,16 @@ public static class EntityConfigurationExtensions
                        v => string.IsNullOrEmpty(v) ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
                        v => v ?? string.Empty)); // Al leer de BD: string? -> string (NULL -> vacío)
 
+        // UsuarioModificacion es string? (nullable) en EntidadAuditable
+        // En la base de datos también puede ser NULL
+        // Usar conversión para manejar valores vacíos: convertir string vacío a null al escribir
+        // ValueConverter<string?, string?>: TModel (C#) -> TProvider (BD)
         builder.Property(e => e.UsuarioModificacion)
                .HasMaxLength(100)
                .HasConversion(
-                   new ValueConverter<string, string?>(
-                       v => string.IsNullOrEmpty(v) ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
-                       v => v ?? string.Empty)); // Al leer de BD: string? -> string (NULL -> vacío)
+                   new ValueConverter<string?, string?>(
+                       v => string.IsNullOrEmpty(v) ? null : v, // Al escribir a BD: string? -> string? (vacío -> null)
+                       v => v)); // Al leer de BD: string? -> string? (mantener NULL si existe)
 
         // UsuarioEliminacion es string? (nullable), se configura automáticamente como opcional
         builder.Property(e => e.UsuarioEliminacion)

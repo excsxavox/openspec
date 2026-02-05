@@ -82,9 +82,19 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
 
         // Calcular total de páginas
         // Si PageSize es 0, significa que no hay paginación, entonces TotalPaginas = 1
-        var totalPaginas = solicitud.PageSize <= 0 
-            ? 1 
-            : (total > 0 ? (int)Math.Ceiling(total / (double)solicitud.PageSize) : 0);
+        int totalPaginas;
+        if (solicitud.PageSize <= 0)
+        {
+            totalPaginas = 1;
+        }
+        else if (total > 0)
+        {
+            totalPaginas = (int)Math.Ceiling(total / (double)solicitud.PageSize);
+        }
+        else
+        {
+            totalPaginas = 0;
+        }
 
         return new NegociosPorRolPaginadosRespuesta(
             Negocios: negocios,
