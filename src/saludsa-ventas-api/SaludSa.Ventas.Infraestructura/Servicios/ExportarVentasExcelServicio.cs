@@ -20,19 +20,18 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         using var workbook = new XLWorkbook();
         var worksheet = workbook.Worksheets.Add(NombreHoja);
 
-        // Configurar encabezados
+        // Configurar encabezados según requerimiento: Grupo de producto, Producto, Plan, Fecha, Sucursal, ID Vendedor, Nombre Vendedor, ID Cliente, Nombre Cliente
         var encabezados = new[]
         {
-            "ID Venta",
-            "Fecha Venta",
-            "Cliente",
+            "Grupo de producto",
             "Producto",
-            "Grupo Producto",
             "Plan",
-            "Vendedor",
-            "Estado",
-            "Zona",
-            "Lugar"
+            "Fecha",
+            "Sucursal",
+            "ID Vendedor",
+            "Nombre Vendedor",
+            "ID Cliente",
+            "Nombre Cliente"
         };
 
         // Escribir encabezados con formato
@@ -50,16 +49,26 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         int fila = 2;
         foreach (var venta in ventasList)
         {
-            worksheet.Cell(fila, 1).Value = venta.IdVentas.ToString();
-            worksheet.Cell(fila, 2).Value = venta.FechaVenta?.ToString("yyyy-MM-dd") ?? string.Empty;
-            worksheet.Cell(fila, 3).Value = venta.NombreCliente ?? string.Empty;
-            worksheet.Cell(fila, 4).Value = venta.NombreProducto ?? string.Empty;
-            worksheet.Cell(fila, 5).Value = venta.NombreGrupoProducto ?? string.Empty;
-            worksheet.Cell(fila, 6).Value = venta.NombrePlan ?? string.Empty;
+            // Grupo de producto
+            worksheet.Cell(fila, 1).Value = venta.NombreGrupoProducto ?? string.Empty;
+            // Producto
+            worksheet.Cell(fila, 2).Value = venta.NombreProducto ?? string.Empty;
+            // Plan
+            worksheet.Cell(fila, 3).Value = venta.NombrePlan ?? string.Empty;
+            // Fecha - usar FechaCreacion ya que FechaVenta puede estar null
+            var fechaCell = worksheet.Cell(fila, 4);
+            fechaCell.Value = venta.FechaCreacion;
+            fechaCell.Style.DateFormat.Format = "dd/MM/yyyy";
+            // Sucursal
+            worksheet.Cell(fila, 5).Value = venta.Sucursal ?? string.Empty;
+            // ID Vendedor (número de identificación)
+            worksheet.Cell(fila, 6).Value = venta.Vendedor?.NumeroIdentificacion ?? string.Empty;
+            // Nombre Vendedor
             worksheet.Cell(fila, 7).Value = venta.NombreVendedor ?? string.Empty;
-            worksheet.Cell(fila, 8).Value = venta.IdCatEstado ?? string.Empty;
-            worksheet.Cell(fila, 9).Value = venta.NombreJerarquiaZona ?? string.Empty;
-            worksheet.Cell(fila, 10).Value = venta.NombreLugar ?? string.Empty;
+            // ID Cliente (número de identificación)
+            worksheet.Cell(fila, 8).Value = venta.Cliente?.NumeroIdentificacion ?? string.Empty;
+            // Nombre Cliente
+            worksheet.Cell(fila, 9).Value = venta.NombreCliente ?? string.Empty;
 
             // Aplicar bordes a las celdas de datos
             for (int col = 1; col <= encabezados.Length; col++)

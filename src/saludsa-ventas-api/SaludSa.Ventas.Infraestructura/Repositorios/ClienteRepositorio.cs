@@ -298,23 +298,23 @@ public class ClienteRepositorio : IClienteRepositorio
             query = query.Where(c => c.IdIntervinientes == filtros.IdInterviniente.Value);
         }
 
-        // Filtro LIKE en nombres + apellidos del Interviniente
+        // Filtro LIKE en nombres + apellidos del Interviniente (case-insensitive)
         if (!string.IsNullOrWhiteSpace(filtros.NombresApellidos))
         {
-            var textoBusqueda = filtros.NombresApellidos!.Trim();
+            var textoBusqueda = filtros.NombresApellidos!.Trim().ToUpper();
             query = query.Where(c => 
-                (c.Interviniente.Nombres != null && c.Interviniente.Nombres.Contains(textoBusqueda)) ||
-                (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.Contains(textoBusqueda)) ||
+                (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToUpper().Contains(textoBusqueda)) ||
+                (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.ToUpper().Contains(textoBusqueda)) ||
                 (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null && 
-                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(textoBusqueda)));
+                 (c.Interviniente.Nombres.ToUpper() + " " + c.Interviniente.Apellidos.ToUpper()).Contains(textoBusqueda)));
         }
 
-        // Filtro LIKE en número de identificación del Interviniente
+        // Filtro LIKE en número de identificación del Interviniente (case-insensitive)
         if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
         {
-            var numeroBusqueda = filtros.NumeroIdentificacion!.Trim();
+            var numeroBusqueda = filtros.NumeroIdentificacion!.Trim().ToUpper();
             query = query.Where(c => c.Interviniente.NumeroIdentificacion != null &&
-                                     c.Interviniente.NumeroIdentificacion.Contains(numeroBusqueda));
+                                     c.Interviniente.NumeroIdentificacion.ToUpper().Contains(numeroBusqueda));
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatGenero))

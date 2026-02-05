@@ -8,7 +8,6 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
-using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -23,26 +22,23 @@ public class VentasControlador : VentasControladorBase
 {
     private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
-    private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
+    private readonly IConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
     private readonly IExportarVentasExcelServicio _exportarVentasExcelServicio;
     private readonly ObtenerVentaCompletaPorIdCasoDeUso _obtenerVentaCompletaPorIdCasoDeUso;
     private readonly IConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
-    private readonly IClienteRepositorio _clienteRepositorio;
 
     public VentasControlador(
         ILoggerPort loggerEventGrid,
-        ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
+        IConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
         IExportarVentasExcelServicio exportarVentasExcelServicio,
         ObtenerVentaCompletaPorIdCasoDeUso obtenerVentaCompletaPorIdCasoDeUso,
-        IConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
-        IClienteRepositorio clienteRepositorio)
+        IConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso)
         : base(loggerEventGrid)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
         _exportarVentasExcelServicio = exportarVentasExcelServicio ?? throw new ArgumentNullException(nameof(exportarVentasExcelServicio));
         _obtenerVentaCompletaPorIdCasoDeUso = obtenerVentaCompletaPorIdCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerVentaCompletaPorIdCasoDeUso));
         _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
     }
 
     /// <summary>
@@ -51,6 +47,8 @@ public class VentasControlador : VentasControladorBase
     /// <param name="idCatEstado">Filtro opcional por estado de la venta</param>
     /// <param name="fechaVentaDesde">Filtro opcional por fecha de venta desde (inclusive)</param>
     /// <param name="fechaVentaHasta">Filtro opcional por fecha de venta hasta (inclusive)</param>
+    /// <param name="numeroIdentificacion">Filtro opcional por número de identificación del cliente (búsqueda parcial)</param>
+    /// <param name="nombreCliente">Filtro opcional por nombre del cliente (búsqueda parcial)</param>
     /// <param name="pagina">Número de página para paginación (opcional)</param>
     /// <param name="tamanoPagina">Tamaño de página para paginación (opcional)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
@@ -63,26 +61,28 @@ public class VentasControlador : VentasControladorBase
         [FromQuery] string? idCatEstado = null,
         [FromQuery] DateTime? fechaVentaDesde = null,
         [FromQuery] DateTime? fechaVentaHasta = null,
+        [FromQuery] string? numeroIdentificacion = null,
+        [FromQuery] string? nombreCliente = null,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var request = ConstruirConsultarVentasRequest(
-                idCatEstado: idCatEstado,
-                fechaVentaDesde: fechaVentaDesde,
-                fechaVentaHasta: fechaVentaHasta);
-
-            // CORRECCIÓN: Usar el mismo patrón que VentasClienteControlador para mantener consistencia
-            // Si el token no tiene IdCompania, usar GuidDefaultDesarrollo para que coincida con la creación
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+            
+            var request = new ConsultarVentasConFiltrosClienteRequest(
+                IdCompania: idCompania,
+                IdCatEstado: idCatEstado,
+                FechaVentaDesde: fechaVentaDesde,
+                FechaVentaHasta: fechaVentaHasta,
+                NumeroIdentificacion: numeroIdentificacion,
+                NombreCliente: nombreCliente,
+                Pagina: pagina,
+                TamanoPagina: tamanoPagina);
 
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
                 request,
-                idCompania,
-                pagina,
-                tamanoPagina,
                 cancellationToken);
 
             return this.RespuestaDesdeRepositorio(resultado, "Ventas consultadas exitosamente");
@@ -162,39 +162,22 @@ public class VentasControlador : VentasControladorBase
             
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             
-            // Si se proporciona número de identificación o nombre de cliente, buscar los IDs de clientes
-            List<Guid>? idsClientes = null;
-            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion) || !string.IsNullOrWhiteSpace(request.NombreCliente))
-            {
-                idsClientes = await BuscarIdsClientesPorFiltrosAsync(
-                    idCompania,
-                    request.NumeroIdentificacion,
-                    request.NombreCliente,
-                    cancellationToken);
-                
-                if (idsClientes == null || idsClientes.Count == 0)
-                {
-                    return BadRequest(new { esExitoso = false, mensaje = "No se encontraron clientes con los filtros proporcionados" });
-                }
-            }
-
-            var consultarVentasRequest = ConstruirConsultarVentasRequest(
-                idCatEstado: request.IdCatEstado,
-                fechaVentaDesde: request.FechaVentaDesde,
-                fechaVentaHasta: request.FechaVentaHasta,
-                idVendedor: request.IdVendedor,
-                idCliente: request.IdCliente,
-                idsClientes: idsClientes,
-                idPlan: request.IdPlan);
+            var consultarRequest = new ConsultarVentasConFiltrosClienteRequest(
+                IdCompania: idCompania,
+                IdCatEstado: request.IdCatEstado,
+                FechaVentaDesde: request.FechaVentaDesde,
+                FechaVentaHasta: request.FechaVentaHasta,
+                NumeroIdentificacion: request.NumeroIdentificacion,
+                NombreCliente: request.NombreCliente,
+                IdVendedor: request.IdVendedor,
+                IdCliente: request.IdCliente,
+                IdPlan: request.IdPlan,
+                Pagina: null,
+                TamanoPagina: null);
 
             // Obtener todas las ventas sin paginación para la exportación completa
-            // Al pasar null en ambos parámetros de paginación, el caso de uso ejecuta ConsultarTodosAsync
-            // que retorna todos los registros que coincidan con los filtros aplicados
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
-                consultarVentasRequest,
-                idCompania,
-                pagina: null,
-                tamanoPagina: null,
+                consultarRequest,
                 cancellationToken);
 
             var ventas = resultado.Datos ?? new List<VentaConClienteDto>();
@@ -294,45 +277,4 @@ public class VentasControlador : VentasControladorBase
         }
     }
 
-    /// <summary>
-    /// Construye el request de consulta de ventas desde los parámetros del query string
-    /// Unifica la lógica para que ambos endpoints (consulta y exportación) usen los mismos filtros
-    /// </summary>
-    private static ConsultarVentasRequest ConstruirConsultarVentasRequest(
-        string? idCatEstado = null,
-        DateTime? fechaVentaDesde = null,
-        DateTime? fechaVentaHasta = null,
-        Guid? idVendedor = null,
-        Guid? idCliente = null,
-        List<Guid>? idsClientes = null,
-        int? idPlan = null)
-    {
-        return new ConsultarVentasRequest(
-            IdCatEstado: idCatEstado,
-            FechaVentaDesde: fechaVentaDesde,
-            FechaVentaHasta: fechaVentaHasta,
-            IdVendedor: idVendedor,
-            IdCliente: idCliente,
-            IdsClientes: idsClientes,
-            IdPlan: idPlan);
-    }
-
-    /// <summary>
-    /// Busca los IDs de clientes por número de identificación o nombre
-    /// </summary>
-    private async Task<List<Guid>> BuscarIdsClientesPorFiltrosAsync(
-        Guid idCompania,
-        string? numeroIdentificacion,
-        string? nombreCliente,
-        CancellationToken cancellationToken)
-    {
-        var filtrosCliente = new ConsultarClientesFiltros(
-            IdCompania: idCompania,
-            NumeroIdentificacion: numeroIdentificacion,
-            NombresApellidos: nombreCliente);
-
-        var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
-        
-        return clientes.Select(c => c.IdClientes).Distinct().ToList();
-    }
 }

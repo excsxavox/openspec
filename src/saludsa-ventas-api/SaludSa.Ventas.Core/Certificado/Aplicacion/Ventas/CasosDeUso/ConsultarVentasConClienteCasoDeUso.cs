@@ -1,6 +1,7 @@
 using System.Linq;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -13,7 +14,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// <summary>
 /// Caso de uso para consultar ventas con información de clientes
 /// </summary>
-public class ConsultarVentasConClienteCasoDeUso
+public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCasoDeUso
 {
     private const string LogKeyIdCompania = "IdCompania";
 
@@ -38,7 +39,71 @@ public class ConsultarVentasConClienteCasoDeUso
     }
 
     /// <summary>
-    /// Ejecuta la consulta de ventas con información de clientes
+    /// Ejecuta la consulta de ventas con información de clientes y filtros opcionales
+    /// Implementa IConsultarVentasConClienteCasoDeUso
+    /// </summary>
+    public async Task<RespuestaConsultaRepositorio<VentaConClienteDto>> EjecutarAsync(
+        ConsultarVentasConFiltrosClienteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        // Buscar IDs de clientes si se proporcionan filtros de cliente
+        List<Guid>? idsClientes = null;
+        if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion) || !string.IsNullOrWhiteSpace(request.NombreCliente))
+        {
+            idsClientes = await BuscarIdsClientesPorFiltrosAsync(
+                request.IdCompania,
+                request.NumeroIdentificacion,
+                request.NombreCliente,
+                cancellationToken);
+            
+            // Si no se encuentran clientes, retornar lista vacía (no error)
+            if (idsClientes == null || idsClientes.Count == 0)
+            {
+                return CrearRespuesta(new List<VentaConClienteDto>(), 0, request.Pagina, request.TamanoPagina);
+            }
+        }
+
+        // Construir ConsultarVentasRequest desde el request con filtros de cliente
+        var consultarVentasRequest = new ConsultarVentasRequest(
+            IdCompania: request.IdCompania,
+            IdCatEstado: request.IdCatEstado,
+            FechaVentaDesde: request.FechaVentaDesde,
+            FechaVentaHasta: request.FechaVentaHasta,
+            IdVendedor: request.IdVendedor,
+            IdCliente: request.IdCliente,
+            IdsClientes: idsClientes,
+            IdPlan: request.IdPlan);
+
+        // Llamar al método existente
+        return await EjecutarAsync(
+            consultarVentasRequest,
+            request.IdCompania,
+            request.Pagina,
+            request.TamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Busca los IDs de clientes por número de identificación o nombre
+    /// </summary>
+    private async Task<List<Guid>> BuscarIdsClientesPorFiltrosAsync(
+        Guid idCompania,
+        string? numeroIdentificacion,
+        string? nombreCliente,
+        CancellationToken cancellationToken)
+    {
+        var filtrosCliente = new ConsultarClientesFiltros(
+            IdCompania: idCompania,
+            NumeroIdentificacion: numeroIdentificacion,
+            NombresApellidos: nombreCliente);
+
+        var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
+        
+        return clientes.Select(c => c.IdClientes).Distinct().ToList();
+    }
+
+    /// <summary>
+    /// Ejecuta la consulta de ventas con información de clientes (método interno)
     /// </summary>
     public async Task<RespuestaConsultaRepositorio<VentaConClienteDto>> EjecutarAsync(
         ConsultarVentasRequest request,
