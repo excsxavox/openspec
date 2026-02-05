@@ -489,36 +489,10 @@ public class BulkLoadWorker : BackgroundService
 
         try
         {
-            using var scopeCatalogos = _serviceProvider.CreateScope();
-            var catalogosGrpcClient = scopeCatalogos.ServiceProvider.GetRequiredService<ICatalogosGrpcClient>();
-            var respuesta = await catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync("TIPOS_IDENTIFICACION", null, cancellationToken);
-
-            if (respuesta.Exito && !string.IsNullOrEmpty(respuesta.DatosJson))
+            var catalogoCompleto = await ObtenerCatalogoTiposIdentificacionAsync(cancellationToken);
+            if (catalogoCompleto != null)
             {
-                var catalogoCompleto = JsonSerializer.Deserialize<GrpcContratos.CatalogoCompletoDto>(respuesta.DatosJson, JsonOptionsCaseInsensitive);
-
-                if (catalogoCompleto?.Detalles != null)
-                {
-                    foreach (var detalle in catalogoCompleto.Detalles.Where(d => d.Activo && !string.IsNullOrWhiteSpace(d.Codigo)))
-                    {
-                        var codigo = detalle.Codigo.Trim().ToUpperInvariant();
-                        tiposIdentificacionValidos.Add(codigo);
-                        // Añadir código normalizado para que "PASAPORTE"/"PAS" y "CEDULA"/"CED" pasen la validación
-                        var codigoNormalizado = codigo switch
-                        {
-                            "PASAPORTE" or "PAS" => "PAS",
-                            "CEDULA" or "CÉDULA" or "CED" => "CED",
-                            "RUC" => "RUC",
-                            _ => null
-                        };
-                        if (codigoNormalizado != null)
-                            tiposIdentificacionValidos.Add(codigoNormalizado);
-                    }
-                }
-            }
-            else
-            {
-                _logger.LogWarning("No se pudo obtener el catálogo TIPOS_IDENTIFICACION. Mensaje: {Mensaje}", respuesta.Mensaje);
+                LlenarTiposIdentificacionDesdeDetalles(catalogoCompleto.Detalles, tiposIdentificacionValidos);
             }
         }
         catch (Exception ex)
@@ -527,6 +501,53 @@ public class BulkLoadWorker : BackgroundService
         }
 
         return tiposIdentificacionValidos;
+    }
+
+    private async Task<GrpcContratos.CatalogoCompletoDto?> ObtenerCatalogoTiposIdentificacionAsync(CancellationToken cancellationToken)
+    {
+        using var scopeCatalogos = _serviceProvider.CreateScope();
+        var catalogosGrpcClient = scopeCatalogos.ServiceProvider.GetRequiredService<ICatalogosGrpcClient>();
+        var respuesta = await catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync("TIPOS_IDENTIFICACION", null, cancellationToken);
+
+        if (!respuesta.Exito || string.IsNullOrEmpty(respuesta.DatosJson))
+        {
+            _logger.LogWarning("No se pudo obtener el catálogo TIPOS_IDENTIFICACION. Mensaje: {Mensaje}", respuesta.Mensaje);
+            return null;
+        }
+
+        return JsonSerializer.Deserialize<GrpcContratos.CatalogoCompletoDto>(respuesta.DatosJson, JsonOptionsCaseInsensitive);
+    }
+
+    private static void LlenarTiposIdentificacionDesdeDetalles(
+        IEnumerable<GrpcContratos.CatalogoDetalleDto>? detalles,
+        HashSet<string> tiposIdentificacionValidos)
+    {
+        if (detalles == null)
+        {
+            return;
+        }
+
+        foreach (var detalle in detalles.Where(d => d.Activo && !string.IsNullOrWhiteSpace(d.Codigo)))
+        {
+            var codigo = detalle.Codigo!.Trim().ToUpperInvariant();
+            tiposIdentificacionValidos.Add(codigo);
+            AgregarCodigoNormalizadoTipoIdentificacion(codigo, tiposIdentificacionValidos);
+        }
+    }
+
+    private static void AgregarCodigoNormalizadoTipoIdentificacion(string codigo, HashSet<string> tiposIdentificacionValidos)
+    {
+        var codigoNormalizado = codigo switch
+        {
+            "PASAPORTE" or "PAS" => "PAS",
+            "CEDULA" or "CÉDULA" or "CED" => "CED",
+            "RUC" => "RUC",
+            _ => null
+        };
+        if (codigoNormalizado != null)
+        {
+            tiposIdentificacionValidos.Add(codigoNormalizado);
+        }
     }
 
     private async Task ManejarErroresValidacionAsync(
@@ -1090,7 +1111,7 @@ public class BulkLoadWorker : BackgroundService
             return new ErrorValidacionDto(numeroFila, "Usuario Existente", mensajeLimpio);
         }
 
-        if (mensaje.IndexOf("Entra ID", StringComparison.OrdinalIgnoreCase) >= 0)
+        if (mensaje.Contains("Entra ID", StringComparison.OrdinalIgnoreCase))
         {
             return new ErrorValidacionDto(numeroFila, "Entra ID", mensaje);
         }
@@ -1285,9 +1306,7 @@ public class BulkLoadWorker : BackgroundService
             var resultadoProcesamiento = await validarUsuariosHandler.ProcesarAsync(
                 filas, contextoProcesamiento, cancellationToken);
 
-            // Si el procesamiento falló: si fue por usuarios existentes, el job ya se marcó Fallido en el handler.
-            // Si fue por errores durante la creación (ej. Interno + Entra ID), el job sigue en Procesando al 90%;
-            // hay que finalizarlo a 100% para que no quede colgado.
+            // Si falló pero el job no se marcó Fallido (ej. errores en creación), finalizar al 100% para no dejarlo colgado.
             if (!resultadoProcesamiento.Exitoso)
             {
                 if (job.Estado != EstadoBulkLoadJob.Fallido)
