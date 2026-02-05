@@ -271,6 +271,7 @@ public class BulkLoadWorker : BackgroundService
         BulkLoadServiceBusService ServiceBusService,
         ICompaniaRepositorio CompaniaRepositorio,
         IServicioInternalEntraId ServicioInternalEntraId,
+        IUsuarioRepositorio UsuarioRepositorio,
         List<ProgresoPasoDto> PasosProgreso,
         ILogger<BulkLoadWorker> Logger);
 
@@ -637,7 +638,7 @@ public class BulkLoadWorker : BackgroundService
                 continue;
             }
 
-            if (!resultado.EsValida || string.IsNullOrWhiteSpace(fila.Email))
+            if (string.IsNullOrWhiteSpace(fila.Email))
             {
                 resultadosActualizados.Add(resultado);
                 continue;
@@ -949,10 +950,59 @@ public class BulkLoadWorker : BackgroundService
         var erroresPerfil = await ObtenerErroresValidacionPerfilesAsync(context.Job, filas, context.Logger, cancellationToken);
         resultadosValidacion = FusionarErroresPerfilEnResultadosValidacion(resultadosValidacion, erroresPerfil);
 
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService,
+            new ActualizarProgresoRequest(32, "Validando usuarios existentes en la base de datos...",
+                context.PasosProgreso, filas.Count), cancellationToken);
+
+        var erroresUsuariosExistentes = await ObtenerErroresValidacionUsuariosExistentesAsync(filas, context.UsuarioRepositorio, context.Logger, cancellationToken);
+        resultadosValidacion = FusionarErroresPerfilEnResultadosValidacion(resultadosValidacion, erroresUsuariosExistentes);
+
         resultadosValidacion = await ValidarEntraIdSiEsNecesarioAsync(
             resultadosValidacion, filas, context, cancellationToken);
 
         return SepararFilasValidadasYConErrores(filas, resultadosValidacion);
+    }
+
+    /// <summary>
+    /// Comprueba si el correo ya existe en la base de datos. Devuelve lista de errores sin marcar el job.
+    /// Se ejecuta antes de Entra ID para que "ya existe en base" aparezca primero y no se llame a Entra ID para esos usuarios.
+    /// </summary>
+    private static async Task<List<ErrorValidacionDto>> ObtenerErroresValidacionUsuariosExistentesAsync(
+        List<FilaCargaMasivaDto> filas,
+        IUsuarioRepositorio usuarioRepositorio,
+        ILogger<BulkLoadWorker> logger,
+        CancellationToken cancellationToken)
+    {
+        const string CampoErrorUsuarioExistente = "Usuario Existente";
+        var errores = new List<ErrorValidacionDto>();
+
+        foreach (var fila in filas)
+        {
+            if (string.IsNullOrWhiteSpace(fila.Email))
+            {
+                continue;
+            }
+
+            var emailTrimmed = fila.Email.Trim();
+            try
+            {
+                var existePorEmail = await usuarioRepositorio.ExistePorCorreoAsync(emailTrimmed, cancellationToken);
+                if (existePorEmail)
+                {
+                    errores.Add(new ErrorValidacionDto(
+                        fila.NumeroFila,
+                        CampoErrorUsuarioExistente,
+                        $"El usuario con correo '{emailTrimmed}' ya existe en la base de datos"));
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Error al validar existencia por email. Fila: {Fila}, Email: {Email}", fila.NumeroFila, emailTrimmed);
+                errores.Add(new ErrorValidacionDto(fila.NumeroFila, CampoErrorUsuarioExistente, $"Error al validar existencia por email: {ex.Message}"));
+            }
+        }
+
+        return errores;
     }
 
     /// <summary>
@@ -987,6 +1037,10 @@ public class BulkLoadWorker : BackgroundService
         return porFila.Values.OrderBy(r => r.NumeroFila).ToList();
     }
 
+    /// <summary>
+    /// Ejecuta la validación contra Entra ID solo cuando la compañía es tipo Interno (1).
+    /// Si la compañía no es Interno, no se valida Entra ID y se devuelven los resultados sin cambios.
+    /// </summary>
     private static async Task<List<ResultadoValidacionFila>> ValidarEntraIdSiEsNecesarioAsync(
         List<ResultadoValidacionFila> resultadosValidacion,
         List<FilaCargaMasivaDto> filas,
@@ -1025,7 +1079,33 @@ public class BulkLoadWorker : BackgroundService
     }
 
     /// <summary>
-    /// Marca el job como Fallido con todos los errores consolidados (headers, Excel, zonificación, Perfil, Entra ID)
+    /// Obtiene un ErrorValidacionDto a partir del número de fila y el mensaje de error.
+    /// Infiere el Campo según el contenido del mensaje para que el frontend muestre cada error por separado (Usuario Existente, Entra ID, etc.).
+    /// </summary>
+    private static ErrorValidacionDto ObtenerErrorValidacionDtoDesdeMensaje(int numeroFila, string mensaje)
+    {
+        if (mensaje.StartsWith("[Usuario Existente]", StringComparison.OrdinalIgnoreCase))
+        {
+            var mensajeLimpio = mensaje.Length > 19 ? mensaje.Substring(19).TrimStart() : mensaje;
+            return new ErrorValidacionDto(numeroFila, "Usuario Existente", mensajeLimpio);
+        }
+
+        if (mensaje.IndexOf("Entra ID", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return new ErrorValidacionDto(numeroFila, "Entra ID", mensaje);
+        }
+
+        if (mensaje.StartsWith("[IdPerfil]", StringComparison.OrdinalIgnoreCase))
+        {
+            var mensajeLimpio = mensaje.Length > 10 ? mensaje.Substring(10).TrimStart() : mensaje;
+            return new ErrorValidacionDto(numeroFila, "IdPerfil", mensajeLimpio);
+        }
+
+        return new ErrorValidacionDto(numeroFila, "Validación", mensaje);
+    }
+
+    /// <summary>
+    /// Marca el job como Fallido con todos los errores consolidados (headers, Excel, zonificación, Perfil, usuarios existentes en base, Entra ID)
     /// y publica el evento fallido una sola vez.
     /// </summary>
     private static async Task MarcarJobFallidoConErroresConsolidadosAsync(
@@ -1044,7 +1124,7 @@ public class BulkLoadWorker : BackgroundService
         job.Progreso = 40;
         job.Estado = EstadoBulkLoadJob.Fallido;
         job.FechaFinalizacion = DateTime.UtcNow;
-        job.Mensaje = $"Validación completada. Se encontraron {allErrors.Count} error(es) (headers, Excel, zonificación, Perfil y/o Entra ID). Revise el listado antes de continuar.";
+        job.Mensaje = $"Validación completada. Se encontraron {allErrors.Count} error(es) (headers, Excel, zonificación, Perfil, usuarios existentes en base y/o Entra ID). Revise el listado antes de continuar.";
 
         await jobRepositorio.ActualizarAsync(job, cancellationToken);
         await serviceBusService.PublicarEventoFallidoAsync(job.Id, job.Mensaje, allErrors, cancellationToken);
@@ -1153,6 +1233,7 @@ public class BulkLoadWorker : BackgroundService
                 context.ServiceBusService,
                 context.CompaniaRepositorio,
                 context.ServicioInternalEntraId,
+                context.UsuarioRepositorio,
                 pasosProgreso,
                 context.Logger);
 
@@ -1160,7 +1241,7 @@ public class BulkLoadWorker : BackgroundService
                 filas, resultadosValidacion, contextValidarYProcesar, cancellationToken);
 
             var erroresFilas = filasConErrores
-                .SelectMany(r => r.Errores.Select(e => new ErrorValidacionDto(r.NumeroFila, "Validación", e)))
+                .SelectMany(r => r.Errores.Select(e => ObtenerErrorValidacionDtoDesdeMensaje(r.NumeroFila, e)))
                 .ToList();
             allErrors.AddRange(erroresFilas);
 
