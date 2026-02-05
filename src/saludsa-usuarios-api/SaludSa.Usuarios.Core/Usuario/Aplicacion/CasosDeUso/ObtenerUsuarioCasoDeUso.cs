@@ -99,6 +99,7 @@ public class ObtenerUsuarioCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.NombreUsuario,
             usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),

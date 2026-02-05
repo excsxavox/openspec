@@ -285,6 +285,7 @@ public class ConsultarVentasCompletasCasoDeUso
             {
                 var idsIntervinientes = await BuscarTodosIntervinientesPorNumeroAsync(
                     request.NumeroIdentificacion,
+                    request.IdCompania,
                     cancellationToken);
 
                 _loggerEventGrid.Info("Búsqueda de intervinientes por número de identificación o nombres completada", 
@@ -351,15 +352,17 @@ public class ConsultarVentasCompletasCasoDeUso
     /// (puede haber duplicados en la base de datos)
     /// </summary>
     /// <param name="textoBusqueda">Texto a buscar (número de identificación o nombres/apellidos)</param>
+    /// <param name="idCompania">ID de compañía del usuario para restringir la búsqueda</param>
     /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
     /// <returns>Lista de identificadores únicos de todos los intervinientes que coinciden con el texto de búsqueda</returns>
     private async Task<List<Guid>> BuscarTodosIntervinientesPorNumeroAsync(
         string textoBusqueda,
+        Guid idCompania,
         CancellationToken cancellationToken)
     {
-        // Usar el filtro TextoBusquedaCombinada del repositorio que maneja toda la lógica de búsqueda
+        // Usar el filtro TextoBusquedaCombinada del repositorio; restringir por IdCompania del token
         var filtros = new ConsultarIntervinientesFiltros(
-            IdCompania: null, // Buscar en todas las compañías
+            IdCompania: idCompania,
             TextoBusquedaCombinada: textoBusqueda.Trim());
 
         var intervinientes = await _repositoriosCliente.IntervinienteRepositorio.ConsultarTodosAsync(

@@ -241,7 +241,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
         var contactos = new List<ContactoClienteDominio>();
         
         // Parsear el JSON de teléfonos
-        var (telefono1, telefono2, telefono3) = TelefonosJsonHelper.ParsearTelefonos(contacto.Telefonos, _loggerEventGrid);
+        var (telefono1, telefono2, telefono3) = TelefonosJsonHelper.ParsearTelefonos(contacto.Telefonos);
         
         // Crear un contacto por cada teléfono disponible
         if (!string.IsNullOrWhiteSpace(telefono1))

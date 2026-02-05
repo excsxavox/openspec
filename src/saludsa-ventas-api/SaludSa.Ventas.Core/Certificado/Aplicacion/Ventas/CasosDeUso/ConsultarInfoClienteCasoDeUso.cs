@@ -292,7 +292,7 @@ public class ConsultarInfoClienteCasoDeUso
     {
         return contactos.Select(c =>
         {
-            var (telefono1, telefono2, telefono3) = TelefonosJsonHelper.ParsearTelefonos(c.Telefonos, _loggerEventGrid);
+            var (telefono1, telefono2, telefono3) = TelefonosJsonHelper.ParsearTelefonos(c.Telefonos);
             return new ContactoInfoDominio
             {
                 IdContacto = c.IdContactos,

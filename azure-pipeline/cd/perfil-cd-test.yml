@@ -9,7 +9,6 @@ resources:
         branches:
           include:
             - test
-
 extends:
   template: ../templates/cd-webapp.yml
   parameters:

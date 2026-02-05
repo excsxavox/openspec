@@ -1,10 +1,11 @@
 using System.Text.Json;
-using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 
 /// <summary>
-/// Helper para parsear el campo Telefonos que ahora contiene un JSON con propiedades telefono1, telefono2, telefono3
+/// Helper para parsear el campo Telefonos del contacto.
+/// Soporta: array [{"IdCatTipoTelefono": "guid", "numero": "", "orden": 1}, ...],
+/// objeto legacy {"telefono1": {...}, "telefono2": {...}, "telefono3": {...}} y string simple.
 /// </summary>
 public static class TelefonosJsonHelper
 {
@@ -12,11 +13,8 @@ public static class TelefonosJsonHelper
     /// Parsea el JSON de teléfonos y extrae los valores de telefono1, telefono2, telefono3
     /// </summary>
     /// <param name="telefonosJson">JSON string desde contacto.Telefonos (ej: {"telefono1": "0991234567", "telefono2": "042345678", "telefono3": null})</param>
-    /// <param name="logger">Logger opcional para registrar errores</param>
     /// <returns>Tupla con (Telefono1, Telefono2, Telefono3) o null si el JSON es inválido</returns>
-    public static (string? Telefono1, string? Telefono2, string? Telefono3) ParsearTelefonos(
-        string? telefonosJson,
-        ILoggerPort? logger = null)
+    public static (string? Telefono1, string? Telefono2, string? Telefono3) ParsearTelefonos(string? telefonosJson)
     {
         if (string.IsNullOrWhiteSpace(telefonosJson))
         {
@@ -25,14 +23,93 @@ public static class TelefonosJsonHelper
 
         var trimmed = telefonosJson.Trim();
 
+        // Formato array: [{"IdCatTipoTelefono": "guid", "numero": "", "orden": 1}, ...]
+        if (trimmed.StartsWith('['))
+        {
+            return ParsearTelefonosArray(trimmed);
+        }
+
         // Si no es JSON (no empieza con {), tratar como string simple (compatibilidad hacia atrás)
         if (!trimmed.StartsWith('{'))
         {
             return ParsearTelefonosStringSimple(trimmed);
         }
 
-        return ParsearTelefonosJson(trimmed, telefonosJson, logger);
+        return ParsearTelefonosJson(trimmed);
     }
+
+    /// <summary>
+    /// Parsea teléfonos desde un array JSON con formato [{ IdCatTipoTelefono, numero, orden }, ...].
+    /// Ordena por "orden" y devuelve los tres primeros números.
+    /// </summary>
+    private static (string? Telefono1, string? Telefono2, string? Telefono3) ParsearTelefonosArray(string trimmed) =>
+        ParsearConManejoErrores(trimmed, ParsearTelefonosArrayCore);
+
+    private static (string? Telefono1, string? Telefono2, string? Telefono3) ParsearTelefonosArrayCore(string trimmed)
+    {
+        using var doc = JsonDocument.Parse(trimmed);
+        var root = doc.RootElement;
+        if (root.ValueKind != JsonValueKind.Array)
+        {
+            return (null, null, null);
+        }
+
+        var list = new List<(int Orden, string Numero)>();
+        var fallbackIndex = 0;
+        foreach (var element in root.EnumerateArray())
+        {
+            var parsed = TryParseArrayElement(element, ref fallbackIndex);
+            if (parsed.HasValue)
+            {
+                list.Add(parsed.Value);
+            }
+        }
+
+        var ordenados = list.OrderBy(x => x.Orden).Select(x => x.Numero).ToList();
+        return BuildTelefonosTuple(ordenados);
+    }
+
+    /// <summary>
+    /// Intenta parsear un elemento del array de teléfonos; devuelve (Orden, Numero) o null si no es válido.
+    /// </summary>
+    private static (int Orden, string Numero)? TryParseArrayElement(JsonElement element, ref int fallbackIndex)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        if (!element.TryGetProperty("numero", out var numeroProp) || numeroProp.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        var numero = LimpiarTelefono(numeroProp.GetString());
+        if (string.IsNullOrWhiteSpace(numero))
+        {
+            return null;
+        }
+
+        var orden = element.TryGetProperty("orden", out var ordenProp) && ordenProp.ValueKind == JsonValueKind.Number
+            ? ordenProp.GetInt32()
+            : ++fallbackIndex;
+
+        return (orden, numero);
+    }
+
+    /// <summary>
+    /// Construye la tupla (Telefono1, Telefono2, Telefono3) desde una lista ordenada.
+    /// </summary>
+    private static (string? Telefono1, string? Telefono2, string? Telefono3) BuildTelefonosTuple(List<string> ordenados)
+    {
+        return (
+            GetAt(ordenados, 0),
+            GetAt(ordenados, 1),
+            GetAt(ordenados, 2));
+    }
+
+    private static string? GetAt(List<string> list, int index) =>
+        list.Count > index ? list[index] : null;
 
     /// <summary>
     /// Parsea teléfonos desde un string simple separado por punto y coma (compatibilidad hacia atrás)
@@ -43,54 +120,42 @@ public static class TelefonosJsonHelper
             .Select(t => t.Trim())
             .Where(t => !string.IsNullOrWhiteSpace(t))
             .ToList();
-
-        return (
-            telefonos.Count > 0 ? telefonos[0] : null,
-            telefonos.Count > 1 ? telefonos[1] : null,
-            telefonos.Count > 2 ? telefonos[2] : null
-        );
+        return BuildTelefonosTuple(telefonos);
     }
 
     /// <summary>
-    /// Parsea teléfonos desde un JSON string
+    /// Parsea teléfonos desde un JSON string (formato objeto legacy).
     /// </summary>
-    private static (string? Telefono1, string? Telefono2, string? Telefono3) ParsearTelefonosJson(
+    private static (string? Telefono1, string? Telefono2, string? Telefono3) ParsearTelefonosJson(string trimmed) =>
+        ParsearConManejoErrores(trimmed, ParsearTelefonosJsonCore);
+
+    private static (string? Telefono1, string? Telefono2, string? Telefono3) ParsearTelefonosJsonCore(string trimmed)
+    {
+        using var doc = JsonDocument.Parse(trimmed);
+        var root = doc.RootElement;
+        var telefono1 = ObtenerTelefonoDesdeJson(root, "telefono1", "Telefono1", "telefono", "Telefono");
+        var telefono2 = ObtenerTelefonoDesdeJson(root, "telefono2", "Telefono2");
+        var telefono3 = ObtenerTelefonoDesdeJson(root, "telefono3", "Telefono3");
+        return (LimpiarTelefono(telefono1), LimpiarTelefono(telefono2), LimpiarTelefono(telefono3));
+    }
+
+    /// <summary>
+    /// Ejecuta el parse de teléfonos y centraliza el manejo de excepciones (retorno nulo en error).
+    /// </summary>
+    private static (string? Telefono1, string? Telefono2, string? Telefono3) ParsearConManejoErrores(
         string trimmed,
-        string? telefonosJsonOriginal,
-        ILoggerPort? logger)
+        Func<string, (string? Telefono1, string? Telefono2, string? Telefono3)> parseCore)
     {
         try
         {
-            using var doc = JsonDocument.Parse(trimmed);
-            var root = doc.RootElement;
-
-            var telefono1 = ObtenerTelefonoDesdeJson(root, "telefono1", "Telefono1", "telefono", "Telefono");
-            var telefono2 = ObtenerTelefonoDesdeJson(root, "telefono2", "Telefono2");
-            var telefono3 = ObtenerTelefonoDesdeJson(root, "telefono3", "Telefono3");
-
-            return (LimpiarTelefono(telefono1), LimpiarTelefono(telefono2), LimpiarTelefono(telefono3));
+            return parseCore(trimmed);
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
-            logger?.Warning(
-                "Error al parsear JSON de teléfonos",
-                new Dictionary<string, string>
-                {
-                    { "TelefonosJson", telefonosJsonOriginal ?? "null" },
-                    { "Mensaje", ex.Message }
-                });
             return (null, null, null);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            logger?.Error(
-                "Error inesperado al parsear JSON de teléfonos",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "TelefonosJson", telefonosJsonOriginal ?? "null" },
-                    { "Mensaje", ex.Message }
-                });
             return (null, null, null);
         }
     }
@@ -156,18 +221,18 @@ public static class TelefonosJsonHelper
     /// <summary>
     /// Obtiene el primer teléfono disponible (telefono1, telefono2 o telefono3 en ese orden)
     /// </summary>
-    public static string? ObtenerPrimerTelefono(string? telefonosJson, ILoggerPort? logger = null)
+    public static string? ObtenerPrimerTelefono(string? telefonosJson)
     {
-        var (telefono1, telefono2, telefono3) = ParsearTelefonos(telefonosJson, logger);
+        var (telefono1, telefono2, telefono3) = ParsearTelefonos(telefonosJson);
         return telefono1 ?? telefono2 ?? telefono3;
     }
 
     /// <summary>
     /// Obtiene todos los teléfonos como una lista (excluyendo nulls)
     /// </summary>
-    public static List<string> ObtenerTodosTelefonos(string? telefonosJson, ILoggerPort? logger = null)
+    public static List<string> ObtenerTodosTelefonos(string? telefonosJson)
     {
-        var (telefono1, telefono2, telefono3) = ParsearTelefonos(telefonosJson, logger);
+        var (telefono1, telefono2, telefono3) = ParsearTelefonos(telefonosJson);
         var telefonos = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(telefono1))
