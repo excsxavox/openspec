@@ -532,6 +532,7 @@ public partial class CrearUsuarioCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.NombreUsuario,
             usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),
