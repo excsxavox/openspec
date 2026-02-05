@@ -1587,26 +1587,15 @@ public class ReporteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene la IP del cliente para auditoría. Prioriza X-Forwarded-For (primer IP = cliente real tras proxy) y X-Real-IP; si no hay, usa RemoteIpAddress.
+    /// Obtiene la IP del cliente para auditoría desde la conexión (S6932: sin acceso a request raw).
+    /// Cuando la app está detrás de proxy, configurar ForwardedHeaders para que RemoteIpAddress refleje la IP real.
     /// </summary>
     private static string? ObtenerIpCliente(HttpContext context)
     {
-        if (context?.Request?.Headers == null)
+        if (context?.Connection == null)
             return null;
 
-        var forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(forwardedFor))
-        {
-            var firstIp = forwardedFor.Split(',')[0].Trim();
-            if (!string.IsNullOrWhiteSpace(firstIp))
-                return firstIp;
-        }
-
-        var realIp = context.Request.Headers["X-Real-IP"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(realIp))
-            return realIp;
-
-        return context.Connection?.RemoteIpAddress?.ToString();
+        return context.Connection.RemoteIpAddress?.ToString();
     }
 
     /// <summary>
