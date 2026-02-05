@@ -55,6 +55,7 @@ public class ReporteControlador : ControllerBase
     private const string ReporteCuotasCobradas = "CuotasCobradas";
     private const string ReporteAlertas = "Alertas";
     private const string ReporteMovimientoAgencias = "MovimientoAgencias";
+    private const string ReporteSiniestros = "Siniestros";
     private const string ClaveTipoReporte = "TipoReporte";
     
     // Constantes de resultados de operación
@@ -1486,11 +1487,12 @@ public class ReporteControlador : ControllerBase
                 FechaEvento = DateTime.UtcNow
             };
 
-            // Obtener usuario, IP y correlación desde HttpContext (documento H1-RVD: usuario, fecha, filtros)
+            // Obtener usuario, IP, IdCompania y correlación desde HttpContext (documento H1-RVD: usuario, fecha, filtros; IdSponsor = IdCompanía del token)
             if (_httpContextAccessor?.HttpContext != null)
             {
                 evento.Usuario = ObtenerUsuarioAuditoria(_httpContextAccessor.HttpContext.User);
                 evento.IpCliente = ObtenerIpCliente(_httpContextAccessor.HttpContext);
+                evento.IdCompania = _httpContextAccessor.HttpContext.User.ObtenerIdCompania();
                 evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
             }
             else
@@ -1550,11 +1552,12 @@ public class ReporteControlador : ControllerBase
                 FechaEvento = DateTime.UtcNow
             };
 
-            // Obtener usuario, IP y correlación desde HttpContext (documento H1-RVD: usuario, fecha, filtros)
+            // Obtener usuario, IP, IdCompania y correlación desde HttpContext (documento H1-RVD: usuario, fecha, filtros; IdSponsor = IdCompanía del token)
             if (_httpContextAccessor?.HttpContext != null)
             {
                 evento.Usuario = ObtenerUsuarioAuditoria(_httpContextAccessor.HttpContext.User);
                 evento.IpCliente = ObtenerIpCliente(_httpContextAccessor.HttpContext);
+                evento.IdCompania = _httpContextAccessor.HttpContext.User.ObtenerIdCompania();
                 evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
             }
             else
@@ -1747,6 +1750,7 @@ public class ReporteControlador : ControllerBase
             request,
             async (req, pag, tamPag, ct) => await _casosDeUso.Siniestros.ConsultarSiniestros.EjecutarAsync(req, pag, tamPag, ct),
             "Reporte de Siniestros",
+            ReporteSiniestros,
             pagina,
             tamanoPagina,
             cancellationToken);
@@ -1768,6 +1772,7 @@ public class ReporteControlador : ControllerBase
             request,
             TipoReporte.Siniestros,
             "Reporte de Siniestros",
+            ReporteSiniestros,
             cancellationToken);
     }
 
@@ -1776,12 +1781,13 @@ public class ReporteControlador : ControllerBase
     #region Métodos Helper para Eliminar Duplicación
 
     /// <summary>
-    /// Maneja la consulta de un reporte con manejo de errores estándar
+    /// Maneja la consulta de un reporte con manejo de errores estándar y auditoría (logs + evento ReporteEvento).
     /// </summary>
     private async Task<IActionResult> EjecutarConsultaReporteAsync<TRequest, TItem>(
         TRequest request,
         Func<TRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<TItem>>> ejecutarConsulta,
         string nombreReporte,
+        string tipoReporte,
         int? pagina = null,
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
@@ -1789,10 +1795,12 @@ public class ReporteControlador : ControllerBase
         try
         {
             var respuestaRepositorio = await ejecutarConsulta(request, pagina, tamanoPagina, cancellationToken);
+            RegistrarAuditoriaConsulta(tipoReporte, null, request, respuestaRepositorio.TotalRegistros, ResultadoExitoso);
             return this.RespuestaDesdeRepositorio(respuestaRepositorio);
         }
         catch (ArgumentException ex)
         {
+            RegistrarAuditoriaConsulta(tipoReporte, null, request, null, ResultadoValidacionFallida, ex.Message);
             _loggerEventGrid.Warning($"Validación fallida en consulta de {nombreReporte}", new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
@@ -1801,6 +1809,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (Exception ex)
         {
+            RegistrarAuditoriaConsulta(tipoReporte, null, request, null, ResultadoError, ex.Message);
             _loggerEventGrid.Error($"Error al consultar {nombreReporte}", ex);
             return this.InternalServerError(MensajeErrorServidor);
         }
@@ -1808,27 +1817,23 @@ public class ReporteControlador : ControllerBase
 
     
     /// <summary>
-    /// Maneja la exportación de un reporte con manejo de errores estándar
+    /// Maneja la exportación de un reporte con manejo de errores estándar y auditoría (logs + evento ReporteEvento).
     /// </summary>
     private async Task<IActionResult> EjecutarExportacionReporteAsync<TRequest, TItem>(
         ExportarReporteRequest request,
         TipoReporte tipoReporte,
         string nombreReporte,
+        string tipoReporteAuditoria,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _loggerEventGrid.Info($"Exportación de {nombreReporte} iniciada", new Dictionary<string, string>
-            {
-                { ClaveReporte, nombreReporte },
-                { ClaveAccion, AccionExportar },
-                { ClaveFormato, request.TipoExportacion.ToString() },
-                { ClaveNombreArchivo, request.NombreArchivo }
-            });
+            LogInicioExportacion(nombreReporte, request);
 
             var validacion = ValidarRequestExportacion(request);
             if (validacion != null)
             {
+                RegistrarAuditoriaExportacion(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, ResultadoValidacionFallida, "Validación de request fallida");
                 return validacion;
             }
 
@@ -1837,12 +1842,8 @@ public class ReporteControlador : ControllerBase
                 request,
                 cancellationToken);
 
-            _loggerEventGrid.Info($"Exportación de {nombreReporte} completada", new Dictionary<string, string>
-            {
-                { ClaveReporte, nombreReporte },
-                { ClaveNombreArchivo, request.NombreArchivo },
-                { ClaveTamanoBytes, archivoBytes.Length.ToString() }
-            });
+            LogFinExportacion(nombreReporte, request.NombreArchivo, archivoBytes.Length);
+            RegistrarAuditoriaExportacion(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, ResultadoExitoso);
 
             return File(
                 archivoBytes,
@@ -1851,6 +1852,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
+            RegistrarAuditoriaExportacion(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, ResultadoValidacionFallida, ex.Message);
             _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
@@ -1859,6 +1861,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (Exception ex)
         {
+            RegistrarAuditoriaExportacion(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, ResultadoError, ex.Message);
             _loggerEventGrid.Error($"Error al exportar {nombreReporte}", ex);
             return this.InternalServerError(MensajeErrorServidor);
         }
