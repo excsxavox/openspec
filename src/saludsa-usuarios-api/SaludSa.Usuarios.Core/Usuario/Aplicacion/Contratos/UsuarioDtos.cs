@@ -75,6 +75,7 @@ public record UsuarioRespuesta(
     string Nombre,
     string Apellido,
     string NombreCompleto,
+    string NombreUsuario, // Nombre de usuario (login)
     string Identificacion, // Documento de identificación
     TipoUsuario Tipo,
     string TipoDescripcion,

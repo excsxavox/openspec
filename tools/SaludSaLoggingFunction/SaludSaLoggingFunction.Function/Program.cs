@@ -45,7 +45,7 @@ var host = new HostBuilder()
         {
             var telemetryClient = sp.GetRequiredService<TelemetryClient>();
             var tableStorage = sp.GetService<ITableStoragePort>();
-            var logger = sp.GetService<ILogger<ProcesarLogUseCase>>();
+            var logger = sp.GetRequiredService<ILogger<ProcesarLogUseCase>>();
             return new ProcesarLogUseCase(telemetryClient, tableStorage, configuration, logger);
         });
         
