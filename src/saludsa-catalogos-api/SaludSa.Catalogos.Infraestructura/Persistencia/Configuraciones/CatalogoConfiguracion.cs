@@ -67,9 +67,9 @@ public class CatalogoConfiguracion : IEntityTypeConfiguration<Entidades.Catalogo
             .HasColumnName("UsuarioModificacion")
             .HasMaxLength(100)
             .IsRequired()
-            .HasConversion(new ValueConverter<string, string>(
-                v => string.IsNullOrEmpty(v) ? null : v,
-                v => v ?? string.Empty));
+            .HasConversion(new ValueConverter<string, string?>(
+                v => v == null || v == string.Empty ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
+                v => v ?? string.Empty)); // Al leer de BD: string? -> string (NULL -> vacío)
 
         builder.Property(c => c.UsuarioEliminacion)
             .HasColumnName("UsuarioEliminacion")
