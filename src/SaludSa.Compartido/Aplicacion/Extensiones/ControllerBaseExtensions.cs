@@ -30,7 +30,17 @@ public static class ControllerBaseExtensions
     }
 
     /// <summary>
-    /// Retorna una respuesta de error 400 (Bad Request)
+    /// Retorna una respuesta de error 400 (Bad Request) con solo el mensaje indicado (sin detalle).
+    /// Útil para respuestas estandarizadas donde se expone únicamente el error concreto.
+    /// </summary>
+    public static IActionResult BadRequest(this ControllerBase controller, string mensaje)
+    {
+        var respuesta = RespuestaApi.Error(400, mensaje, (List<string>?)null);
+        return new BadRequestObjectResult(respuesta);
+    }
+
+    /// <summary>
+    /// Retorna una respuesta de error 400 (Bad Request) con mensaje y lista de detalles
     /// </summary>
     public static IActionResult BadRequest(this ControllerBase controller, string mensaje, List<string>? detalle = null)
     {

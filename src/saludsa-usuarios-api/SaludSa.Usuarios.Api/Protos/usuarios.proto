@@ -56,6 +56,9 @@ message ObtenerIdAffinityPorCompaniaSolicitud {
 message ObtenerIdAffinityPorCompaniaRespuesta {
   int32 id_affinity = 1; // IdAffinity de CompaniaNegocio (0 si no se encuentra o es null)
   bool encontrado = 2; // Indica si se encontró un CompaniaNegocio activo
+  string id_codigo_rol = 3; // IdCodigoRol de CompaniaNegocio (vacío si no se encuentra)
+  string codigo_rol = 4; // CodigoRol de CompaniaNegocio (vacío si no se encuentra)
+  string nombre_compania = 5; // Nombre de la compañía (RazonSocial) (vacío si no se encuentra)
 }
 // Solicitud para obtener lugar por ID
 message ObtenerLugarPorIdSolicitud {

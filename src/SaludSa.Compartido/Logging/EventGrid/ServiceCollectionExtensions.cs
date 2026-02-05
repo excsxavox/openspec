@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.Compartido.Logging.KeyVault;
@@ -37,7 +38,8 @@ public static class ServiceCollectionExtensions
 
         var endpoint = ObtenerEndpoint(configuration);
         RegistrarLoggerTemporal(services);
-        var key = ObtenerTopicKey(services, configuration);
+        var (key, desdeKeyVault) = ObtenerTopicKey(services, configuration);
+        LogTopicKeyEnUso(services, key, desdeKeyVault);
         var client = CrearEventGridClient(endpoint, key);
         
         services.AddSingleton(client);
@@ -72,27 +74,47 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Obtiene la TopicKey desde configuración local o KeyVault
+    /// Obtiene la TopicKey: prioriza Key Vault cuando KeyVault:EventGridTopicKey está configurado; si no, usa configuración local.
     /// </summary>
-    private static string ObtenerTopicKey(IServiceCollection services, IConfiguration configuration)
+    private static (string key, bool desdeKeyVault) ObtenerTopicKey(IServiceCollection services, IConfiguration configuration)
     {
-        var key = configuration[LoggingEventGridTopicKey] ?? configuration[EventGridTopicKey];
-
-        if (string.IsNullOrEmpty(key))
+        var secretName = configuration[KeyVaultEventGridTopicKey];
+        if (!string.IsNullOrWhiteSpace(secretName))
         {
-            key = ObtenerTopicKeyDesdeKeyVault(services, configuration);
+            var (key, desdeKeyVault) = ObtenerTopicKeyDesdeKeyVault(services, configuration);
+            if (!string.IsNullOrEmpty(key))
+                return (key, desdeKeyVault);
         }
 
-        if (string.IsNullOrEmpty(key))
-            throw new InvalidOperationException($"EventGrid TopicKey no configurado. Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}'");
-
-        return key;
+        var keyLocal = configuration[LoggingEventGridTopicKey] ?? configuration[EventGridTopicKey];
+        if (string.IsNullOrEmpty(keyLocal))
+            throw new InvalidOperationException($"EventGrid TopicKey no configurado. Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}' o '{KeyVaultEventGridTopicKey}' con nombre de secreto en Key Vault.");
+        return (keyLocal, false);
     }
 
     /// <summary>
-    /// Obtiene la TopicKey desde KeyVault con fallback a configuración local
+    /// Escribe en la salida la TopicKey en uso y su origen (Key Vault o config local) para comprobación en desarrollo. QUITAR en producción.
     /// </summary>
-    private static string ObtenerTopicKeyDesdeKeyVault(IServiceCollection services, IConfiguration configuration)
+    private static void LogTopicKeyEnUso(IServiceCollection services, string key, bool desdeKeyVault)
+    {
+        var logger = services.BuildServiceProvider().GetService<ILoggerFactory>()
+            ?.CreateLogger("SaludSa.Compartido.EventGrid");
+        
+        if (logger?.IsEnabled(LogLevel.Information) == true)
+        {
+            var origen = desdeKeyVault ? "Key Vault" : "configuración local";
+            var valorKey = string.IsNullOrEmpty(key) ? "(vacía)" : key;
+            logger.LogInformation(
+                "EventGrid TopicKey en uso (solo desarrollo, quitar después) — origen: {Origen}, valor: {TopicKey}",
+                origen,
+                valorKey);
+        }
+    }
+
+    /// <summary>
+    /// Obtiene la TopicKey desde KeyVault con fallback a configuración local.
+    /// </summary>
+    private static (string key, bool desdeKeyVault) ObtenerTopicKeyDesdeKeyVault(IServiceCollection services, IConfiguration configuration)
     {
         var serviceProvider = services.BuildServiceProvider();
         var keyVault = serviceProvider.GetRequiredService<IServicioKeyVault>();
@@ -105,13 +127,11 @@ public static class ServiceCollectionExtensions
         {
             var key = keyVault.ObtenerSecretoAsync(secretName).GetAwaiter().GetResult();
             if (!string.IsNullOrEmpty(key))
-            {
-                return key;
-            }
+                return (key, true);
         }
         catch (Exception ex) when (ex is Azure.RequestFailedException || ex.InnerException is System.Net.Sockets.SocketException)
         {
-            return ObtenerFallbackKey(configuration, ex);
+            return (ObtenerFallbackKey(configuration, ex), false);
         }
 
         throw new InvalidOperationException($"EventGrid TopicKey no encontrado en KeyVault con el nombre '{secretName}'. Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}' en appsettings para desarrollo local");
@@ -203,7 +223,7 @@ public static class ServiceCollectionExtensions
 
         // Si no existe cliente, crear uno nuevo reutilizando la lógica existente
         var endpoint = ObtenerEndpoint(configuration);
-        var key = ObtenerTopicKey(services, configuration);
+        var (key, _) = ObtenerTopicKey(services, configuration);
         var client = CrearEventGridClient(endpoint, key);
         services.AddSingleton(client);
 

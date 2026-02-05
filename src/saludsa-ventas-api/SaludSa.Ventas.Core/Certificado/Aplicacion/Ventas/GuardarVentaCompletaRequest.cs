@@ -28,7 +28,7 @@ public record GuardarVentaCompletaRequest(
     string? IdCatEstado = null,  // Opcional: si no se envía, se establece "PENDIENTE" por defecto
    // List<Guid>? IdMetodosPago = null,  // IDs de los métodos de pago guardados en MetodosPago (se llena después de guardar)
     
-    // OBLIGATORIO en creación, OPCIONAL en actualización
+    // OPCIONAL - Los métodos de pago pueden ir vacíos o null
     List<MetodoPagoCompletoRequest>? MetodosPago = null,
     List<DocumentoCompletoRequest>? Documentos = null,
     List<InmuebleCompletoRequest>? Inmuebles = null);

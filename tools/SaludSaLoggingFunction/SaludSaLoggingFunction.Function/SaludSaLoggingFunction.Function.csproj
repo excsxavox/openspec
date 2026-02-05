@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SaludSaLoggingFunction.Application\SaludSaLoggingFunction.Application.csproj" />
     <ProjectReference Include="..\SaludSaLoggingFunction.Infrastructure\SaludSaLoggingFunction.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\SaludSa.Compartido\SaludSa.Compartido.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="host.json">

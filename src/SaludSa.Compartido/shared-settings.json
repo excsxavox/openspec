@@ -1,6 +1,6 @@
 {
   "KeyVault": {
     "VaultUri": "https://kv-seguridad-nexsa-dev.vault.azure.net/",
-    "EventGridTopicKey": "EventGrid--TopicKey"
+    "EventGridTopicKey": "EventGrid-TopicKey"
   }
 }

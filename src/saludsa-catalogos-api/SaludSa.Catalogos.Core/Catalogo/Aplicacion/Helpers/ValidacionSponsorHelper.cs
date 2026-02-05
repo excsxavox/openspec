@@ -1,6 +1,7 @@
 using System.Text.Json;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Helpers;
 
@@ -23,16 +24,22 @@ public static class ValidacionSponsorHelper
         {
             var empresasArray = await ObtenerEmpresasDesdeCacheAsync(cache, logger, cancellationToken);
             if (empresasArray == null)
+            {
                 return (false, "Sistema temporalmente no disponible. Intente nuevamente.", null);
+            }
 
             var empresa = BuscarEmpresaPorId(empresasArray.Value, sponsorId);
             if (!empresa.HasValue)
+            {
                 return (false, $"El sponsor {sponsorId} no existe en el sistema", null);
+            }
 
             var empresaValue = empresa!.Value;
             var errorValidacion = ValidarEstadoYClasificacionSponsor(empresaValue, sponsorId);
             if (errorValidacion != null)
+            {
                 return (false, errorValidacion, null);
+            }
 
             var nombreSponsor = ObtenerNombreEmpresa(empresaValue);
             return (true, "Sponsor válido", nombreSponsor);
@@ -104,7 +111,7 @@ public static class ValidacionSponsorHelper
         if (empresa.TryGetProperty("status", out var status))
         {
             var estadoStr = status.GetString();
-            if (estadoStr != null && !estadoStr.Equals("active", StringComparison.OrdinalIgnoreCase))
+            if (estadoStr != null && !estadoStr.Equals(Constantes.Affinity.StatusActivo, StringComparison.OrdinalIgnoreCase))
             {
                 return $"El sponsor {sponsorId} no está activo";
             }
@@ -114,7 +121,7 @@ public static class ValidacionSponsorHelper
         if (empresa.TryGetProperty("classification_id", out var classification))
         {
             var classId = ObtenerValorLong(classification);
-            if (!classId.HasValue || classId.Value != 1) // ClassificationIdSponsor = 1
+            if (!classId.HasValue || classId.Value != Constantes.Affinity.ClassificationIdSponsor)
             {
                 return $"La empresa {sponsorId} no es un sponsor válido";
             }

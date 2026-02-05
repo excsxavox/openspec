@@ -5,6 +5,7 @@ using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Infraestructura.Servicios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 
@@ -174,35 +175,85 @@ public class UsuarioMasivosControlador : UsuarioControladorBase
     }
 
     /// <summary>
+    /// Mapea el parámetro perfil (alias) a idPerfiles si se proporciona
+    /// </summary>
+    private static ExportarUsuariosSolicitud MapearPerfilAIdPerfiles(ExportarUsuariosSolicitud solicitud, Guid? perfil)
+    {
+        if (!perfil.HasValue || perfil.Value == Guid.Empty)
+        {
+            return solicitud;
+        }
+
+        if (solicitud.IdPerfiles == null || solicitud.IdPerfiles.Count == 0)
+        {
+            return solicitud with { IdPerfiles = new List<Guid> { perfil.Value } };
+        }
+
+        if (!solicitud.IdPerfiles.Contains(perfil.Value))
+        {
+            var perfilesActualizados = new List<Guid>(solicitud.IdPerfiles) { perfil.Value };
+            return solicitud with { IdPerfiles = perfilesActualizados };
+        }
+
+        return solicitud;
+    }
+
+    /// <summary>
     /// Exporta usuarios a Excel con los mismos filtros que el método Listar
     /// </summary>
-    /// <param name="perfil">Filtro por perfil</param>
-    /// <param name="estado">Filtro por estado (ACTIVO/INACTIVO)</param>
-    /// <param name="identificacion">Filtro por identificación (opcional)</param>
-    /// <param name="correo">Filtro por correo (opcional)</param>
+    /// <param name="solicitud">Solicitud con los filtros para exportar usuarios</param>
+    /// <param name="perfil">Alias para idPerfiles (opcional). Si se proporciona, se convierte a idPerfiles.</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Archivo Excel con los usuarios</returns>
     /// <response code="200">Archivo Excel generado exitosamente</response>
     /// <response code="400">Error de validación en los parámetros</response>
+    /// <remarks>
+    /// Ejemplos de uso:
+    /// 
+    /// - Exportar todos: GET /exportar?idCompania=guid
+    /// - Filtrar por perfiles: GET /exportar?idCompania=guid&idPerfiles=guid1&idPerfiles=guid2
+    /// - Filtrar por perfil (alias): GET /exportar?idCompania=guid&perfil=guid1
+    /// - Todos los filtros: GET /exportar?idCompania=guid&idPerfiles=guid1&estado=ACTIVO&identificacion=123
+    /// - Búsqueda general: GET /exportar?idCompania=guid&busqueda=Juan
+    /// 
+    /// IMPORTANTE: El idCompania es obligatorio y se usa para:
+    /// 1. Filtrar usuarios en la tabla Usuarios (Usuario API)
+    /// 2. Filtrar perfiles en la tabla Perfil (Perfil API)
+    /// 3. Filtrar relaciones usuario-perfil en la tabla PerfilUsuario (Perfil API)
+    /// Si se proporciona idPerfiles o perfil, solo se exportarán usuarios que tengan AL MENOS UNO de los perfiles especificados en la compañía indicada.
+    /// El parámetro 'busqueda' realiza una búsqueda parcial en los campos: nombres, apellidos, identificación y correo electrónico.
+    /// </remarks>
     [HttpGet("exportar")]
     [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Exportar(
-        [FromQuery] string? perfil = null,
-        [FromQuery] string? estado = null,
-        [FromQuery] string? identificacion = null,
-        [FromQuery] string? correo = null,
+        [FromQuery] ExportarUsuariosSolicitud solicitud,
+        [FromQuery] Guid? perfil = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
+            // Mapear perfil a idPerfiles si se proporciona
+            solicitud = MapearPerfilAIdPerfiles(solicitud, perfil);
+
+            // Validar idCompania
+            if (solicitud.IdCompania == Guid.Empty)
+            {
+                return this.BadRequest(
+                    "El IdCompania es requerido y debe ser un GUID válido",
+                    "Parámetro 'idCompania' inválido");
+            }
+
+            // Validar idPerfiles si se proporcionan
+            if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Count > 0 && solicitud.IdPerfiles.Any(id => id == Guid.Empty))
+            {
+                return this.BadRequest("Los IDs de perfiles deben ser GUIDs válidos", "Parámetro 'idPerfiles' inválido");
+            }
+
             // Obtener todos los usuarios con filtros
             var usuarios = await _exportarUsuariosCasoDeUso.EjecutarAsync(
-                perfil,
-                estado,
-                identificacion,
-                correo,
+                solicitud,
                 cancellationToken);
 
             if (usuarios.Count == 0)
@@ -224,7 +275,8 @@ public class UsuarioMasivosControlador : UsuarioControladorBase
             _loggerEventGrid.Info("Exportación completada", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionExportarUsuarios },
-                { ClaveCantidadUsuarios, usuarios.Count.ToString() }
+                { ClaveCantidadUsuarios, usuarios.Count.ToString() },
+                { ClaveIdCompania, solicitud.IdCompania.ToString() }
             });
 
             return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreArchivo);

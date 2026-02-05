@@ -2,6 +2,7 @@ using Microsoft.ApplicationInsights;
 using Microsoft.ApplicationInsights.DataContracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.LoggingFunction.Domain.Ports;
 using Azure.Data.Tables;
@@ -19,7 +20,7 @@ public class ProcesarLogUseCase
     private readonly ITableStoragePort? _tableStorage;
     private readonly IConfiguration _configuration;
     private readonly ILogger<ProcesarLogUseCase> _logger;
-    private readonly string _logTableName;
+    private readonly string _tableName;
     private readonly bool _persistLogsInTableStorage;
 
     public ProcesarLogUseCase(
@@ -33,7 +34,7 @@ public class ProcesarLogUseCase
         _configuration = configuration;
         _logger = logger;
 
-        _logTableName = _configuration["LogTableName"] ?? "LogsOperacionales";
+        _tableName = _configuration["TableName"] ?? "AuditoriaEventos";
         _persistLogsInTableStorage = bool.Parse(_configuration["PersistirLogsEnTableStorage"] ?? "false");
     }
 
@@ -118,6 +119,8 @@ public class ProcesarLogUseCase
             rowKey: logEvento.CorrelacionId ?? Guid.NewGuid().ToString()
         )
         {
+            { "TipoRegistro", "log" },
+            { "TipoEvento", logEvento.TipoEvento },
             { "Nivel", logEvento.Nivel },
             { "Mensaje", logEvento.Mensaje },
             { "ServicioOrigen", logEvento.ServicioOrigen },
@@ -135,7 +138,45 @@ public class ProcesarLogUseCase
             entity.Add("Propiedades", propiedadesJson);
         }
 
-        await _tableStorage!.UpsertEntityAsync(_logTableName, entity);
+        await _tableStorage!.UpsertEntityAsync(_tableName, entity);
+    }
+
+    /// <summary>
+    /// Persiste un evento de auditoría (reporte u otro) en la tabla unificada AuditoriaEventos.
+    /// </summary>
+    public async Task HandleAuditoriaReporteAsync(ReporteEvento evento)
+    {
+        if (_tableStorage == null)
+        {
+            _logger.LogWarning("ITableStoragePort no disponible; no se persiste evento de auditoría.");
+            return;
+        }
+
+        var rowKey = evento.CorrelacionId ?? Guid.NewGuid().ToString();
+        var partitionKey = $"{evento.ServicioOrigen}-{evento.FechaEvento:yyyyMM}";
+
+        var entity = new TableEntity(partitionKey, rowKey)
+        {
+            { "TipoRegistro", "auditoria" },
+            { "TipoEvento", evento.TipoEvento },
+            { "ServicioOrigen", evento.ServicioOrigen },
+            { "CorrelacionId", evento.CorrelacionId },
+            { "FechaEvento", evento.FechaEvento },
+            { "Usuario", evento.Usuario ?? "N/A" },
+            { "IpCliente", evento.IpCliente ?? "N/A" },
+            { "TipoReporte", evento.TipoReporte ?? "N/A" },
+            { "Subreporte", evento.Subreporte ?? "N/A" },
+            { "Accion", evento.Accion ?? "N/A" },
+            { "FiltrosAplicados", evento.FiltrosAplicados ?? "N/A" },
+            { "CantidadRegistros", evento.CantidadRegistros ?? 0 },
+            { "ResultadoOperacion", evento.ResultadoOperacion ?? "N/A" },
+            { "MensajeDetalle", evento.MensajeDetalle ?? "N/A" },
+            { "TamanoArchivoBytes", evento.TamanoArchivoBytes ?? 0L },
+            { "NombreArchivo", evento.NombreArchivo ?? "N/A" }
+        };
+
+        await _tableStorage.UpsertEntityAsync(_tableName, entity);
+        _logger.LogInformation("Evento de auditoría publicado en AuditoriaEventos. TipoEvento: {TipoEvento}, TipoReporte: {TipoReporte}", evento.TipoEvento, evento.TipoReporte);
     }
 }
 

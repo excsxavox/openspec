@@ -29,45 +29,72 @@ public class ExportarUsuariosCasoDeUso
     }
 
     /// <summary>
-    /// Ejecuta el caso de uso para exportar usuarios con filtros opcionales
+    /// Ejecuta el caso de uso para exportar usuarios con los mismos filtros que ListarUsuariosCasoDeUso
     /// </summary>
-    /// <param name="perfil">Filtro opcional por nombre de perfil (búsqueda parcial)</param>
-    /// <param name="estado">Filtro opcional por estado (ACTIVO/INACTIVO)</param>
-    /// <param name="identificacion">Filtro opcional por identificación (búsqueda parcial)</param>
-    /// <param name="correo">Filtro opcional por correo (búsqueda parcial)</param>
+    /// <param name="solicitud">Solicitud con los filtros para exportar usuarios</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de usuarios para exportar</returns>
     public async Task<List<UsuarioListadoRespuesta>> EjecutarAsync(
-        string? perfil = null,
-        string? estado = null,
-        string? identificacion = null,
-        string? correo = null,
+        ExportarUsuariosSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        // Obtener todos los usuarios con filtros (sin paginación)
+        // ===== STEP 1: Pre-filter by profile IDs if requested =====
+        List<Guid>? idsUsuariosFiltrados = null;
+        
+        if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Count > 0)
+        {
+            // CRITICAL: Call Perfil API with idCompania to filter:
+            // - Table Perfil: Profiles belonging to this company
+            // - Table PerfilUsuario: User-profile relationships in this company
+            idsUsuariosFiltrados = await _servicioPerfilUsuario
+                .ObtenerUsuariosPorPerfilesAsync(
+                    solicitud.IdPerfiles, 
+                    idCompania: solicitud.IdCompania,  // MANDATORY for Perfil API filtering
+                    cancellationToken);
+            
+            // If no users found with these profiles, return empty result early
+            if (idsUsuariosFiltrados.Count == 0)
+            {
+                return new List<UsuarioListadoRespuesta>();
+            }
+        }
+        
+        // ===== STEP 2: Get all users with filters (no pagination) =====
+        // Query usuarios filtered by company from Usuario API database
         var usuarios = await _usuarioRepositorio.ObtenerTodosConFiltrosAsync(
-            estado,
-            identificacion,
-            correo,
+            idCompania: solicitud.IdCompania,
+            idsUsuariosFiltrados: idsUsuariosFiltrados,
+            estado: solicitud.Estado,
+            identificacion: solicitud.Identificacion,
+            correo: solicitud.Correo,
+            busqueda: solicitud.Busqueda,
             cancellationToken);
-
-        // Mapear a DTOs
+        
+        // If no users found, return empty
+        if (usuarios.Count == 0)
+        {
+            return new List<UsuarioListadoRespuesta>();
+        }
+        
+        // ===== STEP 3: Batch fetch profile names for display =====
+        // CRITICAL: Pass idCompania to filter PerfilUsuario relationships by company
+        var userIds = usuarios.Select(u => u.IdUsuario).ToList();
+        var perfilesPorUsuario = await _servicioPerfilUsuario
+            .ObtenerPerfilesActivosPorUsuariosAsync(
+                userIds, 
+                solicitud.IdCompania,  // MANDATORY: Filters table PerfilUsuario by IdCompania
+                cancellationToken);
+        
+        // ===== STEP 4: Map to DTOs =====
         var usuariosDtos = new List<UsuarioListadoRespuesta>();
         var secuencial = 1;
-
+        
         foreach (var usuario in usuarios)
         {
-            // Obtener perfil del usuario vía gRPC
-            var nombrePerfil = await _servicioPerfilUsuario.ObtenerNombrePerfilAsync(
-                usuario.IdUsuario,
-                cancellationToken);
-
-            // Filtrar por perfil si se especificó
-            if (!string.IsNullOrWhiteSpace(perfil) && (nombrePerfil == null || !nombrePerfil.Contains(perfil, StringComparison.OrdinalIgnoreCase)))
-            {
-                continue; // Saltar este usuario si no coincide con el filtro de perfil
-            }
-
+            var nombrePerfil = perfilesPorUsuario.TryGetValue(usuario.IdUsuario, out var perfil)
+                ? perfil?.NombrePerfil
+                : null;
+            
             usuariosDtos.Add(new UsuarioListadoRespuesta(
                 IdUsuario: usuario.IdUsuario,
                 SecuencialUsuario: secuencial++,
@@ -76,10 +103,10 @@ public class ExportarUsuariosCasoDeUso
                 Identificacion: usuario.Documento ?? string.Empty,
                 Correo: usuario.Correo,
                 Estado: usuario.Activo ? "ACTIVO" : "INACTIVO",
-                Perfil: nombrePerfil // null si no hay perfil
+                Perfil: nombrePerfil
             ));
         }
-
+        
         return usuariosDtos;
     }
 }
