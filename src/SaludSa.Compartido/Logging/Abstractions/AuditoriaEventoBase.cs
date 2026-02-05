@@ -25,6 +25,11 @@ public abstract class AuditoriaEventoBase
     /// Dirección IP del cliente que realizó la solicitud
     /// </summary>
     public string? IpCliente { get; set; }
+
+    /// <summary>
+    /// Id de compañía (IdTenant de CompaniaNegocio) del token; identifica el sponsor/empresa del usuario. Equivale conceptualmente a IdSponsor en contexto Affinity.
+    /// </summary>
+    public Guid? IdCompania { get; set; }
     
     /// <summary>
     /// Fecha y hora en que se generó el evento (UTC)
