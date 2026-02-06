@@ -18,7 +18,7 @@ namespace SaludSa.Autenticacion.Api.PuntosFinales.Autenticacion.v1;
 [Produces("application/json")]
 public class AutenticacionControlador : ControllerBase
 {
-    private const string MensajeErrorInterno = "Error interno del servidor";
+    private const string MensajeErrorInterno = "Ocurrió un error inesperado. Contacte con soporte.";
     private const string CodigoErrorInterno = "ERROR_INTERNO";
     private const string AccionValidarCorreo = "ValidarCorreo";
     private const string AccionRefrescarToken = "RefrescarToken";
@@ -160,7 +160,7 @@ public class AutenticacionControlador : ControllerBase
                 { "Error", "UsuarioNoEncontrado" }
             });
             
-            return this.NotFound(ex.Message, new List<string> { "USUARIO_NO_ENCONTRADO", HttpContext.TraceIdentifier });
+            return this.NotFound(MensajeErrorInterno, new List<string> { "USUARIO_NO_ENCONTRADO", HttpContext.TraceIdentifier });
         }
         catch (ValidacionDominioExcepcion ex)
         {
@@ -173,7 +173,7 @@ public class AutenticacionControlador : ControllerBase
                 { "Mensaje", ex.Message }
             });
             
-            return this.BadRequest(ex.Message, new List<string> { "VALIDACION_FALLIDA", HttpContext.TraceIdentifier });
+            return this.BadRequest(MensajeErrorInterno, new List<string> { "VALIDACION_FALLIDA", HttpContext.TraceIdentifier });
         }
         catch (Exception ex)
         {
@@ -339,7 +339,7 @@ public class AutenticacionControlador : ControllerBase
                 });
 
                 return this.BadRequest(
-                    string.Join(", ", resultado.Errores),
+                    MensajeErrorInterno,
                     new List<string> { "CALLBACK_FALLIDO", HttpContext.TraceIdentifier });
             }
 

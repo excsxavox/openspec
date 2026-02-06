@@ -55,11 +55,17 @@ public class SesionOAuth
     /// </summary>
     public string? CodeVerifier { get; private set; }
 
+    /// <summary>
+    /// Correo electrónico enviado en la solicitud inicial (para validación de seguridad)
+    /// </summary>
+    public string Correo { get; private set; }
+
     private SesionOAuth()
     {
         State = string.Empty;
         Nonce = string.Empty;
         RedirectUri = string.Empty;
+        Correo = string.Empty;
     }
 
     /// <summary>
@@ -81,6 +87,7 @@ public class SesionOAuth
         IdCompania = datos.IdCompania;
         RedirectUri = datos.RedirectUri;
         CodeVerifier = datos.CodeVerifier;
+        Correo = datos.Correo;
         Timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         TtlSegundos = datos.TtlSegundos;
     }
@@ -108,6 +115,7 @@ public class DatosSesionOAuth
     public required string RedirectUri { get; init; }
     public int TtlSegundos { get; init; } = 300;
     public string? CodeVerifier { get; init; }
+    public required string Correo { get; init; }
 
     /// <summary>
     /// Valida que los campos requeridos estén presentes
@@ -123,5 +131,8 @@ public class DatosSesionOAuth
 
         if (string.IsNullOrWhiteSpace(RedirectUri))
             throw new ArgumentException("La URI de redirección es requerida");
+
+        if (string.IsNullOrWhiteSpace(Correo))
+            throw new ArgumentException("El correo es requerido");
     }
 }
