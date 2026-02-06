@@ -6,6 +6,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
+using CoreVentasRequest = SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.ConsultarVentasRequest;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -143,11 +144,11 @@ public class VentasRealizadasControlador : VentasControladorBase
     /// Construye el request de consulta de ventas realizadas desde los parámetros del query string
     /// Siempre filtra por estado COMPLETADO
     /// </summary>
-    private static ConsultarVentasRequest ConstruirConsultarVentasRequest(
+    private static CoreVentasRequest ConstruirConsultarVentasRequest(
         DateTime? fechaVentaDesde = null,
         DateTime? fechaVentaHasta = null)
     {
-        return new ConsultarVentasRequest(
+        return new CoreVentasRequest(
             IdCatEstado: EstadoCompletado, // Siempre filtrar por estado COMPLETADO
             FechaVentaDesde: fechaVentaDesde,
             FechaVentaHasta: fechaVentaHasta);

@@ -70,6 +70,7 @@ public static class InyeccionDependencias
         services.AddScoped<EliminarVentaCasoDeUso>();
         
         // Casos de uso de Ventas con interfaces (Puertos)
+        services.AddScoped<IConsultarVentasConClienteCasoDeUso, ConsultarVentasConClienteCasoDeUso>();
         services.AddScoped<ICambiarEstadoVentaCasoDeUso, CambiarEstadoVentaCasoDeUso>();
         services.AddScoped<IConsultarVentasPendientesCasoDeUso, ConsultarVentasPendientesCasoDeUso>();
         services.AddScoped<IReabrirVentaPendienteCasoDeUso, ReabrirVentaPendienteCasoDeUso>();

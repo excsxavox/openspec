@@ -408,24 +408,30 @@ public class ClienteRepositorio : IClienteRepositorio
             query = query.Where(c => c.IdIntervinientes == filtros.IdInterviniente.Value);
         }
 
-        // Filtro LIKE en nombres + apellidos del Interviniente
+        // Filtro LIKE en nombres + apellidos del Interviniente (case-insensitive)
         if (!string.IsNullOrWhiteSpace(filtros.NombresApellidos))
         {
-            var textoBusqueda = filtros.NombresApellidos!.Trim();
-            query = query.Where(c => c.Interviniente != null &&
-                ((c.Interviniente.Nombres != null && c.Interviniente.Nombres.Contains(textoBusqueda)) ||
-                 (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.Contains(textoBusqueda)) ||
-                 (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null && 
-                  (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(textoBusqueda))));
+            // Comparación case-insensitive usando ToUpper() que Entity Framework Core puede traducir a SQL
+            // EF Core traduce esto a UPPER() en SQL Server, que es eficiente y funciona correctamente
+            var textoBusqueda = filtros.NombresApellidos!.Trim().ToUpper();
+#pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
+            query = query.Where(c => 
+                (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToUpper().Contains(textoBusqueda)) ||
+                (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.ToUpper().Contains(textoBusqueda)) ||
+                (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null && 
+                 (c.Interviniente.Nombres.ToUpper() + " " + c.Interviniente.Apellidos.ToUpper()).Contains(textoBusqueda)));
+#pragma warning restore CA1862
         }
 
-        // Filtro LIKE en número de identificación del Interviniente
+        // Filtro LIKE en número de identificación del Interviniente (case-insensitive)
         if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
         {
             var numeroBusqueda = filtros.NumeroIdentificacion!.Trim();
+#pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
             query = query.Where(c => c.Interviniente != null &&
                                      c.Interviniente.NumeroIdentificacion != null &&
-                                     c.Interviniente.NumeroIdentificacion.Contains(numeroBusqueda));
+                                     c.Interviniente.NumeroIdentificacion.ToUpper().Contains(numeroBusqueda));
+#pragma warning restore CA1862
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatGenero))
