@@ -56,7 +56,7 @@
           }
         },
         "genero": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Género",
           "labelColor": "primary",
@@ -67,7 +67,7 @@
           "endpoint": "GENEROS"
         },
         "estadoCivil": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Estado civil",
           "labelColor": "primary",
@@ -78,7 +78,7 @@
           "endpoint": "ESTADOS_CIVILES"
         },
         "nacionalidad": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Nacionalidad",
           "labelColor": "primary",
@@ -100,7 +100,7 @@
       "columns": 1,
       "campos": {
         "lugarNacimiento": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Lugar de nacimiento",
           "labelColor": "primary",
@@ -131,7 +131,7 @@
       "columns": 2,
       "campos": {
         "provincia": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Provincia",
           "labelColor": "primary",
@@ -141,7 +141,7 @@
           "endpoint": "PROVINCIAS"
         },
         "ciudad": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Ciudad",
           "labelColor": "primary",
@@ -252,7 +252,7 @@
           "className": "bg-[var(--color-white)]"
         },
         "ocupacion": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Ocupación",
           "labelColor": "primary",
@@ -263,7 +263,7 @@
           "endpoint": "OCUPACION"
         },
         "provinciaTrabajo": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Provincia",
           "labelColor": "primary",
@@ -274,7 +274,7 @@
           "endpoint": "PROVINCIAS"
         },
         "ciudadTrabajo": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Ciudad",
           "labelColor": "primary",

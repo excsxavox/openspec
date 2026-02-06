@@ -45,7 +45,9 @@ public static class VentaEntidadBuilderHelper
             FechaVenta = request.FechaVenta,
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
-            UsuarioCreacion = usuarioAuditoria
+            FechaModificacion = DateTime.UtcNow,
+            UsuarioCreacion = usuarioAuditoria,
+            UsuarioModificacion = usuarioAuditoria
         };
     }
 
