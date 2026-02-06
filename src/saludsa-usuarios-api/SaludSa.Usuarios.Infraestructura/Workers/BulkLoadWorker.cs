@@ -886,8 +886,7 @@ public class BulkLoadWorker : BackgroundService
     /// </summary>
     /// <returns>Tupla: (tieneErrores, lista de errores). Si no hay errores, lista vacía.</returns>
     private static Task<(bool TieneErrores, List<ErrorValidacionDto> Errores)> ValidarHeadersZonificacionAsync(
-        ValidarHeadersZonificacionContext context,
-        CancellationToken cancellationToken)
+        ValidarHeadersZonificacionContext context)
     {
         if (DebeOmitirValidacionHeadersZonificacion(context.TiposZonaPorNivel))
         {

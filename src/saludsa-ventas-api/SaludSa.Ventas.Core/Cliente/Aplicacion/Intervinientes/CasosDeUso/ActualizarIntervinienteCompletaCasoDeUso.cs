@@ -451,8 +451,8 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         return MapearClienteADto(cliente);
     }
 
-    private static (string IdCatGenero, string IdCatEstadoCivil, string IdCatNacionalidad, string IdCatProvinciaNacimiento,
-        DateTime FechaNacimiento, string IdCatProvinciaResidencia, string IdCatCiudadResidencia, string IdCatOcupacion,
+    private static (string? IdCatGenero, string? IdCatEstadoCivil, string? IdCatNacionalidad, string? IdCatProvinciaNacimiento,
+        DateTime? FechaNacimiento, string? IdCatProvinciaResidencia, string? IdCatCiudadResidencia, string? IdCatOcupacion,
         string? NombreEmpresaTrabajo, string? IdCatProvinciaTrabajo, string? IdCatCiudadTrabajo, string? TelefonoTrabajo)
         CombinarValoresCliente(ActualizarClienteRequest request, ClienteEntity cliente)
     {
@@ -463,7 +463,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             IdCatEstadoCivil: !string.IsNullOrWhiteSpace(request.IdCatEstadoCivil) ? request.IdCatEstadoCivil : cliente.IdCatEstadoCivil,
             IdCatNacionalidad: !string.IsNullOrWhiteSpace(request.IdCatNacionalidad) ? request.IdCatNacionalidad : cliente.IdCatNacionalidad,
             IdCatProvinciaNacimiento: !string.IsNullOrWhiteSpace(request.IdCatProvinciaNacimiento) ? request.IdCatProvinciaNacimiento : cliente.IdCatProvinciaNacimiento,
-            FechaNacimiento: fechaNacimiento.GetValueOrDefault(),
+            FechaNacimiento: fechaNacimiento,
             IdCatProvinciaResidencia: !string.IsNullOrWhiteSpace(request.IdCatProvinciaResidencia) ? request.IdCatProvinciaResidencia : cliente.IdCatProvinciaResidencia,
             IdCatCiudadResidencia: !string.IsNullOrWhiteSpace(request.IdCatCiudadResidencia) ? request.IdCatCiudadResidencia : cliente.IdCatCiudadResidencia,
             IdCatOcupacion: !string.IsNullOrWhiteSpace(request.IdCatOcupacion) ? request.IdCatOcupacion : cliente.IdCatOcupacion,
