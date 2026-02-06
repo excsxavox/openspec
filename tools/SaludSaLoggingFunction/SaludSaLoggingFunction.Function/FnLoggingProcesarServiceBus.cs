@@ -2,6 +2,7 @@ using Azure.Messaging.ServiceBus;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.LoggingFunction.Application.UseCases;
 using System.Text.Json;
 
