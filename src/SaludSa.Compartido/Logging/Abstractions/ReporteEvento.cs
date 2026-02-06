@@ -27,7 +27,7 @@ public class ReporteEvento : AuditoriaEventoBase
     public string? FiltrosAplicados { get; set; }
     
     /// <summary>
-    /// Cantidad de registros obtenidos (solo para consultas)
+    /// Cantidad de registros obtenidos (consultas) o exportados (exportaciones)
     /// </summary>
     public int? CantidadRegistros { get; set; }
     

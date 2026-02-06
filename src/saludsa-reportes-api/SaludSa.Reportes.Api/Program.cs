@@ -40,6 +40,9 @@ builder.Services.AgregarInfraestructura();
 // Logging y Auditoría con Event Grid (igual que Autenticación: mismo método y flujo)
 builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Reportes.Api");
 
+// Cliente gRPC Perfil (para obtener nombre de perfil del usuario en auditorías)
+builder.Services.AgregarClienteGrpcPerfil(builder.Configuration);
+
 // Autenticación JWT (igual que Usuarios, Perfil, Ventas: token en cada petición para auditoría y [Authorize])
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 

@@ -289,7 +289,9 @@ public class VentaRepositorio : IVentaRepositorio
                     CoberturaHasta = v.CoberturaHasta,
                     CoberturaMesGracia = v.CoberturaMesGracia,
                     IdCatPeriodo = v.IdCatPeriodo,
-                    AceptacionManejoInformacion = v.AceptacionManejoInformacion
+                    AceptacionManejoInformacion = v.AceptacionManejoInformacion,
+                    IdContratoAffinity = v.IdContratoAffinity,
+                    EstadoAffinity = v.EstadoAffinity
                 })
                 .ToListAsync(cancellationToken);
 

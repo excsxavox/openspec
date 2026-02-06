@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace SaludSa.Compartido.Logging.EventGrid;
 
 /// <summary>
-/// Adaptador de auditoría que publica eventos a Azure Event Grid.
+/// Adaptador de auditoría que encola eventos para envío por lotes a Event Grid (no bloquea ni hace una HTTP por evento).
 /// </summary>
 public class EventGridAuditoriaAdapter : IAuditoriaPort
 {
@@ -18,38 +18,24 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
         WriteIndented = false
     };
 
-    private readonly EventGridPublisherClient _eventGridClient;
+    private readonly IEventGridEventQueue _queue;
     private readonly string _servicioOrigen;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly ILogger<EventGridAuditoriaAdapter>? _logger;
 
     public EventGridAuditoriaAdapter(
-        EventGridPublisherClient eventGridClient,
+        IEventGridEventQueue queue,
         string servicioOrigen,
         ILogger<EventGridAuditoriaAdapter>? logger = null,
         IHttpContextAccessor? httpContextAccessor = null)
     {
-        _eventGridClient = eventGridClient ?? throw new ArgumentNullException(nameof(eventGridClient));
+        _queue = queue ?? throw new ArgumentNullException(nameof(queue));
         _servicioOrigen = servicioOrigen ?? throw new ArgumentNullException(nameof(servicioOrigen));
         _httpContextAccessor = httpContextAccessor;
         _logger = logger;
     }
 
     public Task RegistrarEventoAsync<T>(T evento) where T : AuditoriaEventoBase
-    {
-        _ = PublicarEventoAsync(evento).ContinueWith(t =>
-        {
-            if (t.IsFaulted && _logger != null && _logger.IsEnabled(LogLevel.Error))
-            {
-                var tipoEvento = evento?.TipoEvento ?? "desconocido";
-                _logger.LogError(t.Exception, "Error al publicar evento de auditoría de tipo {TipoEvento}", tipoEvento);
-            }
-        }, TaskContinuationOptions.OnlyOnFaulted);
-
-        return Task.CompletedTask;
-    }
-
-    private async Task PublicarEventoAsync<T>(T evento) where T : AuditoriaEventoBase
     {
         try
         {
@@ -75,18 +61,15 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
                 dataVersion: "1.0"
             );
 
-            await _eventGridClient.SendEventAsync(eventGridEvent);
-            if (_logger != null && _logger.IsEnabled(LogLevel.Information))
-                _logger.LogInformation("Evento de auditoría publicado a Event Grid: {TipoEvento}", evento.TipoEvento);
+            _ = _queue.EnqueueAsync(eventGridEvent);
+            return Task.CompletedTask;
         }
         catch (Exception ex)
         {
             var tipoEvento = evento?.TipoEvento ?? "desconocido";
             if (_logger != null && _logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al publicar evento de auditoría de tipo {TipoEvento}", tipoEvento);
-            }
-            throw new InvalidOperationException($"Error al publicar evento de auditoría de tipo {tipoEvento}", ex);
+                _logger.LogError(ex, "Error al encolar evento de auditoría de tipo {TipoEvento}", tipoEvento);
+            return Task.CompletedTask;
         }
     }
 
