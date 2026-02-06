@@ -41,6 +41,9 @@ public class ConsultarProductosClienteCasoDeUso
     private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
     private const string ClaveLogIdCliente = "IdCliente";
 
+    // Formato de fecha
+    private const string FormatoFechaDdMmYyyy = "dd-MM-yyyy";
+
     // Semáforos para evitar cache stampede (múltiples consultas simultáneas cuando expira el cache)
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
@@ -757,7 +760,7 @@ public class ConsultarProductosClienteCasoDeUso
             return string.Empty;
         }
 
-        return fecha.Value.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+        return fecha.Value.ToString(FormatoFechaDdMmYyyy, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -765,7 +768,7 @@ public class ConsultarProductosClienteCasoDeUso
     /// </summary>
     private static string FormatearFecha(DateTime fecha)
     {
-        return fecha.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+        return fecha.ToString(FormatoFechaDdMmYyyy, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -801,7 +804,7 @@ public class ConsultarProductosClienteCasoDeUso
             };
         }
 
-        return fechaHasta.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+        return fechaHasta.ToString(FormatoFechaDdMmYyyy, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -861,7 +864,7 @@ public class ConsultarProductosClienteCasoDeUso
         }
 
         // Intentar parsear como "dd-MM-yyyy"
-        if (DateTime.TryParseExact(fechaString, "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var formattedDate))
+        if (DateTime.TryParseExact(fechaString, FormatoFechaDdMmYyyy, CultureInfo.InvariantCulture, DateTimeStyles.None, out var formattedDate))
         {
             return formattedDate;
         }
