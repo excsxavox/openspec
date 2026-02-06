@@ -9,7 +9,6 @@ resources:
         branches:
           include:
             - develop
-
 extends:
   template: ../templates/cd-webapp.yml
   parameters:

@@ -150,7 +150,7 @@ public class VentaRepositorio : IVentaRepositorio
 
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
-
+            
             // DIAGNÓSTICO: Consultar valores reales en la BD antes de aplicar filtros
             if (filtros.IdCompania.HasValue && !string.IsNullOrWhiteSpace(filtros.IdCatEstado))
             {
@@ -336,6 +336,7 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
+        // Este método ya no se usa directamente, se aplican los filtros paso a paso en ConsultarAsync
         query = AplicarFiltrosIds(query, filtros);
         query = AplicarFiltrosCatalogos(query, filtros);
         query = AplicarFiltrosMontos(query, filtros);
@@ -385,6 +386,9 @@ public class VentaRepositorio : IVentaRepositorio
         if (filtros.IdPlan.HasValue)
             query = query.Where(v => v.IdPlan == filtros.IdPlan.Value);
 
+        if (filtros.IdJerarquiaZona.HasValue && filtros.IdJerarquiaZona.Value != Guid.Empty)
+            query = query.Where(v => v.IdJerarquiaZona == filtros.IdJerarquiaZona.Value);
+
         return query;
     }
 
@@ -433,11 +437,32 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
+        // Filtros por FechaCreacion
         if (filtros.FechaCreacionDesde.HasValue)
             query = query.Where(v => v.FechaCreacion >= filtros.FechaCreacionDesde.Value);
 
         if (filtros.FechaCreacionHasta.HasValue)
             query = query.Where(v => v.FechaCreacion <= filtros.FechaCreacionHasta.Value);
+
+        // Filtros por FechaVenta (campo usado para el filtrado de fechas desde/hasta)
+        // Si FechaVenta es null, usar FechaCreacion como alternativa
+        if (filtros.FechaVentaDesde.HasValue)
+        {
+            // Incluir desde el inicio del día: desde las 00:00:00 del día especificado
+            var fechaDesdeInclusive = filtros.FechaVentaDesde.Value.Date;
+            query = query.Where(v => 
+                (v.FechaVenta.HasValue && v.FechaVenta.Value >= fechaDesdeInclusive) ||
+                (!v.FechaVenta.HasValue && v.FechaCreacion >= fechaDesdeInclusive));
+        }
+
+        if (filtros.FechaVentaHasta.HasValue)
+        {
+            // Incluir el día completo: hasta las 23:59:59.999 del día especificado
+            var fechaHastaInclusive = filtros.FechaVentaHasta.Value.Date.AddDays(1).AddTicks(-1);
+            query = query.Where(v => 
+                (v.FechaVenta.HasValue && v.FechaVenta.Value <= fechaHastaInclusive) ||
+                (!v.FechaVenta.HasValue && v.FechaCreacion <= fechaHastaInclusive));
+        }
 
         return query;
     }

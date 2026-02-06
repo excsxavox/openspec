@@ -170,6 +170,7 @@ public partial class ActualizarUsuarioCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.NombreUsuario,
             usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),

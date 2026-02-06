@@ -5,6 +5,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities;
 using System.Diagnostics;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
@@ -19,18 +20,15 @@ public class CatalogoControlador : ControllerBase
 {
     private readonly CatalogoCasosDeUsoAgrupados _casosDeUso;
     private readonly CatalogoServiciosInfraestructuraAgrupados _serviciosInfraestructura;
-    private readonly ILogger<CatalogoControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
     public CatalogoControlador(
         CatalogoCasosDeUsoAgrupados casosDeUso,
         CatalogoServiciosInfraestructuraAgrupados serviciosInfraestructura,
-        ILogger<CatalogoControlador> logger,
         ILoggerPort loggerEventGrid)
     {
         _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _serviciosInfraestructura = serviciosInfraestructura ?? throw new ArgumentNullException(nameof(serviciosInfraestructura));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -279,11 +277,9 @@ public class CatalogoControlador : ControllerBase
         [FromBody] RegistrarPersonaRequest request,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Registrando persona en Affinity - Identificación: {request.Identificacion}");
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("POST /api/catalogos/v1/registrar-persona - Identificación: {Identificacion}", request.Identificacion);
-        }
+        _loggerEventGrid.Info(
+            "Registrando persona en Affinity",
+            new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
         var resultado = await _casosDeUso.Registros.RegistrarPersona.EjecutarAsync(request, cancellationToken);
 
@@ -323,35 +319,61 @@ public class CatalogoControlador : ControllerBase
         [FromBody] RegistrarPropiedadRequest request,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Registrando propiedad en Affinity - Identificación: {request.Identificacion}");
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("POST /api/catalogos/v1/registrar-propiedad - Identificación: {Identificacion}", request.Identificacion);
-        }
+        _loggerEventGrid.Info(
+            "Registrando propiedad en Affinity",
+            new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
         var resultado = await _casosDeUso.Registros.RegistrarPropiedad.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
-            _loggerEventGrid.Warning($"Error al registrar propiedad: {resultado.MensajeError}");
-
-            var respuestaError = new RespuestaError(resultado.MensajeError ?? "Error", "AFFINITY_ERROR")
-            {
-                IdTraza = Activity.Current?.TraceId.ToString() ?? _serviciosInfraestructura.ProveedorIdTrace.ObtenerIdTrace()
-            };
-
-            if (resultado.Errores != null)
-            {
-                foreach (var error in resultado.Errores)
-                {
-                    respuestaError.Errores.Add(new ErrorDetalle(error, "ERROR_AFFINITY"));
-                }
-            }
-
-            return BadRequest(respuestaError);
+            return ManejarErrorRegistroPropiedad(resultado);
         }
 
         _loggerEventGrid.Info($"Propiedad registrada exitosamente - ContratoId: {resultado.Data?.ContratoId}");
         return Ok(RespuestaApi<RegistrarPropiedadResponse>.Exito(resultado.Data!, "Propiedad registrada exitosamente"));
+    }
+
+    private BadRequestObjectResult ManejarErrorRegistroPropiedad(RegistrarPropiedadResultado resultado)
+    {
+        _loggerEventGrid.Warning($"Error al registrar propiedad: {resultado.MensajeError}");
+
+        var mensajeError = ObtenerMensajeError(resultado);
+        
+        if (AffinityErrorHelper.EsJsonErrorAffinity(mensajeError))
+        {
+            return BadRequest(System.Text.Json.JsonSerializer.Deserialize<object>(mensajeError));
+        }
+
+        var respuestaError = new RespuestaError(mensajeError, "AFFINITY_ERROR")
+        {
+            IdTraza = Activity.Current?.TraceId.ToString() ?? _serviciosInfraestructura.ProveedorIdTrace.ObtenerIdTrace()
+        };
+
+        if (resultado.Errores != null)
+        {
+            foreach (var error in resultado.Errores)
+            {
+                respuestaError.Errores.Add(new ErrorDetalle(error, "ERROR_AFFINITY"));
+            }
+        }
+
+        return BadRequest(respuestaError);
+    }
+
+    private static string ObtenerMensajeError(RegistrarPropiedadResultado resultado)
+    {
+        var mensajeError = resultado.MensajeError ?? "Error";
+        
+        if ((string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error") &&
+            resultado is RegistrarPropiedadResultado resultadoPropiedad && 
+            !string.IsNullOrWhiteSpace(resultadoPropiedad.JsonRespuesta))
+        {
+            return AffinityErrorHelper.ObtenerMensajeErrorAffinity(
+                resultadoPropiedad.JsonRespuesta,
+                mensajeError);
+        }
+        
+        return mensajeError;
     }
 }

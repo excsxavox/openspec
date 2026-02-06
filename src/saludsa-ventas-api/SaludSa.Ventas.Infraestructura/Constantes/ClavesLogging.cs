@@ -5,9 +5,9 @@ namespace SaludSa.Ventas.Infraestructura.Constantes;
 /// </summary>
 public static class ClavesLogging
 {
-    public const string IdVentas = "IdVentas";
+    // Constantes IdVentas, IdPlan, IdClientes movidas a Core.Certificado.Dominio.Constantes.ClavesLogging
+    // Usar: SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesLogging
     public const string StatusCode = "StatusCode";
-    public const string IdPlan = "IdPlan";
     public const string IdSponsor = "IdSponsor";
     public const string IdProducto = "IdProducto";
     public const string IdGrupoProducto = "IdGrupoProducto";
@@ -31,4 +31,12 @@ public static class ClavesLogging
     public const string CodigoCatalogo = "CodigoCatalogo";
     public const string IdCatalogoDetalles = "IdCatalogoDetalles";
     public const string IdNumerico = "IdNumerico";
+    public const string IdInterviniente = "IdInterviniente";
+    public const string BaseAddress = "BaseAddress";
+    public const string Username = "Username";
+    public const string FullUrl = "FullUrl";
+    public const string ClientTypeId = "ClientTypeId";
+    public const string PlanId = "PlanId";
+    public const string PaymentTypeId = "PaymentTypeId";
+    public const string Error = "Error";
 }

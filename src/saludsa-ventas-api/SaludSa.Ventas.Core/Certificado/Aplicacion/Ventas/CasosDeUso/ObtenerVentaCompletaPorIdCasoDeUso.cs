@@ -6,7 +6,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
@@ -82,10 +82,10 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             var titular = await _cargaHelper.CargarTitularAsync(ventaDto.IdClienteTipoTitular, cancellationToken);
             var contratante = await _cargaHelper.CargarContratanteAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
             var facturacion = await _cargaHelper.CargarFacturacionAsync(ventaDto.IdIntervinienteTipoFacturacion, cancellationToken);
-            // Usar directamente el valor JSON de la entidad en lugar de serializar de nuevo
-            // venta.IdMetodosPago ya es un string JSON desde la base de datos
-            var idMetodosPagoJson = venta.IdMetodosPago;
-            var metodosPago = await CargarMetodosPagoAsync(idMetodosPagoJson, ventaDto.IdClienteTipoContratante, ventaDto.IdVentas, cancellationToken);
+            // IdMetodosPago se guarda como GUID string (no JSON)
+            // Mantiene compatibilidad con formato antiguo (JSON array) si existe
+            var idMetodosPagoString = venta.IdMetodosPago;
+            var metodosPago = await CargarMetodosPagoAsync(idMetodosPagoString, ventaDto.IdClienteTipoContratante, ventaDto.IdVentas, cancellationToken);
             var contactos = await _cargaHelper.CargarContactosAsync(ventaDto.IdClienteTipoContratante, cancellationToken);
 
             // Construir la venta completa
@@ -184,16 +184,16 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
     }
 
     /// <summary>
-    /// Carga los métodos de pago de la venta desde la tabla de Clientes
-    /// Deserializa el JSON de IDs y carga cada método de pago activo desde el repositorio
+    /// Carga el método de pago de la venta desde la tabla de Clientes
+    /// IdMetodosPago se guarda como GUID string (no JSON)
     /// </summary>
-    /// <param name="idMetodosPagoJson">JSON con la lista de IDs de métodos de pago</param>
+    /// <param name="idMetodosPagoString">GUID string del método de pago</param>
     /// <param name="idCliente">Identificador del cliente asociado a la venta</param>
     /// <param name="idVentas">Identificador único de la venta</param>
     /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
-    /// <returns>Lista de métodos de pago activos asociados a la venta. Retorna lista vacía si no hay métodos o ocurre un error</returns>
+    /// <returns>Lista con el método de pago activo asociado a la venta. Retorna lista vacía si no hay método o ocurre un error</returns>
     private async Task<List<MetodoPagoDto>> CargarMetodosPagoAsync(
-        string? idMetodosPagoJson,
+        string? idMetodosPagoString,
         Guid idCliente,
         Guid idVentas,
         CancellationToken cancellationToken)
@@ -201,56 +201,65 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
         return await EjecutarConManejoErrorAsync(
             async () =>
             {
-                if (EsJsonMetodosPagoVacio(idMetodosPagoJson))
+                if (string.IsNullOrWhiteSpace(idMetodosPagoString))
                 {
                     return new List<MetodoPagoDto>();
                 }
 
-                var idsMetodosPago = DeserializarIdsMetodosPago(idMetodosPagoJson, idCliente);
-                if (idsMetodosPago == null || idsMetodosPago.Count == 0)
+                // Intentar parsear como GUID directo (nuevo formato)
+                if (Guid.TryParse(idMetodosPagoString, out var idMetodoPago))
                 {
-                    return new List<MetodoPagoDto>();
+                    var metodoPagoDto = await ObtenerMetodoPagoDtoAsync(idMetodoPago, idVentas, cancellationToken);
+                    if (metodoPagoDto != null)
+                    {
+                        return new List<MetodoPagoDto> { metodoPagoDto };
+                    }
                 }
 
-                return await ProcesarMetodosPagoAsync(idsMetodosPago, idVentas, cancellationToken);
+                // Compatibilidad con formato antiguo (JSON array) - intentar deserializar
+                var idsMetodosPago = DeserializarIdsMetodosPago(idMetodosPagoString, idCliente);
+                if (idsMetodosPago != null && idsMetodosPago.Count > 0)
+                {
+                    return await ProcesarMetodosPagoAsync(idsMetodosPago, idVentas, cancellationToken);
+                }
+
+                return new List<MetodoPagoDto>();
             },
             "cargar métodos de pago de la venta",
             new Dictionary<string, string> 
             { 
                 { "IdCliente", idCliente.ToString() },
                 { ClaveIdVentas, idVentas.ToString() },
-                { "IdMetodosPagoJson", idMetodosPagoJson ?? "null" }
+                { "IdMetodosPago", idMetodosPagoString ?? "null" }
             },
             defaultValue: new List<MetodoPagoDto>());
     }
 
     /// <summary>
-    /// Verifica si el JSON de métodos de pago está vacío o es inválido
-    /// </summary>
-    /// <param name="idMetodosPagoJson">JSON con la lista de IDs de métodos de pago a validar</param>
-    /// <returns>True si el JSON está vacío, es null, contiene solo espacios en blanco o es un array vacío "[]"</returns>
-    private static bool EsJsonMetodosPagoVacio(string? idMetodosPagoJson)
-    {
-        return string.IsNullOrWhiteSpace(idMetodosPagoJson) || idMetodosPagoJson == "[]";
-    }
-
-    /// <summary>
-    /// Deserializa los IDs de métodos de pago desde JSON
+    /// Deserializa los IDs de métodos de pago desde GUID string o JSON array
+    /// Primero intenta parsear como GUID directo (nuevo formato), luego como JSON array (formato antiguo)
     /// Maneja errores de deserialización registrándolos en el logger
     /// </summary>
-    /// <param name="idMetodosPagoJson">JSON con la lista de IDs de métodos de pago a deserializar</param>
+    /// <param name="idMetodosPagoString">GUID string o JSON con la lista de IDs de métodos de pago a deserializar</param>
     /// <param name="idCliente">Identificador del cliente para el log de errores</param>
     /// <returns>Lista de GUIDs de métodos de pago o null si ocurre un error en la deserialización</returns>
-    private List<Guid>? DeserializarIdsMetodosPago(string? idMetodosPagoJson, Guid idCliente)
+    private List<Guid>? DeserializarIdsMetodosPago(string? idMetodosPagoString, Guid idCliente)
     {
-        if (string.IsNullOrWhiteSpace(idMetodosPagoJson))
+        if (string.IsNullOrWhiteSpace(idMetodosPagoString))
         {
             return null;
         }
 
+        // Intentar parsear como GUID directo (nuevo formato)
+        if (Guid.TryParse(idMetodosPagoString, out var guid))
+        {
+            return new List<Guid> { guid };
+        }
+
+        // Compatibilidad con formato antiguo (JSON array)
         try
         {
-            return JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoJson);
+            return JsonSerializer.Deserialize<List<Guid>>(idMetodosPagoString);
         }
         catch (JsonException ex)
         {
@@ -260,7 +269,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
                 new Dictionary<string, string>
                 {
                     { "IdCliente", idCliente.ToString() },
-                    { "IdMetodosPagoJson", idMetodosPagoJson ?? "null" }
+                    { "IdMetodosPago", idMetodosPagoString ?? "null" }
                 });
             return null;
         }

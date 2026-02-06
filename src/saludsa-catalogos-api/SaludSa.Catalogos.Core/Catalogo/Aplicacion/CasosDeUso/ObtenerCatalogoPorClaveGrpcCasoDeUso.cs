@@ -1,9 +1,11 @@
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -15,9 +17,10 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpcCasoDeUso
 {
     private readonly IServicioCache _cache;
+    private readonly IServicioAffinityCliente _affinityCliente;
     private readonly IConstruccionClaveCacheServicio _construccionClaveCache;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
-    private readonly ILogger<ObtenerCatalogoPorClaveGrpcCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private static readonly JsonSerializerOptions JsonSerializerOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -26,14 +29,16 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
 
     public ObtenerCatalogoPorClaveGrpcCasoDeUso(
         IServicioCache cache,
+        IServicioAffinityCliente affinityCliente,
         IConstruccionClaveCacheServicio construccionClaveCache,
         IOptions<AffinityEndpointsOptions> catalogosOptions,
-        ILogger<ObtenerCatalogoPorClaveGrpcCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _cache = cache;
+        _affinityCliente = affinityCliente;
         _construccionClaveCache = construccionClaveCache;
         _catalogosConfig = catalogosOptions.Value.Catalogos;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<ObtenerCatalogoPorClaveGrpcResultado> EjecutarAsync(
@@ -45,70 +50,23 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
 
         try
         {
-            // 1. Verificar si el catálogo está configurado en AffinityEndpointsOptions
             _catalogosConfig.TryGetValue(tipoCatalogo, out var config);
-
-            // 2. Si está configurado, validar dependencias y construir clave según configuración
-            Dictionary<string, string> parametros;
-            string clave;
-
-            if (config != null)
+            (Dictionary<string, string> parametros, string clave, ObtenerCatalogoPorClaveGrpcResultado? errorValidacion) = ConstruirParametrosYClave(config, tipoCatalogo, id);
+            if (errorValidacion != null)
             {
-                // Catálogo configurado en Affinity - validar dependencias
-                var requiereId = !string.IsNullOrEmpty(config.UsarDataDe) || 
-                                (config.Parametros != null && config.Parametros.Count > 0);
-                if (requiereId && id <= 0)
-                {
-                    return new ObtenerCatalogoPorClaveGrpcResultado(
-                        Exitoso: false,
-                        Mensaje: null,
-                        DatosJson: null,
-                        TotalRegistros: 0,
-                        Error: $"El catálogo '{tipoCatalogo}' requiere un ID");
-                }
-
-                // Construir clave de caché usando el servicio según configuración
-                // IMPORTANTE: Usar EnviarComo (nombre del parámetro en la clave Redis) en lugar de ExtraerPropiedad
-                // Ejemplo: Para "planes", ExtraerPropiedad="id" pero EnviarComo="sponsor_id"
-                // La clave debe ser: affinity:catalogos:planes:sponsor_id=9 (no id=9)
-                var nombreParametro = config.EnviarComo ?? config.ExtraerPropiedad ?? "id";
-                parametros = id > 0 
-                    ? new Dictionary<string, string> { [nombreParametro] = id.ToString() }
-                    : new Dictionary<string, string>();
-
-                clave = _construccionClaveCache.Construir(tipoCatalogo, parametros);
-            }
-            else
-            {
-                // Catálogo NO configurado en Affinity (ej: CERTIFICADOS desde BD)
-                // Intentar buscar directamente en Redis con clave simple
-                parametros = id > 0 
-                    ? new Dictionary<string, string> { ["id"] = id.ToString() }
-                    : new Dictionary<string, string>();
-
-                clave = _construccionClaveCache.Construir(tipoCatalogo, parametros);
+                return errorValidacion;
             }
 
-            // 4. Obtener desde caché
-            var datos = await _cache.ObtenerRawAsync(clave, cancellationToken);
-
-            if (string.IsNullOrEmpty(datos))
+            var datos = await ObtenerDatosDesdeCacheOAffinityAsync(clave, parametros, tipoCatalogo, config, cancellationToken);
+            if (datos == null)
             {
-                // Si no está en Redis, retornar error
-                // Nota: Para catálogos desde BD se requiere idCompania, que debería venir en el request gRPC
-                return new ObtenerCatalogoPorClaveGrpcResultado(
-                    Exitoso: false,
-                    Mensaje: null,
-                    DatosJson: null,
-                    TotalRegistros: 0,
-                    Error: $"Catálogo '{tipoCatalogo}' no encontrado en caché.");
+                return CrearResultadoError(config != null
+                    ? $"Catálogo '{tipoCatalogo}' no encontrado en caché ni en Affinity."
+                    : $"Catálogo '{tipoCatalogo}' no encontrado en caché.");
             }
 
-            // 5. Serializar a JSON con opciones específicas
-            var datosJson = ObtenerCatalogoPorClaveGrpcCasoDeUso.SerializarJson(datos);
-
-            // 6. Contar registros
-            var totalRegistros = ObtenerCatalogoPorClaveGrpcCasoDeUso.ContarRegistros(datos);
+            var datosJson = SerializarJson(datos);
+            var totalRegistros = ContarRegistros(datos);
 
             return new ObtenerCatalogoPorClaveGrpcResultado(
                 Exitoso: true,
@@ -118,8 +76,10 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-                _logger.LogError(ex, "Error al obtener catalogo gRPC: {TipoCatalogo}", tipoCatalogo);
+            _loggerEventGrid.Error(
+                "Error al obtener catalogo gRPC",
+                ex,
+                new Dictionary<string, string> { { "TipoCatalogo", tipoCatalogo } });
             return new ObtenerCatalogoPorClaveGrpcResultado(
                 Exitoso: false,
                 Mensaje: null,
@@ -159,6 +119,100 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         {
             return 0;
         }
+    }
+
+    private (Dictionary<string, string> parametros, string clave, ObtenerCatalogoPorClaveGrpcResultado? errorValidacion) ConstruirParametrosYClave(
+        CatalogoConfig? config,
+        string tipoCatalogo,
+        long? id)
+    {
+        if (config == null)
+        {
+            return (new Dictionary<string, string>(), string.Empty, new ObtenerCatalogoPorClaveGrpcResultado(
+                Exitoso: false,
+                Mensaje: null,
+                DatosJson: null,
+                TotalRegistros: 0,
+                Error: $"Tipo de catálogo no válido: {tipoCatalogo}"));
+        }
+
+        var parametros = new Dictionary<string, string>();
+        if (id.HasValue)
+        {
+            // Usar el nombre del parámetro según la configuración del catálogo
+            // Para 'planes' y 'zonificacion' se usa 'sponsor_id', para otros catálogos se usa 'id'
+            var nombreParametro = tipoCatalogo switch
+            {
+                "planes" => "sponsor_id",
+                "zonificacion" => "sponsor_id",
+                "ciudades" => "id", // ciudades usa id (provincia_id)
+                _ => "id" // Por defecto usar 'id'
+            };
+            
+            parametros[nombreParametro] = id.Value.ToString();
+        }
+
+        var clave = _construccionClaveCache.Construir(tipoCatalogo, parametros);
+        return (parametros, clave, null);
+    }
+
+    private static ObtenerCatalogoPorClaveGrpcResultado CrearResultadoError(string mensaje)
+    {
+        return new ObtenerCatalogoPorClaveGrpcResultado(
+            Exitoso: false,
+            Mensaje: null,
+            DatosJson: null,
+            TotalRegistros: 0,
+            Error: mensaje);
+    }
+
+    private async Task<string?> ObtenerDatosDesdeCacheOAffinityAsync(
+        string clave,
+        Dictionary<string, string> parametros,
+        string tipoCatalogo,
+        CatalogoConfig? config,
+        CancellationToken cancellationToken)
+    {
+        var jsonRaw = await _cache.ObtenerRawAsync(clave, cancellationToken);
+        var redisTieneDatos = !string.IsNullOrEmpty(jsonRaw);
+        var redisTieneArrayVacio = redisTieneDatos && (jsonRaw!.Trim() == "[]" || jsonRaw.Trim() == "null");
+
+        if (redisTieneArrayVacio)
+        {
+            return null;
+        }
+
+        if (!redisTieneDatos && config != null)
+        {
+            try
+            {
+                var jsonRawAffinity = await _affinityCliente.ObtenerCatalogoAsync(tipoCatalogo, parametros, cancellationToken);
+                
+                if (!string.IsNullOrEmpty(jsonRawAffinity))
+                {
+                    // Usar TTL basado en si hay parámetros (igual que ObtenerCatalogoDinamicoCasoDeUso)
+                    var ttl = parametros.Count > 0
+                        ? TimeSpan.FromMinutes(30)
+                        : TimeSpan.FromHours(24);
+                    await _cache.GuardarAsync(clave, jsonRawAffinity, ttl, cancellationToken);
+                    return jsonRawAffinity;
+                }
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener catálogo desde Affinity",
+                    ex,
+                    new Dictionary<string, string> 
+                    { 
+                        { "TipoCatalogo", tipoCatalogo },
+                        { "Clave", clave },
+                        { "Parametros", string.Join(", ", parametros.Select(p => $"{p.Key}={p.Value}")) }
+                    });
+            }
+        }
+
+        return jsonRaw;
     }
 }
 

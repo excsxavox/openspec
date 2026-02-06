@@ -1,21 +1,29 @@
+using System.Text.Json;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Ventas.Infraestructura.Clientes;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
 /// <summary>
 /// Servicio que implementa IServicioAffinityApi
-/// Conecta la lógica de negocio con el cliente HTTP de Affinity
+/// Usa Catalogos vía gRPC para obtener plantillas, reutilizando la misma autenticación que se usa para generar el número del certificado
 /// </summary>
 public class ServicioAffinityApi : IServicioAffinityApi
 {
-    private readonly IAffinityApiCliente _affinityApiClient;
+    private readonly ICatalogosGrpcClient _catalogosGrpcClient;
+    private readonly ILoggerPort _loggerEventGrid;
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     public ServicioAffinityApi(
-        IAffinityApiCliente affinityApiClient)
+        ICatalogosGrpcClient catalogosGrpcClient,
+        ILoggerPort loggerEventGrid)
     {
-        _affinityApiClient = affinityApiClient;
+        _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<List<string>?> ObtenerPlantillasCertificadoAsync(
@@ -24,12 +32,46 @@ public class ServicioAffinityApi : IServicioAffinityApi
         long paymentTypeId,
         CancellationToken cancellationToken = default)
     {
-        var plantillas = await _affinityApiClient.ObtenerPlantillasCertificadoAsync(
-            clientTypeId,
-            planId,
-            paymentTypeId,
-            cancellationToken);
+        try
+        {
+            var respuestaGrpc = await _catalogosGrpcClient.ObtenerPlantillasCertificadoAsync(
+                clientTypeId,
+                planId,
+                paymentTypeId,
+                cancellationToken);
 
-        return plantillas;
+            if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener plantillas de certificado desde Catalogos vía gRPC",
+                    null,
+                    new Dictionary<string, string>
+                    {
+                        { "ClientTypeId", clientTypeId.ToString() },
+                        { "PlanId", planId.ToString() },
+                        { "PaymentTypeId", paymentTypeId.ToString() },
+                        { "Mensaje", respuestaGrpc.Mensaje ?? "N/A" }
+                    });
+                return null;
+            }
+
+            // Deserializar el JSON array de plantillas
+            var plantillas = JsonSerializer.Deserialize<List<string>>(respuestaGrpc.DatosJson, JsonOptions);
+
+            return plantillas;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener plantillas de certificado desde Catalogos vía gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "ClientTypeId", clientTypeId.ToString() },
+                    { "PlanId", planId.ToString() },
+                    { "PaymentTypeId", paymentTypeId.ToString() }
+                });
+            return null;
+        }
     }
 }

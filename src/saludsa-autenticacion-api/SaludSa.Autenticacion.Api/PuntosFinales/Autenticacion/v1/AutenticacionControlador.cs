@@ -272,6 +272,9 @@ public class AutenticacionControlador : ControllerBase
     ///     - TipoUsuario (string): Tipo de usuario (ej: "Interno", "Externo")
     ///     - IdCompania (Guid?): ID de la compañía (IdTenant de CompaniaNegocio, opcional)
     ///     - IdAffinity (int?): ID Affinity de la compañía negocio (opcional)
+    ///     - IdCodigoRol (Guid?): ID del código de rol de CompaniaNegocio (opcional)
+    ///     - CodigoRol (string?): Código del rol de CompaniaNegocio (opcional, ej: "SPONSOR", "TPA", "BROKER")
+    ///     - NombreCompania (string?): Nombre de la compañía (RazonSocial) (opcional)
     /// - errors: null
     /// </returns>
     /// <response code="200">Autenticación exitosa, retorna tokens. Retorna RespuestaApi con TokenRespuesta en la propiedad data, incluyendo access token, refresh token e información del usuario.</response>
@@ -402,6 +405,9 @@ public class AutenticacionControlador : ControllerBase
     ///     - TipoUsuario (string): Tipo de usuario
     ///     - IdCompania (Guid?): ID de la compañía (IdTenant de CompaniaNegocio, opcional)
     ///     - IdAffinity (int?): ID Affinity de la compañía negocio (opcional)
+    ///     - IdCodigoRol (Guid?): ID del código de rol de CompaniaNegocio (opcional)
+    ///     - CodigoRol (string?): Código del rol de CompaniaNegocio (opcional, ej: "SPONSOR", "TPA", "BROKER")
+    ///     - NombreCompania (string?): Nombre de la compañía (RazonSocial) (opcional)
     /// - errors: null
     /// </returns>
     /// <response code="200">Token refrescado exitosamente. Retorna RespuestaApi con TokenRespuesta en la propiedad data, incluyendo nuevos access token y refresh token. El refresh token anterior queda invalidado.</response>

@@ -47,6 +47,31 @@ public static partial class MetodoPagoProcesamientoHelper
     /// <param name="transferenciaBancaria">Datos de transferencia bancaria (opcional)</param>
     /// <param name="idCatTipoMetodoPago">Código del tipo de método de pago</param>
     /// <param name="seguridadGrpcClient">Cliente gRPC para desencriptación (opcional)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>JSON string con la información del método de pago serializada</returns>
+    public static async Task<string> ProcesarYSerializarMetodoPagoAsync(
+        TarjetaCreditoRequest? tarjetaCredito,
+        TransferenciaBancariaRequest? transferenciaBancaria,
+        string? idCatTipoMetodoPago,
+        ISeguridadGrpcClient? seguridadGrpcClient,
+        CancellationToken cancellationToken = default)
+    {
+        return await ProcesarYSerializarMetodoPagoAsync<object>(
+            tarjetaCredito,
+            transferenciaBancaria,
+            idCatTipoMetodoPago,
+            seguridadGrpcClient,
+            null,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Procesa un método de pago: extrae los últimos 4 dígitos (si es necesario) y serializa la información a JSON
+    /// </summary>
+    /// <param name="tarjetaCredito">Datos de tarjeta de crédito (opcional)</param>
+    /// <param name="transferenciaBancaria">Datos de transferencia bancaria (opcional)</param>
+    /// <param name="idCatTipoMetodoPago">Código del tipo de método de pago</param>
+    /// <param name="seguridadGrpcClient">Cliente gRPC para desencriptación (opcional)</param>
     /// <param name="logger">Logger para registrar errores (opcional)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>JSON string con la información del método de pago serializada</returns>

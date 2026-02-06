@@ -50,10 +50,20 @@ public interface IUsuarioRepositorio
     /// <summary>
     /// Obtiene todos los usuarios con filtros (sin paginación, para exportación)
     /// </summary>
+    /// <param name="idCompania">ID de la compañía (IdTenant) para filtrar usuarios (requerido). Solo se retornarán usuarios de esa compañía.</param>
+    /// <param name="idsUsuariosFiltrados">Lista de IDs de usuarios pre-filtrados por perfiles (opcional). Si se proporciona, solo se retornarán estos usuarios.</param>
+    /// <param name="estado">Filtro opcional por estado (ACTIVO/INACTIVO)</param>
+    /// <param name="identificacion">Filtro opcional por identificación (búsqueda parcial)</param>
+    /// <param name="correo">Filtro opcional por correo (búsqueda parcial)</param>
+    /// <param name="busqueda">Búsqueda general que filtra por nombres, apellidos, identificación y correo (opcional)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     Task<List<Entidades.Usuario>> ObtenerTodosConFiltrosAsync(
+        Guid idCompania,
+        List<Guid>? idsUsuariosFiltrados = null,
         string? estado = null,
         string? identificacion = null,
         string? correo = null,
+        string? busqueda = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

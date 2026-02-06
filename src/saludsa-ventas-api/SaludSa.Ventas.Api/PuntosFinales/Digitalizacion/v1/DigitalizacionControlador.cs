@@ -11,7 +11,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 
@@ -83,13 +83,22 @@ public class DigitalizacionControlador : VentasControladorBase
                     cancellationToken);
             }
 
+            // Parsear Zona (GUID como string) a Guid? para el filtro
+            Guid? idJerarquiaZona = null;
+            if (!string.IsNullOrWhiteSpace(request.Zona) && Guid.TryParse(request.Zona, out var zonaGuid) && zonaGuid != Guid.Empty)
+                idJerarquiaZona = zonaGuid;
+
             // Construir el request con los filtros disponibles
-            var consultarVentasRequest = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(
-                idCatEstado: request.Estado,
-                idGrupoProducto: request.GrupoProducto,
-                fechaVentaDesde: request.FechaDesde,
-                fechaVentaHasta: request.FechaHasta,
-                idsClientes: idsClientes);
+            var parametros = new ParametrosConsultaDigitalizacion(
+                IdCatEstado: request.Estado,
+                IdGrupoProducto: request.GrupoProducto,
+                IdProducto: request.Producto,
+                IdPlan: request.Plan,
+                IdJerarquiaZona: idJerarquiaZona,
+                FechaVentaDesde: request.FechaDesde,
+                FechaVentaHasta: request.FechaHasta,
+                IdsClientes: idsClientes);
+            var consultarVentasRequest = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
 
             // Si se proporciona sponsor, usarlo como idCompania
             Guid? idCompania = null;
@@ -361,7 +370,7 @@ public class DigitalizacionControlador : VentasControladorBase
             {
                 var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente);
                 var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
-                var clientesActivos = clientes.Where(c => c.Activo).Select(c => c.IdClientes);
+                var clientesActivos = VentaConsultaHelper.ObtenerIdsClientesActivos(clientes);
                 idsClientes.AddRange(clientesActivos);
             }
 

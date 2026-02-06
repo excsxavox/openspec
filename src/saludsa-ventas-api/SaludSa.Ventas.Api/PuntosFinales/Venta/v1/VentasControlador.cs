@@ -22,14 +22,14 @@ public class VentasControlador : VentasControladorBase
 {
     private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
-    private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
+    private readonly IConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
     private readonly IExportarVentasExcelServicio _exportarVentasExcelServicio;
     private readonly ObtenerVentaCompletaPorIdCasoDeUso _obtenerVentaCompletaPorIdCasoDeUso;
     private readonly IConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
 
     public VentasControlador(
         ILoggerPort loggerEventGrid,
-        ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
+        IConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
         IExportarVentasExcelServicio exportarVentasExcelServicio,
         ObtenerVentaCompletaPorIdCasoDeUso obtenerVentaCompletaPorIdCasoDeUso,
         IConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso)
@@ -44,11 +44,7 @@ public class VentasControlador : VentasControladorBase
     /// <summary>
     /// Consulta una lista de ventas con información de clientes y filtros opcionales
     /// </summary>
-    /// <param name="idCatEstado">Filtro opcional por estado de la venta</param>
-    /// <param name="fechaVentaDesde">Filtro opcional por fecha de venta desde (inclusive)</param>
-    /// <param name="fechaVentaHasta">Filtro opcional por fecha de venta hasta (inclusive)</param>
-    /// <param name="pagina">Número de página para paginación (opcional)</param>
-    /// <param name="tamanoPagina">Tamaño de página para paginación (opcional)</param>
+    /// <param name="request">Request con los filtros opcionales y parámetros de paginación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de ventas con información de clientes que coinciden con los filtros</returns>
     [HttpGet("ventas")]
@@ -56,29 +52,27 @@ public class VentasControlador : VentasControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarVentas(
-        [FromQuery] string? idCatEstado = null,
-        [FromQuery] DateTime? fechaVentaDesde = null,
-        [FromQuery] DateTime? fechaVentaHasta = null,
-        [FromQuery] int? pagina = null,
-        [FromQuery] int? tamanoPagina = null,
+        [FromQuery] ConsultarVentasRequest? request = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var request = ConstruirConsultarVentasRequest(
-                idCatEstado: idCatEstado,
-                fechaVentaDesde: fechaVentaDesde,
-                fechaVentaHasta: fechaVentaHasta);
-
-            // CORRECCIÓN: Usar el mismo patrón que VentasClienteControlador para mantener consistencia
-            // Si el token no tiene IdCompania, usar GuidDefaultDesarrollo para que coincida con la creación
+            request ??= new ConsultarVentasRequest();
+            
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+            
+            var consultarVentasRequest = new ConsultarVentasConFiltrosClienteRequest(
+                IdCompania: idCompania,
+                IdCatEstado: request.IdCatEstado,
+                FechaVentaDesde: request.FechaVentaDesde,
+                FechaVentaHasta: request.FechaVentaHasta,
+                NumeroIdentificacion: request.NumeroIdentificacion,
+                NombreCliente: request.NombreCliente,
+                Pagina: request.Pagina,
+                TamanoPagina: request.TamanoPagina);
 
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
-                request,
-                idCompania,
-                pagina,
-                tamanoPagina,
+                consultarVentasRequest,
                 cancellationToken);
 
             return this.RespuestaDesdeRepositorio(resultado, "Ventas consultadas exitosamente");
@@ -141,9 +135,7 @@ public class VentasControlador : VentasControladorBase
     /// Exporta las ventas filtradas a un archivo Excel
     /// Utiliza los mismos filtros que el endpoint de consulta para mantener consistencia
     /// </summary>
-    /// <param name="idCatEstado">Filtro opcional por estado de la venta</param>
-    /// <param name="fechaVentaDesde">Filtro opcional por fecha de venta desde (inclusive)</param>
-    /// <param name="fechaVentaHasta">Filtro opcional por fecha de venta hasta (inclusive)</param>
+    /// <param name="request">Request con los filtros opcionales para exportar ventas</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Archivo Excel con las ventas filtradas</returns>
     [HttpGet("ventas/exportar")]
@@ -151,30 +143,31 @@ public class VentasControlador : VentasControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarVentasExcel(
-        [FromQuery] string? idCatEstado = null,
-        [FromQuery] DateTime? fechaVentaDesde = null,
-        [FromQuery] DateTime? fechaVentaHasta = null,
+        [FromQuery] ExportarVentasRequest? request = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var request = ConstruirConsultarVentasRequest(
-                idCatEstado: idCatEstado,
-                fechaVentaDesde: fechaVentaDesde,
-                fechaVentaHasta: fechaVentaHasta);
-
-            // CORRECCIÓN: Usar el mismo patrón que VentasClienteControlador para mantener consistencia
-            // Si el token no tiene IdCompania, usar GuidDefaultDesarrollo para que coincida con la creación
+            request ??= new ExportarVentasRequest();
+            
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+            
+            var consultarRequest = new ConsultarVentasConFiltrosClienteRequest(
+                IdCompania: idCompania,
+                IdCatEstado: request.IdCatEstado,
+                FechaVentaDesde: request.FechaVentaDesde,
+                FechaVentaHasta: request.FechaVentaHasta,
+                NumeroIdentificacion: request.NumeroIdentificacion,
+                NombreCliente: request.NombreCliente,
+                IdVendedor: request.IdVendedor,
+                IdCliente: request.IdCliente,
+                IdPlan: request.IdPlan,
+                Pagina: null,
+                TamanoPagina: null);
 
             // Obtener todas las ventas sin paginación para la exportación completa
-            // Al pasar null en ambos parámetros de paginación, el caso de uso ejecuta ConsultarTodosAsync
-            // que retorna todos los registros que coincidan con los filtros aplicados
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
-                request,
-                idCompania,
-                pagina: null,
-                tamanoPagina: null,
+                consultarRequest,
                 cancellationToken);
 
             var ventas = resultado.Datos ?? new List<VentaConClienteDto>();
@@ -274,18 +267,4 @@ public class VentasControlador : VentasControladorBase
         }
     }
 
-    /// <summary>
-    /// Construye el request de consulta de ventas desde los parámetros del query string
-    /// Unifica la lógica para que ambos endpoints (consulta y exportación) usen los mismos filtros
-    /// </summary>
-    private static ConsultarVentasRequest ConstruirConsultarVentasRequest(
-        string? idCatEstado = null,
-        DateTime? fechaVentaDesde = null,
-        DateTime? fechaVentaHasta = null)
-    {
-        return new ConsultarVentasRequest(
-            IdCatEstado: idCatEstado,
-            FechaVentaDesde: fechaVentaDesde,
-            FechaVentaHasta: fechaVentaHasta);
-    }
 }

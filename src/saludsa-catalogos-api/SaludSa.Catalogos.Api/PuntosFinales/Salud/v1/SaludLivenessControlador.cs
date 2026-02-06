@@ -14,17 +14,14 @@ namespace SaludSa.Catalogos.Api.PuntosFinales.Salud.v1;
 [Route("api/salud/v1")]
 public class SaludLivenessControlador : ControllerBase
 {
-    private readonly ILogger<SaludLivenessControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IProveedorIdTrace _proveedorIdTrace;
 
     public SaludLivenessControlador(
-        ILogger<SaludLivenessControlador> logger,
         ILoggerPort loggerEventGrid,
         IProveedorIdTrace proveedorIdTrace)
     {
-        _logger = logger;
-        _loggerEventGrid = loggerEventGrid;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _proveedorIdTrace = proveedorIdTrace;
     }
 
@@ -36,8 +33,6 @@ public class SaludLivenessControlador : ControllerBase
     [ProducesResponseType(typeof(object), 200)]
     public IActionResult VerificarSalud()
     {
-        _logger.LogInformation("Health check ejecutado");
-
         _loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
         {
             { "Servicio", Assembly.GetEntryAssembly()?.GetName().Name ?? "Catalogos" },

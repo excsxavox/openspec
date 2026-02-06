@@ -80,14 +80,14 @@ public class EventGridLoggerAdapter : ILoggerPort
 
             var jsonData = JsonSerializer.Serialize(evento, JsonOptions);
 
-            var cloudEvent = new Azure.Messaging.CloudEvent(
-                source: $"/microservicio/{_servicioOrigen}",
-                type: evento.TipoEvento,
+            var eventGridEvent = new EventGridEvent(
+                subject: $"/microservicio/{_servicioOrigen}",
+                eventType: evento.TipoEvento,
                 data: BinaryData.FromString(jsonData),
-                dataContentType: "application/json"
+                dataVersion: "1.0"
             );
 
-            await _eventGridClient.SendEventAsync(cloudEvent);
+            await _eventGridClient.SendEventAsync(eventGridEvent);
         }
         catch (Exception ex)
         {
@@ -115,14 +115,14 @@ public class EventGridLoggerAdapter : ILoggerPort
 
                 var errorJsonData = JsonSerializer.Serialize(errorEvento, JsonOptions);
 
-                var errorCloudEvent = new Azure.Messaging.CloudEvent(
-                    source: $"/microservicio/{_servicioOrigen}",
-                    type: errorEvento.TipoEvento,
+                var errorEventGridEvent = new EventGridEvent(
+                    subject: $"/microservicio/{_servicioOrigen}",
+                    eventType: errorEvento.TipoEvento,
                     data: BinaryData.FromString(errorJsonData),
-                    dataContentType: "application/json"
+                    dataVersion: "1.0"
                 );
 
-                await _eventGridClient.SendEventAsync(errorCloudEvent);
+                await _eventGridClient.SendEventAsync(errorEventGridEvent);
             }
             catch
             {

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
 
@@ -7,14 +6,11 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioVenta : IServicioVenta
 {
     private readonly IVentasApiCliente _ventasApiCliente;
-    private readonly ILogger<ServicioVenta> _logger;
 
     public ServicioVenta(
-        IVentasApiCliente ventasApiCliente,
-        ILogger<ServicioVenta> logger)
+        IVentasApiCliente ventasApiCliente)
     {
         _ventasApiCliente = ventasApiCliente;
-        _logger = logger;
     }
 
     public async Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
@@ -43,13 +39,8 @@ public class ServicioVenta : IServicioVenta
                 observacion,
                 cancellationToken);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(
-                ex,
-                "Error al actualizar estado de la venta {VentaId}",
-                ventaId);
-
             return false;
         }
     }

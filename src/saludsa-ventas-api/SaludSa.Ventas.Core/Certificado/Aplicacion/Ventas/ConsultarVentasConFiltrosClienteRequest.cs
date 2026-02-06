@@ -1,0 +1,17 @@
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+
+/// <summary>
+/// Request para consultar ventas con filtros incluyendo búsqueda por cliente
+/// </summary>
+public record ConsultarVentasConFiltrosClienteRequest(
+    Guid IdCompania,
+    string? IdCatEstado = null,
+    DateTime? FechaVentaDesde = null,
+    DateTime? FechaVentaHasta = null,
+    string? NumeroIdentificacion = null,
+    string? NombreCliente = null,
+    Guid? IdVendedor = null,
+    Guid? IdCliente = null,
+    int? IdPlan = null,
+    int? Pagina = null,
+    int? TamanoPagina = null);

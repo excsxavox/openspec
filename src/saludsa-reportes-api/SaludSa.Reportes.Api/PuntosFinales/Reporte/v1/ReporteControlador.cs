@@ -1,4 +1,6 @@
+using System.Linq;
 using System.Reflection;
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -34,6 +36,7 @@ public class ReporteControlador : ControllerBase
     private const string ClaveTamanoBytes = "TamanoBytes";
     private const string MensajeErrorValidacionConsulta = "Error de validación en consulta: {Mensaje}";
     private const string MensajeErrorValidacion = "Error de validación";
+    private const string MensajeErrorServidor = "Error al procesar la solicitud";
     private const string MensajeErrorValidacionExportacion = "Error de validación en exportación: {Mensaje}";
     private const string MensajeErrorValidacionExportacionTexto = "Error de validación en exportación";
     private const string MensajeTipoExportacionNoSoportado = "Solo se soporta exportación a Excel por el momento";
@@ -52,6 +55,7 @@ public class ReporteControlador : ControllerBase
     private const string ReporteCuotasCobradas = "CuotasCobradas";
     private const string ReporteAlertas = "Alertas";
     private const string ReporteMovimientoAgencias = "MovimientoAgencias";
+    private const string ReporteSiniestros = "Siniestros";
     private const string ClaveTipoReporte = "TipoReporte";
     
     // Constantes de resultados de operación
@@ -138,7 +142,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return this.BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
@@ -147,7 +151,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Ventas");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -247,7 +251,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return this.BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
@@ -256,7 +260,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte Total");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -344,7 +348,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return this.BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
@@ -353,7 +357,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Cancelaciones");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -426,7 +430,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Ventas y Desempeño");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -472,7 +476,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return this.BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
@@ -481,7 +485,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Ventas y Desempeño");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -554,7 +558,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Cuotas Cobradas");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -600,7 +604,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return this.BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
@@ -609,7 +613,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Cuotas Cobradas");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -651,7 +655,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return this.BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
@@ -660,7 +664,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Cuotas Cobradas");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -787,7 +791,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Alertas");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -829,13 +833,15 @@ public class ReporteControlador : ControllerBase
             if (request == null)
             {
                 RegistrarAuditoriaConsulta(ReporteAlertas, null, null, null, ResultadoValidacionFallida, "El request es requerido");
-                return this.BadRequest(MensajeErrorValidacion, "El request es requerido");
+                return this.BadRequest("El request es requerido");
             }
 
             if (!ModelState.IsValid)
             {
-                RegistrarAuditoriaConsulta(ReporteAlertas, request.TipoReporte.ToString(), request, null, ResultadoValidacionFallida, "ModelState inválido");
-                return this.BadRequest(ModelState);
+                var mensajeModelState = string.Join("; ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+                if (string.IsNullOrWhiteSpace(mensajeModelState)) mensajeModelState = "Error de validación";
+                RegistrarAuditoriaConsulta(ReporteAlertas, request.TipoReporte.ToString(), request, null, ResultadoValidacionFallida, mensajeModelState);
+                return this.BadRequest(mensajeModelState);
             }
 
             var resultado = request.TipoReporte switch
@@ -850,7 +856,7 @@ public class ReporteControlador : ControllerBase
             if (resultado == null)
             {
                 RegistrarAuditoriaConsulta(ReporteAlertas, request.TipoReporte.ToString(), request, null, ResultadoValidacionFallida, $"Tipo de reporte '{request.TipoReporte}' no es válido");
-                return this.BadRequest(MensajeErrorValidacion, $"Tipo de reporte '{request.TipoReporte}' no es válido");
+                return this.BadRequest($"Tipo de reporte '{request.TipoReporte}' no es válido");
             }
 
             // Registrar auditoría exitosa si el resultado es OK
@@ -870,7 +876,7 @@ public class ReporteControlador : ControllerBase
                 { ClaveError, ex.Message },
                 { ClaveTipoReporte, request?.TipoReporte.ToString() ?? "null" }
             });
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return this.BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
@@ -880,7 +886,7 @@ public class ReporteControlador : ControllerBase
                 { ClaveError, ex.Message },
                 { ClaveTipoReporte, request?.TipoReporte.ToString() ?? "null" }
             });
-            return this.ErrorDesdeExcepcion(ex, $"Error al consultar el Reporte de Alertas - {request?.TipoReporte.ToString() ?? "desconocido"}");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -933,7 +939,7 @@ public class ReporteControlador : ControllerBase
                 TipoReporteAlertas.CancelacionesCuota01 => ExportarCancelacionesCuota01Unificado(request, cancellationToken),
                 TipoReporteAlertas.CancelacionesVendedor => ExportarCancelacionesVendedorUnificado(request, cancellationToken),
                 TipoReporteAlertas.Devoluciones => ExportarDevolucionesUnificado(request, cancellationToken),
-                _ => Task.FromResult<IActionResult>(this.BadRequest(MensajeErrorValidacion, $"Tipo de reporte '{request.TipoReporte}' no es válido"))
+                _ => Task.FromResult<IActionResult>(this.BadRequest($"Tipo de reporte '{request.TipoReporte}' no es válido"))
             });
 
             // Registrar auditoría exitosa si el resultado es FileResult
@@ -956,7 +962,7 @@ public class ReporteControlador : ControllerBase
                 { ClaveError, ex.Message },
                 { ClaveTipoReporte, request.TipoReporte.ToString() }
             });
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return this.BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
@@ -966,7 +972,7 @@ public class ReporteControlador : ControllerBase
                 { ClaveError, ex.Message },
                 { ClaveTipoReporte, request.TipoReporte.ToString() }
             });
-            return this.ErrorDesdeExcepcion(ex, $"Error al exportar el Reporte de Alertas - {request.TipoReporte}");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -1346,7 +1352,7 @@ public class ReporteControlador : ControllerBase
         {
             { ClaveError, ex.Message }
         });
-        return this.BadRequest(MensajeErrorValidacion, ex.Message);
+        return this.BadRequest(ex.Message);
     }
 
     /// <summary>
@@ -1371,7 +1377,7 @@ public class ReporteControlador : ControllerBase
         {
             { ClaveError, ex.Message }
         });
-        return this.ErrorDesdeExcepcion(ex, $"Error al exportar el Reporte de {nombreReporteDescriptivo}");
+        return this.InternalServerError(MensajeErrorServidor);
     }
 
     #endregion
@@ -1481,12 +1487,12 @@ public class ReporteControlador : ControllerBase
                 FechaEvento = DateTime.UtcNow
             };
 
-            // Obtener usuario e IP desde HttpContext
+            // Obtener usuario, IP, IdCompania y correlación desde HttpContext (documento H1-RVD: usuario, fecha, filtros; IdSponsor = IdCompanía del token)
             if (_httpContextAccessor?.HttpContext != null)
             {
-                evento.Usuario = _httpContextAccessor.HttpContext.User?.Identity?.Name 
-                    ?? _httpContextAccessor.HttpContext.User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
-                evento.IpCliente = _httpContextAccessor.HttpContext.Connection?.RemoteIpAddress?.ToString();
+                evento.Usuario = ObtenerUsuarioAuditoria(_httpContextAccessor.HttpContext.User);
+                evento.IpCliente = ObtenerIpCliente(_httpContextAccessor.HttpContext);
+                evento.IdCompania = _httpContextAccessor.HttpContext.User.ObtenerIdCompania();
                 evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
             }
             else
@@ -1546,12 +1552,12 @@ public class ReporteControlador : ControllerBase
                 FechaEvento = DateTime.UtcNow
             };
 
-            // Obtener usuario e IP desde HttpContext
+            // Obtener usuario, IP, IdCompania y correlación desde HttpContext (documento H1-RVD: usuario, fecha, filtros; IdSponsor = IdCompanía del token)
             if (_httpContextAccessor?.HttpContext != null)
             {
-                evento.Usuario = _httpContextAccessor.HttpContext.User?.Identity?.Name 
-                    ?? _httpContextAccessor.HttpContext.User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
-                evento.IpCliente = _httpContextAccessor.HttpContext.Connection?.RemoteIpAddress?.ToString();
+                evento.Usuario = ObtenerUsuarioAuditoria(_httpContextAccessor.HttpContext.User);
+                evento.IpCliente = ObtenerIpCliente(_httpContextAccessor.HttpContext);
+                evento.IdCompania = _httpContextAccessor.HttpContext.User.ObtenerIdCompania();
                 evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
             }
             else
@@ -1578,6 +1584,37 @@ public class ReporteControlador : ControllerBase
                 { ClaveTipoReporte, tipoReporte }
             });
         }
+    }
+
+    /// <summary>
+    /// Obtiene la IP del cliente para auditoría desde la conexión (S6932: sin acceso a request raw).
+    /// Cuando la app está detrás de proxy, configurar ForwardedHeaders para que RemoteIpAddress refleje la IP real.
+    /// </summary>
+    private static string? ObtenerIpCliente(HttpContext context)
+    {
+        if (context?.Connection == null)
+            return null;
+
+        return context.Connection.RemoteIpAddress?.ToString();
+    }
+
+    /// <summary>
+    /// Obtiene el usuario para auditoría desde varios claims del JWT (documento H1-RVD: "qué usuario generó el reporte").
+    /// Orden: Name, Email, preferred_username, unique_name, sub.
+    /// </summary>
+    private static string? ObtenerUsuarioAuditoria(ClaimsPrincipal? user)
+    {
+        if (user == null)
+            return null;
+
+        var value = user.Identity?.Name
+            ?? user.FindFirst(ClaimTypes.Email)?.Value
+            ?? user.FindFirst("preferred_username")?.Value
+            ?? user.FindFirst("unique_name")?.Value
+            ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? user.FindFirst("sub")?.Value;
+
+        return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
     #endregion
@@ -1627,7 +1664,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return this.BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
@@ -1636,7 +1673,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Movimiento de Agencias");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
@@ -1702,6 +1739,7 @@ public class ReporteControlador : ControllerBase
             request,
             async (req, pag, tamPag, ct) => await _casosDeUso.Siniestros.ConsultarSiniestros.EjecutarAsync(req, pag, tamPag, ct),
             "Reporte de Siniestros",
+            ReporteSiniestros,
             pagina,
             tamanoPagina,
             cancellationToken);
@@ -1723,6 +1761,7 @@ public class ReporteControlador : ControllerBase
             request,
             TipoReporte.Siniestros,
             "Reporte de Siniestros",
+            ReporteSiniestros,
             cancellationToken);
     }
 
@@ -1731,12 +1770,13 @@ public class ReporteControlador : ControllerBase
     #region Métodos Helper para Eliminar Duplicación
 
     /// <summary>
-    /// Maneja la consulta de un reporte con manejo de errores estándar
+    /// Maneja la consulta de un reporte con manejo de errores estándar y auditoría (logs + evento ReporteEvento).
     /// </summary>
     private async Task<IActionResult> EjecutarConsultaReporteAsync<TRequest, TItem>(
         TRequest request,
         Func<TRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<TItem>>> ejecutarConsulta,
         string nombreReporte,
+        string tipoReporte,
         int? pagina = null,
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
@@ -1744,46 +1784,45 @@ public class ReporteControlador : ControllerBase
         try
         {
             var respuestaRepositorio = await ejecutarConsulta(request, pagina, tamanoPagina, cancellationToken);
+            RegistrarAuditoriaConsulta(tipoReporte, null, request, respuestaRepositorio.TotalRegistros, ResultadoExitoso);
             return this.RespuestaDesdeRepositorio(respuestaRepositorio);
         }
         catch (ArgumentException ex)
         {
+            RegistrarAuditoriaConsulta(tipoReporte, null, request, null, ResultadoValidacionFallida, ex.Message);
             _loggerEventGrid.Warning($"Validación fallida en consulta de {nombreReporte}", new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return this.BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
+            RegistrarAuditoriaConsulta(tipoReporte, null, request, null, ResultadoError, ex.Message);
             _loggerEventGrid.Error($"Error al consultar {nombreReporte}", ex);
-            return this.ErrorDesdeExcepcion(ex, $"Error al consultar el {nombreReporte}");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 
     
     /// <summary>
-    /// Maneja la exportación de un reporte con manejo de errores estándar
+    /// Maneja la exportación de un reporte con manejo de errores estándar y auditoría (logs + evento ReporteEvento).
     /// </summary>
     private async Task<IActionResult> EjecutarExportacionReporteAsync<TRequest, TItem>(
         ExportarReporteRequest request,
         TipoReporte tipoReporte,
         string nombreReporte,
+        string tipoReporteAuditoria,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _loggerEventGrid.Info($"Exportación de {nombreReporte} iniciada", new Dictionary<string, string>
-            {
-                { ClaveReporte, nombreReporte },
-                { ClaveAccion, AccionExportar },
-                { ClaveFormato, request.TipoExportacion.ToString() },
-                { ClaveNombreArchivo, request.NombreArchivo }
-            });
+            LogInicioExportacion(nombreReporte, request);
 
             var validacion = ValidarRequestExportacion(request);
             if (validacion != null)
             {
+                RegistrarAuditoriaExportacion(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, ResultadoValidacionFallida, "Validación de request fallida");
                 return validacion;
             }
 
@@ -1792,12 +1831,8 @@ public class ReporteControlador : ControllerBase
                 request,
                 cancellationToken);
 
-            _loggerEventGrid.Info($"Exportación de {nombreReporte} completada", new Dictionary<string, string>
-            {
-                { ClaveReporte, nombreReporte },
-                { ClaveNombreArchivo, request.NombreArchivo },
-                { ClaveTamanoBytes, archivoBytes.Length.ToString() }
-            });
+            LogFinExportacion(nombreReporte, request.NombreArchivo, archivoBytes.Length);
+            RegistrarAuditoriaExportacion(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, ResultadoExitoso);
 
             return File(
                 archivoBytes,
@@ -1806,16 +1841,18 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
+            RegistrarAuditoriaExportacion(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, ResultadoValidacionFallida, ex.Message);
             _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return this.BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
+            RegistrarAuditoriaExportacion(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, ResultadoError, ex.Message);
             _loggerEventGrid.Error($"Error al exportar {nombreReporte}", ex);
-            return this.ErrorDesdeExcepcion(ex, $"Error al exportar el {nombreReporte}");
+            return this.InternalServerError(MensajeErrorServidor);
         }
     }
 

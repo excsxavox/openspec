@@ -3,6 +3,12 @@ trigger:
     include:
       - develop
       - test
+  paths:
+    include:
+      - src/saludsa-digitalizacion-api/**
+      - src/SaludSa.Compartido/**
+      - azure-pipeline/ci/digitalizacion-ci.yml
+      - azure-pipeline/templates/**
 
 pr:
   branches:
@@ -19,7 +25,7 @@ pr:
 extends:
   template: ../templates/ci-dotnet.yml
   parameters:
-    serviceName: 'Digitalización API'
+    serviceName: 'Digitalizacion API'
     projectPath: 'src/saludsa-digitalizacion-api'
     projectPattern: '*.Api.csproj'
     artifactName: 'digitalizacion'

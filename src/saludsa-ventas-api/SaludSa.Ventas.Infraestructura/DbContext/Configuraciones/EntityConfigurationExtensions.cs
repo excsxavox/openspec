@@ -62,10 +62,12 @@ public static class EntityConfigurationExtensions
                .HasDefaultValue(true);
 
         builder.Property(e => e.FechaCreacion)
-               .IsRequired();
+               .IsRequired()
+               .HasDefaultValueSql("GETUTCDATE()");
 
         builder.Property(e => e.FechaModificacion)
-               .IsRequired();
+               .IsRequired()
+               .HasDefaultValueSql("GETUTCDATE()");
 
         builder.Property(e => e.FechaEliminacion);
 

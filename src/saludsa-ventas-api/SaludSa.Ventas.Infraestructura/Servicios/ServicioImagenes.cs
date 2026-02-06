@@ -1,10 +1,15 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Azure.Identity;
 using Azure.Storage.Blobs;
+using Grpc.Core;
 using Microsoft.Extensions.Configuration;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using ClavesLogging = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
+using ClavesJson = SaludSa.Ventas.Infraestructura.Constantes.ClavesJson;
+using AffinityConstantes = SaludSa.Ventas.Infraestructura.Constantes.AffinityConstantes;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -14,14 +19,19 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ServicioImagenes : IServicioImagenes
 {
+    private const string NombreSecretoConnectionString = "AzureStorage--ConnectionString";
+    
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly IServicioKeyVault _servicioKeyVault;
     private readonly string _urlBaseCdn;
     private readonly string _urlMarcaAgua;
 
     public ServicioImagenes(
         IConfiguration configuration,
+        IServicioKeyVault servicioKeyVault,
         ILoggerPort loggerEventGrid)
     {
+        _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _urlBaseCdn = configuration["CDN:BaseUrl"] ?? string.Empty;
         _urlMarcaAgua = configuration["BlobStorage:UrlMarcaAgua"] ?? string.Empty;
@@ -37,6 +47,9 @@ public class ServicioImagenes : IServicioImagenes
     {
         if (string.IsNullOrWhiteSpace(urlImagen))
         {
+            _loggerEventGrid.Warning(
+                "URL de imagen vacía o nula",
+                new Dictionary<string, string>());
             return string.Empty;
         }
 
@@ -49,10 +62,52 @@ public class ServicioImagenes : IServicioImagenes
         // Si es URL de Blob Storage, usar método específico
         if (urlImagen.Contains("blob.core.windows.net", StringComparison.OrdinalIgnoreCase))
         {
-            return await DescargarDesdeBlobStorageAsync(urlImagen, cancellationToken);
+            _loggerEventGrid.Info(
+                "Detectada URL de Blob Storage, usando SDK directo de Azure",
+                new Dictionary<string, string>
+                {
+                    { "Url", urlImagen }
+                });
+            
+            try
+            {
+                // Timeout más largo (30 segundos) para descargas grandes de blob storage
+                using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+                
+                return await DescargarDesdeBlobStorageAsync(urlImagen, linkedCts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                _loggerEventGrid.Warning(
+                    "Timeout al descargar imagen desde Blob Storage, se mantendrá la URL original",
+                    new Dictionary<string, string>
+                    {
+                        { "Url", urlImagen }
+                    });
+                return string.Empty; // Retornar vacío para que se mantenga la URL original
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al descargar imagen desde Blob Storage, se mantendrá la URL original",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Url", urlImagen },
+                        { ClavesLogging.Error, ex.Message }
+                    });
+                return string.Empty; // Retornar vacío para que se mantenga la URL original
+            }
         }
 
         // Para otras URLs, usar método genérico
+        _loggerEventGrid.Info(
+            "Descargando imagen desde URL externa",
+            new Dictionary<string, string>
+            {
+                { "Url", urlImagen }
+            });
         return await DescargarDesdeUrlAsync(urlImagen, cancellationToken);
     }
 
@@ -72,9 +127,8 @@ public class ServicioImagenes : IServicioImagenes
         // Procesar etiquetas <img> - procesa URLs completas incluso sin baseUrl
         htmlProcesado = await ProcesarEtiquetasImgAsync(htmlProcesado, baseUrl, cancellationToken);
 
-        // Procesar referencias CSS (background-image, url())
-        // Solo procesa rutas relativas si hay baseUrl, pero URLs completas siempre
-        htmlProcesado = ProcesarUrlsCss(htmlProcesado, baseUrl);
+        // Procesar referencias CSS (background-image, url()) y convertir imágenes a Base64
+        htmlProcesado = await ProcesarUrlsCssAsync(htmlProcesado, baseUrl, cancellationToken);
 
         return htmlProcesado;
     }
@@ -96,16 +150,47 @@ public class ServicioImagenes : IServicioImagenes
         var imgPattern = @"<img\s+([^>]*?)src\s*=\s*[""']([^""']+)[""']([^>]*?)>";
         var matches = Regex.Matches(html, imgPattern, RegexOptions.IgnoreCase | RegexOptions.Multiline, TimeSpan.FromSeconds(1));
 
+        if (matches.Count == 0)
+        {
+            return html;
+        }
+
         var replacements = new List<(string Original, string Replacement)>();
 
-        for (int i = 0; i < matches.Count; i++)
+        // Procesar imágenes en paralelo para mejorar el rendimiento
+        var tasks = new List<Task<(string? Original, string? Replacement)>>();
+
+        foreach (Match match in matches)
         {
-            var match = matches[i];
-            var nuevaEtiqueta = await ProcesarEtiquetaImgAsync(match, baseUrl, cancellationToken);
-            if (nuevaEtiqueta != null)
+            tasks.Add(ProcesarEtiquetaImgConTimeoutAsync(match, baseUrl, cancellationToken));
+        }
+
+        try
+        {
+            // Esperar todas las tareas con un timeout total de 50 segundos para evitar bloquear
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(50));
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+            
+            var resultados = await Task.WhenAll(tasks);
+            
+            foreach (var (original, replacement) in resultados)
             {
-                replacements.Add((match.Value, nuevaEtiqueta));
+                if (original != null && replacement != null)
+                {
+                    replacements.Add((original, replacement));
+                }
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Si hay timeout, procesar solo las imágenes que ya se descargaron
+            _loggerEventGrid.Warning(
+                "Timeout al procesar todas las imágenes, se usarán las que se pudieron descargar",
+                new Dictionary<string, string>
+                {
+                    { "TotalImagenes", matches.Count.ToString() },
+                    { "ImagenesProcesadas", replacements.Count.ToString() }
+                });
         }
 
         var resultado = html;
@@ -115,6 +200,48 @@ public class ServicioImagenes : IServicioImagenes
         }
 
         return resultado;
+    }
+
+    private async Task<(string? Original, string? Replacement)> ProcesarEtiquetaImgConTimeoutAsync(
+        Match match, 
+        string baseUrl, 
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Timeout individual de 15 segundos por imagen para dar tiempo a descargas grandes
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+            
+            var nuevaEtiqueta = await ProcesarEtiquetaImgAsync(match, baseUrl, linkedCts.Token);
+            if (nuevaEtiqueta != null)
+            {
+                return (match.Value, nuevaEtiqueta);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Continuar con la siguiente imagen sin bloquear
+            _loggerEventGrid.Warning(
+                "Timeout al procesar imagen individual, se mantendrá la URL original",
+                new Dictionary<string, string>
+                {
+                    { "Src", match.Groups[2].Value }
+                });
+        }
+        catch (Exception ex)
+        {
+            // Continuar con la siguiente imagen sin bloquear
+            _loggerEventGrid.Warning(
+                "Error al procesar imagen individual, se mantendrá la URL original",
+                new Dictionary<string, string>
+                {
+                    { "Src", match.Groups[2].Value },
+                    { ClavesLogging.Error, ex.Message }
+                });
+        }
+
+        return (null, null);
     }
 
     private async Task<string?> ProcesarEtiquetaImgAsync(
@@ -152,33 +279,48 @@ public class ServicioImagenes : IServicioImagenes
         string baseUrl, 
         CancellationToken cancellationToken)
     {
-        // Si es URL HTTP completa, descargar y convertir a Base64
-        if (EsUrlHttp(src))
+        try
         {
-            return await DescargarImagenComoBase64Async(src, cancellationToken);
-        }
+            // Si es URL HTTP completa, descargar y convertir a Base64
+            if (EsUrlHttp(src))
+            {
+                return await DescargarImagenComoBase64Async(src, cancellationToken);
+            }
 
-        // Si contiene [@directorio], reemplazar y descargar
-        if (src.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
-        {
+            // Si contiene [@directorio], reemplazar y descargar
+            if (src.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(baseUrl))
+                {
+                    return null;
+                }
+
+                var urlCompleta = src.Replace(ClavesJson.DirectorioPlaceholder, baseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
+                return await DescargarImagenComoBase64Async(urlCompleta, cancellationToken);
+            }
+
+            // Si es ruta relativa, construir URL completa y descargar
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
                 return null;
             }
 
-            var urlCompleta = src.Replace("[@directorio]", baseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
-            return await DescargarImagenComoBase64Async(urlCompleta, cancellationToken);
+            var rutaLimpia = src.TrimStart('.', '/');
+            var urlFinal = baseUrl + rutaLimpia;
+            return await DescargarImagenComoBase64Async(urlFinal, cancellationToken);
         }
-
-        // Si es ruta relativa, construir URL completa y descargar
-        if (string.IsNullOrWhiteSpace(baseUrl))
+        catch (Exception ex)
         {
+            // Capturar cualquier excepción y retornar null para que el certificado se genere sin imágenes
+            _loggerEventGrid.Warning(
+                "Error al obtener nueva src para imagen, se mantendrá la URL original",
+                new Dictionary<string, string>
+                {
+                    { "Src", src },
+                    { ClavesLogging.Error, ex.Message }
+                });
             return null;
         }
-
-        var rutaLimpia = src.TrimStart('.', '/');
-        var urlFinal = baseUrl + rutaLimpia;
-        return await DescargarImagenComoBase64Async(urlFinal, cancellationToken);
     }
 
     private static bool EsUrlHttp(string url)
@@ -187,41 +329,138 @@ public class ServicioImagenes : IServicioImagenes
                url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string ProcesarUrlsCss(string html, string baseUrl)
+    private async Task<string> ProcesarUrlsCssAsync(string html, string baseUrl, CancellationToken cancellationToken)
     {
         var cssUrlPattern = @"url\s*\(\s*[""']?([^""'()]+)[""']?\s*\)";
+        var matches = Regex.Matches(html, cssUrlPattern, RegexOptions.IgnoreCase | RegexOptions.Multiline, TimeSpan.FromSeconds(1));
 
-        var replacements = 0;
-        var resultado = Regex.Replace(html, cssUrlPattern, match =>
+        if (matches.Count == 0)
+        {
+            return html;
+        }
+
+        var replacements = new List<(string Original, string Replacement)>();
+
+        // Procesar URLs CSS en paralelo
+        var tasks = new List<Task<(string? Original, string? Replacement)>>();
+
+        foreach (Match match in matches)
+        {
+            tasks.Add(ProcesarUrlCssConTimeoutAsync(match, baseUrl, cancellationToken));
+        }
+
+        try
+        {
+            // Timeout total de 50 segundos para todas las URLs CSS
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(50));
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+
+            var resultados = await Task.WhenAll(tasks);
+
+            foreach (var (original, replacement) in resultados)
+            {
+                if (original != null && replacement != null)
+                {
+                    replacements.Add((original, replacement));
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            _loggerEventGrid.Warning(
+                "Timeout al procesar URLs CSS, se usarán las que se pudieron descargar",
+                new Dictionary<string, string>
+                {
+                    { "TotalUrls", matches.Count.ToString() },
+                    { "UrlsProcesadas", replacements.Count.ToString() }
+                });
+        }
+
+        var resultado = html;
+        foreach (var (original, replacement) in replacements)
+        {
+            resultado = resultado.Replace(original, replacement);
+        }
+
+        return resultado;
+    }
+
+    private async Task<(string? Original, string? Replacement)> ProcesarUrlCssConTimeoutAsync(
+        Match match,
+        string baseUrl,
+        CancellationToken cancellationToken)
+    {
+        try
         {
             var url = match.Groups[1].Value;
 
-            // Si ya es URL completa o Base64, no cambiar
-            if (EsUrlHttp(url) || url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            // Si ya es Base64, no procesar
+            if (url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             {
-                return match.Value;
+                return (null, null);
             }
 
-            // Si contiene [@directorio], no cambiar (será procesado después)
+            string? urlFinal = null;
+
+            // Si contiene [@directorio], reemplazar y descargar
             if (url.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
             {
-                return match.Value;
-            }
+                if (string.IsNullOrWhiteSpace(baseUrl))
+                {
+                    return (null, null);
+                }
 
-            // Convertir ruta relativa a URL completa
-            if (string.IsNullOrWhiteSpace(baseUrl))
+                urlFinal = url.Replace("[@directorio]", baseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
+            }
+            // Si es URL HTTP completa, usar directamente
+            else if (EsUrlHttp(url))
             {
-                return match.Value;
+                urlFinal = url;
+            }
+            // Si es ruta relativa, construir URL completa
+            else
+            {
+                if (string.IsNullOrWhiteSpace(baseUrl))
+                {
+                    return (null, null);
+                }
+
+                var rutaLimpia = url.TrimStart('.', '/');
+                urlFinal = baseUrl + rutaLimpia;
             }
 
-            var rutaLimpia = url.TrimStart('.', '/');
-            var urlFinal = $"{baseUrl}{rutaLimpia}";
-            replacements++;
+            // Descargar y convertir a Base64 con timeout individual de 15 segundos
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
-            return $"url('{urlFinal}')";
-        }, RegexOptions.IgnoreCase | RegexOptions.Multiline, TimeSpan.FromSeconds(1));
-
-        return resultado;
+            var base64 = await DescargarImagenComoBase64Async(urlFinal, linkedCts.Token);
+            if (!string.IsNullOrWhiteSpace(base64))
+            {
+                return (match.Value, $"url('{base64}')");
+            }
+            return (null, null);
+        }
+        catch (OperationCanceledException)
+        {
+            _loggerEventGrid.Warning(
+                "Timeout al procesar URL CSS individual, se mantendrá la URL original",
+                new Dictionary<string, string>
+                {
+                    { "Url", match.Groups[1].Value }
+                });
+            return (null, null);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al procesar URL CSS individual, se mantendrá la URL original",
+                new Dictionary<string, string>
+                {
+                    { "Url", match.Groups[1].Value },
+                    { ClavesLogging.Error, ex.Message }
+                });
+            return (null, null);
+        }
     }
 
     private async Task<string> DescargarDesdeBlobStorageAsync(
@@ -232,105 +471,125 @@ public class ServicioImagenes : IServicioImagenes
         {
             if (!Uri.TryCreate(urlImagen, UriKind.Absolute, out var uri))
             {
+                _loggerEventGrid.Warning(
+                    "No se pudo parsear la URL de la imagen",
+                    new Dictionary<string, string>
+                    {
+                        { "Url", urlImagen }
+                    });
                 return string.Empty;
             }
 
             var segments = uri.Segments;
+            
             if (segments.Length < 3)
             {
+                _loggerEventGrid.Warning(
+                    "La URL no tiene suficientes segmentos para extraer contenedor y blob",
+                    new Dictionary<string, string>
+                    {
+                        { "Url", urlImagen },
+                        { "Segmentos", segments.Length.ToString() }
+                    });
                 return string.Empty;
             }
 
-            var accountName = uri.Host.Split('.')[0];
+            // Extraer contenedor y nombre del blob de la URL
+            // Ejemplo: https://stblobnexsadev01.blob.core.windows.net/imagenes/ImagenesCertificados/1_1_1.png
+            // segments[0] = "/"
+            // segments[1] = "imagenes/"
+            // segments[2+] = "ImagenesCertificados/1_1_1.png"
             var containerName = segments[1].TrimEnd('/');
             var blobName = string.Join("", segments.Skip(2)).TrimStart('/');
 
-            var imageBytes = await DescargarBytesAsync(urlImagen, accountName, containerName, blobName, cancellationToken);
+            _loggerEventGrid.Info(
+                "Descargando imagen desde Blob Storage directamente con SDK de Azure",
+                new Dictionary<string, string>
+                {
+                    { "Url", urlImagen },
+                    { "Contenedor", containerName },
+                    { "NombreBlob", blobName }
+                });
+
+            var connectionString = await _servicioKeyVault.ObtenerSecretoAsync(NombreSecretoConnectionString);
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                _loggerEventGrid.Warning(
+                    "No se pudo obtener la connection string de Blob Storage desde KeyVault",
+                    new Dictionary<string, string>
+                    {
+                        { "NombreSecreto", NombreSecretoConnectionString }
+                    });
+                return string.Empty;
+            }
+
+            var blobServiceClient = new BlobServiceClient(connectionString);
+            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+            var blobClient = containerClient.GetBlobClient(blobName);
+            
+            using var memoryStream = new MemoryStream();
+            await blobClient.DownloadToAsync(memoryStream, cancellationToken);
+            var imageBytes = memoryStream.ToArray();
+
             if (imageBytes == null || imageBytes.Length == 0)
             {
+                _loggerEventGrid.Warning(
+                    "No se pudo obtener la imagen desde Blob Storage o está vacía",
+                    new Dictionary<string, string>
+                    {
+                        { "Url", urlImagen },
+                        { "Contenedor", containerName },
+                        { "NombreBlob", blobName }
+                    });
                 return string.Empty;
             }
 
             var dataUri = ConvertirADataUri(imageBytes, blobName);
 
+            _loggerEventGrid.Info(
+                "Imagen descargada exitosamente desde Blob Storage",
+                new Dictionary<string, string>
+                {
+                    { "Url", urlImagen },
+                    { "Contenedor", containerName },
+                    { "NombreBlob", blobName },
+                    { "TamanioBytes", imageBytes.Length.ToString() }
+                });
+
             return dataUri;
         }
-        catch (Exception ex)
+        catch (OperationCanceledException)
         {
-            _loggerEventGrid.Error(
-                "Error al descargar imagen desde Blob Storage",
-                ex,
+            _loggerEventGrid.Warning(
+                "Timeout al descargar imagen desde Blob Storage, se mantendrá la URL original",
                 new Dictionary<string, string>
                 {
                     { "Url", urlImagen }
                 });
             return string.Empty;
         }
-    }
-
-    private async Task<byte[]?> DescargarBytesAsync(
-        string urlImagen,
-        string accountName,
-        string containerName,
-        string blobName,
-        CancellationToken cancellationToken)
-    {
-        // Primero intentar con HTTP público
-        try
+        catch (Azure.RequestFailedException azureEx)
         {
-            using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            var response = await httpClient.GetAsync(urlImagen, cancellationToken);
-
-            if (response.StatusCode == HttpStatusCode.NotFound)
-            {
-                return null;
-            }
-
-            response.EnsureSuccessStatusCode();
-            var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-            return bytes;
-        }
-        catch (HttpRequestException)
-        {
-            // Intentar con Managed Identity
-            return await DescargarConManagedIdentityAsync(accountName, containerName, blobName, cancellationToken);
-        }
-    }
-
-    private async Task<byte[]?> DescargarConManagedIdentityAsync(
-        string accountName,
-        string containerName,
-        string blobName,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var blobServiceClient = new BlobServiceClient(
-                new Uri($"https://{accountName}.blob.core.windows.net"),
-                new DefaultAzureCredential());
-
-            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
-            var blobClient = containerClient.GetBlobClient(blobName);
-
-            using var memoryStream = new MemoryStream();
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            cts.CancelAfter(TimeSpan.FromSeconds(10));
-
-            await blobClient.DownloadToAsync(memoryStream, cts.Token);
-            var bytes = memoryStream.ToArray();
-
-            return bytes;
+            _loggerEventGrid.Warning(
+                "Error al descargar imagen desde Blob Storage con Azure SDK, se mantendrá la URL original",
+                new Dictionary<string, string>
+                {
+                    { "Url", urlImagen },
+                    { "StatusCode", azureEx.Status.ToString() },
+                    { "ErrorCode", azureEx.ErrorCode ?? string.Empty }
+                });
+            return string.Empty;
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al descargar con Managed Identity",
+                "Error al descargar imagen desde Blob Storage, se mantendrá la URL original",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "BlobName", blobName }
+                    { "Url", urlImagen }
                 });
-            return null;
+            return string.Empty;
         }
     }
 

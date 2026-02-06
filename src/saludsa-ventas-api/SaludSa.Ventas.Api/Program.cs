@@ -6,6 +6,7 @@ using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Utilities.JsonConverters;
 using SaludSa.Ventas.Infraestructura;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Core;
@@ -32,7 +33,8 @@ static void ConfigurarKeyVault(WebApplicationBuilder builder)
 
 static void ConfigurarDbContext(WebApplicationBuilder builder)
 {
-    builder.Services.AddDbContext<VentasDbContext>((sp, options) =>
+    // Configuración común para DbContext
+    Action<IServiceProvider, DbContextOptionsBuilder> configurarOptions = (sp, options) =>
     {
         var nombreSecreto = builder.Configuration["KeyVault:VentasConnectionSecret"];
         if (string.IsNullOrEmpty(nombreSecreto))
@@ -54,13 +56,21 @@ static void ConfigurarDbContext(WebApplicationBuilder builder)
 
         options.UseSqlServer(cadenaConexion, sqlOptions =>
         {
+            sqlOptions.CommandTimeout(120); // Aumentado a 2 minutos para operaciones que incluyen descarga de imágenes
             sqlOptions.EnableRetryOnFailure(
                 maxRetryCount: 5,
                 maxRetryDelay: TimeSpan.FromSeconds(30),
                 errorNumbersToAdd: null);
             sqlOptions.MigrationsAssembly(typeof(VentasDbContext).Assembly.FullName);
         });
-    });
+    };
+
+    // Registrar DbContext scoped (para operaciones normales con Unit of Work)
+    builder.Services.AddDbContext<VentasDbContext>(configurarOptions);
+    
+    // Registrar factory personalizado como Singleton (usa IServicioKeyVault que es Singleton, no hay conflicto)
+    // Esto evita problemas de ciclo de vida con servicios scoped
+    builder.Services.AddSingleton<IDbContextFactory<VentasDbContext>, VentasDbContextFactory>();
 }
 
 static void ConfigurarCors(WebApplicationBuilder builder)
@@ -130,6 +140,9 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+        // Agregar converters para formatear fechas como dd/MM/yyyy
+        options.JsonSerializerOptions.Converters.Add(new DateTimeJsonConverter());
+        options.JsonSerializerOptions.Converters.Add(new NullableDateTimeJsonConverter());
     });
 
 // gRPC

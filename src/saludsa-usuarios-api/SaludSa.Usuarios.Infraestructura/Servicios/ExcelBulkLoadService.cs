@@ -21,55 +21,135 @@ public class ExcelBulkLoadService
 
     /// <summary>
     /// Detecta dinámicamente las columnas de zonificación buscando en la fila de headers
-    /// columnas que contengan "ZONIFICACIÓN" o "NIVEL" en su nombre
+    /// el formato "COD.{nombre jerarquía} (ver catálogo)" (ej: COD. PROVINCIA*, COD. CIUDAD, COD. ZONA/SUCURSAL).
+    /// Devuelve índices de columna y el texto del header de cada una (en orden).
     /// </summary>
-    private static List<int> DetectarColumnasZonificacion(IXLWorksheet worksheet, int filaHeader)
+    private static (List<int> Columnas, List<string> Headers) DetectarColumnasZonificacion(IXLWorksheet worksheet, int filaHeader)
     {
         var columnasZonificacion = new List<int>();
+        var headers = new List<string>();
         var lastColumnUsed = worksheet.LastColumnUsed();
         var maxColumn = lastColumnUsed?.ColumnNumber() ?? 0;
 
-        // Buscar desde la columna I (9) en adelante, ya que las columnas A-H son campos fijos
         for (int columna = 9; columna <= maxColumn; columna++)
         {
             var headerValue = worksheet.Cell(filaHeader, columna).GetString().Trim();
-            
-            // Buscar columnas que contengan "ZONIFICACIÓN" o "NIVEL" (case-insensitive)
-            if (!string.IsNullOrWhiteSpace(headerValue) &&
-                (headerValue.Contains("ZONIFICACIÓN", StringComparison.OrdinalIgnoreCase) ||
-                 headerValue.Contains("ZONIFICACION", StringComparison.OrdinalIgnoreCase) ||
-                 headerValue.Contains("NIVEL", StringComparison.OrdinalIgnoreCase)))
+
+            if (string.IsNullOrWhiteSpace(headerValue))
+            {
+                continue;
+            }
+
+            var esColumnaJerarquia = headerValue.Contains("COD.", StringComparison.OrdinalIgnoreCase) &&
+                (headerValue.Contains("(ver catálogo)", StringComparison.OrdinalIgnoreCase) ||
+                 headerValue.Contains("(ver catalogo)", StringComparison.OrdinalIgnoreCase));
+
+            if (esColumnaJerarquia)
             {
                 columnasZonificacion.Add(columna);
+                headers.Add(headerValue);
             }
         }
 
-        // Ordenar las columnas para mantener el orden de izquierda a derecha
-        columnasZonificacion.Sort();
-        
-        return columnasZonificacion;
+        return (columnasZonificacion, headers);
     }
 
     /// <summary>
-    /// Lee el archivo Excel desde Blob Storage y extrae las filas de la hoja 3
+    /// Detecta columnas de zonificación por tipos de zona de la jerarquía (ej. PROVINCIA, CIUDAD, ZONA/SUCURSAL).
+    /// Busca en orden: para cada tipo encuentra la primera columna cuyo header contenga ese tipo (case-insensitive).
+    /// Devuelve índices de columna y headers en el orden esperado por la plantilla.
     /// </summary>
-    public async Task<List<FilaCargaMasivaDto>> LeerExcelAsync(
+    private static (List<int> Columnas, List<string> Headers) DetectarColumnasZonificacionPorTipos(
+        IXLWorksheet worksheet,
+        int filaHeader,
+        List<string> tiposZonaPorNivel)
+    {
+        var columnasZonificacion = new List<int>();
+        var headers = new List<string>();
+        var lastColumnUsed = worksheet.LastColumnUsed();
+        var maxColumn = lastColumnUsed?.ColumnNumber() ?? 0;
+        var columnaInicio = 9;
+
+        foreach (var tipoZona in tiposZonaPorNivel)
+        {
+            if (string.IsNullOrWhiteSpace(tipoZona))
+            {
+                continue;
+            }
+
+            var tipoNormalizado = tipoZona.Trim();
+            var encontrada = false;
+
+            for (int columna = columnaInicio; columna <= maxColumn; columna++)
+            {
+                var headerValue = worksheet.Cell(filaHeader, columna).GetString().Trim();
+
+                if (!string.IsNullOrWhiteSpace(headerValue) &&
+                    headerValue.Contains(tipoNormalizado, StringComparison.OrdinalIgnoreCase))
+                {
+                    columnasZonificacion.Add(columna);
+                    headers.Add(headerValue);
+                    columnaInicio = columna + 1;
+                    encontrada = true;
+                    break;
+                }
+            }
+
+            if (!encontrada)
+            {
+                break;
+            }
+        }
+
+        return (columnasZonificacion, headers);
+    }
+
+    /// <summary>
+    /// Lee el archivo Excel y extrae las filas de la hoja 3.
+    /// Si se proporciona <paramref name="tiposZonaPorNivel"/>, detecta columnas de zonificación por tipo (ej. PROVINCIA, CIUDAD)
+    /// y devuelve los headers encontrados para validar que concuerden con la jerarquía de la compañía.
+    /// </summary>
+    /// <param name="excelStream">Stream del archivo Excel.</param>
+    /// <param name="tiposZonaPorNivel">Tipos de zona por nivel de la compañía (opcional). Si se envía, se detectan columnas por coincidencia de nombre.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de filas y lista de headers de zonificación (en orden) para validación.</returns>
+    public async Task<(List<FilaCargaMasivaDto> Filas, List<string> HeadersZonificacion)> LeerExcelAsync(
         Stream excelStream,
+        List<string>? tiposZonaPorNivel = null,
         CancellationToken cancellationToken = default)
     {
+        await Task.CompletedTask.ConfigureAwait(false);
+
         try
         {
             using var workbook = new XLWorkbook(excelStream);
             var worksheet = ObtenerHojaTres(workbook);
             var filaHeader = BuscarFilaHeaders(worksheet);
-            var columnasZonificacion = DetectarColumnasZonificacion(worksheet, filaHeader);
-            
-            if (columnasZonificacion.Count == 0)
+
+            List<int> columnasZonificacion;
+            List<string> headersZonificacion;
+
+            if (tiposZonaPorNivel != null && tiposZonaPorNivel.Count > 0)
             {
-                _logger.LogWarning("No se encontraron columnas de zonificación en el Excel. Se esperan columnas que contengan 'ZONIFICACIÓN' o 'NIVEL' en el header.");
+                (columnasZonificacion, headersZonificacion) = DetectarColumnasZonificacionPorTipos(worksheet, filaHeader, tiposZonaPorNivel);
+
+                if (columnasZonificacion.Count == 0)
+                {
+                    _logger.LogWarning("No se encontraron columnas de zonificación que coincidan con la jerarquía de la compañía. Tipos esperados: {Tipos}", string.Join(", ", tiposZonaPorNivel));
+                }
+            }
+            else
+            {
+                (columnasZonificacion, headersZonificacion) = DetectarColumnasZonificacion(worksheet, filaHeader);
+
+                if (columnasZonificacion.Count == 0)
+                {
+                    _logger.LogWarning("No se encontraron columnas de zonificación en el Excel. Se esperan headers con formato 'COD.{{nombre jerarquía}} (ver catálogo)' (ej: COD. PROVINCIA*, COD. CIUDAD, COD. ZONA/SUCURSAL).");
+                }
             }
 
-            return LeerFilasDatos(worksheet, filaHeader, columnasZonificacion);
+            var filas = LeerFilasDatos(worksheet, filaHeader, columnasZonificacion);
+            return (filas, headersZonificacion);
         }
         catch (Exception ex)
         {
@@ -195,8 +275,8 @@ public class ExcelBulkLoadService
     }
 
     /// <summary>
-    /// Valida todas las filas usando Chain of Responsibility
-    /// Primero detecta duplicados de email y cédula, luego aplica validaciones individuales
+    /// Valida todas las filas usando Chain of Responsibility.
+    /// Primero detecta duplicados de email (solo email; la cédula no se valida como duplicado), luego aplica validaciones individuales.
     /// </summary>
     public static List<ResultadoValidacionFila> ValidarFilas(
         List<FilaCargaMasivaDto> filas,
@@ -204,8 +284,8 @@ public class ExcelBulkLoadService
         Dictionary<Guid, JerarquiaLugarDto>? lugaresPorId = null,
         HashSet<string>? tiposIdentificacionValidos = null)
     {
-        var (emailsPorFila, cedulasPorFila) = DetectarDuplicados(filas);
-        var handlerDuplicados = new ValidacionDuplicadosHandler(emailsPorFila, cedulasPorFila);
+        var emailsPorFila = DetectarEmailsPorFila(filas);
+        var handlerDuplicados = new ValidacionDuplicadosHandler(emailsPorFila);
         var handlerPrincipal = ConstruirCadenaValidacion(
             handlerDuplicados,
             tiposIdentificacionValidos,
@@ -215,19 +295,16 @@ public class ExcelBulkLoadService
         return ValidarTodasLasFilas(filas, handlerPrincipal);
     }
 
-    private static (Dictionary<string, List<int>> emailsPorFila, Dictionary<string, List<int>> cedulasPorFila) DetectarDuplicados(
-        List<FilaCargaMasivaDto> filas)
+    private static Dictionary<string, List<int>> DetectarEmailsPorFila(List<FilaCargaMasivaDto> filas)
     {
         var emailsPorFila = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
-        var cedulasPorFila = new Dictionary<string, List<int>>();
 
         foreach (var fila in filas)
         {
             AgregarEmailSiExiste(fila, emailsPorFila);
-            AgregarCedulaSiExiste(fila, cedulasPorFila);
         }
 
-        return (emailsPorFila, cedulasPorFila);
+        return emailsPorFila;
     }
 
     private static void AgregarEmailSiExiste(FilaCargaMasivaDto fila, Dictionary<string, List<int>> emailsPorFila)
@@ -244,20 +321,6 @@ public class ExcelBulkLoadService
         listaFilas.Add(fila.NumeroFila);
     }
 
-    private static void AgregarCedulaSiExiste(FilaCargaMasivaDto fila, Dictionary<string, List<int>> cedulasPorFila)
-    {
-        if (string.IsNullOrWhiteSpace(fila.Identificacion))
-            return;
-
-        var identificacionNormalizada = fila.Identificacion.Trim();
-        if (!cedulasPorFila.TryGetValue(identificacionNormalizada, out var listaFilas))
-        {
-            listaFilas = new List<int>();
-            cedulasPorFila[identificacionNormalizada] = listaFilas;
-        }
-        listaFilas.Add(fila.NumeroFila);
-    }
-
     private static ValidacionDuplicadosHandler ConstruirCadenaValidacion(
         ValidacionDuplicadosHandler handlerDuplicados,
         HashSet<string>? tiposIdentificacionValidos,
@@ -269,11 +332,12 @@ public class ExcelBulkLoadService
         var tieneLugaresDisponibles = lugaresPorId != null && lugaresPorId.Count > 0;
         
         var handler1 = new ValidacionCamposRequeridosHandler(tieneZonasDisponibles, tieneLugaresDisponibles);
+        var handlerCaracteres = new ValidacionCaracteresEspecialesHandler();
         var handler2 = new ValidacionDigitosCedulaHandler();
         var handler3 = new ValidacionEmailHandler();
         var handler4 = new ValidacionCatalogosHandler();
 
-        handlerDuplicados.SetNext(handler1).SetNext(handler2).SetNext(handler3).SetNext(handler4);
+        handlerDuplicados.SetNext(handler1).SetNext(handlerCaracteres).SetNext(handler2).SetNext(handler3).SetNext(handler4);
 
         IValidacionHandler ultimoHandler = handler4;
 

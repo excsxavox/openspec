@@ -288,10 +288,6 @@ public partial class CrearUsuarioCasoDeUso
         TipoUsuario tipoCompania,
         Guid idTenant)
     {
-        var nombreUsuario = !string.IsNullOrWhiteSpace(solicitud.CodigoUsuario) 
-            ? solicitud.CodigoUsuario 
-            : solicitud.Correo;
-
         return new UsuarioEntidad(new DatosUsuario(
             solicitud.Correo,
             solicitud.Nombres,
@@ -299,7 +295,7 @@ public partial class CrearUsuarioCasoDeUso
             tipoCompania,
             idTenant,
             Documento: solicitud.Identificacion ?? string.Empty,
-            NombreUsuario: nombreUsuario,
+            NombreUsuario: solicitud.CodigoUsuario ?? string.Empty,
             UsuarioAuditoria: UsuarioSistema));
     }
 
@@ -536,6 +532,7 @@ public partial class CrearUsuarioCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.NombreUsuario,
             usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),
