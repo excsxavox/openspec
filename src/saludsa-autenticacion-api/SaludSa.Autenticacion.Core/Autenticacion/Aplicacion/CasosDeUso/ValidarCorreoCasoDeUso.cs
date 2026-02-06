@@ -61,10 +61,10 @@ public class ValidarCorreoCasoDeUso
         var (state, nonce, codeVerifier, codeChallenge) = _servicioEstadoOAuth.GenerarParametrosOAuth();
         var redirectUri = await ObtenerRedirectUriAsync(tipoNumerico);
 
-        var sesion = CrearSesionOAuth(usuario, tipoNumerico, state, nonce, redirectUri, codeVerifier);
+        var sesion = CrearSesionOAuth(usuario, tipoNumerico, state, nonce, redirectUri, codeVerifier, correoLimpio);
         await _servicioEstadoOAuth.GuardarSesionAsync(sesion, cancellationToken);
 
-        var urlAutenticacion = _construitorUrlOAuth.ConstruirUrl(tipoNumerico, state, nonce, codeChallenge);
+        var urlAutenticacion = _construitorUrlOAuth.ConstruirUrl(tipoNumerico, state, nonce, codeChallenge, correoLimpio);
         return CrearRespuesta(urlAutenticacion, usuario.TipoUsuario, solicitud.Correo);
     }
 
@@ -136,6 +136,7 @@ public class ValidarCorreoCasoDeUso
     /// <param name="nonce">Nonce para prevenir ataques de replay</param>
     /// <param name="redirectUri">URI de redirección para el callback</param>
     /// <param name="codeVerifier">Code verifier para PKCE</param>
+    /// <param name="correo">Correo electrónico enviado en la solicitud inicial</param>
     /// <returns>Sesión OAuth creada</returns>
     private static SesionOAuth CrearSesionOAuth(
         UsuarioDto usuario,
@@ -143,7 +144,8 @@ public class ValidarCorreoCasoDeUso
         string state,
         string nonce,
         string redirectUri,
-        string codeVerifier)
+        string codeVerifier,
+        string correo)
     {
         return new SesionOAuth(new DatosSesionOAuth
         {
@@ -154,7 +156,8 @@ public class ValidarCorreoCasoDeUso
             IdCompania = usuario.IdCompania ?? Guid.Empty,
             RedirectUri = redirectUri,
             TtlSegundos = 600, // 10 minutos
-            CodeVerifier = codeVerifier
+            CodeVerifier = codeVerifier,
+            Correo = correo
         });
     }
 
