@@ -134,9 +134,24 @@ public static class InyeccionDependencias
             });
         }
 
+        // Cliente HTTP para consumir la API de dependientes externa
+        // Usa la configuración: DependientesApi:BaseUrl
+        var dependientesBaseUrl = configuration["DependientesApi:BaseUrl"];
+        if (!string.IsNullOrEmpty(dependientesBaseUrl))
+        {
+            services.AddHttpClient("DependientesApi", client =>
+            {
+                client.BaseAddress = NormalizarBaseUri(dependientesBaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(30);
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+        services.AddScoped<IServicioDependientes, ServicioDependientes>();
+        services.AddScoped<IServicioPagosInstalmentos, ServicioPagosInstalmentos>();
         services.AddScoped<IServicioUsuarios>(sp =>
             new ServicioUsuarios(
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
