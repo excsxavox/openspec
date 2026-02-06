@@ -35,7 +35,7 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
         _logger = logger;
     }
 
-    public Task RegistrarEventoAsync<T>(T evento) where T : AuditoriaEventoBase
+    public async Task RegistrarEventoAsync<T>(T evento) where T : AuditoriaEventoBase
     {
         try
         {
@@ -61,15 +61,13 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
                 dataVersion: "1.0"
             );
 
-            _ = _queue.EnqueueAsync(eventGridEvent);
-            return Task.CompletedTask;
+            await _queue.EnqueueAsync(eventGridEvent);
         }
         catch (Exception ex)
         {
             var tipoEvento = evento?.TipoEvento ?? "desconocido";
             if (_logger != null && _logger.IsEnabled(LogLevel.Error))
                 _logger.LogError(ex, "Error al encolar evento de auditoría de tipo {TipoEvento}", tipoEvento);
-            return Task.CompletedTask;
         }
     }
 

@@ -44,30 +44,10 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
 
             try
             {
-                while (batch.Count < _batchSize && DateTime.UtcNow < deadline)
-                {
-                    if (_queue.Reader.TryRead(out var evt))
-                    {
-                        batch.Add(evt);
-                        continue;
-                    }
-
-                    try
-                    {
-                        await Task.Delay(50, stoppingToken);
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        break;
-                    }
-                }
+                await LlenarLoteHastaTamanoOFechaAsync(batch, deadline, stoppingToken);
 
                 if (batch.Count > 0)
-                {
-                    await _client.SendEventsAsync(batch, stoppingToken);
-                    if (_logger?.IsEnabled(LogLevel.Debug) == true)
-                        _logger.LogDebug("Event Grid: enviado lote de {Count} eventos", batch.Count);
-                }
+                    await EnviarLoteConLogAsync(batch, stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -79,18 +59,54 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
             }
         }
 
-        while (_queue.Reader.TryRead(out var evt))
-            batch.Add(evt);
-        if (batch.Count > 0)
+        await EnviarLoteFinalAlDetenerAsync(batch);
+    }
+
+    private async Task LlenarLoteHastaTamanoOFechaAsync(
+        List<EventGridEvent> batch,
+        DateTime deadline,
+        CancellationToken stoppingToken)
+    {
+        while (batch.Count < _batchSize && DateTime.UtcNow < deadline)
         {
+            if (_queue.Reader.TryRead(out var evt))
+            {
+                batch.Add(evt);
+                continue;
+            }
+
             try
             {
-                await _client.SendEventsAsync(batch, CancellationToken.None);
+                await Task.Delay(50, stoppingToken);
             }
-            catch (Exception ex)
+            catch (OperationCanceledException)
             {
-                _logger?.LogError(ex, "Error al enviar último lote al detener");
+                throw;
             }
+        }
+    }
+
+    private async Task EnviarLoteConLogAsync(List<EventGridEvent> batch, CancellationToken stoppingToken)
+    {
+        await _client.SendEventsAsync(batch, stoppingToken);
+        if (_logger?.IsEnabled(LogLevel.Debug) == true)
+            _logger.LogDebug("Event Grid: enviado lote de {Count} eventos", batch.Count);
+    }
+
+    private async Task EnviarLoteFinalAlDetenerAsync(List<EventGridEvent> batch)
+    {
+        while (_queue.Reader.TryRead(out var evt))
+            batch.Add(evt);
+        if (batch.Count == 0)
+            return;
+
+        try
+        {
+            await _client.SendEventsAsync(batch, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Error al enviar último lote al detener");
         }
     }
 }

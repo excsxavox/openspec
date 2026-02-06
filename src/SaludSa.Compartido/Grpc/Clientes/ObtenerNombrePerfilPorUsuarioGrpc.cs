@@ -38,12 +38,14 @@ public class ObtenerNombrePerfilPorUsuarioGrpc : IObtenerNombrePerfilPorUsuario
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
-            _logger.LogDebug(ex, "No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Debug))
+                _logger.LogDebug(ex, "No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Error al obtener nombre de perfil para usuario {IdUsuario} vía gRPC. Se registrará auditoría sin perfil.", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Warning))
+                _logger.LogWarning(ex, "Error al obtener nombre de perfil para usuario {IdUsuario} vía gRPC. Se registrará auditoría sin perfil.", idUsuario);
             return null;
         }
     }

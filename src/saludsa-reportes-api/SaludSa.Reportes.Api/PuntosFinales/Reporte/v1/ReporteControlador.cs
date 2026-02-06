@@ -66,6 +66,17 @@ public class ReporteControlador : ControllerBase
     
     // Constantes para logs de acciones
     private const string AccionObtenerFiltros = "ObtenerFiltros";
+
+    /// <summary>Parámetros para registrar auditoría de exportación (S107: agrupa parámetros).</summary>
+    private sealed record RegistrarAuditoriaExportacionRequest(
+        string TipoReporte,
+        string? Subreporte,
+        object? Filtros,
+        string? NombreArchivo,
+        long? TamanoArchivoBytes,
+        int? CantidadRegistros,
+        string ResultadoOperacion,
+        string? MensajeDetalle = null);
     
     private static readonly JsonSerializerOptions JsonSerializerOptions = new()
     {
@@ -184,7 +195,7 @@ public class ReporteControlador : ControllerBase
                 cancellationToken);
 
             LogFinExportacion(ReporteVentas, request.NombreArchivo, archivoBytes.Length);
-            _ = RegistrarAuditoriaExportacionAsync(ReporteVentas, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso, null, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteVentas, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso), cancellationToken);
 
             return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
@@ -293,7 +304,7 @@ public class ReporteControlador : ControllerBase
                 cancellationToken);
 
             LogFinExportacion(ReporteTotales, request.NombreArchivo, archivoBytes.Length);
-            _ = RegistrarAuditoriaExportacionAsync(ReporteTotales, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso, null, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteTotales, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso), cancellationToken);
 
             return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
@@ -390,7 +401,7 @@ public class ReporteControlador : ControllerBase
                 cancellationToken);
 
             LogFinExportacion(ReporteCancelaciones, request.NombreArchivo, archivoBytes.Length);
-            _ = RegistrarAuditoriaExportacionAsync(ReporteCancelaciones, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso, null, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteCancelaciones, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso), cancellationToken);
 
             return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
@@ -517,7 +528,7 @@ public class ReporteControlador : ControllerBase
                 cancellationToken);
 
             LogFinExportacion(ReporteVentasDesempeno, request.NombreArchivo, archivoBytes.Length);
-            _ = RegistrarAuditoriaExportacionAsync(ReporteVentasDesempeno, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso, null, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteVentasDesempeno, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso), cancellationToken);
 
             return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
@@ -648,13 +659,13 @@ public class ReporteControlador : ControllerBase
                 cancellationToken);
 
             LogFinExportacion(ReporteCuotasCobradas, request.NombreArchivo, archivoBytes.Length);
-            _ = RegistrarAuditoriaExportacionAsync(ReporteCuotasCobradas, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso, null, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteCuotasCobradas, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso), cancellationToken);
 
             return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
-            _ = RegistrarAuditoriaExportacionAsync(ReporteCuotasCobradas, null, ExtraerFiltrosParaAuditoria(request), request?.NombreArchivo ?? string.Empty, null, null, ResultadoValidacionFallida, ex.Message, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteCuotasCobradas, null, ExtraerFiltrosParaAuditoria(request), request?.NombreArchivo ?? string.Empty, null, null, ResultadoValidacionFallida, ex.Message), cancellationToken);
             _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
@@ -663,7 +674,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _ = RegistrarAuditoriaExportacionAsync(ReporteCuotasCobradas, null, ExtraerFiltrosParaAuditoria(request), request?.NombreArchivo ?? string.Empty, null, null, ResultadoError, ex.Message, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteCuotasCobradas, null, ExtraerFiltrosParaAuditoria(request), request?.NombreArchivo ?? string.Empty, null, null, ResultadoError, ex.Message), cancellationToken);
             _loggerEventGrid.Error("Error al exportar reporte de cuotas cobradas", ex, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
@@ -921,19 +932,19 @@ public class ReporteControlador : ControllerBase
 
             if (request.TipoExportacion != ExportType.Excel)
             {
-                _ = RegistrarAuditoriaExportacionAsync(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, null, ResultadoValidacionFallida, "Tipo de exportación no soportado", cancellationToken);
+                _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, null, ResultadoValidacionFallida, "Tipo de exportación no soportado"), cancellationToken);
                 return this.BadRequest(MensajeTipoExportacionNoSoportado);
             }
 
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
-                _ = RegistrarAuditoriaExportacionAsync(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, null, null, null, ResultadoValidacionFallida, "Nombre de archivo requerido", cancellationToken);
+                _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, null, null, null, ResultadoValidacionFallida, "Nombre de archivo requerido"), cancellationToken);
                 return this.BadRequest(MensajeNombreArchivoRequerido);
             }
 
             if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             {
-                _ = RegistrarAuditoriaExportacionAsync(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, null, ResultadoValidacionFallida, "Extensión de archivo inválida", cancellationToken);
+                _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, null, ResultadoValidacionFallida, "Extensión de archivo inválida"), cancellationToken);
                 return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
@@ -949,18 +960,18 @@ public class ReporteControlador : ControllerBase
             // Registrar auditoría exitosa si el resultado es FileResult
             if (resultado is FileContentResult fileResult)
             {
-                _ = RegistrarAuditoriaExportacionAsync(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, fileResult.FileContents.Length, cantidadRegistros, ResultadoExitoso, null, cancellationToken);
+                _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, fileResult.FileContents.Length, cantidadRegistros, ResultadoExitoso), cancellationToken);
             }
             else if (resultado is BadRequestObjectResult)
             {
-                _ = RegistrarAuditoriaExportacionAsync(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, null, ResultadoValidacionFallida, "Tipo de reporte no válido", cancellationToken);
+                _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, null, ResultadoValidacionFallida, "Tipo de reporte no válido"), cancellationToken);
             }
 
             return resultado;
         }
         catch (ArgumentException ex)
         {
-            _ = RegistrarAuditoriaExportacionAsync(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, null, ResultadoValidacionFallida, ex.Message, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, null, ResultadoValidacionFallida, ex.Message), cancellationToken);
             _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message },
@@ -970,7 +981,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _ = RegistrarAuditoriaExportacionAsync(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, null, ResultadoError, ex.Message, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, null, ResultadoError, ex.Message), cancellationToken);
             _loggerEventGrid.Error("Error al exportar reporte de alertas unificado", ex, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message },
@@ -1344,14 +1355,7 @@ public class ReporteControlador : ControllerBase
         ExportarReporteRequest request)
     {
         _ = RegistrarAuditoriaExportacionAsync(
-            tipoReporte, 
-            null, 
-            ExtraerFiltrosParaAuditoria(request), 
-            request.NombreArchivo, 
-            null, 
-            null, 
-            ResultadoValidacionFallida, 
-            ex.Message,
+            new RegistrarAuditoriaExportacionRequest(tipoReporte, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoValidacionFallida, ex.Message),
             CancellationToken.None);
             
         _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
@@ -1371,14 +1375,7 @@ public class ReporteControlador : ControllerBase
         ExportarReporteRequest request)
     {
         _ = RegistrarAuditoriaExportacionAsync(
-            tipoReporte, 
-            null, 
-            ExtraerFiltrosParaAuditoria(request), 
-            request.NombreArchivo, 
-            null, 
-            null, 
-            ResultadoError, 
-            ex.Message,
+            new RegistrarAuditoriaExportacionRequest(tipoReporte, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoError, ex.Message),
             CancellationToken.None);
             
         _loggerEventGrid.Error($"Error al exportar reporte de {nombreReporteDescriptivo}", ex, new Dictionary<string, string>
@@ -1528,14 +1525,7 @@ public class ReporteControlador : ControllerBase
     /// Registra un evento de auditoría para exportación de reporte (incluye perfil del usuario vía gRPC Perfil).
     /// </summary>
     private async Task RegistrarAuditoriaExportacionAsync(
-        string tipoReporte,
-        string? subreporte,
-        object? filtros,
-        string? nombreArchivo,
-        long? tamanoArchivoBytes,
-        int? cantidadRegistros,
-        string resultadoOperacion,
-        string? mensajeDetalle = null,
+        RegistrarAuditoriaExportacionRequest request,
         CancellationToken cancellationToken = default)
     {
         if (_auditoria == null)
@@ -1545,15 +1535,15 @@ public class ReporteControlador : ControllerBase
         {
             var evento = new ReporteEvento
             {
-                TipoReporte = tipoReporte,
-                Subreporte = subreporte,
+                TipoReporte = request.TipoReporte,
+                Subreporte = request.Subreporte,
                 Accion = "Exportar",
-                FiltrosAplicados = filtros != null ? JsonSerializer.Serialize(filtros, JsonSerializerOptions) : null,
-                NombreArchivo = nombreArchivo,
-                TamanoArchivoBytes = tamanoArchivoBytes,
-                CantidadRegistros = cantidadRegistros,
-                ResultadoOperacion = resultadoOperacion,
-                MensajeDetalle = mensajeDetalle,
+                FiltrosAplicados = request.Filtros != null ? JsonSerializer.Serialize(request.Filtros, JsonSerializerOptions) : null,
+                NombreArchivo = request.NombreArchivo,
+                TamanoArchivoBytes = request.TamanoArchivoBytes,
+                CantidadRegistros = request.CantidadRegistros,
+                ResultadoOperacion = request.ResultadoOperacion,
+                MensajeDetalle = request.MensajeDetalle,
                 ServicioOrigen = _servicioOrigen,
                 FechaEvento = DateTime.UtcNow
             };
@@ -1580,8 +1570,8 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Error("Error al registrar auditoría de exportación de reporte", ex, new Dictionary<string, string>
             {
-                { ClaveTipoReporte, tipoReporte },
-                { "Subreporte", subreporte ?? "N/A" }
+                { ClaveTipoReporte, request.TipoReporte },
+                { "Subreporte", request.Subreporte ?? "N/A" }
             });
         }
     }
@@ -1702,7 +1692,7 @@ public class ReporteControlador : ControllerBase
                 cancellationToken);
 
             LogFinExportacion(ReporteMovimientoAgencias, request.NombreArchivo, archivoBytes.Length);
-            _ = RegistrarAuditoriaExportacionAsync(ReporteMovimientoAgencias, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso, null, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(ReporteMovimientoAgencias, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso), cancellationToken);
 
             return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
@@ -1822,7 +1812,7 @@ public class ReporteControlador : ControllerBase
             var validacion = ValidarRequestExportacion(request);
             if (validacion != null)
             {
-                _ = RegistrarAuditoriaExportacionAsync(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoValidacionFallida, "Validación de request fallida", cancellationToken);
+                _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoValidacionFallida, "Validación de request fallida"), cancellationToken);
                 return validacion;
             }
 
@@ -1832,7 +1822,7 @@ public class ReporteControlador : ControllerBase
                 cancellationToken);
 
             LogFinExportacion(nombreReporte, request.NombreArchivo, archivoBytes.Length);
-            _ = RegistrarAuditoriaExportacionAsync(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso, null, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso), cancellationToken);
 
             return File(
                 archivoBytes,
@@ -1841,7 +1831,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _ = RegistrarAuditoriaExportacionAsync(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoValidacionFallida, ex.Message, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoValidacionFallida, ex.Message), cancellationToken);
             _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
@@ -1850,7 +1840,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _ = RegistrarAuditoriaExportacionAsync(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoError, ex.Message, cancellationToken);
+            _ = RegistrarAuditoriaExportacionAsync(new RegistrarAuditoriaExportacionRequest(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoError, ex.Message), cancellationToken);
             _loggerEventGrid.Error($"Error al exportar {nombreReporte}", ex);
             return this.InternalServerError(MensajeErrorServidor);
         }

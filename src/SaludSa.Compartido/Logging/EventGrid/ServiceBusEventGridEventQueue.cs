@@ -15,14 +15,11 @@ public sealed class ServiceBusEventGridEventQueue : IEventGridEventQueue
     private const string DefaultQueueName = "auditoria-eventos";
 
     private readonly ServiceBusSender _sender;
-    private readonly ILogger<ServiceBusEventGridEventQueue>? _logger;
 
     public ServiceBusEventGridEventQueue(
         IConfiguration configuration,
         ILogger<ServiceBusEventGridEventQueue>? logger = null)
     {
-        _logger = logger;
-
         var connectionString = configuration["ServiceBus:Auditoria:ConnectionString"]
             ?? throw new InvalidOperationException(
                 "ServiceBus:Auditoria:ConnectionString no está configurado. Configure el secreto en Key Vault (ServiceBus--Auditoria--ConnectionString) o en appsettings.");
@@ -34,9 +31,10 @@ public sealed class ServiceBusEventGridEventQueue : IEventGridEventQueue
         var client = new ServiceBusClient(connectionString);
         _sender = client.CreateSender(queueName);
 
-        _logger?.LogInformation(
-            "[EventGrid] Auditoría y logs se envían a Service Bus cola: {QueueName}",
-            queueName);
+        if (logger != null && logger.IsEnabled(LogLevel.Information))
+            logger.LogInformation(
+                "[EventGrid] Auditoría y logs se envían a Service Bus cola: {QueueName}",
+                queueName);
     }
 
     public async ValueTask EnqueueAsync(EventGridEvent eventGridEvent, CancellationToken cancellationToken = default)
