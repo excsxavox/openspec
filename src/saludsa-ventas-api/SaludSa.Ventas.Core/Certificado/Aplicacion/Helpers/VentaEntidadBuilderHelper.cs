@@ -19,7 +19,7 @@ public static class VentaEntidadBuilderHelper
     {
         var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) ? "PENDIENTE" : request.IdCatEstado;
 
-        return new Venta
+        var venta = new Venta
         {
             IdVentas = Guid.NewGuid(),
             IdVentasPadre = request.IdVentasPadre,
@@ -49,6 +49,8 @@ public static class VentaEntidadBuilderHelper
             UsuarioCreacion = usuarioAuditoria,
             UsuarioModificacion = usuarioAuditoria
         };
+        venta.MarcarCreacion(usuarioAuditoria);
+        return venta;
     }
 
     /// <summary>
@@ -85,8 +87,7 @@ public static class VentaEntidadBuilderHelper
             venta.FechaVenta = request.FechaVenta.Value;
         }
 
-        venta.FechaModificacion = DateTime.UtcNow;
-        venta.UsuarioModificacion = usuarioAuditoria;
+        venta.MarcarModificacion(usuarioAuditoria);
     }
 
     /// <summary>
@@ -97,7 +98,7 @@ public static class VentaEntidadBuilderHelper
         Guid idVentas,
         string usuarioAuditoria)
     {
-        return new Documento
+        var documento = new Documento
         {
             IdDocumentos = Guid.NewGuid(),
             IdVentas = idVentas,
@@ -112,11 +113,10 @@ public static class VentaEntidadBuilderHelper
             FechaGeneracion = documentoRequest.FechaGeneracion ?? DateTime.UtcNow,
             ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty,
             IdContratoAffinity = documentoRequest.IdContratoAffinity,
-            CodigoDigitalizacion = documentoRequest.CodigoDigitalizacion,
-            Activo = true,
-            FechaCreacion = DateTime.UtcNow,
-            UsuarioCreacion = usuarioAuditoria
+            CodigoDigitalizacion = documentoRequest.CodigoDigitalizacion
         };
+        documento.MarcarCreacion(usuarioAuditoria);
+        return documento;
     }
 
     /// <summary>
@@ -139,8 +139,7 @@ public static class VentaEntidadBuilderHelper
         documento.ReferenciaExterna = request.ReferenciaExterna ?? string.Empty;
         documento.IdContratoAffinity = request.IdContratoAffinity;
         documento.CodigoDigitalizacion = request.CodigoDigitalizacion;
-        documento.FechaModificacion = DateTime.UtcNow;
-        documento.UsuarioModificacion = usuarioAuditoria;
+        documento.MarcarModificacion(usuarioAuditoria);
     }
 
     /// <summary>
@@ -151,7 +150,7 @@ public static class VentaEntidadBuilderHelper
         Guid idVentas,
         string usuarioAuditoria)
     {
-        return new Inmueble
+        var inmueble = new Inmueble
         {
             IdInmuebles = Guid.NewGuid(),
             IdVentas = idVentas,
@@ -171,11 +170,10 @@ public static class VentaEntidadBuilderHelper
             EsZonaUrbana = inmuebleRequest.EsZonaUrbana,
             CumpleValidaciones = inmuebleRequest.CumpleValidaciones,
             Observaciones = inmuebleRequest.Observaciones,
-            DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura),
-            Activo = true,
-            FechaCreacion = DateTime.UtcNow,
-            UsuarioCreacion = usuarioAuditoria
+            DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura)
         };
+        inmueble.MarcarCreacion(usuarioAuditoria);
+        return inmueble;
     }
 
     /// <summary>
@@ -186,7 +184,6 @@ public static class VentaEntidadBuilderHelper
         InmuebleCompletoRequest request,
         string usuarioAuditoria)
     {
-        inmueble.Activo = true;
         inmueble.IdCatTipoBien = request.IdCatTipoBien;
         inmueble.IdCatProvincia = request.IdCatProvincia;
         inmueble.IdCatCiudad = request.IdCatCiudad;
@@ -204,7 +201,6 @@ public static class VentaEntidadBuilderHelper
         inmueble.CumpleValidaciones = request.CumpleValidaciones;
         inmueble.Observaciones = request.Observaciones;
         inmueble.DetalleEstructura = DetalleEstructuraHelper.Serializar(request.DetalleEstructura);
-        inmueble.FechaModificacion = DateTime.UtcNow;
-        inmueble.UsuarioModificacion = usuarioAuditoria;
+        inmueble.MarcarModificacion(usuarioAuditoria);
     }
 }

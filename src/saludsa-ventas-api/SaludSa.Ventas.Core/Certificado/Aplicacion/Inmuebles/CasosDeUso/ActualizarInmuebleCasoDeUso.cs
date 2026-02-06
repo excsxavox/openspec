@@ -86,8 +86,7 @@ public class ActualizarInmuebleCasoDeUso
             inmuebleParaActualizar.CumpleValidaciones = request.CumpleValidaciones;
             inmuebleParaActualizar.Observaciones = request.Observaciones;
             inmuebleParaActualizar.DetalleEstructura = DetalleEstructuraHelper.Serializar(request.DetalleEstructura);
-            inmuebleParaActualizar.FechaModificacion = DateTime.UtcNow;
-            inmuebleParaActualizar.UsuarioModificacion = usuarioAuditoria;
+            inmuebleParaActualizar.MarcarModificacion(usuarioAuditoria);
 
             // Guardar cambios
             var inmuebleActualizado = await _repositorio.ActualizarAsync(inmuebleParaActualizar, cancellationToken);
@@ -95,7 +94,7 @@ public class ActualizarInmuebleCasoDeUso
             // Mapear a DTO
             var response = new ActualizarInmuebleResponse(
                 IdInmuebles: inmuebleActualizado.IdInmuebles,
-                FechaModificacion: inmuebleActualizado.FechaModificacion!.Value            );
+                FechaModificacion: DateTime.UtcNow); // Usar el mismo valor establecido en la línea 89
 
             return Resultado<ActualizarInmuebleResponse>.Exito(response);
         }

@@ -16,7 +16,7 @@ public record MetodoPagoDto
     public string InformacionMetodoPago { get; init; } = string.Empty;
     public string? Observaciones { get; init; }
     public bool Activo { get; init; }
-    public DateTime FechaCreacion { get; init; }
+    public DateTime? FechaCreacion { get; init; }
     public TarjetaCreditoDto? TarjetaCredito { get; init; }
     public TransferenciaBancariaDto? TransferenciaBancaria { get; init; }
 }

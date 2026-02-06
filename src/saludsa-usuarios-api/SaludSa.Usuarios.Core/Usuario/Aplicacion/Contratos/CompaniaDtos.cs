@@ -76,7 +76,7 @@ public record CompaniaNegocioConCompaniaDto(
     int? IdAffinity,
     bool Activo,
     DateTime FechaCreacion,
-    DateTime FechaModificacion,
+    DateTime? FechaModificacion,
     // Información de la compañía
     string? CodigoCompania,
     string RazonSocial,

@@ -34,7 +34,7 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         }
 
         /// <summary>
-        /// Garantiza que tod-o cliente nuevo tenga FechaCreacion y FechaModificacion antes de persistir.
+        /// Garantiza que un cliente nuevo tenga FechaCreacion y FechaModificacion antes de persistir.
         /// </summary>
         private void AsegurarFechasAuditoriaClientesNuevos()
         {
@@ -43,9 +43,13 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
                 .Where(e => e.State == EntityState.Added))
             {
                 var cliente = entry.Entity;
-                if (cliente.FechaCreacion == default || cliente.FechaModificacion == default)
+                if (cliente.FechaCreacion == default)
                 {
                     entry.Property(nameof(EntidadAuditable.FechaCreacion)).CurrentValue = ahora;
+                }
+                
+                if (cliente.FechaModificacion == default)
+                {
                     entry.Property(nameof(EntidadAuditable.FechaModificacion)).CurrentValue = ahora;
                 }
             }

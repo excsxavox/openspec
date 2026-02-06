@@ -19,7 +19,7 @@ public record DocumentoDto(
     int? IdContratoAffinity,
     string? CodigoDigitalizacion,
     bool Activo,
-    DateTime FechaCreacion,
+    DateTime? FechaCreacion,
     DateTime? FechaModificacion,
     DateTime? FechaEliminacion,
     string UsuarioCreacion,

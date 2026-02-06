@@ -1,5 +1,7 @@
+using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
 using JerarquiaZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona;
 using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
@@ -42,6 +44,11 @@ public class UsuarioZonaMapeoConfigurador : IEntityTypeConfiguration<UsuarioZona
 
         builder.Property(e => e.FechaModificacion)
             .HasColumnName("FechaModificacion")
+            .HasColumnType("datetime2")
+            .HasConversion(
+                new ValueConverter<DateTime, DateTime?>(
+                    v => v, // Al escribir a BD: DateTime -> DateTime? (siempre tiene valor)
+                    v => v ?? DateTime.MinValue)) // Al leer de BD: DateTime? -> DateTime (NULL -> MinValue)
             .IsRequired();
 
         builder.Property(e => e.FechaEliminacion)
@@ -55,7 +62,10 @@ public class UsuarioZonaMapeoConfigurador : IEntityTypeConfiguration<UsuarioZona
         builder.Property(e => e.UsuarioModificacion)
             .HasColumnName("UsuarioModificacion")
             .HasMaxLength(100)
-            .IsRequired();
+            .IsRequired()
+            .HasConversion(new ValueConverter<string, string?>(
+                v => v == null || v == string.Empty ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
+                v => v ?? string.Empty)); // Al leer de BD: string? -> string (NULL -> vacío)
 
         builder.Property(e => e.UsuarioEliminacion)
             .HasColumnName("UsuarioEliminacion")

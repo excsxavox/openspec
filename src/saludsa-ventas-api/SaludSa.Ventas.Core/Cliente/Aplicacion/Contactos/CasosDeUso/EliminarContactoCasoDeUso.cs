@@ -68,7 +68,7 @@ public class EliminarContactoCasoDeUso
             // Mapear a DTO
             var response = new EliminarContactoResponse(
                 IdContactos: contacto.IdContactos,
-                FechaEliminacion: contacto.FechaEliminacion!.Value            );
+                FechaEliminacion: contacto.FechaEliminacion ?? DateTime.UtcNow);
 
             return Resultado<EliminarContactoResponse>.Exito(response);
         }

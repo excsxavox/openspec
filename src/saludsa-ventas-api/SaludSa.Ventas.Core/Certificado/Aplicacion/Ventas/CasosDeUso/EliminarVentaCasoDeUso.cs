@@ -60,11 +60,7 @@ public class EliminarVentaCasoDeUso
             }
 
             // Soft delete
-            venta.Activo = false;
-            venta.FechaEliminacion = DateTime.UtcNow;
-            venta.UsuarioEliminacion = usuarioAuditoria;
-            venta.FechaModificacion = DateTime.UtcNow;
-            venta.UsuarioModificacion = usuarioAuditoria;
+            venta.MarcarEliminacion(usuarioAuditoria);
 
             // Guardar cambios (usando ActualizarAsync para soft delete)
             await _repositorio.ActualizarAsync(venta, cancellationToken);
@@ -72,7 +68,7 @@ public class EliminarVentaCasoDeUso
             // Mapear a DTO
             var response = new EliminarVentaResponse(
                 IdVentas: venta.IdVentas,
-                FechaEliminacion: venta.FechaEliminacion!.Value);
+                FechaEliminacion: venta.FechaEliminacion ?? DateTime.UtcNow);
 
             return Resultado<EliminarVentaResponse>.Exito(response);
         }
