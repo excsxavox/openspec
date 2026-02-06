@@ -1,3 +1,4 @@
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -67,22 +68,21 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
             throw new InvalidOperationException("Configuración OAuth Interno incompleta");
         }
 
-        var baseUrl = $"https://login.microsoftonline.com/{config.TenantId}/oauth2/v2.0/authorize";
-        var scope = "openid profile email";
-        var prompt = "select_account";
-        var responseMode = "query";
+        var parametros = new ParametrosUrlOAuth
+        {
+            BaseUrl = $"https://login.microsoftonline.com/{config.TenantId}/oauth2/v2.0/authorize",
+            ClientId = config.ClientId,
+            RedirectUri = config.RedirectUri,
+            Scope = "openid profile email",
+            State = state,
+            Nonce = nonce,
+            Prompt = "select_account",
+            ResponseMode = "query",
+            CodeChallenge = codeChallenge,
+            LoginHint = loginHint
+        };
 
-        return ConstruirUrlOAuth(
-            baseUrl,
-            config.ClientId,
-            config.RedirectUri,
-            scope,
-            state,
-            nonce,
-            prompt,
-            responseMode,
-            codeChallenge,
-            loginHint);
+        return ConstruirUrlOAuth(parametros);
     }
 
     /// <summary>
@@ -105,74 +105,55 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
 
         // URL para Microsoft Entra External ID (CIAM)
         // Formato: https://{tenantName}.ciamlogin.com/{tenantId}/oauth2/v2.0/authorize
-        var baseUrl = $"https://{config.TenantName}.ciamlogin.com/{config.TenantId}/oauth2/v2.0/authorize";
-        var scope = "openid";
-        var prompt = "login";
+        var parametros = new ParametrosUrlOAuth
+        {
+            BaseUrl = $"https://{config.TenantName}.ciamlogin.com/{config.TenantId}/oauth2/v2.0/authorize",
+            ClientId = config.ClientId,
+            RedirectUri = config.RedirectUri,
+            Scope = "openid",
+            State = state,
+            Nonce = nonce,
+            Prompt = "login",
+            ResponseMode = null,
+            CodeChallenge = codeChallenge,
+            LoginHint = loginHint
+        };
 
-        return ConstruirUrlOAuth(
-            baseUrl,
-            config.ClientId,
-            config.RedirectUri,
-            scope,
-            state,
-            nonce,
-            prompt,
-            responseMode: null,
-            codeChallenge,
-            loginHint);
+        return ConstruirUrlOAuth(parametros);
     }
 
     /// <summary>
     /// Construye la URL de autorización OAuth con los parámetros proporcionados
     /// </summary>
-    /// <param name="baseUrl">URL base del endpoint de autorización</param>
-    /// <param name="clientId">ID del cliente OAuth</param>
-    /// <param name="redirectUri">URI de redirección</param>
-    /// <param name="scope">Alcance de la solicitud OAuth</param>
-    /// <param name="state">State único para protección CSRF</param>
-    /// <param name="nonce">Nonce para prevenir replay attacks</param>
-    /// <param name="prompt">Tipo de prompt (select_account, login, etc.)</param>
-    /// <param name="responseMode">Modo de respuesta (query, fragment, etc.) - opcional</param>
-    /// <param name="codeChallenge">Code challenge para PKCE (opcional)</param>
-    /// <param name="loginHint">Correo electrónico para prellenar el campo de login (opcional)</param>
+    /// <param name="parametros">Parámetros para construir la URL OAuth</param>
     /// <returns>URL completa de autorización OAuth</returns>
-    private static string ConstruirUrlOAuth(
-        string baseUrl,
-        string clientId,
-        string redirectUri,
-        string scope,
-        string state,
-        string nonce,
-        string prompt,
-        string? responseMode,
-        string? codeChallenge,
-        string? loginHint)
+    private static string ConstruirUrlOAuth(ParametrosUrlOAuth parametros)
     {
-        var url = $"{baseUrl}?" +
-                  $"client_id={Uri.EscapeDataString(clientId)}&" +
+        var url = $"{parametros.BaseUrl}?" +
+                  $"client_id={Uri.EscapeDataString(parametros.ClientId)}&" +
                   $"response_type=code&" +
-                  $"redirect_uri={Uri.EscapeDataString(redirectUri)}&" +
-                  $"scope={Uri.EscapeDataString(scope)}&" +
-                  $"state={Uri.EscapeDataString(state)}&" +
-                  $"nonce={Uri.EscapeDataString(nonce)}&" +
-                  $"prompt={prompt}";
+                  $"redirect_uri={Uri.EscapeDataString(parametros.RedirectUri)}&" +
+                  $"scope={Uri.EscapeDataString(parametros.Scope)}&" +
+                  $"state={Uri.EscapeDataString(parametros.State)}&" +
+                  $"nonce={Uri.EscapeDataString(parametros.Nonce)}&" +
+                  $"prompt={parametros.Prompt}";
 
         // Agregar response_mode si está disponible
-        if (!string.IsNullOrWhiteSpace(responseMode))
+        if (!string.IsNullOrWhiteSpace(parametros.ResponseMode))
         {
-            url += $"&response_mode={responseMode}";
+            url += $"&response_mode={parametros.ResponseMode}";
         }
 
         // Agregar login_hint si está disponible
-        if (!string.IsNullOrWhiteSpace(loginHint))
+        if (!string.IsNullOrWhiteSpace(parametros.LoginHint))
         {
-            url += $"&login_hint={Uri.EscapeDataString(loginHint)}";
+            url += $"&login_hint={Uri.EscapeDataString(parametros.LoginHint)}";
         }
 
         // Agregar PKCE si está disponible
-        if (!string.IsNullOrEmpty(codeChallenge))
+        if (!string.IsNullOrEmpty(parametros.CodeChallenge))
         {
-            url += $"&code_challenge={Uri.EscapeDataString(codeChallenge)}&code_challenge_method=S256";
+            url += $"&code_challenge={Uri.EscapeDataString(parametros.CodeChallenge)}&code_challenge_method=S256";
         }
 
         return url;
