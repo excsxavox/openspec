@@ -288,6 +288,9 @@ public partial class CrearUsuarioCasoDeUso
         TipoUsuario tipoCompania,
         Guid idTenant)
     {
+        // Si CodigoUsuario viene vacío o solo espacios, se guarda vacío en base de datos
+        var nombreUsuario = string.IsNullOrWhiteSpace(solicitud.CodigoUsuario) ? string.Empty : (solicitud.CodigoUsuario ?? string.Empty).Trim();
+
         return new UsuarioEntidad(new DatosUsuario(
             solicitud.Correo,
             solicitud.Nombres,
@@ -295,7 +298,7 @@ public partial class CrearUsuarioCasoDeUso
             tipoCompania,
             idTenant,
             Documento: solicitud.Identificacion ?? string.Empty,
-            NombreUsuario: solicitud.CodigoUsuario ?? string.Empty,
+            NombreUsuario: nombreUsuario,
             UsuarioAuditoria: UsuarioSistema));
     }
 
@@ -591,11 +594,7 @@ public partial class CrearUsuarioCasoDeUso
                 break;
 
             case "PAS":
-                // Validar que tenga longitud 13 exactamente
-                if (identificacion.Length != 13)
-                {
-                    throw new ValidacionDominioExcepcion("El pasaporte debe tener exactamente 13 caracteres");
-                }
+                // Pasaporte: no se valida cantidad de caracteres
                 break;
 
             case "RUC":

@@ -227,24 +227,14 @@ public class BulkLoadMapperService
     }
 
     /// <summary>
-    /// Obtiene el código de usuario de la fila, usando CodUsuario si está disponible,
-    /// de lo contrario usa el Email como fallback, o string.Empty si ambos están vacíos
+    /// Obtiene el código de usuario de la fila. Si Cod Usuario viene vacío se guarda vacío en base de datos (no se usa el correo).
     /// </summary>
     /// <param name="fila">Fila con datos del usuario</param>
-    /// <returns>Código de usuario a utilizar</returns>
+    /// <returns>Código de usuario a utilizar (solo valor de Cod Usuario o vacío)</returns>
     private static string ObtenerCodigoUsuario(FilaCargaMasivaDto fila)
     {
-        if (!string.IsNullOrWhiteSpace(fila.CodUsuario))
-        {
-            return fila.CodUsuario;
-        }
-
-        if (!string.IsNullOrWhiteSpace(fila.Email))
-        {
-            return fila.Email;
-        }
-
-        return string.Empty;
+        var valor = fila.CodUsuario?.Trim() ?? string.Empty;
+        return string.IsNullOrWhiteSpace(valor) ? string.Empty : valor;
     }
 
     /// <summary>
