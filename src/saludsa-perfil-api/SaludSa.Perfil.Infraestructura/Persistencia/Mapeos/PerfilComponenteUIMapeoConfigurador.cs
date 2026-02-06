@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using SaludSa.Perfil.Core.Dominio.Entidades;
 
 namespace SaludSa.Perfil.Infraestructura.Persistencia.Mapeos;
@@ -40,10 +41,20 @@ public class PerfilComponenteUIMapeoConfigurador : IEntityTypeConfiguration<Perf
 
         builder.Property(pc => pc.FechaCreacion)
             .HasColumnName("FechaCreacion")
+            .HasColumnType("datetime2")
+            .HasConversion(
+                new ValueConverter<DateTime, DateTime?>(
+                    v => v, // Al escribir a BD: DateTime -> DateTime? (siempre tiene valor)
+                    v => v ?? DateTime.MinValue)) // Al leer de BD: DateTime? -> DateTime (NULL -> MinValue)
             .IsRequired();
 
         builder.Property(pc => pc.FechaModificacion)
             .HasColumnName("FechaModificacion")
+            .HasColumnType("datetime2")
+            .HasConversion(
+                new ValueConverter<DateTime, DateTime?>(
+                    v => v, // Al escribir a BD: DateTime -> DateTime? (siempre tiene valor)
+                    v => v ?? DateTime.MinValue)) // Al leer de BD: DateTime? -> DateTime (NULL -> MinValue)
             .IsRequired();
 
         builder.Property(pc => pc.FechaEliminacion)
@@ -52,11 +63,19 @@ public class PerfilComponenteUIMapeoConfigurador : IEntityTypeConfiguration<Perf
         builder.Property(pc => pc.UsuarioCreacion)
             .HasColumnName("UsuarioCreacion")
             .HasMaxLength(100)
+            .HasConversion(
+                new ValueConverter<string, string?>(
+                    v => string.IsNullOrEmpty(v) ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
+                    v => v ?? string.Empty)) // Al leer de BD: string? -> string (NULL -> vacío)
             .IsRequired();
 
         builder.Property(pc => pc.UsuarioModificacion)
             .HasColumnName("UsuarioModificacion")
             .HasMaxLength(100)
+            .HasConversion(
+                new ValueConverter<string, string?>(
+                    v => string.IsNullOrEmpty(v) ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
+                    v => v ?? string.Empty)) // Al leer de BD: string? -> string (NULL -> vacío)
             .IsRequired();
 
         builder.Property(pc => pc.UsuarioEliminacion)

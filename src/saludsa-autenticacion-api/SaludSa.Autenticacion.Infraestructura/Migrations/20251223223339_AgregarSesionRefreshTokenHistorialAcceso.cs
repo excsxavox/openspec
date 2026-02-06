@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -17,210 +17,179 @@ namespace SaludSa.Autenticacion.Infraestructura.Migrations
             migrationBuilder.EnsureSchema(
                 name: "seguridad");
 
-            migrationBuilder.CreateTable(
-                name: "EventosAuditoria",
-                schema: "Autenticacion",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    IdUsuario = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    TipoEvento = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    Descripcion = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: false),
-                    IpAddress = table.Column<string>(type: "nvarchar(45)", maxLength: 45, nullable: false),
-                    UserAgent = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    DatosAdicionales = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
-                    Timestamp = table.Column<DateTime>(type: "datetime2", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_EventosAuditoria", x => x.Id);
-                });
+            // Verificar si la tabla EventosAuditoria ya existe antes de crearla
+            migrationBuilder.Sql(@"
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'EventosAuditoria' AND schema_id = SCHEMA_ID('Autenticacion'))
+                BEGIN
+                    CREATE TABLE [Autenticacion].[EventosAuditoria] (
+                        [Id] uniqueidentifier NOT NULL,
+                        [IdUsuario] uniqueidentifier NOT NULL,
+                        [TipoEvento] nvarchar(100) NOT NULL,
+                        [Descripcion] nvarchar(1000) NOT NULL,
+                        [IpAddress] nvarchar(45) NOT NULL,
+                        [UserAgent] nvarchar(500) NULL,
+                        [DatosAdicionales] nvarchar(2000) NULL,
+                        [Timestamp] datetime2 NOT NULL,
+                        CONSTRAINT [PK_EventosAuditoria] PRIMARY KEY ([Id])
+                    );
+                END
+            ");
 
-            migrationBuilder.CreateTable(
-                name: "IntentosIncorrectos",
-                schema: "Autenticacion",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    IdUsuario = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Correo = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                    IpAddress = table.Column<string>(type: "nvarchar(45)", maxLength: 45, nullable: false),
-                    UserAgent = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    MotivoFallo = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    Timestamp = table.Column<DateTime>(type: "datetime2", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_IntentosIncorrectos", x => x.Id);
-                });
+            // Verificar si la tabla IntentosIncorrectos ya existe antes de crearla
+            migrationBuilder.Sql(@"
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'IntentosIncorrectos' AND schema_id = SCHEMA_ID('Autenticacion'))
+                BEGIN
+                    CREATE TABLE [Autenticacion].[IntentosIncorrectos] (
+                        [Id] uniqueidentifier NOT NULL,
+                        [IdUsuario] uniqueidentifier NOT NULL,
+                        [Correo] nvarchar(255) NOT NULL,
+                        [IpAddress] nvarchar(45) NOT NULL,
+                        [UserAgent] nvarchar(500) NULL,
+                        [MotivoFallo] nvarchar(500) NOT NULL,
+                        [Timestamp] datetime2 NOT NULL,
+                        CONSTRAINT [PK_IntentosIncorrectos] PRIMARY KEY ([Id])
+                    );
+                END
+            ");
 
-            migrationBuilder.CreateTable(
-                name: "RefreshToken",
-                schema: "seguridad",
-                columns: table => new
-                {
-                    IdRefreshToken = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    IdUsuario = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    IdSesion = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    TokenHash = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    FechaEmision = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    FechaExpiracion = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    EstaRevocado = table.Column<bool>(type: "bit", nullable: false),
-                    FechaRevocacion = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    MotivoRevocacion = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    IdTokenPredecesor = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    IpOrigen = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_RefreshToken", x => x.IdRefreshToken);
-                });
+            // Verificar si la tabla RefreshToken ya existe antes de crearla
+            migrationBuilder.Sql(@"
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'RefreshToken' AND schema_id = SCHEMA_ID('seguridad'))
+                BEGIN
+                    CREATE TABLE [seguridad].[RefreshToken] (
+                        [IdRefreshToken] uniqueidentifier NOT NULL,
+                        [IdUsuario] uniqueidentifier NOT NULL,
+                        [IdSesion] uniqueidentifier NULL,
+                        [TokenHash] nvarchar(64) NOT NULL,
+                        [FechaEmision] datetime2 NOT NULL,
+                        [FechaExpiracion] datetime2 NOT NULL,
+                        [EstaRevocado] bit NOT NULL,
+                        [FechaRevocacion] datetime2 NULL,
+                        [MotivoRevocacion] nvarchar(100) NULL,
+                        [IdTokenPredecesor] uniqueidentifier NULL,
+                        [IpOrigen] nvarchar(50) NOT NULL,
+                        CONSTRAINT [PK_RefreshToken] PRIMARY KEY ([IdRefreshToken])
+                    );
+                END
+            ");
 
-            migrationBuilder.CreateTable(
-                name: "Sesion",
-                schema: "seguridad",
-                columns: table => new
-                {
-                    IdSesion = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    IdUsuario = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    FechaInicio = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    FechaUltimaActividad = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    FechaExpiracion = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    IpOrigen = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    UserAgent = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    UserAgentHash = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    EstaActiva = table.Column<bool>(type: "bit", nullable: false),
-                    MotivoFinalizacion = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    FechaFinalizacion = table.Column<DateTime>(type: "datetime2", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Sesion", x => x.IdSesion);
-                });
+            // Verificar si la tabla Sesion ya existe antes de crearla
+            migrationBuilder.Sql(@"
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Sesion' AND schema_id = SCHEMA_ID('seguridad'))
+                BEGIN
+                    CREATE TABLE [seguridad].[Sesion] (
+                        [IdSesion] uniqueidentifier NOT NULL,
+                        [IdUsuario] uniqueidentifier NOT NULL,
+                        [FechaInicio] datetime2 NOT NULL,
+                        [FechaUltimaActividad] datetime2 NOT NULL,
+                        [FechaExpiracion] datetime2 NOT NULL,
+                        [IpOrigen] nvarchar(50) NOT NULL,
+                        [UserAgent] nvarchar(500) NOT NULL,
+                        [UserAgentHash] nvarchar(64) NOT NULL,
+                        [EstaActiva] bit NOT NULL,
+                        [MotivoFinalizacion] nvarchar(100) NULL,
+                        [FechaFinalizacion] datetime2 NULL,
+                        CONSTRAINT [PK_Sesion] PRIMARY KEY ([IdSesion])
+                    );
+                END
+            ");
 
-            migrationBuilder.CreateTable(
-                name: "UsuarioHistorialAcceso",
-                schema: "seguridad",
-                columns: table => new
-                {
-                    IdHistorialAcceso = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    IdUsuario = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    TipoEvento = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    Descripcion = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    IpOrigen = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    Pais = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Ciudad = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    UserAgent = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    UserAgentHash = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
-                    FechaEvento = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    ResultadoEvento = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    NivelRiesgo = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                    DetallesAdicionales = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CorrelationId = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    CodigoRespuesta = table.Column<int>(type: "int", nullable: true),
-                    TiempoEjecucion = table.Column<int>(type: "int", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_UsuarioHistorialAcceso", x => x.IdHistorialAcceso);
-                });
+            // Verificar si la tabla UsuarioHistorialAcceso ya existe antes de crearla
+            migrationBuilder.Sql(@"
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'UsuarioHistorialAcceso' AND schema_id = SCHEMA_ID('seguridad'))
+                BEGIN
+                    CREATE TABLE [seguridad].[UsuarioHistorialAcceso] (
+                        [IdHistorialAcceso] uniqueidentifier NOT NULL,
+                        [IdUsuario] uniqueidentifier NULL,
+                        [TipoEvento] nvarchar(100) NOT NULL,
+                        [Descripcion] nvarchar(500) NULL,
+                        [IpOrigen] nvarchar(50) NOT NULL,
+                        [Pais] nvarchar(100) NULL,
+                        [Ciudad] nvarchar(100) NULL,
+                        [UserAgent] nvarchar(500) NOT NULL,
+                        [UserAgentHash] nvarchar(64) NOT NULL,
+                        [FechaEvento] datetime2 NOT NULL,
+                        [ResultadoEvento] nvarchar(50) NOT NULL,
+                        [NivelRiesgo] nvarchar(20) NOT NULL,
+                        [DetallesAdicionales] nvarchar(max) NULL,
+                        [CorrelationId] nvarchar(100) NULL,
+                        [CodigoRespuesta] int NULL,
+                        [TiempoEjecucion] int NULL,
+                        CONSTRAINT [PK_UsuarioHistorialAcceso] PRIMARY KEY ([IdHistorialAcceso])
+                    );
+                END
+            ");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_EventosAuditoria_IdUsuario",
-                schema: "Autenticacion",
-                table: "EventosAuditoria",
-                column: "IdUsuario");
+            // Crear índices solo si las tablas existen y los índices no existen
+            migrationBuilder.Sql(@"
+                -- Índices para EventosAuditoria
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'EventosAuditoria' AND schema_id = SCHEMA_ID('Autenticacion'))
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_EventosAuditoria_IdUsuario' AND object_id = OBJECT_ID('Autenticacion.EventosAuditoria'))
+                        CREATE INDEX [IX_EventosAuditoria_IdUsuario] ON [Autenticacion].[EventosAuditoria] ([IdUsuario]);
+                    
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_EventosAuditoria_IdUsuario_Timestamp' AND object_id = OBJECT_ID('Autenticacion.EventosAuditoria'))
+                        CREATE INDEX [IX_EventosAuditoria_IdUsuario_Timestamp] ON [Autenticacion].[EventosAuditoria] ([IdUsuario], [Timestamp]);
+                    
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_EventosAuditoria_Timestamp' AND object_id = OBJECT_ID('Autenticacion.EventosAuditoria'))
+                        CREATE INDEX [IX_EventosAuditoria_Timestamp] ON [Autenticacion].[EventosAuditoria] ([Timestamp]);
+                    
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_EventosAuditoria_TipoEvento' AND object_id = OBJECT_ID('Autenticacion.EventosAuditoria'))
+                        CREATE INDEX [IX_EventosAuditoria_TipoEvento] ON [Autenticacion].[EventosAuditoria] ([TipoEvento]);
+                END
 
-            migrationBuilder.CreateIndex(
-                name: "IX_EventosAuditoria_IdUsuario_Timestamp",
-                schema: "Autenticacion",
-                table: "EventosAuditoria",
-                columns: new[] { "IdUsuario", "Timestamp" });
+                -- Índices para IntentosIncorrectos
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'IntentosIncorrectos' AND schema_id = SCHEMA_ID('Autenticacion'))
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_IntentosIncorrectos_IdUsuario' AND object_id = OBJECT_ID('Autenticacion.IntentosIncorrectos'))
+                        CREATE INDEX [IX_IntentosIncorrectos_IdUsuario] ON [Autenticacion].[IntentosIncorrectos] ([IdUsuario]);
+                    
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_IntentosIncorrectos_IdUsuario_Timestamp' AND object_id = OBJECT_ID('Autenticacion.IntentosIncorrectos'))
+                        CREATE INDEX [IX_IntentosIncorrectos_IdUsuario_Timestamp] ON [Autenticacion].[IntentosIncorrectos] ([IdUsuario], [Timestamp]);
+                    
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_IntentosIncorrectos_IpAddress' AND object_id = OBJECT_ID('Autenticacion.IntentosIncorrectos'))
+                        CREATE INDEX [IX_IntentosIncorrectos_IpAddress] ON [Autenticacion].[IntentosIncorrectos] ([IpAddress]);
+                    
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_IntentosIncorrectos_Timestamp' AND object_id = OBJECT_ID('Autenticacion.IntentosIncorrectos'))
+                        CREATE INDEX [IX_IntentosIncorrectos_Timestamp] ON [Autenticacion].[IntentosIncorrectos] ([Timestamp]);
+                END
 
-            migrationBuilder.CreateIndex(
-                name: "IX_EventosAuditoria_Timestamp",
-                schema: "Autenticacion",
-                table: "EventosAuditoria",
-                column: "Timestamp");
+                -- Índices para RefreshToken
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'RefreshToken' AND schema_id = SCHEMA_ID('seguridad'))
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_RefreshToken_IdSesion' AND object_id = OBJECT_ID('seguridad.RefreshToken'))
+                        CREATE INDEX [IX_RefreshToken_IdSesion] ON [seguridad].[RefreshToken] ([IdSesion]);
+                    
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_RefreshToken_IdUsuario' AND object_id = OBJECT_ID('seguridad.RefreshToken'))
+                        CREATE INDEX [IX_RefreshToken_IdUsuario] ON [seguridad].[RefreshToken] ([IdUsuario]);
+                    
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_RefreshToken_TokenHash' AND object_id = OBJECT_ID('seguridad.RefreshToken'))
+                        CREATE UNIQUE INDEX [IX_RefreshToken_TokenHash] ON [seguridad].[RefreshToken] ([TokenHash]);
+                END
 
-            migrationBuilder.CreateIndex(
-                name: "IX_EventosAuditoria_TipoEvento",
-                schema: "Autenticacion",
-                table: "EventosAuditoria",
-                column: "TipoEvento");
+                -- Índices para Sesion
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Sesion' AND schema_id = SCHEMA_ID('seguridad'))
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_Sesion_IdUsuario' AND object_id = OBJECT_ID('seguridad.Sesion'))
+                        CREATE INDEX [IX_Sesion_IdUsuario] ON [seguridad].[Sesion] ([IdUsuario]);
+                    
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_Sesion_IdUsuario_EstaActiva' AND object_id = OBJECT_ID('seguridad.Sesion'))
+                        CREATE INDEX [IX_Sesion_IdUsuario_EstaActiva] ON [seguridad].[Sesion] ([IdUsuario], [EstaActiva]);
+                END
 
-            migrationBuilder.CreateIndex(
-                name: "IX_IntentosIncorrectos_IdUsuario",
-                schema: "Autenticacion",
-                table: "IntentosIncorrectos",
-                column: "IdUsuario");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_IntentosIncorrectos_IdUsuario_Timestamp",
-                schema: "Autenticacion",
-                table: "IntentosIncorrectos",
-                columns: new[] { "IdUsuario", "Timestamp" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_IntentosIncorrectos_IpAddress",
-                schema: "Autenticacion",
-                table: "IntentosIncorrectos",
-                column: "IpAddress");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_IntentosIncorrectos_Timestamp",
-                schema: "Autenticacion",
-                table: "IntentosIncorrectos",
-                column: "Timestamp");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RefreshToken_IdSesion",
-                schema: "seguridad",
-                table: "RefreshToken",
-                column: "IdSesion");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RefreshToken_IdUsuario",
-                schema: "seguridad",
-                table: "RefreshToken",
-                column: "IdUsuario");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RefreshToken_TokenHash",
-                schema: "seguridad",
-                table: "RefreshToken",
-                column: "TokenHash",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Sesion_IdUsuario",
-                schema: "seguridad",
-                table: "Sesion",
-                column: "IdUsuario");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Sesion_IdUsuario_EstaActiva",
-                schema: "seguridad",
-                table: "Sesion",
-                columns: new[] { "IdUsuario", "EstaActiva" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UsuarioHistorialAcceso_FechaEvento",
-                schema: "seguridad",
-                table: "UsuarioHistorialAcceso",
-                column: "FechaEvento");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UsuarioHistorialAcceso_IdUsuario",
-                schema: "seguridad",
-                table: "UsuarioHistorialAcceso",
-                column: "IdUsuario");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UsuarioHistorialAcceso_TipoEvento",
-                schema: "seguridad",
-                table: "UsuarioHistorialAcceso",
-                column: "TipoEvento");
+                -- Índices para UsuarioHistorialAcceso
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'UsuarioHistorialAcceso' AND schema_id = SCHEMA_ID('seguridad'))
+                BEGIN
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_UsuarioHistorialAcceso_FechaEvento' AND object_id = OBJECT_ID('seguridad.UsuarioHistorialAcceso'))
+                        CREATE INDEX [IX_UsuarioHistorialAcceso_FechaEvento] ON [seguridad].[UsuarioHistorialAcceso] ([FechaEvento]);
+                    
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_UsuarioHistorialAcceso_IdUsuario' AND object_id = OBJECT_ID('seguridad.UsuarioHistorialAcceso'))
+                        CREATE INDEX [IX_UsuarioHistorialAcceso_IdUsuario] ON [seguridad].[UsuarioHistorialAcceso] ([IdUsuario]);
+                    
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_UsuarioHistorialAcceso_TipoEvento' AND object_id = OBJECT_ID('seguridad.UsuarioHistorialAcceso'))
+                        CREATE INDEX [IX_UsuarioHistorialAcceso_TipoEvento] ON [seguridad].[UsuarioHistorialAcceso] ([TipoEvento]);
+                END
+            ");
         }
 
         /// <inheritdoc />

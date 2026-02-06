@@ -922,9 +922,7 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         // Desactivar la venta padre
-        ventaPadre.Activo = false;
-        ventaPadre.FechaModificacion = DateTime.UtcNow;
-        ventaPadre.UsuarioModificacion = usuarioAuditoria;
+        ventaPadre.Desactivar(usuarioAuditoria);
 
         // Desactivar los métodos de pago del cliente asociado a la venta padre
         // Nota: Los métodos de pago están asociados al cliente, no directamente a la venta
@@ -948,9 +946,7 @@ public class GuardarVentaCompletaCasoDeUso
 
         foreach (var documento in documentosPadre)
         {
-            documento.Activo = false;
-            documento.FechaModificacion = DateTime.UtcNow;
-            documento.UsuarioModificacion = usuarioAuditoria;
+            documento.Desactivar(usuarioAuditoria);
         }
 
         var inmueblesPadre = await _unidadTrabajo.Inmuebles
@@ -959,9 +955,7 @@ public class GuardarVentaCompletaCasoDeUso
 
         foreach (var inmueble in inmueblesPadre)
         {
-            inmueble.Activo = false;
-            inmueble.FechaModificacion = DateTime.UtcNow;
-            inmueble.UsuarioModificacion = usuarioAuditoria;
+            inmueble.Desactivar(usuarioAuditoria);
         }
 
         return Resultado<bool>.Exito(true);

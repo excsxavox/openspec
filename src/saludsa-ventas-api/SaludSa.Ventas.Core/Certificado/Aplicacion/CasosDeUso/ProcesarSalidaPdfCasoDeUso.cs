@@ -202,7 +202,7 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
         Guid idGeneradoPorUsuario,
         int? idContratoAffinity = null)
     {
-        return new Documento
+        var documento = new Documento
         {
             IdDocumentos = Guid.NewGuid(),
             IdVentas = idVentas,
@@ -216,11 +216,10 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
             IdGeneradoPorUsuario = idGeneradoPorUsuario,
             FechaGeneracion = DateTime.UtcNow,
             ReferenciaExterna = null,
-            IdContratoAffinity = idContratoAffinity,
-            Activo = true,
-            FechaCreacion = DateTime.UtcNow,
-            UsuarioCreacion = "SISTEMA"
+            IdContratoAffinity = idContratoAffinity
         };
+        documento.MarcarCreacion("SISTEMA");
+        return documento;
     }
 
     /// <summary>
@@ -234,7 +233,6 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
         documento.Repositorio = urlRepositorio;
         documento.Tamanio = pdfBytes.Length;
         documento.FechaGeneracion = DateTime.UtcNow;
-        documento.FechaModificacion = DateTime.UtcNow;
-        documento.UsuarioModificacion = "SISTEMA";
+        documento.MarcarModificacion("SISTEMA");
     }
 }

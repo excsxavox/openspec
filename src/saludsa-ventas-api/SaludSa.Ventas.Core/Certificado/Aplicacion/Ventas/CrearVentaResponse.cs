@@ -6,4 +6,4 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 public record CrearVentaResponse(
     Guid IdVentas,
     Guid IdCompania,
-    DateTime FechaCreacion);
+    DateTime? FechaCreacion);

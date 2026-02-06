@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SaludSa.Compartido.Infraestructura.Persistencia;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 
 namespace SaludSa.Usuarios.Infraestructura.Persistencia.Mapeos;
@@ -51,34 +52,8 @@ public class JerarquiaZonaMapeoConfigurador : IEntityTypeConfiguration<Jerarquia
             .HasColumnName("Nivel")
             .IsRequired();
 
-        builder.Property(e => e.Activo)
-            .HasColumnName("Activo")
-            .IsRequired();
-
-        builder.Property(e => e.FechaCreacion)
-            .HasColumnName("FechaCreacion")
-            .IsRequired();
-
-        builder.Property(e => e.FechaModificacion)
-            .HasColumnName("FechaModificacion")
-            .IsRequired();
-
-        builder.Property(e => e.FechaEliminacion)
-            .HasColumnName("FechaEliminacion");
-
-        builder.Property(e => e.UsuarioCreacion)
-            .HasColumnName("UsuarioCreacion")
-            .HasMaxLength(100)
-            .IsRequired();
-
-        builder.Property(e => e.UsuarioModificacion)
-            .HasColumnName("UsuarioModificacion")
-            .HasMaxLength(100)
-            .IsRequired();
-
-        builder.Property(e => e.UsuarioEliminacion)
-            .HasColumnName("UsuarioEliminacion")
-            .HasMaxLength(100);
+        // Campos de auditoría
+        builder.ConfigureAuditoria();
 
         // Índices
         builder.HasIndex(e => e.IdCompania)

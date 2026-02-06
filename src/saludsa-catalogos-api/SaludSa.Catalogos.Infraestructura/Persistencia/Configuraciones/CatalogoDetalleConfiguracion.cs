@@ -1,5 +1,7 @@
+using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Entidades = SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 
 namespace SaludSa.Catalogos.Infraestructura.Persistencia;
@@ -61,6 +63,11 @@ public class CatalogoDetalleConfiguracion : IEntityTypeConfiguration<Entidades.C
 
         builder.Property(cd => cd.FechaModificacion)
             .HasColumnName("FechaModificacion")
+            .HasColumnType("datetime2")
+            .HasConversion(
+                new ValueConverter<DateTime, DateTime?>(
+                    v => v, // Al escribir a BD: DateTime -> DateTime? (siempre tiene valor)
+                    v => v ?? DateTime.MinValue)) // Al leer de BD: DateTime? -> DateTime (NULL -> MinValue)
             .IsRequired();
 
         builder.Property(cd => cd.FechaEliminacion)
@@ -74,7 +81,10 @@ public class CatalogoDetalleConfiguracion : IEntityTypeConfiguration<Entidades.C
         builder.Property(cd => cd.UsuarioModificacion)
             .HasColumnName("UsuarioModificacion")
             .HasMaxLength(100)
-            .IsRequired();
+            .IsRequired()
+            .HasConversion(new ValueConverter<string, string?>(
+                v => v == null || v == string.Empty ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
+                v => v ?? string.Empty)); // Al leer de BD: string? -> string (NULL -> vacío)
 
         builder.Property(cd => cd.UsuarioEliminacion)
             .HasColumnName("UsuarioEliminacion")

@@ -63,22 +63,8 @@ public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
                .HasMaxLength(200)
                .IsRequired(false);
 
-        builder.Property(d => d.Activo)
-               .IsRequired()
-               .HasDefaultValue(true);
-
-        builder.Property(d => d.FechaCreacion)
-               .IsRequired();
-
-        builder.Property(d => d.UsuarioCreacion)
-               .HasMaxLength(100)
-               .IsRequired();
-
-        builder.Property(d => d.UsuarioModificacion)
-               .HasMaxLength(100);
-
-        builder.Property(d => d.UsuarioEliminacion)
-               .HasMaxLength(100);
+        // Configurar auditoría usando el método de extensión
+        builder.ConfigureAuditoria();
 
         // Relación con Venta
         builder.HasOne(d => d.Venta)

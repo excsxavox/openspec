@@ -58,11 +58,7 @@ public class EliminarMetodoPagoCasoDeUso : IEliminarMetodoPagoCasoDeUso
             }
 
             // Soft delete
-            metodoPago.Activo = false;
-            metodoPago.FechaEliminacion = DateTime.UtcNow;
-            metodoPago.UsuarioEliminacion = usuarioAuditoria;
-            metodoPago.FechaModificacion = DateTime.UtcNow;
-            metodoPago.UsuarioModificacion = usuarioAuditoria;
+            metodoPago.MarcarEliminacion(usuarioAuditoria);
 
             // Guardar cambios (usando ActualizarAsync para soft delete)
             await _repositorio.ActualizarAsync(metodoPago, cancellationToken);
@@ -70,7 +66,7 @@ public class EliminarMetodoPagoCasoDeUso : IEliminarMetodoPagoCasoDeUso
             var response = new EliminarMetodoPagoResponse
             {
                 IdMetodosPago = metodoPago.IdMetodosPago,
-                FechaEliminacion = metodoPago.FechaEliminacion!.Value
+                FechaEliminacion = metodoPago.FechaEliminacion ?? DateTime.UtcNow
             };
 
             return Resultado<EliminarMetodoPagoResponse>.Exito(response);

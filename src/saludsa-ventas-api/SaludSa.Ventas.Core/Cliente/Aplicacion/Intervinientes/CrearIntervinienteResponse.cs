@@ -9,4 +9,4 @@ public record CrearIntervinienteResponse(
     string NumeroIdentificacion,
     string Nombres,
     string Apellidos,
-    DateTime FechaCreacion);
+    DateTime? FechaCreacion);

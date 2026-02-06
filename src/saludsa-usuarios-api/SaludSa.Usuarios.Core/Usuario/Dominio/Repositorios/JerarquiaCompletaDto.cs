@@ -15,7 +15,7 @@ public class JerarquiaCompletaDto
     public int? IdAffinity { get; set; }
     public bool Activo { get; set; }
     public DateTime FechaCreacion { get; set; }
-    public DateTime FechaModificacion { get; set; }
+    public DateTime? FechaModificacion { get; set; }
     
     // Campos de Compania
     public Guid CompaniaIdCompania { get; set; }

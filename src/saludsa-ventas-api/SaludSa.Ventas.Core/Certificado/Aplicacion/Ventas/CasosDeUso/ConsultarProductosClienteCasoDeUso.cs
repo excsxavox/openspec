@@ -725,14 +725,21 @@ public class ConsultarProductosClienteCasoDeUso
     /// <summary>
     /// Calcula la fecha de cobertura hasta basándose en la periodicidad de pago
     /// </summary>
-    private static string CalcularFechaCoberturaHasta(DateTime fechaCreacion, string idCatPeriodicidadPago)
+    private static string CalcularFechaCoberturaHasta(DateTime? fechaCreacion, string idCatPeriodicidadPago)
     {
+        // Si no hay fecha de creación, retornar string vacío
+        if (!fechaCreacion.HasValue)
+        {
+            return string.Empty;
+        }
+
         DateTime fechaHasta;
+        var fechaBase = fechaCreacion.Value;
 
         if (string.IsNullOrWhiteSpace(idCatPeriodicidadPago))
         {
             // Por defecto, 1 año desde la fecha de creación
-            fechaHasta = fechaCreacion.AddYears(1);
+            fechaHasta = fechaBase.AddYears(1);
         }
         else
         {
@@ -740,11 +747,11 @@ public class ConsultarProductosClienteCasoDeUso
 
             fechaHasta = periodicidadUpper switch
             {
-                var p when p.Contains("MENSUAL") => fechaCreacion.AddMonths(1),
-                var p when p.Contains("TRIMESTRAL") => fechaCreacion.AddMonths(3),
-                var p when p.Contains("SEMESTRAL") => fechaCreacion.AddMonths(6),
-                var p when p.Contains("ANUAL") => fechaCreacion.AddYears(1),
-                _ => fechaCreacion.AddYears(1) // Por defecto, 1 año
+                var p when p.Contains("MENSUAL") => fechaBase.AddMonths(1),
+                var p when p.Contains("TRIMESTRAL") => fechaBase.AddMonths(3),
+                var p when p.Contains("SEMESTRAL") => fechaBase.AddMonths(6),
+                var p when p.Contains("ANUAL") => fechaBase.AddYears(1),
+                _ => fechaBase.AddYears(1) // Por defecto, 1 año
             };
         }
 

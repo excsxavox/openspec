@@ -94,9 +94,15 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
 
             // Nota: IdCatEstado debe actualizarse con el Guid correspondiente al estado "Pendiente"
             // Esta actualización se realizará cuando se implemente el catálogo de estados
-            venta.FechaModificacion = DateTime.UtcNow;
-            venta.UsuarioModificacion = usuarioId.ToString();
-            venta.Activo = true;
+            // Reactivar la venta si estaba inactiva, o solo marcar modificación si ya está activa
+            if (!venta.Activo)
+            {
+                venta.MarcarReactivacion(usuarioId.ToString());
+            }
+            else
+            {
+                venta.MarcarModificacion(usuarioId.ToString());
+            }
 
             await _context.SaveChangesAsync(cancellationToken);
 

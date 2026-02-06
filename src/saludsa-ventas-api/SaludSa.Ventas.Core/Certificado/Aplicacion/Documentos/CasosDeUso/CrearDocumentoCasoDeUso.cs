@@ -156,7 +156,7 @@ public class CrearDocumentoCasoDeUso
         string urlRepositorio,
         string usuarioAuditoria)
     {
-        return new Documento
+        var documento = new Documento
         {
             IdDocumentos = Guid.NewGuid(),
             IdVentas = request.IdVentas,
@@ -171,11 +171,10 @@ public class CrearDocumentoCasoDeUso
             FechaGeneracion = request.FechaGeneracion,
             ReferenciaExterna = request.ReferenciaExterna,
             IdContratoAffinity = request.IdContratoAffinity,
-            CodigoDigitalizacion = request.CodigoDigitalizacion,
-            Activo = true,
-            FechaCreacion = DateTime.UtcNow,
-            UsuarioCreacion = usuarioAuditoria
+            CodigoDigitalizacion = request.CodigoDigitalizacion
         };
+        documento.MarcarCreacion(usuarioAuditoria);
+        return documento;
     }
 
     /// <summary>
