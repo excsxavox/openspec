@@ -1227,7 +1227,7 @@ public class BulkLoadWorker : BackgroundService
             var (filas, headersZonificacion) = await DescargarYLeerExcelAsync(contextDescargar, cancellationToken);
 
             var contextHeaders = new ValidarHeadersZonificacionContext(job, context.JobRepositorio, context.ServiceBusService, context.Logger, headersZonificacion, tiposZonaPorNivel);
-            var (tieneErroresHeaders, erroresHeaders) = await ValidarHeadersZonificacionAsync(contextHeaders, cancellationToken);
+            var (tieneErroresHeaders, erroresHeaders) = await ValidarHeadersZonificacionAsync(contextHeaders);
 
             var allErrors = new List<ErrorValidacionDto>();
             if (tieneErroresHeaders)
