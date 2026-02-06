@@ -11,10 +11,10 @@ public record CatalogoDto
     public string Valor { get; init; } = string.Empty;
     public bool Activo { get; init; }
     public DateTime FechaCreacion { get; init; }
-    public DateTime FechaModificacion { get; init; }
+    public DateTime? FechaModificacion { get; init; }
     public DateTime? FechaEliminacion { get; init; }
     public string UsuarioCreacion { get; init; } = string.Empty;
-    public string UsuarioModificacion { get; init; } = string.Empty;
+    public string? UsuarioModificacion { get; init; }
     public string? UsuarioEliminacion { get; init; }
 }
 

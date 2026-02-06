@@ -13,10 +13,10 @@ public record CatalogoDetalleDto
     public int Orden { get; init; }
     public bool Activo { get; init; }
     public DateTime FechaCreacion { get; init; }
-    public DateTime FechaModificacion { get; init; }
+    public DateTime? FechaModificacion { get; init; }
     public DateTime? FechaEliminacion { get; init; }
     public string UsuarioCreacion { get; init; } = string.Empty;
-    public string UsuarioModificacion { get; init; } = string.Empty;
+    public string? UsuarioModificacion { get; init; }
     public string? UsuarioEliminacion { get; init; }
     public string? CodigoCatalogo { get; init; }
     public string? CodigoAffinity { get; init; }

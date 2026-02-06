@@ -36,14 +36,18 @@ public class ClienteRepositorio : IClienteRepositorio
         {
             // Construir query base con Include de Interviniente (siempre necesario para filtros LIKE o respuesta completa)
             var necesitaJoinInterviniente = NecesitaJoinInterviniente(filtros);
-            var query = _contexto.Clientes
+            IQueryable<Entidades.Cliente> query = _contexto.Clientes
                 .AsNoTracking()
                 .Where(c => c.Activo);
 
             // Siempre incluir Interviniente cuando se necesitan filtros LIKE o cuando se requiere en la respuesta
+            // IMPORTANTE: Filtrar por IdIntervinientes != Guid.Empty e Interviniente != null antes del Include
+            // para evitar errores de "Data is Null" cuando se accede a propiedades de Interviniente
             if (necesitaJoinInterviniente)
             {
-                query = query.Include(c => c.Interviniente);
+                query = query
+                    .Where(c => c.IdIntervinientes != Guid.Empty && c.Interviniente != null)
+                    .Include(c => c.Interviniente);
             }
 
             // Aplicar filtros
@@ -84,14 +88,18 @@ public class ClienteRepositorio : IClienteRepositorio
         {
             // Construir query base con Include de Interviniente (siempre necesario para filtros LIKE o respuesta completa)
             var necesitaJoinInterviniente = NecesitaJoinInterviniente(filtros);
-            var query = _contexto.Clientes
+            IQueryable<Entidades.Cliente> query = _contexto.Clientes
                 .AsNoTracking()
                 .Where(c => c.Activo);
 
             // Siempre incluir Interviniente cuando se necesitan filtros LIKE o cuando se requiere en la respuesta
+            // IMPORTANTE: Filtrar por IdIntervinientes != Guid.Empty e Interviniente != null antes del Include
+            // para evitar errores de "Data is Null" cuando se accede a propiedades de Interviniente
             if (necesitaJoinInterviniente)
             {
-                query = query.Include(c => c.Interviniente);
+                query = query
+                    .Where(c => c.IdIntervinientes != Guid.Empty && c.Interviniente != null)
+                    .Include(c => c.Interviniente);
             }
 
             // Aplicar filtros
@@ -115,6 +123,107 @@ public class ClienteRepositorio : IClienteRepositorio
                     { "IdCatGenero", filtros.IdCatGenero ?? "N/A" }
                 });
             throw new InvalidOperationException($"Error al consultar todos los clientes. {ClaveLogIdInterviniente}: {filtros.IdInterviniente}", ex);
+        }
+    }
+
+    public async Task<(List<Entidades.Cliente> Datos, int TotalRegistros)> ConsultarConIntervinienteAsync(
+        ConsultarClientesFiltros filtros,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Siempre incluir Interviniente para evitar consultas N+1
+            // Filtrar solo clientes activos que tienen interviniente válido
+            IQueryable<Entidades.Cliente> query = _contexto.Clientes
+                .AsNoTracking()
+                .Where(c => c.Activo && 
+                           c.IdIntervinientes != Guid.Empty &&
+                           c.Interviniente != null)
+                .Include(c => c.Interviniente);
+
+            // Aplicar filtros (el resultado es IQueryable, compatible con IIncludableQueryable)
+            query = AplicarFiltros(query, filtros);
+
+            // Contar total (optimizado)
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+
+            // Aplicar ordenamiento y paginación
+            var resultados = await query
+                .OrderByDescending(c => c.FechaCreacion)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
+
+            return (resultados, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar clientes con interviniente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Pagina", pagina.ToString() },
+                    { "TamanoPagina", tamanoPagina.ToString() },
+                    { ClaveLogIdInterviniente, filtros.IdInterviniente?.ToString() ?? "N/A" }
+                });
+            throw new InvalidOperationException($"Error al consultar clientes con interviniente. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
+        }
+    }
+
+    public async Task<List<Entidades.Cliente>> ConsultarTodosConIntervinienteAsync(
+        ConsultarClientesFiltros filtros,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            Console.WriteLine("[ClienteRepositorio] Iniciando ConsultarTodosConIntervinienteAsync");
+            
+            // Siempre incluir Interviniente para evitar consultas N+1
+            // Filtrar solo clientes activos que tienen interviniente
+            // LIMITAR desde el inicio para evitar bucles infinitos
+            IQueryable<Entidades.Cliente> query = _contexto.Clientes
+                .AsNoTracking()
+                .Where(c => c.Activo && 
+                           c.IdIntervinientes != Guid.Empty &&
+                           c.Interviniente != null)
+                .Include(c => c.Interviniente)
+                .Take(100); // Limitar a 100 registros máximo para evitar problemas
+
+            Console.WriteLine("[ClienteRepositorio] Query base construida con límite de 100");
+
+            // Aplicar filtros (el resultado es IQueryable, compatible con IIncludableQueryable)
+            query = AplicarFiltros(query, filtros);
+            Console.WriteLine("[ClienteRepositorio] Filtros aplicados");
+
+            // Aplicar ordenamiento y materializar
+            Console.WriteLine("[ClienteRepositorio] Intentando materializar con ToListAsync");
+            var resultados = await query
+                .OrderByDescending(c => c.FechaCreacion)
+                .ToListAsync(cancellationToken);
+            
+            Console.WriteLine($"[ClienteRepositorio] Materialización exitosa. Resultados: {resultados.Count}");
+            return resultados;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[ClienteRepositorio] ERROR: {ex.GetType().Name}");
+            Console.WriteLine($"[ClienteRepositorio] Mensaje: {ex.Message}");
+            if (ex.InnerException != null)
+            {
+                Console.WriteLine($"[ClienteRepositorio] InnerException: {ex.InnerException.GetType().Name} - {ex.InnerException.Message}");
+            }
+            
+            _loggerEventGrid.Error(
+                "Error al consultar todos los clientes con interviniente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdInterviniente, filtros.IdInterviniente?.ToString() ?? "N/A" }
+                });
+            throw new InvalidOperationException($"Error al consultar todos los clientes con interviniente. {ClaveLogIdInterviniente}: {filtros.IdInterviniente}", ex);
         }
     }
 
@@ -289,7 +398,8 @@ public class ClienteRepositorio : IClienteRepositorio
         // Filtro por compañía (obligatorio para búsquedas LIKE)
         if (filtros.IdCompania.HasValue)
         {
-            query = query.Where(c => c.Interviniente.IdCompania == filtros.IdCompania.Value &&
+            query = query.Where(c => c.Interviniente != null &&
+                                     c.Interviniente.IdCompania == filtros.IdCompania.Value &&
                                      c.Interviniente.Activo);
         }
 
@@ -316,11 +426,10 @@ public class ClienteRepositorio : IClienteRepositorio
         // Filtro LIKE en número de identificación del Interviniente (case-insensitive)
         if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
         {
-            // Comparación case-insensitive usando ToUpper() que Entity Framework Core puede traducir a SQL
-            // EF Core traduce esto a UPPER() en SQL Server, que es eficiente y funciona correctamente
-            var numeroBusqueda = filtros.NumeroIdentificacion!.Trim().ToUpper();
+            var numeroBusqueda = filtros.NumeroIdentificacion!.Trim();
 #pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
-            query = query.Where(c => c.Interviniente.NumeroIdentificacion != null &&
+            query = query.Where(c => c.Interviniente != null &&
+                                     c.Interviniente.NumeroIdentificacion != null &&
                                      c.Interviniente.NumeroIdentificacion.ToUpper().Contains(numeroBusqueda));
 #pragma warning restore CA1862
         }

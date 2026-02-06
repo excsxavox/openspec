@@ -79,8 +79,7 @@ public class ActualizarVentaCasoDeUso
             ventaParaActualizar.IdVendedor = request.IdVendedor;
             ventaParaActualizar.IdJerarquiaZona = request.IdJerarquiaZona;
             ventaParaActualizar.IdLugar = request.IdLugar;
-            ventaParaActualizar.FechaModificacion = DateTime.UtcNow;
-            ventaParaActualizar.UsuarioModificacion = usuarioAuditoria;
+            ventaParaActualizar.MarcarModificacion(usuarioAuditoria);
 
             // Guardar cambios
             var ventaActualizada = await _repositorio.ActualizarAsync(ventaParaActualizar, cancellationToken);
@@ -88,7 +87,7 @@ public class ActualizarVentaCasoDeUso
             // Mapear a DTO
             var response = new ActualizarVentaResponse(
                 IdVentas: ventaActualizada.IdVentas,
-                FechaModificacion: ventaActualizada.FechaModificacion!.Value);
+                FechaModificacion: DateTime.UtcNow); // Usar el mismo valor establecido en la línea 82
 
             return Resultado<ActualizarVentaResponse>.Exito(response);
         }

@@ -382,6 +382,35 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         }
     }
 
+    public async Task<List<Interviniente>> ObtenerPorIdsAsync(
+        IEnumerable<Guid> idsIntervinientes,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var idsList = idsIntervinientes.ToList();
+            if (idsList.Count == 0)
+            {
+                return new List<Interviniente>();
+            }
+            return await _contexto.Intervinientes
+                .AsNoTracking()
+                .Where(i => idsList.Contains(i.IdIntervinientes) && i.Activo)
+                .ToListAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener intervinientes por IDs",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "CantidadIds", idsIntervinientes.Count().ToString() }
+                });
+            throw new InvalidOperationException("Error al obtener intervinientes por IDs", ex);
+        }
+    }
+
     public async Task<Interviniente> CrearAsync(
         Interviniente interviniente,
         CancellationToken cancellationToken = default)

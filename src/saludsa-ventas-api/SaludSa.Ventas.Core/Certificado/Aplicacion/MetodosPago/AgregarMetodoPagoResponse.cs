@@ -8,5 +8,5 @@ public record AgregarMetodoPagoResponse
     public Guid IdVentas { get; init; }
     public string IdCatTipoMetodoPago { get; init; } = string.Empty;
     public bool Activo { get; init; }
-    public DateTime FechaCreacion { get; init; }
+    public DateTime? FechaCreacion { get; init; }
 }

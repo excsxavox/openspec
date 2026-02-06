@@ -35,7 +35,7 @@ public record VentaConClienteDto(
     int? IdProducto,              // ID del catálogo Producto
     string? NombreProducto,        // Nombre del producto (obtenido del catálogo)
     DateTime? FechaVenta,          // Fecha de la venta
-    DateTime FechaCreacion,        // Fecha de creación (requerida por el frontend)
+    DateTime? FechaCreacion,        // Fecha de creación (requerida por el frontend)
     int? IdGrupoProducto,          // ID del catálogo GrupoPlan
     string? NombreGrupoProducto,   // Nombre del grupo de producto (obtenido del catálogo)
     int? IdPlan,                   // ID del catálogo Plan

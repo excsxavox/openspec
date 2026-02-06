@@ -98,11 +98,9 @@ public class CrearInmuebleCasoDeUso
                 EsZonaUrbana = request.EsZonaUrbana,
                 CumpleValidaciones = request.CumpleValidaciones,
                 Observaciones = request.Observaciones,
-                DetalleEstructura = DetalleEstructuraHelper.Serializar(request.DetalleEstructura),
-                Activo = true,
-                FechaCreacion = DateTime.UtcNow,
-                UsuarioCreacion = usuarioAuditoria
+                DetalleEstructura = DetalleEstructuraHelper.Serializar(request.DetalleEstructura)
             };
+            inmueble.MarcarCreacion(usuarioAuditoria);
 
             // Guardar en repositorio
             var inmuebleGuardado = await _repositorio.CrearAsync(inmueble, cancellationToken);
