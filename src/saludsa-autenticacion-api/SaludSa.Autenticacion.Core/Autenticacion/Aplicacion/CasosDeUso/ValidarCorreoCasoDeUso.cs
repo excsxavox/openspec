@@ -64,7 +64,7 @@ public class ValidarCorreoCasoDeUso
         var sesion = CrearSesionOAuth(usuario, tipoNumerico, state, nonce, redirectUri, codeVerifier, correoLimpio);
         await _servicioEstadoOAuth.GuardarSesionAsync(sesion, cancellationToken);
 
-        var urlAutenticacion = _construitorUrlOAuth.ConstruirUrl(tipoNumerico, state, nonce, codeChallenge);
+        var urlAutenticacion = _construitorUrlOAuth.ConstruirUrl(tipoNumerico, state, nonce, codeChallenge, correoLimpio);
         return CrearRespuesta(urlAutenticacion, usuario.TipoUsuario, solicitud.Correo);
     }
 

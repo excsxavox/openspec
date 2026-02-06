@@ -32,18 +32,19 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
     /// <param name="state">State único para protección CSRF</param>
     /// <param name="nonce">Nonce para prevenir replay attacks</param>
     /// <param name="codeChallenge">Code challenge para PKCE (opcional)</param>
+    /// <param name="loginHint">Correo electrónico para prellenar el campo de login (opcional)</param>
     /// <returns>URL completa de autorización OAuth</returns>
-    public string ConstruirUrl(int tipoUsuario, string state, string nonce, string? codeChallenge = null)
+    public string ConstruirUrl(int tipoUsuario, string state, string nonce, string? codeChallenge = null, string? loginHint = null)
     {
         try
         {
             if (tipoUsuario == 1) // INTERNO - Entra ID (Azure AD)
             {
-                return ConstruirUrlEntraId(state, nonce, codeChallenge).GetAwaiter().GetResult();
+                return ConstruirUrlEntraId(state, nonce, codeChallenge, loginHint).GetAwaiter().GetResult();
             }
             else if (tipoUsuario == 2) // EXTERNO - Entra External ID (B2C)
             {
-                return ConstruirUrlEntraB2c(state, nonce, codeChallenge).GetAwaiter().GetResult();
+                return ConstruirUrlEntraB2c(state, nonce, codeChallenge, loginHint).GetAwaiter().GetResult();
             }
             else
             {
@@ -57,7 +58,7 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
         }
     }
 
-    private async Task<string> ConstruirUrlEntraId(string state, string nonce, string? codeChallenge = null)
+    private async Task<string> ConstruirUrlEntraId(string state, string nonce, string? codeChallenge = null, string? loginHint = null)
     {
         var config = await _proveedorConfig.ObtenerConfiguracionInternaAsync();
 
@@ -77,7 +78,14 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
                   $"response_mode={responseMode}&" +
                   $"scope={Uri.EscapeDataString(scope)}&" +
                   $"state={Uri.EscapeDataString(state)}&" +
-                  $"nonce={Uri.EscapeDataString(nonce)}";
+                  $"nonce={Uri.EscapeDataString(nonce)}&" +
+                  $"prompt=select_account";
+
+        // Agregar login_hint si está disponible
+        if (!string.IsNullOrWhiteSpace(loginHint))
+        {
+            url += $"&login_hint={Uri.EscapeDataString(loginHint)}";
+        }
 
         // Agregar PKCE si está disponible
         if (!string.IsNullOrEmpty(codeChallenge))
@@ -94,8 +102,9 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
     /// <param name="state">State único para protección CSRF</param>
     /// <param name="nonce">Nonce para prevenir replay attacks</param>
     /// <param name="codeChallenge">Code challenge para PKCE (opcional)</param>
+    /// <param name="loginHint">Correo electrónico para prellenar el campo de login (opcional)</param>
     /// <returns>URL completa de autorización OAuth para Entra External ID</returns>
-    private async Task<string> ConstruirUrlEntraB2c(string state, string nonce, string? codeChallenge = null)
+    private async Task<string> ConstruirUrlEntraB2c(string state, string nonce, string? codeChallenge = null, string? loginHint = null)
     {
         var config = await _proveedorConfig.ObtenerConfiguracionExternaAsync();
 
@@ -118,6 +127,12 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
                   $"state={Uri.EscapeDataString(state)}&" +
                   $"nonce={Uri.EscapeDataString(nonce)}&" +
                   $"prompt=login";
+
+        // Agregar login_hint si está disponible
+        if (!string.IsNullOrWhiteSpace(loginHint))
+        {
+            url += $"&login_hint={Uri.EscapeDataString(loginHint)}";
+        }
 
         // Agregar PKCE si está disponible
         if (!string.IsNullOrEmpty(codeChallenge))
