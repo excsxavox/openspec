@@ -75,14 +75,7 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
                 continue;
             }
 
-            try
-            {
-                await Task.Delay(50, stoppingToken);
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
+            await Task.Delay(50, stoppingToken);
         }
     }
 
