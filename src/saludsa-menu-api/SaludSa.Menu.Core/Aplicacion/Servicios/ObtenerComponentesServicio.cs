@@ -52,12 +52,9 @@ public class ObtenerComponentesServicio : IObtenerComponentesServicio
             var componentesLista = componentes.ToList();
 
             // Agregar componentes obtenidos al diccionario
-            foreach (var componente in componentesLista)
+            foreach (var componente in componentesLista.Where(c => !componentesCompletos.ContainsKey(c.IdComponenteUI)))
             {
-                if (!componentesCompletos.ContainsKey(componente.IdComponenteUI))
-                {
-                    componentesCompletos[componente.IdComponenteUI] = componente;
-                }
+                componentesCompletos[componente.IdComponenteUI] = componente;
             }
 
             // Extraer IDs de padres que aún no hemos obtenido

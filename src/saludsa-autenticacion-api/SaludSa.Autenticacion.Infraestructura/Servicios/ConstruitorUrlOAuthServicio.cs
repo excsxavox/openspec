@@ -67,33 +67,22 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
             throw new InvalidOperationException("Configuración OAuth Interno incompleta");
         }
 
+        var baseUrl = $"https://login.microsoftonline.com/{config.TenantId}/oauth2/v2.0/authorize";
         var scope = "openid profile email";
-        var responseType = "code";
+        var prompt = "select_account";
         var responseMode = "query";
 
-        var url = $"https://login.microsoftonline.com/{config.TenantId}/oauth2/v2.0/authorize?" +
-                  $"client_id={Uri.EscapeDataString(config.ClientId)}&" +
-                  $"response_type={responseType}&" +
-                  $"redirect_uri={Uri.EscapeDataString(config.RedirectUri)}&" +
-                  $"response_mode={responseMode}&" +
-                  $"scope={Uri.EscapeDataString(scope)}&" +
-                  $"state={Uri.EscapeDataString(state)}&" +
-                  $"nonce={Uri.EscapeDataString(nonce)}&" +
-                  $"prompt=select_account";
-
-        // Agregar login_hint si está disponible
-        if (!string.IsNullOrWhiteSpace(loginHint))
-        {
-            url += $"&login_hint={Uri.EscapeDataString(loginHint)}";
-        }
-
-        // Agregar PKCE si está disponible
-        if (!string.IsNullOrEmpty(codeChallenge))
-        {
-            url += $"&code_challenge={Uri.EscapeDataString(codeChallenge)}&code_challenge_method=S256";
-        }
-
-        return url;
+        return ConstruirUrlOAuth(
+            baseUrl,
+            config.ClientId,
+            config.RedirectUri,
+            scope,
+            state,
+            nonce,
+            prompt,
+            responseMode,
+            codeChallenge,
+            loginHint);
     }
 
     /// <summary>
@@ -114,19 +103,65 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
             throw new InvalidOperationException("Configuración OAuth Externo incompleta");
         }
 
-        var scope = "openid";
-        var responseType = "code";
-
         // URL para Microsoft Entra External ID (CIAM)
         // Formato: https://{tenantName}.ciamlogin.com/{tenantId}/oauth2/v2.0/authorize
-        var url = $"https://{config.TenantName}.ciamlogin.com/{config.TenantId}/oauth2/v2.0/authorize?" +
-                  $"client_id={Uri.EscapeDataString(config.ClientId)}&" +
-                  $"response_type={responseType}&" +
-                  $"redirect_uri={Uri.EscapeDataString(config.RedirectUri)}&" +
+        var baseUrl = $"https://{config.TenantName}.ciamlogin.com/{config.TenantId}/oauth2/v2.0/authorize";
+        var scope = "openid";
+        var prompt = "login";
+
+        return ConstruirUrlOAuth(
+            baseUrl,
+            config.ClientId,
+            config.RedirectUri,
+            scope,
+            state,
+            nonce,
+            prompt,
+            responseMode: null,
+            codeChallenge,
+            loginHint);
+    }
+
+    /// <summary>
+    /// Construye la URL de autorización OAuth con los parámetros proporcionados
+    /// </summary>
+    /// <param name="baseUrl">URL base del endpoint de autorización</param>
+    /// <param name="clientId">ID del cliente OAuth</param>
+    /// <param name="redirectUri">URI de redirección</param>
+    /// <param name="scope">Alcance de la solicitud OAuth</param>
+    /// <param name="state">State único para protección CSRF</param>
+    /// <param name="nonce">Nonce para prevenir replay attacks</param>
+    /// <param name="prompt">Tipo de prompt (select_account, login, etc.)</param>
+    /// <param name="responseMode">Modo de respuesta (query, fragment, etc.) - opcional</param>
+    /// <param name="codeChallenge">Code challenge para PKCE (opcional)</param>
+    /// <param name="loginHint">Correo electrónico para prellenar el campo de login (opcional)</param>
+    /// <returns>URL completa de autorización OAuth</returns>
+    private static string ConstruirUrlOAuth(
+        string baseUrl,
+        string clientId,
+        string redirectUri,
+        string scope,
+        string state,
+        string nonce,
+        string prompt,
+        string? responseMode,
+        string? codeChallenge,
+        string? loginHint)
+    {
+        var url = $"{baseUrl}?" +
+                  $"client_id={Uri.EscapeDataString(clientId)}&" +
+                  $"response_type=code&" +
+                  $"redirect_uri={Uri.EscapeDataString(redirectUri)}&" +
                   $"scope={Uri.EscapeDataString(scope)}&" +
                   $"state={Uri.EscapeDataString(state)}&" +
                   $"nonce={Uri.EscapeDataString(nonce)}&" +
-                  $"prompt=login";
+                  $"prompt={prompt}";
+
+        // Agregar response_mode si está disponible
+        if (!string.IsNullOrWhiteSpace(responseMode))
+        {
+            url += $"&response_mode={responseMode}";
+        }
 
         // Agregar login_hint si está disponible
         if (!string.IsNullOrWhiteSpace(loginHint))
