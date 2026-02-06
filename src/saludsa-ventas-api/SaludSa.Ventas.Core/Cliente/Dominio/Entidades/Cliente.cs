@@ -9,14 +9,14 @@ public class Cliente : EntidadAuditable
 {
     public Guid IdClientes { get; private set; }
     public Guid IdIntervinientes { get; private set; }
-    public string IdCatGenero { get; private set; } = string.Empty;
-    public string IdCatEstadoCivil { get; private set; } = string.Empty;
-    public string IdCatNacionalidad { get; private set; } = string.Empty;
-    public string IdCatProvinciaNacimiento { get; private set; } = string.Empty;
+    public string? IdCatGenero { get; private set; }
+    public string? IdCatEstadoCivil { get; private set; }
+    public string? IdCatNacionalidad { get; private set; }
+    public string? IdCatProvinciaNacimiento { get; private set; }
     public DateTime? FechaNacimiento { get; private set; }
-    public string IdCatProvinciaResidencia { get; private set; } = string.Empty;
-    public string IdCatCiudadResidencia { get; private set; } = string.Empty;
-    public string IdCatOcupacion { get; private set; } = string.Empty;
+    public string? IdCatProvinciaResidencia { get; private set; }
+    public string? IdCatCiudadResidencia { get; private set; }
+    public string? IdCatOcupacion { get; private set; }
     public string? NombreEmpresaTrabajo { get; private set; }
     public string? IdCatProvinciaTrabajo { get; private set; }
     public string? IdCatCiudadTrabajo { get; private set; }
@@ -47,14 +47,14 @@ public class Cliente : EntidadAuditable
 
         IdClientes = Guid.NewGuid();
         IdIntervinientes = idIntervinientes;
-        IdCatGenero = configuracion.IdCatGenero;
-        IdCatEstadoCivil = configuracion.IdCatEstadoCivil;
-        IdCatNacionalidad = configuracion.IdCatNacionalidad;
-        IdCatProvinciaNacimiento = configuracion.IdCatProvinciaNacimiento;
+        IdCatGenero = configuracion.IdCatGenero?.Trim();
+        IdCatEstadoCivil = configuracion.IdCatEstadoCivil?.Trim();
+        IdCatNacionalidad = configuracion.IdCatNacionalidad?.Trim();
+        IdCatProvinciaNacimiento = configuracion.IdCatProvinciaNacimiento?.Trim();
         FechaNacimiento = configuracion.FechaNacimiento;
-        IdCatProvinciaResidencia = configuracion.IdCatProvinciaResidencia;
-        IdCatCiudadResidencia = configuracion.IdCatCiudadResidencia;
-        IdCatOcupacion = configuracion.IdCatOcupacion;
+        IdCatProvinciaResidencia = configuracion.IdCatProvinciaResidencia?.Trim();
+        IdCatCiudadResidencia = configuracion.IdCatCiudadResidencia?.Trim();
+        IdCatOcupacion = configuracion.IdCatOcupacion?.Trim();
         NombreEmpresaTrabajo = configuracion.NombreEmpresaTrabajo?.Trim();
         IdCatProvinciaTrabajo = configuracion.IdCatProvinciaTrabajo;
         IdCatCiudadTrabajo = configuracion.IdCatCiudadTrabajo;
@@ -79,14 +79,14 @@ public class Cliente : EntidadAuditable
 
         ValidarConfiguracionCliente(configuracion);
 
-        IdCatGenero = configuracion.IdCatGenero;
-        IdCatEstadoCivil = configuracion.IdCatEstadoCivil;
-        IdCatNacionalidad = configuracion.IdCatNacionalidad;
-        IdCatProvinciaNacimiento = configuracion.IdCatProvinciaNacimiento;
+        IdCatGenero = configuracion.IdCatGenero?.Trim();
+        IdCatEstadoCivil = configuracion.IdCatEstadoCivil?.Trim();
+        IdCatNacionalidad = configuracion.IdCatNacionalidad?.Trim();
+        IdCatProvinciaNacimiento = configuracion.IdCatProvinciaNacimiento?.Trim();
         FechaNacimiento = configuracion.FechaNacimiento;
-        IdCatProvinciaResidencia = configuracion.IdCatProvinciaResidencia;
-        IdCatCiudadResidencia = configuracion.IdCatCiudadResidencia;
-        IdCatOcupacion = configuracion.IdCatOcupacion;
+        IdCatProvinciaResidencia = configuracion.IdCatProvinciaResidencia?.Trim();
+        IdCatCiudadResidencia = configuracion.IdCatCiudadResidencia?.Trim();
+        IdCatOcupacion = configuracion.IdCatOcupacion?.Trim();
         NombreEmpresaTrabajo = configuracion.NombreEmpresaTrabajo?.Trim();
         IdCatProvinciaTrabajo = configuracion.IdCatProvinciaTrabajo;
         IdCatCiudadTrabajo = configuracion.IdCatCiudadTrabajo;
@@ -110,14 +110,14 @@ public class Cliente : EntidadAuditable
     /// </summary>
     public class ClienteConfiguracion
     {
-        public string IdCatGenero { get; set; } = string.Empty;
-        public string IdCatEstadoCivil { get; set; } = string.Empty;
-        public string IdCatNacionalidad { get; set; } = string.Empty;
-        public string IdCatProvinciaNacimiento { get; set; } = string.Empty;
+        public string? IdCatGenero { get; set; }
+        public string? IdCatEstadoCivil { get; set; }
+        public string? IdCatNacionalidad { get; set; }
+        public string? IdCatProvinciaNacimiento { get; set; }
         public DateTime? FechaNacimiento { get; set; }
-        public string IdCatProvinciaResidencia { get; set; } = string.Empty;
-        public string IdCatCiudadResidencia { get; set; } = string.Empty;
-        public string IdCatOcupacion { get; set; } = string.Empty;
+        public string? IdCatProvinciaResidencia { get; set; }
+        public string? IdCatCiudadResidencia { get; set; }
+        public string? IdCatOcupacion { get; set; }
         public string? NombreEmpresaTrabajo { get; set; }
         public string? IdCatProvinciaTrabajo { get; set; }
         public string? IdCatCiudadTrabajo { get; set; }

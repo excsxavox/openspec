@@ -115,7 +115,7 @@ public class ActualizarMetodoPagoClienteCasoDeUso : IActualizarMetodoPagoCliente
         var response = new ActualizarMetodoPagoClienteResponse
         {
             IdMetodosPago = metodoPagoActualizado.IdMetodosPago,
-            FechaModificacion = metodoPagoActualizado.FechaModificacion!.Value
+            FechaModificacion = metodoPagoActualizado.FechaModificacion ?? DateTime.UtcNow
         };
 
         return Resultado<ActualizarMetodoPagoClienteResponse>.Exito(response);

@@ -14,7 +14,7 @@ public class MetodoPagoCliente
     public string InformacionMetodoPago { get; set; } = string.Empty; // JSON con información específica según tipo de pago
     public string? Observaciones { get; set; }
     public bool Activo { get; set; }
-    public DateTime FechaCreacion { get; set; }
+    public DateTime? FechaCreacion { get; set; }
     public DateTime? FechaModificacion { get; set; }
     public DateTime? FechaEliminacion { get; set; }
     public string UsuarioCreacion { get; set; } = string.Empty;

@@ -175,20 +175,37 @@ public class ConsultarIntervinientesCompletasCasoDeUso
         List<IntervinienteDto> intervinientesDto,
         CancellationToken cancellationToken)
     {
-        var intervinientesCompletos = new List<IntervinienteCompletaDto>();
+        if (intervinientesDto.Count == 0)
+        {
+            return new List<IntervinienteCompletaDto>();
+        }
 
+        // Obtener todos los intervinientes de una vez
+        var idsIntervinientes = intervinientesDto.Select(dto => dto.IdIntervinientes).ToList();
+        var intervinientesEntidades = await _intervinienteRepositorio.ObtenerPorIdsAsync(idsIntervinientes, cancellationToken);
+        var intervinientesDict = intervinientesEntidades.ToDictionary(i => i.IdIntervinientes);
+
+        // Obtener todos los clientes de una vez
+        var clientesDict = new Dictionary<Guid, Dominio.Entidades.Cliente>();
+        foreach (var idInterviniente in idsIntervinientes)
+        {
+            var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(idInterviniente, cancellationToken);
+            if (cliente != null)
+            {
+                clientesDict[idInterviniente] = cliente;
+            }
+        }
+
+        // Construir los DTOs completos
+        var intervinientesCompletos = new List<IntervinienteCompletaDto>();
         foreach (var intervinienteDto in intervinientesDto)
         {
-            var intervinienteEntidad = await _intervinienteRepositorio.ObtenerPorIdAsync(
-                intervinienteDto.IdIntervinientes,
-                cancellationToken);
+            if (!intervinientesDict.TryGetValue(intervinienteDto.IdIntervinientes, out var intervinienteEntidad))
+            {
+                continue;
+            }
 
-            if (intervinienteEntidad == null) continue;
-
-            var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
-                intervinienteEntidad.IdIntervinientes,
-                cancellationToken);
-
+            clientesDict.TryGetValue(intervinienteEntidad.IdIntervinientes, out var cliente);
             var intervinienteCompleto = await CargarRelacionesInterviniente(intervinienteEntidad, cliente, cancellationToken);
             intervinientesCompletos.Add(intervinienteCompleto);
         }

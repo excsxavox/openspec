@@ -54,7 +54,7 @@ public record ProductoClienteDto
     /// <summary>
     /// Fecha de creación (formateada como "dd-MM-yyyy")
     /// </summary>
-    public string FechaCreacion { get; init; } = string.Empty;
+    public string? FechaCreacion { get; init; } = string.Empty;
 
     /// <summary>
     /// Indica si el producto está activo

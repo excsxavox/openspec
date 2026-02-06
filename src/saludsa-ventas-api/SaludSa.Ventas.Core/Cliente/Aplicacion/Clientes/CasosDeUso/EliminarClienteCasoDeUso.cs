@@ -83,7 +83,7 @@ public class EliminarClienteCasoDeUso
             // Mapear a DTO
             var response = new EliminarClienteResponse(
                 IdClientes: cliente.IdClientes,
-                FechaEliminacion: cliente.FechaEliminacion!.Value            );
+                FechaEliminacion: cliente.FechaEliminacion ?? DateTime.UtcNow);
 
             return Resultado<EliminarClienteResponse>.Exito(response);
         }

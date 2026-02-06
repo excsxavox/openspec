@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "ventas-api-collection",
 		"name": "SaludSa Ventas API",
-		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** - Crea venta completa con métodos de pago, documentos e inmuebles\n- **POST /api/ventas/v1/ventas-con-cliente** - Crea contratante, titular, facturación y opcionalmente una venta\n- **GET /api/ventas/v1/cliente-por-cedula** - Obtiene toda la información del cliente por número de identificación\n- **PUT /api/ventas/v1/ventas/{idVenta}** - Actualiza venta completa (parcial)\n- **POST /api/ventas/v1/ventas/renovar** - Renueva una venta (crea copia con IdVentasPadre)\n- **POST /api/ventas/v1/ventas/{idVenta}/metodos-pago** - Agrega un nuevo método de pago a una venta existente\n- **POST /api/ventas/v1/ventas/consultar** - Consulta ventas completas con filtros y paginación\n\n### 3. Intervinientes Orquestados\n- **POST /api/ventas/v1/intervinientes** - Crea interviniente completo con cliente y contactos\n- **PUT /api/ventas/v1/intervinientes/{idInterviniente}** - Actualiza interviniente completo (parcial)\n- **POST /api/ventas/v1/intervinientes/consultar** - Consulta intervinientes completos con filtros y paginación\n\n### 4. Clientes\n- **POST /api/ventas/v1/clientes/buscar** - Busca clientes por nombres/apellidos y número de identificación (búsqueda LIKE)\n\n### 5. Métodos de Pago por Cliente\n- **POST /api/ventas/v1/clientes/metodos-pago** - Crea método de pago para un cliente\n- **PUT /api/ventas/v1/clientes/metodos-pago/{idMetodosPago}** - Actualiza método de pago de cliente\n- **GET /api/ventas/v1/clientes/metodos-pago** - Consulta métodos de pago con filtros opcionales\n- **GET /api/ventas/v1/clientes/metodos-pago/por-cedula** - Obtiene métodos de pago por número de identificación\n\n### 6. Ventas Affinity (Registro directo en Affinity)\n- **POST /api/ventas/v1/registrar-persona** - Registra persona/venta en Affinity (POST /api/sales/person)\n- **POST /api/ventas/v1/registrar-propiedad** - Registra propiedad/venta en Affinity (POST /api/sales/property)\n\n### 7. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos vía gRPC\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n### 8. Certificados\n- **POST /api/ventas/v1/certificado/generar** - Genera certificado en formato HTML o PDF\n\n### 9. Zonificación de Venta\n- **POST /api/ventas/v1/zonificaciones-venta/consultar** - Consulta zonificaciones con filtros\n- **GET /api/ventas/v1/zonificaciones-venta/{id}** - Obtiene zonificación por ID\n- **GET /api/ventas/v1/zonificaciones-venta/usuario/{idUsuario}** - Obtiene zonificaciones por usuario\n- **POST /api/ventas/v1/zonificaciones-venta** - Crea nueva zonificación\n- **PUT /api/ventas/v1/zonificaciones-venta/{id}** - Actualiza zonificación\n- **DELETE /api/ventas/v1/zonificaciones-venta/{id}** - Elimina zonificación (lógico)\n\n### 10. Proxy\n- **GET /proxy** - Obtiene contenido desde una URL externa\n\n**Autenticación:**\nLos endpoints orquestados requieren autenticación JWT con el header `Authorization: Bearer {token}`.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`.\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
+		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** - Crea venta completa con métodos de pago, documentos e inmuebles\n- **POST /api/ventas/v1/ventas-con-cliente** - Crea contratante, titular, facturación y opcionalmente una venta\n- **GET /api/ventas/v1/cliente-por-cedula** - Obtiene toda la información del cliente por número de identificación\n- **PUT /api/ventas/v1/ventas/{idVenta}** - Actualiza venta completa (parcial)\n- **POST /api/ventas/v1/ventas/renovar** - Renueva una venta (crea copia con IdVentasPadre)\n- **POST /api/ventas/v1/ventas/{idVenta}/metodos-pago** - Agrega un nuevo método de pago a una venta existente\n- **POST /api/ventas/v1/ventas/consultar** - Consulta ventas completas con filtros y paginación\n\n### 3. Intervinientes Orquestados\n- **POST /api/ventas/v1/intervinientes** - Crea interviniente completo con cliente y contactos\n- **PUT /api/ventas/v1/intervinientes/{idInterviniente}** - Actualiza interviniente completo (parcial)\n- **POST /api/ventas/v1/intervinientes/consultar** - Consulta intervinientes completos con filtros y paginación\n\n### 4. Clientes\n- **POST /api/ventas/v1/clientes/buscar** - Busca clientes por nombres/apellidos y número de identificación (búsqueda LIKE)\n\n### 5. Métodos de Pago por Cliente\n- **POST /api/ventas/v1/clientes/metodos-pago** - Crea método de pago para un cliente\n- **PUT /api/ventas/v1/clientes/metodos-pago/{idMetodosPago}** - Actualiza método de pago de cliente\n- **GET /api/ventas/v1/clientes/metodos-pago** - Consulta métodos de pago con filtros opcionales\n- **GET /api/ventas/v1/clientes/metodos-pago/por-cedula** - Obtiene métodos de pago por número de identificación\n\n### 6. Ventas Affinity (Registro directo en Affinity)\n- **POST /api/ventas/v1/registrar-persona** - Registra persona/venta en Affinity (POST /api/sales/person)\n- **POST /api/ventas/v1/registrar-propiedad** - Registra propiedad/venta en Affinity (POST /api/sales/property)\n\n### 7. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos vía gRPC\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n### 8. Certificados\n- **POST /api/ventas/v1/certificado/generar** - Genera certificado en formato HTML o PDF\n\n### 9. Zonificación de Venta\n- **POST /api/ventas/v1/zonificaciones-venta/consultar** - Consulta zonificaciones con filtros\n- **GET /api/ventas/v1/zonificaciones-venta/{id}** - Obtiene zonificación por ID\n- **GET /api/ventas/v1/zonificaciones-venta/usuario/{idUsuario}** - Obtiene zonificaciones por usuario\n- **POST /api/ventas/v1/zonificaciones-venta** - Crea nueva zonificación\n- **PUT /api/ventas/v1/zonificaciones-venta/{id}** - Actualiza zonificación\n- **DELETE /api/ventas/v1/zonificaciones-venta/{id}** - Elimina zonificación (lógico)\n\n### 10. Ficha Cliente\n- **GET /api/ventas/v1/ficha-cliente/clientes** - Obtiene listado paginado de clientes con información resumida (nombre, identificador, ubicación, rol, sponsor, iniciales)\n- **GET /api/ventas/v1/ficha-cliente/actividad-reciente** - Obtiene actividad reciente de un cliente\n\n### 11. Proxy\n- **GET /proxy** - Obtiene contenido desde una URL externa\n\n**Autenticación:**\nLos endpoints orquestados requieren autenticación JWT con el header `Authorization: Bearer {token}`.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`.\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -2656,6 +2656,388 @@
 				}
 			],
 			"description": "Endpoints de proxy para obtener contenido desde URLs externas"
+		},
+		{
+			"name": "Ficha Cliente",
+			"item": [
+				{
+					"name": "Obtener Listado de Clientes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ficha-cliente/clientes?pagina=1&tamanoPagina=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ficha-cliente",
+								"clientes"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (opcional)",
+									"disabled": false
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "20",
+									"description": "Tamaño de página (opcional)",
+									"disabled": false
+								},
+								{
+									"key": "idSponsor",
+									"value": "",
+									"description": "ID del sponsor/compañía para filtrar (opcional)",
+									"disabled": true
+								},
+								{
+									"key": "busqueda",
+									"value": "",
+									"description": "Texto de búsqueda para filtrar por nombre, identificación o ubicación (opcional)",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Obtiene un listado paginado de clientes con información resumida para mostrar en la interfaz. Retorna información del cliente incluyendo nombre completo, identificador, ubicación, rol (Titular/Contratante), sponsor, iniciales y estado activo.\n\n**Parámetros de consulta (todos opcionales):**\n- `pagina`: Número de página (default: 1 si no se especifica)\n- `tamanoPagina`: Cantidad de registros por página (default: todos si no se especifica)\n- `idSponsor`: GUID del sponsor/compañía para filtrar clientes por sponsor específico\n- `busqueda`: Texto para buscar en nombre completo, número de identificación o ubicación (búsqueda parcial, case-insensitive)\n\n**Respuesta:**\nRetorna datos paginados con la estructura:\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Clientes obtenidos exitosamente\",\n    \"datos\": {\n      \"datos\": [\n        {\n          \"id\": \"guid-del-cliente\",\n          \"nombre\": \"Juan Pérez López\",\n          \"identificador\": \"0912345678\",\n          \"tipoIdentificador\": \"CI\",\n          \"ubicacion\": \"Quito\",\n          \"idUbicacion\": \"guid-de-la-ciudad\",\n          \"rol\": \"Titular\",\n          \"iniciales\": \"JP\",\n          \"idSponsor\": \"guid-del-sponsor\",\n          \"nombreSponsor\": \"Sponsor 12345678\",\n          \"activo\": true\n        }\n      ],\n      \"totalRegistros\": 100,\n      \"pagina\": 1,\n      \"tamanoPagina\": 20,\n      \"totalPaginas\": 5\n    }\n  }\n}\n```\n\n**Características:**\n- Solo retorna clientes activos\n- Incluye información del interviniente relacionado\n- Determina el rol del cliente basado en sus ventas (Titular > Contratante > Sin rol)\n- Obtiene nombres de ciudades desde el catálogo\n- Calcula iniciales para mostrar en avatares/iconos\n- Soporta filtrado por sponsor y búsqueda de texto\n- Optimizado con Include para evitar consultas N+1\n\n**Ejemplo con paginación:**\n```\nGET /api/ventas/v1/ficha-cliente/clientes?pagina=1&tamanoPagina=20\n```\n\n**Ejemplo con filtro de sponsor:**\n```\nGET /api/ventas/v1/ficha-cliente/clientes?pagina=1&tamanoPagina=20&idSponsor=00000000-0000-0000-0000-000000000001\n```\n\n**Ejemplo con búsqueda:**\n```\nGET /api/ventas/v1/ficha-cliente/clientes?pagina=1&tamanoPagina=20&busqueda=Juan\n```\n\n**Ejemplo combinando filtros:**\n```\nGET /api/ventas/v1/ficha-cliente/clientes?pagina=1&tamanoPagina=20&idSponsor=00000000-0000-0000-0000-000000000001&busqueda=091234\n```\n\nRequiere autenticación JWT."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Listado de Clientes - Sin Paginación",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ficha-cliente/clientes",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ficha-cliente",
+								"clientes"
+							]
+						},
+						"description": "Obtiene el listado completo de clientes sin paginación (limitado a 100 registros por seguridad). Útil para obtener todos los clientes que cumplan los filtros sin límites de paginación.\n\n**Parámetros de consulta (todos opcionales):**\n- `idSponsor`: GUID del sponsor/compañía para filtrar clientes por sponsor específico\n- `busqueda`: Texto para buscar en nombre completo, número de identificación o ubicación\n\n**Nota:**\nEl sistema limita automáticamente a 100 registros para evitar problemas de rendimiento. Para obtener más registros, use paginación."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Listado de Clientes - Con Filtro de Sponsor",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ficha-cliente/clientes?pagina=1&tamanoPagina=20&idSponsor={{id_compania}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ficha-cliente",
+								"clientes"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "20"
+								},
+								{
+									"key": "idSponsor",
+									"value": "{{id_compania}}",
+									"description": "ID del sponsor/compañía para filtrar"
+								}
+							]
+						},
+						"description": "Obtiene clientes filtrados por sponsor específico. Solo retorna clientes cuyo sponsor coincida con el `idSponsor` proporcionado."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Listado de Clientes - Con Búsqueda",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ficha-cliente/clientes?pagina=1&tamanoPagina=20&busqueda=Juan",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ficha-cliente",
+								"clientes"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "20"
+								},
+								{
+									"key": "busqueda",
+									"value": "Juan",
+									"description": "Texto de búsqueda"
+								}
+							]
+						},
+						"description": "Obtiene clientes filtrando por texto de búsqueda. Busca en:\n- Nombre completo del interviniente\n- Número de identificación\n- Ubicación (ciudad)\n\nLa búsqueda es parcial (Contains) y case-insensitive."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Actividad Reciente del Cliente",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ficha-cliente/actividad-reciente?idCliente={{id_cliente}}&limite=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ficha-cliente",
+								"actividad-reciente"
+							],
+							"query": [
+								{
+									"key": "idCliente",
+									"value": "{{id_cliente}}",
+									"description": "ID del cliente (GUID, requerido)"
+								},
+								{
+									"key": "limite",
+									"value": "10",
+									"description": "Cantidad máxima de registros a retornar (default: 10, máximo: 100)"
+								}
+							]
+						},
+						"description": "Obtiene la actividad reciente de un cliente específico. Retorna las últimas actividades relacionadas con el cliente (ventas, modificaciones, etc.).\n\n**Parámetros:**\n- `idCliente`: ID del cliente (GUID, requerido)\n- `limite`: Cantidad máxima de registros (opcional, default: 10, máximo: 100)\n\n**Validaciones:**\n- El `idCliente` es requerido y no puede ser Guid.Empty\n- El `limite` debe estar entre 1 y 100"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Datos de Cliente por Sponsor",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ficha-cliente/datos-por-sponsor?numeroIdentificacion=0912345678&idSponsor={{id_compania}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ficha-cliente",
+								"datos-por-sponsor"
+							],
+							"query": [
+								{
+									"key": "numeroIdentificacion",
+									"value": "0912345678",
+									"description": "Número de identificación del cliente (opcional)",
+									"disabled": false
+								},
+								{
+									"key": "idSponsor",
+									"value": "{{id_compania}}",
+									"description": "ID del sponsor/compañía para filtrar (opcional, si no se proporciona se obtiene del token JWT)",
+									"disabled": false
+								}
+							]
+						},
+						"description": "Obtiene datos de clientes agrupados por sponsor. Si no se proporciona ningún filtro, intenta obtener el ID del sponsor del token JWT.\n\n**Parámetros (ambos opcionales):**\n- `numeroIdentificacion`: Número de identificación del cliente\n- `idSponsor`: ID del sponsor/compañía para filtrar\n\n**Comportamiento:**\n- Si no se proporciona ningún filtro, intenta obtener el `idSponsor` del token JWT\n- Si no hay token JWT válido, usa un GUID por defecto para desarrollo\n- Retorna clientes agrupados por sponsor con información resumida"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Productos del Cliente",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ficha-cliente/productos?numeroIdentificacion=0912345678&soloActivos=false",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ficha-cliente",
+								"productos"
+							],
+							"query": [
+								{
+									"key": "numeroIdentificacion",
+									"value": "0912345678",
+									"description": "Número de identificación del cliente (opcional, alternativa a idCliente)",
+									"disabled": false
+								},
+								{
+									"key": "idCliente",
+									"value": "",
+									"description": "ID del cliente (GUID, opcional, alternativa a numeroIdentificacion)",
+									"disabled": true
+								},
+								{
+									"key": "soloActivos",
+									"value": "false",
+									"description": "Solo productos activos (default: false)"
+								}
+							]
+						},
+						"description": "Obtiene los productos (planes/pólizas) de un cliente. Debe proporcionar al menos uno de los parámetros: `numeroIdentificacion` o `idCliente`.\n\n**Parámetros:**\n- `numeroIdentificacion`: Número de identificación del cliente (opcional, alternativa a idCliente)\n- `idCliente`: ID del cliente (GUID, opcional, alternativa a numeroIdentificacion)\n- `soloActivos`: Solo productos activos (default: false)\n\n**Validaciones:**\n- Debe proporcionar al menos `numeroIdentificacion` o `idCliente`\n\n**Características:**\n- Utiliza cache automático para evitar saturación de consultas a BD y servicios externos\n- El cache se maneja automáticamente en el caso de uso\n- Retorna lista de productos del cliente con información completa"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Información Completa del Cliente",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ficha-cliente/info?numeroIdentificacion=0912345678&incluirOpcionesSelects=true",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ficha-cliente",
+								"info"
+							],
+							"query": [
+								{
+									"key": "numeroIdentificacion",
+									"value": "0912345678",
+									"description": "Número de identificación del cliente (opcional, alternativa a idCliente)",
+									"disabled": false
+								},
+								{
+									"key": "idCliente",
+									"value": "",
+									"description": "ID del cliente (GUID, opcional, alternativa a numeroIdentificacion)",
+									"disabled": true
+								},
+								{
+									"key": "incluirOpcionesSelects",
+									"value": "true",
+									"description": "Incluir opciones de selects (catálogos) en la respuesta (default: true)"
+								}
+							]
+						},
+						"description": "Obtiene información completa del cliente incluyendo:\n- Datos generales del cliente\n- Contactos del cliente\n- Direcciones del cliente\n- Datos agrupados por sponsor\n- Opciones de selects (catálogos) si se solicita\n\n**Parámetros:**\n- `numeroIdentificacion`: Número de identificación del cliente (opcional, alternativa a idCliente)\n- `idCliente`: ID del cliente (GUID, opcional, alternativa a numeroIdentificacion)\n- `incluirOpcionesSelects`: Incluir opciones de selects (catálogos) en la respuesta (default: true)\n\n**Validaciones:**\n- Debe proporcionar al menos `numeroIdentificacion` o `idCliente`\n\n**Respuesta:**\nRetorna información completa del cliente con todas sus relaciones y opcionalmente los catálogos necesarios para formularios."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints para consultar información de la ficha del cliente, incluyendo listado de clientes con información resumida, actividad reciente, productos del cliente, información completa, y datos agrupados por sponsor."
 		}
 	],
 	"variable": [

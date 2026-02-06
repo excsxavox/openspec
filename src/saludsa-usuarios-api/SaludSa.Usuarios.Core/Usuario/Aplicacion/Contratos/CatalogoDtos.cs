@@ -21,10 +21,10 @@ public class CatalogoDto
     public string Valor { get; set; } = string.Empty;
     public bool Activo { get; set; }
     public DateTime FechaCreacion { get; set; }
-    public DateTime FechaModificacion { get; set; }
+    public DateTime? FechaModificacion { get; set; }
     public DateTime? FechaEliminacion { get; set; }
     public string UsuarioCreacion { get; set; } = string.Empty;
-    public string UsuarioModificacion { get; set; } = string.Empty;
+    public string? UsuarioModificacion { get; set; }
     public string? UsuarioEliminacion { get; set; }
 }
 
@@ -41,10 +41,10 @@ public class CatalogoDetalleDto
     public int Orden { get; set; }
     public bool Activo { get; set; }
     public DateTime FechaCreacion { get; set; }
-    public DateTime FechaModificacion { get; set; }
+    public DateTime? FechaModificacion { get; set; }
     public DateTime? FechaEliminacion { get; set; }
     public string UsuarioCreacion { get; set; } = string.Empty;
-    public string UsuarioModificacion { get; set; } = string.Empty;
+    public string? UsuarioModificacion { get; set; }
     public string? UsuarioEliminacion { get; set; }
     public string? CodigoCatalogo { get; set; }
 }

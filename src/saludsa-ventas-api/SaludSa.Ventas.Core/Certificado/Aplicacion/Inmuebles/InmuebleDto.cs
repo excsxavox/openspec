@@ -26,9 +26,9 @@ public record InmuebleDto(
     string? Observaciones,
     string? DetalleEstructura,
     bool Activo,
-    DateTime FechaCreacion,
+    DateTime? FechaCreacion,
     DateTime? FechaModificacion,
     DateTime? FechaEliminacion,
-    string UsuarioCreacion,
+    string? UsuarioCreacion,
     string? UsuarioModificacion,
     string? UsuarioEliminacion);

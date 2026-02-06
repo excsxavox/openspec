@@ -13,7 +13,7 @@ public record VentaRealizadaDto
     public Guid VentaId { get; init; }
     public int UsuarioId { get; init; }
     public string Estado { get; init; } = "REALIZADA";
-    public DateTime FechaCreacion { get; init; }
+    public DateTime? FechaCreacion { get; init; }
     public DateTime FechaRealizacion { get; init; }
     public decimal Monto { get; init; }
     public string Producto { get; init; } = string.Empty;

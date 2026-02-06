@@ -30,6 +30,6 @@ public class VentaEstadoActual
 {
     public Guid VentaId { get; set; }
     public string EstadoActual { get; set; } = default!;
-    public DateTime FechaCambio { get; set; }
+    public DateTime? FechaCambio { get; set; }
     public string? EstadoAnterior { get; set; }
 }

@@ -42,8 +42,14 @@ public class MenuContextoDbFactory : IDesignTimeDbContextFactory<MenuContextoDb>
         var tenantId = configuration["KeyVault:TenantId"];
         var clientId = configuration["KeyVault:ClientId"];
         var clientSecret = configuration["KeyVault:ClientSecret"];
-        var connectionSecretName = configuration["KeyVault:MenuConnectionSecret"] 
-            ?? "MenuDatabase";
+        var connectionSecretName = configuration["KeyVault:MenuConnectionSecret"];
+        
+        if (string.IsNullOrEmpty(connectionSecretName))
+        {
+            throw new InvalidOperationException(
+                "No se encontró la configuración de KeyVault:MenuConnectionSecret en appsettings.Development.json. " +
+                "Asegúrate de que la clave 'MenuConnectionSecret' esté configurada en la sección 'KeyVault'.");
+        }
 
         if (string.IsNullOrEmpty(keyVaultUrl))
         {

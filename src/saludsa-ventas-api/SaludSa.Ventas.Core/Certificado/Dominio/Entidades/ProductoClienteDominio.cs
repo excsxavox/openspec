@@ -12,7 +12,7 @@ public sealed class ProductoClienteDominio
     public string IdCatPeriodicidadPago { get; init; } = string.Empty;
     public string IdCatEstado { get; init; } = string.Empty;
     public bool Activo { get; init; }
-    public DateTime FechaCreacion { get; init; }
+    public DateTime? FechaCreacion { get; init; }
     public DateTime? FechaVenta { get; init; }
     public Guid IdClienteTipoContratante { get; init; }
     public Guid IdClienteTipoTitular { get; init; }

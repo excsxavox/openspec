@@ -92,10 +92,10 @@ public class ConsultarActividadRecienteCasoDeUso
         var fechaCreacion = actividad.FechaCreacion;
         
         // Formatear fecha (ej: "Enero 12, 2026")
-        var fechaFormateada = fechaCreacion.ToString("MMMM dd, yyyy", new CultureInfo("es-ES"));
+        var fechaFormateada = fechaCreacion?.ToString("MMMM dd, yyyy", new CultureInfo("es-ES")) ?? string.Empty;
         
         // Formatear hora (ej: "10:00 AM")
-        var horaFormateada = fechaCreacion.ToString("hh:mm tt", new CultureInfo("en-US"));
+        var horaFormateada = fechaCreacion?.ToString("hh:mm tt", new CultureInfo("en-US")) ?? string.Empty;
 
         // Determinar título según el estado y tipo de venta
         var titulo = GenerarTituloActividad(actividad);

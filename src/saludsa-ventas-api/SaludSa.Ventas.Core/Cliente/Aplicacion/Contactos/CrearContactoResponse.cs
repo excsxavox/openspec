@@ -6,4 +6,4 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 public record CrearContactoResponse(
     Guid IdContactos,
     Guid IdClientes,
-    DateTime FechaCreacion);
+    DateTime? FechaCreacion);
