@@ -7,6 +7,8 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
+using System.Text.Json.Serialization;
+using SaludSa.Compartido.Utilities.JsonConverters;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -18,6 +20,8 @@ public class ConsultarProductosClienteCasoDeUso
 {
     private readonly RepositoriosProductosCliente _repositorios;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IServicioDependientes _servicioDependientes;
+    private readonly IServicioPagosInstalmentos _servicioPagosInstalmentos;
     private readonly ConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMemoryCache _cache;
@@ -43,12 +47,16 @@ public class ConsultarProductosClienteCasoDeUso
     public ConsultarProductosClienteCasoDeUso(
         RepositoriosProductosCliente repositorios,
         IServicioCatalogos servicioCatalogos,
+        IServicioDependientes servicioDependientes,
+        IServicioPagosInstalmentos servicioPagosInstalmentos,
         ConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
         ILoggerPort loggerEventGrid,
         IMemoryCache cache)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _servicioDependientes = servicioDependientes ?? throw new ArgumentNullException(nameof(servicioDependientes));
+        _servicioPagosInstalmentos = servicioPagosInstalmentos ?? throw new ArgumentNullException(nameof(servicioPagosInstalmentos));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
@@ -151,6 +159,24 @@ public class ConsultarProductosClienteCasoDeUso
                         producto.FechaCreacion,
                         producto.IdCatPeriodicidadPago);
 
+                    // Obtener dependientes desde la API externa si hay número de certificado
+                    var dependientes = new List<DependienteDto>();
+                    if (!string.IsNullOrWhiteSpace(producto.NumeroCertificado))
+                    {
+                        dependientes = await ObtenerDependientesAsync(
+                            producto.NumeroCertificado,
+                            cancellationToken);
+                    }
+
+                    // Obtener pagos e instalmentos desde la API externa si hay ID de contrato
+                    PagosInstalmentosDto? pagos = null;
+                    if (producto.IdContratoAffinity.HasValue)
+                    {
+                        pagos = await ObtenerPagosInstalmentosAsync(
+                            producto.IdContratoAffinity.Value.ToString(),
+                            cancellationToken);
+                    }
+
                     var productoDto = new ProductoClienteDto
                     {
                         Id = producto.IdVenta.ToString(),
@@ -164,7 +190,9 @@ public class ConsultarProductosClienteCasoDeUso
                         Activo = producto.Activo,
                         Rol = rol,
                         Provincia = nombreProvincia ?? string.Empty,
-                        Ciudad = nombreCiudad ?? string.Empty
+                        Ciudad = nombreCiudad ?? string.Empty,
+                        Dependientes = dependientes,
+                        Pagos = pagos
                     };
 
                     productosDto.Add(productoDto);
@@ -299,7 +327,8 @@ public class ConsultarProductosClienteCasoDeUso
                     IdClienteTipoContratante = venta.IdClienteTipoContratante,
                     IdClienteTipoTitular = venta.IdClienteTipoTitular,
                     IdClienteConsulta = idClienteConsulta.Value,
-                    NumeroCertificado = documento?.NumeroCertificado
+                    NumeroCertificado = documento?.NumeroCertificado,
+                    IdContratoAffinity = documento?.IdContratoAffinity
                 };
 
                 productos.Add(producto);
@@ -593,7 +622,7 @@ public class ConsultarProductosClienteCasoDeUso
     /// </summary>
     private static ConsultarProductosClienteResponse CrearCopiaRespuesta(ConsultarProductosClienteResponse original)
     {
-        // Crear nuevas listas para cada producto y sus dependientes
+        // Crear nuevas listas para cada producto, sus dependientes y pagos
         var productosCopiados = original.Productos.Select(p => new ProductoClienteDto
         {
             Id = p.Id,
@@ -610,16 +639,33 @@ public class ConsultarProductosClienteCasoDeUso
             Ciudad = p.Ciudad,
             Dependientes = p.Dependientes.Select(d => new DependienteDto
             {
-                Nombres = d.Nombres,
-                Apellidos = d.Apellidos,
-                Parentesco = d.Parentesco,
-                Genero = d.Genero,
-                TipoDocumento = d.TipoDocumento,
-                Identificacion = d.Identificacion,
-                Edad = d.Edad,
-                FechaNacimiento = d.FechaNacimiento,
-                FechaInclusion = d.FechaInclusion
-            }).ToList()
+                Dependent_id = d.Dependent_id,
+                Identification = d.Identification,
+                Identification_type = d.Identification_type,
+                Names = d.Names,
+                Surnames = d.Surnames,
+                Birthdate = d.Birthdate,
+                Relationship = d.Relationship,
+                Gender = d.Gender,
+                Age = d.Age
+            }).ToList(),
+            Pagos = p.Pagos != null ? new PagosInstalmentosDto
+            {
+                Total = p.Pagos.Total,
+                TotalPaid = p.Pagos.TotalPaid,
+                TotalCreditNote = p.Pagos.TotalCreditNote,
+                Installments = p.Pagos.Installments.Select(i => new InstalmentoDto
+                {
+                    PaymentInstallmentId = i.PaymentInstallmentId,
+                    ContractId = i.ContractId,
+                    PaymentInstallmentNumber = i.PaymentInstallmentNumber,
+                    DateToPay = i.DateToPay,
+                    CreatedDate = i.CreatedDate,
+                    DatePaid = i.DatePaid,
+                    InstallmentAmount = i.InstallmentAmount,
+                    InstallmentStatusName = i.InstallmentStatusName
+                }).ToList()
+            } : null
         }).ToList();
 
         return new ConsultarProductosClienteResponse
@@ -756,5 +802,125 @@ public class ConsultarProductosClienteCasoDeUso
         }
 
         return fechaHasta.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Obtiene los dependientes desde la API externa y los mapea al DTO
+    /// </summary>
+    private async Task<List<DependienteDto>> ObtenerDependientesAsync(
+        string numeroCertificado,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var dependientesExternos = await _servicioDependientes.ObtenerDependientesAsync(
+                numeroCertificado,
+                cancellationToken);
+
+            return dependientesExternos.Select(d => new DependienteDto
+            {
+                Dependent_id = d.Dependent_id,
+                Identification = d.Identification ?? string.Empty,
+                Identification_type = d.Identification_type ?? string.Empty,
+                Names = d.Names ?? string.Empty,
+                Surnames = d.Surnames ?? string.Empty,
+                Birthdate = ParsearFechaNacimiento(d.Birthdate),
+                Relationship = d.Relationship ?? string.Empty,
+                Gender = d.Gender ?? string.Empty,
+                Age = d.Age
+            }).ToList();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener dependientes desde API externa",
+                new Dictionary<string, string>
+                {
+                    { "NumeroCertificado", numeroCertificado ?? "null" },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return new List<DependienteDto>();
+        }
+    }
+
+    /// <summary>
+    /// Parsea la fecha de nacimiento desde string a DateTime?
+    /// Acepta formato ISO 8601 o "dd-MM-yyyy"
+    /// </summary>
+    private static DateTime? ParsearFechaNacimiento(string? fechaString)
+    {
+        if (string.IsNullOrWhiteSpace(fechaString))
+        {
+            return null;
+        }
+
+        // Intentar parsear como ISO 8601 primero
+        if (DateTime.TryParse(fechaString, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var isoDate))
+        {
+            return isoDate;
+        }
+
+        // Intentar parsear como "dd-MM-yyyy"
+        if (DateTime.TryParseExact(fechaString, "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var formattedDate))
+        {
+            return formattedDate;
+        }
+
+        // Intentar parsear como "dd/MM/yyyy" (formato alternativo)
+        if (DateTime.TryParseExact(fechaString, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var formattedDate2))
+        {
+            return formattedDate2;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Obtiene los pagos e instalmentos desde la API externa y los mapea al DTO
+    /// </summary>
+    private async Task<PagosInstalmentosDto?> ObtenerPagosInstalmentosAsync(
+        string idContrato,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var pagosExternos = await _servicioPagosInstalmentos.ObtenerPagosInstalmentosAsync(
+                idContrato,
+                cancellationToken);
+
+            if (pagosExternos == null)
+            {
+                return null;
+            }
+
+            return new PagosInstalmentosDto
+            {
+                Total = pagosExternos.Total,
+                TotalPaid = pagosExternos.TotalPaid,
+                TotalCreditNote = pagosExternos.TotalCreditNote,
+                Installments = pagosExternos.Installments.Select(i => new InstalmentoDto
+                {
+                    PaymentInstallmentId = i.PaymentInstallmentId,
+                    ContractId = i.ContractId,
+                    PaymentInstallmentNumber = i.PaymentInstallmentNumber,
+                    DateToPay = ParsearFechaNacimiento(i.DateToPay),
+                    CreatedDate = ParsearFechaNacimiento(i.CreatedDate),
+                    DatePaid = ParsearFechaNacimiento(i.DatePaid),
+                    InstallmentAmount = i.InstallmentAmount,
+                    InstallmentStatusName = i.InstallmentStatusName ?? string.Empty
+                }).ToList()
+            };
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener pagos e instalmentos desde API externa",
+                new Dictionary<string, string>
+                {
+                    { "IdContrato", idContrato ?? "null" },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return null;
+        }
     }
 }
