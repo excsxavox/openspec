@@ -259,38 +259,11 @@ public class VentaRepositorio : IVentaRepositorio
                 { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
 
-            // Aplicar ordenamiento y proyección optimizada
-            // Nota: Las propiedades de auditoría (Activo, FechaCreacion, etc.) se manejan automáticamente por EF
-            // al materializar las entidades desde la base de datos, no es necesario incluirlas en el Select
+            // Aplicar ordenamiento y retornar entidades completas
+            // No usar Select para permitir que Entity Framework materialice todas las propiedades
+            // incluyendo las de auditoría (FechaCreacion, etc.) que tienen setters protected
             var resultados = await query
                 .OrderByDescending(v => v.FechaCreacion)
-                .Select(v => new Venta
-                {
-                    IdVentas = v.IdVentas,
-                    IdVentasPadre = v.IdVentasPadre,
-                    IdCompania = v.IdCompania,
-                    IdClienteTipoContratante = v.IdClienteTipoContratante,
-                    IdClienteTipoTitular = v.IdClienteTipoTitular,
-                    IdIntervinienteTipoFacturacion = v.IdIntervinienteTipoFacturacion,
-                    IdIntervinienteEmpresa = v.IdIntervinienteEmpresa,
-                    IdGrupoProducto = v.IdGrupoProducto,
-                    IdProducto = v.IdProducto,
-                    IdPlan = v.IdPlan,
-                    IdCatPeriodicidadPago = v.IdCatPeriodicidadPago,
-                    Monto = v.Monto,
-                    IdMetodosPago = v.IdMetodosPago,
-                    IdCatEtapa = v.IdCatEtapa,
-                    IdCatEstado = v.IdCatEstado,
-                    IdCatTipoVenta = v.IdCatTipoVenta,
-                    IdVendedor = v.IdVendedor,
-                    IdJerarquiaZona = v.IdJerarquiaZona,
-                    IdLugar = v.IdLugar,
-                    FechaVenta = v.FechaVenta,
-                    CoberturaHasta = v.CoberturaHasta,
-                    CoberturaMesGracia = v.CoberturaMesGracia,
-                    IdCatPeriodo = v.IdCatPeriodo,
-                    AceptacionManejoInformacion = v.AceptacionManejoInformacion
-                })
                 .ToListAsync(cancellationToken);
 
             _loggerEventGrid.Info("ConsultarTodosAsync - Resultados finales", new Dictionary<string, string>
