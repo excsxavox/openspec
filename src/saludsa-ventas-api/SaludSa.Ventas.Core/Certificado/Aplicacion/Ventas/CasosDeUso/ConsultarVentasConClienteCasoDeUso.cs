@@ -651,12 +651,17 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 NombreJerarquiaZona: nombreZona) // Puede ser null si el servicio no devolvió datos
             : null;
 
+        // Convertir DateTime.MinValue (NULL en BD) a null para el DTO nullable
+        var fechaCreacion = venta.FechaCreacion != DateTime.MinValue && venta.FechaCreacion != default(DateTime)
+            ? venta.FechaCreacion
+            : null as DateTime?;
+        
         return new VentaConClienteDto(
             IdVentas: venta.IdVentas,
             IdProducto: venta.IdProducto,
             NombreProducto: nombreProducto,
             FechaVenta: venta.FechaVenta,
-            FechaCreacion: venta.FechaCreacion,
+            FechaCreacion: fechaCreacion,
             IdGrupoProducto: venta.IdGrupoProducto,
             NombreGrupoProducto: nombreGrupoProducto,
             IdPlan: venta.IdPlan,
