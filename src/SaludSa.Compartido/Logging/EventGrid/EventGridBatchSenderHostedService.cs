@@ -1,6 +1,6 @@
 using Azure.Messaging.EventGrid;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Compartido.Logging.EventGrid;
 
@@ -12,23 +12,24 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
 {
     private const int DefaultBatchSize = 50;
     private const int DefaultFlushIntervalMs = 5000;
+    private const string ClaveCount = "Count";
 
     private readonly EventGridPublisherClient _client;
     private readonly EventGridEventQueue _queue;
-    private readonly ILogger<EventGridBatchSenderHostedService>? _logger;
+    private readonly ILoggerPort? _loggerEventGrid;
     private readonly int _batchSize;
     private readonly int _flushIntervalMs;
 
     public EventGridBatchSenderHostedService(
         EventGridPublisherClient client,
         EventGridEventQueue queue,
-        ILogger<EventGridBatchSenderHostedService>? logger = null,
+        ILoggerPort? loggerEventGrid = null,
         int? batchSize = null,
         int? flushIntervalMs = null)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _queue = queue ?? throw new ArgumentNullException(nameof(queue));
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
         _batchSize = batchSize ?? DefaultBatchSize;
         _flushIntervalMs = flushIntervalMs ?? DefaultFlushIntervalMs;
     }
@@ -55,7 +56,7 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger?.LogError(ex, "Error al enviar lote de {Count} eventos a Event Grid", batch.Count);
+                _loggerEventGrid?.Error("Error al enviar lote de eventos a Event Grid", ex, new Dictionary<string, string> { { ClaveCount, batch.Count.ToString() } });
             }
         }
 
@@ -82,8 +83,7 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
     private async Task EnviarLoteConLogAsync(List<EventGridEvent> batch, CancellationToken stoppingToken)
     {
         await _client.SendEventsAsync(batch, stoppingToken);
-        if (_logger?.IsEnabled(LogLevel.Debug) == true)
-            _logger.LogDebug("Event Grid: enviado lote de {Count} eventos", batch.Count);
+        _loggerEventGrid?.Debug("Event Grid: enviado lote de eventos", new Dictionary<string, string> { { ClaveCount, batch.Count.ToString() } });
     }
 
     private async Task EnviarLoteFinalAlDetenerAsync(List<EventGridEvent> batch)
@@ -99,7 +99,7 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Error al enviar último lote al detener");
+            _loggerEventGrid?.Error("Error al enviar último lote al detener", ex);
         }
     }
 }

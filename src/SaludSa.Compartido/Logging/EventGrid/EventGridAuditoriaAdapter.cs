@@ -1,6 +1,5 @@
 using Azure.Messaging.EventGrid;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Text.Json;
@@ -18,21 +17,23 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
         WriteIndented = false
     };
 
+    private const string ClaveTipoEvento = "TipoEvento";
+
     private readonly IEventGridEventQueue _queue;
     private readonly string _servicioOrigen;
     private readonly IHttpContextAccessor? _httpContextAccessor;
-    private readonly ILogger<EventGridAuditoriaAdapter>? _logger;
+    private readonly ILoggerPort? _loggerEventGrid;
 
     public EventGridAuditoriaAdapter(
         IEventGridEventQueue queue,
         string servicioOrigen,
-        ILogger<EventGridAuditoriaAdapter>? logger = null,
+        ILoggerPort? loggerEventGrid = null,
         IHttpContextAccessor? httpContextAccessor = null)
     {
         _queue = queue ?? throw new ArgumentNullException(nameof(queue));
         _servicioOrigen = servicioOrigen ?? throw new ArgumentNullException(nameof(servicioOrigen));
         _httpContextAccessor = httpContextAccessor;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     public async Task RegistrarEventoAsync<T>(T evento) where T : AuditoriaEventoBase
@@ -66,8 +67,7 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
         catch (Exception ex)
         {
             var tipoEvento = evento?.TipoEvento ?? "desconocido";
-            if (_logger != null && _logger.IsEnabled(LogLevel.Error))
-                _logger.LogError(ex, "Error al encolar evento de auditoría de tipo {TipoEvento}", tipoEvento);
+            _loggerEventGrid?.Error("Error al encolar evento de auditoría de tipo", ex, new Dictionary<string, string> { { ClaveTipoEvento, tipoEvento } });
         }
     }
 

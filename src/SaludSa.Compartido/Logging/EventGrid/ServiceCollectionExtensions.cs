@@ -93,8 +93,8 @@ public static class ServiceCollectionExtensions
         {
             var client = sp.GetRequiredService<EventGridPublisherClient>();
             var queue = sp.GetRequiredService<EventGridEventQueue>();
-            var logger = sp.GetService<ILogger<EventGridBatchSenderHostedService>>();
-            return new EventGridBatchSenderHostedService(client, queue, logger, batchSizeInt, flushInt);
+            var loggerEventGrid = sp.GetService<ILoggerPort>();
+            return new EventGridBatchSenderHostedService(client, queue, loggerEventGrid, batchSizeInt, flushInt);
         });
     }
 
@@ -279,8 +279,8 @@ public static class ServiceCollectionExtensions
         {
             var queue = sp.GetRequiredService<IEventGridEventQueue>();
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
-            var logger = sp.GetService<Microsoft.Extensions.Logging.ILogger<EventGridAuditoriaAdapter>>();
-            return new EventGridAuditoriaAdapter(queue, servicioOrigen, logger, httpContextAccessor);
+            var loggerEventGrid = sp.GetService<ILoggerPort>();
+            return new EventGridAuditoriaAdapter(queue, servicioOrigen, loggerEventGrid, httpContextAccessor);
         });
     }
 }

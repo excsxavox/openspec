@@ -1,7 +1,7 @@
 using Grpc.Core;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Grpc.Perfil;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Compartido.Grpc.Clientes;
 
@@ -11,15 +11,17 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 /// </summary>
 public class ObtenerNombrePerfilPorUsuarioGrpc : IObtenerNombrePerfilPorUsuario
 {
+    private const string ClaveIdUsuario = "IdUsuario";
+
     private readonly PerfilGrpc.PerfilGrpcClient _client;
-    private readonly ILogger<ObtenerNombrePerfilPorUsuarioGrpc> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerNombrePerfilPorUsuarioGrpc(
         PerfilGrpc.PerfilGrpcClient client,
-        ILogger<ObtenerNombrePerfilPorUsuarioGrpc> logger)
+        ILoggerPort loggerEventGrid)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -38,14 +40,12 @@ public class ObtenerNombrePerfilPorUsuarioGrpc : IObtenerNombrePerfilPorUsuario
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
-            if (_logger.IsEnabled(LogLevel.Debug))
-                _logger.LogDebug(ex, "No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+            _loggerEventGrid.Debug("No se encontró perfil activo para usuario", new Dictionary<string, string> { { ClaveIdUsuario, idUsuario.ToString() } });
             return null;
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-                _logger.LogWarning(ex, "Error al obtener nombre de perfil para usuario {IdUsuario} vía gRPC. Se registrará auditoría sin perfil.", idUsuario);
+            _loggerEventGrid.Error("Error al obtener nombre de perfil para usuario vía gRPC. Se registrará auditoría sin perfil.", ex, new Dictionary<string, string> { { ClaveIdUsuario, idUsuario.ToString() } });
             return null;
         }
     }
