@@ -6,6 +6,7 @@ using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Utilities.JsonConverters;
 using SaludSa.Ventas.Infraestructura;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Core;
@@ -139,6 +140,9 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+        // Agregar converters para formatear fechas como dd/MM/yyyy
+        options.JsonSerializerOptions.Converters.Add(new DateTimeJsonConverter());
+        options.JsonSerializerOptions.Converters.Add(new NullableDateTimeJsonConverter());
     });
 
 // gRPC
