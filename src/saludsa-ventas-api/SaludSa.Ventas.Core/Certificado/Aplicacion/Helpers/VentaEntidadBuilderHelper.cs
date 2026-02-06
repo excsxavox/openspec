@@ -42,12 +42,7 @@ public static class VentaEntidadBuilderHelper
             IdVendedor = request.IdVendedor,
             IdJerarquiaZona = request.IdJerarquiaZona,
             IdLugar = request.IdLugar,
-            FechaVenta = request.FechaVenta,
-            Activo = true,
-            FechaCreacion = DateTime.UtcNow,
-            FechaModificacion = DateTime.UtcNow,
-            UsuarioCreacion = usuarioAuditoria,
-            UsuarioModificacion = usuarioAuditoria
+            FechaVenta = request.FechaVenta
         };
         venta.MarcarCreacion(usuarioAuditoria);
         return venta;
