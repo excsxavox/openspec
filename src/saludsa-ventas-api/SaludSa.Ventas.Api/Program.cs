@@ -182,12 +182,9 @@ var app = builder.Build();
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
 logger.LogInformation("Aplicacion iniciada correctamente. Todas las configuraciones validadas.");
 
-// Configurar pipeline HTTP
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+// Configurar pipeline HTTP - Swagger disponible en todos los entornos
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.UseCors("PermitirTodo");
 
