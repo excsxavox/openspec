@@ -250,6 +250,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<int?>("CoberturaMesGracia")
                         .HasColumnType("int");
 
+                    b.Property<string>("EstadoAffinity")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
 
@@ -294,6 +298,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
                     b.Property<Guid>("IdCompania")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<long?>("IdContratoAffinity")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("IdGrupoProducto")
                         .HasColumnType("int");

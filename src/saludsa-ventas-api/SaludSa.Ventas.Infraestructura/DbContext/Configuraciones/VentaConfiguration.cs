@@ -106,6 +106,13 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .HasMaxLength(100)
                .IsRequired(false);
 
+        builder.Property(v => v.IdContratoAffinity)
+               .IsRequired(false);
+
+        builder.Property(v => v.EstadoAffinity)
+               .HasMaxLength(100)
+               .IsRequired(false);
+
         // Configurar auditoría usando el método de extensión
         builder.ConfigureAuditoria();
 

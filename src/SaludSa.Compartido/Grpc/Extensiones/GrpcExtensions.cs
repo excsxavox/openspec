@@ -1,12 +1,14 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Grpc.BlobStorage;
 using SaludSa.Compartido.Grpc.Digitalizacion;
 using SaludSa.Compartido.Grpc.Catalogos;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Grpc.Documentos;
+using SaludSa.Compartido.Grpc.Perfil;
 using SaludSa.Compartido.Grpc.Seguridad;
 using SaludSa.Compartido.Grpc.Usuarios;
 
@@ -499,6 +501,60 @@ public static class GrpcExtensions
         }
 
         return services.AgregarClienteGrpcBlobStorage(grpcUrl);
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Perfil y el servicio para obtener el nombre del perfil activo por usuario (auditorías).
+    /// La URL puede venir de appsettings o de Key Vault (secret gRPC--PerfilUrl o clave gRPC:PerfilUrl en config).
+    /// Si no está configurada, no se registra el cliente y las auditorías quedarán sin Perfil (no falla el arranque).
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:PerfilUrl")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcPerfil(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:PerfilUrl")
+    {
+        var grpcUrl = configuration[configKey];
+
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            // No lanzar: permite arranque sin Key Vault o sin secreto; las auditorías tendrán Perfil = null
+            return services;
+        }
+
+        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
+        if (!isHttps)
+        {
+            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
+        }
+
+        services.AddGrpcClient<PerfilGrpc.PerfilGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            var handler = new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
+                SslOptions = isHttps ? CrearOpcionesSsl() : null
+            };
+            options.HttpHandler = handler;
+            if (!isHttps)
+            {
+                options.HttpVersion = new Version(2, 0);
+            }
+        });
+
+        services.AddScoped<IObtenerNombrePerfilPorUsuario, ObtenerNombrePerfilPorUsuarioGrpc>();
+
+        return services;
     }
 }
 
