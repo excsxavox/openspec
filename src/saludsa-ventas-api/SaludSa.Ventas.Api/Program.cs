@@ -178,10 +178,6 @@ builder.Services.AddHttpClient();
 
 var app = builder.Build();
 
-// Configuracion ya validada en InyeccionDependencias.cs al construir los servicios
-var logger = app.Services.GetRequiredService<ILogger<Program>>();
-logger.LogInformation("Aplicacion iniciada correctamente. Todas las configuraciones validadas.");
-
 // Configurar pipeline HTTP - Swagger disponible en todos los entornos
 app.UseSwagger();
 app.UseSwaggerUI();
