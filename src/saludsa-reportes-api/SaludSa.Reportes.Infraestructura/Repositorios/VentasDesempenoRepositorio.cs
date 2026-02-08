@@ -218,6 +218,9 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return (resultados, totalRegistros);
     }
 
+    /// <summary>Timeout en segundos para la consulta de exportación (consulta puede ser pesada).</summary>
+    private const int ExportacionCommandTimeoutSegundos = 180;
+
     public async Task<List<ReporteVentasDesempenoItemDto>> ConsultarVentasDesempenoParaExportarAsync(
         ReporteVentasDesempenoExportarRequest request,
         CancellationToken cancellationToken = default)
@@ -225,6 +228,9 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+            // La exportación trae todos los resultados; la consulta puede tardar más que el default (30 s)
+            context.Database.SetCommandTimeout(TimeSpan.FromSeconds(ExportacionCommandTimeoutSegundos));
 
             // Convertir a request de consulta para reutilizar la lógica
             var consultaRequest = new ReporteVentasDesempenoConsultaRequest(

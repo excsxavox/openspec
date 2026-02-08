@@ -111,10 +111,17 @@ public class ExportService
             var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
 
             builder.AddHeader(reporte.Titulo, fechaDesde, fechaHasta);
-            
+
             if (logo != null)
             {
                 builder.AddLogo(logo);
+            }
+
+            if (!string.IsNullOrEmpty(request.SponsorId))
+            {
+                var nombreSponsorServicio = _serviceProvider.GetRequiredService<INombreSponsorServicio>();
+                var nombreSponsor = await nombreSponsorServicio.ObtenerNombrePorIdAsync(request.SponsorId, cancellationToken);
+                builder.AddSponsorNombre(nombreSponsor);
             }
 
             builder.AddTable(datos, request.ColumnMappings);

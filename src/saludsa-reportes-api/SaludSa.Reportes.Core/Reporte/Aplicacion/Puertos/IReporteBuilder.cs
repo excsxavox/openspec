@@ -21,6 +21,12 @@ public interface IReporteBuilder
     void AddLogo(byte[]? logo);
 
     /// <summary>
+    /// Agrega el nombre del sponsor en la cabecera del reporte (ej. cuando se envía idcompania/sponsorId).
+    /// </summary>
+    /// <param name="nombreSponsor">Nombre del sponsor a mostrar en el Excel.</param>
+    void AddSponsorNombre(string? nombreSponsor);
+
+    /// <summary>
     /// Agrega la tabla con los datos del reporte
     /// </summary>
     /// <typeparam name="T">Tipo de los items de datos</typeparam>

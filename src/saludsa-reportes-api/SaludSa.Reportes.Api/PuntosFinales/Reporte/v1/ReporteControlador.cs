@@ -716,9 +716,14 @@ public class ReporteControlador : ControllerBase
             ? nomArch.GetString() ?? string.Empty
             : string.Empty;
         
-        var sponsorId = body.TryGetProperty("sponsorId", out var sponsor) 
+        // SponsorId puede venir como "sponsorId" o como "idcompania"
+        var sponsorId = body.TryGetProperty("sponsorId", out var sponsor)
             ? sponsor.GetString()
             : null;
+        if (string.IsNullOrEmpty(sponsorId) && body.TryGetProperty("idcompania", out var idCompania))
+        {
+            sponsorId = idCompania.GetString();
+        }
         
         Dictionary<string, string>? columnMappings = null;
         if (body.TryGetProperty("columnMappings", out var colMaps) && colMaps.ValueKind == JsonValueKind.Object)
@@ -737,6 +742,7 @@ public class ReporteControlador : ControllerBase
             "nombreReporte",
             "nombreArchivo",
             "sponsorId",
+            "idcompania",
             "columnMappings"
         };
 
