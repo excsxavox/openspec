@@ -33,6 +33,8 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public int? CoberturaMesGracia { get; set; }
         public string IdCatPeriodo { get; set; } = string.Empty; // Catálogo: Periodo
         public string? AceptacionManejoInformacion { get; set; } // Aceptación de manejo de información
+        public long? IdContratoAffinity { get; set; }
+        public string? EstadoAffinity { get; set; }
 
         // Navegación
         public Venta? VentaPadre { get; set; }

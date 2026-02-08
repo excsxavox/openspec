@@ -69,8 +69,8 @@ public class ExportService
     /// <param name="tipoReporte">Tipo de reporte a exportar</param>
     /// <param name="request">Request de exportación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Archivo en bytes</returns>
-    public async Task<byte[]> ExportAsync<TRequest, TItem>(
+    /// <returns>Archivo en bytes y cantidad de registros exportados (para auditoría)</returns>
+    public async Task<(byte[] ArchivoBytes, int CantidadRegistros)> ExportAsync<TRequest, TItem>(
         TipoReporte tipoReporte,
         ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
@@ -133,7 +133,7 @@ public class ExportService
 
             var archivoBytes = builder.Build();
 
-            return archivoBytes;
+            return (archivoBytes, datos.Count);
         }
         catch (Exception ex)
         {

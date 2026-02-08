@@ -174,10 +174,11 @@ public class ServiceBusWorker : BackgroundService
                         : null
                 );
 
-                archivoBytes = await exportService.ExportAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(
+                var (bytesVentas, _) = await exportService.ExportAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(
                     TipoReporte.Ventas,
                     exportRequest,
                     cancellationToken);
+                archivoBytes = bytesVentas;
             }
             else if (job.TipoReporte == TipoReporte.Totales)
             {
@@ -201,10 +202,11 @@ public class ServiceBusWorker : BackgroundService
                         : null
                 );
 
-                archivoBytes = await exportService.ExportAsync<ReporteTotalExportarRequest, ReporteTotalItemDto>(
+                var (bytesTotales, _) = await exportService.ExportAsync<ReporteTotalExportarRequest, ReporteTotalItemDto>(
                     TipoReporte.Totales,
                     exportRequest,
                     cancellationToken);
+                archivoBytes = bytesTotales;
             }
             else
             {

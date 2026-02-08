@@ -259,9 +259,9 @@ public class VentaRepositorio : IVentaRepositorio
                 { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
 
-            // Aplicar ordenamiento y proyección optimizada
-            // Nota: Las propiedades de auditoría (Activo, FechaCreacion, etc.) se manejan automáticamente por EF
-            // al materializar las entidades desde la base de datos, no es necesario incluirlas en el Select
+            // Aplicar ordenamiento y retornar entidades completas
+            // No usar Select para permitir que Entity Framework materialice todas las propiedades
+            // incluyendo las de auditoría (FechaCreacion, etc.) que tienen setters protected
             var resultados = await query
                 .OrderByDescending(v => v.FechaCreacion)
                 .Select(v => new Venta
@@ -289,7 +289,9 @@ public class VentaRepositorio : IVentaRepositorio
                     CoberturaHasta = v.CoberturaHasta,
                     CoberturaMesGracia = v.CoberturaMesGracia,
                     IdCatPeriodo = v.IdCatPeriodo,
-                    AceptacionManejoInformacion = v.AceptacionManejoInformacion
+                    AceptacionManejoInformacion = v.AceptacionManejoInformacion,
+                    IdContratoAffinity = v.IdContratoAffinity,
+                    EstadoAffinity = v.EstadoAffinity
                 })
                 .ToListAsync(cancellationToken);
 

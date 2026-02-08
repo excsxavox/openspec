@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
@@ -22,6 +23,9 @@ public static class ServiceCollectionExtensions
     private const string LoggingEventGridTopicEndpoint = "Logging:EventGrid:TopicEndpoint";
     private const string EventGridTopicEndpoint = "EventGrid:TopicEndpoint";
     private const string KeyVaultEventGridTopicKey = "KeyVault:EventGridTopicKey";
+    private const string LoggingEventGridBatchSize = "Logging:EventGrid:BatchSize";
+    private const string LoggingEventGridFlushIntervalMs = "Logging:EventGrid:FlushIntervalMs";
+    private const string ServiceBusAuditoriaConnectionString = "ServiceBus:Auditoria:ConnectionString";
 
     /// <summary>
     /// Registra el sistema de logging con Event Grid.
@@ -41,11 +45,57 @@ public static class ServiceCollectionExtensions
         var (key, desdeKeyVault) = ObtenerTopicKey(services, configuration);
         LogTopicKeyEnUso(services, key, desdeKeyVault);
         var client = CrearEventGridClient(endpoint, key);
-        
+
         services.AddSingleton(client);
-        ReemplazarLoggerTemporal(services, client, servicioOrigen);
+
+        if (!string.IsNullOrWhiteSpace(configuration[ServiceBusAuditoriaConnectionString]))
+        {
+            services.AddSingleton<IEventGridEventQueue, ServiceBusEventGridEventQueue>();
+        }
+        else
+        {
+            RegistrarColaYWorkerEventGrid(services, configuration);
+        }
+
+        ReemplazarLoggerTemporal(services, servicioOrigen);
 
         return services;
+    }
+
+    /// <summary>
+    /// Si está configurado ServiceBus:Auditoria:ConnectionString (Key Vault: ServiceBus--Auditoria--ConnectionString), registra la cola Service Bus (auditoria-eventos).
+    /// Si no, registra cola en memoria + worker que envía por lotes a Event Grid.
+    /// </summary>
+    private static void RegistrarColaOWorkerSegunConfig(IServiceCollection services, IConfiguration configuration)
+    {
+        if (!string.IsNullOrWhiteSpace(configuration[ServiceBusAuditoriaConnectionString]))
+        {
+            services.AddSingleton<IEventGridEventQueue, ServiceBusEventGridEventQueue>();
+            return;
+        }
+        RegistrarColaYWorkerEventGrid(services, configuration);
+    }
+
+    /// <summary>
+    /// Registra la cola en memoria y el worker que envía por lotes a Event Grid (cuando no se usa Service Bus).
+    /// </summary>
+    private static void RegistrarColaYWorkerEventGrid(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<EventGridEventQueue>();
+        services.AddSingleton<IEventGridEventQueue>(sp => sp.GetRequiredService<EventGridEventQueue>());
+
+        var batchSize = configuration[LoggingEventGridBatchSize];
+        var flushIntervalMs = configuration[LoggingEventGridFlushIntervalMs];
+        var batchSizeInt = int.TryParse(batchSize, out var bs) ? bs : (int?)null;
+        var flushInt = int.TryParse(flushIntervalMs, out var fm) ? fm : (int?)null;
+
+        services.AddHostedService(sp =>
+        {
+            var client = sp.GetRequiredService<EventGridPublisherClient>();
+            var queue = sp.GetRequiredService<EventGridEventQueue>();
+            var loggerEventGrid = sp.GetService<ILoggerPort>();
+            return new EventGridBatchSenderHostedService(client, queue, loggerEventGrid, batchSizeInt, flushInt);
+        });
     }
 
     /// <summary>
@@ -147,11 +197,10 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Reemplaza el logger temporal con el EventGridLoggerAdapter
+    /// Reemplaza el logger temporal con el EventGridLoggerAdapter (encola a Event Grid por lotes).
     /// </summary>
     private static void ReemplazarLoggerTemporal(
         IServiceCollection services,
-        EventGridPublisherClient client,
         string servicioOrigen)
     {
         var existingLoggerService = services.FirstOrDefault(s => s.ServiceType == typeof(ILoggerPort) && s.Lifetime == ServiceLifetime.Singleton);
@@ -162,8 +211,9 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<ILoggerPort>(sp =>
         {
+            var queue = sp.GetRequiredService<IEventGridEventQueue>();
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
-            return new EventGridLoggerAdapter(client, servicioOrigen, httpContextAccessor);
+            return new EventGridLoggerAdapter(queue, servicioOrigen, httpContextAccessor);
         });
     }
 
@@ -196,27 +246,29 @@ public static class ServiceCollectionExtensions
 
         var serviceProvider = services.BuildServiceProvider();
         var existingClient = serviceProvider.GetService<EventGridPublisherClient>();
-        
-        // Si ya existe un cliente, reutilizarlo (no necesitamos obtener la key de nuevo)
+
         if (existingClient != null)
         {
+            if (serviceProvider.GetService<IEventGridEventQueue>() == null)
+                RegistrarColaOWorkerSegunConfig(services, configuration);
             RegistrarAuditoriaAdapter(services, existingClient, servicioOrigen);
             return services;
         }
 
-        // Si no existe cliente, crear uno nuevo reutilizando la lógica existente
         var endpoint = ObtenerEndpoint(configuration);
         var (key, _) = ObtenerTopicKey(services, configuration);
         var client = CrearEventGridClient(endpoint, key);
         services.AddSingleton(client);
 
+        if (serviceProvider.GetService<IEventGridEventQueue>() == null)
+            RegistrarColaOWorkerSegunConfig(services, configuration);
         RegistrarAuditoriaAdapter(services, client, servicioOrigen);
 
         return services;
     }
 
     /// <summary>
-    /// Registra el adaptador de auditoría con Event Grid
+    /// Registra el adaptador de auditoría (encola a Event Grid por lotes).
     /// </summary>
     private static void RegistrarAuditoriaAdapter(
         IServiceCollection services,
@@ -225,9 +277,10 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<IAuditoriaPort>(sp =>
         {
+            var queue = sp.GetRequiredService<IEventGridEventQueue>();
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
-            var logger = sp.GetService<Microsoft.Extensions.Logging.ILogger<EventGridAuditoriaAdapter>>();
-            return new EventGridAuditoriaAdapter(client, servicioOrigen, logger, httpContextAccessor);
+            var loggerEventGrid = sp.GetService<ILoggerPort>();
+            return new EventGridAuditoriaAdapter(queue, servicioOrigen, loggerEventGrid, httpContextAccessor);
         });
     }
 }

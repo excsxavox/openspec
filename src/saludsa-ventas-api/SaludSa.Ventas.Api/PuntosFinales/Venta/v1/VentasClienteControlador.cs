@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -23,15 +24,60 @@ public class VentasClienteControlador : ControllerBase
     private readonly ILoggerPort _loggerEventGrid;
     private readonly CrearVentaConClienteCasoDeUso _crearVentaConClienteCasoDeUso;
     private readonly ObtenerClientePorCedulaCasoDeUso _obtenerClientePorCedulaCasoDeUso;
+    private readonly ICambiarPlanCasoDeUso _cambiarPlanCasoDeUso;
 
     public VentasClienteControlador(
         ILoggerPort loggerEventGrid,
         CrearVentaConClienteCasoDeUso crearVentaConClienteCasoDeUso,
-        ObtenerClientePorCedulaCasoDeUso obtenerClientePorCedulaCasoDeUso)
+        ObtenerClientePorCedulaCasoDeUso obtenerClientePorCedulaCasoDeUso,
+        ICambiarPlanCasoDeUso cambiarPlanCasoDeUso)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _crearVentaConClienteCasoDeUso = crearVentaConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(crearVentaConClienteCasoDeUso));
         _obtenerClientePorCedulaCasoDeUso = obtenerClientePorCedulaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerClientePorCedulaCasoDeUso));
+        _cambiarPlanCasoDeUso = cambiarPlanCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarPlanCasoDeUso));
+    }
+
+    /// <summary>
+    /// Obtiene el ID de compañía y usuario de auditoría del token JWT
+    /// </summary>
+    /// <param name="accion">Nombre de la acción para logging</param>
+    /// <returns>Tupla con idCompania y usuarioAuditoria</returns>
+    private (Guid IdCompania, string UsuarioAuditoria) ObtenerDatosAutenticacion(string accion)
+    {
+        var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+
+        // Obtener ID del usuario desde el token JWT enviado por el frontend
+        string usuarioAuditoria;
+        try
+        {
+            var idUsuario = User.ObtenerIdUsuario();
+            usuarioAuditoria = idUsuario.ToString();
+
+            _loggerEventGrid.Info($"Usuario obtenido del token JWT para {accion}", new Dictionary<string, string>
+            {
+                { "IdUsuario", usuarioAuditoria },
+                { "IdCompania", idCompania.ToString() },
+                { "EstaAutenticado", (User.Identity?.IsAuthenticated ?? false).ToString() }
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            // Log detallado para diagnosticar el problema
+            var claimsDisponibles = User.Claims.Select(c => $"{c.Type}={c.Value}").ToList();
+            _loggerEventGrid.Warning($"No se pudo obtener ID del usuario del token para {accion}", new Dictionary<string, string>
+            {
+                { "Error", ex.Message },
+                { "ClaimsDisponibles", string.Join("; ", claimsDisponibles) },
+                { "CantidadClaims", claimsDisponibles.Count.ToString() },
+                { "EstaAutenticado", (User.Identity?.IsAuthenticated ?? false).ToString() }
+            });
+
+            // Si no se puede obtener el ID del usuario del token, usar valor por defecto
+            usuarioAuditoria = UsuarioSistema;
+        }
+
+        return (idCompania, usuarioAuditoria);
     }
 
     /// <summary>
@@ -58,37 +104,7 @@ public class VentasClienteControlador : ControllerBase
                 { "Venta", (request.Venta != null).ToString() }
             });
 
-            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-
-            // Obtener ID del usuario desde el token JWT enviado por el frontend
-            string usuarioAuditoria;
-            try
-            {
-                var idUsuario = User.ObtenerIdUsuario();
-                usuarioAuditoria = idUsuario.ToString();
-
-                _loggerEventGrid.Info("Usuario obtenido del token JWT", new Dictionary<string, string>
-                {
-                    { "IdUsuario", usuarioAuditoria },
-                    { "IdCompania", idCompania.ToString() },
-                    { "EstaAutenticado", (User.Identity?.IsAuthenticated ?? false).ToString() }
-                });
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                // Log detallado para diagnosticar el problema
-                var claimsDisponibles = User.Claims.Select(c => $"{c.Type}={c.Value}").ToList();
-                _loggerEventGrid.Warning("No se pudo obtener ID del usuario del token", new Dictionary<string, string>
-                {
-                    { "Error", ex.Message },
-                    { "ClaimsDisponibles", string.Join("; ", claimsDisponibles) },
-                    { "CantidadClaims", claimsDisponibles.Count.ToString() },
-                    { "EstaAutenticado", (User.Identity?.IsAuthenticated ?? false).ToString() }
-                });
-
-                // Si no se puede obtener el ID del usuario del token, usar valor por defecto
-                usuarioAuditoria = UsuarioSistema;
-            }
+            var (idCompania, usuarioAuditoria) = ObtenerDatosAutenticacion("CrearVentaConCliente");
 
             var resultado = await _crearVentaConClienteCasoDeUso.EjecutarAsync(
                 request, idCompania, usuarioAuditoria, cancellationToken);
@@ -106,6 +122,54 @@ public class VentasClienteControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al crear cliente con venta", ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            return this.ErrorDesdeExcepcion(ex, "Error al procesar solicitud");
+        }
+    }
+
+    /// <summary>
+    /// Cambia el plan de una venta cancelando la venta actual y creando una nueva venta
+    /// </summary>
+    [HttpPost("cambiar-plan")]
+    [ProducesResponseType(typeof(RespuestaApi<CambiarPlanResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<CambiarPlanResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> CambiarPlan(
+        [FromBody] CambiarPlanRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Cambio de plan de venta", new Dictionary<string, string>
+            {
+                { ClaveLogAccion, "CambiarPlan" },
+                { "IdVentaActual", request.IdVentaActual.ToString() },
+                { "Contratante", (request.DatosNuevaVenta.Contratante != null).ToString() },
+                { "Empresa", (request.DatosNuevaVenta.Empresa != null).ToString() },
+                { "Titular", (request.DatosNuevaVenta.Titular != null).ToString() },
+                { "Facturacion", (request.DatosNuevaVenta.Facturacion != null).ToString() },
+                { "Venta", (request.DatosNuevaVenta.Venta != null).ToString() }
+            });
+
+            var (idCompania, usuarioAuditoria) = ObtenerDatosAutenticacion("CambiarPlan");
+
+            var resultado = await _cambiarPlanCasoDeUso.EjecutarAsync(
+                request, idCompania, usuarioAuditoria, cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                return this.BadRequest("Error al cambiar plan de venta", resultado.Errores);
+            }
+
+            var response = resultado.Valor!;
+            return response.NuevaVenta.Venta != null
+                ? this.Created(response, response.Mensaje)
+                : this.Ok(response, response.Mensaje);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al cambiar plan de venta", ex,
                 new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
             return this.ErrorDesdeExcepcion(ex, "Error al procesar solicitud");
         }

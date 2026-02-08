@@ -17,5 +17,6 @@ public sealed class ProductoClienteDominio
     public Guid IdClienteTipoContratante { get; init; }
     public Guid IdClienteTipoTitular { get; init; }
     public Guid? IdClienteConsulta { get; init; } // ID del cliente que se está consultando
-    public string? NumeroCertificado { get; init; }
+    public string? NumeroCertificado { get; init; } // Número de certificado para consultar dependientes
+    public int? IdContratoAffinity { get; init; } // ID del contrato en Affinity para consultar pagos e instalmentos
 }
