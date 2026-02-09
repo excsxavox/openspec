@@ -12,7 +12,12 @@ public record ObtenerGruposProductoRequest(
     /// <summary>
     /// Tipo de cliente para filtrar: NATURAL, JURIDICO o null para todos
     /// </summary>
-    string? tipoCliente = null
+    string? tipoCliente = null,
+    /// <summary>
+    /// Si true (por defecto), solo grupos/planes con is_available_for_form. Si false, todos (activos e inactivos).
+    /// Por defecto true para no romper clientes que no envían el campo (comportamiento ya desplegado).
+    /// </summary>
+    bool? SoloActivos = true
 );
 
 /// <summary>

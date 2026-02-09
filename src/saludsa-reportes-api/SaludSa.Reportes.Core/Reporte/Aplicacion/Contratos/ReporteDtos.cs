@@ -110,6 +110,7 @@ public record ReporteVentasConsultaRequest(
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? GrupoProducto = null,  // Filtro opcional: lista de grupos de producto (acepta "grupoProducto" en JSON)
     List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
 )
 {
@@ -168,6 +169,7 @@ public record ReporteVentasExportarRequest(
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? GrupoProducto = null,  // Filtro opcional: lista de grupos de producto (acepta "grupoProducto" en JSON)
     List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
 )
 {

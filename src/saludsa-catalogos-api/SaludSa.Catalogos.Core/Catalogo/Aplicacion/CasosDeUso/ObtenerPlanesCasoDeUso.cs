@@ -61,7 +61,8 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
             var planes = FiltrarPlanesAsync(
                 jsonPlanes,
                 request.idSponsor,
-                request.idProductos);
+                request.idProductos,
+                (request.SoloActivos ?? true));
 
             _loggerEventGrid.Info(
                 "Se encontraron planes para Sponsor",
@@ -179,12 +180,13 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
     private List<PlanDto> FiltrarPlanesAsync(
         string jsonPlanes,
         long sponsorId,
-        List<long> idProductos)
+        List<long> idProductos,
+        bool soloActivos)
     {
         try
         {
             var planesArray = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
-            var planesDict = ProcesarPlanes(planesArray, sponsorId, idProductos);
+            var planesDict = ProcesarPlanes(planesArray, sponsorId, idProductos, soloActivos);
             return OrdenarPlanes(planesDict);
         }
         catch (Exception ex)
@@ -194,7 +196,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
         }
     }
 
-    private Dictionary<long, PlanDto> ProcesarPlanes(JsonElement planesArray, long sponsorId, List<long> idProductos)
+    private Dictionary<long, PlanDto> ProcesarPlanes(JsonElement planesArray, long sponsorId, List<long> idProductos, bool soloActivos)
     {
         var planesDict = new Dictionary<long, PlanDto>();
         var planesRechazados = new List<(long? planId, long? productId, string razon)>();
@@ -203,7 +205,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
         {
             try
             {
-                var planDto = ProcesarPlanParaFiltrado(plan, sponsorId, idProductos, out var razonRechazo);
+                var planDto = ProcesarPlanParaFiltrado(plan, sponsorId, idProductos, soloActivos, out var razonRechazo);
                 if (planDto != null && !planesDict.TryGetValue(planDto.Id, out _))
                 {
                     planesDict[planDto.Id] = planDto;
@@ -340,7 +342,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
     /// <summary>
     /// Obtiene un valor long de un JsonElement que puede ser int o double
     /// </summary>
-    private PlanDto? ProcesarPlanParaFiltrado(JsonElement plan, long sponsorId, List<long> idProductos, out string? razonRechazo)
+    private PlanDto? ProcesarPlanParaFiltrado(JsonElement plan, long sponsorId, List<long> idProductos, bool soloActivos, out string? razonRechazo)
     {
         razonRechazo = null;
 
@@ -388,7 +390,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
             return null;
         }
 
-        if (!EsPlanActivo(plan))
+        if (soloActivos && !EsPlanActivo(plan))
         {
             razonRechazo = "Plan no está activo (is_available_for_form != true)";
             return null;
