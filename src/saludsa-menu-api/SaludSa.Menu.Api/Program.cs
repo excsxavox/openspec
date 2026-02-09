@@ -3,6 +3,7 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Menu.Api.Grpc;
 using SaludSa.Menu.Core.Aplicacion;
 using SaludSa.Menu.Infraestructura;
+using PermisosServicioGrpc = SaludSa.Menu.Api.Grpc.PermisosServicioGrpc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -66,6 +67,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors("AllowAngular");
 app.UseAuthorization();
 app.MapGrpcService<MenuServicioGrpc>();
+app.MapGrpcService<PermisosServicioGrpc>();
 app.MapControllers();
 
 app.MapGet("/", () => Results.Ok(new

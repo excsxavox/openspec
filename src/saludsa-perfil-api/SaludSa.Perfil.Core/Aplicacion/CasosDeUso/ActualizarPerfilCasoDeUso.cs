@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
 using SaludSa.Perfil.Core.Aplicacion.Servicios;
@@ -16,22 +16,26 @@ public class ActualizarPerfilCasoDeUso
 {
     private readonly IRepositorioPerfil _repositorio;
     private readonly IServicioMenuExterno _servicioMenu;
-    private readonly ILogger<ActualizarPerfilCasoDeUso> _logger;
+    private readonly IRepositorioUsuarioPerfil _repositorioUsuarioPerfil;
+    private readonly IServicioInvalidacionPermisos _servicioInvalidacion;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     /// <param name="repositorio">Repositorio para operaciones de perfil</param>
     /// <param name="servicioMenu">Servicio externo para validar componentes de menú</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="repositorioUsuarioPerfil">Repositorio para obtener usuarios con un perfil</param>
+    /// <param name="servicioInvalidacion">Servicio para invalidar cache de permisos</param>
     public ActualizarPerfilCasoDeUso(
         IRepositorioPerfil repositorio,
         IServicioMenuExterno servicioMenu,
-        ILogger<ActualizarPerfilCasoDeUso> logger)
+        IRepositorioUsuarioPerfil repositorioUsuarioPerfil,
+        IServicioInvalidacionPermisos servicioInvalidacion)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _repositorioUsuarioPerfil = repositorioUsuarioPerfil ?? throw new ArgumentNullException(nameof(repositorioUsuarioPerfil));
+        _servicioInvalidacion = servicioInvalidacion ?? throw new ArgumentNullException(nameof(servicioInvalidacion));
     }
 
     /// <summary>
@@ -73,6 +77,9 @@ public class ActualizarPerfilCasoDeUso
                 usuarioAuditoria,
                 cancellationToken);
 
+        // Invalidar cache de permisos para todos los usuarios con este perfil
+        await InvalidarCachePermisosAsync(solicitud.IdPerfil, cancellationToken);
+
         return CrearRespuesta(perfilActualizado, (componentesActivos, componentesCreados, componentesActualizados));
     }
 
@@ -91,24 +98,12 @@ public class ActualizarPerfilCasoDeUso
 
         if (perfil == null)
         {
-            LogPerfilNoEncontrado(idPerfil);
             throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
         }
 
         return perfil;
     }
 
-    /// <summary>
-    /// Registra un log cuando el perfil no es encontrado
-    /// </summary>
-    /// <param name="idPerfil">ID del perfil no encontrado</param>
-    private void LogPerfilNoEncontrado(Guid idPerfil)
-    {
-        if (_logger.IsEnabled(LogLevel.Warning))
-        {
-            _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
-        }
-    }
 
     /// <summary>
     /// Valida que no exista otro perfil con el mismo nombre para la compañía
@@ -128,26 +123,9 @@ public class ActualizarPerfilCasoDeUso
             solicitud.IdPerfil,
             cancellationToken))
         {
-            LogNombreDuplicado(solicitud.NombrePerfil, idCompania);
             throw new EntidadYaExisteExcepcion(
                 "Perfil",
                 $"Ya existe otro perfil con el nombre '{solicitud.NombrePerfil}' para esta compañía");
-        }
-    }
-
-    /// <summary>
-    /// Registra un log cuando se intenta actualizar con nombre duplicado
-    /// </summary>
-    /// <param name="nombrePerfil">Nombre del perfil duplicado</param>
-    /// <param name="idCompania">ID de la compañía</param>
-    private void LogNombreDuplicado(string nombrePerfil, Guid idCompania)
-    {
-        if (_logger.IsEnabled(LogLevel.Warning))
-        {
-            _logger.LogWarning(
-                "Intento de actualizar perfil con nombre duplicado: {NombrePerfil} para la compañía {IdCompania}",
-                nombrePerfil,
-                idCompania);
         }
     }
 
@@ -193,20 +171,7 @@ public class ActualizarPerfilCasoDeUso
         if (componentesNoEncontrados.Count > 0)
         {
             var componentes = string.Join(", ", componentesNoEncontrados);
-            LogComponentesNoEncontrados(componentes);
             throw new ValidacionDominioExcepcion($"Componentes no encontrados: {componentes}");
-        }
-    }
-
-    /// <summary>
-    /// Registra un log cuando componentes no son encontrados
-    /// </summary>
-    /// <param name="componentes">Lista de componentes no encontrados</param>
-    private void LogComponentesNoEncontrados(string componentes)
-    {
-        if (_logger.IsEnabled(LogLevel.Warning))
-        {
-            _logger.LogWarning("Componentes no encontrados: {Componentes}", componentes);
         }
     }
 
@@ -227,7 +192,6 @@ public class ActualizarPerfilCasoDeUso
             var componente = componentesDict[componenteSolicitud.IdComponenteUI];
             if (componenteSolicitud.EsVisible && !componente.EsVisible)
             {
-                LogComponenteNoVisible(componente.Codigo);
                 throw new ValidacionDominioExcepcion(
                     $"El componente {componente.Codigo} no está visible");
             }
@@ -235,16 +199,21 @@ public class ActualizarPerfilCasoDeUso
     }
 
     /// <summary>
-    /// Registra un log cuando un componente no visible se solicita como visible
+    /// Invalida el cache de permisos para todos los usuarios con el perfil especificado
     /// </summary>
-    /// <param name="codigo">Código del componente</param>
-    private void LogComponenteNoVisible(string codigo)
+    /// <param name="idPerfil">ID del perfil</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    private async Task InvalidarCachePermisosAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken)
     {
-        if (_logger.IsEnabled(LogLevel.Warning))
+        var idsUsuarios = await _repositorioUsuarioPerfil.ObtenerUsuariosPorPerfilAsync(
+            idPerfil,
+            cancellationToken);
+
+        foreach (var idUsuario in idsUsuarios)
         {
-            _logger.LogWarning(
-                "El componente {Codigo} no está visible pero se solicitó como visible",
-                codigo);
+            await _servicioInvalidacion.InvalidarPermisosUsuarioAsync(idUsuario, cancellationToken);
         }
     }
 

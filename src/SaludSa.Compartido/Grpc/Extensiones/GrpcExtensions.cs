@@ -11,6 +11,7 @@ using SaludSa.Compartido.Grpc.Documentos;
 using SaludSa.Compartido.Grpc.Perfil;
 using SaludSa.Compartido.Grpc.Seguridad;
 using SaludSa.Compartido.Grpc.Usuarios;
+using SaludSa.Compartido.Grpc.Permisos;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -555,6 +556,78 @@ public static class GrpcExtensions
         services.AddScoped<IObtenerNombrePerfilPorUsuario, ObtenerNombrePerfilPorUsuarioGrpc>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Permisos en el contenedor de DI
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Permisos (ej: http://localhost:5003)</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcPermisos(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new ArgumentNullException(nameof(grpcUrl),
+                "La URL del servicio gRPC de Permisos es requerida");
+        }
+
+        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
+        if (!isHttps)
+        {
+            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
+        }
+
+        services.AddGrpcClient<PermisosGrpc.PermisosGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            var handler = new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
+                SslOptions = isHttps ? CrearOpcionesSsl() : null
+            };
+            options.HttpHandler = handler;
+            if (!isHttps)
+            {
+                options.HttpVersion = new Version(2, 0);
+            }
+        });
+
+        services.AddScoped<IServicioValidacionPermisos, PermisosGrpcClient>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Permisos con configuración desde IConfiguration
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:PermisosUrl")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcPermisos(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:PermisosUrl")
+    {
+        var grpcUrl = configuration[configKey];
+
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new InvalidOperationException(
+                $"La configuración '{configKey}' no está definida en appsettings.json. " +
+                $"Agrega la sección: {{ \"gRPC\": {{ \"PermisosUrl\": \"http://localhost:5003\" }} }}");
+        }
+
+        return services.AgregarClienteGrpcPermisos(grpcUrl);
     }
 }
 
