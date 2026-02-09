@@ -40,6 +40,7 @@ public class ServicioValidacionPermisos : IServicioValidacionPermisos
             var permiso = await _repositorio.ObtenerPermisoPorRutaAsync(
                 idUsuario,
                 rutaApi,
+                metodoHttp,
                 cancellationToken);
 
             if (permiso == null)

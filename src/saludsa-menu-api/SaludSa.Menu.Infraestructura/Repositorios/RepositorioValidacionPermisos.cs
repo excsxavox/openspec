@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Menu.Core.Dominio.Entidades;
 using SaludSa.Menu.Core.Puertos.Salida;
@@ -15,6 +16,7 @@ public class RepositorioValidacionPermisos : IRepositorioValidacionPermisos
     private readonly MenuContextoDb _contexto;
     private readonly IClientePerfilGrpc _clientePerfilGrpc;
     private readonly ILoggerPort _logger;
+    private readonly IServicioNormalizacionRutas _normalizacionRutas;
 
     /// <summary>
     /// Constructor del repositorio
@@ -22,14 +24,17 @@ public class RepositorioValidacionPermisos : IRepositorioValidacionPermisos
     /// <param name="contexto">Contexto de base de datos</param>
     /// <param name="clientePerfilGrpc">Cliente gRPC para consultar Perfil API</param>
     /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="normalizacionRutas">Servicio para normalizar rutas</param>
     public RepositorioValidacionPermisos(
         MenuContextoDb contexto,
         IClientePerfilGrpc clientePerfilGrpc,
-        ILoggerPort logger)
+        ILoggerPort logger,
+        IServicioNormalizacionRutas normalizacionRutas)
     {
         _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
         _clientePerfilGrpc = clientePerfilGrpc ?? throw new ArgumentNullException(nameof(clientePerfilGrpc));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _normalizacionRutas = normalizacionRutas ?? throw new ArgumentNullException(nameof(normalizacionRutas));
     }
 
     /// <summary>
@@ -39,18 +44,30 @@ public class RepositorioValidacionPermisos : IRepositorioValidacionPermisos
     public async Task<Permiso?> ObtenerPermisoPorRutaAsync(
         Guid idUsuario,
         string rutaApi,
+        string metodoHttp,
         CancellationToken cancellationToken = default)
     {
         try
         {
             // 1. Primero buscar si existe un permiso con SoloRequiereAutenticacion = true para esta ruta
             // Estos permisos no requieren que el usuario tenga el permiso asignado, solo estar autenticado
-            var permisoSoloAutenticacion = await _contexto.Permisos
+            // Normalizar la ruta API antes de comparar
+            var rutaNormalizada = _normalizacionRutas.NormalizarRuta(rutaApi, metodoHttp);
+            
+            // Obtener todos los permisos activos con SoloRequiereAutenticacion = true
+            var permisosSoloAutenticacion = await _contexto.Permisos
                 .Where(p => p.Activo
                     && p.API != null
-                    && p.API.Equals(rutaApi, StringComparison.OrdinalIgnoreCase)
                     && p.SoloRequiereAutenticacion)
-                .FirstOrDefaultAsync(cancellationToken);
+                .ToListAsync(cancellationToken);
+
+            // Comparar con rutas normalizadas de la BD
+            var permisoSoloAutenticacion = permisosSoloAutenticacion
+                .FirstOrDefault(p => 
+                {
+                    var rutaBdNormalizada = _normalizacionRutas.NormalizarRuta(p.API!, metodoHttp);
+                    return rutaBdNormalizada.Equals(rutaNormalizada, StringComparison.OrdinalIgnoreCase);
+                });
 
             if (permisoSoloAutenticacion != null)
             {
@@ -74,19 +91,26 @@ public class RepositorioValidacionPermisos : IRepositorioValidacionPermisos
             // - ComponenteUiPermiso.Permitido == true
             // - ComponenteUiPermiso.Activo == true
             // - Permiso.Activo == true
-            // - Permiso.API == rutaApi (comparación case-insensitive)
+            // - Permiso.API normalizado == rutaApi normalizada (comparación case-insensitive)
             // - Permiso.SoloRequiereAutenticacion == false (solo permisos que requieren asignación)
-            var permiso = await _contexto.ComponenteUiPermisos
+            var permisos = await _contexto.ComponenteUiPermisos
                 .Include(cup => cup.Permiso)
                 .Where(cup => idComponentesUILista.Contains(cup.IdComponenteUI)
                     && cup.Permitido
                     && cup.Activo
                     && cup.Permiso.Activo
                     && cup.Permiso.API != null
-                    && cup.Permiso.API.Equals(rutaApi, StringComparison.OrdinalIgnoreCase)
                     && !cup.Permiso.SoloRequiereAutenticacion)
                 .Select(cup => cup.Permiso)
-                .FirstOrDefaultAsync(cancellationToken);
+                .ToListAsync(cancellationToken);
+
+            // Comparar con rutas normalizadas
+            var permiso = permisos
+                .FirstOrDefault(p => 
+                {
+                    var rutaBdNormalizada = _normalizacionRutas.NormalizarRuta(p.API!, metodoHttp);
+                    return rutaBdNormalizada.Equals(rutaNormalizada, StringComparison.OrdinalIgnoreCase);
+                });
 
             return permiso;
         }

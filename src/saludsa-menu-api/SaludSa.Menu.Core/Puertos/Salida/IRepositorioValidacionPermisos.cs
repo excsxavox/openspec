@@ -13,11 +13,13 @@ public interface IRepositorioValidacionPermisos
     /// </summary>
     /// <param name="idUsuario">ID del usuario</param>
     /// <param name="rutaApi">Ruta API a validar (ej: "/api/usuarios/v1/crear")</param>
+    /// <param name="metodoHttp">Método HTTP de la petición (GET, POST, PUT, DELETE, etc.)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Permiso encontrado que coincide con la ruta API, o null si no tiene permiso</returns>
     Task<Permiso?> ObtenerPermisoPorRutaAsync(
         Guid idUsuario,
         string rutaApi,
+        string metodoHttp,
         CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Menu.Core.Puertos.Salida;
 using SaludSa.Menu.Infraestructura.Grpc;
@@ -45,6 +47,9 @@ public static class InyeccionDependenciasInfraestructura
         // Cliente gRPC de Perfil
         services.AgregarClienteGrpcPerfil(configuration);
         services.AddScoped<IClientePerfilGrpc, ClientePerfilGrpc>();
+
+        // Servicio de normalización de rutas (requerido por RepositorioValidacionPermisos)
+        services.AddScoped<IServicioNormalizacionRutas, ServicioNormalizacionRutas>();
 
         // Repositorios
         services.AddScoped<IComponenteUIRepositorio, ComponenteUIRepositorio>();
