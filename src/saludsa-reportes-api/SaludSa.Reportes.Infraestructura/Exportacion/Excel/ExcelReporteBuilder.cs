@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Reflection;
+using System.Runtime.Versioning;
 using ClosedXML.Excel;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Utilities;
@@ -7,8 +8,10 @@ using SaludSa.Compartido.Utilities;
 namespace Reportes.Infraestructura.Exportacion.Excel;
 
 /// <summary>
-/// Builder para construir reportes en formato Excel usando ClosedXML
+/// Builder para construir reportes en formato Excel usando ClosedXML.
+/// Usa System.Drawing para redimensionar el logo; compatible con Windows.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public class ExcelReporteBuilder : IReporteBuilder
 {
     /// <summary>Columna desde la que empieza todo el contenido del reporte (B).</summary>
@@ -124,25 +127,45 @@ public class ExcelReporteBuilder : IReporteBuilder
         _nombreSponsor = nombreSponsor;
     }
 
+    private const int FilaSponsor = 3;
+    private const int FilaPeriodo = 4;
+
     /// <summary>
     /// Agrega la tabla con los datos del reporte; las columnas se obtienen por reflexión o por columnMappings.
     /// </summary>
     public void AddTable<T>(List<T> data, Dictionary<string, string>? columnMappings = null)
     {
-        if (data == null)
-        {
-            data = new List<T>();
-        }
+        data ??= new List<T>();
 
         var propiedades = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
         var columnas = propiedades.Length;
         var ultimaColumnaDatos = ColumnaInicioContenido + columnas - 1;
 
-        const int FilaSponsor = 3;
-        const int FilaPeriodo = 4;
+        EscribirFilaSponsorYPeriodo(ultimaColumnaDatos);
+        AplicarMergeYBordeCabecera(ultimaColumnaDatos, columnas);
 
-        // Fila 3: Nombre del sponsor (si existe); logo opcional en A
-        var celdaSponsorFila = _worksheet.Cell(FilaSponsor, ColumnaInicioContenido);
+        _filaActual = FilaTablaEncabezados;
+        EscribirEncabezadosTabla(propiedades, columnMappings);
+        _worksheet.Row(_filaActual).Height = 20;
+        _filaActual++;
+
+        EscribirFilasDatos(data, propiedades);
+
+        if (columnas > 0 && _filaActual - 1 >= FilaTablaEncabezados)
+        {
+            _worksheet.Range(FilaTablaEncabezados, ColumnaInicioContenido, _filaActual - 1, ultimaColumnaDatos).SetAutoFilter();
+        }
+
+        _worksheet.Columns().AdjustToContents();
+    }
+
+    /// <summary>
+    /// Escribe fila 3 (sponsor + logo opcional a la derecha del header) y fila 4 (periodo).
+    /// </summary>
+    /// <param name="ultimaColumnaDatos">Última columna del contenido del reporte; el logo se coloca a la derecha (columna siguiente).</param>
+    private void EscribirFilaSponsorYPeriodo(int ultimaColumnaDatos)
+    {
+        var celdaSponsor = _worksheet.Cell(FilaSponsor, ColumnaInicioContenido);
         if (_logoBytes != null)
         {
             try
@@ -150,16 +173,15 @@ public class ExcelReporteBuilder : IReporteBuilder
                 using var ms = new MemoryStream(_logoBytes);
                 using var image = Image.FromStream(ms);
                 var logoRedimensionado = RedimensionarImagen(image, 100, 50);
-
                 var logoStream = new MemoryStream();
                 logoRedimensionado.Save(logoStream, System.Drawing.Imaging.ImageFormat.Png);
                 logoStream.Position = 0;
-
+                // Logo a la derecha del header (al lado derecho cuando viene con id sponsor)
+                var columnaLogo = ultimaColumnaDatos + 1;
                 _worksheet.AddPicture(logoStream)
-                    .MoveTo(_worksheet.Cell(FilaSponsor, 1))
+                    .MoveTo(_worksheet.Cell(FilaSponsor, columnaLogo))
                     .WithSize(100, 50);
-
-                celdaSponsorFila = _worksheet.Cell(FilaSponsor, ColumnaInicioContenido);
+                celdaSponsor = _worksheet.Cell(FilaSponsor, ColumnaInicioContenido);
             }
             catch
             {
@@ -169,38 +191,67 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         if (!string.IsNullOrEmpty(_nombreSponsor))
         {
-            celdaSponsorFila.Value = _nombreSponsor;
-            celdaSponsorFila.Style.Font.FontSize = 12;
-            celdaSponsorFila.Style.Font.Bold = true;
-            celdaSponsorFila.Style.Font.FontColor = _colorAzulTexto;
-            celdaSponsorFila.Style.Fill.BackgroundColor = _colorBlanco;
-            celdaSponsorFila.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-            celdaSponsorFila.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            celdaSponsor.Value = _nombreSponsor;
+            celdaSponsor.Style.Font.FontSize = 12;
+            celdaSponsor.Style.Font.Bold = true;
+            celdaSponsor.Style.Font.FontColor = _colorAzulTexto;
+            celdaSponsor.Style.Fill.BackgroundColor = _colorBlanco;
+            celdaSponsor.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            celdaSponsor.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         }
 
         _worksheet.Row(FilaSponsor).Height = 25;
 
-        // Fila 4: Fecha de búsqueda / periodo
-        var resumenTexto = GenerarResumenFechas();
         var celdaPeriodo = _worksheet.Cell(FilaPeriodo, ColumnaInicioContenido);
-        celdaPeriodo.Value = resumenTexto;
+        celdaPeriodo.Value = GenerarResumenFechas();
         celdaPeriodo.Style.Font.FontSize = 12;
         celdaPeriodo.Style.Font.FontColor = _colorAzulTexto;
         celdaPeriodo.Style.Fill.BackgroundColor = _colorBlanco;
         celdaPeriodo.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         celdaPeriodo.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         _worksheet.Row(FilaPeriodo).Height = 25;
+    }
 
-        // Filas 4, 5 y 6: vacías dentro del bloque de cabecera (borde hasta 5-6). Tabla empieza en fila 7.
-        _filaActual = FilaTablaEncabezados;
+    /// <summary>
+    /// Aplica merge y borde al bloque de cabecera (filas 2-5).
+    /// Layout: fila 2 = título, fila 3 = sponsor (si existe), fila 4 = periodo/fecha búsqueda, fila 5 = vacía; borde inferior en fila 5.
+    /// </summary>
+    private void AplicarMergeYBordeCabecera(int ultimaColumnaDatos, int columnas)
+    {
+        if (columnas <= 0)
+        {
+            return;
+        }
 
-        // Fila 7: Encabezados de la tabla (fondo azul oscuro #4472C4, texto blanco)
+        _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, ultimaColumnaDatos).Merge();
+        _worksheet.Range(FilaSponsor, ColumnaInicioContenido, FilaSponsor, ultimaColumnaDatos).Merge();
+        _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, ultimaColumnaDatos).Merge();
+        _worksheet.Range(FilaCabeceraFin, ColumnaInicioContenido, FilaCabeceraFin, ultimaColumnaDatos).Merge();
+
+        var rangoCabecera = _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraFin, ultimaColumnaDatos);
+        rangoCabecera.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        rangoCabecera.Style.Border.OutsideBorderColor = _colorBordeCabecera;
+        rangoCabecera.Style.Border.InsideBorder = XLBorderStyleValues.None;
+
+        for (var f = FilaCabeceraInicio; f < FilaCabeceraFin; f++)
+        {
+            _worksheet.Range(f, ColumnaInicioContenido, f, ultimaColumnaDatos).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+            _worksheet.Range(f, ColumnaInicioContenido, f, ultimaColumnaDatos).Style.Border.BottomBorderColor = _colorBlanco;
+            _worksheet.Range(f + 1, ColumnaInicioContenido, f + 1, ultimaColumnaDatos).Style.Border.TopBorder = XLBorderStyleValues.Thin;
+            _worksheet.Range(f + 1, ColumnaInicioContenido, f + 1, ultimaColumnaDatos).Style.Border.TopBorderColor = _colorBlanco;
+        }
+    }
+
+    /// <summary>
+    /// Escribe la fila de encabezados de la tabla (fila 7).
+    /// </summary>
+    private void EscribirEncabezadosTabla(PropertyInfo[] propiedades, Dictionary<string, string>? columnMappings)
+    {
         var columnaActual = ColumnaInicioContenido;
         foreach (var propiedad in propiedades)
         {
-            var nombreColumna = ObtenerNombreColumna(propiedad.Name, columnMappings);
             var headerCell = _worksheet.Cell(_filaActual, columnaActual);
-            headerCell.Value = nombreColumna;
+            headerCell.Value = ObtenerNombreColumna(propiedad.Name, columnMappings);
             headerCell.Style.Font.Bold = true;
             headerCell.Style.Font.FontColor = _colorBlanco;
             headerCell.Style.Fill.BackgroundColor = _colorAzulTexto;
@@ -210,95 +261,70 @@ public class ExcelReporteBuilder : IReporteBuilder
             headerCell.Style.Border.OutsideBorderColor = XLColor.Black;
             columnaActual++;
         }
+    }
 
-        // Merge todo el bloque de cabecera (filas 2 a 5): título 2, sponsor 3, periodo 4, vacía 5
-        if (columnas > 0)
-        {
-            _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, ultimaColumnaDatos).Merge();
-            _worksheet.Range(FilaSponsor, ColumnaInicioContenido, FilaSponsor, ultimaColumnaDatos).Merge();
-            _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, ultimaColumnaDatos).Merge();
-            _worksheet.Range(FilaCabeceraFin, ColumnaInicioContenido, FilaCabeceraFin, ultimaColumnaDatos).Merge();
-
-            // Borde exterior del bloque cabecera (filas 2-5); la parte baja del borde va en la fila 5
-            var rangoCabecera = _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraFin, ultimaColumnaDatos);
-            rangoCabecera.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-            rangoCabecera.Style.Border.OutsideBorderColor = _colorBordeCabecera;
-            rangoCabecera.Style.Border.InsideBorder = XLBorderStyleValues.None;
-
-            // Ocultar la línea entre filas (2-3, 3-4, 4-5): bordes internos en blanco
-            for (var f = FilaCabeceraInicio; f < FilaCabeceraFin; f++)
-            {
-                var filaInferior = _worksheet.Range(f, ColumnaInicioContenido, f, ultimaColumnaDatos);
-                filaInferior.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
-                filaInferior.Style.Border.BottomBorderColor = _colorBlanco;
-                var filaSiguiente = _worksheet.Range(f + 1, ColumnaInicioContenido, f + 1, ultimaColumnaDatos);
-                filaSiguiente.Style.Border.TopBorder = XLBorderStyleValues.Thin;
-                filaSiguiente.Style.Border.TopBorderColor = _colorBlanco;
-            }
-        }
-
-        _worksheet.Row(_filaActual).Height = 20;
-        _filaActual++;
-
-        // Filas de datos (desde columna B)
+    /// <summary>
+    /// Escribe todas las filas de datos aplicando formato por tipo.
+    /// </summary>
+    private void EscribirFilasDatos<T>(List<T> data, PropertyInfo[] propiedades)
+    {
         foreach (var item in data)
         {
-            columnaActual = ColumnaInicioContenido;
+            var columnaActual = ColumnaInicioContenido;
             foreach (var propiedad in propiedades)
             {
                 var dataCell = _worksheet.Cell(_filaActual, columnaActual);
-                var valor = propiedad.GetValue(item);
-
-                // Aplicar formato según el tipo
-                if (valor is DateTime fecha)
-                {
-                    dataCell.Value = fecha;
-                    dataCell.Style.DateFormat.Format = "dd/MM/yyyy";
-                }
-                else if (valor != null && valor.GetType() == typeof(DateTime?))
-                {
-                    var fechaNula = (DateTime?)valor;
-                    if (fechaNula.HasValue)
-                    {
-                        dataCell.Value = fechaNula.Value;
-                        dataCell.Style.DateFormat.Format = "dd/MM/yyyy";
-                    }
-                }
-                else if (valor is decimal decimalValor)
-                {
-                    dataCell.Value = decimalValor;
-                    dataCell.Style.NumberFormat.Format = "#,##0.00";
-                }
-                else if (valor != null && valor.GetType() == typeof(decimal?))
-                {
-                    var decimalNulo = (decimal?)valor;
-                    if (decimalNulo.HasValue)
-                    {
-                        dataCell.Value = decimalNulo.Value;
-                        dataCell.Style.NumberFormat.Format = "#,##0.00";
-                    }
-                }
-                else
-                {
-                    dataCell.Value = valor?.ToString() ?? string.Empty;
-                }
-
+                EscribirValorConFormato(dataCell, propiedad.GetValue(item));
                 dataCell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
                 dataCell.Style.Border.OutsideBorderColor = XLColor.Black;
                 columnaActual++;
             }
             _filaActual++;
         }
+    }
 
-        // AutoFiltro en toda la tabla (fila 7 = encabezados hasta última fila de datos)
-        var ultimaFilaTabla = _filaActual - 1;
-        if (columnas > 0 && ultimaFilaTabla >= FilaTablaEncabezados)
+    /// <summary>
+    /// Escribe un valor en la celda aplicando formato según el tipo (fecha, decimal, texto).
+    /// </summary>
+    private static void EscribirValorConFormato(IXLCell dataCell, object? valor)
+    {
+        if (valor is DateTime fecha)
         {
-            _worksheet.Range(FilaTablaEncabezados, ColumnaInicioContenido, ultimaFilaTabla, ultimaColumnaDatos).SetAutoFilter();
+            dataCell.Value = fecha;
+            dataCell.Style.DateFormat.Format = "dd/MM/yyyy";
+            return;
         }
 
-        // Auto-ajustar todas las columnas
-        _worksheet.Columns().AdjustToContents();
+        if (valor != null && valor.GetType() == typeof(DateTime?))
+        {
+            var fechaNula = (DateTime?)valor;
+            if (fechaNula.HasValue)
+            {
+                dataCell.Value = fechaNula.Value;
+                dataCell.Style.DateFormat.Format = "dd/MM/yyyy";
+            }
+            return;
+        }
+
+        if (valor is decimal decimalValor)
+        {
+            dataCell.Value = decimalValor;
+            dataCell.Style.NumberFormat.Format = "#,##0.00";
+            return;
+        }
+
+        if (valor != null && valor.GetType() == typeof(decimal?))
+        {
+            var decimalNulo = (decimal?)valor;
+            if (decimalNulo.HasValue)
+            {
+                dataCell.Value = decimalNulo.Value;
+                dataCell.Style.NumberFormat.Format = "#,##0.00";
+            }
+            return;
+        }
+
+        dataCell.Value = valor?.ToString() ?? string.Empty;
     }
 
     /// <summary>

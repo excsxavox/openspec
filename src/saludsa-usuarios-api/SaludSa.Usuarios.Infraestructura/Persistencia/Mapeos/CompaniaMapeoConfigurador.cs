@@ -37,6 +37,10 @@ public class CompaniaMapeoConfigurador : IEntityTypeConfiguration<Compania>
             .IsRequired()
             .HasConversion<int>();
 
+        builder.Property(e => e.LogoUrl)
+            .HasColumnName("LogoUrl")
+            .HasMaxLength(500);
+
         // Campos de auditoría
         builder.ConfigureAuditoria();
 

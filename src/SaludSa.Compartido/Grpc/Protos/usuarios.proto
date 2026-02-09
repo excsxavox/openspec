@@ -58,6 +58,7 @@ message ObtenerIdAffinityPorCompaniaRespuesta {
   string id_codigo_rol = 3; // IdCodigoRol de CompaniaNegocio (vacío si no se encuentra)
   string codigo_rol = 4; // CodigoRol de CompaniaNegocio (vacío si no se encuentra)
   string nombre_compania = 5; // Nombre de la compañía (RazonSocial) (vacío si no se encuentra)
+  string logo_url = 6; // URL del blob para obtener la imagen del logo (tabla Companias.LogoUrl) (vacío si no se encuentra)
 }
 // Solicitud para obtener lugar por ID
 message ObtenerLugarPorIdSolicitud {

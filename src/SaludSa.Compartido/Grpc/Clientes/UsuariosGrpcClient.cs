@@ -100,7 +100,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         }
     }
 
-    public async Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+    public async Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
@@ -117,8 +117,10 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
 
             // Convertir 0 a null (gRPC no acepta null en int32)
             int? idAffinity = respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity;
+            string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
+            string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
 
-            return (idAffinity, respuesta.Encontrado);
+            return (idAffinity, respuesta.Encontrado, nombreCompania, logoUrl);
         }
         catch (RpcException ex)
         {

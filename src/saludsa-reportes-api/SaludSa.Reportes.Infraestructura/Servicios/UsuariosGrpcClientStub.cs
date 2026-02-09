@@ -1,0 +1,31 @@
+using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
+
+namespace Reportes.Infraestructura.Servicios;
+
+/// <summary>
+/// Stub del cliente gRPC de Usuarios cuando no está configurada la URL.
+/// Permite que la API de Reportes arranque; las exportaciones con sponsor no obtendrán nombre/logo por gRPC.
+/// </summary>
+public class UsuariosGrpcClientStub : IUsuariosGrpcClient
+{
+    /// <inheritdoc />
+    public Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerIdAffinityPorCompaniaAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<(int?, bool, string?, string?)>((null, false, null, null));
+    }
+
+    /// <inheritdoc />
+    public Task<LugarRespuestaDto> ObtenerLugarPorIdAsync(Guid idLugar, CancellationToken cancellationToken = default)
+    {
+        throw new NotSupportedException("Cliente gRPC Usuarios no configurado (gRPC:UsuariosUrl). No se puede obtener lugar por ID.");
+    }
+
+    /// <inheritdoc />
+    public Task<ZonaRespuestaDto> ObtenerZonaPorIdAsync(Guid idZona, CancellationToken cancellationToken = default)
+    {
+        throw new NotSupportedException("Cliente gRPC Usuarios no configurado (gRPC:UsuariosUrl). No se puede obtener zona por ID.");
+    }
+}

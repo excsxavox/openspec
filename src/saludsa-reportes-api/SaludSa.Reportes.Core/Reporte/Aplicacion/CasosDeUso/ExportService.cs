@@ -95,9 +95,11 @@ public class ExportService
             var datos = await provider.ObtenerDatosAsync(filtros, cancellationToken);
 
             byte[]? logo = null;
+            string? nombreSponsor = null;
             if (!string.IsNullOrEmpty(request.SponsorId))
             {
-                logo = await ObtenerLogoAsync(request.SponsorId);
+                var datosSponsorServicio = _serviceProvider.GetRequiredService<IObtenerDatosSponsorParaReporteServicio>();
+                (nombreSponsor, logo) = await datosSponsorServicio.ObtenerNombreYLogoAsync(request.SponsorId, cancellationToken);
             }
 
             var fechaDesde = ExtraerFechaDesde(filtros);
@@ -117,10 +119,8 @@ public class ExportService
                 builder.AddLogo(logo);
             }
 
-            if (!string.IsNullOrEmpty(request.SponsorId))
+            if (!string.IsNullOrEmpty(nombreSponsor))
             {
-                var nombreSponsorServicio = _serviceProvider.GetRequiredService<INombreSponsorServicio>();
-                var nombreSponsor = await nombreSponsorServicio.ObtenerNombrePorIdAsync(request.SponsorId, cancellationToken);
                 builder.AddSponsorNombre(nombreSponsor);
             }
 
@@ -158,35 +158,6 @@ public class ExportService
         catch (JsonException ex)
         {
             throw new ArgumentException("Los filtros proporcionados no son válidos para el tipo de reporte solicitado", ex);
-        }
-    }
-
-    private async Task<byte[]?> ObtenerLogoAsync(string sponsorId)
-    {
-        try
-        {
-            var logoPath = _configuration["Exportacion:LogoPath"];
-            if (string.IsNullOrEmpty(logoPath))
-            {
-                _logger.LogWarning("Ruta de logos no configurada en appsettings");
-                return null;
-            }
-
-            var rutaCompleta = Path.Combine(logoPath, $"{sponsorId}.png");
-            
-            if (!File.Exists(rutaCompleta))
-            {
-                _logger.LogWarning("Logo no encontrado para SponsorId: {SponsorId} en ruta: {Ruta}", sponsorId, rutaCompleta);
-                return null;
-            }
-
-            var logoBytes = await File.ReadAllBytesAsync(rutaCompleta);
-            return logoBytes;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Error al obtener logo para SponsorId: {SponsorId}", sponsorId);
-            return null;
         }
     }
 

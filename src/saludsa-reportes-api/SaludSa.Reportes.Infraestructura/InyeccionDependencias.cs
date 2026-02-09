@@ -37,6 +37,7 @@ public static class InyeccionDependencias
         // Registrar servicios de infraestructura
         services.AddScoped<IBlobStorageService, BlobStorageService>();
         services.AddScoped<INombreSponsorServicio, NombreSponsorServicio>();
+        services.AddScoped<IObtenerDatosSponsorParaReporteServicio, ObtenerDatosSponsorParaReporteServicio>();
         services.AddSingleton<ServiceBusService>();
         services.AddHostedService<ServiceBusWorker>();
         services.AddScoped<IRealtimeNotificationService, SignalRNotificationService>();

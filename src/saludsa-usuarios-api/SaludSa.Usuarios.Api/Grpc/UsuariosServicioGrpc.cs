@@ -103,7 +103,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 _logger.LogInformation("Consultando IdAffinity para IdCompania: {IdCompania}", idCompania);
             }
 
-            var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
+            var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania, logoUrl) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
                 idCompania,
                 context.CancellationToken);
 
@@ -129,7 +129,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 Encontrado = encontrado,
                 IdCodigoRol = idCodigoRol?.ToString() ?? string.Empty,
                 CodigoRol = codigoRol ?? string.Empty,
-                NombreCompania = nombreCompania ?? string.Empty
+                NombreCompania = nombreCompania ?? string.Empty,
+                LogoUrl = logoUrl ?? string.Empty
             };
         }
         catch (Exception ex)
