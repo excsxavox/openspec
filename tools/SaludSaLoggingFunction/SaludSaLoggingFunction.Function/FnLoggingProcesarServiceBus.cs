@@ -34,18 +34,48 @@ public class FnLoggingProcesarServiceBus
         _logger.LogInformation("Mensaje de Service Bus recibido: MessageId={MessageId}",
             message.MessageId);
 
+        var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+        var body = message.Body?.ToString() ?? "{}";
+
         var eventType = message.ApplicationProperties.TryGetValue("EventType", out var et)
             ? et?.ToString()
             : null;
 
+        // Si no hay EventType en propiedades, intentar inferirlo del cuerpo del mensaje
         if (string.IsNullOrEmpty(eventType))
         {
-            _logger.LogWarning("Mensaje sin EventType. MessageId={MessageId}. Se ignora.", message.MessageId);
-            return;
-        }
+            try
+            {
+                // Intentar deserializar como ReporteEvento primero
+                var reporteEvent = JsonSerializer.Deserialize<ReporteEvento>(body, jsonOptions);
+                if (reporteEvent != null && !string.IsNullOrEmpty(reporteEvent.TipoEvento))
+                {
+                    eventType = reporteEvent.TipoEvento;
+                    _logger.LogInformation("EventType inferido del cuerpo del mensaje: {EventType}. MessageId={MessageId}", eventType, message.MessageId);
+                }
+                else
+                {
+                    // Intentar como LogEvento
+                    var logEvent = JsonSerializer.Deserialize<LogEvento>(body, jsonOptions);
+                    if (logEvent != null && !string.IsNullOrEmpty(logEvent.TipoEvento))
+                    {
+                        eventType = logEvent.TipoEvento;
+                        _logger.LogInformation("EventType inferido del cuerpo del mensaje: {EventType}. MessageId={MessageId}", eventType, message.MessageId);
+                    }
+                }
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogWarning(ex, "No se pudo inferir EventType del cuerpo del mensaje. MessageId={MessageId}. Se ignora.", message.MessageId);
+                return;
+            }
 
-        var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-        var body = message.Body?.ToString() ?? "{}";
+            if (string.IsNullOrEmpty(eventType))
+            {
+                _logger.LogWarning("Mensaje sin EventType y no se pudo inferir del cuerpo. MessageId={MessageId}. Se ignora.", message.MessageId);
+                return;
+            }
+        }
 
         try
         {
