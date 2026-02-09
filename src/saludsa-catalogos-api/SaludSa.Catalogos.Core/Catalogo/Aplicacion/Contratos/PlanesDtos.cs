@@ -12,7 +12,12 @@ public record ObtenerPlanesRequest(
     
     [Required(ErrorMessage = "Debe proporcionar al menos un producto")]
     [MinLength(1, ErrorMessage = "Debe proporcionar al menos un producto")]
-    List<long> idProductos
+    List<long> idProductos,
+    /// <summary>
+    /// Si true (por defecto), solo planes con is_available_for_form. Si false, todos (activos e inactivos).
+    /// Null cuando el front no envía el campo (se trata como true).
+    /// </summary>
+    bool? SoloActivos = null
 );
 
 /// <summary>

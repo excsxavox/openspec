@@ -12,7 +12,12 @@ public record ObtenerProductosRequest(
     
     [Required(ErrorMessage = "Debe proporcionar al menos un grupo de productos")]
     [MinLength(1, ErrorMessage = "Debe proporcionar al menos un grupo de productos")]
-    List<long> idGruposProducto
+    List<long> idGruposProducto,
+    /// <summary>
+    /// Si true (por defecto), solo productos/planes con is_available_for_form. Si false, todos (activos e inactivos).
+    /// Null cuando el front no envía el campo (se trata como true).
+    /// </summary>
+    bool? SoloActivos = null
 );
 
 /// <summary>

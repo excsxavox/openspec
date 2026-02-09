@@ -1502,7 +1502,21 @@ public class ReporteControlador : ControllerBase
 
                 var idUsuario = _httpContextAccessor.HttpContext.User.ObtenerIdUsuarioOpcional();
                 if (idUsuario.HasValue && _obtenerNombrePerfil != null)
-                    evento.Perfil = await _obtenerNombrePerfil.ObtenerNombrePerfilAsync(idUsuario.Value, cancellationToken);
+                {
+                    try
+                    {
+                        evento.Perfil = await _obtenerNombrePerfil.ObtenerNombrePerfilAsync(idUsuario.Value, cancellationToken);
+                    }
+                    catch (Exception exPerfil)
+                    {
+                        _loggerEventGrid.Warning("No se pudo obtener perfil para auditoría; se registrará sin Perfil", new Dictionary<string, string>
+                        {
+                            { "IdUsuario", idUsuario.Value.ToString() },
+                            { "Error", exPerfil.Message }
+                        });
+                        evento.Perfil = null;
+                    }
+                }
             }
             else
             {
@@ -1557,7 +1571,21 @@ public class ReporteControlador : ControllerBase
 
                 var idUsuario = _httpContextAccessor.HttpContext.User.ObtenerIdUsuarioOpcional();
                 if (idUsuario.HasValue && _obtenerNombrePerfil != null)
-                    evento.Perfil = await _obtenerNombrePerfil.ObtenerNombrePerfilAsync(idUsuario.Value, cancellationToken);
+                {
+                    try
+                    {
+                        evento.Perfil = await _obtenerNombrePerfil.ObtenerNombrePerfilAsync(idUsuario.Value, cancellationToken);
+                    }
+                    catch (Exception exPerfil)
+                    {
+                        _loggerEventGrid.Warning("No se pudo obtener perfil para auditoría; se registrará sin Perfil", new Dictionary<string, string>
+                        {
+                            { "IdUsuario", idUsuario.Value.ToString() },
+                            { "Error", exPerfil.Message }
+                        });
+                        evento.Perfil = null;
+                    }
+                }
             }
             else
             {

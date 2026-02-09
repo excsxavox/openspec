@@ -23,7 +23,8 @@ public class ObtenerEmpresasCasoDeUso : IObtenerEmpresasCasoDeUso
         var catalogoRequest = new ObtenerCatalogoDinamicoRequest(
             TipoCatalogo: "empresas",
             Parametros: new Dictionary<string, string>(),
-            ClassificationId: request.ClassificationId
+            ClassificationId: request.ClassificationId,
+            SoloActivos: (request.SoloActivos ?? true)
         );
 
         // Delegar al caso de uso existente

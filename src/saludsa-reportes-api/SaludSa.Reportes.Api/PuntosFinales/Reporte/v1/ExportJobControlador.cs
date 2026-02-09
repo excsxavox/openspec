@@ -149,7 +149,7 @@ public class ExportJobControlador : ControllerBase
         }
         catch (Exception)
         {
-            // No fallar la operación principal por error de auditoría
+            return;
         }
     }
 }

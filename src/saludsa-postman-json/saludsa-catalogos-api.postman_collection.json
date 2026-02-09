@@ -80,7 +80,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/provincias",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/provincias?soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -90,6 +90,13 @@
 								"v1",
 								"catalogo",
 								"provincias"
+							],
+							"query": [
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos los ítems (activos e inactivos)."
+								}
 							]
 						},
 						"description": "Obtiene el catálogo de provincias desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/provincias`\n\n**Clave Redis:** `affinity:catalogos:provincias`\n\n**Respuesta exitosa (200) - Datos REALES de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"AZUAY\", \"code\": \"01\"},\n    {\"id\": 2, \"name\": \"BOLIVAR\", \"code\": \"02\"},\n    {\"id\": 3, \"name\": \"CAÑAR\", \"code\": \"03\"},\n    {\"id\": 4, \"name\": \"CARCHI\", \"code\": \"04\"},\n    {\"id\": 5, \"name\": \"COTOPAXI\", \"code\": \"05\"},\n    {\"id\": 6, \"name\": \"CHIMBORAZO\", \"code\": \"06\"},\n    {\"id\": 7, \"name\": \"EL ORO\", \"code\": \"07\"},\n    {\"id\": 8, \"name\": \"ESMERALDAS\", \"code\": \"08\"},\n    {\"id\": 9, \"name\": \"GUAYAS\", \"code\": \"09\"},\n    {\"id\": 10, \"name\": \"IMBABURA\", \"code\": \"10\"},\n    {\"id\": 11, \"name\": \"LOJA\", \"code\": \"11\"},\n    {\"id\": 12, \"name\": \"LOS RIOS\", \"code\": \"12\"},\n    {\"id\": 13, \"name\": \"MANABI\", \"code\": \"13\"},\n    {\"id\": 14, \"name\": \"MORONA SANTIAGO\", \"code\": \"14\"},\n    {\"id\": 15, \"name\": \"NAPO\", \"code\": \"15\"},\n    {\"id\": 16, \"name\": \"PASTAZA\", \"code\": \"16\"},\n    {\"id\": 17, \"name\": \"PICHINCHA\", \"code\": \"17\"},\n    {\"id\": 18, \"name\": \"TUNGURAHUA\", \"code\": \"18\"},\n    {\"id\": 19, \"name\": \"ZAMORA CHINCHIPE\", \"code\": \"19\"},\n    {\"id\": 20, \"name\": \"GALAPAGOS\", \"code\": \"20\"},\n    {\"id\": 21, \"name\": \"SUCUMBIOS\", \"code\": \"21\"},\n    {\"id\": 22, \"name\": \"ORELLANA\", \"code\": \"22\"},\n    {\"id\": 23, \"name\": \"SANTO DOMINGO\", \"code\": \"23\"},\n    {\"id\": 24, \"name\": \"SANTA ELENA\", \"code\": \"24\"}\n  ]\n}\n```\n\n**IDs más usados:**\n- 9 = GUAYAS (Guayaquil)\n- 17 = PICHINCHA (Quito)\n- 1 = AZUAY (Cuenca)"
@@ -107,7 +114,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/generos",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/generos?soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -117,6 +124,13 @@
 								"v1",
 								"catalogo",
 								"generos"
+							],
+							"query": [
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos (activos e inactivos)."
+								}
 							]
 						},
 						"description": "Obtiene el catálogo de géneros desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/generos`\n\n**Clave Redis:** `affinity:catalogos:generos`\n\n**Respuesta exitosa (200) - Datos REALES de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"MASCULINO\", \"code\": \"M\"},\n    {\"id\": 2, \"name\": \"FEMENINO\", \"code\": \"F\"}\n  ]\n}\n```\n\n**Uso en ventas:**\n- generoId: 1 = MASCULINO\n- generoId: 2 = FEMENINO"
@@ -134,7 +148,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/tiposIdentificacion",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/tiposIdentificacion?soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -144,6 +158,13 @@
 								"v1",
 								"catalogo",
 								"tiposIdentificacion"
+							],
+							"query": [
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos (activos e inactivos)."
+								}
 							]
 						},
 						"description": "Obtiene el catálogo de tipos de identificación desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/tiposIdentificacion`\n\n**Clave Redis:** `affinity:catalogos:tiposIdentificacion`\n\n**Respuesta exitosa (200) - Datos REALES de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"CEDULA\", \"code\": \"C\"},\n    {\"id\": 2, \"name\": \"PASAPORTE\", \"code\": \"P\"},\n    {\"id\": 3, \"name\": \"RUC\", \"code\": \"R\"}\n  ]\n}\n```\n\n**Uso en ventas:**\n- tipoIdentificacionId: 1 = CEDULA (personas naturales)\n- tipoIdentificacionId: 2 = PASAPORTE (extranjeros)\n- tipoIdentificacionId: 3 = RUC (personas jurídicas/empresas)"
@@ -161,7 +182,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/tiposCuenta",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/tiposCuenta?soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -171,6 +192,13 @@
 								"v1",
 								"catalogo",
 								"tiposCuenta"
+							],
+							"query": [
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos (activos e inactivos)."
+								}
 							]
 						},
 						"description": "Obtiene el catálogo de tipos de cuenta bancaria desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/tiposCuenta`\n\n**Clave Redis:** `affinity:catalogos:tiposCuenta`\n\n**Respuesta exitosa (200) - Datos REALES de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\n      \"account_type_category_id\": 1,\n      \"account_type_category_name\": \"CUENTA\",\n      \"account_type_id\": 1,\n      \"account_type_name\": \"AHORROS\",\n      \"account_type_code\": \"AH\"\n    },\n    {\n      \"account_type_category_id\": 1,\n      \"account_type_category_name\": \"CUENTA\",\n      \"account_type_id\": 2,\n      \"account_type_name\": \"CORRIENTE\",\n      \"account_type_code\": \"CT\"\n    },\n    {\n      \"account_type_category_id\": 1,\n      \"account_type_category_name\": \"CUENTA\",\n      \"account_type_id\": 17,\n      \"account_type_name\": \"DIGITAL\",\n      \"account_type_code\": \"DG\"\n    },\n    {\n      \"account_type_category_id\": 2,\n      \"account_type_category_name\": \"TARJETA\",\n      \"account_type_id\": 13,\n      \"account_type_name\": \"MASTER CARD\",\n      \"account_type_code\": \"MC\"\n    },\n    {\n      \"account_type_category_id\": 2,\n      \"account_type_category_name\": \"TARJETA\",\n      \"account_type_id\": 14,\n      \"account_type_name\": \"VISA\",\n      \"account_type_code\": \"VS\"\n    }\n  ]\n}\n```\n\n**Uso en ventas:**\n- Para débito de cuenta bancaria usar `account_type_id`: 1 (AHORROS) o 2 (CORRIENTE)\n- Para pago con tarjeta usar `account_type_id`: 13 (MASTER CARD) o 14 (VISA)"
@@ -188,7 +216,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/periodicidadesPago",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/periodicidadesPago?soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -198,6 +226,13 @@
 								"v1",
 								"catalogo",
 								"periodicidadesPago"
+							],
+							"query": [
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos (activos e inactivos)."
+								}
 							]
 						},
 						"description": "Obtiene el catálogo de periodicidades de pago desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/periodicidadesPago`\n\n**Clave Redis:** `affinity:catalogos:periodicidadesPago`\n\n**Respuesta exitosa (200) - Datos REALES de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"MENSUAL\", \"code\": \"M\"},\n    {\"id\": 2, \"name\": \"ANUAL\", \"code\": \"A\"}\n  ]\n}\n```\n\n**Uso en ventas:**\n- Los planes tienen precios diferentes según periodicidad\n- MENSUAL = pago mensual recurrente\n- ANUAL = pago único anual (generalmente con descuento)"
@@ -215,7 +250,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/estructurasPyme",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/estructurasPyme?soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -225,6 +260,13 @@
 								"v1",
 								"catalogo",
 								"estructurasPyme"
+							],
+							"query": [
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos (activos e inactivos)."
+								}
 							]
 						},
 						"description": "Obtiene el catálogo de estructuras para PyMEs desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/estructurasPyme`\n\n**Uso:** Requerido para ventas de PROPIEDAD (Empresa Protegida)\n\n**Respuesta REAL de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"HORMIGON ARMADO\", \"code\": \"HA\"},\n    {\"id\": 2, \"name\": \"METALICA\", \"code\": \"MT\"},\n    {\"id\": 3, \"name\": \"MIXTA\", \"code\": \"MX\"},\n    {\"id\": 4, \"name\": \"MADERA\", \"code\": \"MD\"}\n  ]\n}\n```"
@@ -242,7 +284,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/partesPyme",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/partesPyme?soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -252,6 +294,13 @@
 								"v1",
 								"catalogo",
 								"partesPyme"
+							],
+							"query": [
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos (activos e inactivos)."
+								}
 							]
 						},
 						"description": "Obtiene el catálogo de partes para PyMEs desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/partesPyme`\n\n**Uso:** Para detallar partes del inmueble en ventas de PROPIEDAD"
@@ -269,7 +318,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/materialesPyme",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/materialesPyme?soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -279,6 +328,13 @@
 								"v1",
 								"catalogo",
 								"materialesPyme"
+							],
+							"query": [
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos (activos e inactivos)."
+								}
 							]
 						},
 						"description": "Obtiene el catálogo de materiales para PyMEs desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/materialesPyme`\n\n**Uso:** Para campo `materialesEstructura[]` en ventas de PROPIEDAD\n\n**Respuesta REAL de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"BLOQUE\", \"code\": \"BL\"},\n    {\"id\": 2, \"name\": \"LADRILLO\", \"code\": \"LD\"},\n    {\"id\": 3, \"name\": \"ADOBE\", \"code\": \"AD\"},\n    {\"id\": 4, \"name\": \"PREFABRICADO\", \"code\": \"PF\"}\n  ]\n}\n```"
@@ -296,7 +352,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/aceptacionesPyme",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/aceptacionesPyme?soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -306,6 +362,13 @@
 								"v1",
 								"catalogo",
 								"aceptacionesPyme"
+							],
+							"query": [
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos (activos e inactivos)."
+								}
 							]
 						},
 						"description": "Obtiene el catálogo de aceptaciones para PyMEs desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/aceptacionesPyme`\n\n**Uso:** Para validaciones y aceptaciones en ventas de PROPIEDAD"
@@ -323,7 +386,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/ciudades?id=9",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/ciudades?id=9&soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -339,6 +402,11 @@
 									"key": "id",
 									"value": "9",
 									"description": "ID de la provincia (requerido). Ejemplo: 9=Guayas, 17=Pichincha"
+								},
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos (activos e inactivos)."
 								}
 							]
 						},
@@ -357,7 +425,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/zonificacion?idSponsor=9",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/zonificacion?idSponsor=9&soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -373,6 +441,11 @@
 									"key": "idSponsor",
 									"value": "9",
 									"description": "ID del sponsor (requerido). Ejemplo: 9=BMI"
+								},
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos (activos e inactivos)."
 								}
 							]
 						},
@@ -396,7 +469,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"classificationId\": 3\n}",
+							"raw": "{\n  \"classificationId\": 3,\n  \"soloActivos\": true\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -416,7 +489,7 @@
 								"empresas"
 							]
 						},
-						"description": "Obtiene empresas/sponsors con filtro opcional por classification_id.\n\n**Endpoint:** `POST /api/catalogos/v1/catalogo/empresas`\n\n**Clave Redis:** `affinity:catalogos:empresas`\n\n**Body (ObtenerEmpresasRequest):**\n```json\n{\n  \"classificationId\": 3  // Opcional - Filtrar por classification_id (ej: 3=Activos)\n}\n```\n\n**Nota:** El body puede ser `null` o `{}` para obtener todas las empresas.\n\n**También disponible como GET:**\n- `GET /api/catalogos/v1/catalogo/empresas` - Obtiene todas\n- `GET /api/catalogos/v1/catalogo/empresas?classificationId=3` - Con filtro\n\n**Respuesta exitosa (200) - Ejemplo con classification_id=3:**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Empresas obtenidas exitosamente\",\n    \"detalle\": []\n  },\n  \"datos\": [\n    {\n      \"id\": 9,\n      \"name\": \"BMI - BANCO MULTIPLE INTERNACIONAL\",\n      \"code\": \"BMI\",\n      \"classification_id\": 3,\n      \"active\": true,\n      \"description\": \"Seguros generales y de salud\"\n    },\n    {\n      \"id\": 15,\n      \"name\": \"LATINA SEGUROS\",\n      \"code\": \"LTS\",\n      \"classification_id\": 3,\n      \"active\": true,\n      \"description\": \"Seguros de salud y vida\"\n    }\n  ]\n}\n```\n\n**Valores comunes de classification_id:**\n- 1 = Inactivos\n- 3 = Activos\n- null = Todos"
+						"description": "Obtiene empresas/sponsors con filtro opcional por classification_id.\n\n**Endpoint:** `POST /api/catalogos/v1/catalogo/empresas`\n\n**Clave Redis:** `affinity:catalogos:empresas`\n\n**Body (ObtenerEmpresasRequest):**\n```json\n{\n  \"classificationId\": 3,   // Opcional - Filtrar por classification_id (ej: 3=Activos)\n  \"soloActivos\": true       // Opcional, por defecto true. Si false, devuelve todas (activas e inactivas).\n}\n```\n\n**Nota:** El body puede ser `null` o `{}` para obtener todas las empresas (solo activas por defecto).\n\n**También disponible como GET:**\n- `GET /api/catalogos/v1/catalogo/empresas` - Solo activas (por defecto)\n- `GET /api/catalogos/v1/catalogo/empresas?soloActivos=false` - Todas (activas e inactivas)\n- `GET /api/catalogos/v1/catalogo/empresas?classificationId=3` - Con filtro\n\n**Respuesta exitosa (200) - Ejemplo con classification_id=3:**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Empresas obtenidas exitosamente\",\n    \"detalle\": []\n  },\n  \"datos\": [\n    {\n      \"id\": 9,\n      \"name\": \"BMI - BANCO MULTIPLE INTERNACIONAL\",\n      \"code\": \"BMI\",\n      \"classification_id\": 3,\n      \"active\": true,\n      \"description\": \"Seguros generales y de salud\"\n    },\n    {\n      \"id\": 15,\n      \"name\": \"LATINA SEGUROS\",\n      \"code\": \"LTS\",\n      \"classification_id\": 3,\n      \"active\": true,\n      \"description\": \"Seguros de salud y vida\"\n    }\n  ]\n}\n```\n\n**Valores comunes de classification_id:**\n- 1 = Inactivos\n- 3 = Activos\n- null = Todos"
 					},
 					"response": []
 				},
@@ -431,7 +504,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=9",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=9&soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -447,6 +520,11 @@
 									"key": "idSponsor",
 									"value": "9",
 									"description": "ID del sponsor (requerido). Ejemplo: 9=BMI"
+								},
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos los grupos (incl. planes con is_available_for_form=false)."
 								}
 							]
 						},
@@ -470,7 +548,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 9,\n  \"idGruposProducto\": [3, 13]\n}",
+							"raw": "{\n  \"idSponsor\": 9,\n  \"idGruposProducto\": [3, 13],\n  \"soloActivos\": true\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -505,7 +583,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes?idSponsor=9",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes?idSponsor=9&soloActivos=true",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -521,6 +599,11 @@
 									"key": "idSponsor",
 									"value": "9",
 									"description": "ID del sponsor (requerido). Ejemplo: 9=BMI"
+								},
+								{
+									"key": "soloActivos",
+									"value": "true",
+									"description": "Por defecto true. Si false, devuelve todos (activos e inactivos)."
 								}
 							]
 						},
@@ -544,7 +627,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 9,\n  \"idProductos\": [3, 16, 25]\n}",
+							"raw": "{\n  \"idSponsor\": 9,\n  \"idProductos\": [3, 16, 25],\n  \"soloActivos\": true\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -584,7 +667,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"IdSponsor\": 9,\n  \"IdGruposProducto\": [1, 2],\n  \"Periodicidad\": null\n}",
+							"raw": "{\n  \"IdSponsor\": 9,\n  \"IdGruposProducto\": [1, 2],\n  \"Periodicidad\": null,\n  \"soloActivos\": true\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -609,7 +692,7 @@
 					"response": []
 				}
 			],
-			"description": "Endpoints para obtener catálogos dinámicos desde Affinity/Redis.\n\n**Fuente de datos:** Affinity API + Redis Cache\n**Expiración:** 72 horas (planes y catálogos)\n**Precarga:** Automática al iniciar (si Redis está vacío) + Renovación cada 24 horas\n\n## 📋 Catálogos Disponibles\n\n### Catálogos Simples (sin parámetros)\n1. **provincias** - Provincias de Ecuador\n2. **generos** - Géneros (Masculino/Femenino)\n3. **tiposIdentificacion** - Tipos de identificación (CI, RUC, Pasaporte)\n4. **tiposCuenta** - Tipos de cuenta bancaria (Ahorros, Corriente)\n5. **periodicidadesPago** - Periodicidades de pago (Mensual, Anual, etc.)\n6. **estructurasPyme** - Estructuras para PyMEs\n7. **partesPyme** - Partes de PyMEs\n8. **materialesPyme** - Materiales para PyMEs\n9. **aceptacionesPyme** - Aceptaciones para PyMEs\n\n### Catálogos con Parámetros\n10. **ciudades** - Requiere `id` (provincia_id)\n11. **empresas** - Opcional `classificationId` para filtrar\n12. **planes** - Requiere `sponsor_id` (se obtiene de empresas)\n13. **zonificacion** - Requiere `sponsor_id`\n\n### Endpoints Especializados\n14. **grupos-producto** - GET con `idSponsor` (procesa desde planes)\n15. **productos** - POST con `idSponsor` + `idGruposProducto[]`\n16. **planes** - POST con `idSponsor` + `idProductos[]`\n17. **planes-con-precios** - POST con `idSponsor` + `idGruposProducto[]` + `periodicidad` (opcional) - Organización jerárquica por tipo de cobertura\n\n## 🔑 Claves Redis\n- Simples: `affinity:catalogos:{tipo}`\n- Con parámetro: `affinity:catalogos:{tipo}:{param}={valor}`\n- Ejemplo: `affinity:catalogos:planes:sponsor_id=9`\n\n## 💡 Flujo de Trabajo Típico\n1. Obtener **empresas** (sponsors activos con classification_id=3)\n2. Con el sponsor_id, obtener **grupos-producto**\n3. Con sponsor_id + grupos, obtener **productos**\n4. Con sponsor_id + productos, obtener **planes** con precios\n\n## ⚡ Notas de Rendimiento\n- Primera consulta: ~500ms (desde Affinity)\n- Consultas subsecuentes: ~5ms (desde Redis)\n- Precarga inicial: 1-2 minutos (todos los catálogos)\n- Lock distribuido evita precarga duplicada en múltiples pods"
+			"description": "Endpoints para obtener catálogos dinámicos desde Affinity/Redis.\n\n**Fuente de datos:** Affinity API + Redis Cache\n**Expiración:** 72 horas (planes y catálogos)\n**Precarga:** Automática al iniciar (si Redis está vacío) + Renovación cada 24 horas\n\n## 📋 Catálogos Disponibles\n\n### Catálogos Simples (sin parámetros)\n1. **provincias** - Provincias de Ecuador\n2. **generos** - Géneros (Masculino/Femenino)\n3. **tiposIdentificacion** - Tipos de identificación (CI, RUC, Pasaporte)\n4. **tiposCuenta** - Tipos de cuenta bancaria (Ahorros, Corriente)\n5. **periodicidadesPago** - Periodicidades de pago (Mensual, Anual, etc.)\n6. **estructurasPyme** - Estructuras para PyMEs\n7. **partesPyme** - Partes de PyMEs\n8. **materialesPyme** - Materiales para PyMEs\n9. **aceptacionesPyme** - Aceptaciones para PyMEs\n\n### Catálogos con Parámetros\n10. **ciudades** - Requiere `id` (provincia_id)\n11. **empresas** - Opcional `classificationId` y `soloActivos` (por defecto true; false = todos)\n12. **planes** - Requiere `sponsor_id` (se obtiene de empresas)\n13. **zonificacion** - Requiere `sponsor_id`\n\n### Endpoints Especializados\n14. **grupos-producto** - GET con `idSponsor` (procesa desde planes)\n15. **productos** - POST con `idSponsor` + `idGruposProducto[]`\n16. **planes** - POST con `idSponsor` + `idProductos[]`\n17. **planes-con-precios** - POST con `idSponsor` + `idGruposProducto[]` + `periodicidad` (opcional) - Organización jerárquica por tipo de cobertura\n\n## 🔑 Claves Redis\n- Simples: `affinity:catalogos:{tipo}`\n- Con parámetro: `affinity:catalogos:{tipo}:{param}={valor}`\n- Ejemplo: `affinity:catalogos:planes:sponsor_id=9`\n\n## 💡 Flujo de Trabajo Típico\n1. Obtener **empresas** (sponsors activos con classification_id=3)\n2. Con el sponsor_id, obtener **grupos-producto**\n3. Con sponsor_id + grupos, obtener **productos**\n4. Con sponsor_id + productos, obtener **planes** con precios\n\n## ⚡ Notas de Rendimiento\n- Primera consulta: ~500ms (desde Affinity)\n- Consultas subsecuentes: ~5ms (desde Redis)\n- Precarga inicial: 1-2 minutos (todos los catálogos)\n- Lock distribuido evita precarga duplicada en múltiples pods"
 		},
 		{
 			"name": "Catálogos",
@@ -1322,6 +1405,12 @@
 			"value": "",
 			"type": "string",
 			"description": "ID de clasificación para filtrar catálogos (opcional)"
+		},
+		{
+			"key": "soloActivos",
+			"value": "true",
+			"type": "string",
+			"description": "Por defecto true. Si false, devuelve todos los ítems (activos e inactivos) en catálogos dinámicos."
 		},
 		{
 			"key": "idSponsor",
