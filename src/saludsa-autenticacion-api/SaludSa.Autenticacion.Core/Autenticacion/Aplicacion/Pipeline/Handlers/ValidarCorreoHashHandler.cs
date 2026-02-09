@@ -1,26 +1,26 @@
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
 
 /// <summary>
-/// Handler que valida que el correo de Microsoft coincida con el correo original
+/// Handler que valida que el correo de Microsoft coincida con el correo enviado en la solicitud inicial
 /// </summary>
 public class ValidarCorreoHashHandler : CallbackHandler
 {
-    private readonly ILogger<ValidarCorreoHashHandler> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del handler
     /// </summary>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public ValidarCorreoHashHandler(
-        ILogger<ValidarCorreoHashHandler> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     /// <summary>
-    /// Valida que el correo de Microsoft coincida con el correo del usuario en la base de datos
+    /// Valida que el correo de Microsoft coincida con el correo enviado en la solicitud inicial
     /// </summary>
     /// <param name="contexto">Contexto compartido del callback OAuth</param>
     /// <param name="cancellationToken">Token de cancelación</param>
@@ -29,37 +29,34 @@ public class ValidarCorreoHashHandler : CallbackHandler
         // Si hay errores previos o faltan datos, saltar este handler
         if (contexto.TieneErrores || 
             contexto.SesionOAuth == null || 
-            contexto.InfoUsuarioMicrosoft == null ||
-            contexto.Usuario == null)
+            contexto.InfoUsuarioMicrosoft == null)
         {
             return Task.CompletedTask;
         }
 
-        _logger.LogInformation("Validando que el correo de Microsoft coincida con el correo del usuario");
-
         try
         {
-            // Comparar el correo obtenido de Microsoft con el correo del usuario
-            var correoMicrosoft = contexto.InfoUsuarioMicrosoft.Correo.Trim().ToLowerInvariant();
-            var correoUsuario = contexto.Usuario.Correo.Trim().ToLowerInvariant();
-
-            if (correoMicrosoft != correoUsuario)
+            // Validar que el correo de la sesión no esté vacío (compatibilidad hacia atrás)
+            if (string.IsNullOrWhiteSpace(contexto.SesionOAuth.Correo))
             {
-                _logger.LogError(
-                    "El correo autenticado no coincide. Correo original: {CorreoOriginal}, Correo recibido: {CorreoRecibido}",
-                    correoUsuario,
-                    correoMicrosoft);
-                    
-                contexto.AgregarError("El correo autenticado no coincide con el correo del usuario.");
+                contexto.AgregarError("Sesión de autenticación inválida. Por favor, inicie sesión nuevamente.");
                 return Task.CompletedTask;
             }
 
-            _logger.LogInformation("Correo validado correctamente");
+            // Comparar el correo obtenido de Microsoft con el correo enviado en la solicitud inicial
+            var correoMicrosoft = contexto.InfoUsuarioMicrosoft.Correo.Trim().ToLowerInvariant();
+            var correoSolicitud = contexto.SesionOAuth.Correo.Trim().ToLowerInvariant();
+
+            if (correoMicrosoft != correoSolicitud)
+            {
+                contexto.AgregarError("El correo autenticado no coincide con el correo de la solicitud inicial.");
+                return Task.CompletedTask;
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al validar correo");
-            contexto.AgregarError("Error al validar correo. Intente nuevamente.");
+            _loggerEventGrid.Error("Error al validar correo en callback OAuth", ex);
+            contexto.AgregarError("Ocurrió un error inesperado. Contacte con soporte.");
         }
 
         return Task.CompletedTask;

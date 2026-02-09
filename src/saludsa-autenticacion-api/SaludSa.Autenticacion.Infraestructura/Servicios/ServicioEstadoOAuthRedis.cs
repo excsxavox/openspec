@@ -46,6 +46,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
                 sesion.IdCompania,
                 sesion.RedirectUri,
                 sesion.CodeVerifier,
+                sesion.Correo,
                 sesion.Timestamp,
                 sesion.TtlSegundos
             });
@@ -106,7 +107,8 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
                 IdCompania = datos.IdCompania,
                 RedirectUri = datos.RedirectUri,
                 TtlSegundos = datos.TtlSegundos,
-                CodeVerifier = datos.CodeVerifier
+                CodeVerifier = datos.CodeVerifier,
+                Correo = datos.Correo
             });
 
             if (sesion.EstaExpirada())
@@ -343,6 +345,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
             "S3459:Unassigned members should be removed",
             Justification = "Se asigna mediante deserialización JSON al leer la sesión desde Redis.")]
         public string? CodeVerifier { get; set; }
+        public string Correo { get; set; } = string.Empty;
         [SuppressMessage(
             "Major Code Smell",
             "S1144:Unused private types or members should be removed",

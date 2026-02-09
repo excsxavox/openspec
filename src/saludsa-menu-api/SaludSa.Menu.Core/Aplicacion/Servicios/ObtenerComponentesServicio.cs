@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Menu.Core.Aplicacion.DTOs;
+using SaludSa.Menu.Core.Dominio.Entidades;
 using SaludSa.Menu.Core.Puertos.Entrada;
 using SaludSa.Menu.Core.Puertos.Salida;
 
@@ -23,18 +23,57 @@ public class ObtenerComponentesServicio : IObtenerComponentesServicio
     }
 
     /// <summary>
-    /// Obtiene componentes de UI por sus IDs
+    /// Obtiene componentes de UI por sus IDs, incluyendo todos sus ancestros (padres, abuelos, etc.) hasta la raíz
     /// </summary>
     /// <param name="ids">Lista de IDs de componentes a obtener</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de componentes encontrados</returns>
+    /// <returns>Lista de componentes encontrados incluyendo la jerarquía completa</returns>
     public async Task<IEnumerable<ComponenteUIDto>> ObtenerComponentesAsync(
         IEnumerable<Guid> ids,
         CancellationToken cancellationToken = default)
     {
-        var componentes = await _repositorio.ObtenerPorIdsAsync(ids, cancellationToken);
+        var idsLista = ids.ToList();
+        if (idsLista.Count == 0)
+        {
+            return Enumerable.Empty<ComponenteUIDto>();
+        }
 
-        return componentes.Select(c => new ComponenteUIDto
+        // Diccionario para almacenar todos los componentes obtenidos (evita duplicados)
+        var componentesCompletos = new Dictionary<Guid, ComponenteUI>();
+
+        // IDs pendientes de obtener (inicialmente los solicitados)
+        var idsPendientes = new HashSet<Guid>(idsLista);
+
+        // Iterar hasta obtener todos los ancestros
+        while (idsPendientes.Count > 0)
+        {
+            // Obtener componentes pendientes
+            var componentes = await _repositorio.ObtenerPorIdsAsync(idsPendientes, cancellationToken);
+            var componentesLista = componentes.ToList();
+
+            // Agregar componentes obtenidos al diccionario
+            foreach (var componente in componentesLista.Where(c => !componentesCompletos.ContainsKey(c.IdComponenteUI)))
+            {
+                componentesCompletos[componente.IdComponenteUI] = componente;
+            }
+
+            // Extraer IDs de padres que aún no hemos obtenido
+            var nuevosIdsPadres = componentesLista
+                .Where(c => c.IdComponentePadre.HasValue)
+                .Select(c => c.IdComponentePadre!.Value)
+                .Where(idPadre => !componentesCompletos.ContainsKey(idPadre))
+                .ToHashSet();
+
+            // Si no hay nuevos padres, terminamos
+            if (nuevosIdsPadres.Count == 0)
+            {
+                break;
+            }
+
+            idsPendientes = nuevosIdsPadres;
+        }
+
+        return componentesCompletos.Values.Select(c => new ComponenteUIDto
         {
             Id = c.IdComponenteUI,
             Codigo = c.CodigoComponente,

@@ -12,7 +12,8 @@ public interface IConstruitorUrlOAuthServicio
     /// <param name="state">State único para CSRF protection</param>
     /// <param name="nonce">Nonce para prevenir replay attacks</param>
     /// <param name="codeChallenge">Code challenge para PKCE (opcional)</param>
+    /// <param name="loginHint">Correo electrónico para prellenar el campo de login (opcional)</param>
     /// <returns>URL completa de autorización</returns>
-    string ConstruirUrl(int tipoUsuario, string state, string nonce, string? codeChallenge = null);
+    string ConstruirUrl(int tipoUsuario, string state, string nonce, string? codeChallenge = null, string? loginHint = null);
 }
 
