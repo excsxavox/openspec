@@ -83,6 +83,7 @@ public static class InyeccionDependencias
         services.AddScoped<CrearDocumentoCasoDeUso>();
         services.AddScoped<ActualizarDocumentoCasoDeUso>();
         services.AddScoped<EliminarDocumentoCasoDeUso>();
+        services.AddScoped<IObtenerPdfDocumentoPorIdVentasCasoDeUso, ObtenerPdfDocumentoPorIdVentasCasoDeUso>();
 
         // Casos de uso de MetodosPago
         services.AddScoped<IConsultarMetodosPagoCasoDeUso, ConsultarMetodosPagoCasoDeUso>();
