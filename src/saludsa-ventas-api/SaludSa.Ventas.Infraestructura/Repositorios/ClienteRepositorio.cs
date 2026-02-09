@@ -179,8 +179,6 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         try
         {
-            Console.WriteLine("[ClienteRepositorio] Iniciando ConsultarTodosConIntervinienteAsync");
-            
             // Siempre incluir Interviniente para evitar consultas N+1
             // Filtrar solo clientes activos que tienen interviniente
             // LIMITAR desde el inicio para evitar bucles infinitos
@@ -192,30 +190,18 @@ public class ClienteRepositorio : IClienteRepositorio
                 .Include(c => c.Interviniente)
                 .Take(100); // Limitar a 100 registros máximo para evitar problemas
 
-            Console.WriteLine("[ClienteRepositorio] Query base construida con límite de 100");
-
             // Aplicar filtros (el resultado es IQueryable, compatible con IIncludableQueryable)
             query = AplicarFiltros(query, filtros);
-            Console.WriteLine("[ClienteRepositorio] Filtros aplicados");
 
             // Aplicar ordenamiento y materializar
-            Console.WriteLine("[ClienteRepositorio] Intentando materializar con ToListAsync");
             var resultados = await query
                 .OrderByDescending(c => c.FechaCreacion)
                 .ToListAsync(cancellationToken);
             
-            Console.WriteLine($"[ClienteRepositorio] Materialización exitosa. Resultados: {resultados.Count}");
             return resultados;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ClienteRepositorio] ERROR: {ex.GetType().Name}");
-            Console.WriteLine($"[ClienteRepositorio] Mensaje: {ex.Message}");
-            if (ex.InnerException != null)
-            {
-                Console.WriteLine($"[ClienteRepositorio] InnerException: {ex.InnerException.GetType().Name} - {ex.InnerException.Message}");
-            }
-            
             _loggerEventGrid.Error(
                 "Error al consultar todos los clientes con interviniente",
                 ex,

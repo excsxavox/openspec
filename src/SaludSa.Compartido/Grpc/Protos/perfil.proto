@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Compartido.Grpc.Perfil";
+
+package perfil;
+
+// Cliente gRPC de Perfil (solo métodos consumidos por otros microservicios, ej. Reportes)
+service PerfilGrpc {
+  // Obtiene el perfil activo de un usuario
+  rpc ObtenerPerfilActivoPorUsuario (ObtenerPerfilActivoPorUsuarioSolicitud) returns (PerfilRespuestaGrpc);
+}
+
+// Solicitud para obtener perfil activo por usuario
+message ObtenerPerfilActivoPorUsuarioSolicitud {
+  string id_usuario = 1;
+}
+
+// Respuesta con datos de perfil
+message PerfilRespuestaGrpc {
+  string id_perfil = 1;
+  string codigo_perfil = 2;
+  string nombre_perfil = 3;
+  string descripcion_perfil = 4;
+  string id_compania = 5;
+  bool activo = 6;
+}

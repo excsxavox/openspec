@@ -74,60 +74,14 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         {
             if (esVentasCompletadas)
             {
-                // Formato para ventas completadas
-                // Sucursal - usar Sucursal o NombreLugar como fallback
-                var sucursal = !string.IsNullOrWhiteSpace(venta.Sucursal) 
-                    ? venta.Sucursal 
-                    : venta.NombreLugar ?? string.Empty;
-                worksheet.Cell(fila, 1).Value = sucursal;
-                // Producto
-                worksheet.Cell(fila, 2).Value = venta.NombreProducto ?? string.Empty;
-                // Plan
-                worksheet.Cell(fila, 3).Value = venta.NombrePlan ?? string.Empty;
-                // Fecha - usar FechaCreacion ya que FechaVenta puede estar null
-                var fechaCell = worksheet.Cell(fila, 4);
-                fechaCell.Value = venta.FechaCreacion;
-                fechaCell.Style.DateFormat.Format = "dd/MM/yyyy";
-                // ID Vendedor (número de identificación)
-                worksheet.Cell(fila, 5).Value = venta.Vendedor?.NumeroIdentificacion ?? string.Empty;
-                // Nombre Vendedor
-                worksheet.Cell(fila, 6).Value = venta.NombreVendedor ?? string.Empty;
-                // ID Asegurado (número de identificación del cliente)
-                worksheet.Cell(fila, 7).Value = venta.Cliente?.NumeroIdentificacion ?? string.Empty;
-                // Nombre Asegurado (nombre del cliente)
-                worksheet.Cell(fila, 8).Value = venta.NombreCliente ?? string.Empty;
+                EscribirFilaVentaCompletada(worksheet, fila, venta);
             }
             else
             {
-                // Formato estándar
-                // Grupo de producto
-                worksheet.Cell(fila, 1).Value = venta.NombreGrupoProducto ?? string.Empty;
-                // Producto
-                worksheet.Cell(fila, 2).Value = venta.NombreProducto ?? string.Empty;
-                // Plan
-                worksheet.Cell(fila, 3).Value = venta.NombrePlan ?? string.Empty;
-                // Fecha - usar FechaCreacion ya que FechaVenta puede estar null
-                var fechaCell = worksheet.Cell(fila, 4);
-                fechaCell.Value = venta.FechaCreacion;
-                fechaCell.Style.DateFormat.Format = "dd/MM/yyyy";
-                // Sucursal
-                worksheet.Cell(fila, 5).Value = venta.Sucursal ?? string.Empty;
-                // ID Vendedor (número de identificación)
-                worksheet.Cell(fila, 6).Value = venta.Vendedor?.NumeroIdentificacion ?? string.Empty;
-                // Nombre Vendedor
-                worksheet.Cell(fila, 7).Value = venta.NombreVendedor ?? string.Empty;
-                // ID Cliente (número de identificación)
-                worksheet.Cell(fila, 8).Value = venta.Cliente?.NumeroIdentificacion ?? string.Empty;
-                // Nombre Cliente
-                worksheet.Cell(fila, 9).Value = venta.NombreCliente ?? string.Empty;
+                EscribirFilaVentaEstandar(worksheet, fila, venta);
             }
 
-            // Aplicar bordes a las celdas de datos
-            for (int col = 1; col <= encabezados.Length; col++)
-            {
-                worksheet.Cell(fila, col).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-            }
-
+            AplicarBordesFila(worksheet, fila, encabezados.Length);
             fila++;
         }
 
@@ -140,5 +94,68 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         stream.Position = 0;
 
         return Task.FromResult<Stream>(stream);
+    }
+
+    /// <summary>
+    /// Escribe una fila de venta completada en el worksheet
+    /// </summary>
+    private static void EscribirFilaVentaCompletada(IXLWorksheet worksheet, int fila, VentaConClienteDto venta)
+    {
+        var sucursal = !string.IsNullOrWhiteSpace(venta.Sucursal) 
+            ? venta.Sucursal 
+            : venta.NombreLugar ?? string.Empty;
+        
+        worksheet.Cell(fila, 1).Value = sucursal;
+        worksheet.Cell(fila, 2).Value = venta.NombreProducto ?? string.Empty;
+        worksheet.Cell(fila, 3).Value = venta.NombrePlan ?? string.Empty;
+        EscribirFecha(worksheet, fila, 4, venta.FechaCreacion);
+        worksheet.Cell(fila, 5).Value = venta.Vendedor?.NumeroIdentificacion ?? string.Empty;
+        worksheet.Cell(fila, 6).Value = venta.NombreVendedor ?? string.Empty;
+        worksheet.Cell(fila, 7).Value = venta.Cliente?.NumeroIdentificacion ?? string.Empty;
+        worksheet.Cell(fila, 8).Value = venta.NombreCliente ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Escribe una fila de venta estándar en el worksheet
+    /// </summary>
+    private static void EscribirFilaVentaEstandar(IXLWorksheet worksheet, int fila, VentaConClienteDto venta)
+    {
+        worksheet.Cell(fila, 1).Value = venta.NombreGrupoProducto ?? string.Empty;
+        worksheet.Cell(fila, 2).Value = venta.NombreProducto ?? string.Empty;
+        worksheet.Cell(fila, 3).Value = venta.NombrePlan ?? string.Empty;
+        EscribirFecha(worksheet, fila, 4, venta.FechaCreacion);
+        worksheet.Cell(fila, 5).Value = venta.Sucursal ?? string.Empty;
+        worksheet.Cell(fila, 6).Value = venta.Vendedor?.NumeroIdentificacion ?? string.Empty;
+        worksheet.Cell(fila, 7).Value = venta.NombreVendedor ?? string.Empty;
+        worksheet.Cell(fila, 8).Value = venta.Cliente?.NumeroIdentificacion ?? string.Empty;
+        worksheet.Cell(fila, 9).Value = venta.NombreCliente ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Aplica bordes a todas las celdas de una fila
+    /// </summary>
+    private static void AplicarBordesFila(IXLWorksheet worksheet, int fila, int cantidadColumnas)
+    {
+        for (int col = 1; col <= cantidadColumnas; col++)
+        {
+            worksheet.Cell(fila, col).Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        }
+    }
+
+    /// <summary>
+    /// Escribe la fecha en una celda de Excel con formato dd/MM/yyyy
+    /// </summary>
+    private static void EscribirFecha(IXLWorksheet worksheet, int fila, int columna, DateTime? fechaCreacion)
+    {
+        var fechaCell = worksheet.Cell(fila, columna);
+        
+        if (!fechaCreacion.HasValue || fechaCreacion.Value == DateTime.MinValue)
+        {
+            fechaCell.Value = string.Empty;
+            return;
+        }
+
+        fechaCell.SetValue(fechaCreacion.Value);
+        fechaCell.Style.DateFormat.Format = "dd/MM/yyyy";
     }
 }
