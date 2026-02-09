@@ -2,6 +2,8 @@ using SaludSa.Digitalizacion.Api.Grpc;
 using SaludSa.Digitalizacion.Infraestructura;
 using SaludSa.Digitalizacion.Nucleo;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Compartido.Logging.KeyVault;
 using CorsConfigOptions = SaludSa.Compartido.Infraestructura.CorsOptions;
 
@@ -52,6 +54,15 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("PermitirTodo");
 // app.UseHttpsRedirection(); // Comentado para desarrollo local sin certificado SSL
+
+app.UseRouting();
+
+// Middleware de autenticación JWT (valida token en cada petición)
+app.UseAutenticacionJwt();
+
+// Middleware de autorización de permisos
+app.UseAutorizacionPermisos();
+
 app.UseAuthorization();
 app.MapControllers();
 
@@ -159,6 +170,12 @@ static void ConfigurarCapasAplicacion(WebApplicationBuilder builder)
     builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
     builder.Services.AgregarNucleoDigitalizacion();
     builder.Services.AgregarInfraestructuraDigitalizacion(builder.Configuration);
+    
+    // Autenticación JWT
+    builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+    
+    // Configurar autorización de permisos (middleware)
+    builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
 }
 
 static void ConfigurarLogging(WebApplicationBuilder builder)

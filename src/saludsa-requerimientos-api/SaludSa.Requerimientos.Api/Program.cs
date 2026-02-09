@@ -1,6 +1,7 @@
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Requerimientos.Core;
 using SaludSa.Requerimientos.Infraestructura;
@@ -124,6 +125,9 @@ app.UseCors("AllowRequerimientos");
 
 // Middleware de autenticación JWT (valida token en cada petición)
 app.UseAutenticacionJwt();
+
+// Middleware de autorización de permisos
+app.UseAutorizacionPermisos();
 
 app.UseAuthorization();
 
