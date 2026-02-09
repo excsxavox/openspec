@@ -147,4 +147,51 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             throw;
         }
     }
+
+    /// <inheritdoc />
+    public async Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerLogoUrlPorIdAffinityAsync(
+        int idAffinity,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ObtenerLogoUrlPorIdAffinitySolicitud
+            {
+                IdAffinity = idAffinity
+            };
+
+            var respuesta = await _cliente.ObtenerLogoUrlPorIdAffinityAsync(
+                solicitud,
+                cancellationToken: cancellationToken);
+
+            string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
+            string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
+
+            return (respuesta.Encontrado, nombreCompania, logoUrl);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener LogoUrl por IdAffinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdAffinity", idAffinity.ToString() },
+                    { "StatusCode", ex.StatusCode.ToString() },
+                    { "StatusDetail", ex.Status.Detail ?? string.Empty }
+                });
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener LogoUrl por IdAffinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdAffinity", idAffinity.ToString() }
+                });
+            throw;
+        }
+    }
 }

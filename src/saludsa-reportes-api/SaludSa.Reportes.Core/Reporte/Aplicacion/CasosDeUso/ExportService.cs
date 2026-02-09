@@ -96,19 +96,41 @@ public class ExportService
 
             byte[]? logo = null;
             string? nombreSponsor = null;
-            var datosSponsorServicio = _serviceProvider.GetRequiredService<IObtenerDatosSponsorParaReporteServicio>();
-            // Siempre intentar obtener logo: con SponsorId del request o logo por defecto si no viene
-            var sponsorIdParaLogo = !string.IsNullOrEmpty(request.SponsorId)
-                ? request.SponsorId
-                : Guid.Empty.ToString();
-            _logger.LogInformation("[Logo] Exportación: Request.SponsorId={RequestSponsorId}, sponsorIdParaLogo={SponsorIdParaLogo}",
-                request.SponsorId ?? "(null)", sponsorIdParaLogo);
-            (nombreSponsor, logo) = await datosSponsorServicio.ObtenerNombreYLogoAsync(sponsorIdParaLogo, cancellationToken);
-            if (string.IsNullOrEmpty(request.SponsorId))
-                nombreSponsor = null; // Sin sponsorId no mostrar nombre de compañía, pero sí logo por defecto
+            
+            // Obtener sponsorId: primero del request, luego desde los filtros (igual que en consulta)
+            var sponsorId = request.SponsorId;
+            if (string.IsNullOrEmpty(sponsorId))
+            {
+                sponsorId = ExtraerSponsorIdDesdeFiltros(filtros);
+            }
+            
+            // Obtener logo solo si hay sponsorId
+            if (!string.IsNullOrEmpty(sponsorId))
+            {
+                var datosSponsorServicio = _serviceProvider.GetRequiredService<IObtenerDatosSponsorParaReporteServicio>();
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation(
+                        "[Logo] Exportación: SponsorId={SponsorId}",
+                        sponsorId);
+                }
 
-            _logger.LogInformation("[Logo] Exportación: NombreSponsor={NombreSponsor}, LogoBytes={LogoLength}",
-                nombreSponsor ?? "(null)", logo?.Length ?? 0);
+                (nombreSponsor, logo) = await datosSponsorServicio.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
+            }
+            else
+            {
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("[Logo] Exportación: No hay SponsorId disponible, no se obtendrá logo");
+                }
+            }
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "[Logo] Exportación: NombreSponsor={NombreSponsor}, LogoBytes={LogoLength}",
+                    nombreSponsor ?? "(null)", logo?.Length ?? 0);
+            }
 
             var fechaDesde = ExtraerFechaDesde(filtros);
             var fechaHasta = ExtraerFechaHasta(filtros);
@@ -124,7 +146,8 @@ public class ExportService
 
             if (logo != null)
             {
-                _logger.LogInformation("[Logo] Exportación: llamando AddLogo con {Length} bytes", logo.Length);
+                if (_logger.IsEnabled(LogLevel.Information))
+                    _logger.LogInformation("[Logo] Exportación: llamando AddLogo con {Length} bytes", logo.Length);
                 builder.AddLogo(logo);
             }
             else
@@ -285,6 +308,41 @@ public class ExportService
             
             return valor as DateTime?;
         }
+        return null;
+    }
+
+    /// <summary>
+    /// Extrae el sponsorId desde los filtros deserializados.
+    /// Busca la propiedad "Sponsors" (lista) y toma el primer elemento, o "SponsorId" (string).
+    /// </summary>
+    private string? ExtraerSponsorIdDesdeFiltros<TRequest>(TRequest filtros)
+    {
+        // Buscar propiedad "Sponsors" (lista) y tomar el primer elemento
+        var propiedadSponsors = typeof(TRequest).GetProperty("Sponsors");
+        if (propiedadSponsors != null)
+        {
+            var valorSponsors = propiedadSponsors.GetValue(filtros);
+            if (valorSponsors is List<string> sponsors && sponsors.Count > 0)
+            {
+                var primerSponsor = sponsors[0];
+                if (!string.IsNullOrWhiteSpace(primerSponsor))
+                {
+                    return primerSponsor;
+                }
+            }
+        }
+        
+        // Buscar propiedad "SponsorId" (string)
+        var propiedadSponsorId = typeof(TRequest).GetProperty("SponsorId");
+        if (propiedadSponsorId != null)
+        {
+            var valorSponsorId = propiedadSponsorId.GetValue(filtros);
+            if (valorSponsorId is string sponsorId && !string.IsNullOrWhiteSpace(sponsorId))
+            {
+                return sponsorId;
+            }
+        }
+        
         return null;
     }
 }

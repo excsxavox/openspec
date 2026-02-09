@@ -184,6 +184,8 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+                request = request with { NombreArchivo = GenerarNombreArchivoReporte(nameof(TipoReporte.Ventas)) };
             LogInicioExportacion(ReporteVentas, request);
 
             var errorValidacion = ValidarRequestExportacion(request);
@@ -293,6 +295,8 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+                request = request with { NombreArchivo = GenerarNombreArchivoReporte(nameof(TipoReporte.Totales)) };
             LogInicioExportacion(ReporteTotales, request);
 
             var errorValidacion = ValidarRequestExportacion(request);
@@ -390,6 +394,8 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+                request = request with { NombreArchivo = GenerarNombreArchivoReporte(nameof(TipoReporte.Cancelaciones)) };
             LogInicioExportacion(ReporteCancelaciones, request);
 
             var errorValidacion = ValidarRequestExportacion(request);
@@ -517,6 +523,8 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+                request = request with { NombreArchivo = GenerarNombreArchivoReporte(nameof(TipoReporte.VentasDesempeno)) };
             LogInicioExportacion(ReporteVentasDesempeno, request);
 
             var errorValidacion = ValidarRequestExportacion(request);
@@ -647,6 +655,8 @@ public class ReporteControlador : ControllerBase
         try
         {
             request = ConstruirExportarReporteRequest(body);
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+                request = request with { NombreArchivo = GenerarNombreArchivoReporte(nameof(TipoReporte.CuotasCobradas)) };
 
             LogInicioExportacion(ReporteCuotasCobradas, request);
 
@@ -687,7 +697,7 @@ public class ReporteControlador : ControllerBase
     /// Construye un ExportarReporteRequest desde el body JSON.
     /// Si los filtros vienen directamente en el body, los extrae y los coloca dentro de un objeto "filtros".
     /// </summary>
-    private static ExportarReporteRequest ConstruirExportarReporteRequest(JsonElement body)
+    private ExportarReporteRequest ConstruirExportarReporteRequest(JsonElement body)
     {
         // Si ya existe un objeto "filtros", usarlo directamente
         if (body.TryGetProperty("filtros", out var filtrosElement) && filtrosElement.ValueKind == JsonValueKind.Object)
@@ -717,7 +727,7 @@ public class ReporteControlador : ControllerBase
         );
     }
 
-    private static (ExportType TipoExportacion, string NombreReporte, string NombreArchivo, string? SponsorId, Dictionary<string, string>? ColumnMappings) ExtraerCamposExportarRequest(JsonElement body)
+    private (ExportType TipoExportacion, string NombreReporte, string NombreArchivo, string? SponsorId, Dictionary<string, string>? ColumnMappings) ExtraerCamposExportarRequest(JsonElement body)
     {
         var tipoExportacion = body.TryGetProperty("tipoExportacion", out var tipoExp) 
             ? JsonSerializer.Deserialize<ExportType>(tipoExp.GetRawText(), JsonSerializerOptions)
@@ -731,13 +741,30 @@ public class ReporteControlador : ControllerBase
             ? nomArch.GetString() ?? string.Empty
             : string.Empty;
         
-        // SponsorId puede venir como "sponsorId" o como "idcompania"
+        // SponsorId puede venir como "sponsorId" o como "idcompania" en el body
         var sponsorId = body.TryGetProperty("sponsorId", out var sponsor)
             ? sponsor.GetString()
             : null;
         if (string.IsNullOrEmpty(sponsorId) && body.TryGetProperty("idcompania", out var idCompania))
         {
             sponsorId = idCompania.GetString();
+        }
+        
+        // Si no viene en el body, intentar obtenerlo desde los filtros (igual que en consulta)
+        // Los filtros pueden tener "Sponsors" como lista, tomar el primer elemento
+        if (string.IsNullOrEmpty(sponsorId))
+        {
+            // Buscar en el objeto "filtros" si existe
+            if (body.TryGetProperty("filtros", out var filtrosElement) && filtrosElement.ValueKind == JsonValueKind.Object)
+            {
+                sponsorId = ExtraerSponsorIdDesdeFiltros(filtrosElement);
+            }
+            
+            // Si no está en "filtros", buscar directamente en el body (cuando los filtros están en el nivel raíz)
+            if (string.IsNullOrEmpty(sponsorId))
+            {
+                sponsorId = ExtraerSponsorIdDesdeFiltros(body);
+            }
         }
         
         Dictionary<string, string>? columnMappings = null;
@@ -747,6 +774,44 @@ public class ReporteControlador : ControllerBase
         }
 
         return (tipoExportacion, nombreReporte, nombreArchivo, sponsorId, columnMappings);
+    }
+
+    /// <summary>
+    /// Extrae el sponsorId desde los filtros. Busca en "sponsors" (lista), "Sponsors" (lista), "sponsorId" o "idcompania".
+    /// </summary>
+    private static string? ExtraerSponsorIdDesdeFiltros(JsonElement filtros)
+    {
+        // Buscar "sponsors" o "Sponsors" como lista (tomar el primer elemento)
+        if (filtros.TryGetProperty("sponsors", out var sponsors) && sponsors.ValueKind == JsonValueKind.Array && sponsors.GetArrayLength() > 0)
+        {
+            var primerSponsor = sponsors[0];
+            if (primerSponsor.ValueKind == JsonValueKind.String)
+            {
+                return primerSponsor.GetString();
+            }
+        }
+        
+        if (filtros.TryGetProperty("Sponsors", out var sponsorsMayuscula) && sponsorsMayuscula.ValueKind == JsonValueKind.Array && sponsorsMayuscula.GetArrayLength() > 0)
+        {
+            var primerSponsor = sponsorsMayuscula[0];
+            if (primerSponsor.ValueKind == JsonValueKind.String)
+            {
+                return primerSponsor.GetString();
+            }
+        }
+        
+        // Buscar "sponsorId" o "idcompania" como string
+        if (filtros.TryGetProperty("sponsorId", out var sponsorId) && sponsorId.ValueKind == JsonValueKind.String)
+        {
+            return sponsorId.GetString();
+        }
+        
+        if (filtros.TryGetProperty("idcompania", out var idCompania) && idCompania.ValueKind == JsonValueKind.String)
+        {
+            return idCompania.GetString();
+        }
+        
+        return null;
     }
 
     private static JsonElement ConstruirFiltrosJsonElement(JsonElement body)
@@ -928,6 +993,8 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+                request = request with { NombreArchivo = GenerarNombreArchivoReporte("Alertas" + request.TipoReporte.ToString()) };
             _loggerEventGrid.Info("Exportación de reporte de alertas unificado iniciada", new Dictionary<string, string>
             {
                 { ClaveReporte, request.TipoReporte.ToString() },
@@ -1613,6 +1680,19 @@ public class ReporteControlador : ControllerBase
         return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
+    /// <summary>
+    /// Genera el nombre del archivo con estructura: Rpt{TipoReporte}_{usuario}_{fecha}_{num}.xlsx
+    /// </summary>
+    private string GenerarNombreArchivoReporte(string nombreTipoReporte)
+    {
+        var usuario = ObtenerUsuarioAuditoria(_httpContextAccessor?.HttpContext?.User) ?? "anon";
+        var caracteresInvalidos = Path.GetInvalidFileNameChars();
+        usuario = string.IsNullOrEmpty(usuario) ? "anon" : string.Join("_", usuario.Split(caracteresInvalidos, StringSplitOptions.RemoveEmptyEntries));
+        var fecha = DateTime.UtcNow.ToString("yyyyMMdd");
+        var num = Random.Shared.Next(1000, 9999).ToString();
+        return $"Rpt{nombreTipoReporte}_{usuario}_{fecha}_{num}{ExtensionXlsx}";
+    }
+
     #endregion
 
     #endregion
@@ -1687,6 +1767,8 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+                request = request with { NombreArchivo = GenerarNombreArchivoReporte(nameof(TipoReporte.MovimientoAgencias)) };
             LogInicioExportacion(ReporteMovimientoAgencias, request);
 
             var errorValidacion = ValidarRequestExportacion(request);
@@ -1813,6 +1895,8 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+                request = request with { NombreArchivo = GenerarNombreArchivoReporte(tipoReporte.ToString()) };
             LogInicioExportacion(nombreReporte, request);
 
             var validacion = ValidarRequestExportacion(request);

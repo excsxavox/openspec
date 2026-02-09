@@ -18,6 +18,17 @@ public interface IUsuariosGrpcClient
         CancellationToken cancellationToken = default);
     
     /// <summary>
+    /// Obtiene el LogoUrl y NombreCompania de CompaniaNegocio por IdAffinity (búsqueda inversa) mediante gRPC.
+    /// Busca CompaniaNegocio con IdAffinity y rol SPONSOR, retorna el LogoUrl desde la tabla Companias.
+    /// </summary>
+    /// <param name="idAffinity">IdAffinity de CompaniaNegocio (ID_SPONSOR numérico)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con (Encontrado, NombreCompania, LogoUrl). NombreCompania y LogoUrl provienen de la tabla Companias. LogoUrl es la URL del blob para obtener la imagen del logo.</returns>
+    Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerLogoUrlPorIdAffinityAsync(
+        int idAffinity,
+        CancellationToken cancellationToken = default);
+    
+    /// <summary>
     /// Obtiene un lugar por su ID
     /// </summary>
     Task<LugarRespuestaDto> ObtenerLugarPorIdAsync(Guid idLugar, CancellationToken cancellationToken = default);

@@ -15,6 +15,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     private readonly ObtenerPorCorreoCasoDeUso _obtenerPorCorreoCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
     private readonly ObtenerIdAffinityPorCompaniaCasoDeUso _obtenerIdAffinityPorCompaniaCasoDeUso;
+    private readonly ObtenerLogoUrlPorIdAffinityCasoDeUso _obtenerLogoUrlPorIdAffinityCasoDeUso;
     private readonly ObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
     private readonly ObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
     private readonly ILogger<UsuariosServicioGrpc> _logger;
@@ -23,6 +24,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         ObtenerPorCorreoCasoDeUso obtenerPorCorreoCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
         ObtenerIdAffinityPorCompaniaCasoDeUso obtenerIdAffinityPorCompaniaCasoDeUso,
+        ObtenerLogoUrlPorIdAffinityCasoDeUso obtenerLogoUrlPorIdAffinityCasoDeUso,
         ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
         ObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
         ILogger<UsuariosServicioGrpc> logger)
@@ -30,6 +32,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         _obtenerPorCorreoCasoDeUso = obtenerPorCorreoCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
         _obtenerIdAffinityPorCompaniaCasoDeUso = obtenerIdAffinityPorCompaniaCasoDeUso;
+        _obtenerLogoUrlPorIdAffinityCasoDeUso = obtenerLogoUrlPorIdAffinityCasoDeUso;
         _obtenerLugarPorIdCasoDeUso = obtenerLugarPorIdCasoDeUso;
         _obtenerZonaPorIdCasoDeUso = obtenerZonaPorIdCasoDeUso;
         _logger = logger;
@@ -113,14 +116,15 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             {
                 var idAffinityString = idAffinity?.ToString() ?? "null";
                 _logger.LogInformation(
-                    "Resultado de consulta IdAffinity - IdCompania: {IdCompania}, IdAffinity: {IdAffinity}, Encontrado: {Encontrado}, IdAffinityRespuesta: {IdAffinityRespuesta}, IdCodigoRol: {IdCodigoRol}, CodigoRol: {CodigoRol}, NombreCompania: {NombreCompania}",
+                    "Resultado de consulta IdAffinity - IdCompania: {IdCompania}, IdAffinity: {IdAffinity}, Encontrado: {Encontrado}, IdAffinityRespuesta: {IdAffinityRespuesta}, IdCodigoRol: {IdCodigoRol}, CodigoRol: {CodigoRol}, NombreCompania: {NombreCompania}, LogoUrl: {LogoUrl}",
                     idCompania,
                     idAffinityString,
                     encontrado,
                     idAffinityRespuesta,
                     idCodigoRol?.ToString() ?? string.Empty,
                     codigoRol ?? string.Empty,
-                    nombreCompania ?? string.Empty);
+                    nombreCompania ?? string.Empty,
+                    logoUrl ?? "(null)");
             }
 
             return new UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta
@@ -139,6 +143,49 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             if (_logger.IsEnabled(LogLevel.Error))
             {
                 _logger.LogError(ex, "Error al obtener IdAffinity por compañía: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.Internal, mensaje));
+        }
+    }
+
+    public override async Task<UsuariosGrpc.ObtenerLogoUrlPorIdAffinityRespuesta> ObtenerLogoUrlPorIdAffinity(
+        UsuariosGrpc.ObtenerLogoUrlPorIdAffinitySolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Consultando LogoUrl para IdAffinity: {IdAffinity}", request.IdAffinity);
+            }
+
+            var (encontrado, nombreCompania, logoUrl) = await _obtenerLogoUrlPorIdAffinityCasoDeUso.EjecutarAsync(
+                request.IdAffinity,
+                context.CancellationToken);
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Resultado de consulta LogoUrl por IdAffinity - IdAffinity: {IdAffinity}, Encontrado: {Encontrado}, NombreCompania: {NombreCompania}, LogoUrl: {LogoUrl}",
+                    request.IdAffinity,
+                    encontrado,
+                    nombreCompania ?? "(null)",
+                    logoUrl ?? "(null)");
+            }
+
+            return new UsuariosGrpc.ObtenerLogoUrlPorIdAffinityRespuesta
+            {
+                Encontrado = encontrado,
+                NombreCompania = nombreCompania ?? string.Empty,
+                LogoUrl = logoUrl ?? string.Empty
+            };
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener LogoUrl por IdAffinity: {Mensaje}", mensaje);
             }
             throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }

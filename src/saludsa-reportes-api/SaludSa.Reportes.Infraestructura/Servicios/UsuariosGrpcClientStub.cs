@@ -18,6 +18,14 @@ public class UsuariosGrpcClientStub : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
+    public Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerLogoUrlPorIdAffinityAsync(
+        int idAffinity,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<(bool, string?, string?)>((false, null, null));
+    }
+
+    /// <inheritdoc />
     public Task<LugarRespuestaDto> ObtenerLugarPorIdAsync(Guid idLugar, CancellationToken cancellationToken = default)
     {
         throw new NotSupportedException("Cliente gRPC Usuarios no configurado (gRPC:UsuariosUrl). No se puede obtener lugar por ID.");

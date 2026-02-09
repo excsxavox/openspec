@@ -12,7 +12,7 @@ namespace Reportes.Infraestructura.Exportacion.Excel;
 /// </summary>
 public class ExcelReporteBuilder : IReporteBuilder
 {
-    /// <summary>Columna desde la que empieza todo el contenido del reporte (B).</summary>
+    /// <summary>Columna desde la que empieza el contenido del reporte (B = primera columna de tabla).</summary>
     private const int ColumnaInicioContenido = 2;
 
     /// <summary>Fila donde empieza la cabecera (título).</summary>
@@ -56,7 +56,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         _fechaDesde = fechaDesde;
         _fechaHasta = fechaHasta;
 
-        // Fila 2: Título (cabecera desde columna B; estilo fondo blanco, texto azul)
+        // Fila 2: Título en B; se fusiona de B a penúltima y se centra en todo el ancho del header
         var tituloCell = _worksheet.Cell(FilaCabeceraInicio, ColumnaInicioContenido);
         tituloCell.Value = titulo;
         tituloCell.Style.Font.FontSize = 16;
@@ -126,11 +126,11 @@ public class ExcelReporteBuilder : IReporteBuilder
         _worksheet.Columns().AdjustToContents();
     }
 
-    /// <summary>Columna donde se coloca el logo (A = izquierda del header).</summary>
-    private const int ColumnaLogo = 1;
+    /// <summary>Columna donde se coloca el logo izquierdo (B).</summary>
+    private const int ColumnaLogo = 2;
 
     /// <summary>
-    /// Escribe fila 3 (sponsor) y fila 4 (periodo). El logo opcional se coloca a la izquierda y a la derecha del header.
+    /// Escribe fila 3 (sponsor) y fila 4 (periodo). Logo izq en B, texto en B (centrado en merge B a N-1), logo der en última col.
     /// </summary>
     /// <param name="ultimaColumnaDatos">Última columna del contenido del reporte.</param>
     private void EscribirFilaSponsorYPeriodo(int ultimaColumnaDatos)
@@ -138,23 +138,23 @@ public class ExcelReporteBuilder : IReporteBuilder
         var celdaSponsor = _worksheet.Cell(FilaSponsor, ColumnaInicioContenido);
         if (_logoBytes != null && _logoBytes.Length > 0)
         {
-            _logger.LogInformation("[Logo] EscribirFilaSponsorYPeriodo: insertando imagen izquierda y derecha, {Length} bytes", _logoBytes.Length);
+            _logger.LogInformation("[Logo] EscribirFilaSponsorYPeriodo: insertando imagen fila 3 izquierda y derecha, {Length} bytes", _logoBytes.Length);
             try
             {
-                // Logo izquierda (columna A)
+                // Logo izquierda en fila 3, columna B
                 var logoStreamIzq = new MemoryStream(_logoBytes.Length);
                 logoStreamIzq.Write(_logoBytes, 0, _logoBytes.Length);
                 logoStreamIzq.Position = 0;
                 _worksheet.AddPicture(logoStreamIzq)
-                    .MoveTo(_worksheet.Cell(FilaCabeceraInicio, ColumnaLogo))
+                    .MoveTo(_worksheet.Cell(FilaSponsor, ColumnaLogo))
                     .WithSize(100, 50);
 
-                // Logo derecha (última columna del header)
+                // Logo derecha en fila 3, última columna
                 var logoStreamDer = new MemoryStream(_logoBytes.Length);
                 logoStreamDer.Write(_logoBytes, 0, _logoBytes.Length);
                 logoStreamDer.Position = 0;
                 _worksheet.AddPicture(logoStreamDer)
-                    .MoveTo(_worksheet.Cell(FilaCabeceraInicio, ultimaColumnaDatos))
+                    .MoveTo(_worksheet.Cell(FilaSponsor, ultimaColumnaDatos))
                     .WithSize(100, 50);
 
                 celdaSponsor = _worksheet.Cell(FilaSponsor, ColumnaInicioContenido);
@@ -194,8 +194,8 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Aplica merge y borde al bloque de cabecera (filas 2-5).
-    /// Layout: columna A = logo izquierda; columnas B a penúltima = título/sponsor/periodo; última columna = logo derecha.
+    /// Aplica merge y borde al bloque de cabecera (filas 2-5). Texto centrado en todo el ancho (B a penúltima); logo der en última col.
+    /// Layout: fila 2 título B a N-1 centrado; fila 3 logo izq en B, texto sponsor B a N-1 centrado, logo der en N; fila 4 periodo B a N-1 centrado; fila 5 vacía.
     /// </summary>
     private void AplicarMergeYBordeCabecera(int ultimaColumnaDatos, int columnas)
     {
@@ -206,17 +206,15 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         var columnaFinTexto = Math.Max(ColumnaInicioContenido, ultimaColumnaDatos - 1);
 
-        // Columna A (izquierda): una sola celda merged para el logo
-        _worksheet.Range(FilaCabeceraInicio, ColumnaLogo, FilaCabeceraFin, ColumnaLogo).Merge();
-        // Última columna (derecha): una sola celda merged para el logo
-        _worksheet.Range(FilaCabeceraInicio, ultimaColumnaDatos, FilaCabeceraFin, ultimaColumnaDatos).Merge();
-        // Filas 2-5: texto desde columna B hasta penúltima (centro)
+        // Texto: merge desde B hasta penúltima columna en filas 2, 3, 4, 5 (centrado en todo el ancho del header)
         _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, columnaFinTexto).Merge();
         _worksheet.Range(FilaSponsor, ColumnaInicioContenido, FilaSponsor, columnaFinTexto).Merge();
         _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, columnaFinTexto).Merge();
         _worksheet.Range(FilaCabeceraFin, ColumnaInicioContenido, FilaCabeceraFin, columnaFinTexto).Merge();
+        // Última columna (derecha): merged para logo
+        _worksheet.Range(FilaCabeceraInicio, ultimaColumnaDatos, FilaCabeceraFin, ultimaColumnaDatos).Merge();
 
-        // Centrar título y contenido de filas 2, 3 y 4 en la mitad del header (horizontal y vertical)
+        // Centrar título, sponsor y periodo en todo el ancho (B a N-1)
         _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, columnaFinTexto).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, columnaFinTexto).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         _worksheet.Range(FilaSponsor, ColumnaInicioContenido, FilaSponsor, columnaFinTexto).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
@@ -224,18 +222,19 @@ public class ExcelReporteBuilder : IReporteBuilder
         _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, columnaFinTexto).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, columnaFinTexto).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
 
-        // Borde del bloque completo (incluye columna del logo)
-        var rangoCabecera = _worksheet.Range(FilaCabeceraInicio, ColumnaLogo, FilaCabeceraFin, ultimaColumnaDatos);
+        // Borde del bloque completo (desde B hasta última columna)
+        var columnaFinCabecera = Math.Max(ultimaColumnaDatos, columnaFinTexto);
+        var rangoCabecera = _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraFin, columnaFinCabecera);
         rangoCabecera.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
         rangoCabecera.Style.Border.OutsideBorderColor = _colorBordeCabecera;
         rangoCabecera.Style.Border.InsideBorder = XLBorderStyleValues.None;
 
         for (var f = FilaCabeceraInicio; f < FilaCabeceraFin; f++)
         {
-            _worksheet.Range(f, ColumnaLogo, f, ultimaColumnaDatos).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
-            _worksheet.Range(f, ColumnaLogo, f, ultimaColumnaDatos).Style.Border.BottomBorderColor = _colorBlanco;
-            _worksheet.Range(f + 1, ColumnaLogo, f + 1, ultimaColumnaDatos).Style.Border.TopBorder = XLBorderStyleValues.Thin;
-            _worksheet.Range(f + 1, ColumnaLogo, f + 1, ultimaColumnaDatos).Style.Border.TopBorderColor = _colorBlanco;
+            _worksheet.Range(f, ColumnaInicioContenido, f, columnaFinCabecera).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+            _worksheet.Range(f, ColumnaInicioContenido, f, columnaFinCabecera).Style.Border.BottomBorderColor = _colorBlanco;
+            _worksheet.Range(f + 1, ColumnaInicioContenido, f + 1, columnaFinCabecera).Style.Border.TopBorder = XLBorderStyleValues.Thin;
+            _worksheet.Range(f + 1, ColumnaInicioContenido, f + 1, columnaFinCabecera).Style.Border.TopBorderColor = _colorBlanco;
         }
     }
 
