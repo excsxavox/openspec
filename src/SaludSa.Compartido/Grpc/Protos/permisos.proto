@@ -47,4 +47,5 @@ message PermisoGrpc {
   string api = 6;                // Ruta API asociada
   string descripcion_permiso = 7;
   bool activo = 8;
+  bool solo_requiere_autenticacion = 9;  // Indica si solo requiere autenticación (no necesita estar asignado)
 }

@@ -11,22 +11,6 @@ using SaludSa.Compartido.Logging.Abstractions;
 namespace SaludSa.Compartido.Infraestructura.Autorizacion;
 
 /// <summary>
-/// Opciones de configuración para el middleware de autorización de permisos
-/// </summary>
-public class AutorizacionPermisosOptions
-{
-    /// <summary>
-    /// Lista de rutas públicas que no requieren validación de permisos
-    /// </summary>
-    public List<string> RutasPublicas { get; set; } = new();
-
-    /// <summary>
-    /// Indica si el middleware está habilitado (útil para feature flags)
-    /// </summary>
-    public bool Habilitado { get; set; } = true;
-}
-
-/// <summary>
 /// Middleware para validar permisos de acceso a APIs
 /// Se ejecuta después de AutenticacionJwtMiddleware
 /// </summary>
@@ -54,14 +38,15 @@ public class AutorizacionPermisosMiddleware
     /// </summary>
     public async Task InvokeAsync(HttpContext context)
     {
+        var path = context.Request.Path.Value?.ToLower() ?? "";
+        var metodoHttp = context.Request.Method;
+        
         // Si el middleware está deshabilitado, continuar sin validar
         if (!_opciones.Habilitado)
         {
             await _next(context);
             return;
         }
-
-        var path = context.Request.Path.Value?.ToLower() ?? "";
 
         // Rutas que NO requieren validación de permisos
         if (EsRutaPublica(path))
@@ -88,7 +73,6 @@ public class AutorizacionPermisosMiddleware
             // Extraer IdUsuario del token
             var idUsuario = context.User.ObtenerIdUsuario();
             var rutaApi = context.Request.Path.Value ?? "";
-            var metodoHttp = context.Request.Method;
 
             // Obtener servicio de validación de permisos
             var servicioValidacion = context.RequestServices.GetRequiredService<ServicioValidacionPermisosCompartido>();
@@ -177,9 +161,26 @@ public class AutorizacionPermisosMiddleware
         }
 
         // Rutas públicas configuradas
-        if (_opciones.RutasPublicas.Any(ruta => path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase)))
+        var rutasConfiguradas = _opciones.RutasPublicas ?? new List<string>();
+        
+        foreach (var rutaPublica in rutasConfiguradas)
         {
-            return true;
+            // Si la ruta pública es exactamente "/", solo hacer match con "/" exactamente
+            if (rutaPublica == "/")
+            {
+                if (path == "/" || path == "")
+                {
+                    return true;
+                }
+            }
+            else
+            {
+                // Para otras rutas, usar StartsWith
+                if (path.StartsWith(rutaPublica, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
         }
 
         // Rutas gRPC (comunicación inter-servicio)
@@ -262,7 +263,9 @@ public static class AutorizacionPermisosMiddlewareExtensions
         IConfiguration configuration,
         string sectionName = "Autorizacion")
     {
-        services.Configure<AutorizacionPermisosOptions>(configuration.GetSection(sectionName));
+        var seccion = configuration.GetSection(sectionName);
+        
+        services.Configure<AutorizacionPermisosOptions>(seccion);
 
         // Registrar servicios necesarios
         services.AddScoped<IServicioNormalizacionRutas, ServicioNormalizacionRutas>();

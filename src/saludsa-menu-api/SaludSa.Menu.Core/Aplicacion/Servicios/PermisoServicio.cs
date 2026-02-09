@@ -127,6 +127,7 @@ public class PermisoServicio : IPermisoServicio
             dto.NombreAccion,
             dto.API,
             dto.DescripcionPermiso,
+            dto.SoloRequiereAutenticacion,
             usuarioAuditoria);
 
         await _repositorio.CrearAsync(permiso, cancellationToken);
@@ -166,6 +167,7 @@ public class PermisoServicio : IPermisoServicio
             dto.NombreAccion,
             dto.API,
             dto.DescripcionPermiso,
+            dto.SoloRequiereAutenticacion ?? permiso.SoloRequiereAutenticacion,
             usuarioAuditoria);
 
         await _repositorio.ActualizarAsync(permiso, cancellationToken);
@@ -214,7 +216,8 @@ public class PermisoServicio : IPermisoServicio
             NombreAccion = permiso.NombreAccion,
             API = permiso.API,
             DescripcionPermiso = permiso.DescripcionPermiso,
-            Activo = permiso.Activo
+            Activo = permiso.Activo,
+            SoloRequiereAutenticacion = permiso.SoloRequiereAutenticacion
         };
     }
 }

@@ -6,17 +6,21 @@ namespace SaludSa.Compartido.Infraestructura.Autorizacion;
 /// <summary>
 /// Implementación del servicio de normalización de rutas API
 /// </summary>
-public class ServicioNormalizacionRutas : IServicioNormalizacionRutas
+public partial class ServicioNormalizacionRutas : IServicioNormalizacionRutas
 {
     // Patrón para detectar GUIDs en la ruta
-    private static readonly Regex GuidPattern = new(
+    [GeneratedRegex(
         @"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
-        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        RegexOptions.IgnoreCase,
+        matchTimeoutMilliseconds: 1000)]
+    private static partial Regex GuidPattern();
 
     // Patrón para detectar números enteros en la ruta
-    private static readonly Regex IntegerPattern = new(
+    [GeneratedRegex(
         @"\b\d+\b",
-        RegexOptions.Compiled);
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000)]
+    private static partial Regex IntegerPattern();
 
     /// <summary>
     /// Normaliza una ruta API removiendo parámetros y convirtiéndolos a patrones
@@ -35,17 +39,17 @@ public class ServicioNormalizacionRutas : IServicioNormalizacionRutas
         rutaSinQuery = rutaSinQuery.ToLowerInvariant().Trim();
 
         // 3. Remover trailing slash (excepto si es la raíz)
-        if (rutaSinQuery.Length > 1 && rutaSinQuery.EndsWith("/"))
+        if (rutaSinQuery.Length > 1 && rutaSinQuery.EndsWith('/'))
         {
             rutaSinQuery = rutaSinQuery.TrimEnd('/');
         }
 
         // 4. Reemplazar GUIDs con {id}
-        rutaSinQuery = GuidPattern.Replace(rutaSinQuery, "{id}");
+        rutaSinQuery = GuidPattern().Replace(rutaSinQuery, "{id}");
 
         // 5. Reemplazar números enteros con {id} (solo si no es parte de una versión como v1, v2, etc.)
         // Evitar reemplazar versiones como "v1", "v2", etc.
-        rutaSinQuery = IntegerPattern.Replace(rutaSinQuery, match =>
+        rutaSinQuery = IntegerPattern().Replace(rutaSinQuery, match =>
         {
             var valor = match.Value;
             var indice = match.Index;

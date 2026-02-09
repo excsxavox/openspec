@@ -66,7 +66,8 @@ public class PermisosGrpcClient : IServicioValidacionPermisos
                     NombreAccion = respuesta.Permiso.NombreAccion,
                     API = respuesta.Permiso.Api,
                     DescripcionPermiso = respuesta.Permiso.DescripcionPermiso,
-                    Activo = respuesta.Permiso.Activo
+                    Activo = respuesta.Permiso.Activo,
+                    SoloRequiereAutenticacion = respuesta.Permiso.SoloRequiereAutenticacion
                 };
             }
 
@@ -114,7 +115,8 @@ public class PermisosGrpcClient : IServicioValidacionPermisos
                 NombreAccion = p.NombreAccion,
                 API = p.Api,
                 DescripcionPermiso = p.DescripcionPermiso,
-                Activo = p.Activo
+                Activo = p.Activo,
+                SoloRequiereAutenticacion = p.SoloRequiereAutenticacion
             });
         }
         catch (Exception ex)

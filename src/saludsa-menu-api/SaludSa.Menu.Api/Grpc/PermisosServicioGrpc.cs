@@ -78,7 +78,8 @@ public class PermisosServicioGrpc : global::SaludSa.Compartido.Grpc.Permisos.Per
                     NombreAccion = resultado.Permiso.NombreAccion,
                     Api = resultado.Permiso.API ?? string.Empty,
                     DescripcionPermiso = resultado.Permiso.DescripcionPermiso ?? string.Empty,
-                    Activo = resultado.Permiso.Activo
+                    Activo = resultado.Permiso.Activo,
+                    SoloRequiereAutenticacion = resultado.Permiso.SoloRequiereAutenticacion
                 };
             }
 
@@ -127,7 +128,8 @@ public class PermisosServicioGrpc : global::SaludSa.Compartido.Grpc.Permisos.Per
                     NombreAccion = permiso.NombreAccion,
                     Api = permiso.API ?? string.Empty,
                     DescripcionPermiso = permiso.DescripcionPermiso ?? string.Empty,
-                    Activo = permiso.Activo
+                    Activo = permiso.Activo,
+                    SoloRequiereAutenticacion = permiso.SoloRequiereAutenticacion
                 });
             }
 

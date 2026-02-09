@@ -14,6 +14,7 @@ public class Permiso : EntidadAuditable
     public string? API { get; private set; }
     public string NombreAccion { get; private set; } = string.Empty;
     public string? DescripcionPermiso { get; private set; }
+    public bool SoloRequiereAutenticacion { get; private set; }
 
     // Navegación
     public ICollection<ComponenteUiPermiso> ComponenteUiPermisos { get; private set; } = new List<ComponenteUiPermiso>();
@@ -30,6 +31,7 @@ public class Permiso : EntidadAuditable
     /// <param name="nombreAccion">Nombre de la acción</param>
     /// <param name="api">API asociada (opcional)</param>
     /// <param name="descripcionPermiso">Descripción del permiso (opcional)</param>
+    /// <param name="soloRequiereAutenticacion">Indica si el permiso solo requiere autenticación (no necesita estar asignado al usuario)</param>
     /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
     public Permiso(
         string codigoRecurso,
@@ -38,6 +40,7 @@ public class Permiso : EntidadAuditable
         string nombreAccion,
         string? api,
         string? descripcionPermiso,
+        bool soloRequiereAutenticacion,
         string usuarioAuditoria)
     {
         IdPermiso = Guid.NewGuid();
@@ -47,21 +50,33 @@ public class Permiso : EntidadAuditable
         NombreAccion = nombreAccion;
         API = api;
         DescripcionPermiso = descripcionPermiso;
+        SoloRequiereAutenticacion = soloRequiereAutenticacion;
 
         MarcarCreacion(usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Actualiza los datos del permiso
+    /// </summary>
+    /// <param name="nombreRecurso">Nuevo nombre del recurso</param>
+    /// <param name="nombreAccion">Nuevo nombre de la acción</param>
+    /// <param name="api">Nueva API asociada (opcional)</param>
+    /// <param name="descripcionPermiso">Nueva descripción del permiso (opcional)</param>
+    /// <param name="soloRequiereAutenticacion">Indica si el permiso solo requiere autenticación</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
     public void Actualizar(
         string nombreRecurso,
         string nombreAccion,
         string? api,
         string? descripcionPermiso,
+        bool soloRequiereAutenticacion,
         string usuarioAuditoria)
     {
         NombreRecurso = nombreRecurso;
         NombreAccion = nombreAccion;
         API = api;
         DescripcionPermiso = descripcionPermiso;
+        SoloRequiereAutenticacion = soloRequiereAutenticacion;
 
         MarcarModificacion(usuarioAuditoria);
     }

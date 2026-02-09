@@ -1,12 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Cache;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Menu.Api.Grpc;
 using SaludSa.Perfil.Core.Puertos;
 using SaludSa.Perfil.Infraestructura.Persistencia;
 using SaludSa.Perfil.Infraestructura.Repositorios;
 using SaludSa.Perfil.Infraestructura.Servicios;
+using StackExchange.Redis;
 
 namespace SaludSa.Perfil.Infraestructura;
 
@@ -66,6 +69,32 @@ public static class InyeccionDependenciasInfraestructura
 
         services.AddScoped<IServicioMenuExterno, ClienteGrpcMenu>();
         services.AddScoped<IServicioPermisoExterno, ClienteGrpcPermiso>();
+
+        // Cliente gRPC de Permisos (para validación de permisos en middleware)
+        var permisosGrpcUrl = configuration["gRPC:ServicioMenuUrl"]
+            ?? throw new InvalidOperationException("La configuración 'gRPC:ServicioMenuUrl' es requerida para el cliente de permisos.");
+        services.AgregarClienteGrpcPermisos(permisosGrpcUrl);
+
+        // Redis - obtener conexión desde Key Vault para cache de permisos
+        services.AddSingleton<IConnectionMultiplexer>(sp =>
+        {
+            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+            var secretName = configuration["KeyVault:RedisConnectionSecret"]
+                ?? throw new InvalidOperationException(
+                    "La configuración 'KeyVault:RedisConnectionSecret' es requerida. Agregue esta configuración en appsettings.json");
+            var redisConnectionString = keyVault.ObtenerSecretoAsync(secretName)
+                .GetAwaiter().GetResult();
+
+            var config = ConfigurationOptions.Parse(redisConnectionString);
+            config.AbortOnConnectFail = false;
+            config.ConnectRetry = 3;
+            config.ConnectTimeout = 5000;
+            return ConnectionMultiplexer.Connect(config);
+        });
+
+        // Cache de permisos e invalidación
+        services.AgregarCachePermisos(configuration);
+        services.AgregarInvalidacionPermisos();
 
         return services;
     }

@@ -63,9 +63,12 @@ public class ServicioValidacionPermisos : IServicioValidacionPermisos
                     NombreAccion = permiso.NombreAccion,
                     API = permiso.API,
                     DescripcionPermiso = permiso.DescripcionPermiso,
-                    Activo = permiso.Activo
+                    Activo = permiso.Activo,
+                    SoloRequiereAutenticacion = permiso.SoloRequiereAutenticacion
                 },
-                Mensaje = "Permiso validado correctamente"
+                Mensaje = permiso.SoloRequiereAutenticacion 
+                    ? "Acceso permitido (solo requiere autenticación)" 
+                    : "Permiso validado correctamente"
             };
         }
         catch (Exception ex)
@@ -105,7 +108,8 @@ public class ServicioValidacionPermisos : IServicioValidacionPermisos
                 NombreAccion = p.NombreAccion,
                 API = p.API,
                 DescripcionPermiso = p.DescripcionPermiso,
-                Activo = p.Activo
+                Activo = p.Activo,
+                SoloRequiereAutenticacion = p.SoloRequiereAutenticacion
             });
         }
         catch (Exception ex)

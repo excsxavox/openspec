@@ -34,6 +34,7 @@ public class RepositorioValidacionPermisos : IRepositorioValidacionPermisos
 
     /// <summary>
     /// Obtiene un permiso que coincide con la ruta API para los ComponentesUI del usuario
+    /// Si el permiso tiene SoloRequiereAutenticacion = true, lo retorna sin validar asignación
     /// </summary>
     public async Task<Permiso?> ObtenerPermisoPorRutaAsync(
         Guid idUsuario,
@@ -42,7 +43,22 @@ public class RepositorioValidacionPermisos : IRepositorioValidacionPermisos
     {
         try
         {
-            // 1. Obtener ComponentesUI del usuario desde Perfil API vía gRPC
+            // 1. Primero buscar si existe un permiso con SoloRequiereAutenticacion = true para esta ruta
+            // Estos permisos no requieren que el usuario tenga el permiso asignado, solo estar autenticado
+            var permisoSoloAutenticacion = await _contexto.Permisos
+                .Where(p => p.Activo
+                    && p.API != null
+                    && p.API.Equals(rutaApi, StringComparison.OrdinalIgnoreCase)
+                    && p.SoloRequiereAutenticacion)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (permisoSoloAutenticacion != null)
+            {
+                return permisoSoloAutenticacion;
+            }
+
+            // 2. Si no existe permiso de solo autenticación, buscar permiso asignado al usuario
+            // Obtener ComponentesUI del usuario desde Perfil API vía gRPC
             var idComponentesUI = await _clientePerfilGrpc.ObtenerComponentesUIUsuarioAsync(
                 idUsuario,
                 cancellationToken);
@@ -53,12 +69,13 @@ public class RepositorioValidacionPermisos : IRepositorioValidacionPermisos
                 return null;
             }
 
-            // 2. Consultar permisos asociados a esos ComponentesUI que coincidan con la ruta API
+            // 3. Consultar permisos asociados a esos ComponentesUI que coincidan con la ruta API
             // La consulta valida:
             // - ComponenteUiPermiso.Permitido == true
             // - ComponenteUiPermiso.Activo == true
             // - Permiso.Activo == true
             // - Permiso.API == rutaApi (comparación case-insensitive)
+            // - Permiso.SoloRequiereAutenticacion == false (solo permisos que requieren asignación)
             var permiso = await _contexto.ComponenteUiPermisos
                 .Include(cup => cup.Permiso)
                 .Where(cup => idComponentesUILista.Contains(cup.IdComponenteUI)
@@ -66,7 +83,8 @@ public class RepositorioValidacionPermisos : IRepositorioValidacionPermisos
                     && cup.Activo
                     && cup.Permiso.Activo
                     && cup.Permiso.API != null
-                    && cup.Permiso.API.Equals(rutaApi, StringComparison.OrdinalIgnoreCase))
+                    && cup.Permiso.API.Equals(rutaApi, StringComparison.OrdinalIgnoreCase)
+                    && !cup.Permiso.SoloRequiereAutenticacion)
                 .Select(cup => cup.Permiso)
                 .FirstOrDefaultAsync(cancellationToken);
 
