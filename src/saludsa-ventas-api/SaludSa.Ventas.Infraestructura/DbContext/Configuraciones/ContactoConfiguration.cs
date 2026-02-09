@@ -37,8 +37,9 @@ public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
                .HasMaxLength(200)
                .IsRequired();
 
+        // JSON de teléfonos: [{"IdCatTipoTelefono":"guid","numero":"...","orden":n},...] puede superar 200 caracteres con 3 líneas
         builder.Property(c => c.Telefonos)
-               .HasMaxLength(200)
+               .HasMaxLength(500)
                .IsRequired();
 
         builder.Property(c => c.IdAffinity)

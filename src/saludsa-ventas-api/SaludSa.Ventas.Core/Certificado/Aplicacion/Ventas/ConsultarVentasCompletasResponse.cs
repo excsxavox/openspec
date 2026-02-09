@@ -67,7 +67,10 @@ public record FacturacionDto(
     string? RazonSocial,
     string? CorreoElectronico,
     string? Telefono,
-    string? Celular);
+    string? Celular,
+    string? IdCatProvincia,
+    string? IdCatCiudad,
+    string? Direccion);
 
 /// <summary>
 /// DTO de venta completa con todas sus relaciones para consultas

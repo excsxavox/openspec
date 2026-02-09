@@ -34,6 +34,7 @@
           "labelColor": "primary",
           "required": true,
           "readonly": false,
+          "disabled": false,
           "className": "bg-[var(--color-white)]",
           "validators": {
             "minLength": 2,

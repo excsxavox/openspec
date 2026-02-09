@@ -192,7 +192,10 @@ public static class VentaCompletaHelper
             RazonSocial: interviniente.RazonSocial,
             CorreoElectronico: interviniente.CorreoElectronico,
             Telefono: interviniente.Telefono,
-            Celular: interviniente.Celular);
+            Celular: interviniente.Celular,
+            IdCatProvincia: interviniente.IdCatProvincia,
+            IdCatCiudad: interviniente.IdCatCiudad,
+            Direccion: interviniente.Direccion);
     }
 
     /// <summary>
