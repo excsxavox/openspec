@@ -7,6 +7,7 @@ using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Grpc.Clientes;
 
 namespace SaludSa.Compartido.Infraestructura.Autorizacion;
 
@@ -70,37 +71,58 @@ public class AutorizacionPermisosMiddleware
 
         try
         {
-            // Extraer IdUsuario del token
-            var idUsuario = context.User.ObtenerIdUsuario();
+            // Extraer token del header Authorization
+            var token = ExtraerToken(context);
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                context.Response.StatusCode = 401;
+                await ResponderNoAutorizadoAsync(
+                    context,
+                    "Token de autenticación requerido",
+                    "TOKEN_REQUERIDO");
+                return;
+            }
+
             var rutaApi = context.Request.Path.Value ?? "";
 
-            // Obtener servicio de validación de permisos
-            var servicioValidacion = context.RequestServices.GetRequiredService<ServicioValidacionPermisosCompartido>();
+            // Obtener cliente gRPC de Autenticacion API
+            var clienteAutenticacion = context.RequestServices.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.AutenticacionGrpcClient>();
 
-            // Validar permiso
-            var resultado = await servicioValidacion.ValidarPermisoAsync(
-                idUsuario,
+            // Validar acceso completo (token + sesión + permisos) llamando solo a Autenticacion API
+            var resultado = await clienteAutenticacion.ValidarAccesoAsync(
+                token,
                 rutaApi,
                 metodoHttp,
                 context.RequestAborted);
 
             if (!resultado.Permitido)
             {
+                var idUsuarioLog = resultado.IdUsuario?.ToString() ?? "desconocido";
                 _logger.Warning(
-                    $"Acceso denegado para usuario {idUsuario} a ruta {rutaApi}",
+                    $"Acceso denegado para usuario {idUsuarioLog} a ruta {rutaApi}",
                     new Dictionary<string, string>
                     {
-                        { "IdUsuario", idUsuario.ToString() },
+                        { "IdUsuario", idUsuarioLog },
                         { "RutaApi", rutaApi },
                         { "MetodoHttp", metodoHttp },
-                        { "Mensaje", resultado.Mensaje ?? "Sin permiso" }
+                        { "Mensaje", resultado.Mensaje ?? "Sin permiso" },
+                        { "CodigoError", resultado.CodigoError }
                     });
 
-                context.Response.StatusCode = 403;
+                // Determinar código de estado según el tipo de error
+                var statusCode = resultado.CodigoError switch
+                {
+                    "TOKEN_INVALIDO" => 401,
+                    "SESION_INACTIVA" => 401,
+                    "PERMISO_DENEGADO" => 403,
+                    _ => 403
+                };
+
+                context.Response.StatusCode = statusCode;
                 await ResponderNoAutorizadoAsync(
                     context,
                     resultado.Mensaje ?? "No tiene permiso para acceder a este recurso",
-                    "PERMISO_DENEGADO");
+                    resultado.CodigoError);
                 return;
             }
 
@@ -194,6 +216,27 @@ public class AutorizacionPermisosMiddleware
     }
 
     /// <summary>
+    /// Extrae el token JWT del header Authorization
+    /// </summary>
+    private static string? ExtraerToken(HttpContext context)
+    {
+        var authorization = context.Request.Headers.Authorization.FirstOrDefault();
+
+        if (string.IsNullOrEmpty(authorization))
+        {
+            return null;
+        }
+
+        // Formato esperado: "Bearer <token>"
+        if (authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            return authorization.Substring("Bearer ".Length).Trim();
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Responde con error de autorización
     /// </summary>
     private static Task ResponderNoAutorizadoAsync(
@@ -257,19 +300,52 @@ public static class AutorizacionPermisosMiddlewareExtensions
     /// <param name="services">Colección de servicios</param>
     /// <param name="configuration">Configuración de la aplicación</param>
     /// <param name="sectionName">Nombre de la sección de configuración (default: "Autorizacion")</param>
+    /// <param name="autenticacionGrpcUrlKey">Clave de configuración para la URL del servicio gRPC de autenticación (default: "gRPC:AutenticacionUrl")</param>
     /// <returns>Colección de servicios para encadenamiento</returns>
     public static IServiceCollection ConfigurarAutorizacionPermisos(
         this IServiceCollection services,
         IConfiguration configuration,
-        string sectionName = "Autorizacion")
+        string sectionName = "Autorizacion",
+        string autenticacionGrpcUrlKey = "gRPC:AutenticacionUrl")
     {
         var seccion = configuration.GetSection(sectionName);
         
         services.Configure<AutorizacionPermisosOptions>(seccion);
 
-        // Registrar servicios necesarios
-        services.AddScoped<IServicioNormalizacionRutas, ServicioNormalizacionRutas>();
-        services.AddScoped<ServicioValidacionPermisosCompartido>();
+        // Registrar cliente gRPC de Autenticacion API
+        var autenticacionGrpcUrl = configuration[autenticacionGrpcUrlKey]
+            ?? throw new InvalidOperationException(
+                $"La configuración '{autenticacionGrpcUrlKey}' no está definida. " +
+                $"Agrega la sección: {{ \"gRPC\": {{ \"AutenticacionUrl\": \"http://localhost:5001\" }} }}");
+
+        var isHttps = autenticacionGrpcUrl.StartsWith("https", StringComparison.OrdinalIgnoreCase);
+        if (!isHttps)
+        {
+            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+        }
+
+        services.AddGrpcClient<SaludSa.Autenticacion.Api.Grpc.AutenticacionGrpc.AutenticacionGrpcClient>(options =>
+        {
+            options.Address = new Uri(autenticacionGrpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            var handler = new System.Net.Http.SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+            };
+            options.HttpHandler = handler;
+            if (!isHttps)
+            {
+                options.HttpVersion = new Version(2, 0);
+            }
+        });
+
+        // Registrar cliente wrapper para Autenticacion API
+        services.AddScoped<AutenticacionGrpcClient>();
 
         return services;
     }

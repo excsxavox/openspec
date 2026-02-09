@@ -116,7 +116,15 @@ public class AutenticacionJwtMiddleware
         var servicioValidacionSesion = context.RequestServices.GetService<IServicioValidacionSesion>();
         if (servicioValidacionSesion == null)
         {
-            return true;
+            _loggerEventGrid.Warning(
+                $"IServicioValidacionSesion no está registrado. La validación de sesión es obligatoria.",
+                new Dictionary<string, string> { { "Path", path } });
+            context.Response.StatusCode = 401;
+            await ResponderNoAutorizadoAsync(
+                context,
+                "Servicio de validación de sesión no configurado",
+                "SESION_NO_CONFIGURADA");
+            return false;
         }
 
         try
@@ -157,8 +165,13 @@ public class AutenticacionJwtMiddleware
         catch (Exception ex)
         {
             _loggerEventGrid.Error($"Error al validar sesión activa para petición a: {path}", ex);
-            // En caso de error, permitimos continuar para no bloquear la aplicación
-            return true;
+            // En caso de error, denegar acceso por seguridad
+            context.Response.StatusCode = 401;
+            await ResponderNoAutorizadoAsync(
+                context,
+                "Error al validar sesión activa",
+                "ERROR_VALIDACION_SESION");
+            return false;
         }
     }
 

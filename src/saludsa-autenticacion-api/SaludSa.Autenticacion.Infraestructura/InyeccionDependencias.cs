@@ -14,6 +14,8 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura;
 
 namespace SaludSa.Autenticacion.Infraestructura;
 
@@ -108,6 +110,12 @@ public static class InyeccionDependencias
             };
         });
 
+        // Cliente gRPC para Menu API (Permisos)
+        services.AgregarClienteGrpcPermisos(configuration, "gRPC:MenuUrl");
+
+        // Cliente gRPC para Perfil API (para obtener ComponentesUI del usuario)
+        services.AgregarClienteGrpcPerfil(configuration, "gRPC:PerfilUrl");
+
         // Servicios de dominio
         services.AddSingleton<Core.Autenticacion.Dominio.Servicios.IProveedorConfiguracionJwt, ProveedorConfiguracionJwt>();
         services.AddScoped<IProveedorConfiguracionOAuth, ProveedorConfiguracionOAuthKeyVault>();
@@ -118,6 +126,16 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioGeneradorToken, ServicioGeneradorTokenJwtEncriptado>();
         services.AddScoped<IServicioIntercambioToken, ServicioIntercambioTokenMicrosoft>();
         services.AddScoped<IServicioValidacionSesion, ServicioValidacionSesion>();
+        
+        // Registrar proveedor compartido de configuración JWT para IServicioValidacionToken
+        // (el dominio usa su propio ProveedorConfiguracionJwt con más métodos)
+        services.AddSingleton<SaludSa.Compartido.Aplicacion.Abstracciones.IProveedorConfiguracionJwt>(sp =>
+        {
+            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+            var config = sp.GetRequiredService<IConfiguration>();
+            var logger = sp.GetRequiredService<ILoggerPort>();
+            return new ProveedorConfiguracionJwtCompartido(keyVault, config, logger);
+        });
 
         // Repositorios
         services.AddScoped<IIntentoIncorrectoRepositorio, IntentoIncorrectoRepositorio>();

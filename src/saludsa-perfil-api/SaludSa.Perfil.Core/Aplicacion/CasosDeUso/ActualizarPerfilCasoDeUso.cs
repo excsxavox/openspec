@@ -1,4 +1,3 @@
-using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
 using SaludSa.Perfil.Core.Aplicacion.Servicios;
@@ -17,7 +16,6 @@ public class ActualizarPerfilCasoDeUso
     private readonly IRepositorioPerfil _repositorio;
     private readonly IServicioMenuExterno _servicioMenu;
     private readonly IRepositorioUsuarioPerfil _repositorioUsuarioPerfil;
-    private readonly IServicioInvalidacionPermisos _servicioInvalidacion;
 
     /// <summary>
     /// Constructor del caso de uso
@@ -25,17 +23,14 @@ public class ActualizarPerfilCasoDeUso
     /// <param name="repositorio">Repositorio para operaciones de perfil</param>
     /// <param name="servicioMenu">Servicio externo para validar componentes de menú</param>
     /// <param name="repositorioUsuarioPerfil">Repositorio para obtener usuarios con un perfil</param>
-    /// <param name="servicioInvalidacion">Servicio para invalidar cache de permisos</param>
     public ActualizarPerfilCasoDeUso(
         IRepositorioPerfil repositorio,
         IServicioMenuExterno servicioMenu,
-        IRepositorioUsuarioPerfil repositorioUsuarioPerfil,
-        IServicioInvalidacionPermisos servicioInvalidacion)
+        IRepositorioUsuarioPerfil repositorioUsuarioPerfil)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
         _repositorioUsuarioPerfil = repositorioUsuarioPerfil ?? throw new ArgumentNullException(nameof(repositorioUsuarioPerfil));
-        _servicioInvalidacion = servicioInvalidacion ?? throw new ArgumentNullException(nameof(servicioInvalidacion));
     }
 
     /// <summary>
@@ -77,8 +72,8 @@ public class ActualizarPerfilCasoDeUso
                 usuarioAuditoria,
                 cancellationToken);
 
-        // Invalidar cache de permisos para todos los usuarios con este perfil
-        await InvalidarCachePermisosAsync(solicitud.IdPerfil, cancellationToken);
+        // Nota: La invalidación de cache de permisos ahora la maneja Autenticacion API
+        // El cache se invalidará automáticamente cuando expire el TTL o cuando Autenticacion API lo gestione
 
         return CrearRespuesta(perfilActualizado, (componentesActivos, componentesCreados, componentesActualizados));
     }
@@ -195,25 +190,6 @@ public class ActualizarPerfilCasoDeUso
                 throw new ValidacionDominioExcepcion(
                     $"El componente {componente.Codigo} no está visible");
             }
-        }
-    }
-
-    /// <summary>
-    /// Invalida el cache de permisos para todos los usuarios con el perfil especificado
-    /// </summary>
-    /// <param name="idPerfil">ID del perfil</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    private async Task InvalidarCachePermisosAsync(
-        Guid idPerfil,
-        CancellationToken cancellationToken)
-    {
-        var idsUsuarios = await _repositorioUsuarioPerfil.ObtenerUsuariosPorPerfilAsync(
-            idPerfil,
-            cancellationToken);
-
-        foreach (var idUsuario in idsUsuarios)
-        {
-            await _servicioInvalidacion.InvalidarPermisosUsuarioAsync(idUsuario, cancellationToken);
         }
     }
 
