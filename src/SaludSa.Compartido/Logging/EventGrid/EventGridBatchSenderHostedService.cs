@@ -36,6 +36,7 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        Console.WriteLine($"[BATCH DEBUG] EventGridBatchSenderHostedService iniciado; BatchSize: {_batchSize}, FlushIntervalMs: {_flushIntervalMs}");
         var batch = new List<EventGridEvent>(_batchSize);
 
         while (!stoppingToken.IsCancellationRequested)
@@ -48,7 +49,10 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
                 await LlenarLoteHastaTamanoOFechaAsync(batch, deadline, stoppingToken);
 
                 if (batch.Count > 0)
+                {
+                    Console.WriteLine($"[BATCH DEBUG] Lote listo para enviar; Count: {batch.Count}");
                     await EnviarLoteConLogAsync(batch, stoppingToken);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -84,11 +88,15 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
     {
         try
         {
+            Console.WriteLine($"[BATCH DEBUG] Enviando lote de {batch.Count} eventos a Event Grid...");
             await _client.SendEventsAsync(batch, stoppingToken);
+            Console.WriteLine($"[BATCH DEBUG] Lote de {batch.Count} eventos enviado exitosamente a Event Grid");
             _loggerEventGrid?.Debug("Event Grid: enviado lote de eventos", new Dictionary<string, string> { { ClaveCount, batch.Count.ToString() } });
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[BATCH DEBUG ERROR] Error al enviar lote a Event Grid; Count: {batch.Count}, Tipo: {ex.GetType().Name}, Mensaje: {ex.Message}");
+            Console.WriteLine($"[BATCH DEBUG ERROR] StackTrace: {ex.StackTrace}");
             _loggerEventGrid?.Error("Event Grid: error al enviar lote (no bloqueante, worker sigue)", ex, new Dictionary<string, string> { { ClaveCount, batch.Count.ToString() } });
         }
     }

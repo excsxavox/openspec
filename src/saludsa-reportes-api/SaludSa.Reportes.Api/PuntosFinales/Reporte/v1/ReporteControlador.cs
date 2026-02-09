@@ -131,6 +131,7 @@ public class ReporteControlador : ControllerBase
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
+        Console.WriteLine($"[ENDPOINT DEBUG] ConsultarReporteVentas llamado; Pagina: {pagina}, TamanoPagina: {tamanoPagina}");
         return await EjecutarConsultaReporteAsync(
             request,
             (req, pag, tamPag, ct) => _casosDeUso.Ventas.ConsultarVentas.EjecutarAsync(req, pag, tamPag, ct),
@@ -153,6 +154,7 @@ public class ReporteControlador : ControllerBase
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
+        Console.WriteLine($"[ENDPOINT DEBUG] ExportarReporteVentas llamado; NombreArchivo: {request?.NombreArchivo ?? "N/A"}");
         return await EjecutarExportacionReporteAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(
             request,
             TipoReporte.Ventas,
@@ -1267,7 +1269,16 @@ public class ReporteControlador : ControllerBase
                 evento.IpCliente = ObtenerIpCliente(_httpContextAccessor.HttpContext);
                 evento.IdCompania = _httpContextAccessor.HttpContext.User.ObtenerIdCompania();
                 evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
-                await ObtenerYAsignarPerfilAsync(evento, cancellationToken);
+                
+                // Obtener perfil ANTES de registrar el evento, con timeout corto para no bloquear
+                if (_obtenerNombrePerfil != null)
+                {
+                    var idUsuario = _httpContextAccessor.HttpContext.User.ObtenerIdUsuarioOpcional();
+                    if (idUsuario.HasValue)
+                    {
+                        await ObtenerPerfilConTimeoutAsync(evento, idUsuario.Value, cancellationToken);
+                    }
+                }
             }
             else
             {
@@ -1283,7 +1294,9 @@ public class ReporteControlador : ControllerBase
             {
                 var contexto = new Dictionary<string, string>
                 {
-                    { ClaveError, ex.Message }
+                    { ClaveError, ex.Message },
+                    { "StackTrace", ex.StackTrace ?? "N/A" },
+                    { "TipoExcepcion", ex.GetType().Name }
                 };
                 if (!string.IsNullOrEmpty(tipoReporte))
                 {
@@ -1293,7 +1306,7 @@ public class ReporteControlador : ControllerBase
                 {
                     contexto["Subreporte"] = subreporte;
                 }
-                _loggerEventGrid.Warning("Error al registrar auditoría de consulta de reporte; no afecta la operación principal", contexto);
+                _loggerEventGrid.Error("Error al registrar auditoría de consulta de reporte; no afecta la operación principal", ex, contexto);
             }
             catch (Exception loggerEx)
             {
@@ -1336,7 +1349,16 @@ public class ReporteControlador : ControllerBase
                 evento.IpCliente = ObtenerIpCliente(_httpContextAccessor.HttpContext);
                 evento.IdCompania = _httpContextAccessor.HttpContext.User.ObtenerIdCompania();
                 evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
-                await ObtenerYAsignarPerfilAsync(evento, cancellationToken);
+                
+                // Obtener perfil ANTES de registrar el evento, con timeout corto para no bloquear
+                if (_obtenerNombrePerfil != null)
+                {
+                    var idUsuario = _httpContextAccessor.HttpContext.User.ObtenerIdUsuarioOpcional();
+                    if (idUsuario.HasValue)
+                    {
+                        await ObtenerPerfilConTimeoutAsync(evento, idUsuario.Value, cancellationToken);
+                    }
+                }
             }
             else
             {
@@ -1352,7 +1374,9 @@ public class ReporteControlador : ControllerBase
             {
                 var contexto = new Dictionary<string, string>
                 {
-                    { ClaveError, ex.Message }
+                    { ClaveError, ex.Message },
+                    { "StackTrace", ex.StackTrace ?? "N/A" },
+                    { "TipoExcepcion", ex.GetType().Name }
                 };
                 if (!string.IsNullOrEmpty(request.TipoReporte))
                 {
@@ -1362,7 +1386,7 @@ public class ReporteControlador : ControllerBase
                 {
                     contexto["Subreporte"] = request.Subreporte;
                 }
-                _loggerEventGrid.Warning("Error al registrar auditoría de exportación de reporte; no afecta la operación principal", contexto);
+                _loggerEventGrid.Error("Error al registrar auditoría de exportación de reporte; no afecta la operación principal", ex, contexto);
             }
             catch (Exception loggerEx)
             {
@@ -1373,28 +1397,39 @@ public class ReporteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene y asigna el perfil del usuario al evento de auditoría si está disponible.
+    /// Obtiene el perfil del usuario de forma no bloqueante con timeout corto para no retrasar la auditoría.
     /// </summary>
-    private async Task ObtenerYAsignarPerfilAsync(ReporteEvento evento, CancellationToken cancellationToken)
+    private async Task ObtenerPerfilConTimeoutAsync(ReporteEvento evento, Guid idUsuario, CancellationToken cancellationToken)
     {
-        if (_httpContextAccessor?.HttpContext == null || _obtenerNombrePerfil == null)
-            return;
-
-        var idUsuario = _httpContextAccessor.HttpContext.User.ObtenerIdUsuarioOpcional();
-        if (!idUsuario.HasValue)
+        if (_obtenerNombrePerfil == null)
             return;
 
         try
         {
-            evento.Perfil = await _obtenerNombrePerfil.ObtenerNombrePerfilAsync(idUsuario.Value, cancellationToken);
+            using var ctsTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            ctsTimeout.CancelAfter(TimeSpan.FromSeconds(5)); // Timeout de 5 segundos para dar más tiempo al servicio gRPC
+            
+            evento.Perfil = await _obtenerNombrePerfil.ObtenerNombrePerfilAsync(idUsuario, ctsTimeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Timeout o cancelación: se registra sin perfil, no es crítico
+            evento.Perfil = null;
         }
         catch (Exception exPerfil)
         {
-            _loggerEventGrid.Warning("No se pudo obtener perfil para auditoría; se registrará sin Perfil", new Dictionary<string, string>
+            try
             {
-                { "IdUsuario", idUsuario.Value.ToString() },
-                { ClaveError, exPerfil.Message }
-            });
+                _loggerEventGrid.Warning("No se pudo obtener perfil para auditoría; se registrará sin Perfil", new Dictionary<string, string>
+                {
+                    { "IdUsuario", idUsuario.ToString() },
+                    { ClaveError, exPerfil.Message }
+                });
+            }
+            catch
+            {
+                // Ignorar si el logger también falla
+            }
             evento.Perfil = null;
         }
     }

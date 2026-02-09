@@ -543,6 +543,7 @@ public static class GrpcExtensions
                 PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
                 KeepAlivePingDelay = TimeSpan.FromSeconds(60),
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
+                ConnectTimeout = TimeSpan.FromSeconds(10), // Timeout para establecer conexión
                 SslOptions = isHttps ? CrearOpcionesSsl() : null
             };
             options.HttpHandler = handler;

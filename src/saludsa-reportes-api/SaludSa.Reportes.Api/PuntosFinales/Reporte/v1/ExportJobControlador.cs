@@ -63,14 +63,14 @@ public class ExportJobControlador : ControllerBase
             // Enviar a Service Bus Queue para procesamiento
             await _serviceBusService.EnviarJobParaProcesarAsync(respuesta.JobId, cancellationToken);
 
-            RegistrarAuditoriaExportacionJob(request, respuesta.JobId, request.NombreArchivo, ResultadoExitoso, "Job de exportación asíncrono creado");
+            _ = RegistrarAuditoriaExportacionJobAsync(request, respuesta.JobId, request.NombreArchivo, ResultadoExitoso, "Job de exportación asíncrono creado");
 
             Response.Headers.Append("Location", respuesta.UrlEstado);
             return this.Created(respuesta, "Job de exportación creado exitosamente");
         }
         catch (ArgumentException ex)
         {
-            RegistrarAuditoriaExportacionJob(request, null, request.NombreArchivo, ResultadoValidacionFallida, ex.Message);
+            _ = RegistrarAuditoriaExportacionJobAsync(request, null, request.NombreArchivo, ResultadoValidacionFallida, ex.Message);
             _loggerEventGrid.Warning("Error de validación al crear job", new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
@@ -79,7 +79,7 @@ public class ExportJobControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            RegistrarAuditoriaExportacionJob(request, null, request.NombreArchivo, ResultadoError, ex.Message);
+            _ = RegistrarAuditoriaExportacionJobAsync(request, null, request.NombreArchivo, ResultadoError, ex.Message);
             _loggerEventGrid.Error("Error al crear job de exportación", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al crear el job de exportación");
         }
@@ -116,8 +116,9 @@ public class ExportJobControlador : ControllerBase
 
     /// <summary>
     /// Registra auditoría para creación de job de exportación (exportación asíncrona).
+    /// Método asíncrono que se ejecuta en fire-and-forget para no bloquear el flujo principal.
     /// </summary>
-    private void RegistrarAuditoriaExportacionJob(
+    private async Task RegistrarAuditoriaExportacionJobAsync(
         CrearExportJobRequest request,
         string? jobId,
         string nombreArchivo,
@@ -140,7 +141,8 @@ public class ExportJobControlador : ControllerBase
                 ResultadoOperacion = resultadoOperacion,
                 MensajeDetalle = mensajeDetalle ?? (jobId != null ? "Job asíncrono creado" : null)
             };
-            _ = _auditoria.RegistrarEventoAsync(evento);
+            
+            await _auditoria.RegistrarEventoAsync(evento);
         }
         catch (Exception ex)
         {
