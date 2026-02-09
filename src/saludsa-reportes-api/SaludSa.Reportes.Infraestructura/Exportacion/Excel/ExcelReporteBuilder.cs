@@ -1,7 +1,9 @@
+using System.Dynamic;
 using System.Drawing;
 using System.Reflection;
 using ClosedXML.Excel;
 using Reportes.Aplicacion.Puertos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Infraestructura.Exportacion.Excel;
@@ -19,12 +21,14 @@ public class ExcelReporteBuilder : IReporteBuilder
     private readonly XLColor _colorGris = XLColor.FromHtml("#808080");
     private DateTime? _fechaDesde;
     private DateTime? _fechaHasta;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Crea un nuevo builder con un libro y hoja "Reporte" listos para usar.
     /// </summary>
-    public ExcelReporteBuilder()
+    public ExcelReporteBuilder(ILoggerPort loggerEventGrid)
     {
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _workbook = new XLWorkbook();
         _worksheet = _workbook.Worksheets.Add("Reporte");
         _filaActual = 1;
@@ -73,9 +77,10 @@ public class ExcelReporteBuilder : IReporteBuilder
             // Por ahora solo guardamos la imagen para usarla después
             _logoBytes = logo;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // Si hay error al procesar el logo, continuar sin él
+            _loggerEventGrid.Error("Error al procesar el logo del reporte", ex);
             _logoBytes = null;
         }
     }
@@ -105,12 +110,20 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>
     /// Agrega la tabla con los datos del reporte; las columnas se obtienen por reflexión o por columnMappings.
+    /// Soporta objetos dinámicos (ExpandoObject) para columnas dinámicas desde JSON.
     /// </summary>
     public void AddTable<T>(List<T> data, Dictionary<string, string>? columnMappings = null)
     {
         if (data == null)
         {
             data = new List<T>();
+        }
+
+        // Verificar si es una lista de ExpandoObject (columnas dinámicas)
+        if (data.Count > 0 && data[0] is System.Dynamic.ExpandoObject)
+        {
+            AddTableDinamica(data.Cast<System.Dynamic.ExpandoObject>().ToList(), columnMappings);
+            return;
         }
 
         // Fila 2: Vacía
@@ -141,9 +154,10 @@ public class ExcelReporteBuilder : IReporteBuilder
                 
                 resumenCell = _worksheet.Cell(_filaActual, 2);
             }
-            catch
+            catch (Exception ex)
             {
                 // Si falla, continuar sin logo
+                _loggerEventGrid.Error("Error al agregar el logo al reporte Excel", ex);
             }
         }
 
@@ -203,6 +217,153 @@ public class ExcelReporteBuilder : IReporteBuilder
             {
                 var dataCell = _worksheet.Cell(_filaActual, columnaActual);
                 var valor = propiedad.GetValue(item);
+
+                // Aplicar formato según el tipo
+                if (valor is DateTime fecha)
+                {
+                    dataCell.Value = fecha;
+                    dataCell.Style.DateFormat.Format = "dd/MM/yyyy";
+                }
+                else if (valor != null && valor.GetType() == typeof(DateTime?))
+                {
+                    var fechaNula = (DateTime?)valor;
+                    if (fechaNula.HasValue)
+                    {
+                        dataCell.Value = fechaNula.Value;
+                        dataCell.Style.DateFormat.Format = "dd/MM/yyyy";
+                    }
+                }
+                else if (valor is decimal decimalValor)
+                {
+                    dataCell.Value = decimalValor;
+                    dataCell.Style.NumberFormat.Format = "#,##0.00";
+                }
+                else if (valor != null && valor.GetType() == typeof(decimal?))
+                {
+                    var decimalNulo = (decimal?)valor;
+                    if (decimalNulo.HasValue)
+                    {
+                        dataCell.Value = decimalNulo.Value;
+                        dataCell.Style.NumberFormat.Format = "#,##0.00";
+                    }
+                }
+                else
+                {
+                    dataCell.Value = valor?.ToString() ?? string.Empty;
+                }
+
+                dataCell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                dataCell.Style.Border.OutsideBorderColor = XLColor.Black;
+                columnaActual++;
+            }
+            _filaActual++;
+        }
+
+        // Auto-ajustar todas las columnas
+        _worksheet.Columns().AdjustToContents();
+    }
+
+    /// <summary>
+    /// Agrega una tabla con datos dinámicos (ExpandoObject) para manejar columnas dinámicas desde JSON.
+    /// </summary>
+    private void AddTableDinamica(List<System.Dynamic.ExpandoObject> data, Dictionary<string, string>? columnMappings = null)
+    {
+        if (data == null || data.Count == 0)
+        {
+            return;
+        }
+
+        // Fila 2: Vacía
+        _filaActual++;
+
+        // Fila 3: Resumen de fechas
+        var resumenTexto = GenerarResumenFechas();
+        var resumenCell = _worksheet.Cell(_filaActual, 1);
+        
+        if (_logoBytes != null)
+        {
+            try
+            {
+                using var ms = new MemoryStream(_logoBytes);
+                using var image = Image.FromStream(ms);
+                var logoRedimensionado = RedimensionarImagen(image, 100, 50);
+                
+                var logoStream = new MemoryStream();
+                logoRedimensionado.Save(logoStream, System.Drawing.Imaging.ImageFormat.Png);
+                logoStream.Position = 0;
+                
+                _worksheet.AddPicture(logoStream)
+                    .MoveTo(_worksheet.Cell(_filaActual, 1))
+                    .WithSize(100, 50);
+                
+                resumenCell = _worksheet.Cell(_filaActual, 2);
+            }
+            catch (Exception ex)
+            {
+                // Si falla, continuar sin logo
+                _loggerEventGrid.Error("Error al agregar el logo al reporte Excel (tabla dinámica)", ex);
+            }
+        }
+
+        resumenCell.Value = resumenTexto;
+        resumenCell.Style.Font.FontSize = 12;
+        resumenCell.Style.Font.FontColor = _colorBlanco;
+        resumenCell.Style.Fill.BackgroundColor = _colorAzulOscuro;
+        resumenCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        resumenCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        _worksheet.Row(_filaActual).Height = 25;
+
+        // Fila 4: Vacía
+        _filaActual++;
+
+        // Fila 5: Encabezados - Extraer todas las claves del primer objeto dinámico
+        var primerObjeto = (IDictionary<string, object>)data[0];
+        var todasLasClaves = primerObjeto.Keys.ToList();
+        var columnas = todasLasClaves.Count;
+        var columnaActual = 1;
+
+        foreach (var clave in todasLasClaves)
+        {
+            var nombreColumna = ObtenerNombreColumna(clave, columnMappings);
+            var headerCell = _worksheet.Cell(_filaActual, columnaActual);
+            headerCell.Value = nombreColumna;
+            headerCell.Style.Font.Bold = true;
+            headerCell.Style.Font.FontColor = _colorBlanco;
+            headerCell.Style.Fill.BackgroundColor = _colorAzulOscuro;
+            headerCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            headerCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            headerCell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+            headerCell.Style.Border.OutsideBorderColor = XLColor.Black;
+            columnaActual++;
+        }
+
+        // Merge para título y resumen
+        if (columnas > 0)
+        {
+            _worksheet.Range(1, 1, 1, columnas).Merge();
+            if (_logoBytes != null)
+            {
+                _worksheet.Range(_filaActual - 1, 2, _filaActual - 1, columnas).Merge();
+            }
+            else
+            {
+                _worksheet.Range(_filaActual - 1, 1, _filaActual - 1, columnas).Merge();
+            }
+        }
+
+        _worksheet.Row(_filaActual).Height = 20;
+        _filaActual++;
+
+        // Filas de datos
+        foreach (var item in data)
+        {
+            columnaActual = 1;
+            var diccionario = (IDictionary<string, object>)item;
+            
+            foreach (var clave in todasLasClaves)
+            {
+                var dataCell = _worksheet.Cell(_filaActual, columnaActual);
+                var valor = diccionario.TryGetValue(clave, out var valorObjeto) ? valorObjeto : null;
 
                 // Aplicar formato según el tipo
                 if (valor is DateTime fecha)

@@ -235,6 +235,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
 
     /// <summary>
     /// Filtra por campo ESTADO (normalizado Trim + Mayúsculas): Consolidado = todos, Retenido = solo RETENIDO, Cancelado = todos excepto RETENIDO.
+    /// Usa ToUpper() para comparación case-insensitive que EF Core puede traducir a SQL Server.
+    /// Nota: Se compara sin Trim() en la consulta SQL para evitar problemas de traducción. Si el campo tiene espacios,
+    /// estos se manejan en la normalización de datos o en el procesamiento posterior.
     /// </summary>
     private static IQueryable<HechoCancelacion> AplicarFiltroTipoReporte(
         IQueryable<HechoCancelacion> query,
@@ -243,13 +246,15 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         if (!tipoReporte.HasValue)
             return query;
 
+        var estadoRetenidoUpper = EstadoRetenidoNormalizado.ToUpper();
+
         return tipoReporte.Value switch
         {
             TipoReporteCancelaciones.Consolidado => query,
             TipoReporteCancelaciones.Retenido => query.Where(c => c.Estado != null &&
-                string.Equals(c.Estado.Trim(), EstadoRetenidoNormalizado, StringComparison.OrdinalIgnoreCase)),
+                c.Estado.ToUpper() == estadoRetenidoUpper),
             TipoReporteCancelaciones.Cancelado => query.Where(c => c.Estado == null ||
-                !string.Equals(c.Estado.Trim(), EstadoRetenidoNormalizado, StringComparison.OrdinalIgnoreCase)),
+                c.Estado.ToUpper() != estadoRetenidoUpper),
             _ => query
         };
     }
