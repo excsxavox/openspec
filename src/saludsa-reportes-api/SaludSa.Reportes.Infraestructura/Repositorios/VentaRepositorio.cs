@@ -61,6 +61,7 @@ public class VentaRepositorio : IVentaRepositorio
                 Productos = request.Productos,
                 Planes = request.Planes,
                 Sponsors = request.Sponsors,
+                GrupoProducto = request.GrupoProducto,
                 Vendedores = request.Vendedores,
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
@@ -113,6 +114,7 @@ public class VentaRepositorio : IVentaRepositorio
                 Productos = request.Productos,
                 Planes = request.Planes,
                 Sponsors = request.Sponsors,
+                GrupoProducto = request.GrupoProducto,
                 Vendedores = request.Vendedores,
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
@@ -149,6 +151,7 @@ public class VentaRepositorio : IVentaRepositorio
         public List<string>? Productos { get; set; }
         public List<string>? Planes { get; set; }
         public List<string>? Sponsors { get; set; }
+        public List<string>? GrupoProducto { get; set; }
         public List<string>? Vendedores { get; set; }
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
     }
@@ -166,8 +169,19 @@ public class VentaRepositorio : IVentaRepositorio
         DateTime? fechaDesde = null;
         if (!string.IsNullOrWhiteSpace(filtros.FechaDesdeStr))
         {
-            fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr) 
+            var fechaDesdeTemp = Formato.StringToDateTime(filtros.FechaDesdeStr) 
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+            
+            // Si la fecha no tiene hora (solo fecha), establecer a inicio del día (00:00:00)
+            // Si tiene hora, mantenerla tal cual
+            if (filtros.FechaDesdeStr.Trim().Length == 10) // Formato dd/MM/yyyy sin hora
+            {
+                fechaDesde = fechaDesdeTemp.Date; // Inicio del día (00:00:00)
+            }
+            else
+            {
+                fechaDesde = fechaDesdeTemp; // Mantener la hora que viene en el string
+            }
         }
 
         var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr) 
@@ -178,6 +192,7 @@ public class VentaRepositorio : IVentaRepositorio
         query = AplicarFiltroProductosVentas(query, filtros.Productos);
         query = AplicarFiltroPlanesVentas(query, filtros.Planes);
         query = AplicarFiltroSponsorsVentas(query, filtros.Sponsors);
+        query = AplicarFiltroGruposProductoVentas(query, filtros.GrupoProducto);
         query = AplicarFiltroVendedoresVentas(query, filtros.Vendedores);
         query = AplicarFiltrosDinamicosVentas(query, filtros.FiltrosDinamicos);
 
@@ -242,6 +257,19 @@ public class VentaRepositorio : IVentaRepositorio
         if (idsValidos.Count == 0)
             return query;
         return query.Where(dv => dv.IdSponsor != null && idsValidos.Contains(dv.IdSponsor.Value));
+    }
+
+    /// <summary>
+    /// Filtra por IDs de grupo de producto; si la lista es null o vacía no aplica filtro.
+    /// </summary>
+    private static IQueryable<DetalleVenta> AplicarFiltroGruposProductoVentas(
+        IQueryable<DetalleVenta> query,
+        List<string>? gruposProducto)
+    {
+        var idsValidos = ParsearIdsShort(gruposProducto);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(dv => dv.IdGrupoProducto != null && idsValidos.Contains(dv.IdGrupoProducto.Value));
     }
 
     /// <summary>
