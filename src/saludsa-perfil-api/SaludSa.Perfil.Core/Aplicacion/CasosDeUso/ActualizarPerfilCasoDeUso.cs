@@ -15,7 +15,6 @@ public class ActualizarPerfilCasoDeUso
 {
     private readonly IRepositorioPerfil _repositorio;
     private readonly IServicioMenuExterno _servicioMenu;
-    private readonly IRepositorioUsuarioPerfil _repositorioUsuarioPerfil;
 
     /// <summary>
     /// Constructor del caso de uso
@@ -30,7 +29,6 @@ public class ActualizarPerfilCasoDeUso
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
-        _repositorioUsuarioPerfil = repositorioUsuarioPerfil ?? throw new ArgumentNullException(nameof(repositorioUsuarioPerfil));
     }
 
     /// <summary>

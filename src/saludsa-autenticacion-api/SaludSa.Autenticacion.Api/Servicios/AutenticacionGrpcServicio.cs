@@ -211,7 +211,7 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
                 };
             }
 
-            // 6. Todo válido
+            // 6. Válido
             return new ValidarAccesoRespuestaLocal
             {
                 Permitido = true,
