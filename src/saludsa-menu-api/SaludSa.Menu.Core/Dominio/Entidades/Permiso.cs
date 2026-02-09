@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SaludSa.Compartido.Dominio.Entidades;
 
 namespace SaludSa.Menu.Core.Dominio.Entidades;
@@ -33,6 +34,8 @@ public class Permiso : EntidadAuditable
     /// <param name="descripcionPermiso">Descripción del permiso (opcional)</param>
     /// <param name="soloRequiereAutenticacion">Indica si el permiso solo requiere autenticación (no necesita estar asignado al usuario)</param>
     /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
+    [SuppressMessage("csharpsquid", "S107", 
+    Justification = "El constructor requiere 8 parámetros para inicializar correctamente la entidad Permiso con todos sus campos obligatorios y opcionales")]
     public Permiso(
         string codigoRecurso,
         string nombreRecurso,
