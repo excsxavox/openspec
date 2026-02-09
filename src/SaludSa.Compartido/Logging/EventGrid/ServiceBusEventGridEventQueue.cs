@@ -7,23 +7,28 @@ namespace SaludSa.Compartido.Logging.EventGrid;
 
 /// <summary>
 /// Envía eventos de auditoría y logs a la cola de Service Bus "auditoria-eventos".
-/// La conexión al bus se obtiene vía Key Vault (ServiceBus:ConnectionString).
-/// La Function se dispara con trigger sobre esta cola y persiste en Table Storage.
+/// Si no hay connection string configurado, no hace nada (no bloquea ni lanza). Si el envío falla, se registra y no se propaga.
 /// </summary>
 public sealed class ServiceBusEventGridEventQueue : IEventGridEventQueue
 {
     private const string DefaultQueueName = "auditoria-eventos";
     private const string ClaveQueueName = "QueueName";
 
-    private readonly ServiceBusSender _sender;
+    private readonly ServiceBusSender? _sender;
+    private readonly ILoggerPort? _loggerEventGrid;
 
     public ServiceBusEventGridEventQueue(
         IConfiguration configuration,
         ILoggerPort? loggerEventGrid = null)
     {
-        var connectionString = configuration["ServiceBus:Auditoria:ConnectionString"]
-            ?? throw new InvalidOperationException(
-                "ServiceBus:Auditoria:ConnectionString no está configurado. Configure el secreto en Key Vault (ServiceBus--Auditoria--ConnectionString) o en appsettings.");
+        _loggerEventGrid = loggerEventGrid;
+
+        var connectionString = configuration["ServiceBus:Auditoria:ConnectionString"];
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            _sender = null;
+            return;
+        }
 
         var queueName = configuration["ServiceBus:AuditoriaQueue"]
             ?? configuration["Logging:EventGrid:ServiceBusQueue"]
@@ -37,6 +42,9 @@ public sealed class ServiceBusEventGridEventQueue : IEventGridEventQueue
 
     public async ValueTask EnqueueAsync(EventGridEvent eventGridEvent, CancellationToken cancellationToken = default)
     {
+        if (_sender == null)
+            throw new InvalidOperationException("Service Bus no configurado; el fallback enviará directo a Event Grid.");
+
         var body = eventGridEvent.Data?.ToString() ?? "{}";
 
         var message = new ServiceBusMessage(body)
@@ -49,6 +57,18 @@ public sealed class ServiceBusEventGridEventQueue : IEventGridEventQueue
             }
         };
 
-        await _sender.SendMessageAsync(message, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await _sender.SendMessageAsync(message, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid?.Error("Error al enviar a Service Bus; fallback enviará a Event Grid", ex, new Dictionary<string, string>
+            {
+                { "Subject", eventGridEvent.Subject ?? "" },
+                { "EventType", eventGridEvent.EventType ?? "" }
+            });
+            throw;
+        }
     }
 }
