@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Excepciones;
 
@@ -13,9 +12,10 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 /// </summary>
 [ApiController]
 [Route("api/ventas/v1/documentos")]
-[Produces("application/json")]
+[Produces("application/json", "application/pdf")]
 public class DocumentosControlador : VentasControladorBase
 {
+    private const string ContentTypePdf = "application/pdf";
     private readonly IObtenerPdfDocumentoPorIdVentasCasoDeUso _obtenerPdfDocumentoPorIdVentasCasoDeUso;
 
     public DocumentosControlador(
@@ -28,13 +28,13 @@ public class DocumentosControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Obtiene el PDF del documento asociado a la venta desde Ventas.Documentos (campo Repositorio) y lo devuelve en Base64 para visualización en el frontend
+    /// Obtiene el PDF del documento asociado a la venta desde Ventas.Documentos (campo Repositorio) y lo devuelve en binario (application/pdf).
     /// </summary>
     /// <param name="idVentas">ID de la venta</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Contenido del PDF en Base64 y nombre del archivo</returns>
+    /// <returns>Contenido del PDF en binario (Content-Type: application/pdf)</returns>
     [HttpGet("pdf")]
-    [ProducesResponseType(typeof(RespuestaApi<PdfDocumentoBase64Respuesta>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status503ServiceUnavailable)]
@@ -51,7 +51,7 @@ public class DocumentosControlador : VentasControladorBase
         try
         {
             var resultado = await _obtenerPdfDocumentoPorIdVentasCasoDeUso.EjecutarAsync(idVentas, cancellationToken);
-            return this.Ok(resultado, "Documento PDF obtenido correctamente.");
+            return File(resultado.Contenido, ContentTypePdf, resultado.NombreArchivo);
         }
         catch (DocumentoNoEncontradoExcepcion ex)
         {
