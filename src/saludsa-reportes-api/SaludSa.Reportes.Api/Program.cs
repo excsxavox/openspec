@@ -10,23 +10,13 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Logging.Abstractions;
 
-Console.WriteLine("[Reportes] 1. Iniciando...");
-Console.Out.Flush();
-
 var builder = WebApplication.CreateBuilder(args);
-Console.WriteLine("[Reportes] 2. CreateBuilder OK.");
-Console.Out.Flush();
 
 // ============================================
 // CONFIGURACIÓN COMPARTIDA + KEY VAULT (igual que Autenticación)
 // ============================================
 builder.ConfigurarConfiguracionCompartida();
-Console.WriteLine("[Reportes] 3. ConfigurarConfiguracionCompartida OK.");
-Console.Out.Flush();
-
 builder.Services.ConfigurarKeyVault(builder.Configuration);
-Console.WriteLine("[Reportes] 4. ConfigurarKeyVault OK.");
-Console.Out.Flush();
 
 // Agregar servicios al contenedor
 builder.Services.AddControllers()
@@ -43,54 +33,27 @@ builder.Services.AddControllers()
 
 
 builder.Services.AddSignalR();
-Console.WriteLine("[Reportes] 5. AddControllers+SignalR OK.");
-Console.Out.Flush();
-
 builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
-Console.WriteLine("[Reportes] 6. Fabric OK.");
-Console.Out.Flush();
-
 builder.Services.AgregarAplicacion();
 builder.Services.AgregarInfraestructura();
-Console.WriteLine("[Reportes] 7. Aplicacion+Infra OK.");
-Console.Out.Flush();
 
 try
 {
     builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Reportes.Api");
-    Console.WriteLine("[Reportes] 8. EventGrid OK.");
 }
-catch (Exception exEventGrid)
+catch (Exception)
 {
-    Console.WriteLine("[Reportes] EventGrid no disponible, arrancando sin logging a Event Grid: " + exEventGrid.Message);
-    try
-    {
-        var ruta = Path.Combine(Path.GetTempPath(), "reportes-api-arranque-error.txt");
-        var msg = $"{exEventGrid.Message}\n{exEventGrid.StackTrace}";
-        if (exEventGrid.InnerException != null)
-            msg += $"\nInner: {exEventGrid.InnerException.Message}";
-        File.WriteAllText(ruta, msg);
-    }
-    catch { }
     builder.Services.AddSingleton<ILoggerPort, LoggerPortNoOp>();
     builder.Services.AddScoped<IAuditoriaPort, AuditoriaPortNoOp>();
 }
-Console.Out.Flush();
 
 builder.Services.AgregarClienteGrpcPerfil(builder.Configuration);
-Console.WriteLine("[Reportes] 9. gRPC Perfil OK.");
-Console.Out.Flush();
-
 if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:UsuariosUrl"]))
     builder.Services.AgregarClienteGrpcUsuarios(builder.Configuration);
 else
     builder.Services.AddScoped<IUsuariosGrpcClient, UsuariosGrpcClientStub>();
-Console.WriteLine("[Reportes] 10. gRPC Usuarios OK.");
-Console.Out.Flush();
 
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
-Console.WriteLine("[Reportes] 11. JWT OK.");
-Console.Out.Flush();
 
 // Configurar Swagger/OpenAPI
 builder.Services.AddEndpointsApiExplorer();
@@ -140,26 +103,18 @@ void EscribirErrorArranque(Exception ex, string fase)
     var msg = $"[Reportes] ERROR en {fase}: {ex.Message}\n{ex.StackTrace}";
     if (ex.InnerException != null)
         msg += $"\nInner: {ex.InnerException.Message}\n{ex.InnerException.StackTrace}";
-    Console.Error.WriteLine(msg);
     try
     {
         var rutaError = Path.Combine(Path.GetTempPath(), "reportes-api-arranque-error.txt");
         File.WriteAllText(rutaError, msg);
-        Console.Error.WriteLine("[Reportes] Error guardado en: " + rutaError);
     }
     catch { /* ignorar fallo al escribir archivo */ }
-    Console.Out.Flush();
-    Console.Error.Flush();
 }
 
 WebApplication app;
-Console.WriteLine("[Reportes] Antes de builder.Build()...");
-Console.Out.Flush();
 try
 {
     app = builder.Build();
-    Console.WriteLine("[Reportes] builder.Build() OK.");
-    Console.Out.Flush();
 }
 catch (Exception ex)
 {
@@ -208,9 +163,6 @@ catch (Exception ex)
     EscribirErrorArranque(ex, "Configuración del pipeline");
     throw;
 }
-
-Console.WriteLine("[Reportes] Iniciando servidor en http://localhost:5002 ...");
-Console.Out.Flush();
 
 try
 {

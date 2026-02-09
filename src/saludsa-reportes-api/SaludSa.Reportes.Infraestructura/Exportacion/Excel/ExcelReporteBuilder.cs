@@ -1,7 +1,6 @@
-using System.Drawing;
 using System.Reflection;
-using System.Runtime.Versioning;
 using ClosedXML.Excel;
+using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Utilities;
 
@@ -9,9 +8,8 @@ namespace Reportes.Infraestructura.Exportacion.Excel;
 
 /// <summary>
 /// Builder para construir reportes en formato Excel usando ClosedXML.
-/// Usa System.Drawing para redimensionar el logo; compatible con Windows.
+/// El logo se inserta con ClosedXML sin depender de System.Drawing (compatible con más entornos).
 /// </summary>
-[SupportedOSPlatform("windows")]
 public class ExcelReporteBuilder : IReporteBuilder
 {
     /// <summary>Columna desde la que empieza todo el contenido del reporte (B).</summary>
@@ -36,12 +34,14 @@ public class ExcelReporteBuilder : IReporteBuilder
     private readonly XLColor _colorBordeCabecera = XLColor.FromHtml("#D9D9D9");
     private DateTime? _fechaDesde;
     private DateTime? _fechaHasta;
+    private readonly ILogger<ExcelReporteBuilder> _logger;
 
     /// <summary>
     /// Crea un nuevo builder con un libro y hoja "Reporte" listos para usar.
     /// </summary>
-    public ExcelReporteBuilder()
+    public ExcelReporteBuilder(ILogger<ExcelReporteBuilder> logger)
     {
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _workbook = new XLWorkbook();
         _worksheet = _workbook.Worksheets.Add("Reporte");
         _worksheet.ShowGridLines = false;
@@ -71,55 +71,22 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Agrega el logo del reporte (opcional); se redimensiona y se usa al construir el documento.
+    /// Agrega el logo del reporte (opcional); se inserta al construir la tabla, dentro del header a la derecha.
+    /// Se guardan solo los bytes para no depender de System.Drawing en la inserción (compatible con más entornos).
     /// </summary>
     public void AddLogo(byte[]? logo)
     {
-        if (logo == null) return;
-
-        try
+        if (logo == null || logo.Length == 0)
         {
-            using var ms = new MemoryStream(logo);
-            using var image = Image.FromStream(ms);
-
-            // Redimensionar a 100x50px manteniendo proporción
-            var logoRedimensionado = RedimensionarImagen(image, 100, 50);
-
-            // Agregar logo en Fila 3, Columna A
-            // Nota: El logo se agregará cuando se construya el resumen de fechas
-            // Por ahora solo guardamos la imagen para usarla después
-            _logoBytes = logo;
+            _logger.LogInformation("[Logo] AddLogo: logo null o vacío, no se guarda");
+            return;
         }
-        catch (Exception)
-        {
-            // Si hay error al procesar el logo, continuar sin él
-            _logoBytes = null;
-        }
+        _logoBytes = logo;
+        _logger.LogInformation("[Logo] AddLogo: guardados {Length} bytes para insertar en la tabla", logo.Length);
     }
 
     private byte[]? _logoBytes;
     private string? _nombreSponsor;
-
-    /// <summary>
-    /// Redimensiona la imagen manteniendo la proporción para que quepa en el ancho y alto máximos.
-    /// </summary>
-    private Image RedimensionarImagen(Image imagenOriginal, int anchoMaximo, int altoMaximo)
-    {
-        var ratioX = (double)anchoMaximo / imagenOriginal.Width;
-        var ratioY = (double)altoMaximo / imagenOriginal.Height;
-        var ratio = Math.Min(ratioX, ratioY);
-
-        var nuevoAncho = (int)(imagenOriginal.Width * ratio);
-        var nuevoAlto = (int)(imagenOriginal.Height * ratio);
-
-        var nuevaImagen = new Bitmap(nuevoAncho, nuevoAlto);
-        using (var graphics = Graphics.FromImage(nuevaImagen))
-        {
-            graphics.DrawImage(imagenOriginal, 0, 0, nuevoAncho, nuevoAlto);
-        }
-
-        return nuevaImagen;
-    }
 
     /// <inheritdoc />
     public void AddSponsorNombre(string? nombreSponsor)
@@ -159,34 +126,48 @@ public class ExcelReporteBuilder : IReporteBuilder
         _worksheet.Columns().AdjustToContents();
     }
 
+    /// <summary>Columna donde se coloca el logo (A = izquierda del header).</summary>
+    private const int ColumnaLogo = 1;
+
     /// <summary>
-    /// Escribe fila 3 (sponsor + logo opcional a la derecha del header) y fila 4 (periodo).
+    /// Escribe fila 3 (sponsor) y fila 4 (periodo). El logo opcional se coloca a la izquierda y a la derecha del header.
     /// </summary>
-    /// <param name="ultimaColumnaDatos">Última columna del contenido del reporte; el logo se coloca a la derecha (columna siguiente).</param>
+    /// <param name="ultimaColumnaDatos">Última columna del contenido del reporte.</param>
     private void EscribirFilaSponsorYPeriodo(int ultimaColumnaDatos)
     {
         var celdaSponsor = _worksheet.Cell(FilaSponsor, ColumnaInicioContenido);
-        if (_logoBytes != null)
+        if (_logoBytes != null && _logoBytes.Length > 0)
         {
+            _logger.LogInformation("[Logo] EscribirFilaSponsorYPeriodo: insertando imagen izquierda y derecha, {Length} bytes", _logoBytes.Length);
             try
             {
-                using var ms = new MemoryStream(_logoBytes);
-                using var image = Image.FromStream(ms);
-                var logoRedimensionado = RedimensionarImagen(image, 100, 50);
-                var logoStream = new MemoryStream();
-                logoRedimensionado.Save(logoStream, System.Drawing.Imaging.ImageFormat.Png);
-                logoStream.Position = 0;
-                // Logo a la derecha del header (al lado derecho cuando viene con id sponsor)
-                var columnaLogo = ultimaColumnaDatos + 1;
-                _worksheet.AddPicture(logoStream)
-                    .MoveTo(_worksheet.Cell(FilaSponsor, columnaLogo))
+                // Logo izquierda (columna A)
+                var logoStreamIzq = new MemoryStream(_logoBytes.Length);
+                logoStreamIzq.Write(_logoBytes, 0, _logoBytes.Length);
+                logoStreamIzq.Position = 0;
+                _worksheet.AddPicture(logoStreamIzq)
+                    .MoveTo(_worksheet.Cell(FilaCabeceraInicio, ColumnaLogo))
                     .WithSize(100, 50);
+
+                // Logo derecha (última columna del header)
+                var logoStreamDer = new MemoryStream(_logoBytes.Length);
+                logoStreamDer.Write(_logoBytes, 0, _logoBytes.Length);
+                logoStreamDer.Position = 0;
+                _worksheet.AddPicture(logoStreamDer)
+                    .MoveTo(_worksheet.Cell(FilaCabeceraInicio, ultimaColumnaDatos))
+                    .WithSize(100, 50);
+
                 celdaSponsor = _worksheet.Cell(FilaSponsor, ColumnaInicioContenido);
+                _logger.LogInformation("[Logo] EscribirFilaSponsorYPeriodo: imagen insertada a izquierda y derecha");
             }
-            catch
+            catch (Exception ex)
             {
-                // Si falla, continuar sin logo
+                _logger.LogWarning(ex, "[Logo] EscribirFilaSponsorYPeriodo: error al insertar imagen en Excel, se continúa sin logo");
             }
+        }
+        else
+        {
+            _logger.LogInformation("[Logo] EscribirFilaSponsorYPeriodo: _logoBytes es null o vacío, no se inserta imagen");
         }
 
         if (!string.IsNullOrEmpty(_nombreSponsor))
@@ -214,7 +195,7 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>
     /// Aplica merge y borde al bloque de cabecera (filas 2-5).
-    /// Layout: fila 2 = título, fila 3 = sponsor (si existe), fila 4 = periodo/fecha búsqueda, fila 5 = vacía; borde inferior en fila 5.
+    /// Layout: columna A = logo izquierda; columnas B a penúltima = título/sponsor/periodo; última columna = logo derecha.
     /// </summary>
     private void AplicarMergeYBordeCabecera(int ultimaColumnaDatos, int columnas)
     {
@@ -223,22 +204,38 @@ public class ExcelReporteBuilder : IReporteBuilder
             return;
         }
 
-        _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, ultimaColumnaDatos).Merge();
-        _worksheet.Range(FilaSponsor, ColumnaInicioContenido, FilaSponsor, ultimaColumnaDatos).Merge();
-        _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, ultimaColumnaDatos).Merge();
-        _worksheet.Range(FilaCabeceraFin, ColumnaInicioContenido, FilaCabeceraFin, ultimaColumnaDatos).Merge();
+        var columnaFinTexto = Math.Max(ColumnaInicioContenido, ultimaColumnaDatos - 1);
 
-        var rangoCabecera = _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraFin, ultimaColumnaDatos);
+        // Columna A (izquierda): una sola celda merged para el logo
+        _worksheet.Range(FilaCabeceraInicio, ColumnaLogo, FilaCabeceraFin, ColumnaLogo).Merge();
+        // Última columna (derecha): una sola celda merged para el logo
+        _worksheet.Range(FilaCabeceraInicio, ultimaColumnaDatos, FilaCabeceraFin, ultimaColumnaDatos).Merge();
+        // Filas 2-5: texto desde columna B hasta penúltima (centro)
+        _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, columnaFinTexto).Merge();
+        _worksheet.Range(FilaSponsor, ColumnaInicioContenido, FilaSponsor, columnaFinTexto).Merge();
+        _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, columnaFinTexto).Merge();
+        _worksheet.Range(FilaCabeceraFin, ColumnaInicioContenido, FilaCabeceraFin, columnaFinTexto).Merge();
+
+        // Centrar título y contenido de filas 2, 3 y 4 en la mitad del header (horizontal y vertical)
+        _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, columnaFinTexto).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, columnaFinTexto).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        _worksheet.Range(FilaSponsor, ColumnaInicioContenido, FilaSponsor, columnaFinTexto).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        _worksheet.Range(FilaSponsor, ColumnaInicioContenido, FilaSponsor, columnaFinTexto).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, columnaFinTexto).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, columnaFinTexto).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+
+        // Borde del bloque completo (incluye columna del logo)
+        var rangoCabecera = _worksheet.Range(FilaCabeceraInicio, ColumnaLogo, FilaCabeceraFin, ultimaColumnaDatos);
         rangoCabecera.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
         rangoCabecera.Style.Border.OutsideBorderColor = _colorBordeCabecera;
         rangoCabecera.Style.Border.InsideBorder = XLBorderStyleValues.None;
 
         for (var f = FilaCabeceraInicio; f < FilaCabeceraFin; f++)
         {
-            _worksheet.Range(f, ColumnaInicioContenido, f, ultimaColumnaDatos).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
-            _worksheet.Range(f, ColumnaInicioContenido, f, ultimaColumnaDatos).Style.Border.BottomBorderColor = _colorBlanco;
-            _worksheet.Range(f + 1, ColumnaInicioContenido, f + 1, ultimaColumnaDatos).Style.Border.TopBorder = XLBorderStyleValues.Thin;
-            _worksheet.Range(f + 1, ColumnaInicioContenido, f + 1, ultimaColumnaDatos).Style.Border.TopBorderColor = _colorBlanco;
+            _worksheet.Range(f, ColumnaLogo, f, ultimaColumnaDatos).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+            _worksheet.Range(f, ColumnaLogo, f, ultimaColumnaDatos).Style.Border.BottomBorderColor = _colorBlanco;
+            _worksheet.Range(f + 1, ColumnaLogo, f + 1, ultimaColumnaDatos).Style.Border.TopBorder = XLBorderStyleValues.Thin;
+            _worksheet.Range(f + 1, ColumnaLogo, f + 1, ultimaColumnaDatos).Style.Border.TopBorderColor = _colorBlanco;
         }
     }
 

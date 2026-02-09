@@ -96,11 +96,19 @@ public class ExportService
 
             byte[]? logo = null;
             string? nombreSponsor = null;
-            if (!string.IsNullOrEmpty(request.SponsorId))
-            {
-                var datosSponsorServicio = _serviceProvider.GetRequiredService<IObtenerDatosSponsorParaReporteServicio>();
-                (nombreSponsor, logo) = await datosSponsorServicio.ObtenerNombreYLogoAsync(request.SponsorId, cancellationToken);
-            }
+            var datosSponsorServicio = _serviceProvider.GetRequiredService<IObtenerDatosSponsorParaReporteServicio>();
+            // Siempre intentar obtener logo: con SponsorId del request o logo por defecto si no viene
+            var sponsorIdParaLogo = !string.IsNullOrEmpty(request.SponsorId)
+                ? request.SponsorId
+                : Guid.Empty.ToString();
+            _logger.LogInformation("[Logo] Exportación: Request.SponsorId={RequestSponsorId}, sponsorIdParaLogo={SponsorIdParaLogo}",
+                request.SponsorId ?? "(null)", sponsorIdParaLogo);
+            (nombreSponsor, logo) = await datosSponsorServicio.ObtenerNombreYLogoAsync(sponsorIdParaLogo, cancellationToken);
+            if (string.IsNullOrEmpty(request.SponsorId))
+                nombreSponsor = null; // Sin sponsorId no mostrar nombre de compañía, pero sí logo por defecto
+
+            _logger.LogInformation("[Logo] Exportación: NombreSponsor={NombreSponsor}, LogoBytes={LogoLength}",
+                nombreSponsor ?? "(null)", logo?.Length ?? 0);
 
             var fechaDesde = ExtraerFechaDesde(filtros);
             var fechaHasta = ExtraerFechaHasta(filtros);
@@ -116,7 +124,12 @@ public class ExportService
 
             if (logo != null)
             {
+                _logger.LogInformation("[Logo] Exportación: llamando AddLogo con {Length} bytes", logo.Length);
                 builder.AddLogo(logo);
+            }
+            else
+            {
+                _logger.LogWarning("[Logo] Exportación: logo es null, no se agregará imagen al reporte");
             }
 
             if (!string.IsNullOrEmpty(nombreSponsor))
