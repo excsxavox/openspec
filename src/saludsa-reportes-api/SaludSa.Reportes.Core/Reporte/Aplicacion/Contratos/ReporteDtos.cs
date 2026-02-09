@@ -483,7 +483,12 @@ public record ReporteVentasDesempenoConsultaRequest(
 /// </summary>
 public class ReporteVentasDesempenoItemDto
 {
-    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
+    public string? Region { get; set; }                     // REGIÓN (extraída desde DESCRIPCION_JSON)
+    public string? Zona { get; set; }                       // ZONA (extraída desde DESCRIPCION_JSON)
+    public string? Sucursal { get; set; }                  // SUCURSAL (extraída desde DESCRIPCION_JSON)
+    
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON) - Oculto de la serialización, solo campos separados se envían
     public string? IdentificacionVendedor { get; set; }     // IDENTIFICACIÓN VENDEDOR (actual: cédula)
     public string? NombreVendedor { get; set; }             // NOMBRE VENDEDOR (actual: ejecutivo Sponsor)
     public string? CargoVendedor { get; set; }               // CARGO VENDEDOR (actual: cargo Ejecutivo)
@@ -589,7 +594,12 @@ public record ReporteCuotasCobradasConsultaRequest(
 /// </summary>
 public class ReporteCuotasCobradasItemDto
 {
-    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
+    public string? Region { get; set; }                     // REGIÓN (extraída desde DESCRIPCION_JSON)
+    public string? Zona { get; set; }                       // ZONA (extraída desde DESCRIPCION_JSON)
+    public string? Sucursal { get; set; }                  // SUCURSAL (extraída desde DESCRIPCION_JSON)
+    
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON) - Oculto de la serialización, solo campos separados se envían
     public string? FechaVenta { get; set; }
     public string? IdentificacionTitular { get; set; }
     public string? NombreTitular { get; set; }

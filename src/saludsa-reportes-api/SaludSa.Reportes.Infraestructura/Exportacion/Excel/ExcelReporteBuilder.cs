@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Reflection;
 using ClosedXML.Excel;
 using Microsoft.Extensions.Logging;
@@ -104,7 +105,11 @@ public class ExcelReporteBuilder : IReporteBuilder
     {
         data ??= new List<T>();
 
-        var propiedades = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        // Obtener todas las propiedades públicas y filtrar las que tienen [JsonIgnore]
+        var todasLasPropiedades = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        var propiedades = todasLasPropiedades
+            .Where(p => !p.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false).Any())
+            .ToArray();
         var columnas = propiedades.Length;
         var ultimaColumnaDatos = ColumnaInicioContenido + columnas - 1;
 

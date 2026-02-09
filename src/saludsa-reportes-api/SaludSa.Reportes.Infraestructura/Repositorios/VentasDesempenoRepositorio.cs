@@ -206,8 +206,22 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 // Parsear DESCRIPCION_JSON y agregar campos dinámicos
                 if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
                 {
-                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
+                    var camposParseados = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
+                    dto.CamposDinamicos = camposParseados;
                     dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(r.DescripcionJson, null);
+                    
+                    // Extraer campos específicos de zonificación como propiedades separadas
+                    if (camposParseados != null)
+                    {
+                        // Buscar "region" (case-insensitive gracias a StringComparer.OrdinalIgnoreCase en ParsearCamposDinamicos)
+                        dto.Region = camposParseados.TryGetValue("region", out var region) ? region?.ToString() : null;
+                        
+                        // Buscar "zona" (case-insensitive)
+                        dto.Zona = camposParseados.TryGetValue("zona", out var zona) ? zona?.ToString() : null;
+                        
+                        // Buscar "sucursal" (case-insensitive)
+                        dto.Sucursal = camposParseados.TryGetValue("sucursal", out var sucursal) ? sucursal?.ToString() : null;
+                    }
                 }
 
                 return dto;
@@ -379,8 +393,22 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
         if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
         {
-            dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
+            var camposParseados = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
+            dto.CamposDinamicos = camposParseados;
             dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(r.DescripcionJson, null);
+            
+            // Extraer campos específicos de zonificación como propiedades separadas
+            if (camposParseados != null)
+            {
+                // Buscar "region" (case-insensitive gracias a StringComparer.OrdinalIgnoreCase en ParsearCamposDinamicos)
+                dto.Region = camposParseados.TryGetValue("region", out var region) ? region?.ToString() : null;
+                
+                // Buscar "zona" (case-insensitive)
+                dto.Zona = camposParseados.TryGetValue("zona", out var zona) ? zona?.ToString() : null;
+                
+                // Buscar "sucursal" (case-insensitive)
+                dto.Sucursal = camposParseados.TryGetValue("sucursal", out var sucursal) ? sucursal?.ToString() : null;
+            }
         }
 
         return dto;
@@ -443,6 +471,12 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             .ToList();
     }
 
+    /// <summary>
+    /// Aplica filtros dinámicos de zonificación sobre ID_JSON (patrón LIKE por cada clave del diccionario).
+    /// Usa la misma lógica que VentaRepositorio.AplicarFiltrosDinamicosVentas para mantener consistencia.
+    /// Los filtros de zonificación (region, zona, sucursal, agencia, etc.) se procesan mediante FiltrosDinamicosHelper
+    /// y se aplican sobre el campo ID_JSON usando patrones LIKE de SQL Server.
+    /// </summary>
     private static IQueryable<MetricaVentaEjecutivo> AplicarFiltrosDinamicosMetricas(
         IQueryable<MetricaVentaEjecutivo> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
