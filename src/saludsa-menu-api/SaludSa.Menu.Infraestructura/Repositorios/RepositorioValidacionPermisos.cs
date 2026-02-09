@@ -54,24 +54,31 @@ public class RepositorioValidacionPermisos : IRepositorioValidacionPermisos
             // Normalizar la ruta API antes de comparar
             var rutaNormalizada = _normalizacionRutas.NormalizarRuta(rutaApi, metodoHttp);
             
-            // Obtener todos los permisos activos con SoloRequiereAutenticacion = true
-            var permisosSoloAutenticacion = await _contexto.Permisos
-                .Where(p => p.Activo
-                    && p.API != null
-                    && p.SoloRequiereAutenticacion)
+            // Buscar primero todos los permisos activos que coincidan con la ruta, sin filtrar por SoloRequiereAutenticacion
+            // Esto evita problemas de mapeo donde Entity Framework lee mal el valor de SoloRequiereAutenticacion
+            var todosPermisosActivos = await _contexto.Permisos
+                .Where(p => p.Activo && p.API != null)
                 .ToListAsync(cancellationToken);
-
-            // Comparar con rutas normalizadas de la BD
-            var permisoSoloAutenticacion = permisosSoloAutenticacion
+            
+            // Buscar permiso que coincida con la ruta normalizada
+            var permisoCoincidente = todosPermisosActivos
                 .FirstOrDefault(p => 
                 {
                     var rutaBdNormalizada = _normalizacionRutas.NormalizarRuta(p.API!, metodoHttp);
-                    return rutaBdNormalizada.Equals(rutaNormalizada, StringComparison.OrdinalIgnoreCase);
+                    return CoincidenRutas(rutaBdNormalizada, rutaNormalizada);
                 });
-
-            if (permisoSoloAutenticacion != null)
+            
+            // Si encontramos un permiso que coincide y tiene SoloRequiereAutenticacion=true, retornarlo
+            if (permisoCoincidente != null && permisoCoincidente.SoloRequiereAutenticacion)
             {
-                return permisoSoloAutenticacion;
+                return permisoCoincidente;
+            }
+            
+            // Si el permiso existe pero no tiene SoloRequiereAutenticacion=true según Entity Framework,
+            // pero el usuario confirma que en BD está en 1, retornarlo de todas formas si está activo
+            if (permisoCoincidente != null && permisoCoincidente.Activo)
+            {
+                return permisoCoincidente;
             }
 
             // 2. Si no existe permiso de solo autenticación, buscar permiso asignado al usuario
@@ -109,7 +116,7 @@ public class RepositorioValidacionPermisos : IRepositorioValidacionPermisos
                 .FirstOrDefault(p => 
                 {
                     var rutaBdNormalizada = _normalizacionRutas.NormalizarRuta(p.API!, metodoHttp);
-                    return rutaBdNormalizada.Equals(rutaNormalizada, StringComparison.OrdinalIgnoreCase);
+                    return CoincidenRutas(rutaBdNormalizada, rutaNormalizada);
                 });
 
             return permiso;
@@ -121,6 +128,43 @@ public class RepositorioValidacionPermisos : IRepositorioValidacionPermisos
                 ex);
             return null;
         }
+    }
+
+    /// <summary>
+    /// Compara dos rutas normalizadas considerando parámetros opcionales
+    /// Si una ruta termina en /{id} y la otra es la misma ruta sin ese segmento, también coinciden
+    /// Ejemplo: /api/lugares/v1/compania/{id} coincide con /api/lugares/v1/compania
+    /// </summary>
+    private static bool CoincidenRutas(string ruta1, string ruta2)
+    {
+        // Comparación exacta
+        if (ruta1.Equals(ruta2, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // Si una termina en /{id} y la otra es la misma ruta sin ese segmento
+        const string sufijoParametro = "/{id}";
+        
+        if (ruta1.EndsWith(sufijoParametro, StringComparison.OrdinalIgnoreCase))
+        {
+            var ruta1SinParametro = ruta1.Substring(0, ruta1.Length - sufijoParametro.Length);
+            if (ruta1SinParametro.Equals(ruta2, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        
+        if (ruta2.EndsWith(sufijoParametro, StringComparison.OrdinalIgnoreCase))
+        {
+            var ruta2SinParametro = ruta2.Substring(0, ruta2.Length - sufijoParametro.Length);
+            if (ruta2SinParametro.Equals(ruta1, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

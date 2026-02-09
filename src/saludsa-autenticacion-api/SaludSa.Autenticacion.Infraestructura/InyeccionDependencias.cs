@@ -16,6 +16,7 @@ using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 
 namespace SaludSa.Autenticacion.Infraestructura;
 
@@ -109,6 +110,9 @@ public static class InyeccionDependencias
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
             };
         });
+
+        // Servicio de normalización de rutas (requerido para validación de permisos)
+        services.AddScoped<IServicioNormalizacionRutas, ServicioNormalizacionRutas>();
 
         // Cliente gRPC para Menu API (Permisos)
         services.AgregarClienteGrpcPermisos(configuration, "gRPC:MenuUrl");

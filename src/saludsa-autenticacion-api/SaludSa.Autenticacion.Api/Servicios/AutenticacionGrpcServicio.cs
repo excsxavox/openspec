@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using System.Security.Claims;
 // Usar tipos generados localmente para evitar conflictos con SaludSa.Compartido
 #pragma warning disable CS0436
@@ -23,6 +24,7 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
     private readonly ISesionRepositorio _sesionRepositorio;
     private readonly IServicioValidacionToken _servicioValidacionToken;
     private readonly IServicioValidacionPermisos _servicioValidacionPermisos;
+    private readonly IServicioNormalizacionRutas _servicioNormalizacionRutas;
     private readonly ILogger<AutenticacionGrpcServicio> _logger;
 
     /// <summary>
@@ -31,16 +33,19 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
     /// <param name="sesionRepositorio">Repositorio para acceso a sesiones</param>
     /// <param name="servicioValidacionToken">Servicio para validar tokens JWT</param>
     /// <param name="servicioValidacionPermisos">Servicio para validar permisos</param>
+    /// <param name="servicioNormalizacionRutas">Servicio para normalizar rutas API</param>
     /// <param name="logger">Logger para registro de eventos</param>
     public AutenticacionGrpcServicio(
         ISesionRepositorio sesionRepositorio,
         IServicioValidacionToken servicioValidacionToken,
         IServicioValidacionPermisos servicioValidacionPermisos,
+        IServicioNormalizacionRutas servicioNormalizacionRutas,
         ILogger<AutenticacionGrpcServicio> logger)
     {
         _sesionRepositorio = sesionRepositorio;
         _servicioValidacionToken = servicioValidacionToken ?? throw new ArgumentNullException(nameof(servicioValidacionToken));
         _servicioValidacionPermisos = servicioValidacionPermisos ?? throw new ArgumentNullException(nameof(servicioValidacionPermisos));
+        _servicioNormalizacionRutas = servicioNormalizacionRutas ?? throw new ArgumentNullException(nameof(servicioNormalizacionRutas));
         _logger = logger;
     }
 
@@ -184,11 +189,15 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
                 };
             }
 
-            // 4. Validar permisos llamando a Menu API
+            // 4. Normalizar ruta antes de validar permisos
+            var metodoHttp = request.MetodoHttp ?? "GET";
+            var rutaNormalizada = _servicioNormalizacionRutas.NormalizarRuta(request.RutaApi, metodoHttp);
+
+            // 5. Validar permisos llamando a Menu API con la ruta normalizada
             var resultadoPermisos = await _servicioValidacionPermisos.ValidarPermisoAsync(
                 idUsuario,
-                request.RutaApi,
-                request.MetodoHttp ?? "GET",
+                rutaNormalizada,
+                metodoHttp,
                 context.CancellationToken);
 
             if (!resultadoPermisos.Permitido)
@@ -202,7 +211,7 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
                 };
             }
 
-            // 5. Todo válido
+            // 6. Todo válido
             return new ValidarAccesoRespuestaLocal
             {
                 Permitido = true,

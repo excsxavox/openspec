@@ -44,10 +44,19 @@ public partial class ServicioNormalizacionRutas : IServicioNormalizacionRutas
             rutaSinQuery = rutaSinQuery.TrimEnd('/');
         }
 
-        // 4. Reemplazar GUIDs con {id}
+        // 4. Normalizar parámetros existentes en la ruta ({idPerfil}, {idUsuario}, etc. -> {id})
+        // Esto maneja rutas que ya están normalizadas en la base de datos
+        rutaSinQuery = System.Text.RegularExpressions.Regex.Replace(
+            rutaSinQuery,
+            @"\{[a-zA-Z]+\}",
+            "{id}",
+            System.Text.RegularExpressions.RegexOptions.None,
+            TimeSpan.FromMilliseconds(1000));
+
+        // 5. Reemplazar GUIDs con {id}
         rutaSinQuery = GuidPattern().Replace(rutaSinQuery, "{id}");
 
-        // 5. Reemplazar números enteros con {id} (solo si no es parte de una versión como v1, v2, etc.)
+        // 6. Reemplazar números enteros con {id} (solo si no es parte de una versión como v1, v2, etc.)
         // Evitar reemplazar versiones como "v1", "v2", etc.
         rutaSinQuery = IntegerPattern().Replace(rutaSinQuery, match =>
         {
@@ -75,10 +84,6 @@ public partial class ServicioNormalizacionRutas : IServicioNormalizacionRutas
 
             return valor;
         });
-
-        // 6. Construir ruta final con método HTTP si es necesario
-        // Algunos sistemas pueden necesitar diferenciar por método HTTP
-        // Por ahora, solo normalizamos la ruta sin incluir el método
         
         return rutaSinQuery;
     }
