@@ -53,6 +53,11 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:UsuariosUrl"]))
 else
     builder.Services.AddScoped<IUsuariosGrpcClient, UsuariosGrpcClientStub>();
 
+if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:BlobStorageUrl"]))
+    builder.Services.AgregarClienteGrpcBlobStorage(builder.Configuration);
+else
+    builder.Services.AddScoped<IBlobStorageGrpcClient, BlobStorageGrpcClientStub>();
+
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 
 // Configurar Swagger/OpenAPI

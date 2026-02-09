@@ -8,6 +8,24 @@ using CorsConfigOptions = SaludSa.Compartido.Infraestructura.CorsOptions;
 var builder = WebApplication.CreateBuilder(args);
 
 // ============================================
+// CONFIGURACIÓN DE KESTREL PARA gRPC (HTTP/2)
+// ============================================
+// Habilitar HTTP/2 sin TLS a nivel de aplicación (requerido para gRPC en desarrollo)
+AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+
+// Configurar Kestrel para permitir HTTP/1 y HTTP/2 (siempre, no solo en desarrollo)
+builder.WebHost.ConfigureKestrel(options =>
+{
+    // Configurar todos los endpoints por defecto para aceptar HTTP/1 y HTTP/2
+    // Esto aplica a todos los endpoints configurados en launchSettings.json o appsettings.json
+    options.ConfigureEndpointDefaults(listenOptions =>
+    {
+        // Permitir HTTP/1 y HTTP/2 en el mismo endpoint (requerido para gRPC)
+        listenOptions.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1AndHttp2;
+    });
+});
+
+// ============================================
 // CONFIGURACIÓN COMPARTIDA + KEY VAULT
 // ============================================
 ConfigurarConfiguracionCompartida(builder);
@@ -52,10 +70,16 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("PermitirTodo");
 // app.UseHttpsRedirection(); // Comentado para desarrollo local sin certificado SSL
+
+// Routing debe estar antes de MapGrpcService y MapControllers
+app.UseRouting();
+
 app.UseAuthorization();
+
+// Mapear controladores REST primero
 app.MapControllers();
 
-// Mapear servicio gRPC
+// Mapear servicio gRPC después de MapControllers
 app.MapGrpcService<DigitalizacionServicioGrpc>();
 
 await app.RunAsync();

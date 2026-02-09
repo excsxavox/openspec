@@ -350,11 +350,9 @@ public static class GrpcExtensions
 
             options.HttpHandler = handler;
 
-            // Para HTTP sin TLS, forzar HTTP/2
-            if (!isHttps)
-            {
-                options.HttpVersion = new Version(2, 0);
-            }
+            // SIEMPRE forzar HTTP/2 para gRPC (requerido por el protocolo)
+            // gRPC requiere HTTP/2, independientemente de si es HTTP o HTTPS
+            options.HttpVersion = new Version(2, 0);
         });
 
         // Registrar el wrapper/cliente amigable

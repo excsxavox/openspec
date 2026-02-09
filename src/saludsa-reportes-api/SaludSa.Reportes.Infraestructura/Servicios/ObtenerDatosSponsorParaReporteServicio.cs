@@ -8,12 +8,13 @@ namespace Reportes.Infraestructura.Servicios;
 /// Obtiene nombre y logo del sponsor para el reporte Excel.
 /// Obtiene la URL del logo desde la base de datos mediante gRPC cuando el sponsorId es GUID.
 /// Si el sponsorId es numérico, solo obtiene el nombre desde tablas locales (igual que en consulta).
+/// Obtiene imágenes desde Blob Storage exclusivamente vía gRPC. Si falla el gRPC, se propaga el error.
 /// </summary>
 public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaReporteServicio
 {
     private readonly IUsuariosGrpcClient _usuariosGrpcClient;
+    private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly INombreSponsorServicio _nombreSponsorServicio;
-    private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<ObtenerDatosSponsorParaReporteServicio> _logger;
 
     /// <summary>
@@ -21,24 +22,21 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
     /// </summary>
     public ObtenerDatosSponsorParaReporteServicio(
         IUsuariosGrpcClient usuariosGrpcClient,
+        IBlobStorageGrpcClient blobStorageGrpcClient,
         INombreSponsorServicio nombreSponsorServicio,
-        IHttpClientFactory httpClientFactory,
         ILogger<ObtenerDatosSponsorParaReporteServicio> logger)
     {
         _usuariosGrpcClient = usuariosGrpcClient ?? throw new ArgumentNullException(nameof(usuariosGrpcClient));
+        _blobStorageGrpcClient = blobStorageGrpcClient ?? throw new ArgumentNullException(nameof(blobStorageGrpcClient));
         _nombreSponsorServicio = nombreSponsorServicio ?? throw new ArgumentNullException(nameof(nombreSponsorServicio));
-        _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <inheritdoc />
     public async Task<(string? NombreCompania, byte[]? LogoBytes)> ObtenerNombreYLogoAsync(string? sponsorId, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("[Logo] ObtenerNombreYLogoAsync llamado con SponsorId: {SponsorId}", sponsorId ?? "(null)");
-
         if (string.IsNullOrWhiteSpace(sponsorId))
         {
-            _logger.LogInformation("[Logo] SponsorId vacío, retornando (null, null)");
             return (null, null);
         }
 
@@ -52,12 +50,9 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
             try
             {
                 var (_, encontrado, nombreCompania, logoUrl) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
-                _logger.LogInformation("[Logo] gRPC retornó Encontrado={Encontrado}, NombreCompania={Nombre}, LogoUrl={LogoUrl}",
-                    encontrado, nombreCompania ?? "(null)", logoUrl ?? "(null)");
 
                 if (!encontrado)
                 {
-                    _logger.LogWarning("[Logo] Compañía no encontrada para SponsorId: {SponsorId}", id);
                     return (null, null);
                 }
 
@@ -65,48 +60,38 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
 
                 if (string.IsNullOrWhiteSpace(logoUrl))
                 {
-                    _logger.LogWarning("[Logo] LogoUrl vacío para SponsorId: {SponsorId}", id);
                     return (nombre, null);
                 }
 
-                _logger.LogInformation("[Logo] Descargando imagen desde URL: {Url}", logoUrl);
-                logoBytes = await DescargarImagenDesdeUrlAsync(logoUrl, cancellationToken);
+                logoBytes = await ObtenerImagenDesdeBlobStorageAsync(logoUrl, cancellationToken);
 
                 if (logoBytes == null || logoBytes.Length == 0)
                 {
-                    _logger.LogWarning("[Logo] No se pudo descargar la imagen del logo desde la URL para SponsorId: {SponsorId}", id);
-                    return (nombre, null);
+                    throw new InvalidOperationException($"No se pudo obtener la imagen desde Blob Storage vía gRPC para SponsorId: {id}, LogoUrl: {logoUrl}");
                 }
 
-                _logger.LogInformation("[Logo] Descarga OK, bytes recibidos: {Length}", logoBytes.Length);
                 return (nombre, logoBytes);
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "[Logo] Error al obtener datos del sponsor por gRPC para SponsorId: {SponsorId}", id);
+                _logger.LogError(ex, "Error al obtener datos del sponsor por gRPC para SponsorId: {SponsorId}", id);
                 return (null, null);
             }
         }
 
         // Si no es GUID (ID numérico), obtener nombre desde tablas locales y LogoUrl desde gRPC por IdAffinity
-        // Los IDs numéricos se usan en los filtros de consulta (ej: "9"), igual que en los repositorios
-        // El ID numérico corresponde a ID_SPONSOR/IdAffinity en las tablas de reportes
-        _logger.LogInformation("[Logo] SponsorId no es GUID, usando ID numérico: {SponsorId}", id);
-        _logger.LogInformation("[Logo] El ID numérico {SponsorId} corresponde a ID_SPONSOR/IdAffinity en las tablas de reportes", id);
-        
-        // Obtener nombre desde tablas locales (igual que en consulta)
         nombre = await _nombreSponsorServicio.ObtenerNombrePorIdAsync(id, cancellationToken);
         
-        // Intentar obtener LogoUrl desde CompaniaNegocio usando IdAffinity mediante gRPC
         if (int.TryParse(id, out var idAffinity))
         {
             try
             {
                 var (encontrado, nombreDesdeGrpc, logoUrl) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(idAffinity, cancellationToken);
-                _logger.LogInformation("[Logo] gRPC por IdAffinity retornó Encontrado={Encontrado}, NombreCompania={Nombre}, LogoUrl={LogoUrl}",
-                    encontrado, nombreDesdeGrpc ?? "(null)", logoUrl ?? "(null)");
 
-                // Usar el nombre desde gRPC si está disponible (más confiable que el de las tablas de reportes)
                 if (!string.IsNullOrWhiteSpace(nombreDesdeGrpc))
                 {
                     nombre = nombreDesdeGrpc;
@@ -114,53 +99,103 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
 
                 if (encontrado && !string.IsNullOrWhiteSpace(logoUrl))
                 {
-                    _logger.LogInformation("[Logo] Descargando imagen desde URL: {Url}", logoUrl);
-                    logoBytes = await DescargarImagenDesdeUrlAsync(logoUrl, cancellationToken);
+                    logoBytes = await ObtenerImagenDesdeBlobStorageAsync(logoUrl, cancellationToken);
 
                     if (logoBytes == null || logoBytes.Length == 0)
                     {
-                        _logger.LogWarning("[Logo] No se pudo descargar la imagen del logo desde la URL para IdAffinity: {IdAffinity}", idAffinity);
+                        throw new InvalidOperationException($"No se pudo obtener la imagen desde Blob Storage vía gRPC para IdAffinity: {idAffinity}, LogoUrl: {logoUrl}");
                     }
-                    else
-                    {
-                        _logger.LogInformation("[Logo] Descarga OK, bytes recibidos: {Length}", logoBytes.Length);
-                    }
-                }
-                else
-                {
-                    _logger.LogInformation("[Logo] LogoUrl no disponible para IdAffinity: {IdAffinity}", idAffinity);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "[Logo] Error al obtener LogoUrl por IdAffinity para SponsorId: {SponsorId}", id);
-                // Continuar sin logo si hay error en gRPC
+                _logger.LogError(ex, "Error al obtener LogoUrl o imagen por IdAffinity para SponsorId: {SponsorId}", id);
+                throw;
             }
         }
 
-        _logger.LogInformation("[Logo] Retornando para ID numérico: Nombre={Nombre}, LogoBytes={LogoLength}",
-            nombre ?? "(null)", logoBytes?.Length ?? 0);
         return (nombre, logoBytes);
     }
 
     /// <summary>
-    /// Descarga la imagen desde la URL del blob.
+    /// Obtiene la imagen desde Blob Storage usando gRPC.
+    /// Extrae el contenedor y nombre del blob desde la URL de Azure Blob Storage.
+    /// Si falla el gRPC, se propaga la excepción para que se pueda solucionar el problema.
     /// </summary>
-    private async Task<byte[]?> DescargarImagenDesdeUrlAsync(string url, CancellationToken cancellationToken)
+    /// <exception cref="InvalidOperationException">Si la URL no es de Azure Blob Storage o no se puede parsear.</exception>
+    /// <exception cref="Exception">Si falla la llamada gRPC o el blob está vacío.</exception>
+    private async Task<byte[]?> ObtenerImagenDesdeBlobStorageAsync(string url, CancellationToken cancellationToken)
     {
+        var (contenedor, nombreBlob) = ExtraerContenedorYNombreBlob(url);
+        
+        if (string.IsNullOrWhiteSpace(contenedor) || string.IsNullOrWhiteSpace(nombreBlob))
+        {
+            throw new InvalidOperationException($"URL no es de Azure Blob Storage o no se pudo parsear: {url}");
+        }
+
+        var contenido = await _blobStorageGrpcClient.ObtenerBlobAsync(
+            contenedor,
+            nombreBlob,
+            nombreConexion: null,
+            cancellationToken);
+
+        if (contenido == null || contenido.Length == 0)
+        {
+            throw new InvalidOperationException($"Blob no encontrado o vacío en gRPC: Contenedor={contenedor}, NombreBlob={nombreBlob}");
+        }
+
+        return contenido;
+    }
+
+    /// <summary>
+    /// Extrae el contenedor y nombre del blob desde una URL de Azure Blob Storage.
+    /// Usa el mismo método que ServicioImagenes en ventas-api para mantener consistencia.
+    /// Soporta URLs con formato:
+    /// - https://{account}.blob.core.windows.net/{container}/{blob-name}
+    /// - https://{account}.blob.core.windows.net/{container}/{blob-name}?{sas-token}
+    /// Ejemplo: https://stblobnexsadev01.blob.core.windows.net/imagenes/ImagenesCertificados/1_1_1.png
+    ///   segments[0] = "/"
+    ///   segments[1] = "imagenes/"
+    ///   segments[2+] = "ImagenesCertificados/1_1_1.png"
+    /// </summary>
+    private static (string? contenedor, string? nombreBlob) ExtraerContenedorYNombreBlob(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return (null, null);
+
         try
         {
-            _logger.LogInformation("[Logo] Iniciando descarga de imagen desde URL: {Url}", url);
-            using var client = _httpClientFactory.CreateClient();
-            client.Timeout = TimeSpan.FromSeconds(10);
-            var bytes = await client.GetByteArrayAsync(new Uri(url), cancellationToken);
-            _logger.LogInformation("[Logo] Descarga exitosa: {Length} bytes recibidos", bytes.Length);
-            return bytes;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                return (null, null);
+            }
+
+            // Verificar que sea una URL de Azure Blob Storage
+            if (!uri.Host.Contains(".blob.core.windows.net", StringComparison.OrdinalIgnoreCase))
+            {
+                return (null, null);
+            }
+
+            var segments = uri.Segments;
+            
+            if (segments.Length < 3)
+            {
+                return (null, null);
+            }
+
+            // Extraer contenedor y nombre del blob de la URL (mismo método que ServicioImagenes en ventas-api)
+            // segments[0] = "/"
+            // segments[1] = "{container}/"
+            // segments[2+] = "{blob-path}"
+            var containerName = segments[1].TrimEnd('/');
+            var blobName = string.Join("", segments.Skip(2)).TrimStart('/');
+
+            return (containerName, blobName);
         }
-        catch (Exception ex)
+        catch (UriFormatException)
         {
-            _logger.LogWarning(ex, "[Logo] Error al descargar imagen desde URL: {Url}", url);
-            return null;
+            return (null, null);
         }
     }
+
 }

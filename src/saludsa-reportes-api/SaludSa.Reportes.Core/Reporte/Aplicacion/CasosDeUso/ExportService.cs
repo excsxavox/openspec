@@ -108,21 +108,7 @@ public class ExportService
             if (!string.IsNullOrEmpty(sponsorId))
             {
                 var datosSponsorServicio = _serviceProvider.GetRequiredService<IObtenerDatosSponsorParaReporteServicio>();
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation(
-                        "[Logo] Exportación: SponsorId={SponsorId}",
-                        sponsorId);
-                }
-
                 (nombreSponsor, logo) = await datosSponsorServicio.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
-            }
-            else
-            {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("[Logo] Exportación: No hay SponsorId disponible, no se obtendrá logo");
-                }
             }
 
             if (_logger.IsEnabled(LogLevel.Information))
