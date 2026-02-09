@@ -15,9 +15,9 @@ public record ObtenerGruposProductoRequest(
     string? tipoCliente = null,
     /// <summary>
     /// Si true (por defecto), solo grupos/planes con is_available_for_form. Si false, todos (activos e inactivos).
-    /// Null cuando el front no envía el campo (se trata como true).
+    /// Por defecto true para no romper clientes que no envían el campo (comportamiento ya desplegado).
     /// </summary>
-    bool? SoloActivos = null
+    bool? SoloActivos = true
 );
 
 /// <summary>
