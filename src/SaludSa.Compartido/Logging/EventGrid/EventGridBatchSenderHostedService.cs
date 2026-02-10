@@ -48,7 +48,9 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
                 await LlenarLoteHastaTamanoOFechaAsync(batch, deadline, stoppingToken);
 
                 if (batch.Count > 0)
+                {
                     await EnviarLoteConLogAsync(batch, stoppingToken);
+                }
             }
             catch (OperationCanceledException)
             {
