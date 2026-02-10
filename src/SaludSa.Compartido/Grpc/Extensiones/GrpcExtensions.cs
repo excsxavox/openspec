@@ -330,15 +330,8 @@ public static class GrpcExtensions
         })
         .ConfigureChannel(options =>
         {
-            var handler = new SocketsHttpHandler
-            {
-                EnableMultipleHttp2Connections = true,
-                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
-                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
-                KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
-                ConnectTimeout = TimeSpan.FromSeconds(10),
-                SslOptions = isHttps ? CrearOpcionesSsl() : null
-            };
+            // Usar el método helper que ya maneja la detección de HTTPS y configuración SSL
+            var handler = CrearHttpHandler(grpcUrl, TimeSpan.FromSeconds(10));
 
             options.HttpHandler = handler;
 

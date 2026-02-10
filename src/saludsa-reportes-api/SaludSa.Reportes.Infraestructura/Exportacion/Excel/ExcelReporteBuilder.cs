@@ -108,7 +108,6 @@ public class ExcelReporteBuilder : IReporteBuilder
         try
         {
             _loggerEventGrid.Info($"AddLogo llamado con logo de {logo.Length} bytes");
-            _logoBytes = logo;
             // Nota: El logo se agregará cuando se construya el resumen de fechas
             // Por ahora solo guardamos la imagen para usarla después
             _logoBytes = logo;
