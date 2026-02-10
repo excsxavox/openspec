@@ -44,6 +44,8 @@ public class ExcelReporteBuilder : IReporteBuilder
     private DateTime? _fechaHasta;
     private string? _nombreSponsor;
     private Dictionary<string, string>? _filtrosPendientes;
+    private string? _filtroProductos;
+    private string? _filtroZonificacion;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -89,6 +91,17 @@ public class ExcelReporteBuilder : IReporteBuilder
     public void AddSponsorNombre(string? nombreSponsor)
     {
         _nombreSponsor = nombreSponsor;
+    }
+
+    /// <summary>
+    /// Establece los filtros de productos y zonificación para mostrar en la fila 5 del reporte.
+    /// </summary>
+    /// <param name="productos">Valor del filtro de productos (si es null o vacío, se mostrará "Todos")</param>
+    /// <param name="zonificacion">Valor del filtro de zonificación (si es null o vacío, se mostrará "Todos")</param>
+    public void SetFiltrosProductosYZonificacion(string? productos, string? zonificacion)
+    {
+        _filtroProductos = productos;
+        _filtroZonificacion = zonificacion;
     }
 
     /// <summary>
@@ -231,6 +244,9 @@ public class ExcelReporteBuilder : IReporteBuilder
         periodoCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         periodoCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         _worksheet.Row(filaPeriodo).Height = 20;
+        
+        // Fila 5: Filtros de productos y zonificación
+        AgregarFiltrosEnFila5();
     }
 
     /// <summary>
@@ -822,6 +838,43 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         // Espacio después de los filtros
         _filaActual++;
+    }
+
+    /// <summary>
+    /// Agrega los filtros de productos y zonificación en la fila 5 del reporte.
+    /// Si no vienen valores en los filtros, muestra "Todos".
+    /// </summary>
+    private void AgregarFiltrosEnFila5()
+    {
+        const int filaFiltros = 5;
+        
+        // Productos
+        var productosLabelCell = _worksheet.Cell(filaFiltros, ColumnaInicioContenido);
+        productosLabelCell.Value = "Producto:";
+        productosLabelCell.Style.Font.FontSize = 11;
+        productosLabelCell.Style.Font.Bold = true;
+        productosLabelCell.Style.Font.FontColor = _colorAzulTexto;
+        productosLabelCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        
+        var productosValueCell = _worksheet.Cell(filaFiltros, ColumnaInicioContenido + 1);
+        productosValueCell.Value = string.IsNullOrWhiteSpace(_filtroProductos) ? "Todos" : _filtroProductos;
+        productosValueCell.Style.Font.FontSize = 11;
+        productosValueCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        
+        // Zonificación
+        var zonificacionLabelCell = _worksheet.Cell(filaFiltros, ColumnaInicioContenido + 3);
+        zonificacionLabelCell.Value = "Zonificación:";
+        zonificacionLabelCell.Style.Font.FontSize = 11;
+        zonificacionLabelCell.Style.Font.Bold = true;
+        zonificacionLabelCell.Style.Font.FontColor = _colorAzulTexto;
+        zonificacionLabelCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        
+        var zonificacionValueCell = _worksheet.Cell(filaFiltros, ColumnaInicioContenido + 4);
+        zonificacionValueCell.Value = string.IsNullOrWhiteSpace(_filtroZonificacion) ? "Todos" : _filtroZonificacion;
+        zonificacionValueCell.Style.Font.FontSize = 11;
+        zonificacionValueCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        
+        _worksheet.Row(filaFiltros).Height = 20;
     }
 
     /// <summary>

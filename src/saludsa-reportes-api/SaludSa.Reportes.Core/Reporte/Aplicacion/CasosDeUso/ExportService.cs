@@ -173,6 +173,10 @@ public class ExportService
             builder.AddSponsorNombre(nombreSponsor);
         }
 
+        // Extraer y establecer filtros de productos y zonificación para la fila 5
+        var (productos, zonificacion) = ExtraerFiltrosProductosYZonificacion(request.Filtros);
+        builder.SetFiltrosProductosYZonificacion(productos, zonificacion);
+
             // Procesar columnas dinámicas si el tipo de reporte lo requiere
             ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
             
@@ -275,6 +279,94 @@ public class ExportService
         }
 
         return string.Join(", ", valores);
+    }
+
+    /// <summary>
+    /// Extrae los filtros de productos y zonificación del JsonElement.
+    /// Si no vienen valores, retorna null para que se muestre "Todos".
+    /// </summary>
+    private static (string? productos, string? zonificacion) ExtraerFiltrosProductosYZonificacion(System.Text.Json.JsonElement filtros)
+    {
+        string? productos = null;
+        string? zonificacion = null;
+
+        if (filtros.ValueKind != System.Text.Json.JsonValueKind.Object)
+        {
+            return (productos, zonificacion);
+        }
+
+        // Extraer Productos (puede venir como "productos", "Productos", o en FiltrosDinamicos)
+        if (filtros.TryGetProperty("productos", out var productosElement) && productosElement.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            productos = ConvertirValorFiltroAString(productosElement);
+            if (string.IsNullOrWhiteSpace(productos))
+            {
+                productos = null;
+            }
+        }
+        else if (filtros.TryGetProperty("Productos", out var productosMayuscula) && productosMayuscula.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            productos = ConvertirValorFiltroAString(productosMayuscula);
+            if (string.IsNullOrWhiteSpace(productos))
+            {
+                productos = null;
+            }
+        }
+
+        // Extraer Zonificación (puede venir como "zonificaciones", "Zonificaciones", "zonificacion", "Zonificacion", o en FiltrosDinamicos)
+        if (filtros.TryGetProperty("zonificaciones", out var zonificacionesElement) && zonificacionesElement.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            zonificacion = ConvertirValorFiltroAString(zonificacionesElement);
+            if (string.IsNullOrWhiteSpace(zonificacion))
+            {
+                zonificacion = null;
+            }
+        }
+        else if (filtros.TryGetProperty("Zonificaciones", out var zonificacionesMayuscula) && zonificacionesMayuscula.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            zonificacion = ConvertirValorFiltroAString(zonificacionesMayuscula);
+            if (string.IsNullOrWhiteSpace(zonificacion))
+            {
+                zonificacion = null;
+            }
+        }
+        else if (filtros.TryGetProperty("zonificacion", out var zonificacionElement) && zonificacionElement.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            zonificacion = ConvertirValorFiltroAString(zonificacionElement);
+            if (string.IsNullOrWhiteSpace(zonificacion))
+            {
+                zonificacion = null;
+            }
+        }
+        else if (filtros.TryGetProperty("Zonificacion", out var zonificacionMayuscula) && zonificacionMayuscula.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            zonificacion = ConvertirValorFiltroAString(zonificacionMayuscula);
+            if (string.IsNullOrWhiteSpace(zonificacion))
+            {
+                zonificacion = null;
+            }
+        }
+
+        // Buscar en FiltrosDinamicos si existe
+        if (filtros.TryGetProperty("filtrosDinamicos", out var filtrosDinamicos) && filtrosDinamicos.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            // Buscar cualquier propiedad que contenga "zonificacion" en su nombre
+            foreach (var prop in filtrosDinamicos.EnumerateObject())
+            {
+                if (prop.Name.Contains("zonificacion", StringComparison.OrdinalIgnoreCase) && 
+                    prop.Value.ValueKind != System.Text.Json.JsonValueKind.Null)
+                {
+                    zonificacion = ConvertirValorFiltroAString(prop.Value);
+                    if (string.IsNullOrWhiteSpace(zonificacion))
+                    {
+                        zonificacion = null;
+                    }
+                    break;
+                }
+            }
+        }
+
+        return (productos, zonificacion);
     }
 
     private TRequest DeserializarFiltros<TRequest>(System.Text.Json.JsonElement filtros, TipoReporte tipoReporte)

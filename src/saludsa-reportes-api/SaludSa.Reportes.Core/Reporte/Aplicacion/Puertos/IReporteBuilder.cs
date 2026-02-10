@@ -41,6 +41,13 @@ public interface IReporteBuilder
     void AddFiltros(Dictionary<string, string> filtros);
 
     /// <summary>
+    /// Establece los filtros de productos y zonificación para mostrar en la fila 5 del reporte
+    /// </summary>
+    /// <param name="productos">Valor del filtro de productos (si es null o vacío, se mostrará "Todos")</param>
+    /// <param name="zonificacion">Valor del filtro de zonificación (si es null o vacío, se mostrará "Todos")</param>
+    void SetFiltrosProductosYZonificacion(string? productos, string? zonificacion);
+
+    /// <summary>
     /// Agrega un mensaje cuando no hay datos
     /// </summary>
     /// <param name="mensaje">Texto que se muestra en lugar de la tabla</param>

@@ -75,14 +75,13 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso
 
     private static bool EsRolSponsor(CompaniaNegocio companiaNegocio)
     {
-        var negocio = companiaNegocio.Negocio;
-        if (negocio == null)
+        if (companiaNegocio == null)
         {
             return false;
         }
 
-        var nombreRol = negocio.NombreRol;
-        var codigoRol = negocio.CodigoRol;
+        var nombreRol = companiaNegocio.NombreRol;
+        var codigoRol = companiaNegocio.CodigoRol;
 
         return (nombreRol != null && nombreRol.Contains("SPONSOR", StringComparison.OrdinalIgnoreCase)) ||
                (codigoRol != null && codigoRol.Equals("SPONSOR", StringComparison.OrdinalIgnoreCase));
