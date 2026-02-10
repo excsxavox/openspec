@@ -31,9 +31,6 @@ parameters:
   - name: enableTest
     type: boolean
     default: true
-  - name: enableTestFromNextiPipelines
-    type: boolean
-    default: false
   - name: requireDevApproval
     type: boolean
     default: false
@@ -108,14 +105,7 @@ stages:
   - ${{ if eq(parameters.enableTest, true) }}:
       - stage: Deploy_Test
         displayName: 'Deploy to Test'
-        condition: and(
-          succeeded(),
-          or(
-            eq(variables['Build.SourceBranch'], 'refs/heads/test')
-            ${{ if eq(parameters.enableTestFromNextiPipelines, true) }}:
-              , eq(variables['Build.SourceBranch'], 'refs/heads/nexti/pipelines')
-          )
-        )
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/test'))
         jobs:
           - deployment: Deploy_Test
             displayName: 'Deploy Test'

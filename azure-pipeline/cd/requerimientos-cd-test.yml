@@ -9,7 +9,6 @@ resources:
         branches:
           include:
             - test
-            - nexti/pipelines
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
@@ -20,6 +19,5 @@ extends:
     appNameTest: 'app-requerimientos-nexsa-test'
     environmentDev: 'app-requerimientos-nexsa-dev'
     environmentTest: 'app-requerimientos-nexsa-test'
-    enableTestFromNextiPipelines: true
     enableDev: false
     enableTest: true
