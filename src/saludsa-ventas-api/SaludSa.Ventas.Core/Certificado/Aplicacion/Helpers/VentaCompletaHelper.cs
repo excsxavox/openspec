@@ -63,26 +63,63 @@ public static class VentaCompletaHelper
     }
 
     /// <summary>
+    /// Datos comunes del interviniente usados en varios DTOs (evita duplicación de mapeo).
+    /// </summary>
+    private sealed record DatosIntervinienteComunes(
+        Guid IdIntervinientes,
+        string? NumeroIdentificacion,
+        string? TipoIdentificacion,
+        string? Nombres,
+        string? Apellidos,
+        string? NombreCompleto,
+        string? CorreoElectronico,
+        string? Telefono,
+        string? Celular,
+        string? IdCatProvincia,
+        string? IdCatCiudad,
+        string? Direccion);
+
+    /// <summary>
+    /// Mapea un interviniente a los datos comunes reutilizados en ClienteIntervinienteDtoBase y FacturacionDto.
+    /// </summary>
+    private static DatosIntervinienteComunes MapearIntervinienteADatosComunes(EntidadesCliente.Interviniente interviniente)
+    {
+        var nombreCompleto = ConstruirNombreCompleto(interviniente);
+        return new DatosIntervinienteComunes(
+            interviniente.IdIntervinientes,
+            interviniente.NumeroIdentificacion,
+            interviniente.IdCatTipoIdentificacion,
+            interviniente.Nombres,
+            interviniente.Apellidos,
+            nombreCompleto,
+            interviniente.CorreoElectronico,
+            interviniente.Telefono,
+            interviniente.Celular,
+            interviniente.IdCatProvincia,
+            interviniente.IdCatCiudad,
+            interviniente.Direccion);
+    }
+
+    /// <summary>
     /// Crea un ClienteIntervinienteDtoBase a partir de un Cliente e Interviniente
     /// </summary>
     private static ClienteIntervinienteDtoBase CrearClienteIntervinienteDtoBase(
         EntidadesCliente.Cliente cliente,
         EntidadesCliente.Interviniente interviniente)
     {
-        var nombreCompleto = ConstruirNombreCompleto(interviniente);
+        var datos = MapearIntervinienteADatosComunes(interviniente);
 
         return new ClienteIntervinienteDtoBase(
             IdClientes: cliente.IdClientes,
-            IdIntervinientes: interviniente.IdIntervinientes,
-            NumeroIdentificacion: interviniente.NumeroIdentificacion,
-            TipoIdentificacion: interviniente.IdCatTipoIdentificacion,
-            Nombres: interviniente.Nombres,
-            Apellidos: interviniente.Apellidos,
-            NombreCompleto: nombreCompleto,
-            CorreoElectronico: interviniente.CorreoElectronico,
-            Telefono: interviniente.Telefono,
-            Celular: interviniente.Celular,
-            // Datos del cliente
+            IdIntervinientes: datos.IdIntervinientes,
+            NumeroIdentificacion: datos.NumeroIdentificacion,
+            TipoIdentificacion: datos.TipoIdentificacion,
+            Nombres: datos.Nombres,
+            Apellidos: datos.Apellidos,
+            NombreCompleto: datos.NombreCompleto,
+            CorreoElectronico: datos.CorreoElectronico,
+            Telefono: datos.Telefono,
+            Celular: datos.Celular,
             IdCatGenero: cliente.IdCatGenero,
             IdCatEstadoCivil: cliente.IdCatEstadoCivil,
             IdCatNacionalidad: cliente.IdCatNacionalidad,
@@ -95,10 +132,9 @@ public static class VentaCompletaHelper
             IdCatProvinciaTrabajo: cliente.IdCatProvinciaTrabajo,
             IdCatCiudadTrabajo: cliente.IdCatCiudadTrabajo,
             TelefonoTrabajo: cliente.TelefonoTrabajo,
-            // Datos adicionales del interviniente
-            IdCatProvincia: interviniente.IdCatProvincia,
-            IdCatCiudad: interviniente.IdCatCiudad,
-            Direccion: interviniente.Direccion);
+            IdCatProvincia: datos.IdCatProvincia,
+            IdCatCiudad: datos.IdCatCiudad,
+            Direccion: datos.Direccion);
     }
 
     /// <summary>
@@ -128,22 +164,22 @@ public static class VentaCompletaHelper
     /// </summary>
     public static FacturacionDto CrearFacturacionDto(EntidadesCliente.Interviniente interviniente)
     {
-        var nombreCompleto = ConstruirNombreCompleto(interviniente);
+        var datos = MapearIntervinienteADatosComunes(interviniente);
 
         return new FacturacionDto(
-            IdIntervinientes: interviniente.IdIntervinientes,
-            NumeroIdentificacion: interviniente.NumeroIdentificacion,
-            TipoIdentificacion: interviniente.IdCatTipoIdentificacion,
-            Nombres: interviniente.Nombres,
-            Apellidos: interviniente.Apellidos,
-            NombreCompleto: nombreCompleto,
-            RazonSocial: interviniente.RazonSocial,
-            CorreoElectronico: interviniente.CorreoElectronico,
-            Telefono: interviniente.Telefono,
-            Celular: interviniente.Celular,
-            IdCatProvincia: interviniente.IdCatProvincia,
-            IdCatCiudad: interviniente.IdCatCiudad,
-            Direccion: interviniente.Direccion);
+            datos.IdIntervinientes,
+            datos.NumeroIdentificacion,
+            datos.TipoIdentificacion,
+            datos.Nombres,
+            datos.Apellidos,
+            datos.NombreCompleto,
+            interviniente.RazonSocial,
+            datos.CorreoElectronico,
+            datos.Telefono,
+            datos.Celular,
+            datos.IdCatProvincia,
+            datos.IdCatCiudad,
+            datos.Direccion);
     }
 
     /// <summary>
