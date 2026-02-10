@@ -252,7 +252,7 @@ public static class VentaCompletaHelper
             FechaCreacion: auditoria.FechaCreacion,
             FechaModificacion: auditoria.FechaModificacion,
             FechaEliminacion: auditoria.FechaEliminacion,
-            UsuarioCreacion: auditoria.UsuarioCreacion,
+            UsuarioCreacion: auditoria.UsuarioCreacion ?? string.Empty,
             UsuarioModificacion: auditoria.UsuarioModificacion,
             UsuarioEliminacion: auditoria.UsuarioEliminacion);
     }
