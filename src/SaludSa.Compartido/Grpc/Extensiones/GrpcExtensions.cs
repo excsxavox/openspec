@@ -127,7 +127,7 @@ public static class GrpcExtensions
     /// <summary>
     /// Obtiene la URL de configuración o lanza una excepción si no está definida.
     /// </summary>
-    private static string ObtenerUrlDesdeConfiguracion(IConfiguration configuration, string configKey, string urlEjemplo)
+    private static string ObtenerUrlDesdeConfiguracion(IConfiguration configuration, string configKey)
     {
         var grpcUrl = configuration[configKey];
 
@@ -136,7 +136,7 @@ public static class GrpcExtensions
             var claveSinPrefijo = configKey.Replace("gRPC:", "", StringComparison.OrdinalIgnoreCase);
             throw new InvalidOperationException(
                 $"La configuraci?n '{configKey}' no est? definida en appsettings.json. " +
-                $"Agrega la secci?n: {{ \"gRPC\": {{ \"{claveSinPrefijo}\": \"{urlEjemplo}\" }} }}");
+                $"Agrega la secci?n: {{ \"gRPC\": {{ \"{claveSinPrefijo}\": \"<url-del-servicio>\" }} }}");
         }
 
         return grpcUrl;
@@ -198,8 +198,7 @@ public static class GrpcExtensions
         Microsoft.Extensions.Configuration.IConfiguration configuration,
         string configKey = "gRPC:CatalogosUrl")
     {
-        const string urlEjemploCatalogos = "http://localhost:5006";
-        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, urlEjemploCatalogos);
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcCatalogos(grpcUrl);
     }
 
@@ -217,8 +216,7 @@ public static class GrpcExtensions
         string configKey = "gRPC:DocumentosUrl",
         string opcionesSection = "Pdf")
     {
-        const string urlEjemploDocumentos = "http://localhost:5010";
-        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, urlEjemploDocumentos);
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
 
         // Registrar opciones de PDF desde configuraci?n
         services.Configure<SaludSa.Compartido.Grpc.Contratos.OpcionesPdf>(configuration.GetSection(opcionesSection));
@@ -294,8 +292,7 @@ public static class GrpcExtensions
         IConfiguration configuration,
         string configKey = "gRPC:SeguridadUrl")
     {
-        const string urlEjemploSeguridad = "http://localhost:5009";
-        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, urlEjemploSeguridad);
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcSeguridad(grpcUrl);
     }
 
@@ -367,8 +364,7 @@ public static class GrpcExtensions
         IConfiguration configuration,
         string configKey = "gRPC:UsuariosUrl")
     {
-        const string urlEjemploUsuarios = "http://localhost:5007";
-        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, urlEjemploUsuarios);
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcUsuarios(grpcUrl);
     }
 
@@ -440,8 +436,7 @@ public static class GrpcExtensions
         IConfiguration configuration,
         string configKey = "gRPC:BlobStorageUrl")
     {
-        const string urlEjemploBlobStorage = "http://localhost:5010";
-        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, urlEjemploBlobStorage);
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcBlobStorage(grpcUrl);
     }
 
@@ -543,15 +538,7 @@ public static class GrpcExtensions
         IConfiguration configuration,
         string configKey = "gRPC:PermisosUrl")
     {
-        var grpcUrl = configuration[configKey];
-
-        if (string.IsNullOrWhiteSpace(grpcUrl))
-        {
-            throw new InvalidOperationException(
-                $"La configuración '{configKey}' no está definida en appsettings.json. " +
-                $"Agrega la sección: {{ \"gRPC\": {{ \"PermisosUrl\": \"http://localhost:5003\" }} }}");
-        }
-
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcPermisos(grpcUrl);
     }
 }
