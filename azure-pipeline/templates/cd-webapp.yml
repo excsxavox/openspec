@@ -107,22 +107,8 @@ stages:
         displayName: 'Deploy to Test'
         condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/test'))
         jobs:
-          - job: WaitForApproval_Test
-            displayName: 'Esperar aprobacion Test'
-            pool: server
-            steps:
-              - task: ManualValidation@0
-                displayName: 'Aprobar despliegue a Test'
-                inputs:
-                  instructions: |
-                    Aprobar despliegue a Test para ${{ parameters.serviceName }}.
-                    Branch: $(resources.pipeline.ci.sourceBranch)
-                    Build: $(resources.pipeline.ci.runName)
-                timeoutInMinutes: 4320
-
           - deployment: Deploy_Test
             displayName: 'Deploy Test'
-            dependsOn: WaitForApproval_Test
             environment: ${{ parameters.environmentTest }}
             strategy:
               runOnce:
