@@ -30,7 +30,7 @@ public class Compania : EntidadAuditable
     /// <summary>
     /// URL del blob donde se almacena el logo de la compañía. Se usa esta URL para obtener la imagen (opcional).
     /// </summary>
-    public string? LogoUrl { get; private set; }
+    public string? LogoUrl { get; init; }
 
     // Constructor privado para Entity Framework
     private Compania()

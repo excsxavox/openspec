@@ -51,7 +51,7 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso
             return (false, null, null);
         }
 
-        var (negocio, compania) = sponsorNegocio;
+        var (_, compania) = sponsorNegocio;
 
         // Retornar NombreCompania (RazonSocial) y LogoUrl desde la tabla Companias
         return (true, compania.RazonSocial, compania.LogoUrl);

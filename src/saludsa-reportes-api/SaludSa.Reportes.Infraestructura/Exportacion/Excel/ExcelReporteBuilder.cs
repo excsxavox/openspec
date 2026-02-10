@@ -57,7 +57,8 @@ public class ExcelReporteBuilder : IReporteBuilder
         _fechaDesde = fechaDesde;
         _fechaHasta = fechaHasta;
 
-        // Fila 2: Título en B; se fusiona de B a penúltima y se centra en todo el ancho del header
+        // Fila 2: Título en B. El merge de B a penúltima columna y el centrado se aplican después
+        // en AplicarMergeYBordeCabecera cuando se conoce el número de columnas de la tabla.
         var tituloCell = _worksheet.Cell(FilaCabeceraInicio, ColumnaInicioContenido);
         tituloCell.Value = titulo;
         tituloCell.Style.Font.FontSize = 16;
@@ -79,11 +80,17 @@ public class ExcelReporteBuilder : IReporteBuilder
     {
         if (logo == null || logo.Length == 0)
         {
-            _logger.LogInformation("[Logo] AddLogo: logo null o vacío, no se guarda");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("[Logo] AddLogo: logo null o vacío, no se guarda");
+            }
             return;
         }
         _logoBytes = logo;
-        _logger.LogInformation("[Logo] AddLogo: guardados {Length} bytes para insertar en la tabla", logo.Length);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("[Logo] AddLogo: guardados {Length} bytes para insertar en la tabla", logo.Length);
+        }
     }
 
     private byte[]? _logoBytes;
@@ -143,7 +150,10 @@ public class ExcelReporteBuilder : IReporteBuilder
         var celdaSponsor = _worksheet.Cell(FilaSponsor, ColumnaInicioContenido);
         if (_logoBytes != null && _logoBytes.Length > 0)
         {
-            _logger.LogInformation("[Logo] EscribirFilaSponsorYPeriodo: insertando imagen fila 3 izquierda y derecha, {Length} bytes", _logoBytes.Length);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("[Logo] EscribirFilaSponsorYPeriodo: insertando imagen fila 3 izquierda y derecha, {Length} bytes", _logoBytes.Length);
+            }
             try
             {
                 // Logo izquierda en fila 3, columna B
@@ -296,14 +306,10 @@ public class ExcelReporteBuilder : IReporteBuilder
             return;
         }
 
-        if (valor != null && valor.GetType() == typeof(DateTime?))
+        if (valor is DateTime? fechaNula && fechaNula.HasValue)
         {
-            var fechaNula = (DateTime?)valor;
-            if (fechaNula.HasValue)
-            {
-                dataCell.Value = fechaNula.Value;
-                dataCell.Style.DateFormat.Format = "dd/MM/yyyy";
-            }
+            dataCell.Value = fechaNula.Value;
+            dataCell.Style.DateFormat.Format = "dd/MM/yyyy";
             return;
         }
 
@@ -314,14 +320,10 @@ public class ExcelReporteBuilder : IReporteBuilder
             return;
         }
 
-        if (valor != null && valor.GetType() == typeof(decimal?))
+        if (valor is decimal? decimalNulo && decimalNulo.HasValue)
         {
-            var decimalNulo = (decimal?)valor;
-            if (decimalNulo.HasValue)
-            {
-                dataCell.Value = decimalNulo.Value;
-                dataCell.Style.NumberFormat.Format = "#,##0.00";
-            }
+            dataCell.Value = decimalNulo.Value;
+            dataCell.Style.NumberFormat.Format = "#,##0.00";
             return;
         }
 

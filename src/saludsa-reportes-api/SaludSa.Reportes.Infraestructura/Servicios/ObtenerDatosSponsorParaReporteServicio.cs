@@ -12,6 +12,9 @@ namespace Reportes.Infraestructura.Servicios;
 /// </summary>
 public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaReporteServicio
 {
+    private static readonly (string? NombreCompania, byte[]? LogoBytes) ResultadoVacio = (null, null);
+    private static readonly byte[]? LogoBytesNull = null;
+
     private readonly IUsuariosGrpcClient _usuariosGrpcClient;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly INombreSponsorServicio _nombreSponsorServicio;
@@ -37,84 +40,98 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
     {
         if (string.IsNullOrWhiteSpace(sponsorId))
         {
-            return (null, null);
+            return ResultadoVacio;
         }
 
         var id = sponsorId.Trim();
-        byte[]? logoBytes = null;
-        string? nombre = null;
 
-        // Si es GUID, obtener nombre y LogoUrl desde la base de datos mediante gRPC
         if (Guid.TryParse(id, out var idCompania))
         {
-            try
+            return await ObtenerDatosPorGuidAsync(idCompania, id, cancellationToken);
+        }
+
+        return await ObtenerDatosPorIdNumericoAsync(id, cancellationToken);
+    }
+
+    private async Task<(string? NombreCompania, byte[]? LogoBytes)> ObtenerDatosPorGuidAsync(Guid idCompania, string id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var (_, encontrado, nombreCompania, logoUrl) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
+
+            if (!encontrado)
             {
-                var (_, encontrado, nombreCompania, logoUrl) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
-
-                if (!encontrado)
-                {
-                    return (null, null);
-                }
-
-                nombre = nombreCompania;
-
-                if (string.IsNullOrWhiteSpace(logoUrl))
-                {
-                    return (nombre, null);
-                }
-
-                logoBytes = await ObtenerImagenDesdeBlobStorageAsync(logoUrl, cancellationToken);
-
-                if (logoBytes == null || logoBytes.Length == 0)
-                {
-                    throw new InvalidOperationException($"No se pudo obtener la imagen desde Blob Storage vía gRPC para SponsorId: {id}, LogoUrl: {logoUrl}");
-                }
-
-                return (nombre, logoBytes);
+                return ResultadoVacio;
             }
-            catch (InvalidOperationException)
+
+            if (string.IsNullOrWhiteSpace(logoUrl))
             {
-                throw;
+                return (nombreCompania, LogoBytesNull);
             }
-            catch (Exception ex)
+
+            var logoBytes = await ObtenerImagenDesdeBlobStorageAsync(logoUrl, cancellationToken);
+            ValidarLogoBytes(logoBytes, id, logoUrl);
+
+            return (nombreCompania, logoBytes);
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
             {
                 _logger.LogError(ex, "Error al obtener datos del sponsor por gRPC para SponsorId: {SponsorId}", id);
-                return (null, null);
             }
+            return ResultadoVacio;
+        }
+    }
+
+    private async Task<(string? NombreCompania, byte[]? LogoBytes)> ObtenerDatosPorIdNumericoAsync(string id, CancellationToken cancellationToken)
+    {
+        var nombre = await _nombreSponsorServicio.ObtenerNombrePorIdAsync(id, cancellationToken);
+        
+        if (!int.TryParse(id, out var idAffinity))
+        {
+            return (nombre, LogoBytesNull);
         }
 
-        // Si no es GUID (ID numérico), obtener nombre desde tablas locales y LogoUrl desde gRPC por IdAffinity
-        nombre = await _nombreSponsorServicio.ObtenerNombrePorIdAsync(id, cancellationToken);
-        
-        if (int.TryParse(id, out var idAffinity))
+        try
         {
-            try
+            var (encontrado, nombreDesdeGrpc, logoUrl) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(idAffinity, cancellationToken);
+
+            if (!string.IsNullOrWhiteSpace(nombreDesdeGrpc))
             {
-                var (encontrado, nombreDesdeGrpc, logoUrl) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(idAffinity, cancellationToken);
-
-                if (!string.IsNullOrWhiteSpace(nombreDesdeGrpc))
-                {
-                    nombre = nombreDesdeGrpc;
-                }
-
-                if (encontrado && !string.IsNullOrWhiteSpace(logoUrl))
-                {
-                    logoBytes = await ObtenerImagenDesdeBlobStorageAsync(logoUrl, cancellationToken);
-
-                    if (logoBytes == null || logoBytes.Length == 0)
-                    {
-                        throw new InvalidOperationException($"No se pudo obtener la imagen desde Blob Storage vía gRPC para IdAffinity: {idAffinity}, LogoUrl: {logoUrl}");
-                    }
-                }
+                nombre = nombreDesdeGrpc;
             }
-            catch (Exception ex)
+
+            if (!encontrado || string.IsNullOrWhiteSpace(logoUrl))
+            {
+                return (nombre, LogoBytesNull);
+            }
+
+            var logoBytes = await ObtenerImagenDesdeBlobStorageAsync(logoUrl, cancellationToken);
+            ValidarLogoBytes(logoBytes, id, logoUrl);
+
+            return (nombre, logoBytes);
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
             {
                 _logger.LogError(ex, "Error al obtener LogoUrl o imagen por IdAffinity para SponsorId: {SponsorId}", id);
-                throw;
             }
+            throw;
         }
+    }
 
-        return (nombre, logoBytes);
+    private static void ValidarLogoBytes(byte[]? logoBytes, string sponsorId, string logoUrl)
+    {
+        if (logoBytes == null || logoBytes.Length == 0)
+        {
+            throw new InvalidOperationException($"No se pudo obtener la imagen desde Blob Storage vía gRPC para SponsorId: {sponsorId}, LogoUrl: {logoUrl}");
+        }
     }
 
     /// <summary>

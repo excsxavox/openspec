@@ -116,6 +116,17 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         int tamanoPagina,
         CancellationToken cancellationToken)
     {
+        var (fechaDesde, fechaHastaExclusiva) = ValidarYConvertirFechas(request);
+        var query = ConstruirQueryConFiltros(context, request, fechaDesde, fechaHastaExclusiva);
+        var totalRegistros = await ObtenerTotalRegistrosAsync(query, cancellationToken);
+        var resultadosAgregados = await ObtenerResultadosPaginadosAsync(query, pagina, tamanoPagina, cancellationToken);
+        var resultados = MapearResultadosADtos(resultadosAgregados);
+
+        return (resultados, totalRegistros);
+    }
+
+    private static (DateTime? FechaDesde, DateTime FechaHastaExclusiva) ValidarYConvertirFechas(ReporteVentasDesempenoConsultaRequest request)
+    {
         DateTime? fechaDesde = null;
         if (!string.IsNullOrWhiteSpace(request.FechaDesde))
         {
@@ -127,10 +138,17 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
+        return (fechaDesde, fechaHastaExclusiva);
+    }
 
+    private static IQueryable<MetricaVentaEjecutivo> ConstruirQueryConFiltros(
+        ReportesDbContext context,
+        ReporteVentasDesempenoConsultaRequest request,
+        DateTime? fechaDesde,
+        DateTime fechaHastaExclusiva)
+    {
         var query = context.MetricasVentasEjecutivo.AsNoTracking().AsQueryable();
         
-        // Si FechaDesde viene, aplicar filtro completo. Si no, solo filtrar por FechaHasta
         if (fechaDesde.HasValue)
         {
             query = query.Where(mv => mv.FechaVigencia >= fechaDesde.Value && mv.FechaVigencia < fechaHastaExclusiva);
@@ -146,7 +164,13 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         query = AplicarFiltroVendedoresMetricas(query, request.Vendedores);
         query = AplicarFiltrosDinamicosMetricas(query, request.FiltrosDinamicos);
 
-        // OPTIMIZACIÓN: Contar total usando helper centralizado
+        return query;
+    }
+
+    private static async Task<int> ObtenerTotalRegistrosAsync(
+        IQueryable<MetricaVentaEjecutivo> query,
+        CancellationToken cancellationToken)
+    {
         var queryParaContar = query
             .GroupBy(mv => new
             {
@@ -156,10 +180,15 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 IdJson = mv.IdJson ?? string.Empty
             });
         
-        var totalRegistros = await queryParaContar.CountOptimizadoAsync(cancellationToken);
+        return await queryParaContar.CountOptimizadoAsync(cancellationToken);
+    }
 
-        // OPTIMIZACIÓN: Agrupar, ordenar y paginar en SQL (solo traer los datos necesarios)
-        // Ordenar por NombreVendedor en SQL (no podemos ordenar por zonificación porque requiere parsear JSON)
+    private static async Task<List<MetricaAgregadaProyeccion>> ObtenerResultadosPaginadosAsync(
+        IQueryable<MetricaVentaEjecutivo> query,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken)
+    {
         var resultadosAgregados = await query
             .GroupBy(mv => new
             {
@@ -169,26 +198,29 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 IdJson = mv.IdJson ?? string.Empty,
                 DescripcionJson = mv.DescripcionJson ?? string.Empty
             })
-            .Select(g => new
+            .Select(g => new MetricaAgregadaProyeccion
             {
-                g.Key.IdentificacionVendedor,
-                g.Key.NombreVendedor,
-                g.Key.CargoVendedor,
-                g.Key.DescripcionJson,
+                IdentificacionVendedor = g.Key.IdentificacionVendedor,
+                NombreVendedor = g.Key.NombreVendedor,
+                CargoVendedor = g.Key.CargoVendedor,
+                DescripcionJson = g.Key.DescripcionJson,
                 Vendidos = g.Sum(mv => mv.Vendidos ?? 0L),
                 Cobrados = g.Sum(mv => mv.Cobrados ?? 0L),
                 NoCobrados = g.Sum(mv => mv.NoCobrados ?? 0L),
                 Anulados = g.Sum(mv => mv.Anulados ?? 0L),
                 CobrosPeriodosAnteriores = g.Sum(mv => mv.CobrosPeriodosAnteriores ?? 0L)
             })
-            .OrderBy(r => r.NombreVendedor ?? string.Empty) // Ordenar en SQL
-            .Skip((pagina - 1) * tamanoPagina) // Paginar en SQL
-            .Take(tamanoPagina) // Paginar en SQL
+            .OrderBy(r => r.NombreVendedor ?? string.Empty)
+            .Skip((pagina - 1) * tamanoPagina)
+            .Take(tamanoPagina)
             .ToListAsync(cancellationToken);
 
-        // OPTIMIZACIÓN: Parsear DESCRIPCION_JSON y agregar campos dinámicos
-        // Ordenar por nombre de vendedor (ya no podemos ordenar por zonificación porque son campos dinámicos)
-        var resultados = resultadosAgregados
+        return resultadosAgregados;
+    }
+
+    private static List<ReporteVentasDesempenoItemDto> MapearResultadosADtos(List<MetricaAgregadaProyeccion> resultadosAgregados)
+    {
+        return resultadosAgregados
             .Select(r =>
             {
                 var dto = new ReporteVentasDesempenoItemDto
@@ -203,33 +235,30 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                     CobrosPeriodosAnteriores = (int)r.CobrosPeriodosAnteriores
                 };
 
-                // Parsear DESCRIPCION_JSON y agregar campos dinámicos
-                if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
-                {
-                    var camposParseados = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
-                    dto.CamposDinamicos = camposParseados;
-                    dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(r.DescripcionJson, null);
-                    
-                    // Extraer campos específicos de zonificación como propiedades separadas
-                    if (camposParseados != null)
-                    {
-                        // Buscar "region" (case-insensitive gracias a StringComparer.OrdinalIgnoreCase en ParsearCamposDinamicos)
-                        dto.Region = camposParseados.TryGetValue("region", out var region) ? region?.ToString() : null;
-                        
-                        // Buscar "zona" (case-insensitive)
-                        dto.Zona = camposParseados.TryGetValue("zona", out var zona) ? zona?.ToString() : null;
-                        
-                        // Buscar "sucursal" (case-insensitive)
-                        dto.Sucursal = camposParseados.TryGetValue("sucursal", out var sucursal) ? sucursal?.ToString() : null;
-                    }
-                }
-
+                AplicarCamposDinamicos(dto, r.DescripcionJson);
                 return dto;
             })
             .OrderBy(r => r.NombreVendedor)
             .ToList();
+    }
 
-        return (resultados, totalRegistros);
+    private static void AplicarCamposDinamicos(ReporteVentasDesempenoItemDto dto, string? descripcionJson)
+    {
+        if (string.IsNullOrWhiteSpace(descripcionJson))
+        {
+            return;
+        }
+
+        var camposParseados = DescripcionJsonHelper.ParsearCamposDinamicos(descripcionJson, null);
+        dto.CamposDinamicos = camposParseados;
+        dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(descripcionJson, null);
+        
+        if (camposParseados != null)
+        {
+            dto.Region = camposParseados.TryGetValue("region", out var region) ? region?.ToString() : null;
+            dto.Zona = camposParseados.TryGetValue("zona", out var zona) ? zona?.ToString() : null;
+            dto.Sucursal = camposParseados.TryGetValue("sucursal", out var sucursal) ? sucursal?.ToString() : null;
+        }
     }
 
     /// <summary>Timeout en segundos para la consulta de exportación (consulta puede ser pesada).</summary>

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
@@ -77,83 +78,22 @@ public class ExportService
     {
         try
         {
-            if (!_providerTypes.TryGetValue(tipoReporte, out _))
-            {
-                throw new NotSupportedException($"No existe un proveedor de datos configurado para el tipo de reporte '{tipoReporte}'");
-            }
-
-            var providerType = _providerTypes[tipoReporte];
-            var provider = _serviceProvider.GetRequiredService(providerType) as IReporteDataProvider<TRequest, TItem>;
-            
-            if (provider == null)
-            {
-                throw new InvalidOperationException($"No se pudo resolver el proveedor de datos para {tipoReporte}");
-            }
-
+            var provider = ObtenerProveedorDatos<TRequest, TItem>(tipoReporte);
             var filtros = DeserializarFiltros<TRequest>(request.Filtros, tipoReporte);
-
             var datos = await provider.ObtenerDatosAsync(filtros, cancellationToken);
 
-            byte[]? logo = null;
-            string? nombreSponsor = null;
-            
-            // Obtener sponsorId: primero del request, luego desde los filtros (igual que en consulta)
-            var sponsorId = request.SponsorId;
-            if (string.IsNullOrEmpty(sponsorId))
-            {
-                sponsorId = ExtraerSponsorIdDesdeFiltros(filtros);
-            }
-            
-            // Obtener logo solo si hay sponsorId
-            if (!string.IsNullOrEmpty(sponsorId))
-            {
-                var datosSponsorServicio = _serviceProvider.GetRequiredService<IObtenerDatosSponsorParaReporteServicio>();
-                (nombreSponsor, logo) = await datosSponsorServicio.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
-            }
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "[Logo] Exportación: NombreSponsor={NombreSponsor}, LogoBytes={LogoLength}",
-                    nombreSponsor ?? "(null)", logo?.Length ?? 0);
-            }
-
+            var (nombreSponsor, logo) = await ObtenerDatosSponsor(request, filtros, cancellationToken);
             var fechaDesde = ExtraerFechaDesde(filtros);
             var fechaHasta = ExtraerFechaHasta(filtros);
 
-            var reporte = CrearReporte(tipoReporte, request.NombreReporte, datos, logo, fechaDesde, fechaHasta);
-
-            var strategyFactory = _serviceProvider.GetRequiredService<ExportStrategyFactory>();
-            var strategy = strategyFactory.Create(request.TipoExportacion);
-
-            var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
-
-            builder.AddHeader(reporte.Titulo, fechaDesde, fechaHasta);
-
-            if (logo != null)
-            {
-                if (_logger.IsEnabled(LogLevel.Information))
-                    _logger.LogInformation("[Logo] Exportación: llamando AddLogo con {Length} bytes", logo.Length);
-                builder.AddLogo(logo);
-            }
-            else
-            {
-                _logger.LogWarning("[Logo] Exportación: logo es null, no se agregará imagen al reporte");
-            }
-
-            if (!string.IsNullOrEmpty(nombreSponsor))
-            {
-                builder.AddSponsorNombre(nombreSponsor);
-            }
-
-            builder.AddTable(datos, request.ColumnMappings);
-            
-            if (datos.Count == 0)
-            {
-                builder.AddMensajeSinDatos("No se encontraron registros para los filtros aplicados");
-            }
-
-            var archivoBytes = builder.Build();
+            var archivoBytes = ConstruirReporteConBuilder(
+                tipoReporte,
+                request,
+                datos,
+                nombreSponsor,
+                logo,
+                fechaDesde,
+                fechaHasta);
 
             return (archivoBytes, datos.Count);
         }
@@ -162,6 +102,79 @@ public class ExportService
             _logger.LogError(ex, "Error al exportar reporte {TipoReporte}: {Mensaje}", tipoReporte, ex.Message);
             throw;
         }
+    }
+
+    private IReporteDataProvider<TRequest, TItem> ObtenerProveedorDatos<TRequest, TItem>(TipoReporte tipoReporte)
+    {
+        if (!_providerTypes.TryGetValue(tipoReporte, out var providerType))
+        {
+            throw new NotSupportedException($"No existe un proveedor de datos configurado para el tipo de reporte '{tipoReporte}'");
+        }
+
+        var provider = _serviceProvider.GetRequiredService(providerType) as IReporteDataProvider<TRequest, TItem>;
+        
+        if (provider == null)
+        {
+            throw new InvalidOperationException($"No se pudo resolver el proveedor de datos para {tipoReporte}");
+        }
+
+        return provider;
+    }
+
+    private async Task<(string? NombreSponsor, byte[]? Logo)> ObtenerDatosSponsor<TRequest>(
+        ExportarReporteRequest request,
+        TRequest filtros,
+        CancellationToken cancellationToken)
+    {
+        var sponsorId = request.SponsorId;
+        if (string.IsNullOrEmpty(sponsorId))
+        {
+            sponsorId = ExtraerSponsorIdDesdeFiltros(filtros);
+        }
+
+        if (string.IsNullOrEmpty(sponsorId))
+        {
+            return (null, null);
+        }
+
+        var datosSponsorServicio = _serviceProvider.GetRequiredService<IObtenerDatosSponsorParaReporteServicio>();
+        return await datosSponsorServicio.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
+    }
+
+    private byte[] ConstruirReporteConBuilder<TItem>(
+        TipoReporte tipoReporte,
+        ExportarReporteRequest request,
+        List<TItem> datos,
+        string? nombreSponsor,
+        byte[]? logo,
+        DateTime? fechaDesde,
+        DateTime? fechaHasta)
+    {
+        var reporte = CrearReporte(tipoReporte, request.NombreReporte, datos, logo, fechaDesde, fechaHasta);
+        var strategyFactory = _serviceProvider.GetRequiredService<ExportStrategyFactory>();
+        var strategy = strategyFactory.Create(request.TipoExportacion);
+        var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
+
+        builder.AddHeader(reporte.Titulo, fechaDesde, fechaHasta);
+
+        if (logo != null)
+        {
+            builder.AddLogo(logo);
+        }
+
+        if (!string.IsNullOrEmpty(nombreSponsor))
+        {
+            builder.AddSponsorNombre(nombreSponsor);
+        }
+
+        builder.AddTable(datos, request.ColumnMappings);
+        
+        if (datos.Count == 0)
+        {
+            builder.AddMensajeSinDatos("No se encontraron registros para los filtros aplicados");
+        }
+
+        return builder.Build();
     }
 
     private TRequest DeserializarFiltros<TRequest>(System.Text.Json.JsonElement filtros, TipoReporte tipoReporte)
@@ -301,7 +314,7 @@ public class ExportService
     /// Extrae el sponsorId desde los filtros deserializados.
     /// Busca la propiedad "Sponsors" (lista) y toma el primer elemento, o "SponsorId" (string).
     /// </summary>
-    private string? ExtraerSponsorIdDesdeFiltros<TRequest>(TRequest filtros)
+    private static string? ExtraerSponsorIdDesdeFiltros<TRequest>(TRequest filtros)
     {
         // Buscar propiedad "Sponsors" (lista) y tomar el primer elemento
         var propiedadSponsors = typeof(TRequest).GetProperty("Sponsors");
@@ -310,7 +323,7 @@ public class ExportService
             var valorSponsors = propiedadSponsors.GetValue(filtros);
             if (valorSponsors is List<string> sponsors && sponsors.Count > 0)
             {
-                var primerSponsor = sponsors[0];
+                var primerSponsor = sponsors.First();
                 if (!string.IsNullOrWhiteSpace(primerSponsor))
                 {
                     return primerSponsor;

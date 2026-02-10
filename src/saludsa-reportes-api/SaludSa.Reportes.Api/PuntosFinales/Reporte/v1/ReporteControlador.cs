@@ -462,7 +462,7 @@ public class ReporteControlador : ControllerBase
     /// Construye un ExportarReporteRequest desde el body JSON.
     /// Si los filtros vienen directamente en el body, los extrae y los coloca dentro de un objeto "filtros".
     /// </summary>
-    private ExportarReporteRequest ConstruirExportarReporteRequest(JsonElement body)
+    private static ExportarReporteRequest ConstruirExportarReporteRequest(JsonElement body)
     {
         // Si ya existe un objeto "filtros", usarlo directamente
         if (body.TryGetProperty("filtros", out var filtrosElement) && filtrosElement.ValueKind == JsonValueKind.Object)
