@@ -35,6 +35,12 @@ public interface IReporteBuilder
     void AddTable<T>(List<T> data, Dictionary<string, string>? columnMappings = null);
 
     /// <summary>
+    /// Agrega los filtros aplicados al reporte
+    /// </summary>
+    /// <param name="filtros">Diccionario con los filtros aplicados (nombre del filtro, valor)</param>
+    void AddFiltros(Dictionary<string, string> filtros);
+
+    /// <summary>
     /// Agrega un mensaje cuando no hay datos
     /// </summary>
     /// <param name="mensaje">Texto que se muestra en lugar de la tabla</param>

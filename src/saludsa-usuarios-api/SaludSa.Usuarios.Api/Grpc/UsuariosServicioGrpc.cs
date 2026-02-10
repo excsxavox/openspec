@@ -173,12 +173,24 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                     logoUrl ?? "(null)");
             }
 
-            return new UsuariosGrpc.ObtenerLogoUrlPorIdAffinityRespuesta
+            var respuesta = new UsuariosGrpc.ObtenerLogoUrlPorIdAffinityRespuesta
             {
                 Encontrado = encontrado,
                 NombreCompania = nombreCompania ?? string.Empty,
                 LogoUrl = logoUrl ?? string.Empty
             };
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Retornando respuesta gRPC ObtenerLogoUrlPorIdAffinity - IdAffinity: {IdAffinity}, Respuesta.Encontrado: {Encontrado}, Respuesta.NombreCompania: {NombreCompania}, Respuesta.LogoUrl: {LogoUrl}",
+                    request.IdAffinity,
+                    respuesta.Encontrado,
+                    respuesta.NombreCompania,
+                    respuesta.LogoUrl);
+            }
+
+            return respuesta;
         }
         catch (Exception ex)
         {

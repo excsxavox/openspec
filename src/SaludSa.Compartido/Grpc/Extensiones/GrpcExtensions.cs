@@ -346,6 +346,7 @@ public static class GrpcExtensions
                 PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
                 KeepAlivePingDelay = TimeSpan.FromSeconds(60),
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
+                ConnectTimeout = TimeSpan.FromSeconds(10),
                 SslOptions = isHttps ? CrearOpcionesSsl() : null
             };
 
@@ -451,12 +452,11 @@ public static class GrpcExtensions
             };
 
             options.HttpHandler = handler;
-
-            // Para HTTP sin TLS, forzar HTTP/2
-            if (!isHttps)
-            {
-                options.HttpVersion = new Version(2, 0);
-            }
+            
+            // SIEMPRE forzar HTTP/2 para gRPC DESPUÉS de configurar el handler
+            // gRPC requiere HTTP/2, independientemente de si es HTTP o HTTPS
+            // IMPORTANTE: Establecer HttpVersion después del handler para asegurar que se aplique correctamente
+            options.HttpVersion = new Version(2, 0);
         });
 
         // Registrar el wrapper/cliente amigable

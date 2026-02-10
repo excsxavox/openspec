@@ -160,12 +160,18 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 IdAffinity = idAffinity
             };
 
+            _loggerEventGrid.Info($"Enviando solicitud gRPC ObtenerLogoUrlPorIdAffinity. IdAffinity: {idAffinity}");
+
             var respuesta = await _cliente.ObtenerLogoUrlPorIdAffinityAsync(
                 solicitud,
                 cancellationToken: cancellationToken);
 
+            _loggerEventGrid.Info($"Respuesta gRPC recibida - IdAffinity: {idAffinity}, Respuesta.Encontrado: {respuesta.Encontrado}, Respuesta.NombreCompania: {respuesta.NombreCompania ?? "(null)"}, Respuesta.LogoUrl: {respuesta.LogoUrl ?? "(null)"}");
+
             string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
             string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
+
+            _loggerEventGrid.Info($"Valores procesados - IdAffinity: {idAffinity}, Encontrado: {respuesta.Encontrado}, NombreCompania: {nombreCompania ?? "(null)"}, LogoUrl: {logoUrl ?? "(null)"}");
 
             return (respuesta.Encontrado, nombreCompania, logoUrl);
         }

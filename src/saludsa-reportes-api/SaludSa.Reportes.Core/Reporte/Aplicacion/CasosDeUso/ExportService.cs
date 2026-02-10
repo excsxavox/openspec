@@ -179,6 +179,99 @@ public class ExportService
         return builder.Build();
     }
 
+    /// <summary>
+    /// Extrae los filtros aplicados del JsonElement y los convierte a un diccionario legible.
+    /// Ignora campos que no son filtros (tipoExportacion, nombreReporte, etc.).
+    /// </summary>
+    private static Dictionary<string, string> ExtraerFiltrosAplicados(System.Text.Json.JsonElement filtros)
+    {
+        var resultado = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        
+        // Campos que NO son filtros y deben ignorarse
+        var camposIgnorar = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "tipoExportacion",
+            "nombreReporte",
+            "nombreArchivo",
+            "sponsorId",
+            "idcompania",
+            "columnMappings"
+        };
+
+        if (filtros.ValueKind != System.Text.Json.JsonValueKind.Object)
+        {
+            return resultado;
+        }
+
+        foreach (var propiedad in filtros.EnumerateObject())
+        {
+            // Ignorar campos que no son filtros
+            if (camposIgnorar.Contains(propiedad.Name))
+            {
+                continue;
+            }
+
+            var valor = ConvertirValorFiltroAString(propiedad.Value);
+            
+            // Solo agregar si el valor no está vacío
+            if (!string.IsNullOrWhiteSpace(valor))
+            {
+                resultado[propiedad.Name] = valor;
+            }
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Convierte un JsonElement a string de manera legible para mostrar en el Excel.
+    /// Maneja arrays, strings, números, booleanos, etc.
+    /// </summary>
+    private static string ConvertirValorFiltroAString(System.Text.Json.JsonElement elemento)
+    {
+        return elemento.ValueKind switch
+        {
+            System.Text.Json.JsonValueKind.String => elemento.GetString() ?? string.Empty,
+            System.Text.Json.JsonValueKind.Number => elemento.GetRawText(),
+            System.Text.Json.JsonValueKind.True => "Sí",
+            System.Text.Json.JsonValueKind.False => "No",
+            System.Text.Json.JsonValueKind.Array => ConvertirArrayAString(elemento),
+            System.Text.Json.JsonValueKind.Null => string.Empty,
+            _ => elemento.GetRawText()
+        };
+    }
+
+    /// <summary>
+    /// Convierte un array JSON a string separado por comas.
+    /// </summary>
+    private static string ConvertirArrayAString(System.Text.Json.JsonElement arrayElement)
+    {
+        if (arrayElement.GetArrayLength() == 0)
+        {
+            return string.Empty;
+        }
+
+        var valores = new List<string>();
+        foreach (var item in arrayElement.EnumerateArray())
+        {
+            var valor = item.ValueKind switch
+            {
+                System.Text.Json.JsonValueKind.String => item.GetString(),
+                System.Text.Json.JsonValueKind.Number => item.GetRawText(),
+                System.Text.Json.JsonValueKind.True => "Sí",
+                System.Text.Json.JsonValueKind.False => "No",
+                _ => item.GetRawText()
+            };
+
+            if (!string.IsNullOrWhiteSpace(valor))
+            {
+                valores.Add(valor);
+            }
+        }
+
+        return string.Join(", ", valores);
+    }
+
     private TRequest DeserializarFiltros<TRequest>(System.Text.Json.JsonElement filtros, TipoReporte tipoReporte)
     {
         try
