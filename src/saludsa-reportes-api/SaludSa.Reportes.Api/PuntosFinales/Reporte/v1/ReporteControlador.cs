@@ -1234,6 +1234,65 @@ public class ReporteControlador : ControllerBase
     }
 
     /// <summary>
+    /// Enriquece un evento de auditoría con información del contexto HTTP si está disponible.
+    /// </summary>
+    private async Task EnriquecerEventoConHttpContextAsync(ReporteEvento evento, CancellationToken cancellationToken)
+    {
+        if (_httpContextAccessor?.HttpContext == null)
+        {
+            evento.CorrelacionId = Guid.NewGuid().ToString();
+            return;
+        }
+
+        var httpContext = _httpContextAccessor.HttpContext;
+        evento.Usuario = ObtenerUsuarioAuditoria(httpContext.User);
+        evento.IpCliente = ObtenerIpCliente(httpContext);
+        evento.IdCompania = httpContext.User.ObtenerIdCompania();
+        evento.CorrelacionId = httpContext.TraceIdentifier;
+        
+        // Obtener perfil ANTES de registrar el evento, con timeout corto para no bloquear
+        if (_obtenerNombrePerfil == null)
+            return;
+
+        var idUsuario = httpContext.User.ObtenerIdUsuarioOpcional();
+        if (idUsuario.HasValue)
+        {
+            await ObtenerPerfilConTimeoutAsync(evento, idUsuario.Value, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Registra un error de auditoría sin afectar el flujo principal del servicio.
+    /// </summary>
+    private void RegistrarErrorAuditoria(Exception ex, string tipoReporte, string? subreporte, string mensajeLog)
+    {
+        try
+        {
+            var contexto = new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message },
+                { "StackTrace", ex.StackTrace ?? "N/A" },
+                { "TipoExcepcion", ex.GetType().Name }
+            };
+            
+            if (!string.IsNullOrEmpty(tipoReporte))
+            {
+                contexto[ClaveTipoReporte] = tipoReporte;
+            }
+            if (!string.IsNullOrEmpty(subreporte))
+            {
+                contexto["Subreporte"] = subreporte;
+            }
+            _loggerEventGrid.Error(mensajeLog, ex, contexto);
+        }
+        catch (Exception loggerEx)
+        {
+            // Si el logger también falla, se registra en el contexto de la excepción original pero no se propaga.
+            System.Diagnostics.Debug.WriteLine($"Error crítico: Falló tanto la auditoría como el logger. Auditoría: {ex.Message}, Logger: {loggerEx.Message}");
+        }
+    }
+
+    /// <summary>
     /// Registra un evento de auditoría para consulta de reporte (incluye perfil del usuario vía gRPC Perfil).
     /// </summary>
     private async Task RegistrarAuditoriaConsultaAsync(
@@ -1263,56 +1322,13 @@ public class ReporteControlador : ControllerBase
                 FechaEvento = DateTime.UtcNow
             };
 
-            if (_httpContextAccessor?.HttpContext != null)
-            {
-                evento.Usuario = ObtenerUsuarioAuditoria(_httpContextAccessor.HttpContext.User);
-                evento.IpCliente = ObtenerIpCliente(_httpContextAccessor.HttpContext);
-                evento.IdCompania = _httpContextAccessor.HttpContext.User.ObtenerIdCompania();
-                evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
-                
-                // Obtener perfil ANTES de registrar el evento, con timeout corto para no bloquear
-                if (_obtenerNombrePerfil != null)
-                {
-                    var idUsuario = _httpContextAccessor.HttpContext.User.ObtenerIdUsuarioOpcional();
-                    if (idUsuario.HasValue)
-                    {
-                        await ObtenerPerfilConTimeoutAsync(evento, idUsuario.Value, cancellationToken);
-                    }
-                }
-            }
-            else
-            {
-                evento.CorrelacionId = Guid.NewGuid().ToString();
-            }
-
+            await EnriquecerEventoConHttpContextAsync(evento, cancellationToken);
             await _auditoria.RegistrarEventoAsync(evento);
         }
         catch (Exception ex)
         {
             // Los errores de auditoría no deben afectar el flujo principal del servicio.
-            try
-            {
-                var contexto = new Dictionary<string, string>
-                {
-                    { ClaveError, ex.Message },
-                    { "StackTrace", ex.StackTrace ?? "N/A" },
-                    { "TipoExcepcion", ex.GetType().Name }
-                };
-                if (!string.IsNullOrEmpty(tipoReporte))
-                {
-                    contexto[ClaveTipoReporte] = tipoReporte;
-                }
-                if (!string.IsNullOrEmpty(subreporte))
-                {
-                    contexto["Subreporte"] = subreporte;
-                }
-                _loggerEventGrid.Error("Error al registrar auditoría de consulta de reporte; no afecta la operación principal", ex, contexto);
-            }
-            catch (Exception loggerEx)
-            {
-                // Si el logger también falla, se registra en el contexto de la excepción original pero no se propaga.
-                System.Diagnostics.Debug.WriteLine($"Error crítico: Falló tanto la auditoría como el logger. Auditoría: {ex.Message}, Logger: {loggerEx.Message}");
-            }
+            RegistrarErrorAuditoria(ex, tipoReporte, subreporte, "Error al registrar auditoría de consulta de reporte; no afecta la operación principal");
         }
     }
 
@@ -1343,56 +1359,13 @@ public class ReporteControlador : ControllerBase
                 FechaEvento = DateTime.UtcNow
             };
 
-            if (_httpContextAccessor?.HttpContext != null)
-            {
-                evento.Usuario = ObtenerUsuarioAuditoria(_httpContextAccessor.HttpContext.User);
-                evento.IpCliente = ObtenerIpCliente(_httpContextAccessor.HttpContext);
-                evento.IdCompania = _httpContextAccessor.HttpContext.User.ObtenerIdCompania();
-                evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
-                
-                // Obtener perfil ANTES de registrar el evento, con timeout corto para no bloquear
-                if (_obtenerNombrePerfil != null)
-                {
-                    var idUsuario = _httpContextAccessor.HttpContext.User.ObtenerIdUsuarioOpcional();
-                    if (idUsuario.HasValue)
-                    {
-                        await ObtenerPerfilConTimeoutAsync(evento, idUsuario.Value, cancellationToken);
-                    }
-                }
-            }
-            else
-            {
-                evento.CorrelacionId = Guid.NewGuid().ToString();
-            }
-
+            await EnriquecerEventoConHttpContextAsync(evento, cancellationToken);
             await _auditoria.RegistrarEventoAsync(evento);
         }
         catch (Exception ex)
         {
             // Los errores de auditoría no deben afectar el flujo principal del servicio.
-            try
-            {
-                var contexto = new Dictionary<string, string>
-                {
-                    { ClaveError, ex.Message },
-                    { "StackTrace", ex.StackTrace ?? "N/A" },
-                    { "TipoExcepcion", ex.GetType().Name }
-                };
-                if (!string.IsNullOrEmpty(request.TipoReporte))
-                {
-                    contexto[ClaveTipoReporte] = request.TipoReporte;
-                }
-                if (!string.IsNullOrEmpty(request.Subreporte))
-                {
-                    contexto["Subreporte"] = request.Subreporte;
-                }
-                _loggerEventGrid.Error("Error al registrar auditoría de exportación de reporte; no afecta la operación principal", ex, contexto);
-            }
-            catch (Exception loggerEx)
-            {
-                // Si el logger también falla, se registra en el contexto de la excepción original pero no se propaga.
-                System.Diagnostics.Debug.WriteLine($"Error crítico: Falló tanto la auditoría como el logger. Auditoría: {ex.Message}, Logger: {loggerEx.Message}");
-            }
+            RegistrarErrorAuditoria(ex, request.TipoReporte, request.Subreporte, "Error al registrar auditoría de exportación de reporte; no afecta la operación principal");
         }
     }
 
