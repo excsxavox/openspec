@@ -49,6 +49,7 @@ public sealed class ServiceBusEventGridEventQueue : IEventGridEventQueue
 
         var message = new ServiceBusMessage(body)
         {
+            MessageId = Guid.NewGuid().ToString(),
             Subject = eventGridEvent.Subject,
             ApplicationProperties =
             {
