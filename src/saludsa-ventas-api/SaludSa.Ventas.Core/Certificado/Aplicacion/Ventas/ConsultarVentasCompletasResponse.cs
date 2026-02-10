@@ -52,6 +52,48 @@ public record ContratanteDto : ClienteIntervinienteDtoBase
         this.RazonSocial = RazonSocial;
         this.GiroNegocio = GiroNegocio;
     }
+
+    /// <summary>
+    /// Crea un ContratanteDto a partir del DTO base y los campos específicos del contratante.
+    /// </summary>
+    /// <param name="baseDto">DTO base con datos de cliente e interviniente.</param>
+    /// <param name="razonSocial">Razón social del contratante.</param>
+    /// <param name="giroNegocio">Giro de negocio del contratante.</param>
+    /// <returns>Instancia de ContratanteDto.</returns>
+    public static ContratanteDto FromBase(
+        ClienteIntervinienteDtoBase baseDto,
+        string? razonSocial,
+        string? giroNegocio)
+    {
+        return new ContratanteDto(
+            baseDto.IdClientes,
+            baseDto.IdIntervinientes,
+            baseDto.NumeroIdentificacion,
+            baseDto.TipoIdentificacion,
+            baseDto.Nombres,
+            baseDto.Apellidos,
+            baseDto.NombreCompleto,
+            razonSocial,
+            giroNegocio,
+            baseDto.CorreoElectronico,
+            baseDto.Telefono,
+            baseDto.Celular,
+            baseDto.IdCatGenero,
+            baseDto.IdCatEstadoCivil,
+            baseDto.IdCatNacionalidad,
+            baseDto.IdCatProvinciaNacimiento,
+            baseDto.FechaNacimiento,
+            baseDto.IdCatProvinciaResidencia,
+            baseDto.IdCatCiudadResidencia,
+            baseDto.IdCatOcupacion,
+            baseDto.NombreEmpresaTrabajo,
+            baseDto.IdCatProvinciaTrabajo,
+            baseDto.IdCatCiudadTrabajo,
+            baseDto.TelefonoTrabajo,
+            baseDto.IdCatProvincia,
+            baseDto.IdCatCiudad,
+            baseDto.Direccion);
+    }
 }
 
 /// <summary>

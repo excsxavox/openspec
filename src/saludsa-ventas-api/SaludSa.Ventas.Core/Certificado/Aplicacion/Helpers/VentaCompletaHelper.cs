@@ -109,32 +109,7 @@ public static class VentaCompletaHelper
         EntidadesCliente.Interviniente interviniente)
     {
         var baseDto = CrearClienteIntervinienteDtoBase(cliente, interviniente);
-        return new TitularDto(
-            baseDto.IdClientes,
-            baseDto.IdIntervinientes,
-            baseDto.NumeroIdentificacion,
-            baseDto.TipoIdentificacion,
-            baseDto.Nombres,
-            baseDto.Apellidos,
-            baseDto.NombreCompleto,
-            baseDto.CorreoElectronico,
-            baseDto.Telefono,
-            baseDto.Celular,
-            baseDto.IdCatGenero,
-            baseDto.IdCatEstadoCivil,
-            baseDto.IdCatNacionalidad,
-            baseDto.IdCatProvinciaNacimiento,
-            baseDto.FechaNacimiento,
-            baseDto.IdCatProvinciaResidencia,
-            baseDto.IdCatCiudadResidencia,
-            baseDto.IdCatOcupacion,
-            baseDto.NombreEmpresaTrabajo,
-            baseDto.IdCatProvinciaTrabajo,
-            baseDto.IdCatCiudadTrabajo,
-            baseDto.TelefonoTrabajo,
-            baseDto.IdCatProvincia,
-            baseDto.IdCatCiudad,
-            baseDto.Direccion);
+        return TitularDto.FromBase(baseDto);
     }
 
     /// <summary>
@@ -145,34 +120,7 @@ public static class VentaCompletaHelper
         EntidadesCliente.Interviniente interviniente)
     {
         var baseDto = CrearClienteIntervinienteDtoBase(cliente, interviniente);
-        return new ContratanteDto(
-            baseDto.IdClientes,
-            baseDto.IdIntervinientes,
-            baseDto.NumeroIdentificacion,
-            baseDto.TipoIdentificacion,
-            baseDto.Nombres,
-            baseDto.Apellidos,
-            baseDto.NombreCompleto,
-            interviniente.RazonSocial,
-            interviniente.GiroNegocio,
-            baseDto.CorreoElectronico,
-            baseDto.Telefono,
-            baseDto.Celular,
-            baseDto.IdCatGenero,
-            baseDto.IdCatEstadoCivil,
-            baseDto.IdCatNacionalidad,
-            baseDto.IdCatProvinciaNacimiento,
-            baseDto.FechaNacimiento,
-            baseDto.IdCatProvinciaResidencia,
-            baseDto.IdCatCiudadResidencia,
-            baseDto.IdCatOcupacion,
-            baseDto.NombreEmpresaTrabajo,
-            baseDto.IdCatProvinciaTrabajo,
-            baseDto.IdCatCiudadTrabajo,
-            baseDto.TelefonoTrabajo,
-            baseDto.IdCatProvincia,
-            baseDto.IdCatCiudad,
-            baseDto.Direccion);
+        return ContratanteDto.FromBase(baseDto, interviniente.RazonSocial, interviniente.GiroNegocio);
     }
 
     /// <summary>
