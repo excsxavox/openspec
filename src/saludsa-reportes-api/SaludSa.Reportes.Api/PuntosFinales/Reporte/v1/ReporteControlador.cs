@@ -153,7 +153,6 @@ public class ReporteControlador : ControllerBase
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        Console.WriteLine($"[ENDPOINT DEBUG] ExportarReporteVentas llamado; NombreArchivo: {request?.NombreArchivo ?? "N/A"}");
         return await EjecutarExportacionReporteAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(
             request,
             TipoReporte.Ventas,
