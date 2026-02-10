@@ -306,7 +306,8 @@ public class ExcelReporteBuilder : IReporteBuilder
             return;
         }
 
-        if (valor is DateTime? fechaNula && fechaNula.HasValue)
+        var fechaNula = valor as DateTime?;
+        if (fechaNula.HasValue)
         {
             dataCell.Value = fechaNula.Value;
             dataCell.Style.DateFormat.Format = "dd/MM/yyyy";
@@ -320,7 +321,8 @@ public class ExcelReporteBuilder : IReporteBuilder
             return;
         }
 
-        if (valor is decimal? decimalNulo && decimalNulo.HasValue)
+        var decimalNulo = valor as decimal?;
+        if (decimalNulo.HasValue)
         {
             dataCell.Value = decimalNulo.Value;
             dataCell.Style.NumberFormat.Format = "#,##0.00";
