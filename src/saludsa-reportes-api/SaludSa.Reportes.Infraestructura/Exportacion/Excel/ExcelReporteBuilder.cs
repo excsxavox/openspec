@@ -192,14 +192,14 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>
     /// Agrega el resumen con logo (si está disponible) y texto del resumen.
-    /// Fila 2: Título, Fila 3: Logo (si existe), Fila 4: Nombre del sponsor (si existe), Fila 5: Período.
+    /// Fila 2: Título, Fila 3: Logo izquierdo, Nombre del sponsor (centrado), Logo derecho, Fila 4: Período.
     /// </summary>
     private void AgregarResumenConLogo()
     {
         // Fila 2: Título (ya se agregó en AddHeader)
         _worksheet.Row(FilaCabeceraInicio).Height = 30;
         
-        // Fila 3: Logo (si existe)
+        // Fila 3: Logo izquierdo y nombre del sponsor (el logo derecho se agregará en AplicarMergeCeldas)
         var filaLogo = FilaCabeceraInicio + 1;
         // Aumentar altura de la fila 3 para que el logo tenga espacio
         _worksheet.Row(filaLogo).Height = 60; // Altura suficiente para el logo de 75px
@@ -213,15 +213,10 @@ public class ExcelReporteBuilder : IReporteBuilder
             _loggerEventGrid.Warning($"No se agregará logo porque _logoBytes es null o vacío. Fila: {filaLogo}");
         }
 
-        // Fila 4: Nombre del sponsor (si existe)
-        var filaSponsor = FilaCabeceraInicio + 2;
-        _worksheet.Row(filaSponsor).Height = 25; // Altura suficiente para el texto
+        // El nombre del sponsor se agregará en AplicarMergeCeldas en la fila 3 (misma fila del logo)
 
-        // El nombre del sponsor se agregará después cuando se conozca el número de columnas
-        // en AplicarMergeCeldas para posicionarlo a la derecha
-
-        // Fila 5: Período
-        var filaPeriodo = FilaCabeceraInicio + 3;
+        // Fila 4: Período
+        var filaPeriodo = FilaCabeceraInicio + 2;
         _filaActual = filaPeriodo;
         var periodoCell = _worksheet.Cell(filaPeriodo, ColumnaInicioContenido);
         var resumenFechas = GenerarResumenFechas();
@@ -236,9 +231,9 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Agrega el logo en la fila especificada, columna B.
+    /// Agrega el logo en la fila especificada, columna A (izquierda).
     /// </summary>
-    /// <param name="fila">Fila donde se insertará el logo (por defecto fila 2)</param>
+    /// <param name="fila">Fila donde se insertará el logo</param>
     private void AgregarLogoEnCelda(int fila)
     {
         try
@@ -270,6 +265,44 @@ public class ExcelReporteBuilder : IReporteBuilder
         catch (Exception ex)
         {
             _loggerEventGrid.Error($"Error al agregar el logo al reporte Excel en fila {fila}", ex);
+        }
+    }
+
+    /// <summary>
+    /// Agrega el logo en la fila especificada, en la columna derecha (última columna).
+    /// </summary>
+    /// <param name="fila">Fila donde se insertará el logo</param>
+    /// <param name="ultimaColumna">Última columna donde se posicionará el logo</param>
+    private void AgregarLogoEnCeldaDerecha(int fila, int ultimaColumna)
+    {
+        try
+        {
+            if (_logoBytes == null || _logoBytes.Length == 0)
+            {
+                return;
+            }
+
+            using var ms = new MemoryStream(_logoBytes!);
+#pragma warning disable CA1416 // Validate platform compatibility
+            using var image = Image.FromStream(ms);
+#pragma warning restore CA1416
+            // Aumentar el tamaño del logo: 150x75
+            var logoRedimensionado = RedimensionarImagen(image, 150, 75);
+            
+            var logoStream = new MemoryStream();
+#pragma warning disable CA1416 // Validate platform compatibility
+            logoRedimensionado.Save(logoStream, System.Drawing.Imaging.ImageFormat.Png);
+#pragma warning restore CA1416
+            logoStream.Position = 0;
+            
+            // Logo en la última columna (derecha), empezando desde la fila especificada
+            _worksheet.AddPicture(logoStream)
+                .MoveTo(_worksheet.Cell(fila, ultimaColumna))
+                .WithSize(150, 75);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error($"Error al agregar el logo derecho al reporte Excel en fila {fila}, columna {ultimaColumna}", ex);
         }
     }
 
@@ -380,17 +413,21 @@ public class ExcelReporteBuilder : IReporteBuilder
         rangoTitulo.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         rangoTitulo.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         
-        // Fila 3: Logo (no necesita merge, solo el logo está ahí)
-        // El logo ya se agregó en AgregarResumenConLogo en la fila 3
+        // Fila 3: Logo izquierdo, Nombre del sponsor (centrado), Logo derecho
+        var filaLogo = FilaCabeceraInicio + 1;
         
-        // Nombre del sponsor (fila 4) - Combinar desde la columna B hasta el final
-        var filaSponsor = FilaCabeceraInicio + 2;
+        // Agregar logo derecho en la última columna
+        if (_logoBytes != null && _logoBytes.Length > 0)
+        {
+            AgregarLogoEnCeldaDerecha(filaLogo, ultimaColumna);
+        }
         
+        // Nombre del sponsor (fila 3) - Combinar desde la columna B hasta el final (entre los logos)
         if (!string.IsNullOrWhiteSpace(_nombreSponsor))
         {
-            var rangoSponsor = _worksheet.Range(filaSponsor, ColumnaInicioContenido, filaSponsor, ultimaColumna);
+            var rangoSponsor = _worksheet.Range(filaLogo, ColumnaInicioContenido, filaLogo, ultimaColumna);
             rangoSponsor.Merge();
-            var sponsorCell = _worksheet.Cell(filaSponsor, ColumnaInicioContenido);
+            var sponsorCell = _worksheet.Cell(filaLogo, ColumnaInicioContenido);
             sponsorCell.Value = _nombreSponsor;
             sponsorCell.Style.Font.FontSize = 12;
             sponsorCell.Style.Font.FontColor = _colorAzulTexto;
@@ -399,8 +436,8 @@ public class ExcelReporteBuilder : IReporteBuilder
             sponsorCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         }
         
-        // Merge del período (fila 5, desde columna B)
-        var filaPeriodo = FilaCabeceraInicio + 3;
+        // Merge del período (fila 4, desde columna B)
+        var filaPeriodo = FilaCabeceraInicio + 2;
         var rangoPeriodo = _worksheet.Range(filaPeriodo, ColumnaInicioContenido, filaPeriodo, ultimaColumna);
         rangoPeriodo.Merge();
         // Asegurar centrado después del merge
