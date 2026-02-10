@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using SaludSa.Compartido.Utilities;
 
 namespace SaludSa.Compartido.Utilities.Fecha;
@@ -6,7 +7,7 @@ namespace SaludSa.Compartido.Utilities.Fecha;
 /// <summary>
 /// Utilidades para formateo y conversión de fechas
 /// </summary>
-public static class Formato
+public static partial class Formato
 {
     /// <summary>
     /// Convierte un DateTime a string con formato dd/MM/yyyy
@@ -129,7 +130,7 @@ public static class Formato
         fechaStr = fechaStr.Trim();
 
         // Si ya está en formato dd/MM/yyyy, retornarlo tal cual
-        if (System.Text.RegularExpressions.Regex.IsMatch(fechaStr, @"^\d{2}/\d{2}/\d{4}$"))
+        if (EsFormatoFechaValido(fechaStr))
             return fechaStr;
 
         // Intentar parsear como DateTime y convertir a dd/MM/yyyy
@@ -141,5 +142,23 @@ public static class Formato
 
         // Si no se puede parsear, retornar el string original
         return fechaStr;
+    }
+
+    /// <summary>
+    /// Valida si un string está en formato dd/MM/yyyy usando expresión regular generada en tiempo de compilación.
+    /// </summary>
+    /// <param name="fechaStr">String a validar</param>
+    /// <returns>True si el string está en formato dd/MM/yyyy, false en caso contrario</returns>
+    [GeneratedRegex(@"^\d{2}/\d{2}/\d{4}$", RegexOptions.None)]
+    private static partial Regex FormatoFechaRegex();
+
+    /// <summary>
+    /// Verifica si un string está en formato dd/MM/yyyy.
+    /// </summary>
+    /// <param name="fechaStr">String a verificar</param>
+    /// <returns>True si está en formato dd/MM/yyyy, false en caso contrario</returns>
+    private static bool EsFormatoFechaValido(string fechaStr)
+    {
+        return FormatoFechaRegex().IsMatch(fechaStr);
     }
 }

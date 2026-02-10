@@ -643,7 +643,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     {
         if (texto.StartsWith("ID ", StringComparison.Ordinal))
         {
-            return "ID." + texto.Substring(3);
+            return string.Concat("ID.", texto.AsSpan(3));
         }
         
         if (texto == "ID")
