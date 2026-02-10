@@ -333,31 +333,7 @@ public class ObtenerVentaCompletaPorIdCasoDeUso
             return null;
         }
 
-        return ConvertirMetodoPagoClienteADto(metodoPagoCliente, idVentas);
-    }
-
-
-    /// <summary>
-    /// Convierte un método de pago del cliente a DTO
-    /// Mapea las propiedades básicas de la entidad al DTO y asocia el ID de la venta
-    /// </summary>
-    /// <param name="metodoPagoCliente">Entidad de método de pago del cliente a convertir</param>
-    /// <param name="idVentas">Identificador único de la venta para asociar el método de pago</param>
-    /// <returns>DTO del método de pago con las propiedades mapeadas. Nota: La información específica (TarjetaCredito, TransferenciaBancaria) está en JSON y requiere procesamiento adicional en el cliente</returns>
-    private static MetodoPagoDto ConvertirMetodoPagoClienteADto(EntidadesCliente.MetodoPagoCliente metodoPagoCliente, Guid idVentas)
-    {
-        return new MetodoPagoDto
-        {
-            IdMetodosPago = metodoPagoCliente.IdMetodosPago,
-            IdVentas = idVentas, // Asignar el ID de la venta para que el frontend pueda identificar a qué venta pertenece
-            IdCatTipoMetodoPago = metodoPagoCliente.IdCatTipoMetodoPago,
-            InformacionMetodoPago = metodoPagoCliente.InformacionMetodoPago,
-            Observaciones = metodoPagoCliente.Observaciones,
-            Activo = metodoPagoCliente.Activo,
-            FechaCreacion = metodoPagoCliente.FechaCreacion,
-            TarjetaCredito = null, // Se deserializa en el cliente desde InformacionMetodoPago
-            TransferenciaBancaria = null // Se deserializa en el cliente desde InformacionMetodoPago
-        };
+        return VentaCompletaHelper.ConvertirMetodoPagoClienteADto(metodoPagoCliente, idVentas);
     }
 
 
