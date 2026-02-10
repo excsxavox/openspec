@@ -138,15 +138,18 @@ public class ExcelReporteBuilder : IReporteBuilder
         _filaActual++;
 
         var propiedades = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
-        var columnas = propiedades.Length;
+        
+        // Filtrar y ordenar propiedades según atributos ExcelColumnAttribute
+        var propiedadesOrdenadas = OrdenarYFiltrarPropiedades(propiedades);
+        var columnas = propiedadesOrdenadas.Count;
 
         AgregarResumenConLogo();
         _filaActual++;
-        AgregarEncabezados(propiedades, columnMappings);
+        AgregarEncabezados(propiedadesOrdenadas, columnMappings);
         AplicarMergeCeldas(columnas);
         _worksheet.Row(_filaActual).Height = 20;
         _filaActual++;
-        AgregarFilasDatos(data, propiedades);
+        AgregarFilasDatos(data, propiedadesOrdenadas);
         _worksheet.Columns().AdjustToContents();
     }
 
@@ -206,13 +209,47 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
+    /// Filtra y ordena las propiedades según los atributos ExcelColumnAttribute.
+    /// Las propiedades con Hidden=true se excluyen.
+    /// Las propiedades se ordenan por Order (ascendente). Si no tienen Order, se mantienen al final.
+    /// </summary>
+    /// <param name="propiedades">Propiedades a procesar</param>
+    /// <returns>Lista de propiedades filtradas y ordenadas</returns>
+    private static List<PropertyInfo> OrdenarYFiltrarPropiedades(PropertyInfo[] propiedades)
+    {
+        var propiedadesConAtributo = propiedades
+            .Select(p => new
+            {
+                Propiedad = p,
+                Atributo = p.GetCustomAttribute<ExcelColumnAttribute>()
+            })
+            .Where(x => x.Atributo == null || !x.Atributo.Hidden) // Excluir propiedades ocultas
+            .ToList();
+
+        // Separar propiedades con Order y sin Order
+        var conOrder = propiedadesConAtributo
+            .Where(x => x.Atributo != null && x.Atributo.Order > 0)
+            .OrderBy(x => x.Atributo!.Order)
+            .Select(x => x.Propiedad)
+            .ToList();
+
+        var sinOrder = propiedadesConAtributo
+            .Where(x => x.Atributo == null || x.Atributo.Order == 0)
+            .Select(x => x.Propiedad)
+            .ToList();
+
+        // Combinar: primero las ordenadas, luego las sin orden
+        return conOrder.Concat(sinOrder).ToList();
+    }
+
+    /// <summary>
     /// Agrega los encabezados de la tabla.
     /// </summary>
-    /// <param name="propiedades">Propiedades a usar como encabezados</param>
+    /// <param name="propiedades">Propiedades a usar como encabezados (ya ordenadas y filtradas)</param>
     /// <param name="columnMappings">Mapeo personalizado de nombres de columnas</param>
-    private void AgregarEncabezados(PropertyInfo[] propiedades, Dictionary<string, string>? columnMappings)
+    private void AgregarEncabezados(List<PropertyInfo> propiedades, Dictionary<string, string>? columnMappings)
     {
-        var nombresColumnas = propiedades.Select(p => ObtenerNombreColumna(p.Name, columnMappings));
+        var nombresColumnas = propiedades.Select(p => ObtenerNombreColumna(p, columnMappings));
         AgregarEncabezadosComun(nombresColumnas);
     }
 
@@ -239,8 +276,8 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// </summary>
     /// <typeparam name="T">Tipo de los datos</typeparam>
     /// <param name="data">Lista de datos</param>
-    /// <param name="propiedades">Propiedades a usar</param>
-    private void AgregarFilasDatos<T>(List<T> data, PropertyInfo[] propiedades)
+    /// <param name="propiedades">Propiedades a usar (ya ordenadas y filtradas)</param>
+    private void AgregarFilasDatos<T>(List<T> data, List<PropertyInfo> propiedades)
     {
         foreach (var item in data)
         {
@@ -251,42 +288,121 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>
     /// Aplica el formato a una celda según el tipo de valor.
+    /// Las fechas que vienen como string desde el mapping se parsean automáticamente.
     /// </summary>
     /// <param name="dataCell">Celda a formatear</param>
     /// <param name="valor">Valor a aplicar</param>
     private static void AplicarFormatoCelda(IXLCell dataCell, object? valor)
     {
+        if (IntentarAplicarFormatoFecha(dataCell, valor))
+            return;
+
+        if (IntentarAplicarFormatoDecimal(dataCell, valor))
+            return;
+
+        dataCell.Value = valor?.ToString() ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Intenta aplicar formato de fecha a la celda si el valor es una fecha o un string parseable como fecha.
+    /// </summary>
+    /// <param name="dataCell">Celda a formatear</param>
+    /// <param name="valor">Valor a evaluar</param>
+    /// <returns>True si se aplicó formato de fecha, false en caso contrario</returns>
+    private static bool IntentarAplicarFormatoFecha(IXLCell dataCell, object? valor)
+    {
         if (valor is DateTime fecha)
         {
-            dataCell.Value = fecha;
-            dataCell.Style.DateFormat.Format = FormatoFecha;
-            return;
+            AplicarFormatoFechaACelda(dataCell, fecha);
+            return true;
         }
 
         var fechaNula = valor as DateTime?;
         if (fechaNula.HasValue)
         {
-            dataCell.Value = fechaNula.Value;
-            dataCell.Style.DateFormat.Format = FormatoFecha;
-            return;
+            AplicarFormatoFechaACelda(dataCell, fechaNula.Value);
+            return true;
         }
 
+        if (valor is string fechaStr && !string.IsNullOrWhiteSpace(fechaStr))
+        {
+            var fechaParseada = IntentarParsearFechaString(fechaStr);
+            if (fechaParseada.HasValue)
+            {
+                AplicarFormatoFechaACelda(dataCell, fechaParseada.Value);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Intenta parsear un string como fecha usando múltiples formatos.
+    /// </summary>
+    /// <param name="fechaStr">String a parsear</param>
+    /// <returns>DateTime parseado o null si no se pudo parsear</returns>
+    private static DateTime? IntentarParsearFechaString(string fechaStr)
+    {
+        // Intentar parsear con formato exacto dd/MM/yyyy primero
+        if (DateTime.TryParseExact(fechaStr, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var fechaParseada))
+            return fechaParseada;
+
+        // Intentar parsear con formato dd/MM/yyyy HH:mm:ss
+        if (DateTime.TryParseExact(fechaStr, "dd/MM/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var fechaConHoraParseada))
+            return fechaConHoraParseada;
+
+        // Intentar parsear con formato genérico (por si viene en otro formato desde la BD)
+        if (DateTime.TryParse(fechaStr, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var fechaGenerica))
+            return fechaGenerica;
+
+        return null;
+    }
+
+    /// <summary>
+    /// Aplica formato de fecha a una celda de Excel.
+    /// </summary>
+    /// <param name="dataCell">Celda a formatear</param>
+    /// <param name="fecha">Fecha a asignar</param>
+    private static void AplicarFormatoFechaACelda(IXLCell dataCell, DateTime fecha)
+    {
+        dataCell.Value = fecha;
+        dataCell.Style.DateFormat.Format = FormatoFecha;
+    }
+
+    /// <summary>
+    /// Intenta aplicar formato decimal a la celda si el valor es un decimal.
+    /// </summary>
+    /// <param name="dataCell">Celda a formatear</param>
+    /// <param name="valor">Valor a evaluar</param>
+    /// <returns>True si se aplicó formato decimal, false en caso contrario</returns>
+    private static bool IntentarAplicarFormatoDecimal(IXLCell dataCell, object? valor)
+    {
         if (valor is decimal decimalValor)
         {
-            dataCell.Value = decimalValor;
-            dataCell.Style.NumberFormat.Format = FormatoDecimal;
-            return;
+            AplicarFormatoDecimalACelda(dataCell, decimalValor);
+            return true;
         }
 
         var decimalNulo = valor as decimal?;
         if (decimalNulo.HasValue)
         {
-            dataCell.Value = decimalNulo.Value;
-            dataCell.Style.NumberFormat.Format = FormatoDecimal;
-            return;
+            AplicarFormatoDecimalACelda(dataCell, decimalNulo.Value);
+            return true;
         }
 
-        dataCell.Value = valor?.ToString() ?? string.Empty;
+        return false;
+    }
+
+    /// <summary>
+    /// Aplica formato decimal a una celda de Excel.
+    /// </summary>
+    /// <param name="dataCell">Celda a formatear</param>
+    /// <param name="decimalValor">Valor decimal a asignar</param>
+    private static void AplicarFormatoDecimalACelda(IXLCell dataCell, decimal decimalValor)
+    {
+        dataCell.Value = decimalValor;
+        dataCell.Style.NumberFormat.Format = FormatoDecimal;
     }
 
     /// <summary>
@@ -325,7 +441,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <param name="columnMappings">Mapeo personalizado de nombres de columnas</param>
     private void AgregarEncabezadosDinamicos(List<string> claves, Dictionary<string, string>? columnMappings)
     {
-        var nombresColumnas = claves.Select(clave => ObtenerNombreColumna(clave, columnMappings));
+        var nombresColumnas = claves.Select(clave => ObtenerNombreColumnaDesdeString(clave, columnMappings));
         AgregarEncabezadosComun(nombresColumnas);
     }
 
@@ -447,16 +563,49 @@ public class ExcelReporteBuilder : IReporteBuilder
         return "Ventas Realizadas";
     }
 
-    private static string ObtenerNombreColumna(string nombrePropiedad, Dictionary<string, string>? columnMappings)
+    /// <summary>
+    /// Obtiene el nombre de la columna para el header del Excel.
+    /// Prioridad: 1) columnMappings, 2) Atributo ExcelColumnAttribute.Name, 3) Conversión automática.
+    /// </summary>
+    /// <param name="propiedad">Propiedad de la cual obtener el nombre de columna</param>
+    /// <param name="columnMappings">Mapeo personalizado de nombres de columnas</param>
+    /// <returns>Nombre de la columna para el header</returns>
+    private static string ObtenerNombreColumna(PropertyInfo propiedad, Dictionary<string, string>? columnMappings)
     {
-        // Si hay mapeo personalizado, usarlo
+        // 1. PRIORIDAD MÁXIMA: Si hay mapeo personalizado en el request, usarlo
+        if (columnMappings != null && columnMappings.TryGetValue(propiedad.Name, out var mappedName))
+        {
+            return mappedName;
+        }
+
+        // 2. SEGUNDA PRIORIDAD: Atributo ExcelColumnAttribute con Name definido
+        var excelAttr = propiedad.GetCustomAttribute<ExcelColumnAttribute>();
+        if (excelAttr != null && !string.IsNullOrWhiteSpace(excelAttr.Name))
+        {
+            return excelAttr.Name;
+        }
+
+        // 3. ÚLTIMA PRIORIDAD: Conversión automática usando FormatoTexto
+        var resultado = FormatoTexto.ConvertirAFormatoEncabezado(propiedad.Name);
+        return AplicarFormatoId(resultado);
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de la columna para el header del Excel desde un string (para columnas dinámicas).
+    /// Prioridad: 1) columnMappings, 2) Casos especiales hardcodeados, 3) Conversión automática.
+    /// </summary>
+    /// <param name="nombrePropiedad">Nombre de la propiedad como string</param>
+    /// <param name="columnMappings">Mapeo personalizado de nombres de columnas</param>
+    /// <returns>Nombre de la columna para el header</returns>
+    private static string ObtenerNombreColumnaDesdeString(string nombrePropiedad, Dictionary<string, string>? columnMappings)
+    {
+        // 1. PRIORIDAD MÁXIMA: Si hay mapeo personalizado en el request, usarlo
         if (columnMappings != null && columnMappings.TryGetValue(nombrePropiedad, out var mappedName))
         {
             return mappedName;
         }
 
-        // Mapeo específico solo para campos que requieren tratamiento especial
-        // (campos que no siguen la convención PascalCase estándar o tienen nombres especiales)
+        // 2. SEGUNDA PRIORIDAD: Casos especiales hardcodeados (mantener compatibilidad con código existente)
         var mapeoEspecifico = nombrePropiedad switch
         {
             // Casos especiales que no pueden generarse automáticamente
@@ -480,20 +629,29 @@ public class ExcelReporteBuilder : IReporteBuilder
             return mapeoEspecifico;
         }
 
-        // Usar método del proyecto compartido para conversión automática
+        // 3. ÚLTIMA PRIORIDAD: Conversión automática usando FormatoTexto
         var resultado = FormatoTexto.ConvertirAFormatoEncabezado(nombrePropiedad);
+        return AplicarFormatoId(resultado);
+    }
 
-        // Si empieza con "ID", cambiar a "ID."
-        if (resultado.StartsWith("ID "))
+    /// <summary>
+    /// Aplica el formato especial para campos que empiezan con "ID", convirtiéndolos a "ID.".
+    /// </summary>
+    /// <param name="texto">Texto a formatear</param>
+    /// <returns>Texto con formato aplicado</returns>
+    private static string AplicarFormatoId(string texto)
+    {
+        if (texto.StartsWith("ID ", StringComparison.Ordinal))
         {
-            resultado = "ID." + resultado.Substring(3);
+            return string.Concat("ID.", texto.AsSpan(3));
         }
-        else if (resultado == "ID")
+        
+        if (texto == "ID")
         {
-            resultado = "ID.";
+            return "ID.";
         }
 
-        return resultado;
+        return texto;
     }
 }
 
