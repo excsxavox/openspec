@@ -246,8 +246,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         if (!tipoReporte.HasValue)
             return query;
 
+        // Normalizar el estado retenido a mayúsculas para comparación case-insensitive
         var estadoRetenidoUpper = EstadoRetenidoNormalizado.ToUpper();
-
+        
         return tipoReporte.Value switch
         {
             TipoReporteCancelaciones.Consolidado => query,

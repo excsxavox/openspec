@@ -1,4 +1,5 @@
 using System.Dynamic;
+using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -19,6 +20,25 @@ namespace Reportes.Aplicacion.Servicios;
 public class ProcesarColumnasDinamicasService
 {
     private readonly ILoggerPort _loggerEventGrid;
+
+    /// <summary>
+    /// Propiedades que deben ir ANTES de las columnas dinámicas (hasta NombreVendedor)
+    /// </summary>
+    private static readonly HashSet<string> PropiedadesAntesDinamicas = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ResponsableCancelacion",
+        "Sponsor",
+        "CmpNombreGrupoProducto",
+        "CmpProducto",
+        "CmpPlanProducto",
+        "NumeroCertificado",
+        "IdentificacionTitular",
+        "NombreTitular",
+        "FechaVenta",
+        "CuotasCobradas",
+        "IdentificacionVendedor",
+        "NombreVendedor"
+    };
 
     /// <summary>
     /// Inicializa el servicio con el logger de Event Grid
@@ -92,15 +112,12 @@ public class ProcesarColumnasDinamicasService
                 continue;
             }
 
-            var clavesDelJson = ExtraerClavesDeJsonOrdenadas(valorJson);
-            foreach (var clave in clavesDelJson)
+            var clavesDelJson = ExtraerClavesDeJsonOrdenadas(valorJson, _loggerEventGrid);
+            var clavesNuevas = clavesDelJson.Where(clave => !clavesVistas.Contains(clave)).ToList();
+            foreach (var clave in clavesNuevas)
             {
-                // Si la clave no está en la lista ordenada, agregarla al final
-                if (!clavesVistas.Contains(clave))
-                {
-                    clavesOrdenadas.Add(clave);
-                    clavesVistas.Add(clave);
-                }
+                clavesOrdenadas.Add(clave);
+                clavesVistas.Add(clave);
             }
         }
 
@@ -110,7 +127,7 @@ public class ProcesarColumnasDinamicasService
     /// <summary>
     /// Extrae las claves de un JSON string manteniendo el orden original de aparición
     /// </summary>
-    private List<string> ExtraerClavesDeJsonOrdenadas(string jsonString)
+    private static List<string> ExtraerClavesDeJsonOrdenadas(string jsonString, ILoggerPort logger)
     {
         var claves = new List<string>();
 
@@ -132,11 +149,11 @@ public class ProcesarColumnasDinamicasService
         }
         catch (JsonException ex)
         {
-            _loggerEventGrid.Error($"Error al parsear JSON para extraer claves: {jsonString}", ex);
+            logger.Error($"Error al parsear JSON para extraer claves: {jsonString}", ex);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error($"Error inesperado al extraer claves del JSON: {jsonString}", ex);
+            logger.Error($"Error inesperado al extraer claves del JSON: {jsonString}", ex);
         }
 
         return claves;
@@ -149,92 +166,35 @@ public class ProcesarColumnasDinamicasService
     private ExpandoObject CrearObjetoDinamico<T>(T item, string nombreCampoJson, List<string> todasLasClavesOrdenadas)
     {
         var objetoDinamico = new ExpandoObject();
-        var diccionario = (IDictionary<string, object>)objetoDinamico;
+        var diccionario = (IDictionary<string, object?>)objetoDinamico;
 
         var tipo = typeof(T);
         var propiedades = tipo.GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
-        // Propiedades que deben ir ANTES de las columnas dinámicas (hasta NombreVendedor)
-        var propiedadesAntesDinamicas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "ResponsableCancelacion",
-            "Sponsor",
-            "CmpNombreGrupoProducto",
-            "CmpProducto",
-            "CmpPlanProducto",
-            "NumeroCertificado",
-            "IdentificacionTitular",
-            "NombreTitular",
-            "FechaVenta",
-            "CuotasCobradas",
-            "IdentificacionVendedor",
-            "NombreVendedor"
-        };
+        AgregarPropiedadesAntesDinamicas(diccionario, propiedades, item, nombreCampoJson);
+        AgregarPropiedadesDinamicasDelJson(diccionario, tipo, item, nombreCampoJson, todasLasClavesOrdenadas, _loggerEventGrid);
+        AgregarPropiedadesDespuesDinamicas(diccionario, propiedades, item, nombreCampoJson);
 
-        // Paso 1: Agregar propiedades que van ANTES de las columnas dinámicas
+        return objetoDinamico;
+    }
+
+    /// <summary>
+    /// Agrega las propiedades que deben ir ANTES de las columnas dinámicas (hasta NombreVendedor)
+    /// </summary>
+    private static void AgregarPropiedadesAntesDinamicas<T>(
+        IDictionary<string, object?> diccionario,
+        PropertyInfo[] propiedades,
+        T item,
+        string nombreCampoJson)
+    {
         foreach (var propiedad in propiedades)
         {
-            // Omitir el campo JSON y propiedades que no están en la lista de "antes"
-            if (propiedad.Name.Equals(nombreCampoJson, StringComparison.OrdinalIgnoreCase))
+            if (DebeOmitirPropiedad(propiedad.Name, nombreCampoJson))
             {
                 continue;
             }
 
-            if (propiedadesAntesDinamicas.Contains(propiedad.Name))
-            {
-                var valor = propiedad.GetValue(item);
-                diccionario[propiedad.Name] = valor ?? string.Empty;
-            }
-        }
-
-        // Paso 2: Extraer valores del JSON y agregarlos como propiedades dinámicas (DESPUÉS de NombreVendedor)
-        var propiedadJson = tipo.GetProperty(nombreCampoJson, BindingFlags.Public | BindingFlags.Instance);
-        if (propiedadJson != null)
-        {
-            var valorJson = propiedadJson.GetValue(item) as string;
-            if (!string.IsNullOrWhiteSpace(valorJson))
-            {
-                var valoresJson = ExtraerValoresDeJson(valorJson);
-
-                // Agregar todas las claves encontradas (con valor o vacío si no existe en este registro)
-                // Mantener el orden original del JSON (no ordenar alfabéticamente)
-                // Convertir las claves a PascalCase para que funcionen correctamente con el formateo de columnas
-                foreach (var clave in todasLasClavesOrdenadas)
-                {
-                    var clavePascalCase = ConvertirAPascalCase(clave);
-                    // Buscar en valoresJson usando la clave original (case-insensitive)
-                    var claveEncontrada = valoresJson.Keys.FirstOrDefault(k => 
-                        string.Equals(k, clave, StringComparison.OrdinalIgnoreCase));
-                    
-                    if (claveEncontrada != null && valoresJson.TryGetValue(claveEncontrada, out var valor))
-                    {
-                        diccionario[clavePascalCase] = valor ?? string.Empty;
-                    }
-                    else
-                    {
-                        // Si esta clave no existe en este registro, agregar como vacío
-                        diccionario[clavePascalCase] = string.Empty;
-                    }
-                }
-            }
-            else
-            {
-                // Si no hay JSON, agregar todas las claves como vacías (convertidas a PascalCase)
-                // Mantener el orden original
-                foreach (var clave in todasLasClavesOrdenadas)
-                {
-                    var clavePascalCase = ConvertirAPascalCase(clave);
-                    diccionario[clavePascalCase] = string.Empty;
-                }
-            }
-        }
-
-        // Paso 3: Agregar propiedades que van DESPUÉS de las columnas dinámicas
-        foreach (var propiedad in propiedades)
-        {
-            // Omitir el campo JSON y propiedades que ya agregamos
-            if (propiedad.Name.Equals(nombreCampoJson, StringComparison.OrdinalIgnoreCase) ||
-                propiedadesAntesDinamicas.Contains(propiedad.Name))
+            if (!PropiedadesAntesDinamicas.Contains(propiedad.Name))
             {
                 continue;
             }
@@ -242,14 +202,127 @@ public class ProcesarColumnasDinamicasService
             var valor = propiedad.GetValue(item);
             diccionario[propiedad.Name] = valor ?? string.Empty;
         }
+    }
 
-        return objetoDinamico;
+    /// <summary>
+    /// Determina si una propiedad debe ser omitida (es el campo JSON)
+    /// </summary>
+    private static bool DebeOmitirPropiedad(string nombrePropiedad, string nombreCampoJson)
+    {
+        return nombrePropiedad.Equals(nombreCampoJson, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Agrega las propiedades dinámicas extraídas del JSON (DESPUÉS de NombreVendedor)
+    /// </summary>
+    private static void AgregarPropiedadesDinamicasDelJson<T>(
+        IDictionary<string, object?> diccionario,
+        Type tipo,
+        T item,
+        string nombreCampoJson,
+        List<string> todasLasClavesOrdenadas,
+        ILoggerPort logger)
+    {
+        var propiedadJson = tipo.GetProperty(nombreCampoJson, BindingFlags.Public | BindingFlags.Instance);
+        if (propiedadJson == null)
+        {
+            return;
+        }
+
+        var valorJson = propiedadJson.GetValue(item) as string;
+        if (string.IsNullOrWhiteSpace(valorJson))
+        {
+            AgregarClavesVacias(diccionario, todasLasClavesOrdenadas);
+            return;
+        }
+
+        var valoresJson = ExtraerValoresDeJson(valorJson, logger);
+        AgregarClavesConValores(diccionario, valoresJson, todasLasClavesOrdenadas);
+    }
+
+    /// <summary>
+    /// Agrega todas las claves como vacías cuando no hay JSON
+    /// </summary>
+    private static void AgregarClavesVacias(
+        IDictionary<string, object?> diccionario,
+        List<string> todasLasClavesOrdenadas)
+    {
+        foreach (var clave in todasLasClavesOrdenadas)
+        {
+            var clavePascalCase = ConvertirAPascalCase(clave);
+            diccionario[clavePascalCase] = string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Agrega las claves con sus valores del JSON, o como vacías si no existen en este registro
+    /// </summary>
+    private static void AgregarClavesConValores(
+        IDictionary<string, object?> diccionario,
+        Dictionary<string, object?> valoresJson,
+        List<string> todasLasClavesOrdenadas)
+    {
+        foreach (var clave in todasLasClavesOrdenadas)
+        {
+            var clavePascalCase = ConvertirAPascalCase(clave);
+            var valor = ObtenerValorJsonCaseInsensitive(valoresJson, clave);
+            diccionario[clavePascalCase] = valor ?? string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene un valor del diccionario JSON usando búsqueda case-insensitive
+    /// </summary>
+    private static object? ObtenerValorJsonCaseInsensitive(
+        Dictionary<string, object?> valoresJson,
+        string clave)
+    {
+        var claveEncontrada = valoresJson.Keys.FirstOrDefault(k =>
+            string.Equals(k, clave, StringComparison.OrdinalIgnoreCase));
+
+        if (claveEncontrada == null)
+        {
+            return null;
+        }
+
+        valoresJson.TryGetValue(claveEncontrada, out var valor);
+        return valor;
+    }
+
+    /// <summary>
+    /// Agrega las propiedades que van DESPUÉS de las columnas dinámicas
+    /// </summary>
+    private static void AgregarPropiedadesDespuesDinamicas<T>(
+        IDictionary<string, object?> diccionario,
+        PropertyInfo[] propiedades,
+        T item,
+        string nombreCampoJson)
+    {
+        foreach (var propiedad in propiedades)
+        {
+            if (DebeOmitirPropiedadDespues(propiedad.Name, nombreCampoJson))
+            {
+                continue;
+            }
+
+            var valor = propiedad.GetValue(item);
+            diccionario[propiedad.Name] = valor ?? string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Determina si una propiedad debe ser omitida en el paso "después" (es el campo JSON o ya fue agregada antes)
+    /// </summary>
+    private static bool DebeOmitirPropiedadDespues(string nombrePropiedad, string nombreCampoJson)
+    {
+        return DebeOmitirPropiedad(nombrePropiedad, nombreCampoJson) ||
+               PropiedadesAntesDinamicas.Contains(nombrePropiedad);
     }
 
     /// <summary>
     /// Extrae los valores de un JSON string como diccionario
     /// </summary>
-    private Dictionary<string, object?> ExtraerValoresDeJson(string jsonString)
+    private static Dictionary<string, object?> ExtraerValoresDeJson(string jsonString, ILoggerPort logger)
     {
         var valores = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
 
@@ -285,11 +358,11 @@ public class ProcesarColumnasDinamicasService
         }
         catch (JsonException ex)
         {
-            _loggerEventGrid.Error($"Error al parsear JSON para extraer valores: {jsonString}", ex);
+            logger.Error($"Error al parsear JSON para extraer valores: {jsonString}", ex);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error($"Error inesperado al extraer valores del JSON: {jsonString}", ex);
+            logger.Error($"Error inesperado al extraer valores del JSON: {jsonString}", ex);
         }
 
         return valores;
@@ -298,7 +371,7 @@ public class ProcesarColumnasDinamicasService
     /// <summary>
     /// Convierte una lista de objetos a ExpandoObject sin procesar JSON (fallback cuando no hay JSON)
     /// </summary>
-    private List<ExpandoObject> ConvertirAExpandoObject<T>(List<T> datos)
+    private static List<ExpandoObject> ConvertirAExpandoObject<T>(List<T> datos)
     {
         var resultado = new List<ExpandoObject>();
         var tipo = typeof(T);
@@ -307,7 +380,7 @@ public class ProcesarColumnasDinamicasService
         foreach (var item in datos)
         {
             var objetoDinamico = new ExpandoObject();
-            var diccionario = (IDictionary<string, object>)objetoDinamico;
+            var diccionario = (IDictionary<string, object?>)objetoDinamico;
 
             foreach (var propiedad in propiedades)
             {
