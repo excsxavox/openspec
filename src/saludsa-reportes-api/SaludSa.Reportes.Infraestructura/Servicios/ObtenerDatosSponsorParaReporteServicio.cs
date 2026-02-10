@@ -281,7 +281,7 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
                 nombreConexion: null,
                 cancellationToken);
 
-            return ValidarYRetornarContenido(contenido, contenedor, nombreBlob, url);
+            return ValidarYRetornarContenido(contenido, contenedor, nombreBlob);
         }
         catch (Grpc.Core.RpcException rpcEx)
         {
@@ -305,7 +305,7 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
         return (contenedor, nombreBlob);
     }
 
-    private byte[] ValidarYRetornarContenido(byte[]? contenido, string contenedor, string nombreBlob, string url)
+    private byte[] ValidarYRetornarContenido(byte[]? contenido, string contenedor, string nombreBlob)
     {
         if (contenido == null || contenido.Length == 0)
         {

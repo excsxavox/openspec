@@ -54,7 +54,7 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso
             return (false, null, null);
         }
 
-        return RetornarResultadoExitoso(sponsorNegocio, idAffinity);
+        return RetornarResultadoExitoso(sponsorNegocio);
     }
 
     private async Task<List<(CompaniaNegocio Negocio, Compania Compania)>> BuscarNegociosPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken)
@@ -103,7 +103,7 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso
             idAffinity, string.IsNullOrEmpty(rolesEncontrados) ? "(ninguno)" : rolesEncontrados);
     }
 
-    private (bool Encontrado, string? NombreCompania, string? LogoUrl) RetornarResultadoExitoso((CompaniaNegocio Negocio, Compania Compania) sponsorNegocio, int idAffinity)
+    private static (bool Encontrado, string? NombreCompania, string? LogoUrl) RetornarResultadoExitoso((CompaniaNegocio Negocio, Compania Compania) sponsorNegocio)
     {
         var (_, compania) = sponsorNegocio;
         return (true, compania.RazonSocial, compania.LogoUrl);

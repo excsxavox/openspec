@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
+using System.Net.Http;
 
 namespace Reportes.Infraestructura.Exportacion.Excel;
 
@@ -220,14 +221,8 @@ public class ExcelReporteBuilder : IReporteBuilder
         // La imagen se sobrepondrá sin necesidad de aumentar la altura de la fila
         _worksheet.Row(filaLogo).Height = 25; // Altura estándar, el logo se sobrepondrá
         
-        if (_logoBytes != null && _logoBytes.Length > 0)
-        {
-            AgregarLogoEnCelda(filaLogo);
-        }
-        else
-        {
-            _loggerEventGrid.Warning($"No se agregará logo porque _logoBytes es null o vacío. Fila: {filaLogo}");
-        }
+        // Logo izquierdo: siempre se descarga desde URL fija
+        AgregarLogoEnCelda(filaLogo);
 
         // El nombre del sponsor se agregará en AplicarMergeCeldas en la fila 3 (misma fila del logo)
 
@@ -250,49 +245,107 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Agrega el logo en la fila especificada, columna A (izquierda).
+    /// Agrega el logo izquierdo en la fila especificada, columna B (izquierda).
+    /// Descarga la imagen PNG directamente desde la URL fija de NEXSA.
     /// </summary>
     /// <param name="fila">Fila donde se insertará el logo</param>
     private void AgregarLogoEnCelda(int fila)
     {
+        const string logoUrlIzquierdo = "https://stblobnexsadev.blob.core.windows.net/imagenes/ImagenesCertificados/Nexsalogo.png";
+        
         try
         {
-            if (_logoBytes == null || _logoBytes.Length == 0)
+            _loggerEventGrid.Info($"Iniciando descarga del logo izquierdo desde URL: {logoUrlIzquierdo}, Fila: {fila}");
+            
+            // Descargar la imagen PNG directamente desde la URL
+            byte[]? logoBytes = null;
+            using (var httpClient = new HttpClient())
             {
-                _loggerEventGrid.Warning($"AgregarLogoEnCelda llamado pero _logoBytes es null o vacío. Fila: {fila}");
+                httpClient.Timeout = TimeSpan.FromSeconds(30);
+                _loggerEventGrid.Info($"Enviando petición HTTP GET a: {logoUrlIzquierdo}");
+                
+                var response = httpClient.GetAsync(logoUrlIzquierdo).GetAwaiter().GetResult();
+                _loggerEventGrid.Info($"Respuesta HTTP recibida. StatusCode: {response.StatusCode}, IsSuccessStatusCode: {response.IsSuccessStatusCode}");
+                
+                if (response.IsSuccessStatusCode)
+                {
+                    logoBytes = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
+                    _loggerEventGrid.Info($"Logo izquierdo descargado exitosamente. Tamaño: {logoBytes?.Length ?? 0} bytes");
+                }
+                else
+                {
+                    var errorContent = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                    _loggerEventGrid.Warning($"No se pudo descargar el logo izquierdo desde {logoUrlIzquierdo}. Status: {response.StatusCode}, Content: {errorContent}");
+                    return;
+                }
+            }
+
+            if (logoBytes == null || logoBytes.Length == 0)
+            {
+                _loggerEventGrid.Warning($"Logo izquierdo descargado está vacío. URL: {logoUrlIzquierdo}, Tamaño: {logoBytes?.Length ?? 0} bytes");
                 return;
             }
 
-            using var ms = new MemoryStream(_logoBytes!);
+            _loggerEventGrid.Info($"Logo descargado correctamente. Tamaño: {logoBytes.Length} bytes");
+            
+            using var ms = new MemoryStream(logoBytes);
+            _loggerEventGrid.Info($"MemoryStream creado. Longitud: {ms.Length} bytes, Posición: {ms.Position}");
+            
 #pragma warning disable CA1416 // Validate platform compatibility
             using var image = Image.FromStream(ms);
 #pragma warning restore CA1416
+            _loggerEventGrid.Info($"Image creada exitosamente desde PNG. Dimensiones: {image.Width}x{image.Height}, Formato: {image.RawFormat}, PixelFormat: {image.PixelFormat}");
+            
             // Aumentar el tamaño del logo: 150x75 (antes era 100x50)
+            _loggerEventGrid.Info($"Redimensionando imagen a 150x75 desde dimensiones originales {image.Width}x{image.Height}");
             var logoRedimensionado = RedimensionarImagen(image, 150, 75);
+            _loggerEventGrid.Info($"Imagen redimensionada exitosamente. Dimensiones: {logoRedimensionado.Width}x{logoRedimensionado.Height}, PixelFormat: {logoRedimensionado.PixelFormat}");
             
             var logoStream = new MemoryStream();
+            _loggerEventGrid.Info($"Creando nuevo MemoryStream para guardar imagen redimensionada");
 #pragma warning disable CA1416 // Validate platform compatibility
             logoRedimensionado.Save(logoStream, System.Drawing.Imaging.ImageFormat.Png);
 #pragma warning restore CA1416
             logoStream.Position = 0;
+            _loggerEventGrid.Info($"Imagen guardada en MemoryStream como PNG. Tamaño del stream: {logoStream.Length} bytes, Posición: {logoStream.Position}");
             
             // Logo con posición ajustada: en columna B y un poco más abajo
             // Posicionar en la fila original (para que baje) y columna B
+            _loggerEventGrid.Info($"Agregando imagen al worksheet. Fila: {fila}, Columna: {ColumnaInicioContenido}, Tamaño: 150x75");
+            _loggerEventGrid.Info($"Worksheet nombre: {_worksheet.Name}, Total de imágenes antes: {_worksheet.Pictures.Count()}");
+            
             var picture = _worksheet.AddPicture(logoStream)
                 .MoveTo(_worksheet.Cell(fila, ColumnaInicioContenido))
                 .WithSize(150, 75);
             
+            _loggerEventGrid.Info($"Imagen agregada al worksheet exitosamente. Total de imágenes después: {_worksheet.Pictures.Count()}");
+            _loggerEventGrid.Info($"Picture creado. Left inicial: {picture.Left}, Top inicial: {picture.Top}, Width: {picture.Width}, Height: {picture.Height}");
+            
             // Ajuste fino adicional con offsets en píxeles para posicionamiento preciso
             // Los valores están en píxeles (1 píxel = 9525 EMU en Excel)
             const int pixelsToEmu = 9525;
+            var leftOriginal = picture.Left;
+            var topOriginal = picture.Top;
+            
             // Mover un poco a la derecha desde la posición base (columna B)
             picture.Left = picture.Left + (3 * pixelsToEmu);
             // Mover hacia abajo desde la posición base
             picture.Top = picture.Top + (8 * pixelsToEmu);
+            
+            _loggerEventGrid.Info($"Posición de la imagen ajustada. Left original: {leftOriginal}, Left nuevo: {picture.Left}, Top original: {topOriginal}, Top nuevo: {picture.Top}");
+            _loggerEventGrid.Info($"Logo izquierdo agregado exitosamente en fila {fila}, columna {ColumnaInicioContenido}");
+        }
+        catch (HttpRequestException httpEx)
+        {
+            _loggerEventGrid.Error($"Error HTTP al descargar el logo izquierdo desde {logoUrlIzquierdo} en fila {fila}", httpEx);
+        }
+        catch (System.OutOfMemoryException outOfMemEx)
+        {
+            _loggerEventGrid.Error($"Error de memoria al procesar el logo izquierdo en fila {fila}. Posible archivo muy grande.", outOfMemEx);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error($"Error al agregar el logo al reporte Excel en fila {fila}", ex);
+            _loggerEventGrid.Error($"Error inesperado al agregar el logo izquierdo al reporte Excel en fila {fila}. Tipo: {ex.GetType().Name}, Mensaje: {ex.Message}", ex);
         }
     }
 
