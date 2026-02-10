@@ -1,4 +1,4 @@
-using System.Linq;
+using System.Dynamic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
+using Reportes.Aplicacion.Servicios;
 using Reportes.Dominio.Entidades;
 
 namespace Reportes.Aplicacion.CasosDeUso;
@@ -167,12 +168,13 @@ public class ExportService
             builder.AddSponsorNombre(nombreSponsor);
         }
 
-        builder.AddTable(datos, request.ColumnMappings);
-        
-        if (datos.Count == 0)
-        {
-            builder.AddMensajeSinDatos("No se encontraron registros para los filtros aplicados");
-        }
+            // Procesar columnas dinámicas si el tipo de reporte lo requiere
+            ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
+            
+            if (datos.Count == 0)
+            {
+                builder.AddMensajeSinDatos("No se encontraron registros para los filtros aplicados");
+            }
 
         return builder.Build();
     }
@@ -311,38 +313,40 @@ public class ExportService
     }
 
     /// <summary>
-    /// Extrae el sponsorId desde los filtros deserializados.
-    /// Busca la propiedad "Sponsors" (lista) y toma el primer elemento, o "SponsorId" (string).
+    /// Procesa los datos y agrega la tabla al builder, aplicando procesamiento de columnas dinámicas si es necesario.
     /// </summary>
-    private static string? ExtraerSponsorIdDesdeFiltros<TRequest>(TRequest filtros)
+    private void ProcesarYAgregarTabla<TItem>(
+        IReporteBuilder builder,
+        TipoReporte tipoReporte,
+        List<TItem> datos,
+        Dictionary<string, string>? columnMappings)
     {
-        // Buscar propiedad "Sponsors" (lista) y tomar el primer elemento
-        var propiedadSponsors = typeof(TRequest).GetProperty("Sponsors");
-        if (propiedadSponsors != null)
+        // Tipos de reporte que requieren procesamiento de columnas dinámicas desde DESCRIPCION_JSON
+        var tiposConColumnasDinamicas = new[]
         {
-            var valorSponsors = propiedadSponsors.GetValue(filtros);
-            if (valorSponsors is List<string> sponsors && sponsors.Count > 0)
+            TipoReporte.Cancelaciones
+            // Agregar otros tipos de reporte aquí cuando se necesite
+        };
+
+        if (tiposConColumnasDinamicas.Contains(tipoReporte))
+        {
+            // Procesar columnas dinámicas desde DESCRIPCION_JSON
+            var servicioColumnasDinamicas = _serviceProvider.GetRequiredService<ProcesarColumnasDinamicasService>();
+            var datosProcesados = servicioColumnasDinamicas.ProcesarConColumnasDinamicas(datos, "DescripcionJson");
+            
+            // Llamar al método genérico con ExpandoObject usando reflexión
+            var metodoAddTable = typeof(IReporteBuilder).GetMethod("AddTable");
+            if (metodoAddTable != null)
             {
-                var primerSponsor = sponsors.First();
-                if (!string.IsNullOrWhiteSpace(primerSponsor))
-                {
-                    return primerSponsor;
-                }
+                var metodoGenerico = metodoAddTable.MakeGenericMethod(typeof(System.Dynamic.ExpandoObject));
+                metodoGenerico.Invoke(builder, new object[] { datosProcesados, columnMappings ?? new Dictionary<string, string>() });
             }
         }
-        
-        // Buscar propiedad "SponsorId" (string)
-        var propiedadSponsorId = typeof(TRequest).GetProperty("SponsorId");
-        if (propiedadSponsorId != null)
+        else
         {
-            var valorSponsorId = propiedadSponsorId.GetValue(filtros);
-            if (valorSponsorId is string sponsorId && !string.IsNullOrWhiteSpace(sponsorId))
-            {
-                return sponsorId;
-            }
+            // Usar el método genérico normal sin procesamiento dinámico
+            builder.AddTable(datos, columnMappings);
         }
-        
-        return null;
     }
 }
 

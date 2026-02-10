@@ -108,6 +108,12 @@ static void ConfigurarCapasAplicacion(WebApplicationBuilder builder)
     builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
     builder.Services.AgregarNucleoDigitalizacion();
     builder.Services.AgregarInfraestructuraDigitalizacion(builder.Configuration);
+    
+    // Autenticación JWT
+    builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+    
+    // Configurar autorización de permisos (middleware)
+    builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
 }
 
 static void ConfigurarLogging(WebApplicationBuilder builder)

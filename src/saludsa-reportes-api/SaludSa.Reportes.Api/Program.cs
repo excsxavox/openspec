@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.OpenApi.Models;
+using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using Reportes.Aplicacion;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Infraestructura;
@@ -59,6 +61,9 @@ else
     builder.Services.AddScoped<IBlobStorageGrpcClient, BlobStorageGrpcClientStub>();
 
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+
+// Configurar autorización de permisos (middleware)
+builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
 
 // Configurar Swagger/OpenAPI
 builder.Services.AddEndpointsApiExplorer();
@@ -139,11 +144,14 @@ try
         });
     }
 
-    app.UseRouting();
-    app.UseCors("PermitirTodo");
-    app.UseAutenticacionJwt();
-    app.UseAuthentication();
-    app.UseAuthorization();
+app.UseRouting();
+
+app.UseCors("PermitirTodo");
+
+app.UseAutenticacionJwt();
+app.UseAutorizacionPermisos();
+app.UseAuthentication();
+app.UseAuthorization();
 
     app.MapControllers();
     app.MapGet("/", () => Results.Ok(new

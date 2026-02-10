@@ -1,8 +1,11 @@
-using System.Linq;
+using System.Diagnostics.CodeAnalysis;
+using System.Dynamic;
+using System.Drawing;
 using System.Reflection;
 using ClosedXML.Excel;
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.Puertos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Infraestructura.Exportacion.Excel;
@@ -11,6 +14,7 @@ namespace Reportes.Infraestructura.Exportacion.Excel;
 /// Builder para construir reportes en formato Excel usando ClosedXML.
 /// El logo se inserta con ClosedXML sin depender de System.Drawing (compatible con más entornos).
 /// </summary>
+[SuppressMessage("Interoperability", "CA1416:Validate platform compatibility", Justification = "Esta clase utiliza APIs de System.Drawing (Image.FromStream, Image.Save, Bitmap, Graphics, ImageFormat) que son específicas de Windows. La aplicación está diseñada para ejecutarse en Windows.")]
 public class ExcelReporteBuilder : IReporteBuilder
 {
     /// <summary>Columna desde la que empieza el contenido del reporte (B = primera columna de tabla).</summary>
@@ -32,17 +36,18 @@ public class ExcelReporteBuilder : IReporteBuilder
     private readonly XLColor _colorAzulTexto = XLColor.FromHtml("#4472C4");
     private readonly XLColor _colorBlanco = XLColor.White;
     private readonly XLColor _colorGris = XLColor.FromHtml("#808080");
-    private readonly XLColor _colorBordeCabecera = XLColor.FromHtml("#D9D9D9");
+    private const string FormatoFecha = "dd/MM/yyyy";
+    private const string FormatoDecimal = "#,##0.00";
     private DateTime? _fechaDesde;
     private DateTime? _fechaHasta;
-    private readonly ILogger<ExcelReporteBuilder> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Crea un nuevo builder con un libro y hoja "Reporte" listos para usar.
     /// </summary>
-    public ExcelReporteBuilder(ILogger<ExcelReporteBuilder> logger)
+    public ExcelReporteBuilder(ILoggerPort loggerEventGrid)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _workbook = new XLWorkbook();
         _worksheet = _workbook.Worksheets.Add("Reporte");
         _worksheet.ShowGridLines = false;
@@ -78,188 +83,278 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// </summary>
     public void AddLogo(byte[]? logo)
     {
-        if (logo == null || logo.Length == 0)
+        if (logo == null) return;
+
+        try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("[Logo] AddLogo: logo null o vacío, no se guarda");
-            }
-            return;
+            using var ms = new MemoryStream(logo);
+#pragma warning disable CA1416 // Validate platform compatibility
+            using var image = Image.FromStream(ms);
+#pragma warning restore CA1416
+
+            // Redimensionar a 100x50px manteniendo proporción
+            var logoRedimensionado = RedimensionarImagen(image, 100, 50);
+
+            // Agregar logo en Fila 3, Columna A
+            // Nota: El logo se agregará cuando se construya el resumen de fechas
+            // Por ahora solo guardamos la imagen para usarla después
+            _logoBytes = logo;
         }
-        _logoBytes = logo;
-        if (_logger.IsEnabled(LogLevel.Information))
+        catch (Exception ex)
         {
-            _logger.LogInformation("[Logo] AddLogo: guardados {Length} bytes para insertar en la tabla", logo.Length);
+            // Si hay error al procesar el logo, continuar sin él
+            _loggerEventGrid.Error("Error al procesar el logo del reporte", ex);
+            _logoBytes = null;
         }
     }
 
     private byte[]? _logoBytes;
-    private string? _nombreSponsor;
 
-    /// <inheritdoc />
-    public void AddSponsorNombre(string? nombreSponsor)
+    /// <summary>
+    /// Redimensiona la imagen manteniendo la proporción para que quepa en el ancho y alto máximos.
+    /// </summary>
+    private static Bitmap RedimensionarImagen(Image imagenOriginal, int anchoMaximo, int altoMaximo)
     {
-        _nombreSponsor = nombreSponsor;
-    }
+        var ratioX = (double)anchoMaximo / imagenOriginal.Width;
+        var ratioY = (double)altoMaximo / imagenOriginal.Height;
+        var ratio = Math.Min(ratioX, ratioY);
 
-    private const int FilaSponsor = 3;
-    private const int FilaPeriodo = 4;
+        var nuevoAncho = (int)(imagenOriginal.Width * ratio);
+        var nuevoAlto = (int)(imagenOriginal.Height * ratio);
+
+#pragma warning disable CA1416 // Validate platform compatibility
+        var nuevaImagen = new Bitmap(nuevoAncho, nuevoAlto);
+        using (var graphics = Graphics.FromImage(nuevaImagen))
+        {
+            graphics.DrawImage(imagenOriginal, 0, 0, nuevoAncho, nuevoAlto);
+        }
+#pragma warning restore CA1416
+
+        return nuevaImagen;
+    }
 
     /// <summary>
     /// Agrega la tabla con los datos del reporte; las columnas se obtienen por reflexión o por columnMappings.
+    /// Soporta objetos dinámicos (ExpandoObject) para columnas dinámicas desde JSON.
     /// </summary>
     public void AddTable<T>(List<T> data, Dictionary<string, string>? columnMappings = null)
     {
-        data ??= new List<T>();
-
-        // Obtener todas las propiedades públicas y filtrar las que tienen [JsonIgnore]
-        var todasLasPropiedades = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
-        var propiedades = todasLasPropiedades
-            .Where(p => !p.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false).Any())
-            .ToArray();
-        var columnas = propiedades.Length;
-        var ultimaColumnaDatos = ColumnaInicioContenido + columnas - 1;
-
-        EscribirFilaSponsorYPeriodo(ultimaColumnaDatos);
-        AplicarMergeYBordeCabecera(ultimaColumnaDatos, columnas);
-
-        _filaActual = FilaTablaEncabezados;
-        EscribirEncabezadosTabla(propiedades, columnMappings);
-        _worksheet.Row(_filaActual).Height = 20;
-        _filaActual++;
-
-        EscribirFilasDatos(data, propiedades);
-
-        if (columnas > 0 && _filaActual - 1 >= FilaTablaEncabezados)
+        if (data == null)
         {
-            _worksheet.Range(FilaTablaEncabezados, ColumnaInicioContenido, _filaActual - 1, ultimaColumnaDatos).SetAutoFilter();
+            data = new List<T>();
         }
 
+        // Verificar si es una lista de ExpandoObject (columnas dinámicas)
+        if (data.Count > 0 && data[0] is System.Dynamic.ExpandoObject)
+        {
+            AddTableDinamica(data.Cast<System.Dynamic.ExpandoObject>().ToList(), columnMappings);
+            return;
+        }
+
+        // Fila 2: Vacía
+        _filaActual++;
+
+        var propiedades = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        var columnas = propiedades.Length;
+
+        AgregarResumenConLogo();
+        _filaActual++;
+        AgregarEncabezados(propiedades, columnMappings);
+        AplicarMergeCeldas(columnas);
+        _worksheet.Row(_filaActual).Height = 20;
+        _filaActual++;
+        AgregarFilasDatos(data, propiedades);
         _worksheet.Columns().AdjustToContents();
     }
 
-    /// <summary>Columna donde se coloca el logo izquierdo (B).</summary>
-    private const int ColumnaLogo = 2;
-
     /// <summary>
-    /// Escribe fila 3 (sponsor) y fila 4 (periodo). Logo izq en B, texto en B (centrado en merge B a N-1), logo der en última col.
+    /// Agrega la fila de resumen con el logo si está disponible.
     /// </summary>
-    /// <param name="ultimaColumnaDatos">Última columna del contenido del reporte.</param>
-    private void EscribirFilaSponsorYPeriodo(int ultimaColumnaDatos)
+    private void AgregarResumenConLogo()
     {
-        var celdaSponsor = _worksheet.Cell(FilaSponsor, ColumnaInicioContenido);
-        if (_logoBytes != null && _logoBytes.Length > 0)
+        var resumenTexto = GenerarResumenFechas();
+        var resumenCell = _worksheet.Cell(_filaActual, 1);
+        
+        if (_logoBytes != null)
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("[Logo] EscribirFilaSponsorYPeriodo: insertando imagen fila 3 izquierda y derecha, {Length} bytes", _logoBytes.Length);
-            }
-            try
-            {
-                // Logo izquierda en fila 3, columna B
-                var logoStreamIzq = new MemoryStream(_logoBytes.Length);
-                logoStreamIzq.Write(_logoBytes, 0, _logoBytes.Length);
-                logoStreamIzq.Position = 0;
-                _worksheet.AddPicture(logoStreamIzq)
-                    .MoveTo(_worksheet.Cell(FilaSponsor, ColumnaLogo))
-                    .WithSize(100, 50);
-
-                // Logo derecha en fila 3, última columna
-                var logoStreamDer = new MemoryStream(_logoBytes.Length);
-                logoStreamDer.Write(_logoBytes, 0, _logoBytes.Length);
-                logoStreamDer.Position = 0;
-                _worksheet.AddPicture(logoStreamDer)
-                    .MoveTo(_worksheet.Cell(FilaSponsor, ultimaColumnaDatos))
-                    .WithSize(100, 50);
-
-                celdaSponsor = _worksheet.Cell(FilaSponsor, ColumnaInicioContenido);
-                _logger.LogInformation("[Logo] EscribirFilaSponsorYPeriodo: imagen insertada a izquierda y derecha");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "[Logo] EscribirFilaSponsorYPeriodo: error al insertar imagen en Excel, se continúa sin logo");
-            }
-        }
-        else
-        {
-            _logger.LogInformation("[Logo] EscribirFilaSponsorYPeriodo: _logoBytes es null o vacío, no se inserta imagen");
+            resumenCell = AgregarLogoEnCelda();
         }
 
-        if (!string.IsNullOrEmpty(_nombreSponsor))
-        {
-            celdaSponsor.Value = _nombreSponsor;
-            celdaSponsor.Style.Font.FontSize = 12;
-            celdaSponsor.Style.Font.Bold = true;
-            celdaSponsor.Style.Font.FontColor = _colorAzulTexto;
-            celdaSponsor.Style.Fill.BackgroundColor = _colorBlanco;
-            celdaSponsor.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-            celdaSponsor.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        }
-
-        _worksheet.Row(FilaSponsor).Height = 25;
-
-        var celdaPeriodo = _worksheet.Cell(FilaPeriodo, ColumnaInicioContenido);
-        celdaPeriodo.Value = GenerarResumenFechas();
-        celdaPeriodo.Style.Font.FontSize = 12;
-        celdaPeriodo.Style.Font.FontColor = _colorAzulTexto;
-        celdaPeriodo.Style.Fill.BackgroundColor = _colorBlanco;
-        celdaPeriodo.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        celdaPeriodo.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        _worksheet.Row(FilaPeriodo).Height = 25;
+        resumenCell.Value = resumenTexto;
+        resumenCell.Style.Font.FontSize = 12;
+        resumenCell.Style.Font.FontColor = _colorBlanco;
+        resumenCell.Style.Fill.BackgroundColor = _colorAzulOscuro;
+        resumenCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        resumenCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        _worksheet.Row(_filaActual).Height = 25;
     }
 
     /// <summary>
-    /// Aplica merge y borde al bloque de cabecera (filas 2-5). Texto centrado en todo el ancho (B a penúltima); logo der en última col.
-    /// Layout: fila 2 título B a N-1 centrado; fila 3 logo izq en B, texto sponsor B a N-1 centrado, logo der en N; fila 4 periodo B a N-1 centrado; fila 5 vacía.
+    /// Agrega el logo en la celda actual y retorna la celda para el texto del resumen.
     /// </summary>
-    private void AplicarMergeYBordeCabecera(int ultimaColumnaDatos, int columnas)
+    /// <returns>Celda para el texto del resumen (columna 2 si hay logo, columna 1 si no)</returns>
+    private IXLCell AgregarLogoEnCelda()
+    {
+        try
+        {
+            using var ms = new MemoryStream(_logoBytes!);
+#pragma warning disable CA1416 // Validate platform compatibility
+            using var image = Image.FromStream(ms);
+#pragma warning restore CA1416
+            var logoRedimensionado = RedimensionarImagen(image, 100, 50);
+            
+            var logoStream = new MemoryStream();
+#pragma warning disable CA1416 // Validate platform compatibility
+            logoRedimensionado.Save(logoStream, System.Drawing.Imaging.ImageFormat.Png);
+#pragma warning restore CA1416
+            logoStream.Position = 0;
+            
+            _worksheet.AddPicture(logoStream)
+                .MoveTo(_worksheet.Cell(_filaActual, 1))
+                .WithSize(100, 50);
+            
+            return _worksheet.Cell(_filaActual, 2);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al agregar el logo al reporte Excel", ex);
+            return _worksheet.Cell(_filaActual, 1);
+        }
+    }
+
+    /// <summary>
+    /// Agrega los encabezados de la tabla.
+    /// </summary>
+    /// <param name="propiedades">Propiedades a usar como encabezados</param>
+    /// <param name="columnMappings">Mapeo personalizado de nombres de columnas</param>
+    private void AgregarEncabezados(PropertyInfo[] propiedades, Dictionary<string, string>? columnMappings)
+    {
+        var nombresColumnas = propiedades.Select(p => ObtenerNombreColumna(p.Name, columnMappings));
+        AgregarEncabezadosComun(nombresColumnas);
+    }
+
+    /// <summary>
+    /// Aplica el merge de celdas para el título y el resumen.
+    /// </summary>
+    /// <param name="columnas">Número de columnas</param>
+    private void AplicarMergeCeldas(int columnas)
     {
         if (columnas <= 0)
         {
             return;
         }
 
-        var columnaFinTexto = Math.Max(ColumnaInicioContenido, ultimaColumnaDatos - 1);
+        _worksheet.Range(1, 1, 1, columnas).Merge();
+        
+        var filaResumen = _filaActual - 1;
+        var columnaInicioResumen = _logoBytes != null ? 2 : 1;
+        _worksheet.Range(filaResumen, columnaInicioResumen, filaResumen, columnas).Merge();
+    }
 
-        // Texto: merge desde B hasta penúltima columna en filas 2, 3, 4, 5 (centrado en todo el ancho del header)
-        _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, columnaFinTexto).Merge();
-        _worksheet.Range(FilaSponsor, ColumnaInicioContenido, FilaSponsor, columnaFinTexto).Merge();
-        _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, columnaFinTexto).Merge();
-        _worksheet.Range(FilaCabeceraFin, ColumnaInicioContenido, FilaCabeceraFin, columnaFinTexto).Merge();
-        // Última columna (derecha): merged para logo
-        _worksheet.Range(FilaCabeceraInicio, ultimaColumnaDatos, FilaCabeceraFin, ultimaColumnaDatos).Merge();
-
-        // Centrar título, sponsor y periodo en todo el ancho (B a N-1)
-        _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, columnaFinTexto).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, columnaFinTexto).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        _worksheet.Range(FilaSponsor, ColumnaInicioContenido, FilaSponsor, columnaFinTexto).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        _worksheet.Range(FilaSponsor, ColumnaInicioContenido, FilaSponsor, columnaFinTexto).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, columnaFinTexto).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        _worksheet.Range(FilaPeriodo, ColumnaInicioContenido, FilaPeriodo, columnaFinTexto).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-
-        // Borde del bloque completo (desde B hasta última columna)
-        var columnaFinCabecera = Math.Max(ultimaColumnaDatos, columnaFinTexto);
-        var rangoCabecera = _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraFin, columnaFinCabecera);
-        rangoCabecera.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-        rangoCabecera.Style.Border.OutsideBorderColor = _colorBordeCabecera;
-        rangoCabecera.Style.Border.InsideBorder = XLBorderStyleValues.None;
-
-        for (var f = FilaCabeceraInicio; f < FilaCabeceraFin; f++)
+    /// <summary>
+    /// Agrega las filas de datos con formato aplicado según el tipo.
+    /// </summary>
+    /// <typeparam name="T">Tipo de los datos</typeparam>
+    /// <param name="data">Lista de datos</param>
+    /// <param name="propiedades">Propiedades a usar</param>
+    private void AgregarFilasDatos<T>(List<T> data, PropertyInfo[] propiedades)
+    {
+        foreach (var item in data)
         {
-            _worksheet.Range(f, ColumnaInicioContenido, f, columnaFinCabecera).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
-            _worksheet.Range(f, ColumnaInicioContenido, f, columnaFinCabecera).Style.Border.BottomBorderColor = _colorBlanco;
-            _worksheet.Range(f + 1, ColumnaInicioContenido, f + 1, columnaFinCabecera).Style.Border.TopBorder = XLBorderStyleValues.Thin;
-            _worksheet.Range(f + 1, ColumnaInicioContenido, f + 1, columnaFinCabecera).Style.Border.TopBorderColor = _colorBlanco;
+            var valores = propiedades.Select(p => p.GetValue(item));
+            AgregarFilaDatosComun(valores);
         }
     }
 
     /// <summary>
-    /// Escribe la fila de encabezados de la tabla (fila 7).
+    /// Aplica el formato a una celda según el tipo de valor.
     /// </summary>
-    private void EscribirEncabezadosTabla(PropertyInfo[] propiedades, Dictionary<string, string>? columnMappings)
+    /// <param name="dataCell">Celda a formatear</param>
+    /// <param name="valor">Valor a aplicar</param>
+    private static void AplicarFormatoCelda(IXLCell dataCell, object? valor)
     {
-        var columnaActual = ColumnaInicioContenido;
-        foreach (var propiedad in propiedades)
+        if (valor is DateTime fecha)
+        {
+            dataCell.Value = fecha;
+            dataCell.Style.DateFormat.Format = FormatoFecha;
+            return;
+        }
+
+        var fechaNula = valor as DateTime?;
+        if (fechaNula.HasValue)
+        {
+            dataCell.Value = fechaNula.Value;
+            dataCell.Style.DateFormat.Format = FormatoFecha;
+            return;
+        }
+
+        if (valor is decimal decimalValor)
+        {
+            dataCell.Value = decimalValor;
+            dataCell.Style.NumberFormat.Format = FormatoDecimal;
+            return;
+        }
+
+        var decimalNulo = valor as decimal?;
+        if (decimalNulo.HasValue)
+        {
+            dataCell.Value = decimalNulo.Value;
+            dataCell.Style.NumberFormat.Format = FormatoDecimal;
+            return;
+        }
+
+        dataCell.Value = valor?.ToString() ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Agrega una tabla con datos dinámicos (ExpandoObject) para manejar columnas dinámicas desde JSON.
+    /// </summary>
+    private void AddTableDinamica(List<System.Dynamic.ExpandoObject> data, Dictionary<string, string>? columnMappings = null)
+    {
+        if (data == null || data.Count == 0)
+        {
+            return;
+        }
+
+        // Fila 2: Vacía
+        _filaActual++;
+
+#pragma warning disable CS8619 // Nullability of reference types in value doesn't match target type
+        var primerObjeto = (IDictionary<string, object>)data[0];
+#pragma warning restore CS8619
+        var todasLasClaves = primerObjeto.Keys.ToList();
+        var columnas = todasLasClaves.Count;
+
+        AgregarResumenConLogo();
+        _filaActual++;
+        AgregarEncabezadosDinamicos(todasLasClaves, columnMappings);
+        AplicarMergeCeldas(columnas);
+        _worksheet.Row(_filaActual).Height = 20;
+        _filaActual++;
+        AgregarFilasDatosDinamicos(data, todasLasClaves);
+        _worksheet.Columns().AdjustToContents();
+    }
+
+    /// <summary>
+    /// Agrega los encabezados de la tabla para datos dinámicos.
+    /// </summary>
+    /// <param name="claves">Lista de claves a usar como encabezados</param>
+    /// <param name="columnMappings">Mapeo personalizado de nombres de columnas</param>
+    private void AgregarEncabezadosDinamicos(List<string> claves, Dictionary<string, string>? columnMappings)
+    {
+        var nombresColumnas = claves.Select(clave => ObtenerNombreColumna(clave, columnMappings));
+        AgregarEncabezadosComun(nombresColumnas);
+    }
+
+    /// <summary>
+    /// Método común para agregar encabezados de tabla.
+    /// </summary>
+    /// <param name="nombresColumnas">Nombres de las columnas a agregar</param>
+    private void AgregarEncabezadosComun(IEnumerable<string> nombresColumnas)
+    {
+        var columnaActual = 1;
+
+        foreach (var nombreColumna in nombresColumnas)
         {
             var headerCell = _worksheet.Cell(_filaActual, columnaActual);
             headerCell.Value = ObtenerNombreColumna(propiedad.Name, columnMappings);
@@ -275,61 +370,42 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Escribe todas las filas de datos aplicando formato por tipo.
+    /// Agrega las filas de datos dinámicos con formato aplicado según el tipo.
     /// </summary>
-    private void EscribirFilasDatos<T>(List<T> data, PropertyInfo[] propiedades)
+    /// <param name="data">Lista de datos dinámicos</param>
+    /// <param name="todasLasClaves">Lista de todas las claves a procesar</param>
+    private void AgregarFilasDatosDinamicos(List<System.Dynamic.ExpandoObject> data, List<string> todasLasClaves)
     {
         foreach (var item in data)
         {
-            var columnaActual = ColumnaInicioContenido;
-            foreach (var propiedad in propiedades)
-            {
-                var dataCell = _worksheet.Cell(_filaActual, columnaActual);
-                EscribirValorConFormato(dataCell, propiedad.GetValue(item));
-                dataCell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-                dataCell.Style.Border.OutsideBorderColor = XLColor.Black;
-                columnaActual++;
-            }
-            _filaActual++;
+#pragma warning disable CS8619 // Nullability of reference types in value doesn't match target type
+            var diccionario = (IDictionary<string, object>)item;
+#pragma warning restore CS8619
+            
+            var valores = todasLasClaves.Select(clave => 
+                diccionario.TryGetValue(clave, out var valorObjeto) ? valorObjeto : null);
+            AgregarFilaDatosComun(valores);
         }
     }
 
     /// <summary>
-    /// Escribe un valor en la celda aplicando formato según el tipo (fecha, decimal, texto).
+    /// Método común para agregar una fila de datos con formato aplicado.
     /// </summary>
-    private static void EscribirValorConFormato(IXLCell dataCell, object? valor)
+    /// <param name="valores">Valores a agregar en la fila</param>
+    private void AgregarFilaDatosComun(IEnumerable<object?> valores)
     {
-        if (valor is DateTime fecha)
+        var columnaActual = 1;
+        
+        foreach (var valor in valores)
         {
-            dataCell.Value = fecha;
-            dataCell.Style.DateFormat.Format = "dd/MM/yyyy";
-            return;
+            var dataCell = _worksheet.Cell(_filaActual, columnaActual);
+            AplicarFormatoCelda(dataCell, valor);
+            dataCell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+            dataCell.Style.Border.OutsideBorderColor = XLColor.Black;
+            columnaActual++;
         }
-
-        var fechaNula = valor as DateTime?;
-        if (fechaNula.HasValue)
-        {
-            dataCell.Value = fechaNula.Value;
-            dataCell.Style.DateFormat.Format = "dd/MM/yyyy";
-            return;
-        }
-
-        if (valor is decimal decimalValor)
-        {
-            dataCell.Value = decimalValor;
-            dataCell.Style.NumberFormat.Format = "#,##0.00";
-            return;
-        }
-
-        var decimalNulo = valor as decimal?;
-        if (decimalNulo.HasValue)
-        {
-            dataCell.Value = decimalNulo.Value;
-            dataCell.Style.NumberFormat.Format = "#,##0.00";
-            return;
-        }
-
-        dataCell.Value = valor?.ToString() ?? string.Empty;
+        
+        _filaActual++;
     }
 
     /// <summary>
@@ -386,7 +462,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         return "Periodo: —";
     }
 
-    private string ObtenerNombreColumna(string nombrePropiedad, Dictionary<string, string>? columnMappings)
+    private static string ObtenerNombreColumna(string nombrePropiedad, Dictionary<string, string>? columnMappings)
     {
         // Si hay mapeo personalizado, usarlo
         if (columnMappings != null && columnMappings.TryGetValue(nombrePropiedad, out var mappedName))
