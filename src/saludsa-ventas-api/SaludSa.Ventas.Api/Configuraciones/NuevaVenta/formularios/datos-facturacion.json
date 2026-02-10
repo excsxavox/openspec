@@ -20,10 +20,16 @@
           "label": "Nombres",
           "labelColor": "primary",
           "placeholder": "Jhon",
-          "required": false,
+          "required": true,
           "readonly": false,
+          "disabled": false,
           "className": "bg-[var(--color-white)]",
-          "validators": {}
+          "validators": {
+            "minLength": 2,
+            "maxLength": 50,
+            "pattern": "^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s]+$"
+          },
+          "allowedChars": "a-zA-ZáéíóúÁÉÍÓÚñÑüÜ "
         },
         "apellidos": {
           "tipo": "input",
@@ -32,22 +38,33 @@
           "label": "Apellidos",
           "labelColor": "primary",
           "placeholder": "Doe",
-          "required": false,
+          "required": true,
           "readonly": false,
+          "disabled": false,
           "className": "bg-[var(--color-white)]",
-          "validators": {}
+          "validators": {
+            "minLength": 2,
+            "maxLength": 50,
+            "pattern": "^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s]+$"
+          },
+          "allowedChars": "a-zA-ZáéíóúÁÉÍÓÚñÑüÜ "
         },
         "numeroDocumento": {
           "tipo": "input",
           "inputType": "text",
           "show": true,
-          "label": "Número de documento",
+          "label": "Cédula / RUC",
           "labelColor": "primary",
           "placeholder": "5555 555555",
-          "required": false,
+          "required": true,
           "readonly": false,
           "className": "bg-[var(--color-white)]",
-          "validators": {}
+          "validators": {
+            "minLength": 10,
+            "maxLength": 13,
+            "pattern": "^[0-9]+$"
+          },
+          "allowedChars": "0-9"
         },
         "telefono": {
           "tipo": "input",
@@ -56,22 +73,27 @@
           "label": "Teléfono",
           "labelColor": "primary",
           "placeholder": "05 555 555 5555",
-          "required": false,
+          "required": true,
           "readonly": false,
           "className": "bg-[var(--color-white)]",
-          "validators": {}
+          "validators": {
+            "minLength": 7,
+            "maxLength": 10,
+            "pattern": "^[0-9]+$"
+          },
+          "allowedChars": "0-9"
         },
         "ciudad": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Ciudad",
           "labelColor": "primary",
           "placeholder": "--Selecciona--",
-          "required": false,
+          "required": true,
           "disabled": false,
           "validators": {},
           "className": "bg-[var(--color-white)]",
-          "endpoint": "/api/ciudades"
+          "endpoint": "CIUDADES"
         },
         "correo": {
           "tipo": "input",
@@ -80,10 +102,13 @@
           "label": "Correo",
           "labelColor": "primary",
           "placeholder": "jhondoe@correo.com",
-          "required": false,
+          "required": true,
           "readonly": false,
           "className": "bg-[var(--color-white)]",
-          "validators": {}
+          "validators": {
+            "email": true,
+            "maxLength": 100
+          }
         },
         "direccion": {
           "tipo": "input",
@@ -92,9 +117,12 @@
           "label": "Dirección",
           "labelColor": "primary",
           "placeholder": "Pradera y San Salvador",
-          "required": false,
+          "required": true,
           "readonly": false,
-          "validators": {},
+          "validators": {
+            "minLength": 5,
+            "maxLength": 200
+          },
           "className": "bg-[var(--color-white)]",
           "colSpan": 2
         }
