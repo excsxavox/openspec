@@ -15,14 +15,30 @@ public static class ClaimsExtensions
     private const string ClaimIdSesion = "id_sesion";
 
     /// <summary>
+    /// Obtiene el ID del usuario desde los claims del token JWT si está disponible (no lanza excepción).
+    /// Útil para auditorías cuando el usuario puede no estar autenticado.
+    /// </summary>
+    /// <returns>Id del usuario o null si no existe o no es un Guid válido</returns>
+    public static Guid? ObtenerIdUsuarioOpcional(this ClaimsPrincipal? user)
+    {
+        if (user == null)
+            return null;
+
+        var claim = user.FindFirst(ClaimIdUsuario)
+            ?? user.FindFirst(ClaimTypes.NameIdentifier);
+
+        if (claim == null || string.IsNullOrEmpty(claim.Value))
+            return null;
+
+        return Guid.TryParse(claim.Value, out var idUsuario) ? idUsuario : null;
+    }
+
+    /// <summary>
     /// Obtiene el ID del usuario desde los claims del token JWT
     /// </summary>
     public static Guid ObtenerIdUsuario(this ClaimsPrincipal user)
     {
-        // Log de todos los claims para debugging
         var allClaims = user.Claims.Select(c => $"{c.Type}={c.Value}").ToList();
-        System.Diagnostics.Debug.WriteLine($"[ClaimsExtensions] Total claims: {allClaims.Count}");
-        System.Diagnostics.Debug.WriteLine($"[ClaimsExtensions] Claims: {string.Join(", ", allClaims)}");
         
         var claim = user.FindFirst(ClaimIdUsuario) 
             ?? user.FindFirst(ClaimTypes.NameIdentifier)

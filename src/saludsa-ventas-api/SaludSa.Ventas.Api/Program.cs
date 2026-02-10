@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Compartido.Utilities.JsonConverters;
 using SaludSa.Ventas.Infraestructura;
@@ -170,6 +171,9 @@ builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 // Autenticación JWT
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 
+// Configurar autorización de permisos (middleware)
+builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
+
 // CORS (configurado desde appsettings)
 ConfigurarCors(builder);
 
@@ -178,16 +182,9 @@ builder.Services.AddHttpClient();
 
 var app = builder.Build();
 
-// Configuracion ya validada en InyeccionDependencias.cs al construir los servicios
-var logger = app.Services.GetRequiredService<ILogger<Program>>();
-logger.LogInformation("Aplicacion iniciada correctamente. Todas las configuraciones validadas.");
-
-// Configurar pipeline HTTP
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+// Configurar pipeline HTTP - Swagger disponible en todos los entornos
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.UseCors("PermitirTodo");
 
@@ -201,6 +198,9 @@ app.UseRouting();
 
 // Middleware de autenticación JWT (valida token en cada petición)
 app.UseAutenticacionJwt();
+
+// Middleware de autorización de permisos
+app.UseAutorizacionPermisos();
 
 // Middleware de autenticación de ASP.NET Core (requerido para [Authorize])
 app.UseAuthentication();

@@ -455,6 +455,12 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         (string? numeroCertificado, long? idContratoAffinity) = await RegistrarEnAffinitySegunTipoAsync(
             esPersona, venta, datosRegistro, cancellationToken);
 
+        // 10.1. Persistir contract_id en la tabla Ventas (IdContratoAffinity)
+        if (idContratoAffinity.HasValue)
+        {
+            await GuardarIdContratoAffinityEnVentaAsync(request.IdVentas, idContratoAffinity.Value, cancellationToken);
+        }
+
         // 11. Obtener nombre del plan (usar el del catálogo o fallback)
         var nombrePlan = nombrePlanDesdeCatalogo ?? await ObtenerNombrePlanAsync(venta.IdPlan, (int?)idEmpresa, cancellationToken);
 
@@ -660,6 +666,23 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             throw new InvalidOperationException($"No se encontró la venta con ID {idVentas}");
         }
         return venta;
+    }
+
+    /// <summary>
+    /// Guarda el contract_id de Affinity en la venta (IdContratoAffinity) tras un registro exitoso.
+    /// </summary>
+    private async Task GuardarIdContratoAffinityEnVentaAsync(
+        Guid idVentas,
+        long idContratoAffinity,
+        CancellationToken cancellationToken)
+    {
+        var venta = await _repositorios.VentaRepositorio.ObtenerPorIdConTrackingAsync(idVentas, cancellationToken);
+        if (venta == null)
+        {
+            return;
+        }
+        venta.IdContratoAffinity = idContratoAffinity;
+        await _repositorios.VentaRepositorio.ActualizarAsync(venta, cancellationToken);
     }
 
     /// <summary>

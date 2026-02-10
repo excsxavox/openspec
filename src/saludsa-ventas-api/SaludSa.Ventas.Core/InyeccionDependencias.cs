@@ -75,6 +75,7 @@ public static class InyeccionDependencias
         services.AddScoped<IConsultarVentasPendientesCasoDeUso, ConsultarVentasPendientesCasoDeUso>();
         services.AddScoped<IReabrirVentaPendienteCasoDeUso, ReabrirVentaPendienteCasoDeUso>();
         services.AddScoped<IConsultarVentasRealizadasCasoDeUso, ConsultarVentasRealizadasCasoDeUso>();
+        services.AddScoped<ICambiarPlanCasoDeUso, CambiarPlanCasoDeUso>();
 
         // Casos de uso de Documentos
         services.AddScoped<ConsultarDocumentosCasoDeUso>();
@@ -82,6 +83,7 @@ public static class InyeccionDependencias
         services.AddScoped<CrearDocumentoCasoDeUso>();
         services.AddScoped<ActualizarDocumentoCasoDeUso>();
         services.AddScoped<EliminarDocumentoCasoDeUso>();
+        services.AddScoped<IObtenerPdfDocumentoPorIdVentasCasoDeUso, ObtenerPdfDocumentoPorIdVentasCasoDeUso>();
 
         // Casos de uso de MetodosPago
         services.AddScoped<IConsultarMetodosPagoCasoDeUso, ConsultarMetodosPagoCasoDeUso>();

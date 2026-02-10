@@ -50,19 +50,10 @@ public class ProcesarLogUseCase
             {
                 await PersistToTableStorage(logEvento);
             }
-            else if (_persistLogsInTableStorage && _tableStorage == null)
-            {
-                _logger.LogWarning("La persistencia de logs en Table Storage está habilitada, pero ITableStoragePort no está disponible.");
-            }
-
-            _logger.LogInformation("Log procesado. Nivel: {Nivel}, Servicio: {ServicioOrigen}, CorrelacionId: {CorrelacionId}", 
-                logEvento.Nivel, logEvento.ServicioOrigen, logEvento.CorrelacionId);
         }
-        catch (Exception ex)
+        catch
         {
-            _logger.LogError(ex, "Error al procesar log. Nivel: {Nivel}, Servicio: {ServicioOrigen}, CorrelacionId: {CorrelacionId}", 
-                logEvento.Nivel, logEvento.ServicioOrigen, logEvento.CorrelacionId);
-            _telemetryClient.TrackException(ex);
+            // Errores silenciosos
         }
     }
 
@@ -148,7 +139,6 @@ public class ProcesarLogUseCase
     {
         if (_tableStorage == null)
         {
-            _logger.LogWarning("ITableStoragePort no disponible; no se persiste evento de auditoría.");
             return;
         }
 
@@ -165,6 +155,7 @@ public class ProcesarLogUseCase
             { "Usuario", evento.Usuario ?? "N/A" },
             { "IpCliente", evento.IpCliente ?? "N/A" },
             { "IdCompania", evento.IdCompania?.ToString() ?? "N/A" },
+            { "Perfil", evento.Perfil ?? "N/A" },
             { "TipoReporte", evento.TipoReporte ?? "N/A" },
             { "Subreporte", evento.Subreporte ?? "N/A" },
             { "Accion", evento.Accion ?? "N/A" },
@@ -177,7 +168,6 @@ public class ProcesarLogUseCase
         };
 
         await _tableStorage.UpsertEntityAsync(_tableName, entity);
-        _logger.LogInformation("Evento de auditoría publicado en AuditoriaEventos. TipoEvento: {TipoEvento}, TipoReporte: {TipoReporte}", evento.TipoEvento, evento.TipoReporte);
     }
 }
 

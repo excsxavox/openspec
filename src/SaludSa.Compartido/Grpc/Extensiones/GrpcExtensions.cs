@@ -1,14 +1,19 @@
+using System.Net.Http;
+using GrpcChannelOptions = Grpc.Net.Client.GrpcChannelOptions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Grpc.BlobStorage;
 using SaludSa.Compartido.Grpc.Digitalizacion;
 using SaludSa.Compartido.Grpc.Catalogos;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Grpc.Documentos;
+using SaludSa.Compartido.Grpc.Perfil;
 using SaludSa.Compartido.Grpc.Seguridad;
 using SaludSa.Compartido.Grpc.Usuarios;
+using SaludSa.Compartido.Grpc.Permisos;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -68,6 +73,76 @@ public static class GrpcExtensions
     }
 
     /// <summary>
+    /// Configura el handler HTTP para clientes gRPC con las opciones estándar.
+    /// </summary>
+    private static SocketsHttpHandler CrearHttpHandler(string grpcUrl, TimeSpan? connectTimeout = null)
+    {
+        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
+        
+        var handler = new SocketsHttpHandler
+        {
+            EnableMultipleHttp2Connections = true,
+            PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+            KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+            KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
+            SslOptions = isHttps ? CrearOpcionesSsl() : null
+        };
+
+        if (connectTimeout.HasValue)
+        {
+            handler.ConnectTimeout = connectTimeout.Value;
+        }
+
+        return handler;
+    }
+
+    /// <summary>
+    /// Configura el canal gRPC con las opciones estándar.
+    /// </summary>
+    private static void ConfigurarCanalGrpc(GrpcChannelOptions options, string grpcUrl, TimeSpan? connectTimeout = null)
+    {
+        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
+        
+        options.HttpHandler = CrearHttpHandler(grpcUrl, connectTimeout);
+
+        // Para HTTP sin TLS, forzar HTTP/2
+        if (!isHttps)
+        {
+            options.HttpVersion = new Version(2, 0);
+        }
+    }
+
+    /// <summary>
+    /// Habilita HTTP/2 sin TLS si la URL no es HTTPS.
+    /// </summary>
+    private static void HabilitarHttp2SinTlsSiEsNecesario(string grpcUrl)
+    {
+        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
+        if (!isHttps)
+        {
+            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
+        }
+    }
+
+    /// <summary>
+    /// Obtiene la URL de configuración o lanza una excepción si no está definida.
+    /// </summary>
+    private static string ObtenerUrlDesdeConfiguracion(IConfiguration configuration, string configKey)
+    {
+        var grpcUrl = configuration[configKey];
+
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            var claveSinPrefijo = configKey.Replace("gRPC:", "", StringComparison.OrdinalIgnoreCase);
+            throw new InvalidOperationException(
+                $"La configuraci?n '{configKey}' no est? definida en appsettings.json. " +
+                $"Agrega la secci?n: {{ \"gRPC\": {{ \"{claveSinPrefijo}\": \"<url-del-servicio>\" }} }}");
+        }
+
+        return grpcUrl;
+    }
+
+    /// <summary>
     /// Registra el cliente gRPC de Catalogos en el contenedor de DI
     /// </summary>
     /// <param name="services">Coleccion de servicios</param>
@@ -92,15 +167,7 @@ public static class GrpcExtensions
                 "La URL del servicio gRPC de Catalogos es requerida");
         }
 
-        // Detectar si es HTTPS (Azure/producci?n) o HTTP (desarrollo local)
-        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
-
-        // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
-        // Esto es necesario porque gRPC requiere HTTP/2, pero por defecto HTTP/2 requiere TLS
-        if (!isHttps)
-        {
-            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
-        }
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
 
         // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<CatalogosGrpc.CatalogosGrpcClient>(options =>
@@ -109,20 +176,7 @@ public static class GrpcExtensions
         })
         .ConfigureChannel(options =>
         {
-            var handler = new SocketsHttpHandler
-            {
-                EnableMultipleHttp2Connections = true,
-                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
-                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
-                KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
-                SslOptions = isHttps ? CrearOpcionesSsl() : null
-            };
-
-            options.HttpHandler = handler;
-
-            // SIEMPRE forzar HTTP/2 para gRPC (requerido por el protocolo)
-            // gRPC requiere HTTP/2, independientemente de si es HTTP o HTTPS
-            options.HttpVersion = new Version(2, 0);
+            ConfigurarCanalGrpc(options, grpcUrl);
         });
 
         // Registrar el wrapper/cliente amigable
@@ -144,15 +198,7 @@ public static class GrpcExtensions
         Microsoft.Extensions.Configuration.IConfiguration configuration,
         string configKey = "gRPC:CatalogosUrl")
     {
-        var grpcUrl = configuration[configKey];
-
-        if (string.IsNullOrWhiteSpace(grpcUrl))
-        {
-            throw new InvalidOperationException(
-                $"La configuracion '{configKey}' no esta definida en appsettings.json. " +
-                $"Agrega la seccion: {{ \"gRPC\": {{ \"CatalogosUrl\": \"http://localhost:5006\" }} }}");
-        }
-
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcCatalogos(grpcUrl);
     }
 
@@ -170,17 +216,12 @@ public static class GrpcExtensions
         string configKey = "gRPC:DocumentosUrl",
         string opcionesSection = "Pdf")
     {
-        var grpcUrl = configuration[configKey];
-
-        if (string.IsNullOrWhiteSpace(grpcUrl))
-        {
-            throw new InvalidOperationException(
-                $"La configuraci?n '{configKey}' no est? definida en appsettings.json. " +
-                $"Agrega la secci?n: {{ \"gRPC\": {{ \"DocumentosUrl\": \"http://localhost:5010\" }} }}");
-        }
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
 
         // Registrar opciones de PDF desde configuraci?n
         services.Configure<SaludSa.Compartido.Grpc.Contratos.OpcionesPdf>(configuration.GetSection(opcionesSection));
+
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
 
         // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<DocumentosGrpc.DocumentosGrpcClient>(options =>
@@ -189,17 +230,7 @@ public static class GrpcExtensions
         })
         .ConfigureChannel(options =>
         {
-            var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
-            var handler = new SocketsHttpHandler
-            {
-                EnableMultipleHttp2Connections = true,
-                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
-                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
-                KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
-                SslOptions = isHttps ? CrearOpcionesSsl() : null
-            };
-
-            options.HttpHandler = handler;
+            ConfigurarCanalGrpc(options, grpcUrl);
         });
 
         // Registrar el wrapper/cliente amigable
@@ -218,15 +249,7 @@ public static class GrpcExtensions
                 "La URL del servicio gRPC de Seguridad es requerida");
         }
 
-        // Detectar si es HTTPS (Azure/producci?n) o HTTP (desarrollo local)
-        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
-
-        // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
-        // Esto es necesario porque gRPC requiere HTTP/2, pero por defecto HTTP/2 requiere TLS
-        if (!isHttps)
-        {
-            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
-        }
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
 
         // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<SeguridadGrpc.SeguridadGrpcClient>(options =>
@@ -235,22 +258,7 @@ public static class GrpcExtensions
         })
         .ConfigureChannel(options =>
         {
-            var handler = new SocketsHttpHandler
-            {
-                EnableMultipleHttp2Connections = true,
-                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
-                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
-                KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
-                SslOptions = isHttps ? CrearOpcionesSsl() : null
-            };
-
-            options.HttpHandler = handler;
-
-            // Para HTTP sin TLS, forzar HTTP/2
-            if (!isHttps)
-            {
-                options.HttpVersion = new Version(2, 0);
-            }
+            ConfigurarCanalGrpc(options, grpcUrl);
         });
 
         // Registrar el wrapper/cliente amigable
@@ -284,15 +292,7 @@ public static class GrpcExtensions
         IConfiguration configuration,
         string configKey = "gRPC:SeguridadUrl")
     {
-        var grpcUrl = configuration[configKey];
-
-        if (string.IsNullOrWhiteSpace(grpcUrl))
-        {
-            throw new InvalidOperationException(
-                $"La configuraci?n '{configKey}' no est? definida en appsettings.json. " +
-                $"Agrega la secci?n: {{ \"gRPC\": {{ \"SeguridadUrl\": \"http://localhost:5009\" }} }}");
-        }
-
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcSeguridad(grpcUrl);
     }
 
@@ -321,14 +321,7 @@ public static class GrpcExtensions
                 "La URL del servicio gRPC de Usuarios es requerida");
         }
 
-        // Detectar si es HTTPS (Azure/producci?n) o HTTP (desarrollo local)
-        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
-
-        // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
-        if (!isHttps)
-        {
-            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
-        }
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
 
         // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
@@ -337,22 +330,7 @@ public static class GrpcExtensions
         })
         .ConfigureChannel(options =>
         {
-            var handler = new SocketsHttpHandler
-            {
-                EnableMultipleHttp2Connections = true,
-                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
-                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
-                KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
-                SslOptions = isHttps ? CrearOpcionesSsl() : null
-            };
-
-            options.HttpHandler = handler;
-
-            // Para HTTP sin TLS, forzar HTTP/2
-            if (!isHttps)
-            {
-                options.HttpVersion = new Version(2, 0);
-            }
+            ConfigurarCanalGrpc(options, grpcUrl);
         });
 
         // Registrar el wrapper/cliente amigable
@@ -386,15 +364,7 @@ public static class GrpcExtensions
         IConfiguration configuration,
         string configKey = "gRPC:UsuariosUrl")
     {
-        var grpcUrl = configuration[configKey];
-
-        if (string.IsNullOrWhiteSpace(grpcUrl))
-        {
-            throw new InvalidOperationException(
-                $"La configuraci?n '{configKey}' no est? definida en appsettings.json. " +
-                $"Agrega la secci?n: {{ \"gRPC\": {{ \"UsuariosUrl\": \"http://localhost:5007\" }} }}");
-        }
-
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcUsuarios(grpcUrl);
     }
 
@@ -423,14 +393,7 @@ public static class GrpcExtensions
                 "La URL del servicio gRPC de Blob Storage es requerida");
         }
 
-        // Detectar si es HTTPS (Azure/producci?n) o HTTP (desarrollo local)
-        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
-
-        // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
-        if (!isHttps)
-        {
-            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
-        }
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
 
         // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<BlobStorageGrpc.BlobStorageGrpcClient>(options =>
@@ -439,23 +402,7 @@ public static class GrpcExtensions
         })
         .ConfigureChannel(options =>
         {
-            var handler = new SocketsHttpHandler
-            {
-                EnableMultipleHttp2Connections = true,
-                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
-                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
-                KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
-                ConnectTimeout = TimeSpan.FromSeconds(10),
-                SslOptions = isHttps ? CrearOpcionesSsl() : null
-            };
-
-            options.HttpHandler = handler;
-
-            // Para HTTP sin TLS, forzar HTTP/2
-            if (!isHttps)
-            {
-                options.HttpVersion = new Version(2, 0);
-            }
+            ConfigurarCanalGrpc(options, grpcUrl, TimeSpan.FromSeconds(10));
         });
 
         // Registrar el wrapper/cliente amigable
@@ -489,16 +436,110 @@ public static class GrpcExtensions
         IConfiguration configuration,
         string configKey = "gRPC:BlobStorageUrl")
     {
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
+        return services.AgregarClienteGrpcBlobStorage(grpcUrl);
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Perfil y el servicio para obtener el nombre del perfil activo por usuario (auditorías).
+    /// La URL puede venir de appsettings o de Key Vault (secret gRPC--PerfilUrl o clave gRPC:PerfilUrl en config).
+    /// Si no está configurada, no se registra el cliente y las auditorías quedarán sin Perfil (no falla el arranque).
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:PerfilUrl")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcPerfil(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:PerfilUrl")
+    {
         var grpcUrl = configuration[configKey];
 
         if (string.IsNullOrWhiteSpace(grpcUrl))
         {
-            throw new InvalidOperationException(
-                $"La configuraci?n '{configKey}' no est? definida en appsettings.json. " +
-                $"Agrega la secci?n: {{ \"gRPC\": {{ \"BlobStorageUrl\": \"http://localhost:5010\" }} }}");
+            // No lanzar: permite arranque sin Key Vault o sin secreto; las auditorías tendrán Perfil = null
+            return services;
         }
 
-        return services.AgregarClienteGrpcBlobStorage(grpcUrl);
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+
+        services.AddGrpcClient<PerfilGrpc.PerfilGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            ConfigurarCanalGrpc(options, grpcUrl, TimeSpan.FromSeconds(10));
+        });
+
+        services.AddScoped<IObtenerNombrePerfilPorUsuario, ObtenerNombrePerfilPorUsuarioGrpc>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Permisos en el contenedor de DI
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Permisos (ej: http://localhost:5003)</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcPermisos(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new ArgumentNullException(nameof(grpcUrl),
+                "La URL del servicio gRPC de Permisos es requerida");
+        }
+
+        var isHttps = grpcUrl.StartsWith(HttpsScheme, StringComparison.OrdinalIgnoreCase);
+        if (!isHttps)
+        {
+            AppContext.SetSwitch(Http2UnencryptedSupportSwitch, true);
+        }
+
+        services.AddGrpcClient<PermisosGrpc.PermisosGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            var handler = new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
+                SslOptions = isHttps ? CrearOpcionesSsl() : null
+            };
+            options.HttpHandler = handler;
+            if (!isHttps)
+            {
+                options.HttpVersion = new Version(2, 0);
+            }
+        });
+
+        services.AddScoped<IServicioValidacionPermisos, PermisosGrpcClient>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Permisos con configuración desde IConfiguration
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:PermisosUrl")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcPermisos(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:PermisosUrl")
+    {
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
+        return services.AgregarClienteGrpcPermisos(grpcUrl);
     }
 }
 

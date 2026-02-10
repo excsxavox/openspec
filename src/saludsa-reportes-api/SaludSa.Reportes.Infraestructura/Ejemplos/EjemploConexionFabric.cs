@@ -87,8 +87,6 @@ public class EjemploConexionFabric
         
         using var command = new SqlCommand("SELECT COUNT(*) FROM sl_rp_hechos_contratos", (SqlConnection)connection);
         var totalRegistros = (int)command.ExecuteScalar()!;
-        
-        Console.WriteLine($"Total de registros: {totalRegistros}");
     }
 }
 

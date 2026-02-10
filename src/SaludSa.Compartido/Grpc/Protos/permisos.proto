@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Compartido.Grpc.Permisos";
+
+package permisos;
+
+// Servicio gRPC para validación de permisos
+service PermisosGrpc {
+  // Valida si un usuario tiene permiso para acceder a una ruta API específica
+  rpc ValidarPermiso (ValidarPermisoRequest) returns (ValidarPermisoResponse);
+  
+  // Obtiene todos los permisos de un usuario (útil para precargar cache)
+  rpc ObtenerPermisosUsuario (ObtenerPermisosUsuarioRequest) returns (ObtenerPermisosUsuarioResponse);
+}
+
+// Solicitud para validar un permiso
+message ValidarPermisoRequest {
+  string id_usuario = 1;        // GUID del usuario
+  string ruta_api = 2;          // Ruta API a validar (ej: "/api/usuarios/v1/crear")
+  string metodo_http = 3;       // Método HTTP (GET, POST, PUT, DELETE, etc.)
+}
+
+// Respuesta de validación de permiso
+message ValidarPermisoResponse {
+  bool permitido = 1;           // Indica si el usuario tiene permiso
+  PermisoGrpc permiso = 2;       // Información del permiso encontrado (si aplica)
+  string mensaje = 3;            // Mensaje descriptivo (opcional)
+}
+
+// Solicitud para obtener todos los permisos de un usuario
+message ObtenerPermisosUsuarioRequest {
+  string id_usuario = 1;         // GUID del usuario
+}
+
+// Respuesta con lista de permisos del usuario
+message ObtenerPermisosUsuarioResponse {
+  repeated PermisoGrpc permisos = 1;  // Lista de permisos del usuario
+}
+
+// Información de un permiso
+message PermisoGrpc {
+  string id_permiso = 1;
+  string codigo_recurso = 2;
+  string nombre_recurso = 3;
+  string codigo_accion = 4;
+  string nombre_accion = 5;
+  string api = 6;                // Ruta API asociada
+  string descripcion_permiso = 7;
+  bool activo = 8;
+  bool solo_requiere_autenticacion = 9;  // Indica si solo requiere autenticación (no necesita estar asignado)
+}

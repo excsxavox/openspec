@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.Contratos;
@@ -20,20 +21,17 @@ public class ExportJobControlador : ControllerBase
     private const string ResultadoValidacionFallida = "ValidacionFallida";
     private const string ResultadoError = "Error";
 
-    private readonly ILogger<ExportJobControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort? _auditoria;
     private readonly ExportJobService _exportJobService;
     private readonly ServiceBusService _serviceBusService;
 
     public ExportJobControlador(
-        ILogger<ExportJobControlador> logger,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort? auditoria,
         ExportJobService exportJobService,
         ServiceBusService serviceBusService)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _auditoria = auditoria;
         _exportJobService = exportJobService ?? throw new ArgumentNullException(nameof(exportJobService));
@@ -53,38 +51,24 @@ public class ExportJobControlador : ControllerBase
     {
         try
         {
-            _loggerEventGrid.Info("Creación de job de exportación", new Dictionary<string, string>
-            {
-                { "TipoReporte", request.TipoReporte.ToString() },
-                { "TipoExportacion", request.TipoExportacion.ToString() },
-                { "NombreReporte", request.NombreReporte }
-            });
-
             var respuesta = await _exportJobService.CrearJobAsync(request, cancellationToken);
 
             // Enviar a Service Bus Queue para procesamiento
             await _serviceBusService.EnviarJobParaProcesarAsync(respuesta.JobId, cancellationToken);
 
-            RegistrarAuditoriaExportacionJob(request, respuesta.JobId, request.NombreArchivo, ResultadoExitoso, "Job de exportación asíncrono creado");
+            _ = RegistrarAuditoriaExportacionJobAsync(request, respuesta.JobId, request.NombreArchivo, ResultadoExitoso, "Job de exportación asíncrono creado");
 
             Response.Headers.Append("Location", respuesta.UrlEstado);
             return this.Created(respuesta, "Job de exportación creado exitosamente");
         }
         catch (ArgumentException ex)
         {
-            RegistrarAuditoriaExportacionJob(request, null, request.NombreArchivo, ResultadoValidacionFallida, ex.Message);
-            _loggerEventGrid.Warning("Error de validación al crear job", new Dictionary<string, string>
-            {
-                { "Error", ex.Message }
-            });
-            _logger.LogWarning(ex, "Error de validación: {Mensaje}", ex.Message);
+            _ = RegistrarAuditoriaExportacionJobAsync(request, null, request.NombreArchivo, ResultadoValidacionFallida, ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
-            RegistrarAuditoriaExportacionJob(request, null, request.NombreArchivo, ResultadoError, ex.Message);
-            _loggerEventGrid.Error("Error al crear job de exportación", ex);
-            _logger.LogError(ex, "Error al crear job: {Mensaje}", ex.Message);
+            _ = RegistrarAuditoriaExportacionJobAsync(request, null, request.NombreArchivo, ResultadoError, ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al crear el job de exportación");
         }
     }
@@ -114,42 +98,55 @@ public class ExportJobControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al obtener estado del job", ex);
-            _logger.LogError(ex, "Error al obtener estado: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el estado del job");
         }
     }
 
     /// <summary>
     /// Registra auditoría para creación de job de exportación (exportación asíncrona).
+    /// Método asíncrono que se ejecuta en fire-and-forget para no bloquear el flujo principal.
     /// </summary>
-    private void RegistrarAuditoriaExportacionJob(
+    private async Task RegistrarAuditoriaExportacionJobAsync(
         CrearExportJobRequest request,
         string? jobId,
         string nombreArchivo,
         string resultadoOperacion,
         string? mensajeDetalle = null)
     {
-        if (_auditoria == null)
+        if (_auditoria == null || request == null)
+        {
             return;
+        }
 
-        try
+
+        string tipoReporte = request.TipoReporte.ToString() ?? string.Empty;
+
+        string? filtrosAplicados = null;
+        var filtrosValueKind = request.Filtros.ValueKind;
+        if (filtrosValueKind != JsonValueKind.Null && 
+            filtrosValueKind != JsonValueKind.Undefined &&
+            (filtrosValueKind == JsonValueKind.Object || 
+             filtrosValueKind == JsonValueKind.Array ||
+             filtrosValueKind == JsonValueKind.String ||
+             filtrosValueKind == JsonValueKind.Number ||
+             filtrosValueKind == JsonValueKind.True ||
+             filtrosValueKind == JsonValueKind.False))
         {
-            var evento = new ReporteEvento
-            {
-                TipoReporte = request.TipoReporte.ToString(),
-                Subreporte = null,
-                Accion = "Exportar",
-                FiltrosAplicados = request.Filtros.GetRawText(),
-                NombreArchivo = nombreArchivo,
-                TamanoArchivoBytes = null,
-                ResultadoOperacion = resultadoOperacion,
-                MensajeDetalle = mensajeDetalle ?? (jobId != null ? "Job asíncrono creado" : null)
-            };
-            _ = _auditoria.RegistrarEventoAsync(evento);
+            filtrosAplicados = request.Filtros.GetRawText();
         }
-        catch (Exception)
+
+        var evento = new ReporteEvento
         {
-            // No fallar la operación principal por error de auditoría
-        }
+            TipoReporte = tipoReporte,
+            Subreporte = null,
+            Accion = "Exportar",
+            FiltrosAplicados = filtrosAplicados,
+            NombreArchivo = nombreArchivo ?? string.Empty,
+            TamanoArchivoBytes = null,
+            ResultadoOperacion = resultadoOperacion,
+            MensajeDetalle = mensajeDetalle ?? (jobId != null ? "Job asíncrono creado" : null)
+        };
+        
+        await _auditoria.RegistrarEventoAsync(evento);
     }
 }

@@ -30,6 +30,11 @@ public abstract class AuditoriaEventoBase
     /// Id de compañía (IdTenant de CompaniaNegocio) del token; identifica el sponsor/empresa del usuario. Equivale conceptualmente a IdSponsor en contexto Affinity.
     /// </summary>
     public Guid? IdCompania { get; set; }
+
+    /// <summary>
+    /// Nombre del perfil activo del usuario que ejecutó la acción (obtenido vía gRPC Perfil).
+    /// </summary>
+    public string? Perfil { get; set; }
     
     /// <summary>
     /// Fecha y hora en que se generó el evento (UTC)

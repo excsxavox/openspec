@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using Reportes.Aplicacion;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Infraestructura;
@@ -40,8 +41,14 @@ builder.Services.AgregarInfraestructura();
 // Logging y Auditoría con Event Grid (igual que Autenticación: mismo método y flujo)
 builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Reportes.Api");
 
+// Cliente gRPC Perfil (para obtener nombre de perfil del usuario en auditorías)
+builder.Services.AgregarClienteGrpcPerfil(builder.Configuration);
+
 // Autenticación JWT (igual que Usuarios, Perfil, Ventas: token en cada petición para auditoría y [Authorize])
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+
+// Configurar autorización de permisos (middleware)
+builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
 
 // Configurar Swagger/OpenAPI
 builder.Services.AddEndpointsApiExplorer();
@@ -104,6 +111,7 @@ app.UseRouting();
 app.UseCors("PermitirTodo");
 
 app.UseAutenticacionJwt();
+app.UseAutorizacionPermisos();
 app.UseAuthentication();
 app.UseAuthorization();
 
