@@ -145,10 +145,9 @@ public static partial class Formato
     }
 
     /// <summary>
-    /// Valida si un string está en formato dd/MM/yyyy usando expresión regular generada en tiempo de compilación.
+    /// Genera una expresión regular compilada en tiempo de compilación para validar formato dd/MM/yyyy.
     /// </summary>
-    /// <param name="fechaStr">String a validar</param>
-    /// <returns>True si el string está en formato dd/MM/yyyy, false en caso contrario</returns>
+    /// <returns>Expresión regular para validar formato dd/MM/yyyy</returns>
     [GeneratedRegex(@"^\d{2}/\d{2}/\d{4}$", RegexOptions.None)]
     private static partial Regex FormatoFechaRegex();
 
