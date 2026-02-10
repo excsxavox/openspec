@@ -252,10 +252,14 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         return tipoReporte.Value switch
         {
             TipoReporteCancelaciones.Consolidado => query,
+#pragma warning disable CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
+            // Se mantiene ToUpper() porque Entity Framework Core no puede traducir string.Equals con StringComparison a SQL,
+            // lo que causaría que la consulta falle al ejecutarse contra la base de datos.
             TipoReporteCancelaciones.Retenido => query.Where(c => c.Estado != null &&
                 c.Estado.ToUpper() == estadoRetenidoUpper),
             TipoReporteCancelaciones.Cancelado => query.Where(c => c.Estado == null ||
                 c.Estado.ToUpper() != estadoRetenidoUpper),
+#pragma warning restore CA1862
             _ => query
         };
     }

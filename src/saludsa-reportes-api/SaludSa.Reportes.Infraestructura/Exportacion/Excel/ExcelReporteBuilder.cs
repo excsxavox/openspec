@@ -96,7 +96,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <summary>
     /// Redimensiona la imagen manteniendo la proporción para que quepa en el ancho y alto máximos.
     /// </summary>
-    private static Image RedimensionarImagen(Image imagenOriginal, int anchoMaximo, int altoMaximo)
+    private static Bitmap RedimensionarImagen(Image imagenOriginal, int anchoMaximo, int altoMaximo)
     {
         var ratioX = (double)anchoMaximo / imagenOriginal.Width;
         var ratioY = (double)altoMaximo / imagenOriginal.Height;
