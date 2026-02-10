@@ -82,8 +82,15 @@ public sealed class EventGridBatchSenderHostedService : BackgroundService
 
     private async Task EnviarLoteConLogAsync(List<EventGridEvent> batch, CancellationToken stoppingToken)
     {
-        await _client.SendEventsAsync(batch, stoppingToken);
-        _loggerEventGrid?.Debug("Event Grid: enviado lote de eventos", new Dictionary<string, string> { { ClaveCount, batch.Count.ToString() } });
+        try
+        {
+            await _client.SendEventsAsync(batch, stoppingToken);
+            _loggerEventGrid?.Debug("Event Grid: enviado lote de eventos", new Dictionary<string, string> { { ClaveCount, batch.Count.ToString() } });
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid?.Error("Event Grid: error al enviar lote (no bloqueante, worker sigue)", ex, new Dictionary<string, string> { { ClaveCount, batch.Count.ToString() } });
+        }
     }
 
     private async Task EnviarLoteFinalAlDetenerAsync(List<EventGridEvent> batch)

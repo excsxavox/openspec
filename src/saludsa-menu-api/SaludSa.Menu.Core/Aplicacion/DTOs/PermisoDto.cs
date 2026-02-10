@@ -13,6 +13,7 @@ public class PermisoDto
     public string? API { get; set; }
     public string? DescripcionPermiso { get; set; }
     public bool Activo { get; set; }
+    public bool SoloRequiereAutenticacion { get; set; }
 }
 
 /// <summary>
@@ -26,6 +27,7 @@ public class CrearPermisoDto
     public string NombreAccion { get; set; } = string.Empty;
     public string? API { get; set; }
     public string? DescripcionPermiso { get; set; }
+    public bool SoloRequiereAutenticacion { get; set; } = false;
 }
 
 /// <summary>
@@ -37,6 +39,7 @@ public class ActualizarPermisoDto
     public string NombreAccion { get; set; } = string.Empty;
     public string? API { get; set; }
     public string? DescripcionPermiso { get; set; }
+    public bool? SoloRequiereAutenticacion { get; set; }
 }
 
 /// <summary>

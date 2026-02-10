@@ -26,7 +26,12 @@ public record ObtenerPlanesConPreciosRequest(
     /// 1 = Cédula, 2 = RUC, 3 = Pasaporte
     /// Si se proporciona, se filtran los planes que incluyan este tipo en su allowed_identification_types
     /// </summary>
-    int? TipoIdentificacion = null
+    int? TipoIdentificacion = null,
+    /// <summary>
+    /// Si true (por defecto), solo planes/grupos con is_available_for_form/activo. Si false, todos (activos e inactivos).
+    /// Por defecto true para no romper clientes que no envían el campo (comportamiento ya desplegado).
+    /// </summary>
+    bool? SoloActivos = true
 );
 
 /// <summary>

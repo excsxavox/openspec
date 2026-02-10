@@ -15,7 +15,6 @@ public class Perfil : EntidadAuditableConCompania
 
     // Navegación
     public ICollection<PerfilComponenteUI> PerfilComponentesUI { get; private set; } = new List<PerfilComponenteUI>();
-    public ICollection<PerfilPermiso> PerfilPermisos { get; private set; } = new List<PerfilPermiso>();
 
     // Constructor para EF Core
     private Perfil() { }

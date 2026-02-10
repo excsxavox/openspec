@@ -8,7 +8,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
-using SaludSa.Compartido.Logging.KeyVault;
 using System.Linq;
 
 namespace SaludSa.Compartido.Infraestructura;
@@ -22,13 +21,13 @@ public static class ServiceCollectionExtensions
     private const string EventGridTopicKey = "EventGrid:TopicKey";
     private const string LoggingEventGridTopicEndpoint = "Logging:EventGrid:TopicEndpoint";
     private const string EventGridTopicEndpoint = "EventGrid:TopicEndpoint";
-    private const string KeyVaultEventGridTopicKey = "KeyVault:EventGridTopicKey";
     private const string LoggingEventGridBatchSize = "Logging:EventGrid:BatchSize";
     private const string LoggingEventGridFlushIntervalMs = "Logging:EventGrid:FlushIntervalMs";
     private const string ServiceBusAuditoriaConnectionString = "ServiceBus:Auditoria:ConnectionString";
 
     /// <summary>
-    /// Registra el sistema de logging con Event Grid.
+    /// Registra el sistema de logging. Si Event Grid está configurado, encola a Event Grid/Service Bus de forma no bloqueante (sin resolver cola ni Key Vault en el arranque).
+    /// Si no, registra ILoggerPort no-op para que los micros arranquen.
     /// </summary>
     public static IServiceCollection AddEventGridLogging(
         this IServiceCollection services,
@@ -40,49 +39,48 @@ public static class ServiceCollectionExtensions
 
         services.AddHttpContextAccessor();
 
-        var endpoint = ObtenerEndpoint(configuration);
-        RegistrarLoggerTemporal(services);
-        var (key, desdeKeyVault) = ObtenerTopicKey(services, configuration);
-        LogTopicKeyEnUso(services, key, desdeKeyVault);
-        var client = CrearEventGridClient(endpoint, key);
-
-        services.AddSingleton(client);
-
-        if (!string.IsNullOrWhiteSpace(configuration[ServiceBusAuditoriaConnectionString]))
+        var endpoint = TryObtenerEndpoint(configuration);
+        if (string.IsNullOrEmpty(endpoint))
         {
-            services.AddSingleton<IEventGridEventQueue, ServiceBusEventGridEventQueue>();
-        }
-        else
-        {
-            RegistrarColaYWorkerEventGrid(services, configuration);
+            services.AddSingleton<ILoggerPort, NoOpLoggerPort>();
+            return services;
         }
 
+        // No bloqueante: solo registro; la cola y el client se resuelven en el primer uso
+        var key = ObtenerTopicKeySoloConfig(configuration);
+        services.AddSingleton(_ => CrearEventGridClient(ObtenerEndpoint(configuration), key));
+        RegistrarColaOWorkerSegunConfig(services, configuration);
         ReemplazarLoggerTemporal(services, servicioOrigen);
-
         return services;
     }
 
     /// <summary>
-    /// Si está configurado ServiceBus:Auditoria:ConnectionString (Key Vault: ServiceBus--Auditoria--ConnectionString), registra la cola Service Bus (auditoria-eventos).
-    /// Si no, registra cola en memoria + worker que envía por lotes a Event Grid.
+    /// Siempre registra cola en memoria + worker a Event Grid (directo). Si además está configurado Service Bus, IEventGridEventQueue intenta bus primero y si falla va directo a Event Grid.
     /// </summary>
     private static void RegistrarColaOWorkerSegunConfig(IServiceCollection services, IConfiguration configuration)
     {
+        RegistrarColaYWorkerEventGrid(services, configuration);
+
         if (!string.IsNullOrWhiteSpace(configuration[ServiceBusAuditoriaConnectionString]))
         {
-            services.AddSingleton<IEventGridEventQueue, ServiceBusEventGridEventQueue>();
-            return;
+            services.AddSingleton<ServiceBusEventGridEventQueue>(sp => new ServiceBusEventGridEventQueue(sp.GetRequiredService<IConfiguration>(), loggerEventGrid: null));
+            services.AddSingleton<IEventGridEventQueue>(sp => new ServiceBusConFallbackEventGridQueue(
+                sp.GetRequiredService<ServiceBusEventGridEventQueue>(),
+                sp.GetRequiredService<EventGridEventQueue>()));
         }
-        RegistrarColaYWorkerEventGrid(services, configuration);
+        else
+        {
+            services.AddSingleton<IEventGridEventQueue>(sp => sp.GetRequiredService<EventGridEventQueue>());
+        }
     }
 
     /// <summary>
-    /// Registra la cola en memoria y el worker que envía por lotes a Event Grid (cuando no se usa Service Bus).
+    /// Registra la cola en memoria y el worker que envía por lotes a Event Grid (siempre; sirve como camino directo y como fallback del bus).
+    /// No registra IEventGridEventQueue; lo hace RegistrarColaOWorkerSegunConfig.
     /// </summary>
     private static void RegistrarColaYWorkerEventGrid(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<EventGridEventQueue>();
-        services.AddSingleton<IEventGridEventQueue>(sp => sp.GetRequiredService<EventGridEventQueue>());
 
         var batchSize = configuration[LoggingEventGridBatchSize];
         var flushIntervalMs = configuration[LoggingEventGridFlushIntervalMs];
@@ -99,93 +97,37 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Obtiene el endpoint de Event Grid desde la configuración, o null si no está configurado (no bloquea arranque).
+    /// </summary>
+    private static string? TryObtenerEndpoint(IConfiguration configuration)
+    {
+        var endpoint = configuration[LoggingEventGridTopicEndpoint] ?? configuration[EventGridTopicEndpoint];
+        return string.IsNullOrEmpty(endpoint) ? null : endpoint;
+    }
+
+    /// <summary>
     /// Obtiene el endpoint de Event Grid desde la configuración
     /// </summary>
     private static string ObtenerEndpoint(IConfiguration configuration)
     {
-        var endpoint = configuration[LoggingEventGridTopicEndpoint] ?? configuration[EventGridTopicEndpoint];
-
+        var endpoint = TryObtenerEndpoint(configuration);
         if (string.IsNullOrEmpty(endpoint))
             throw new InvalidOperationException($"EventGrid TopicEndpoint no configurado. Configure '{LoggingEventGridTopicEndpoint}' o '{EventGridTopicEndpoint}'");
-
         return endpoint;
     }
 
     /// <summary>
-    /// Registra un logger temporal para el bootstrap (antes de obtener KeyVault)
+    /// Obtiene la TopicKey desde configuración local. No bloqueante: nunca llama a Key Vault en el arranque.
+    /// Use clave en appsettings (Logging:EventGrid:TopicKey o EventGrid:TopicKey) o respaldo para que la app arranque.
     /// </summary>
-    private static void RegistrarLoggerTemporal(IServiceCollection services)
+    private static string ObtenerTopicKeySoloConfig(IConfiguration configuration)
     {
-        services.AddSingleton<ILoggerPort>(sp =>
-        {
-            var logger = sp.GetService<Microsoft.Extensions.Logging.ILogger<BootstrapLoggerAdapter>>();
-            return new BootstrapLoggerAdapter(logger);
-        });
-    }
-
-    /// <summary>
-    /// Obtiene la TopicKey: prioriza Key Vault cuando KeyVault:EventGridTopicKey está configurado; si no, usa configuración local.
-    /// </summary>
-    private static (string key, bool desdeKeyVault) ObtenerTopicKey(IServiceCollection services, IConfiguration configuration)
-    {
-        var secretName = configuration[KeyVaultEventGridTopicKey];
-        if (!string.IsNullOrWhiteSpace(secretName))
-        {
-            var (key, desdeKeyVault) = ObtenerTopicKeyDesdeKeyVault(services, configuration);
-            if (!string.IsNullOrEmpty(key))
-                return (key, desdeKeyVault);
-        }
-
         var keyLocal = configuration[LoggingEventGridTopicKey] ?? configuration[EventGridTopicKey];
-        if (string.IsNullOrEmpty(keyLocal))
-            throw new InvalidOperationException($"EventGrid TopicKey no configurado. Configure '{LoggingEventGridTopicKey}' o '{EventGridTopicKey}' o '{KeyVaultEventGridTopicKey}' con nombre de secreto en Key Vault.");
-        return (keyLocal, false);
-    }
+        if (!string.IsNullOrEmpty(keyLocal))
+            return keyLocal;
 
-    /// <summary>
-    /// Escribe en la salida la TopicKey en uso y su origen (Key Vault o config local) para comprobación en desarrollo. QUITAR en producción.
-    /// </summary>
-    private static void LogTopicKeyEnUso(IServiceCollection services, string key, bool desdeKeyVault)
-    {
-        var logger = services.BuildServiceProvider().GetService<ILoggerFactory>()
-            ?.CreateLogger("SaludSa.Compartido.EventGrid");
-        
-        if (logger?.IsEnabled(LogLevel.Information) == true)
-        {
-            var origen = desdeKeyVault ? "Key Vault" : "configuración local";
-            var valorKey = string.IsNullOrEmpty(key) ? "(vacía)" : key;
-            logger.LogInformation(
-                "EventGrid TopicKey en uso (solo desarrollo, quitar después) — origen: {Origen}, valor: {TopicKey}",
-                origen,
-                valorKey);
-        }
-    }
-
-    /// <summary>
-    /// Obtiene la TopicKey desde KeyVault con fallback a configuración local.
-    /// </summary>
-    private static (string key, bool desdeKeyVault) ObtenerTopicKeyDesdeKeyVault(IServiceCollection services, IConfiguration configuration)
-    {
-        var serviceProvider = services.BuildServiceProvider();
-        var keyVault = serviceProvider.GetRequiredService<IServicioKeyVault>();
-
-        var secretName = configuration[KeyVaultEventGridTopicKey];
-        if (string.IsNullOrWhiteSpace(secretName))
-            throw new InvalidOperationException($"EventGrid TopicKey no configurado. Configure '{LoggingEventGridTopicKey}', '{EventGridTopicKey}' o '{KeyVaultEventGridTopicKey}'");
-
-        try
-        {
-            var key = keyVault.ObtenerSecretoAsync(secretName).GetAwaiter().GetResult();
-            if (!string.IsNullOrEmpty(key))
-                return (key, true);
-        }
-        catch (Exception ex) when (ex is Azure.RequestFailedException || ex.InnerException is System.Net.Sockets.SocketException)
-        {
-            throw new InvalidOperationException(
-                $"No se pudo obtener EventGrid TopicKey desde Key Vault (secreto '{secretName}'). Asegúrese de tener acceso a Key Vault. Error: {ex.Message}", ex);
-        }
-
-        throw new InvalidOperationException($"EventGrid TopicKey no encontrado en KeyVault con el nombre '{secretName}'.");
+        // Respaldo para que la app siempre arranque; los eventos a Event Grid pueden fallar hasta configurar la clave
+        return "EventGridKeyNoConfigurada-AppArrancaSinBloquear";
     }
 
     /// <summary>
@@ -197,7 +139,7 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Reemplaza el logger temporal con el EventGridLoggerAdapter (encola a Event Grid por lotes).
+    /// Registra el EventGridLoggerAdapter (encola a Event Grid por lotes). La cola se resuelve en el primer uso.
     /// </summary>
     private static void ReemplazarLoggerTemporal(
         IServiceCollection services,
@@ -205,9 +147,7 @@ public static class ServiceCollectionExtensions
     {
         var existingLoggerService = services.FirstOrDefault(s => s.ServiceType == typeof(ILoggerPort) && s.Lifetime == ServiceLifetime.Singleton);
         if (existingLoggerService != null)
-        {
             services.Remove(existingLoggerService);
-        }
 
         services.AddSingleton<ILoggerPort>(sp =>
         {
@@ -232,7 +172,8 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registra el sistema de auditoría con Event Grid.
+    /// Registra el sistema de auditoría. Si Event Grid está configurado, encola de forma no bloqueante (cola resuelta en el primer uso).
+    /// Si no, registra IAuditoriaPort no-op para que los micros arranquen.
     /// </summary>
     public static IServiceCollection AddEventGridAuditoria(
         this IServiceCollection services,
@@ -244,36 +185,20 @@ public static class ServiceCollectionExtensions
 
         services.AddHttpContextAccessor();
 
-        var serviceProvider = services.BuildServiceProvider();
-        var existingClient = serviceProvider.GetService<EventGridPublisherClient>();
-
-        if (existingClient != null)
+        if (string.IsNullOrEmpty(TryObtenerEndpoint(configuration)))
         {
-            if (serviceProvider.GetService<IEventGridEventQueue>() == null)
-                RegistrarColaOWorkerSegunConfig(services, configuration);
-            RegistrarAuditoriaAdapter(services, existingClient, servicioOrigen);
+            services.AddScoped<IAuditoriaPort, NoOpAuditoriaPort>();
             return services;
         }
 
-        var endpoint = ObtenerEndpoint(configuration);
-        var (key, _) = ObtenerTopicKey(services, configuration);
-        var client = CrearEventGridClient(endpoint, key);
-        services.AddSingleton(client);
-
-        if (serviceProvider.GetService<IEventGridEventQueue>() == null)
-            RegistrarColaOWorkerSegunConfig(services, configuration);
-        RegistrarAuditoriaAdapter(services, client, servicioOrigen);
-
+        RegistrarAuditoriaAdapter(services, servicioOrigen);
         return services;
     }
 
     /// <summary>
-    /// Registra el adaptador de auditoría (encola a Event Grid por lotes).
+    /// Registra el adaptador de auditoría (encola a Event Grid por lotes). La cola se resuelve en el primer uso.
     /// </summary>
-    private static void RegistrarAuditoriaAdapter(
-        IServiceCollection services,
-        EventGridPublisherClient client,
-        string servicioOrigen)
+    private static void RegistrarAuditoriaAdapter(IServiceCollection services, string servicioOrigen)
     {
         services.AddScoped<IAuditoriaPort>(sp =>
         {
