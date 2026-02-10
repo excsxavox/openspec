@@ -83,8 +83,8 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
                 );
             }
 
-            // 4. Extraer grupos de productos (con filtro opcional por tipoCliente)
-            var grupos = ExtraerGruposDeProductos(planesArray, request.tipoCliente);
+            // 4. Extraer grupos de productos (con filtro opcional por tipoCliente y soloActivos)
+            var grupos = ExtraerGruposDeProductos(planesArray, request.tipoCliente, (request.SoloActivos ?? true));
 
             // Validar si hay resultados
             if (grupos == null || grupos.Count == 0)
@@ -129,9 +129,11 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
     /// </summary>
     /// <param name="planesArray">Array de planes desde el caché</param>
     /// <param name="tipoCliente">Filtro opcional: NATURAL, JURIDICO o null para todos</param>
+    /// <param name="soloActivos">Si true, solo planes con is_available_for_form; si false, todos</param>
     private List<GrupoProductoDto> ExtraerGruposDeProductos(
         JsonElement planesArray,
-        string? tipoCliente = null)
+        string? tipoCliente = null,
+        bool soloActivos = true)
     {
         var gruposDict = new Dictionary<long, GrupoProductoDto>();
 
@@ -139,7 +141,7 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
         {
             try
             {
-                var grupo = ProcesarPlanParaGrupo(plan, tipoCliente);
+                var grupo = ProcesarPlanParaGrupo(plan, tipoCliente, soloActivos);
                 if (grupo != null)
                 {
                     AgregarOActualizarGrupo(gruposDict, grupo);
@@ -164,10 +166,9 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
             .ToList();
     }
 
-    private GrupoProductoDto? ProcesarPlanParaGrupo(JsonElement plan, string? tipoCliente)
+    private GrupoProductoDto? ProcesarPlanParaGrupo(JsonElement plan, string? tipoCliente, bool soloActivos)
     {
-        // Validar que el plan esté activo
-        if (!ValidacionSponsorHelper.EsPlanActivo(plan))
+        if (soloActivos && !ValidacionSponsorHelper.EsPlanActivo(plan))
             return null;
 
         // Extraer información del grupo de producto usando AutoMapper

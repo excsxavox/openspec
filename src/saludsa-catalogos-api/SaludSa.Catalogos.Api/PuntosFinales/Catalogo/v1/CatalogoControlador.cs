@@ -35,6 +35,7 @@ public class CatalogoControlador : ControllerBase
     /// <summary>
     /// Obtener catálogo dinámico desde caché
     /// </summary>
+    /// <param name="soloActivos">Si true (por defecto), solo se devuelven ítems activos. Si false, se devuelven todos (activos e inactivos).</param>
     [HttpGet("catalogo/{tipoCatalogo}")]
     [ProducesResponseType(typeof(RespuestaApi<object>), 200)]
     [ProducesResponseType(typeof(RespuestaApi), 400)]
@@ -43,10 +44,11 @@ public class CatalogoControlador : ControllerBase
     public async Task<IActionResult> ObtenerCatalogo(
         [FromRoute] string tipoCatalogo,
         [FromQuery] int? classificationId = null,
+        [FromQuery] bool soloActivos = true,
         CancellationToken cancellationToken = default)
     {
         var parametros = _serviciosInfraestructura.ProveedorParametrosQuery.ObtenerParametros();
-        var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId);
+        var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId, soloActivos);
 
         _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo} con classificationId: {classificationId?.ToString() ?? "sin filtro"}");
 
@@ -69,7 +71,8 @@ public class CatalogoControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtener empresas con filtro opcional por classification_id
+    /// Obtener empresas con filtro opcional por classification_id.
+    /// Por defecto solo se devuelven empresas activas; con soloActivos=false se devuelven todas.
     /// </summary>
     [HttpPost("catalogo/empresas")]
     [ProducesResponseType(typeof(RespuestaApi<object>), 200)]
@@ -80,7 +83,7 @@ public class CatalogoControlador : ControllerBase
         [FromBody] ObtenerEmpresasRequest? request = null,
         CancellationToken cancellationToken = default)
     {
-        var requestFinal = request ?? new ObtenerEmpresasRequest();
+        var requestFinal = request ?? new ObtenerEmpresasRequest(ClassificationId: null, SoloActivos: true);
 
         var classificationIdStr = requestFinal.ClassificationId?.ToString() ?? "sin filtro";
         _loggerEventGrid.Info($"Consultando empresas con classification_id: {classificationIdStr}");
@@ -108,6 +111,7 @@ public class CatalogoControlador : ControllerBase
     /// </summary>
     /// <param name="idSponsor">Identificador del sponsor</param>
     /// <param name="tipoCliente">Tipo de cliente: NATURAL, JURIDICO o vacío para todos</param>
+    /// <param name="soloActivos">Si true (por defecto), solo grupos con planes is_available_for_form; si false, todos</param>
     [HttpGet("catalogo/grupos-producto")]
     [ProducesResponseType(typeof(RespuestaApi<ObtenerGruposProductoResponse>), 200)]
     [ProducesResponseType(typeof(RespuestaApi), 400)]
@@ -116,11 +120,12 @@ public class CatalogoControlador : ControllerBase
     public async Task<IActionResult> ObtenerGruposProducto(
         [FromQuery] long idSponsor,
         [FromQuery] string? tipoCliente = null,
+        [FromQuery] bool soloActivos = true,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {idSponsor}, tipoCliente: {tipoCliente ?? "todos"}");
+        _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {idSponsor}, tipoCliente: {tipoCliente ?? "todos"}, soloActivos: {soloActivos}");
 
-        var request = new ObtenerGruposProductoRequest(idSponsor, tipoCliente);
+        var request = new ObtenerGruposProductoRequest(idSponsor, tipoCliente, SoloActivos: soloActivos);
         var resultado = await _casosDeUso.Consultas.ObtenerGruposProducto.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
