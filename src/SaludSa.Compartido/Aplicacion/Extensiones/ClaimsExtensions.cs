@@ -38,10 +38,7 @@ public static class ClaimsExtensions
     /// </summary>
     public static Guid ObtenerIdUsuario(this ClaimsPrincipal user)
     {
-        // Log de todos los claims para debugging
         var allClaims = user.Claims.Select(c => $"{c.Type}={c.Value}").ToList();
-        System.Diagnostics.Debug.WriteLine($"[ClaimsExtensions] Total claims: {allClaims.Count}");
-        System.Diagnostics.Debug.WriteLine($"[ClaimsExtensions] Claims: {string.Join(", ", allClaims)}");
         
         var claim = user.FindFirst(ClaimIdUsuario) 
             ?? user.FindFirst(ClaimTypes.NameIdentifier)

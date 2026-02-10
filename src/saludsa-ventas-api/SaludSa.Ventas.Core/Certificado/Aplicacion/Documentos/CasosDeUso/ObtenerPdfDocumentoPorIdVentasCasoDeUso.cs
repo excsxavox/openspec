@@ -7,7 +7,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para obtener el PDF de un documento asociado a una venta desde Ventas.Documentos (Repositorio) y devolverlo en Base64
+/// Caso de uso para obtener el PDF de un documento asociado a una venta desde Ventas.Documentos (Repositorio) y devolverlo en binario.
 /// </summary>
 public class ObtenerPdfDocumentoPorIdVentasCasoDeUso : IObtenerPdfDocumentoPorIdVentasCasoDeUso
 {
@@ -23,7 +23,7 @@ public class ObtenerPdfDocumentoPorIdVentasCasoDeUso : IObtenerPdfDocumentoPorId
     }
 
     /// <inheritdoc />
-    public async Task<PdfDocumentoBase64Respuesta> EjecutarAsync(
+    public async Task<PdfDocumentoBinarioRespuesta> EjecutarAsync(
         Guid idVentas,
         CancellationToken cancellationToken = default)
     {
@@ -50,11 +50,10 @@ public class ObtenerPdfDocumentoPorIdVentasCasoDeUso : IObtenerPdfDocumentoPorId
             throw new PdfNoDisponibleExcepcion();
         }
 
-        var contenidoBase64 = Convert.ToBase64String(pdfBytes);
         var nombreArchivo = string.IsNullOrWhiteSpace(documentoConRepositorio.NombreArchivo)
             ? "documento.pdf"
             : documentoConRepositorio.NombreArchivo;
 
-        return new PdfDocumentoBase64Respuesta(ContenidoBase64: contenidoBase64, NombreArchivo: nombreArchivo);
+        return new PdfDocumentoBinarioRespuesta(Contenido: pdfBytes, NombreArchivo: nombreArchivo);
     }
 }

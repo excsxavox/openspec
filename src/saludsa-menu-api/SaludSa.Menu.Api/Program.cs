@@ -1,8 +1,11 @@
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Menu.Api.Grpc;
 using SaludSa.Menu.Core.Aplicacion;
 using SaludSa.Menu.Infraestructura;
+using PermisosServicioGrpc = SaludSa.Menu.Api.Grpc.PermisosServicioGrpc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,9 +46,16 @@ builder.Services.AgregarInfraestructuraMenu(builder.Configuration);
 builder.Services.AgregarAplicacionMenu();
 
 // ============================================
-// LOGGING Y CORS
+// LOGGING, AUTENTICACIÓN Y CORS
 // ============================================
 builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Menu.Api");
+
+// Autenticación JWT
+builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+
+// Configurar autorización de permisos (middleware)
+builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
+
 builder.Services.ConfigurarCorsDesdeConfiguracion(builder.Configuration, "AllowAngular", "Cors");
 
 var app = builder.Build();
@@ -64,8 +74,18 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAngular");
+
+app.UseRouting();
+
+// Middleware de autenticación JWT (valida token en cada petición)
+app.UseAutenticacionJwt();
+
+// Middleware de autorización de permisos
+app.UseAutorizacionPermisos();
+
 app.UseAuthorization();
 app.MapGrpcService<MenuServicioGrpc>();
+app.MapGrpcService<PermisosServicioGrpc>();
 app.MapControllers();
 
 app.MapGet("/", () => Results.Ok(new

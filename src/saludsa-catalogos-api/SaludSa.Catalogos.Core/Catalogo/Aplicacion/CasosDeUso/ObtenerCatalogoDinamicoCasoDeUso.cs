@@ -64,7 +64,7 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
 
             // Procesar y filtrar datos
             var resultadoProcesamiento = await ProcesarYFiltrarDatosAsync(
-                jsonRaw, config, request.TipoCatalogo, request.ClassificationId);
+                jsonRaw, config, request.TipoCatalogo, request.ClassificationId, (request.SoloActivos ?? true));
             
             return resultadoProcesamiento ?? CrearResultadoSinResultados(request.ClassificationId);
         }
@@ -129,7 +129,8 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
         string? jsonRaw,
         CatalogoConfig config,
         string tipoCatalogo,
-        long? classificationId)
+        long? classificationId,
+        bool soloActivos)
     {
         if (string.IsNullOrEmpty(jsonRaw))
         {
@@ -154,9 +155,26 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
         }
 
         object? datosFiltrados = datos;
-        if (classificationId.HasValue && elementoJson.ValueKind == JsonValueKind.Array)
+        JsonElement? elementoParaFiltroActivos = null;
+        if (elementoJson.ValueKind == JsonValueKind.Array)
         {
-            datosFiltrados = AplicarFiltroClassificationId(elementoJson, classificationId.Value);
+            if (classificationId.HasValue)
+            {
+                datosFiltrados = AplicarFiltroClassificationId(elementoJson, classificationId.Value);
+                elementoParaFiltroActivos = datosFiltrados != null
+                    ? JsonSerializer.Deserialize<JsonElement>(JsonSerializer.Serialize(datosFiltrados))
+                    : (JsonElement?)null;
+            }
+            else
+            {
+                elementoParaFiltroActivos = elementoJson;
+            }
+
+            if (config.FiltrarSoloActivosEnRespuesta && soloActivos && elementoParaFiltroActivos.HasValue &&
+                elementoParaFiltroActivos.Value.ValueKind == JsonValueKind.Array)
+            {
+                datosFiltrados = AplicarFiltroSoloActivos(elementoParaFiltroActivos.Value);
+            }
         }
 
         if (datosFiltrados == null || DatosEstanVacios(datosFiltrados))
@@ -172,6 +190,38 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             Datos: datosFinales,
             Mensaje: $"{tipoCatalogo} obtenidos exitosamente"
         );
+    }
+
+    /// <summary>
+    /// Filtra el array para conservar solo ítems considerados activos.
+    /// Activo: propiedad "status" = "ACTIVO" (case-insensitive) o propiedad "activo" = true.
+    /// </summary>
+    private static object AplicarFiltroSoloActivos(JsonElement elementoJson)
+    {
+        var elementosFiltrados = elementoJson.EnumerateArray()
+            .Where(EsItemActivo)
+            .ToList();
+        var jsonFiltrado = JsonSerializer.Serialize(elementosFiltrados);
+        return JsonSerializer.Deserialize<object>(jsonFiltrado)!;
+    }
+
+    private static bool EsItemActivo(JsonElement elemento)
+    {
+        if (elemento.TryGetProperty("status", out var status))
+        {
+            var statusStr = status.GetString();
+            return !string.IsNullOrEmpty(statusStr) &&
+                   statusStr.Equals(Constantes.Affinity.StatusActivo, StringComparison.OrdinalIgnoreCase);
+        }
+        if (elemento.TryGetProperty("activo", out var activo))
+        {
+            return activo.ValueKind == JsonValueKind.True;
+        }
+        if (elemento.TryGetProperty("active", out var active))
+        {
+            return active.ValueKind == JsonValueKind.True;
+        }
+        return false;
     }
 
     private static bool DatosEstanVacios(object datos)

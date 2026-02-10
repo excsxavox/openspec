@@ -189,7 +189,8 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 IdSponsor: request.IdSponsor,
                 IdGruposProducto: request.IdGruposProducto?.ToList(),
                 Periodicidad: string.IsNullOrWhiteSpace(request.Periodicidad) ? null : request.Periodicidad,
-                TipoIdentificacion: request.TipoIdentificacion == 0 ? null : request.TipoIdentificacion
+                TipoIdentificacion: request.TipoIdentificacion == 0 ? null : request.TipoIdentificacion,
+                SoloActivos: true
             );
 
             var resultado = await _casosDeUso.ObtenerPlanesConPrecios.EjecutarAsync(planesRequest, context.CancellationToken);

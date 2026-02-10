@@ -26,9 +26,6 @@ public class FnLoggingProcesar
     [Function("FnLoggingProcesar")]
     public async Task Run([EventGridTrigger] EventGridEvent eventGridEvent)
     {
-        _logger.LogInformation("Evento de Event Grid recibido: {EventType} {EventId}",
-            eventGridEvent.EventType, eventGridEvent.Id);
-
         var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
         try
@@ -38,8 +35,6 @@ public class FnLoggingProcesar
                 var reporteEvent = eventGridEvent.Data.ToObjectFromJson<ReporteEvento>(jsonOptions);
                 if (reporteEvent == null)
                 {
-                    _logger.LogError("No se pudo deserializar evento de auditoría.reporte. Data: {EventData}",
-                        eventGridEvent.Data.ToString());
                     return;
                 }
                 if (string.IsNullOrEmpty(reporteEvent.CorrelacionId))
@@ -66,18 +61,10 @@ public class FnLoggingProcesar
                 await _procesarLogUseCase.HandleAsync(logEvent);
                 return;
             }
-
-            _logger.LogWarning("Tipo de evento no manejado: {EventType}. Se ignora.", eventGridEvent.EventType);
         }
-        catch (JsonException ex)
+        catch
         {
-            _logger.LogError(ex, "Error de deserialización JSON. EventType: {EventType}, Data: {EventData}",
-                eventGridEvent.EventType, eventGridEvent.Data.ToString());
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al procesar evento desde Event Grid. EventId: {EventId}, EventType: {EventType}",
-                eventGridEvent.Id, eventGridEvent.EventType);
+            // Errores silenciosos
         }
     }
 }
