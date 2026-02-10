@@ -18,7 +18,9 @@ public static class Formato
         if (!fecha.HasValue)
             return null;
 
-        return fecha.Value.ToString(Constantes.FORMATO_FECHA, CultureInfo.InvariantCulture);
+        // Usar solo la fecha sin hora
+        var fechaSinHora = fecha.Value.Date;
+        return fechaSinHora.ToString(Constantes.FORMATO_FECHA, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -109,6 +111,35 @@ public static class Formato
 
         return fechaResultado;
     }
+
+    /// <summary>
+    /// Normaliza un string de fecha a formato dd/MM/yyyy.
+    /// Si el string está vacío o es null, retorna null.
+    /// Si el string ya está en formato dd/MM/yyyy, lo retorna tal cual.
+    /// Si el string está en otro formato, intenta parsearlo y convertirlo a dd/MM/yyyy.
+    /// Si no se puede parsear, retorna el string original.
+    /// </summary>
+    /// <param name="fechaStr">String de fecha a normalizar</param>
+    /// <returns>Fecha normalizada en formato dd/MM/yyyy o null, o el string original si no se puede parsear</returns>
+    public static string? NormalizarFechaString(string? fechaStr)
+    {
+        if (string.IsNullOrWhiteSpace(fechaStr))
+            return null;
+
+        fechaStr = fechaStr.Trim();
+
+        // Si ya está en formato dd/MM/yyyy, retornarlo tal cual
+        if (System.Text.RegularExpressions.Regex.IsMatch(fechaStr, @"^\d{2}/\d{2}/\d{4}$"))
+            return fechaStr;
+
+        // Intentar parsear como DateTime y convertir a dd/MM/yyyy
+        // Usar TryParse en lugar de TryParseExact para ser más flexible con formatos
+        if (DateTime.TryParse(fechaStr, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha))
+        {
+            return fecha.ToString(Constantes.FORMATO_FECHA, CultureInfo.InvariantCulture);
+        }
+
+        // Si no se puede parsear, retornar el string original
+        return fechaStr;
+    }
 }
-
-

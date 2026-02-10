@@ -288,42 +288,121 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>
     /// Aplica el formato a una celda según el tipo de valor.
+    /// Las fechas que vienen como string desde el mapping se parsean automáticamente.
     /// </summary>
     /// <param name="dataCell">Celda a formatear</param>
     /// <param name="valor">Valor a aplicar</param>
     private static void AplicarFormatoCelda(IXLCell dataCell, object? valor)
     {
+        if (IntentarAplicarFormatoFecha(dataCell, valor))
+            return;
+
+        if (IntentarAplicarFormatoDecimal(dataCell, valor))
+            return;
+
+        dataCell.Value = valor?.ToString() ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Intenta aplicar formato de fecha a la celda si el valor es una fecha o un string parseable como fecha.
+    /// </summary>
+    /// <param name="dataCell">Celda a formatear</param>
+    /// <param name="valor">Valor a evaluar</param>
+    /// <returns>True si se aplicó formato de fecha, false en caso contrario</returns>
+    private static bool IntentarAplicarFormatoFecha(IXLCell dataCell, object? valor)
+    {
         if (valor is DateTime fecha)
         {
-            dataCell.Value = fecha;
-            dataCell.Style.DateFormat.Format = FormatoFecha;
-            return;
+            AplicarFormatoFechaACelda(dataCell, fecha);
+            return true;
         }
 
         var fechaNula = valor as DateTime?;
         if (fechaNula.HasValue)
         {
-            dataCell.Value = fechaNula.Value;
-            dataCell.Style.DateFormat.Format = FormatoFecha;
-            return;
+            AplicarFormatoFechaACelda(dataCell, fechaNula.Value);
+            return true;
         }
 
+        if (valor is string fechaStr && !string.IsNullOrWhiteSpace(fechaStr))
+        {
+            var fechaParseada = IntentarParsearFechaString(fechaStr);
+            if (fechaParseada.HasValue)
+            {
+                AplicarFormatoFechaACelda(dataCell, fechaParseada.Value);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Intenta parsear un string como fecha usando múltiples formatos.
+    /// </summary>
+    /// <param name="fechaStr">String a parsear</param>
+    /// <returns>DateTime parseado o null si no se pudo parsear</returns>
+    private static DateTime? IntentarParsearFechaString(string fechaStr)
+    {
+        // Intentar parsear con formato exacto dd/MM/yyyy primero
+        if (DateTime.TryParseExact(fechaStr, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var fechaParseada))
+            return fechaParseada;
+
+        // Intentar parsear con formato dd/MM/yyyy HH:mm:ss
+        if (DateTime.TryParseExact(fechaStr, "dd/MM/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var fechaConHoraParseada))
+            return fechaConHoraParseada;
+
+        // Intentar parsear con formato genérico (por si viene en otro formato desde la BD)
+        if (DateTime.TryParse(fechaStr, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var fechaGenerica))
+            return fechaGenerica;
+
+        return null;
+    }
+
+    /// <summary>
+    /// Aplica formato de fecha a una celda de Excel.
+    /// </summary>
+    /// <param name="dataCell">Celda a formatear</param>
+    /// <param name="fecha">Fecha a asignar</param>
+    private static void AplicarFormatoFechaACelda(IXLCell dataCell, DateTime fecha)
+    {
+        dataCell.Value = fecha;
+        dataCell.Style.DateFormat.Format = FormatoFecha;
+    }
+
+    /// <summary>
+    /// Intenta aplicar formato decimal a la celda si el valor es un decimal.
+    /// </summary>
+    /// <param name="dataCell">Celda a formatear</param>
+    /// <param name="valor">Valor a evaluar</param>
+    /// <returns>True si se aplicó formato decimal, false en caso contrario</returns>
+    private static bool IntentarAplicarFormatoDecimal(IXLCell dataCell, object? valor)
+    {
         if (valor is decimal decimalValor)
         {
-            dataCell.Value = decimalValor;
-            dataCell.Style.NumberFormat.Format = FormatoDecimal;
-            return;
+            AplicarFormatoDecimalACelda(dataCell, decimalValor);
+            return true;
         }
 
         var decimalNulo = valor as decimal?;
         if (decimalNulo.HasValue)
         {
-            dataCell.Value = decimalNulo.Value;
-            dataCell.Style.NumberFormat.Format = FormatoDecimal;
-            return;
+            AplicarFormatoDecimalACelda(dataCell, decimalNulo.Value);
+            return true;
         }
 
-        dataCell.Value = valor?.ToString() ?? string.Empty;
+        return false;
+    }
+
+    /// <summary>
+    /// Aplica formato decimal a una celda de Excel.
+    /// </summary>
+    /// <param name="dataCell">Celda a formatear</param>
+    /// <param name="decimalValor">Valor decimal a asignar</param>
+    private static void AplicarFormatoDecimalACelda(IXLCell dataCell, decimal decimalValor)
+    {
+        dataCell.Value = decimalValor;
+        dataCell.Style.NumberFormat.Format = FormatoDecimal;
     }
 
     /// <summary>

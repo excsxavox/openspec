@@ -59,7 +59,7 @@ public class ReporteVentasMappingProfile : Profile
                 FechaPrimerPago: src.FechaPrimerPago,
                 FormaPago: src.FormaPago,
                 TipoDeCuenta: src.TipoDeCuenta,
-                FechaVenta: Formato.DateTimeToString(src.FechaVenta),
+                FechaVenta: Formato.DateToString(src.FechaVenta),
                 TipoVenta: src.TipoVenta,
                 Estado: src.Estado,
                 MontoPago: src.MontoPago,

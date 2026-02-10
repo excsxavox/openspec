@@ -27,6 +27,12 @@ public sealed class ExcelColumnAttribute : Attribute
     public bool Hidden { get; set; }
 
     /// <summary>
+    /// Formato personalizado para la columna (ej: "#,##0.00" para decimales, "dd/MM/yyyy" para fechas).
+    /// Si no se especifica, se aplica el formato automático según el tipo de dato.
+    /// </summary>
+    public string? Format { get; set; }
+
+    /// <summary>
     /// Inicializa una nueva instancia del atributo ExcelColumn.
     /// </summary>
     public ExcelColumnAttribute()
