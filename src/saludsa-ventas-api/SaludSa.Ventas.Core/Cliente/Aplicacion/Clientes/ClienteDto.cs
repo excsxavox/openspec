@@ -19,9 +19,9 @@ public record ClienteDto(
     string? IdCatCiudadTrabajo,
     string? TelefonoTrabajo,
     bool Activo,
-    DateTime FechaCreacion,
+    DateTime? FechaCreacion,
     DateTime? FechaModificacion,
     DateTime? FechaEliminacion,
-    string UsuarioCreacion,
+    string? UsuarioCreacion,
     string? UsuarioModificacion,
     string? UsuarioEliminacion);

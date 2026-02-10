@@ -185,31 +185,37 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                 ProveedorOAuth.EntraId.ToStringValue());
             await _auditoria.RegistrarEventoAsync(eventoRefresh);
 
-            // 11. Obtener IdAffinity de CompaniaNegocio
+            // 11. Obtener IdAffinity, IdCodigoRol, CodigoRol y NombreCompania de CompaniaNegocio
             int? idAffinity = null;
+            Guid? idCodigoRol = null;
+            string? codigoRol = null;
+            string? nombreCompania = null;
             if (usuario.IdCompania.HasValue)
             {
                 try
                 {
-                    var (idAffinityObtenido, encontrado) = await _serviciosRefrescoToken.ServicioClienteUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                    var (idAffinityObtenido, encontrado, idCodigoRolObtenido, codigoRolObtenido, nombreCompaniaObtenido) = await _serviciosRefrescoToken.ServicioClienteUsuarios.ObtenerIdAffinityPorCompaniaAsync(
                         usuario.IdCompania.Value,
                         cancellationToken);
                     
-                    if (encontrado && idAffinityObtenido.HasValue)
+                    if (encontrado)
                     {
-                        idAffinity = idAffinityObtenido.Value;
+                        idAffinity = idAffinityObtenido;
+                        idCodigoRol = idCodigoRolObtenido;
+                        codigoRol = codigoRolObtenido;
+                        nombreCompania = nombreCompaniaObtenido;
                     }
                 }
                 catch (Exception ex)
                 {
                     _loggerEventGrid.Warning(
-                        "No se pudo obtener IdAffinity de CompaniaNegocio",
+                        "No se pudo obtener información de CompaniaNegocio",
                         new Dictionary<string, string>
                         {
                             { "IdCompania", usuario.IdCompania?.ToString() ?? "null" },
                             { "Error", ex.Message }
                         });
-                    // Continuar sin IdAffinity si hay error
+                    // Continuar sin información adicional si hay error
                 }
             }
 
@@ -231,7 +237,10 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                     usuario.NombreCompleto,
                     usuario.TipoUsuario,
                     usuario.IdCompania,
-                    idAffinity
+                    idAffinity,
+                    idCodigoRol,
+                    codigoRol,
+                    nombreCompania
                 )
             );
 

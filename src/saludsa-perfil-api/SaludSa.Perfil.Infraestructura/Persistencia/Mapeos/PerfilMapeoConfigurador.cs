@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SaludSa.Compartido.Infraestructura.Persistencia;
 using SaludSa.Perfil.Core.Dominio.Entidades;
 
 namespace SaludSa.Perfil.Infraestructura.Persistencia.Mapeos;
@@ -47,34 +48,7 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
         // Constraint esperado: FK_Perfil_CompaniaNegocios_IdTenant
 
         // Campos de auditoría
-        builder.Property(p => p.Activo)
-            .HasColumnName("Activo")
-            .IsRequired();
-
-        builder.Property(p => p.FechaCreacion)
-            .HasColumnName("FechaCreacion")
-            .IsRequired();
-
-        builder.Property(p => p.FechaModificacion)
-            .HasColumnName("FechaModificacion")
-            .IsRequired();
-
-        builder.Property(p => p.FechaEliminacion)
-            .HasColumnName("FechaEliminacion");
-
-        builder.Property(p => p.UsuarioCreacion)
-            .HasColumnName("UsuarioCreacion")
-            .HasMaxLength(100)
-            .IsRequired();
-
-        builder.Property(p => p.UsuarioModificacion)
-            .HasColumnName("UsuarioModificacion")
-            .HasMaxLength(100)
-            .IsRequired();
-
-        builder.Property(p => p.UsuarioEliminacion)
-            .HasColumnName("UsuarioEliminacion")
-            .HasMaxLength(100);
+        builder.ConfigureAuditoria();
 
         // Relaciones
         builder.HasMany(p => p.PerfilComponentesUI)

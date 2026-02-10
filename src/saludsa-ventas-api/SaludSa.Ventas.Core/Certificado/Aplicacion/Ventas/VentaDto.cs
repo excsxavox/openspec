@@ -16,7 +16,7 @@ public record VentaDto(
     int IdPlan,
     string IdCatPeriodicidadPago,
     decimal Monto,
-    List<Guid>? IdMetodosPago,  // Lista de IDs de métodos de pago (parseada desde JSON)
+    List<Guid>? IdMetodosPago,  // Lista de IDs de métodos de pago (parseada desde GUID string o JSON array para compatibilidad)
     string IdCatEtapa,
     string IdCatEstado,
     string IdCatTipoVenta,
@@ -25,9 +25,9 @@ public record VentaDto(
     Guid IdLugar,
     DateTime? FechaVenta,
     bool Activo,
-    DateTime FechaCreacion,
+    DateTime? FechaCreacion,
     DateTime? FechaModificacion,
     DateTime? FechaEliminacion,
-    string UsuarioCreacion,
+    string? UsuarioCreacion,
     string? UsuarioModificacion,
     string? UsuarioEliminacion);

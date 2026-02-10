@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace SaludSa.Compartido.Logging.EventGrid;
 
 /// <summary>
-/// Adaptador de logging que publica eventos a Azure Event Grid.
+/// Adaptador de logging que encola eventos para envío por lotes a Event Grid (no bloquea ni hace una HTTP por evento).
 /// </summary>
 public class EventGridLoggerAdapter : ILoggerPort
 {
@@ -17,16 +17,16 @@ public class EventGridLoggerAdapter : ILoggerPort
         WriteIndented = false
     };
 
-    private readonly EventGridPublisherClient _eventGridClient;
+    private readonly IEventGridEventQueue _queue;
     private readonly string _servicioOrigen;
     private readonly IHttpContextAccessor? _httpContextAccessor;
 
     public EventGridLoggerAdapter(
-        EventGridPublisherClient eventGridClient,
+        IEventGridEventQueue queue,
         string servicioOrigen,
         IHttpContextAccessor? httpContextAccessor = null)
     {
-        _eventGridClient = eventGridClient ?? throw new ArgumentNullException(nameof(eventGridClient));
+        _queue = queue ?? throw new ArgumentNullException(nameof(queue));
         _servicioOrigen = servicioOrigen ?? throw new ArgumentNullException(nameof(servicioOrigen));
         _httpContextAccessor = httpContextAccessor;
     }
@@ -80,18 +80,17 @@ public class EventGridLoggerAdapter : ILoggerPort
 
             var jsonData = JsonSerializer.Serialize(evento, JsonOptions);
 
-            var cloudEvent = new Azure.Messaging.CloudEvent(
-                source: $"/microservicio/{_servicioOrigen}",
-                type: evento.TipoEvento,
+            var eventGridEvent = new EventGridEvent(
+                subject: $"/microservicio/{_servicioOrigen}",
+                eventType: evento.TipoEvento,
                 data: BinaryData.FromString(jsonData),
-                dataContentType: "application/json"
+                dataVersion: "1.0"
             );
 
-            await _eventGridClient.SendEventAsync(cloudEvent);
+            await _queue.EnqueueAsync(eventGridEvent);
         }
         catch (Exception ex)
         {
-            // Intentar enviar el error de publicación a Event Grid
             try
             {
                 var errorEvento = new LogEvento
@@ -101,7 +100,7 @@ public class EventGridLoggerAdapter : ILoggerPort
                     CorrelacionId = ObtenerCorrelacionId(),
                     FechaEvento = DateTime.UtcNow,
                     Nivel = "ERROR",
-                    Mensaje = $"Error al publicar log a Event Grid. Nivel original: {nivel}",
+                    Mensaje = $"Error al encolar log a Event Grid. Nivel original: {nivel}",
                     Excepcion = ex.Message,
                     StackTrace = ex.StackTrace,
                     Propiedades = new Dictionary<string, string>
@@ -115,19 +114,18 @@ public class EventGridLoggerAdapter : ILoggerPort
 
                 var errorJsonData = JsonSerializer.Serialize(errorEvento, JsonOptions);
 
-                var errorCloudEvent = new Azure.Messaging.CloudEvent(
-                    source: $"/microservicio/{_servicioOrigen}",
-                    type: errorEvento.TipoEvento,
+                var errorEventGridEvent = new EventGridEvent(
+                    subject: $"/microservicio/{_servicioOrigen}",
+                    eventType: errorEvento.TipoEvento,
                     data: BinaryData.FromString(errorJsonData),
-                    dataContentType: "application/json"
+                    dataVersion: "1.0"
                 );
 
-                await _eventGridClient.SendEventAsync(errorCloudEvent);
+                await _queue.EnqueueAsync(errorEventGridEvent);
             }
             catch
             {
-                // Si también falla la publicación del error, silenciar para evitar bucles infinitos
-                // No lanzar excepción para que el flujo continúe normalmente
+                // Silenciar para evitar bucles
             }
         }
     }

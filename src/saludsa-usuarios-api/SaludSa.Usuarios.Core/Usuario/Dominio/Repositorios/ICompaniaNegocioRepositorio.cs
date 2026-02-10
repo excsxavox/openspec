@@ -13,6 +13,11 @@ public interface ICompaniaNegocioRepositorio
     Task<CompaniaNegocio?> ObtenerPorIdAsync(Guid idTenant, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene CompaniaNegocio con Compania por IdTenant
+    /// </summary>
+    Task<(CompaniaNegocio Negocio, Compania Compania)?> ObtenerPorIdConCompaniaAsync(Guid idTenant, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene todas las relaciones de negocio de un tenant
     /// NOTA: El parámetro idCompania es realmente un IdTenant
     /// </summary>

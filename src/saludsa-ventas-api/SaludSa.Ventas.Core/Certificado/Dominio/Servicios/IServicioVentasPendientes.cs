@@ -43,7 +43,7 @@ public class VentaPendiente
 
     public string Estado { get; init; } = string.Empty;
     public decimal Monto { get; init; }
-    public DateTime FechaCreacion { get; init; }
+    public DateTime? FechaCreacion { get; init; }
 
     public string Producto { get; init; } = string.Empty;
     public string Canal { get; init; } = string.Empty;

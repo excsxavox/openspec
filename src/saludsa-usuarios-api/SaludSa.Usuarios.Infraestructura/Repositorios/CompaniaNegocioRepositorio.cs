@@ -23,6 +23,21 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
             .FirstOrDefaultAsync(cn => cn.IdTenant == idTenant, cancellationToken);
     }
 
+    /// <summary>
+    /// Obtiene CompaniaNegocio con Compania por IdTenant
+    /// </summary>
+    public async Task<(CompaniaNegocio Negocio, Compania Compania)?> ObtenerPorIdConCompaniaAsync(Guid idTenant, CancellationToken cancellationToken = default)
+    {
+        var resultado = await (from negocio in _contexto.CompaniaNegocios
+                              join compania in _contexto.Companias
+                                  on negocio.IdCompania equals compania.IdCompania
+                              where negocio.IdTenant == idTenant
+                              select new { Negocio = negocio, Compania = compania })
+                              .FirstOrDefaultAsync(cancellationToken);
+
+        return resultado == null ? null : (resultado.Negocio, resultado.Compania);
+    }
+
     public async Task<List<CompaniaNegocio>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default)
     {
         // NOTA: El parámetro idCompania es realmente un IdTenant
@@ -294,6 +309,12 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
         var total = todosLosNegocios.Count;
 
         // Paso 7: Aplicar paginación con LINQ (Skip/Take) sobre la colección en memoria
+        // Si TamanoPagina es 0 o menor, retornar todos los registros sin paginación
+        if (opciones.TamanoPagina <= 0)
+        {
+            return (todosLosNegocios, total);
+        }
+
         var skip = (opciones.NumeroPagina - 1) * opciones.TamanoPagina;
         var negociosPaginados = todosLosNegocios
             .Skip(skip)

@@ -101,9 +101,8 @@ public partial class ActualizarUsuarioCasoDeUso
             solicitud.CodigoIdentificacion,
             UsuarioSistema);
 
-        // Actualizar código de usuario: si CodigoUsuario es null, usar el correo como fallback
-        // Si CodigoUsuario viene vacío, guardar string.Empty
-        var nombreUsuario = solicitud.CodigoUsuario ?? string.Empty;
+        // Si CodigoUsuario viene vacío o solo espacios, se guarda vacío en base de datos
+        var nombreUsuario = string.IsNullOrWhiteSpace(solicitud.CodigoUsuario) ? string.Empty : (solicitud.CodigoUsuario ?? string.Empty).Trim();
         usuario.ActualizarNombreUsuario(nombreUsuario, UsuarioSistema);
 
         // Actualizar estado si cambió
@@ -170,6 +169,7 @@ public partial class ActualizarUsuarioCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.NombreUsuario,
             usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),
@@ -479,7 +479,7 @@ public partial class ActualizarUsuarioCasoDeUso
                 ValidarCedula(identificacion);
                 break;
             case "PAS":
-                ValidarPasaporte(identificacion);
+                // Pasaporte: no se valida cantidad de caracteres
                 break;
             case "RUC":
                 ValidarRuc(identificacion);
@@ -497,14 +497,6 @@ public partial class ActualizarUsuarioCasoDeUso
         if (identificacion.Length != 10)
         {
             throw new ValidacionDominioExcepcion("La cédula debe tener exactamente 10 dígitos");
-        }
-    }
-
-    private static void ValidarPasaporte(string identificacion)
-    {
-        if (identificacion.Length != 13)
-        {
-            throw new ValidacionDominioExcepcion("El pasaporte debe tener exactamente 13 caracteres");
         }
     }
 

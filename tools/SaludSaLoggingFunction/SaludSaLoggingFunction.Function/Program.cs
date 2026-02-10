@@ -1,3 +1,5 @@
+using Azure.Extensions.AspNetCore.Configuration.Secrets;
+using Azure.Identity;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,13 +15,34 @@ var host = new HostBuilder()
     .ConfigureFunctionsWorkerDefaults()
     .ConfigureAppConfiguration((context, config) =>
     {
-        // Agregar configuración desde variables de entorno y local.settings.json
         config.AddEnvironmentVariables();
         if (context.HostingEnvironment.IsDevelopment())
         {
             config.AddJsonFile("local.settings.json", optional: true, reloadOnChange: true);
         }
-        // Key Vault se accede directamente desde TableStorageAdapter
+
+        var vaultUri = config.Build()["KeyVault:VaultUri"];
+        if (!string.IsNullOrWhiteSpace(vaultUri))
+        {
+            try
+            {
+                var credential = new DefaultAzureCredential();
+                config.AddAzureKeyVault(new Uri(vaultUri), credential);
+                var tempConfig = config.Build();
+                var serviceBusConnection = tempConfig["ServiceBus:Auditoria:ConnectionString"];
+                if (!string.IsNullOrWhiteSpace(serviceBusConnection))
+                {
+                    config.AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        { "ServiceBusConnection", serviceBusConnection }
+                    });
+                }
+            }
+            catch
+            {
+                // Key Vault opcional al arrancar; Table Storage y Service Bus pueden venir de local.settings
+            }
+        }
     })
     .ConfigureServices((context, services) =>
     {
@@ -45,12 +68,13 @@ var host = new HostBuilder()
         {
             var telemetryClient = sp.GetRequiredService<TelemetryClient>();
             var tableStorage = sp.GetService<ITableStoragePort>();
-            var logger = sp.GetService<ILogger<ProcesarLogUseCase>>();
+            var logger = sp.GetRequiredService<ILogger<ProcesarLogUseCase>>();
             return new ProcesarLogUseCase(telemetryClient, tableStorage, configuration, logger);
         });
         
         // 4. Funciones
         services.AddScoped<FnLoggingProcesar>();
+        services.AddScoped<FnLoggingProcesarServiceBus>();
     })
     .Build();
 

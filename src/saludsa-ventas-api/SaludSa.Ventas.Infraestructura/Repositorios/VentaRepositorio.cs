@@ -56,7 +56,7 @@ public class VentaRepositorio : IVentaRepositorio
             {
                 VentaId = venta.IdVentas,
                 EstadoActual = venta.IdCatEstado, // IdCatEstado es string
-                FechaCambio = venta.FechaModificacion ?? venta.FechaCreacion,
+                FechaCambio = venta.FechaModificacion, // Usar FechaModificacion directamente ya que siempre tiene valor
                 EstadoAnterior = null
             };
         }
@@ -102,8 +102,7 @@ public class VentaRepositorio : IVentaRepositorio
                 venta.IdCatEstado = nuevoEstado;
             }
             // Si está vacío, mantener el estado actual
-            venta.FechaModificacion = DateTime.UtcNow;
-            venta.UsuarioModificacion = usuarioId.ToString();
+            venta.MarcarModificacion(usuarioId.ToString());
 
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -135,22 +134,22 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo);
 
-            // Contar ventas activas antes de aplicar filtros
-            var totalActivas = await query.CountAsync(cancellationToken);
-            
-            // Logging de filtros aplicados
+            // Aplicar filtros antes de cualquier operación costosa
+            query = AplicarFiltros(query, filtros);
+
+            // Logging de filtros aplicados (sin COUNT costoso)
             _loggerEventGrid.Info("ConsultarAsync - Filtros aplicados", new Dictionary<string, string>
             {
                 { LogKeyIdCompania, filtros.IdCompania?.ToString() ?? "null" },
                 { "IdCatEstado", filtros.IdCatEstado ?? "null" },
-                { "TotalVentasActivas", totalActivas.ToString() },
                 { "Pagina", pagina.ToString() },
-                { "TamanoPagina", tamanoPagina.ToString() }
+                { "TamanoPagina", tamanoPagina.ToString() },
+                { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
 
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
-
+            
             // DIAGNÓSTICO: Consultar valores reales en la BD antes de aplicar filtros
             if (filtros.IdCompania.HasValue && !string.IsNullOrWhiteSpace(filtros.IdCatEstado))
             {
@@ -220,6 +219,7 @@ public class VentaRepositorio : IVentaRepositorio
 
             _loggerEventGrid.Info("ConsultarAsync - Resultados finales", new Dictionary<string, string>
             {
+                { "TotalRegistros", totalRegistros.ToString() },
                 { "TotalResultados", resultados.Count.ToString() }
             });
 
@@ -248,29 +248,20 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo);
 
-            // Contar ventas activas antes de aplicar filtros
-            var totalActivas = await query.CountAsync(cancellationToken);
-            
-            // Logging de filtros aplicados
+            // Aplicar filtros antes de cualquier operación costosa
+            query = AplicarFiltros(query, filtros);
+
+            // Logging de filtros aplicados (sin COUNT costoso)
             _loggerEventGrid.Info("ConsultarTodosAsync - Filtros aplicados", new Dictionary<string, string>
             {
                 { LogKeyIdCompania, filtros.IdCompania?.ToString() ?? "null" },
                 { "IdCatEstado", filtros.IdCatEstado ?? "null" },
-                { "TotalVentasActivas", totalActivas.ToString() }
+                { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
 
-            // Aplicar filtros
-            query = AplicarFiltros(query, filtros);
-
-            // Contar después de aplicar filtros
-            var totalDespuesFiltros = await query.CountAsync(cancellationToken);
-            
-            _loggerEventGrid.Info("ConsultarTodosAsync - Después de filtros", new Dictionary<string, string>
-            {
-                { "TotalDespuesFiltros", totalDespuesFiltros.ToString() }
-            });
-
-            // Aplicar ordenamiento y omitir IdCatFormaPago (no está en la entidad pero existe en BD)
+            // Aplicar ordenamiento y retornar entidades completas
+            // No usar Select para permitir que Entity Framework materialice todas las propiedades
+            // incluyendo las de auditoría (FechaCreacion, etc.) que tienen setters protected
             var resultados = await query
                 .OrderByDescending(v => v.FechaCreacion)
                 .Select(v => new Venta
@@ -291,7 +282,6 @@ public class VentaRepositorio : IVentaRepositorio
                     IdCatEtapa = v.IdCatEtapa,
                     IdCatEstado = v.IdCatEstado,
                     IdCatTipoVenta = v.IdCatTipoVenta,
-                    Activo = v.Activo,
                     IdVendedor = v.IdVendedor,
                     IdJerarquiaZona = v.IdJerarquiaZona,
                     IdLugar = v.IdLugar,
@@ -300,12 +290,8 @@ public class VentaRepositorio : IVentaRepositorio
                     CoberturaMesGracia = v.CoberturaMesGracia,
                     IdCatPeriodo = v.IdCatPeriodo,
                     AceptacionManejoInformacion = v.AceptacionManejoInformacion,
-                    FechaCreacion = v.FechaCreacion,
-                    FechaModificacion = v.FechaModificacion,
-                    FechaEliminacion = v.FechaEliminacion,
-                    UsuarioCreacion = v.UsuarioCreacion,
-                    UsuarioModificacion = v.UsuarioModificacion,
-                    UsuarioEliminacion = v.UsuarioEliminacion
+                    IdContratoAffinity = v.IdContratoAffinity,
+                    EstadoAffinity = v.EstadoAffinity
                 })
                 .ToListAsync(cancellationToken);
 
@@ -336,6 +322,7 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
+        // Este método ya no se usa directamente, se aplican los filtros paso a paso en ConsultarAsync
         query = AplicarFiltrosIds(query, filtros);
         query = AplicarFiltrosCatalogos(query, filtros);
         query = AplicarFiltrosMontos(query, filtros);
@@ -362,6 +349,7 @@ public class VentaRepositorio : IVentaRepositorio
         }
 
         // Filtro por múltiples clientes (busca donde contratante O titular esté en la lista)
+        // Optimizado: usar Contains que EF Core traduce eficientemente con índices apropiados
         if (filtros.IdsClientes != null && filtros.IdsClientes.Any())
         {
             var idsClientesList = filtros.IdsClientes.ToList();
@@ -384,6 +372,9 @@ public class VentaRepositorio : IVentaRepositorio
 
         if (filtros.IdPlan.HasValue)
             query = query.Where(v => v.IdPlan == filtros.IdPlan.Value);
+
+        if (filtros.IdJerarquiaZona.HasValue && filtros.IdJerarquiaZona.Value != Guid.Empty)
+            query = query.Where(v => v.IdJerarquiaZona == filtros.IdJerarquiaZona.Value);
 
         return query;
     }
@@ -441,14 +432,23 @@ public class VentaRepositorio : IVentaRepositorio
             query = query.Where(v => v.FechaCreacion <= filtros.FechaCreacionHasta.Value);
 
         // Filtros por FechaVenta (campo usado para el filtrado de fechas desde/hasta)
+        // Si FechaVenta es null, usar FechaCreacion como alternativa
         if (filtros.FechaVentaDesde.HasValue)
-            query = query.Where(v => v.FechaVenta != null && v.FechaVenta >= filtros.FechaVentaDesde.Value);
+        {
+            // Incluir desde el inicio del día: desde las 00:00:00 del día especificado
+            var fechaDesdeInclusive = filtros.FechaVentaDesde.Value.Date;
+            query = query.Where(v => 
+                (v.FechaVenta.HasValue && v.FechaVenta.Value >= fechaDesdeInclusive) ||
+                (!v.FechaVenta.HasValue && v.FechaCreacion >= fechaDesdeInclusive));
+        }
 
         if (filtros.FechaVentaHasta.HasValue)
         {
             // Incluir el día completo: hasta las 23:59:59.999 del día especificado
             var fechaHastaInclusive = filtros.FechaVentaHasta.Value.Date.AddDays(1).AddTicks(-1);
-            query = query.Where(v => v.FechaVenta != null && v.FechaVenta <= fechaHastaInclusive);
+            query = query.Where(v => 
+                (v.FechaVenta.HasValue && v.FechaVenta.Value <= fechaHastaInclusive) ||
+                (!v.FechaVenta.HasValue && v.FechaCreacion <= fechaHastaInclusive));
         }
 
         return query;

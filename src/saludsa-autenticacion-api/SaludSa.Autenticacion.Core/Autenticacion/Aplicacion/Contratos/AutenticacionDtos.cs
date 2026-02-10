@@ -47,7 +47,10 @@ public record UsuarioInfoRespuesta(
     string? NombreCompleto,
     string TipoUsuario,
     Guid? IdCompania, // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
-    int? IdAffinity // IdAffinity de la compañía negocio (opcional)
+    int? IdAffinity, // IdAffinity de la compañía negocio (opcional)
+    Guid? IdCodigoRol, // IdCodigoRol de CompaniaNegocio (opcional)
+    string? CodigoRol, // CodigoRol de CompaniaNegocio (opcional)
+    string? NombreCompania // Nombre de la compañía (RazonSocial) (opcional)
 );
 
 /// <summary>

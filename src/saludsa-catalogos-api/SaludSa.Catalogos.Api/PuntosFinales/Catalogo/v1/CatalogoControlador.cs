@@ -5,6 +5,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities;
 using System.Diagnostics;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
@@ -19,24 +20,22 @@ public class CatalogoControlador : ControllerBase
 {
     private readonly CatalogoCasosDeUsoAgrupados _casosDeUso;
     private readonly CatalogoServiciosInfraestructuraAgrupados _serviciosInfraestructura;
-    private readonly ILogger<CatalogoControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
     public CatalogoControlador(
         CatalogoCasosDeUsoAgrupados casosDeUso,
         CatalogoServiciosInfraestructuraAgrupados serviciosInfraestructura,
-        ILogger<CatalogoControlador> logger,
         ILoggerPort loggerEventGrid)
     {
         _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _serviciosInfraestructura = serviciosInfraestructura ?? throw new ArgumentNullException(nameof(serviciosInfraestructura));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
     /// Obtener catálogo dinámico desde caché
     /// </summary>
+    /// <param name="soloActivos">Si true (por defecto), solo se devuelven ítems activos. Si false, se devuelven todos (activos e inactivos).</param>
     [HttpGet("catalogo/{tipoCatalogo}")]
     [ProducesResponseType(typeof(RespuestaApi<object>), 200)]
     [ProducesResponseType(typeof(RespuestaApi), 400)]
@@ -45,10 +44,11 @@ public class CatalogoControlador : ControllerBase
     public async Task<IActionResult> ObtenerCatalogo(
         [FromRoute] string tipoCatalogo,
         [FromQuery] int? classificationId = null,
+        [FromQuery] bool soloActivos = true,
         CancellationToken cancellationToken = default)
     {
         var parametros = _serviciosInfraestructura.ProveedorParametrosQuery.ObtenerParametros();
-        var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId);
+        var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId, soloActivos);
 
         _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo} con classificationId: {classificationId?.ToString() ?? "sin filtro"}");
 
@@ -71,7 +71,8 @@ public class CatalogoControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtener empresas con filtro opcional por classification_id
+    /// Obtener empresas con filtro opcional por classification_id.
+    /// Por defecto solo se devuelven empresas activas; con soloActivos=false se devuelven todas.
     /// </summary>
     [HttpPost("catalogo/empresas")]
     [ProducesResponseType(typeof(RespuestaApi<object>), 200)]
@@ -82,7 +83,7 @@ public class CatalogoControlador : ControllerBase
         [FromBody] ObtenerEmpresasRequest? request = null,
         CancellationToken cancellationToken = default)
     {
-        var requestFinal = request ?? new ObtenerEmpresasRequest();
+        var requestFinal = request ?? new ObtenerEmpresasRequest(ClassificationId: null, SoloActivos: true);
 
         var classificationIdStr = requestFinal.ClassificationId?.ToString() ?? "sin filtro";
         _loggerEventGrid.Info($"Consultando empresas con classification_id: {classificationIdStr}");
@@ -110,6 +111,7 @@ public class CatalogoControlador : ControllerBase
     /// </summary>
     /// <param name="idSponsor">Identificador del sponsor</param>
     /// <param name="tipoCliente">Tipo de cliente: NATURAL, JURIDICO o vacío para todos</param>
+    /// <param name="soloActivos">Si true (por defecto), solo grupos con planes is_available_for_form; si false, todos</param>
     [HttpGet("catalogo/grupos-producto")]
     [ProducesResponseType(typeof(RespuestaApi<ObtenerGruposProductoResponse>), 200)]
     [ProducesResponseType(typeof(RespuestaApi), 400)]
@@ -118,11 +120,12 @@ public class CatalogoControlador : ControllerBase
     public async Task<IActionResult> ObtenerGruposProducto(
         [FromQuery] long idSponsor,
         [FromQuery] string? tipoCliente = null,
+        [FromQuery] bool soloActivos = true,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {idSponsor}, tipoCliente: {tipoCliente ?? "todos"}");
+        _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {idSponsor}, tipoCliente: {tipoCliente ?? "todos"}, soloActivos: {soloActivos}");
 
-        var request = new ObtenerGruposProductoRequest(idSponsor, tipoCliente);
+        var request = new ObtenerGruposProductoRequest(idSponsor, tipoCliente, SoloActivos: soloActivos);
         var resultado = await _casosDeUso.Consultas.ObtenerGruposProducto.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
@@ -279,11 +282,9 @@ public class CatalogoControlador : ControllerBase
         [FromBody] RegistrarPersonaRequest request,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Registrando persona en Affinity - Identificación: {request.Identificacion}");
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("POST /api/catalogos/v1/registrar-persona - Identificación: {Identificacion}", request.Identificacion);
-        }
+        _loggerEventGrid.Info(
+            "Registrando persona en Affinity",
+            new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
         var resultado = await _casosDeUso.Registros.RegistrarPersona.EjecutarAsync(request, cancellationToken);
 
@@ -323,35 +324,61 @@ public class CatalogoControlador : ControllerBase
         [FromBody] RegistrarPropiedadRequest request,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Registrando propiedad en Affinity - Identificación: {request.Identificacion}");
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("POST /api/catalogos/v1/registrar-propiedad - Identificación: {Identificacion}", request.Identificacion);
-        }
+        _loggerEventGrid.Info(
+            "Registrando propiedad en Affinity",
+            new Dictionary<string, string> { { "Identificacion", request.Identificacion } });
 
         var resultado = await _casosDeUso.Registros.RegistrarPropiedad.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
-            _loggerEventGrid.Warning($"Error al registrar propiedad: {resultado.MensajeError}");
-
-            var respuestaError = new RespuestaError(resultado.MensajeError ?? "Error", "AFFINITY_ERROR")
-            {
-                IdTraza = Activity.Current?.TraceId.ToString() ?? _serviciosInfraestructura.ProveedorIdTrace.ObtenerIdTrace()
-            };
-
-            if (resultado.Errores != null)
-            {
-                foreach (var error in resultado.Errores)
-                {
-                    respuestaError.Errores.Add(new ErrorDetalle(error, "ERROR_AFFINITY"));
-                }
-            }
-
-            return BadRequest(respuestaError);
+            return ManejarErrorRegistroPropiedad(resultado);
         }
 
         _loggerEventGrid.Info($"Propiedad registrada exitosamente - ContratoId: {resultado.Data?.ContratoId}");
         return Ok(RespuestaApi<RegistrarPropiedadResponse>.Exito(resultado.Data!, "Propiedad registrada exitosamente"));
+    }
+
+    private BadRequestObjectResult ManejarErrorRegistroPropiedad(RegistrarPropiedadResultado resultado)
+    {
+        _loggerEventGrid.Warning($"Error al registrar propiedad: {resultado.MensajeError}");
+
+        var mensajeError = ObtenerMensajeError(resultado);
+        
+        if (AffinityErrorHelper.EsJsonErrorAffinity(mensajeError))
+        {
+            return BadRequest(System.Text.Json.JsonSerializer.Deserialize<object>(mensajeError));
+        }
+
+        var respuestaError = new RespuestaError(mensajeError, "AFFINITY_ERROR")
+        {
+            IdTraza = Activity.Current?.TraceId.ToString() ?? _serviciosInfraestructura.ProveedorIdTrace.ObtenerIdTrace()
+        };
+
+        if (resultado.Errores != null)
+        {
+            foreach (var error in resultado.Errores)
+            {
+                respuestaError.Errores.Add(new ErrorDetalle(error, "ERROR_AFFINITY"));
+            }
+        }
+
+        return BadRequest(respuestaError);
+    }
+
+    private static string ObtenerMensajeError(RegistrarPropiedadResultado resultado)
+    {
+        var mensajeError = resultado.MensajeError ?? "Error";
+        
+        if ((string.IsNullOrWhiteSpace(mensajeError) || mensajeError == "Error") &&
+            resultado is RegistrarPropiedadResultado resultadoPropiedad && 
+            !string.IsNullOrWhiteSpace(resultadoPropiedad.JsonRespuesta))
+        {
+            return AffinityErrorHelper.ObtenerMensajeErrorAffinity(
+                resultadoPropiedad.JsonRespuesta,
+                mensajeError);
+        }
+        
+        return mensajeError;
     }
 }

@@ -81,8 +81,7 @@ public class ActualizarMetodoPagoCasoDeUso : IActualizarMetodoPagoCasoDeUso
             metodoPagoParaActualizar.IdCatTipoMetodoPago = request.IdCatTipoMetodoPago;
             metodoPagoParaActualizar.InformacionMetodoPago = informacionMetodoPagoJson;
             metodoPagoParaActualizar.Observaciones = request.Observaciones;
-            metodoPagoParaActualizar.FechaModificacion = DateTime.UtcNow;
-            metodoPagoParaActualizar.UsuarioModificacion = usuarioAuditoria;
+            metodoPagoParaActualizar.MarcarModificacion(usuarioAuditoria);
 
             // Guardar cambios
             var metodoPagoActualizado = await _repositorio.ActualizarAsync(metodoPagoParaActualizar, cancellationToken);
@@ -90,7 +89,7 @@ public class ActualizarMetodoPagoCasoDeUso : IActualizarMetodoPagoCasoDeUso
             var response = new ActualizarMetodoPagoResponse
             {
                 IdMetodosPago = metodoPagoActualizado.IdMetodosPago,
-                FechaModificacion = metodoPagoActualizado.FechaModificacion!.Value
+                FechaModificacion = DateTime.UtcNow // Usar el mismo valor establecido en la línea 84
             };
 
             return Resultado<ActualizarMetodoPagoResponse>.Exito(response);

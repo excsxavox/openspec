@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
@@ -96,11 +96,8 @@ public class CrearVentaConClienteCasoDeUso
     {
         if (request.Contratante == null && request.Empresa == null)
         {
-            return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Exito(
-                (null, 
-                 new ClienteInfo { IdCliente = Guid.Empty, IdInterviniente = Guid.Empty, Tipo = TipoCliente.Titular },
-                 new ClienteInfo { IdCliente = Guid.Empty, IdInterviniente = Guid.Empty, Tipo = TipoCliente.Facturacion },
-                 null));
+            return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Fallo(
+                "Debe proporcionarse Contratante o Empresa");
         }
         return null;
     }
@@ -192,9 +189,22 @@ public class CrearVentaConClienteCasoDeUso
                 contratanteInfo, intervinienteCargado, TipoCliente.Titular));
         }
 
-        var titular = request.Titular ?? throw new ArgumentNullException(nameof(request));
+        // Titular es opcional - si no viene, crear ClienteInfo vacío
+        if (request.Titular == null)
+        {
+            return Resultado<ClienteInfo>.Exito(new ClienteInfo
+            {
+                IdCliente = Guid.Empty,
+                IdInterviniente = Guid.Empty,
+                ClienteCreado = false,
+                EsActualizacion = false,
+                IntervinienteExistente = null,
+                Tipo = TipoCliente.Titular
+            });
+        }
+
         return await ProcesarTitularAsync(
-            titular, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
+            request.Titular, contratanteInfo, idCompania, usuarioAuditoria, cancellationToken);
     }
 
     /// <summary>
@@ -215,9 +225,22 @@ public class CrearVentaConClienteCasoDeUso
                 contratanteInfo, intervinienteCargado, TipoCliente.Facturacion));
         }
 
-        var facturacion = request.Facturacion ?? throw new ArgumentNullException(nameof(request));
+        // Facturación es opcional - si no viene, crear ClienteInfo vacío
+        if (request.Facturacion == null)
+        {
+            return Resultado<ClienteInfo>.Exito(new ClienteInfo
+            {
+                IdCliente = Guid.Empty,
+                IdInterviniente = Guid.Empty,
+                ClienteCreado = false,
+                EsActualizacion = false,
+                IntervinienteExistente = null,
+                Tipo = TipoCliente.Facturacion
+            });
+        }
+
         return await ProcesarFacturacionAsync(
-            facturacion, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
+            request.Facturacion, contratanteInfo, idCompania, usuarioAuditoria, cancellationToken);
     }
 
     /// <summary>
@@ -347,11 +370,18 @@ public class CrearVentaConClienteCasoDeUso
     /// </summary>
     private async Task<Resultado<ClienteInfo>> ProcesarTitularAsync(
         ClienteIntervinienteRequest titularRequest,
-        ClienteInfo contratanteInfo,
+        ClienteInfo? contratanteInfo,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
+        // Si no hay contratante, procesar titular como persona independiente
+        if (contratanteInfo == null)
+        {
+            return await ProcesarTitularDiferenteAsync(
+                titularRequest, null, idCompania, usuarioAuditoria, cancellationToken);
+        }
+
         // Verificar si es la misma persona que el contratante (por IdIntervinientes)
         if (EsMismoIntervinientePorId(titularRequest, contratanteInfo))
         {
@@ -374,8 +404,11 @@ public class CrearVentaConClienteCasoDeUso
     /// </summary>
     private static bool EsMismoIntervinientePorId(
         ClienteIntervinienteRequest titularRequest,
-        ClienteInfo contratanteInfo)
+        ClienteInfo? contratanteInfo)
     {
+        if (contratanteInfo == null)
+            return false;
+
         return titularRequest.IdIntervinientes.HasValue &&
                titularRequest.IdIntervinientes.Value == contratanteInfo.IdInterviniente &&
                contratanteInfo.IdInterviniente != Guid.Empty;
@@ -386,8 +419,11 @@ public class CrearVentaConClienteCasoDeUso
     /// </summary>
     private static bool EsMismoIntervinientePorIdentificacion(
         ClienteIntervinienteRequest titularRequest,
-        ClienteInfo contratanteInfo)
+        ClienteInfo? contratanteInfo)
     {
+        if (contratanteInfo == null)
+            return false;
+
         var numeroIdentificacionTitular = titularRequest.IntervinienteCompleto?.NumeroIdentificacion?.Trim();
         var numeroIdentificacionContratante = contratanteInfo.IntervinienteExistente?.NumeroIdentificacion?.Trim();
 
@@ -418,7 +454,7 @@ public class CrearVentaConClienteCasoDeUso
     /// </summary>
     private async Task<Resultado<ClienteInfo>> ProcesarTitularDiferenteAsync(
         ClienteIntervinienteRequest titularRequest,
-        ClienteInfo contratanteInfo,
+        ClienteInfo? contratanteInfo,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
@@ -432,8 +468,8 @@ public class CrearVentaConClienteCasoDeUso
 
         var titularInfo = resultado.Valor!;
 
-        // Verificar nuevamente si después de procesar resultó ser el mismo interviniente
-        if (EsMismoIntervinienteDespuesDeProcesar(titularInfo, contratanteInfo))
+        // Verificar nuevamente si después de procesar resultó ser el mismo interviniente (solo si hay contratante)
+        if (contratanteInfo != null && EsMismoIntervinienteDespuesDeProcesar(titularInfo, contratanteInfo))
         {
             return CrearClienteInfoMismoContratante(contratanteInfo);
         }
@@ -448,8 +484,11 @@ public class CrearVentaConClienteCasoDeUso
     /// </summary>
     private static bool EsMismoIntervinienteDespuesDeProcesar(
         ClienteInfo titularInfo,
-        ClienteInfo contratanteInfo)
+        ClienteInfo? contratanteInfo)
     {
+        if (contratanteInfo == null)
+            return false;
+
         // Verificar por IdIntervinientes
         if (titularInfo.IdInterviniente == contratanteInfo.IdInterviniente &&
             contratanteInfo.IdInterviniente != Guid.Empty)
@@ -606,11 +645,18 @@ public class CrearVentaConClienteCasoDeUso
     /// </summary>
     private async Task<Resultado<ClienteInfo>> ProcesarFacturacionAsync(
         IntervinienteFacturacionRequest facturacionRequest,
-        ClienteInfo contratanteInfo,
+        ClienteInfo? contratanteInfo,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
+        // Si no hay contratante, procesar facturación como persona independiente
+        if (contratanteInfo == null)
+        {
+            return await ProcesarFacturacionDiferenteAsync(
+                facturacionRequest, null, idCompania, usuarioAuditoria, cancellationToken);
+        }
+
         // Verificar si es la misma persona que el contratante (por IdIntervinientes)
         if (EsMismoIntervinienteFacturacionPorId(facturacionRequest, contratanteInfo))
         {
@@ -719,7 +765,7 @@ public class CrearVentaConClienteCasoDeUso
     /// </summary>
     private async Task<Resultado<ClienteInfo>> ProcesarFacturacionDiferenteAsync(
         IntervinienteFacturacionRequest facturacionRequest,
-        ClienteInfo contratanteInfo,
+        ClienteInfo? contratanteInfo,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
@@ -733,8 +779,8 @@ public class CrearVentaConClienteCasoDeUso
 
         var facturacionInfo = resultado.Valor!;
 
-        // Verificar nuevamente si después de procesar resultó ser el mismo interviniente
-        if (EsMismoIntervinienteDespuesDeProcesar(facturacionInfo, contratanteInfo))
+        // Verificar nuevamente si después de procesar resultó ser el mismo interviniente (solo si hay contratante)
+        if (contratanteInfo != null && EsMismoIntervinienteDespuesDeProcesar(facturacionInfo, contratanteInfo))
         {
             return CrearClienteInfoFacturacionMismoContratante(contratanteInfo);
         }
@@ -750,7 +796,7 @@ public class CrearVentaConClienteCasoDeUso
     private async Task<Resultado<ClienteInfo>> ProcesarClienteFacturacionAsync(
         IntervinienteFacturacionRequest facturacionRequest,
         ClienteInfo facturacionInfo,
-        ClienteInfo contratanteInfo,
+        ClienteInfo? contratanteInfo,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
@@ -770,8 +816,9 @@ public class CrearVentaConClienteCasoDeUso
 
             facturacionInfo = resultadoGuardar.Valor!;
 
-            // Verificar una última vez si el interviniente creado es el mismo que el contratante
-            if (facturacionInfo.IdInterviniente == contratanteInfo.IdInterviniente &&
+            // Verificar una última vez si el interviniente creado es el mismo que el contratante (solo si hay contratante)
+            if (contratanteInfo != null &&
+                facturacionInfo.IdInterviniente == contratanteInfo.IdInterviniente &&
                 contratanteInfo.IdInterviniente != Guid.Empty)
             {
                 return CrearClienteInfoFacturacionMismoContratante(contratanteInfo);

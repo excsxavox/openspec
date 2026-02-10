@@ -79,7 +79,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             jsonPlanes,
             idGruposProducto,
             request.Periodicidad,
-            tipoIdentificacionParaFiltro);
+            tipoIdentificacionParaFiltro,
+            (request.SoloActivos ?? true));
 
         if (planesAgrupados.Count == 0)
             return CrearResultadoError("No se encontraron planes que coincidan con los criterios de búsqueda");
@@ -97,6 +98,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         var gruposProducto = await ObtenerGruposProductoAsync(
             request.IdSponsor,
             idGruposProducto,
+            (request.SoloActivos ?? true),
             cancellationToken);
 
         var periodicidadesDisponibles = ObtenerPeriodicidadesDisponibles(planesAgrupados);
@@ -184,12 +186,12 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
         if (request.TipoIdentificacion.HasValue)
         {
-            var gruposExtraidos = ExtraerGruposDePlanesFiltrados(planesArray, request.TipoIdentificacion.Value);
+            var gruposExtraidos = ExtraerGruposDePlanesFiltrados(planesArray, request.TipoIdentificacion.Value, (request.SoloActivos ?? true));
             if (gruposExtraidos.Count == 0)
             {
                 // Si no se encuentran grupos con el filtro de tipo de identificación,
                 // intentar obtener todos los grupos disponibles (sin filtro)
-                var todosLosGrupos = ExtraerTodosLosGruposDisponibles(planesArray);
+                var todosLosGrupos = ExtraerTodosLosGruposDisponibles(planesArray, (request.SoloActivos ?? true));
                 if (todosLosGrupos.Count > 0)
                 {
                     // Devolver los grupos y false para indicar que NO se debe usar el filtro de tipoIdentificacion
@@ -211,7 +213,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         else if (idGruposProducto.Count == 0)
         {
             // Si no se proporciona tipo de identificación ni grupos, obtener todos los grupos disponibles
-            idGruposProducto = ExtraerTodosLosGruposDisponibles(planesArray);
+            idGruposProducto = ExtraerTodosLosGruposDisponibles(planesArray, (request.SoloActivos ?? true));
             return (idGruposProducto, false);
         }
 
@@ -289,7 +291,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return jsonElement;
     }
 
-    private List<long> ExtraerGruposDePlanesFiltrados(JsonElement planesArray, int tipoIdentificacion)
+    private List<long> ExtraerGruposDePlanesFiltrados(JsonElement planesArray, int tipoIdentificacion, bool soloActivos)
     {
         var grupos = new HashSet<long>();
         var tipoIdentificacionStr = tipoIdentificacion.ToString();
@@ -298,7 +300,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         {
             try
             {
-                if (!EsPlanValidoParaExtraccion(plan, tipoIdentificacionStr, out var grupoId))
+                if (!EsPlanValidoParaExtraccion(plan, tipoIdentificacionStr, soloActivos, out var grupoId))
                     continue;
 
                 if (grupoId.HasValue)
@@ -315,11 +317,11 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return grupos.ToList();
     }
 
-    private static bool EsPlanValidoParaExtraccion(JsonElement plan, string tipoIdentificacionStr, out long? grupoId)
+    private static bool EsPlanValidoParaExtraccion(JsonElement plan, string tipoIdentificacionStr, bool soloActivos, out long? grupoId)
     {
         grupoId = null;
 
-        if (!EsPlanActivo(plan))
+        if (soloActivos && !EsPlanActivo(plan))
             return false;
 
         if (!CumpleFiltroTipoIdentificacion(plan, tipoIdentificacionStr))
@@ -335,7 +337,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     /// <summary>
     /// Extrae todos los IDs de grupos de productos disponibles sin filtrar por tipo de identificación
     /// </summary>
-    private static List<long> ExtraerTodosLosGruposDisponibles(JsonElement planesArray)
+    private static List<long> ExtraerTodosLosGruposDisponibles(JsonElement planesArray, bool soloActivos)
     {
         var grupos = new HashSet<long>();
 
@@ -343,7 +345,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         {
             try
             {
-                if (!EsPlanActivo(plan))
+                if (soloActivos && !EsPlanActivo(plan))
                     continue;
 
                 if (!plan.TryGetProperty(PRODUCT_GROUP_ID, out var groupIdProp))
@@ -370,6 +372,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     private async Task<List<GrupoProductoConPlanesDto>> ObtenerGruposProductoAsync(
         long sponsorId,
         List<long> idGrupos,
+        bool soloActivos,
         CancellationToken cancellationToken)
     {
         try
@@ -378,7 +381,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             if (grupos.Count > 0)
                 return OrdenarGrupos(grupos);
 
-            grupos = await ObtenerGruposDesdePlanesAsync(sponsorId, idGrupos, cancellationToken);
+            grupos = await ObtenerGruposDesdePlanesAsync(sponsorId, idGrupos, soloActivos, cancellationToken);
             return OrdenarGrupos(grupos);
         }
         catch (Exception ex)
@@ -422,6 +425,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     private async Task<List<GrupoProductoConPlanesDto>> ObtenerGruposDesdePlanesAsync(
         long sponsorId,
         List<long> idGrupos,
+        bool soloActivos,
         CancellationToken cancellationToken)
     {
         var clavePlanes = $"affinity:catalogos:planes:sponsor_id={sponsorId}";
@@ -438,7 +442,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             return new List<GrupoProductoConPlanesDto>();
         }
         
-        return ExtraerGruposDesdePlanes(planesArray, idGrupos);
+        return ExtraerGruposDesdePlanes(planesArray, idGrupos, soloActivos);
     }
 
     /// <summary>
@@ -521,7 +525,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     /// <summary>
     /// Extrae información de grupos desde los planes (fallback si no hay caché de grupos)
     /// </summary>
-    private List<GrupoProductoConPlanesDto> ExtraerGruposDesdePlanes(JsonElement planesArray, List<long> idGrupos)
+    private List<GrupoProductoConPlanesDto> ExtraerGruposDesdePlanes(JsonElement planesArray, List<long> idGrupos, bool soloActivos)
     {
         var gruposDict = new Dictionary<long, GrupoProductoConPlanesDto>();
 
@@ -529,7 +533,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         {
             try
             {
-                if (!ValidarPlanParaExtraccionGrupo(plan, idGrupos, out var grupoId))
+                if (!ValidarPlanParaExtraccionGrupo(plan, idGrupos, soloActivos, out var grupoId))
                     continue;
 
                 if (gruposDict.TryGetValue(grupoId!.Value, out var existing))
@@ -550,11 +554,11 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return gruposDict.Values.ToList();
     }
 
-    private static bool ValidarPlanParaExtraccionGrupo(JsonElement plan, List<long> idGrupos, out long? grupoId)
+    private static bool ValidarPlanParaExtraccionGrupo(JsonElement plan, List<long> idGrupos, bool soloActivos, out long? grupoId)
     {
         grupoId = null;
 
-        if (!EsPlanActivo(plan))
+        if (soloActivos && !EsPlanActivo(plan))
             return false;
 
         if (!plan.TryGetProperty(PRODUCT_GROUP_ID, out var groupIdProp))
@@ -605,7 +609,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         string jsonPlanes,
         List<long> idGruposProducto,
         string? periodicidadFiltro,
-        int? tipoIdentificacion = null)
+        int? tipoIdentificacion = null,
+        bool soloActivos = true)
     {
         try
         {
@@ -618,7 +623,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             }
             
             var tipoIdentificacionStr = tipoIdentificacion?.ToString();
-            var planesAgrupados = ProcesarPlanesArray(planesArray, idGruposProducto, periodicidadFiltro, tipoIdentificacionStr);
+            var planesAgrupados = ProcesarPlanesArray(planesArray, idGruposProducto, periodicidadFiltro, tipoIdentificacionStr, soloActivos);
             return ConstruirYOrdenarPlanes(planesAgrupados);
         }
         catch (Exception ex)
@@ -632,7 +637,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         JsonElement planesArray,
         List<long> idGruposProducto,
         string? periodicidadFiltro,
-        string? tipoIdentificacionStr)
+        string? tipoIdentificacionStr,
+        bool soloActivos)
     {
         var planesAgrupados = new Dictionary<string, PlanAgrupadoBuilder>();
 
@@ -640,7 +646,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         {
             try
             {
-                ProcesarPlanIndividual(plan, planesAgrupados, idGruposProducto, periodicidadFiltro, tipoIdentificacionStr);
+                ProcesarPlanIndividual(plan, planesAgrupados, idGruposProducto, periodicidadFiltro, tipoIdentificacionStr, soloActivos);
             }
             catch (Exception ex)
             {
@@ -666,9 +672,10 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         Dictionary<string, PlanAgrupadoBuilder> planesAgrupados,
         List<long> idGruposProducto,
         string? periodicidadFiltro,
-        string? tipoIdentificacionStr)
+        string? tipoIdentificacionStr,
+        bool soloActivos)
     {
-        if (!ValidarPlanBasico(plan, tipoIdentificacionStr))
+        if (!ValidarPlanBasico(plan, tipoIdentificacionStr, soloActivos))
             return;
 
         if (!ValidarGrupoProducto(plan, idGruposProducto, out var grupoId))
@@ -691,9 +698,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
     }
 
-    private static bool ValidarPlanBasico(JsonElement plan, string? tipoIdentificacionStr)
+    private static bool ValidarPlanBasico(JsonElement plan, string? tipoIdentificacionStr, bool soloActivos)
     {
-        if (!EsPlanActivo(plan))
+        if (soloActivos && !EsPlanActivo(plan))
             return false;
 
         if (!string.IsNullOrEmpty(tipoIdentificacionStr) && !CumpleFiltroTipoIdentificacion(plan, tipoIdentificacionStr))

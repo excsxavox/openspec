@@ -103,7 +103,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 _logger.LogInformation("Consultando IdAffinity para IdCompania: {IdCompania}", idCompania);
             }
 
-            var (idAffinity, encontrado) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
+            var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
                 idCompania,
                 context.CancellationToken);
 
@@ -113,17 +113,23 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             {
                 var idAffinityString = idAffinity?.ToString() ?? "null";
                 _logger.LogInformation(
-                    "Resultado de consulta IdAffinity - IdCompania: {IdCompania}, IdAffinity: {IdAffinity}, Encontrado: {Encontrado}, IdAffinityRespuesta: {IdAffinityRespuesta}",
+                    "Resultado de consulta IdAffinity - IdCompania: {IdCompania}, IdAffinity: {IdAffinity}, Encontrado: {Encontrado}, IdAffinityRespuesta: {IdAffinityRespuesta}, IdCodigoRol: {IdCodigoRol}, CodigoRol: {CodigoRol}, NombreCompania: {NombreCompania}",
                     idCompania,
                     idAffinityString,
                     encontrado,
-                    idAffinityRespuesta);
+                    idAffinityRespuesta,
+                    idCodigoRol?.ToString() ?? string.Empty,
+                    codigoRol ?? string.Empty,
+                    nombreCompania ?? string.Empty);
             }
 
             return new UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta
             {
                 IdAffinity = idAffinityRespuesta,
-                Encontrado = encontrado
+                Encontrado = encontrado,
+                IdCodigoRol = idCodigoRol?.ToString() ?? string.Empty,
+                CodigoRol = codigoRol ?? string.Empty,
+                NombreCompania = nombreCompania ?? string.Empty
             };
         }
         catch (Exception ex)
@@ -153,7 +159,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             IdCompania = usuario.IdCompania.ToString(), // IdTenant de CompaniaNegocio
             EsActivo = usuario.Activo,
             FechaCreacion = usuario.FechaCreacion.ToString("o"),
-            FechaModificacion = usuario.FechaModificacion.ToString("o"),
+            FechaModificacion = usuario.FechaModificacion?.ToString("o") ?? string.Empty,
             IdAffinity = usuario.IdAffinity ?? 0, // Si es null, se envía 0 (gRPC no acepta null en int32)
             Documento = usuario.Identificacion ?? string.Empty // Número de identificación del usuario
         };

@@ -75,6 +75,7 @@ public record UsuarioRespuesta(
     string Nombre,
     string Apellido,
     string NombreCompleto,
+    string NombreUsuario, // Nombre de usuario (login)
     string Identificacion, // Documento de identificación
     TipoUsuario Tipo,
     string TipoDescripcion,
@@ -82,7 +83,7 @@ public record UsuarioRespuesta(
     Guid? IdPerfil, // ID del perfil activo del usuario (null si no tiene perfil)
     bool Activo,
     DateTime FechaCreacion,
-    DateTime FechaModificacion,
+    DateTime? FechaModificacion,
     ZonaJerarquiaDto? ZonaJerarquia, // Jerarquía de zona desde la hoja hacia arriba
     List<LugarJerarquiaDto> Lugares, // Lista de lugares con sus jerarquías hacia arriba
     Guid? TipoIdentificacion, // Tipo de identificación del usuario
@@ -122,22 +123,62 @@ public record ObtenerPorCorreoSolicitud(
 );
 
 /// <summary>
-/// DTO para listar usuarios con paginación
-/// </summary>
-/// <summary>
-/// DTO para solicitud de listado de usuarios
+/// DTO base para solicitudes de usuarios con filtros comunes
 /// </summary>
 /// <param name="IdCompania">ID de compañía (obligatorio) - filtra usuarios y sus relaciones con perfiles</param>
-public record ListarUsuariosSolicitud(
+/// <param name="IdPerfiles">Lista de IDs de perfiles para filtrar (opcional)</param>
+/// <param name="Estado">Filtro por estado: ACTIVO o INACTIVO (opcional)</param>
+/// <param name="Identificacion">Filtro por identificación - búsqueda parcial (opcional)</param>
+/// <param name="Correo">Filtro por correo - búsqueda parcial (opcional)</param>
+/// <param name="Busqueda">Búsqueda general que filtra por nombres, apellidos, identificación y correo (opcional)</param>
+public record BaseUsuariosSolicitud(
     Guid IdCompania,  // MANDATORY - Required for Perfil table and PerfilUsuario table filtering (must be first)
-    int Page = 1,
-    int PageSize = 10,
     List<Guid>? IdPerfiles = null,  // Lista de IDs de perfiles para filtrar (opcional)
     string? Estado = null,
     string? Identificacion = null,
     string? Correo = null,
     string? Busqueda = null  // Búsqueda general que filtra por nombres, apellidos, identificación y correo (opcional)
 );
+
+/// <summary>
+/// DTO para solicitud de listado de usuarios con paginación
+/// </summary>
+/// <param name="IdCompania">ID de compañía (obligatorio) - filtra usuarios y sus relaciones con perfiles</param>
+/// <param name="Page">Número de página (mínimo 1)</param>
+/// <param name="PageSize">Tamaño de página (entre 1 y 100)</param>
+/// <param name="IdPerfiles">Lista de IDs de perfiles para filtrar (opcional)</param>
+/// <param name="Estado">Filtro por estado: ACTIVO o INACTIVO (opcional)</param>
+/// <param name="Identificacion">Filtro por identificación - búsqueda parcial (opcional)</param>
+/// <param name="Correo">Filtro por correo - búsqueda parcial (opcional)</param>
+/// <param name="Busqueda">Búsqueda general que filtra por nombres, apellidos, identificación y correo (opcional)</param>
+public record ListarUsuariosSolicitud(
+    Guid IdCompania,
+    int Page = 1,
+    int PageSize = 10,
+    List<Guid>? IdPerfiles = null,
+    string? Estado = null,
+    string? Identificacion = null,
+    string? Correo = null,
+    string? Busqueda = null
+) : BaseUsuariosSolicitud(IdCompania, IdPerfiles, Estado, Identificacion, Correo, Busqueda);
+
+/// <summary>
+/// DTO para solicitud de exportación de usuarios (mismos filtros que ListarUsuariosSolicitud pero sin paginación)
+/// </summary>
+/// <param name="IdCompania">ID de compañía (obligatorio) - filtra usuarios y sus relaciones con perfiles</param>
+/// <param name="IdPerfiles">Lista de IDs de perfiles para filtrar (opcional)</param>
+/// <param name="Estado">Filtro por estado: ACTIVO o INACTIVO (opcional)</param>
+/// <param name="Identificacion">Filtro por identificación - búsqueda parcial (opcional)</param>
+/// <param name="Correo">Filtro por correo - búsqueda parcial (opcional)</param>
+/// <param name="Busqueda">Búsqueda general que filtra por nombres, apellidos, identificación y correo (opcional)</param>
+public record ExportarUsuariosSolicitud(
+    Guid IdCompania,
+    List<Guid>? IdPerfiles = null,
+    string? Estado = null,
+    string? Identificacion = null,
+    string? Correo = null,
+    string? Busqueda = null
+) : BaseUsuariosSolicitud(IdCompania, IdPerfiles, Estado, Identificacion, Correo, Busqueda);
 
 /// <summary>
 /// DTO de respuesta paginada de usuarios

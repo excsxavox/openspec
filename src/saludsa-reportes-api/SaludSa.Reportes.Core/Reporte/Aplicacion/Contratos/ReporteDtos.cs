@@ -110,6 +110,7 @@ public record ReporteVentasConsultaRequest(
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? GrupoProducto = null,  // Filtro opcional: lista de grupos de producto (acepta "grupoProducto" en JSON)
     List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
 )
 {
@@ -168,6 +169,7 @@ public record ReporteVentasExportarRequest(
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? GrupoProducto = null,  // Filtro opcional: lista de grupos de producto (acepta "grupoProducto" en JSON)
     List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
 )
 {
@@ -407,16 +409,13 @@ public class ReporteCancelacionesItemDto
     public string? MotivoCancelacion { get; set; }             // 16. MOTIVO CANCELACIÓN
     public string? Observaciones { get; set; }                 // 17. OBSERVACIONES
     public string? Canal { get; set; }                          // 18. CANAL
-    public string? FechaDigitalizacion { get; set; }           // 19. FECHA DIGITALIZACIÓN (Formato: dd/MM/yyyy HH:mm:ss)
-    public string? FechaCoberturaDesde { get; set; }            // 20. FECHA COBERTURA DESDE (Formato: dd/MM/yyyy HH:mm:ss)
-    public string? FechaCoberturaHasta { get; set; }            // 21. FECHA COBERTURA HASTA (Formato: dd/MM/yyyy HH:mm:ss)
 
     /// <summary>
-    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
-    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// Campo JSON con descripciones de atributos dinámicos (región, zona, agencia, etc.) - Solo para procesamiento interno
+    /// No se serializa en las respuestas JSON de la API, solo se usa para generar columnas dinámicas en Excel
     /// </summary>
-    [JsonExtensionData]
-    public Dictionary<string, object>? CamposDinamicos { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? DescripcionJson { get; set; }
 }
 
 /// <summary>

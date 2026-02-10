@@ -3,10 +3,14 @@ using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Infraestructura.Adaptadores;
 using SaludSa.Catalogos.Nucleo;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Catalogos.Api.Grpc;
+using SaludSa.Catalogos.Api.Grpc.Dependencias;
 using SaludSa.Catalogos.Api.Servicios;
 using SaludSa.Catalogos.Api.Configuracion;
 using CorsConfigOptions = SaludSa.Compartido.Infraestructura.CorsOptions;
@@ -58,7 +62,7 @@ ValidarConfiguracionPrecarga(precargaOptions);
 ValidarCredencialesAffinity(affinityCredenciales);
 
 // Log de confirmacion
-var logger = app.Services.GetRequiredService<ILogger<Program>>();
+var loggerEventGrid = app.Services.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>();
 
 // ============================================
 // PRECARGA CONDICIONAL ANTES DE ABRIR PUERTOS
@@ -76,7 +80,7 @@ if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
 
         if (!tieneData)
         {
-            var ejecutorPrecarga = new EjecutorPrecargaInicialServicio(scope, cache, precargaEstado, logger);
+            var ejecutorPrecarga = new EjecutorPrecargaInicialServicio(scope, cache, precargaEstado, loggerEventGrid);
             await ejecutorPrecarga.EjecutarPrecargaConLockAsync(CancellationToken.None);
         }
         else
@@ -87,7 +91,10 @@ if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
     catch (Exception ex)
     {
         // La precarga falló, pero el microservicio debe seguir iniciando
-        logger.LogError(ex, "Error durante la precarga inicial. El microservicio continuará iniciando sin precarga.");
+        loggerEventGrid.Error(
+            "Error durante la precarga inicial. El microservicio continuará iniciando sin precarga.",
+            ex,
+            new System.Collections.Generic.Dictionary<string, string>());
     }
 }
 
@@ -100,7 +107,22 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("PermitirTodo");
-app.UseHttpsRedirection();
+
+// Deshabilitar HTTPS redirection en desarrollo para evitar problemas con gRPC
+// gRPC usa HTTP/2 sin TLS en desarrollo local
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
+app.UseRouting();
+
+// Middleware de autenticación JWT (valida token en cada petición)
+app.UseAutenticacionJwt();
+
+// Middleware de autorización de permisos
+app.UseAutorizacionPermisos();
+
 app.UseAuthorization();
 app.MapControllers();
 
@@ -233,12 +255,12 @@ static void ConfigurarOpciones(WebApplicationBuilder builder)
             .Get<Dictionary<string, CatalogoConfig>>() ?? new Dictionary<string, CatalogoConfig>();
     });
 
-    // Configurar credenciales de Affinity desde Key Vault
-    builder.Services.Configure<AffinityCredencialesOptions>(options =>
+    // Configurar credenciales de Affinity desde Key Vault usando IServicioKeyVault
+    builder.Services.AddSingleton<IConfigureOptions<AffinityCredencialesOptions>>(sp =>
     {
-        options.Username = builder.Configuration["Affinity:Username"] ?? "";
-        options.Password = builder.Configuration["Affinity:Password"] ?? "";
-        options.BaseUrl = builder.Configuration["Affinity:BaseUrl"] ?? "";
+        return new ConfigureAffinityCredencialesOptions(
+            sp.GetRequiredService<IServicioKeyVault>(),
+            builder.Configuration);
     });
 }
 
@@ -247,6 +269,12 @@ static void ConfigurarCapasAplicacion(WebApplicationBuilder builder)
     builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
     builder.Services.AgregarNucleoCatalogos();
     builder.Services.AgregarInfraestructuraCatalogos(builder.Configuration);
+    
+    // Autenticación JWT
+    builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+    
+    // Configurar autorización de permisos (middleware)
+    builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
 }
 
 static void ConfigurarLogging(WebApplicationBuilder builder)
@@ -259,6 +287,17 @@ static void ConfigurarGrpc(WebApplicationBuilder builder)
 {
     builder.Services.AddGrpc();
     builder.Services.AddGrpcReflection();
+
+    // Registrar dependencias agrupadas para CatalogosServicioGrpc (reduce parámetros del constructor)
+    builder.Services.AddScoped<DependenciasCasosDeUsoCatalogos>(sp =>
+        new DependenciasCasosDeUsoCatalogos(
+            sp.GetRequiredService<IPrecargarCatalogosCasoDeUso>(),
+            sp.GetRequiredService<IObtenerCatalogoPorClaveGrpcCasoDeUso>(),
+            sp.GetRequiredService<IObtenerCatalogoDetallesCasoDeUso>(),
+            sp.GetRequiredService<IObtenerPlanesConPreciosCasoDeUso>(),
+            sp.GetRequiredService<IRegistrarPersonaCasoDeUso>(),
+            sp.GetRequiredService<IRegistrarPropiedadCasoDeUso>(),
+            sp.GetRequiredService<IObtenerPlantillasCertificadoCasoDeUso>()));
 }
 
 static void ConfigurarServiciosPrecarga(WebApplicationBuilder builder)

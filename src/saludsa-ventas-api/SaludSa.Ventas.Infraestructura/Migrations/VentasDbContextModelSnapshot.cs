@@ -52,7 +52,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime?>("FechaGeneracion")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime?>("FechaModificacion")
+                    b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("IdCatEstadoDocumento")
@@ -103,6 +103,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -161,7 +162,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime?>("FechaEliminacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime?>("FechaModificacion")
+                    b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("IdCatCiudad")
@@ -217,6 +218,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -248,13 +250,17 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<int?>("CoberturaMesGracia")
                         .HasColumnType("int");
 
+                    b.Property<string>("EstadoAffinity")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("FechaEliminacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime?>("FechaModificacion")
+                    b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("FechaVenta")
@@ -292,6 +298,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
                     b.Property<Guid>("IdCompania")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<long?>("IdContratoAffinity")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("IdGrupoProducto")
                         .HasColumnType("int");
@@ -341,12 +350,28 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("IdVentas");
 
+                    b.HasIndex("IdClienteTipoContratante")
+                        .HasDatabaseName("IX_Ventas_IdClienteTipoContratante");
+
+                    b.HasIndex("IdClienteTipoTitular")
+                        .HasDatabaseName("IX_Ventas_IdClienteTipoTitular");
+
                     b.HasIndex("IdVentasPadre");
+
+                    b.HasIndex("IdCompania", "Activo")
+                        .HasDatabaseName("IX_Ventas_IdCompania_Activo");
+
+                    b.HasIndex("Activo", "IdCompania", "IdClienteTipoContratante")
+                        .HasDatabaseName("IX_Ventas_Activo_IdCompania_IdClienteTipoContratante");
+
+                    b.HasIndex("Activo", "IdCompania", "IdClienteTipoTitular")
+                        .HasDatabaseName("IX_Ventas_Activo_IdCompania_IdClienteTipoTitular");
 
                     b.ToTable("Ventas", "Ventas");
                 });
@@ -374,8 +399,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime?>("FechaNacimiento")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("IdAffinity")
+                        .HasColumnType("int");
+
                     b.Property<string>("IdCatCiudadResidencia")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -384,32 +411,26 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("IdCatEstadoCivil")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("IdCatGenero")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("IdCatNacionalidad")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("IdCatOcupacion")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("IdCatProvinciaNacimiento")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("IdCatProvinciaResidencia")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -552,6 +573,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("IdAffinity")
+                        .HasColumnType("int");
+
                     b.Property<string>("IdCatTipoContacto")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -638,6 +662,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<string>("GiroNegocio")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("IdAffinity")
+                        .HasColumnType("int");
 
                     b.Property<string>("IdCatCiudad")
                         .HasMaxLength(100)

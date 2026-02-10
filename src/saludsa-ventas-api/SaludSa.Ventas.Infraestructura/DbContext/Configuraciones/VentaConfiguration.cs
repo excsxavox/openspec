@@ -106,18 +106,38 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .HasMaxLength(100)
                .IsRequired(false);
 
-        builder.Property(v => v.FechaCreacion)
-               .IsRequired();
+        builder.Property(v => v.IdContratoAffinity)
+               .IsRequired(false);
 
-        builder.Property(v => v.UsuarioCreacion)
+        builder.Property(v => v.EstadoAffinity)
                .HasMaxLength(100)
-               .IsRequired();
+               .IsRequired(false);
 
-        builder.Property(v => v.UsuarioModificacion)
-               .HasMaxLength(100);
+        // Configurar auditoría usando el método de extensión
+        builder.ConfigureAuditoria();
 
-        builder.Property(v => v.UsuarioEliminacion)
-               .HasMaxLength(100);
+        // Índices para optimizar consultas frecuentes
+        // Índice compuesto para filtros comunes: Activo + IdCompania + IdClienteTipoContratante
+        // SQL Server puede usar este índice para consultas con WHERE Activo = 1 AND IdCompania = X AND IdClienteTipoContratante IN (...)
+        builder.HasIndex(v => new { v.Activo, v.IdCompania, v.IdClienteTipoContratante })
+               .HasDatabaseName("IX_Ventas_Activo_IdCompania_IdClienteTipoContratante");
+
+        // Índice compuesto para filtros comunes: Activo + IdCompania + IdClienteTipoTitular
+        // SQL Server puede usar este índice para consultas con WHERE Activo = 1 AND IdCompania = X AND IdClienteTipoTitular IN (...)
+        builder.HasIndex(v => new { v.Activo, v.IdCompania, v.IdClienteTipoTitular })
+               .HasDatabaseName("IX_Ventas_Activo_IdCompania_IdClienteTipoTitular");
+
+        // Índices individuales para búsquedas por cliente (útil para Contains cuando no hay IdCompania)
+        // Nota: Los índices filtrados (WHERE Activo = 1) se crean manualmente en el script SQL
+        builder.HasIndex(v => v.IdClienteTipoContratante)
+               .HasDatabaseName("IX_Ventas_IdClienteTipoContratante");
+
+        builder.HasIndex(v => v.IdClienteTipoTitular)
+               .HasDatabaseName("IX_Ventas_IdClienteTipoTitular");
+
+        // Índice compuesto para IdCompania + Activo (filtro muy común)
+        builder.HasIndex(v => new { v.IdCompania, v.Activo })
+               .HasDatabaseName("IX_Ventas_IdCompania_Activo");
 
         // Relaciones
         builder.HasOne(v => v.VentaPadre)

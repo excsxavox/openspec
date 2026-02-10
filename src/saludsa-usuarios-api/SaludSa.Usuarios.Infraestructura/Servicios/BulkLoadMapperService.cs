@@ -60,6 +60,14 @@ public class BulkLoadMapperService
             var lugares = await MapearLugaresAsync(fila, idCompania, cancellationToken);
             var (tipoIdentificacion, codigoIdentificacion) = await MapearTipoIdentificacionAsync(fila, cancellationToken);
 
+            // En el Excel se envía un código (ced, PAS, RUC). El backend debe resolverlo al Guid del catálogo.
+            // Si el servicio de Catálogos no está disponible, no se puede resolver y mostramos un mensaje claro.
+            if (tipoIdentificacion == Guid.Empty)
+            {
+                throw new InvalidOperationException(
+                    $"No se pudo resolver el tipo de identificación '{fila.TipoIdentificacion?.Trim() ?? codigoIdentificacion}' desde el catálogo. Verifique que el servicio de Catálogos esté disponible (gRPC:CatalogosUrl).");
+            }
+
             var codigoUsuario = ObtenerCodigoUsuario(fila);
 
             return new CrearUsuarioSolicitud(
@@ -219,24 +227,14 @@ public class BulkLoadMapperService
     }
 
     /// <summary>
-    /// Obtiene el código de usuario de la fila, usando CodUsuario si está disponible,
-    /// de lo contrario usa el Email como fallback, o string.Empty si ambos están vacíos
+    /// Obtiene el código de usuario de la fila. Si Cod Usuario viene vacío se guarda vacío en base de datos (no se usa el correo).
     /// </summary>
     /// <param name="fila">Fila con datos del usuario</param>
-    /// <returns>Código de usuario a utilizar</returns>
+    /// <returns>Código de usuario a utilizar (solo valor de Cod Usuario o vacío)</returns>
     private static string ObtenerCodigoUsuario(FilaCargaMasivaDto fila)
     {
-        if (!string.IsNullOrWhiteSpace(fila.CodUsuario))
-        {
-            return fila.CodUsuario;
-        }
-
-        if (!string.IsNullOrWhiteSpace(fila.Email))
-        {
-            return fila.Email;
-        }
-
-        return string.Empty;
+        var valor = fila.CodUsuario?.Trim() ?? string.Empty;
+        return string.IsNullOrWhiteSpace(valor) ? string.Empty : valor;
     }
 
     /// <summary>
@@ -269,18 +267,24 @@ public class BulkLoadMapperService
             }
 
             // Buscar el detalle que coincida con el código (case-insensitive)
+            // Si el catálogo tiene "PASAPORTE" y el usuario envía "PAS", probar ambos
             var codigoNormalizado = codigoIdentificacion.Trim().ToUpperInvariant();
-            var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
-                d.Codigo?.Trim().Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) == true &&
-                d.Activo);
+            var codigosABuscar = ObtenerCodigosEquivalentesParaBusqueda(codigoNormalizado);
 
-            if (detalle != null)
+            foreach (var codigoBuscar in codigosABuscar)
             {
-                return detalle.IdCatalogoDetalles;
+                var detalle = catalogoCompleto.Detalles.FirstOrDefault(d =>
+                    d.Codigo?.Trim().Equals(codigoBuscar, StringComparison.OrdinalIgnoreCase) == true &&
+                    d.Activo);
+
+                if (detalle != null)
+                {
+                    return detalle.IdCatalogoDetalles;
+                }
             }
 
-            _logger.LogWarning("No se encontró tipo de identificación activo con código '{Codigo}' en el catálogo", 
-                codigoIdentificacion);
+            _logger.LogWarning("No se encontró tipo de identificación activo con código '{Codigo}' (buscados: {Buscados}) en el catálogo",
+                codigoIdentificacion, string.Join(", ", codigosABuscar));
             return Guid.Empty;
         }
         catch (Exception ex)
@@ -288,6 +292,32 @@ public class BulkLoadMapperService
             _logger.LogError(ex, "Error al obtener tipo de identificación por código '{Codigo}' desde catálogo gRPC", 
                 codigoIdentificacion);
             return Guid.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Devuelve los códigos a buscar en el catálogo (ej. PAS → ["PAS", "PASAPORTE"]).
+    /// Así se encuentra el tipo aunque el catálogo tenga "PASAPORTE" y el usuario envíe "PAS".
+    /// </summary>
+    private static IEnumerable<string> ObtenerCodigosEquivalentesParaBusqueda(string codigoNormalizado)
+    {
+        yield return codigoNormalizado;
+        switch (codigoNormalizado)
+        {
+            case "PAS":
+                yield return "PASAPORTE";
+                break;
+            case "PASAPORTE":
+                yield return "PAS";
+                break;
+            case "CED":
+                yield return "CEDULA";
+                yield return "CÉDULA";
+                break;
+            case "CEDULA":
+            case "CÉDULA":
+                yield return "CED";
+                break;
         }
     }
 }

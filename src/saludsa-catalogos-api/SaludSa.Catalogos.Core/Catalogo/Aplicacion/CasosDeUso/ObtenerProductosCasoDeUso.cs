@@ -1,9 +1,11 @@
 using AutoMapper;
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Helpers;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
+using System.Collections.Generic;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -15,16 +17,16 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
 {
     private readonly IServicioCache _cache;
     private readonly IMapper _mapper;
-    private readonly ILogger<ObtenerProductosCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerProductosCasoDeUso(
         IServicioCache cache,
         IMapper mapper,
-        ILogger<ObtenerProductosCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _cache = cache;
         _mapper = mapper;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<ObtenerProductosResultado> EjecutarAsync(
@@ -33,7 +35,8 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
     {
         try
         {
-            var validacionSponsor = await ValidarSponsorAsync(request.idSponsor, cancellationToken);
+            var validacionSponsor = await ValidacionSponsorHelper.ValidarSponsorAsync(
+                request.idSponsor, _cache, _loggerEventGrid, cancellationToken);
             if (!validacionSponsor.esValido)
             {
                 return new ObtenerProductosResultado(
@@ -56,7 +59,8 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
             var productos = FiltrarProductosAsync(
                 jsonPlanes,
                 request.idSponsor,
-                request.idGruposProducto);
+                request.idGruposProducto,
+                (request.SoloActivos ?? true));
 
             // Validar si hay resultados
             if (productos == null || productos.Count == 0)
@@ -82,9 +86,10 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al obtener productos para Sponsor {IdSponsor}",
-                request.idSponsor);
+            _loggerEventGrid.Error(
+                "Error al obtener productos para Sponsor",
+                ex,
+                new Dictionary<string, string> { { "IdSponsor", request.idSponsor.ToString() } });
 
             return new ObtenerProductosResultado(
                 Exitoso: false,
@@ -94,90 +99,27 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         }
     }
 
-    private async Task<(bool esValido, string mensaje, string? nombreSponsor)> ValidarSponsorAsync(
-        long sponsorId,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var empresasArray = await ObtenerEmpresasDesdeCacheAsync(cancellationToken);
-            if (empresasArray == null)
-                return (false, "Sistema temporalmente no disponible. Intente nuevamente.", null);
-
-            var empresa = BuscarEmpresaPorId(empresasArray.Value, sponsorId);
-            if (!empresa.HasValue)
-                return (false, $"El sponsor {sponsorId} no existe en el sistema", null);
-
-            var empresaValue = empresa!.Value;
-            var errorValidacion = ValidarEstadoYClasificacionSponsor(empresaValue, sponsorId);
-            if (errorValidacion != null)
-                return (false, errorValidacion, null);
-
-            var nombreSponsor = ObtenerNombreEmpresa(empresaValue);
-            return (true, "Sponsor válido", nombreSponsor);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al validar sponsor {SponsorId}", sponsorId);
-            return (false, "Error al validar sponsor", null);
-        }
-    }
-
-    private async Task<JsonElement?> ObtenerEmpresasDesdeCacheAsync(CancellationToken cancellationToken)
-    {
-        var claveEmpresas = "affinity:catalogos:empresas";
-        var jsonEmpresas = await _cache.ObtenerRawAsync(claveEmpresas, cancellationToken);
-
-        if (string.IsNullOrEmpty(jsonEmpresas))
-        {
-            _logger.LogWarning("Catálogo de empresas no disponible en caché");
-            return null;
-        }
-
-        return JsonSerializer.Deserialize<JsonElement>(jsonEmpresas);
-    }
-
-    private static JsonElement? BuscarEmpresaPorId(JsonElement empresasArray, long sponsorId)
-    {
-        foreach (var empresa in empresasArray.EnumerateArray())
-        {
-            if (!empresa.TryGetProperty("id", out var companyId))
-                continue;
-
-            var id = ObtenerValorLong(companyId);
-            if (id.HasValue && id.Value == sponsorId)
-                return empresa;
-        }
-
-        return null;
-    }
-
-    private static string? ObtenerNombreEmpresa(JsonElement empresa)
-    {
-        return empresa.TryGetProperty("name", out var nombre) 
-            ? nombre.GetString() 
-            : null;
-    }
 
     private List<ProductoDto> FiltrarProductosAsync(
         string jsonPlanes,
         long sponsorId,
-        List<long> idGruposProducto)
+        List<long> idGruposProducto,
+        bool soloActivos)
     {
         try
         {
             var planesArray = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
-            var productosDict = ProcesarProductos(planesArray, sponsorId, idGruposProducto);
+            var productosDict = ProcesarProductos(planesArray, sponsorId, idGruposProducto, soloActivos);
             return OrdenarProductos(productosDict);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al filtrar productos");
+            _loggerEventGrid.Error("Error al filtrar productos", ex, new Dictionary<string, string>());
             return new List<ProductoDto>();
         }
     }
 
-    private Dictionary<long, ProductoDto> ProcesarProductos(JsonElement planesArray, long sponsorId, List<long> idGruposProducto)
+    private Dictionary<long, ProductoDto> ProcesarProductos(JsonElement planesArray, long sponsorId, List<long> idGruposProducto, bool soloActivos)
     {
         var productosDict = new Dictionary<long, ProductoDto>();
 
@@ -185,7 +127,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         {
             try
             {
-                var producto = ProcesarPlanParaFiltradoProductos(plan, sponsorId, idGruposProducto, productosDict);
+                var producto = ProcesarPlanParaFiltradoProductos(plan, sponsorId, idGruposProducto, productosDict, soloActivos);
                 if (producto != null)
                 {
                     productosDict[producto.Id] = producto;
@@ -193,7 +135,13 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Error al procesar un plan individual");
+                _loggerEventGrid.Warning(
+                    "Error al procesar un plan individual",
+                    new Dictionary<string, string>
+                    {
+                        { "ExceptionMessage", ex.Message },
+                        { "ExceptionType", ex.GetType().Name }
+                    });
             }
         }
 
@@ -213,12 +161,13 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         JsonElement plan,
         long sponsorId,
         List<long> idGruposProducto,
-        Dictionary<long, ProductoDto> productosDict)
+        Dictionary<long, ProductoDto> productosDict,
+        bool soloActivos)
     {
         // Los planes ya están filtrados por sponsor en Redis, pero verificamos por seguridad
         if (plan.TryGetProperty("id", out var companyIdProp))
         {
-            var companyId = ObtenerValorLong(companyIdProp);
+            var companyId = ValidacionSponsorHelper.ObtenerValorLong(companyIdProp);
             if (companyId.HasValue && companyId.Value != sponsorId)
                 return null;
         }
@@ -226,18 +175,18 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         if (!plan.TryGetProperty("product_group_id", out var groupIdProp))
             return null;
 
-        var grupoId = ObtenerValorLong(groupIdProp);
+        var grupoId = ValidacionSponsorHelper.ObtenerValorLong(groupIdProp);
         if (!grupoId.HasValue || !idGruposProducto.Contains(grupoId.Value))
             return null;
 
-        if (!EsPlanActivo(plan))
+        if (soloActivos && !ValidacionSponsorHelper.EsPlanActivo(plan))
             return null;
 
         // Obtener product_id para agrupar productos únicos
         if (!plan.TryGetProperty("product_id", out var productIdProp))
             return null;
 
-        var productId = ObtenerValorLong(productIdProp);
+        var productId = ValidacionSponsorHelper.ObtenerValorLong(productIdProp);
         if (!productId.HasValue || productId.Value <= 0 || productosDict.TryGetValue(productId.Value, out _))
             return null;
 
@@ -251,65 +200,4 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         }
     }
 
-    private static bool EsPlanActivo(JsonElement plan)
-    {
-        if (plan.TryGetProperty("is_available_for_form", out var isAvailable))
-        {
-            if (isAvailable.ValueKind == JsonValueKind.True)
-                return true;
-            if (isAvailable.ValueKind == JsonValueKind.False)
-                return false;
-
-            var availableStr = isAvailable.GetString();
-            return availableStr != null && availableStr.Equals("true", StringComparison.OrdinalIgnoreCase);
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Obtiene un valor long de un JsonElement que puede ser int o double
-    /// </summary>
-    private static string? ValidarEstadoYClasificacionSponsor(JsonElement empresa, long sponsorId)
-    {
-        // Verificar que esté activo
-        if (empresa.TryGetProperty("status", out var status))
-        {
-            var estadoStr = status.GetString();
-            if (estadoStr != null && !estadoStr.Equals(Constantes.Affinity.StatusActivo, StringComparison.OrdinalIgnoreCase))
-            {
-                return $"El sponsor {sponsorId} no está activo";
-            }
-        }
-
-        // Verificar que sea sponsor
-        if (empresa.TryGetProperty("classification_id", out var classification))
-        {
-            var classId = ObtenerValorLong(classification);
-            if (!classId.HasValue || classId.Value != Constantes.Affinity.ClassificationIdSponsor)
-            {
-                return $"La empresa {sponsorId} no es un sponsor válido";
-            }
-        }
-
-        return null;
-    }
-
-    private static long? ObtenerValorLong(JsonElement elemento)
-    {
-        if (elemento.ValueKind == JsonValueKind.Number)
-        {
-            if (elemento.TryGetInt64(out var longValue))
-            {
-                return longValue;
-            }
-
-            if (elemento.TryGetDouble(out var doubleValue))
-            {
-                return (long)doubleValue;
-            }
-        }
-
-        return null;
-    }
 }

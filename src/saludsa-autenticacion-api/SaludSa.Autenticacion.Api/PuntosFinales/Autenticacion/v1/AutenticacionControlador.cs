@@ -18,7 +18,7 @@ namespace SaludSa.Autenticacion.Api.PuntosFinales.Autenticacion.v1;
 [Produces("application/json")]
 public class AutenticacionControlador : ControllerBase
 {
-    private const string MensajeErrorInterno = "Error interno del servidor";
+    private const string MensajeErrorInterno = "Ocurrió un error inesperado. Contacte con soporte.";
     private const string CodigoErrorInterno = "ERROR_INTERNO";
     private const string AccionValidarCorreo = "ValidarCorreo";
     private const string AccionRefrescarToken = "RefrescarToken";
@@ -160,7 +160,7 @@ public class AutenticacionControlador : ControllerBase
                 { "Error", "UsuarioNoEncontrado" }
             });
             
-            return this.NotFound(ex.Message, new List<string> { "USUARIO_NO_ENCONTRADO", HttpContext.TraceIdentifier });
+            return this.NotFound(MensajeErrorInterno, new List<string> { "USUARIO_NO_ENCONTRADO", HttpContext.TraceIdentifier });
         }
         catch (ValidacionDominioExcepcion ex)
         {
@@ -173,7 +173,7 @@ public class AutenticacionControlador : ControllerBase
                 { "Mensaje", ex.Message }
             });
             
-            return this.BadRequest(ex.Message, new List<string> { "VALIDACION_FALLIDA", HttpContext.TraceIdentifier });
+            return this.BadRequest(MensajeErrorInterno, new List<string> { "VALIDACION_FALLIDA", HttpContext.TraceIdentifier });
         }
         catch (Exception ex)
         {
@@ -272,6 +272,9 @@ public class AutenticacionControlador : ControllerBase
     ///     - TipoUsuario (string): Tipo de usuario (ej: "Interno", "Externo")
     ///     - IdCompania (Guid?): ID de la compañía (IdTenant de CompaniaNegocio, opcional)
     ///     - IdAffinity (int?): ID Affinity de la compañía negocio (opcional)
+    ///     - IdCodigoRol (Guid?): ID del código de rol de CompaniaNegocio (opcional)
+    ///     - CodigoRol (string?): Código del rol de CompaniaNegocio (opcional, ej: "SPONSOR", "TPA", "BROKER")
+    ///     - NombreCompania (string?): Nombre de la compañía (RazonSocial) (opcional)
     /// - errors: null
     /// </returns>
     /// <response code="200">Autenticación exitosa, retorna tokens. Retorna RespuestaApi con TokenRespuesta en la propiedad data, incluyendo access token, refresh token e información del usuario.</response>
@@ -336,7 +339,7 @@ public class AutenticacionControlador : ControllerBase
                 });
 
                 return this.BadRequest(
-                    string.Join(", ", resultado.Errores),
+                    MensajeErrorInterno,
                     new List<string> { "CALLBACK_FALLIDO", HttpContext.TraceIdentifier });
             }
 
@@ -402,6 +405,9 @@ public class AutenticacionControlador : ControllerBase
     ///     - TipoUsuario (string): Tipo de usuario
     ///     - IdCompania (Guid?): ID de la compañía (IdTenant de CompaniaNegocio, opcional)
     ///     - IdAffinity (int?): ID Affinity de la compañía negocio (opcional)
+    ///     - IdCodigoRol (Guid?): ID del código de rol de CompaniaNegocio (opcional)
+    ///     - CodigoRol (string?): Código del rol de CompaniaNegocio (opcional, ej: "SPONSOR", "TPA", "BROKER")
+    ///     - NombreCompania (string?): Nombre de la compañía (RazonSocial) (opcional)
     /// - errors: null
     /// </returns>
     /// <response code="200">Token refrescado exitosamente. Retorna RespuestaApi con TokenRespuesta en la propiedad data, incluyendo nuevos access token y refresh token. El refresh token anterior queda invalidado.</response>

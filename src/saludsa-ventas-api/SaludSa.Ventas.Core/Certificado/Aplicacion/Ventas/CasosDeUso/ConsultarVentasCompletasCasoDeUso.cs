@@ -9,7 +9,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
@@ -285,6 +285,7 @@ public class ConsultarVentasCompletasCasoDeUso
             {
                 var idsIntervinientes = await BuscarTodosIntervinientesPorNumeroAsync(
                     request.NumeroIdentificacion,
+                    request.IdCompania,
                     cancellationToken);
 
                 _loggerEventGrid.Info("Búsqueda de intervinientes por número de identificación o nombres completada", 
@@ -305,7 +306,7 @@ public class ConsultarVentasCompletasCasoDeUso
                     {
                         var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterv);
                         var clientes = await _repositoriosCliente.ClienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
-                        var clientesActivos = clientes.Where(c => c.Activo).Select(c => c.IdClientes);
+                        var clientesActivos = VentaConsultaHelper.ObtenerIdsClientesActivos(clientes);
                         idsClientes.AddRange(clientesActivos);
                     }
                     
@@ -338,7 +339,7 @@ public class ConsultarVentasCompletasCasoDeUso
             
             if (clientes.Count != 0)
             {
-                idsClientes = clientes.Where(c => c.Activo).Select(c => c.IdClientes).ToList();
+                idsClientes = VentaConsultaHelper.ObtenerIdsClientesActivos(clientes).ToList();
             }
         }
 
@@ -351,15 +352,17 @@ public class ConsultarVentasCompletasCasoDeUso
     /// (puede haber duplicados en la base de datos)
     /// </summary>
     /// <param name="textoBusqueda">Texto a buscar (número de identificación o nombres/apellidos)</param>
+    /// <param name="idCompania">ID de compañía del usuario para restringir la búsqueda</param>
     /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
     /// <returns>Lista de identificadores únicos de todos los intervinientes que coinciden con el texto de búsqueda</returns>
     private async Task<List<Guid>> BuscarTodosIntervinientesPorNumeroAsync(
         string textoBusqueda,
+        Guid idCompania,
         CancellationToken cancellationToken)
     {
-        // Usar el filtro TextoBusquedaCombinada del repositorio que maneja toda la lógica de búsqueda
+        // Usar el filtro TextoBusquedaCombinada del repositorio; restringir por IdCompania del token
         var filtros = new ConsultarIntervinientesFiltros(
-            IdCompania: null, // Buscar en todas las compañías
+            IdCompania: idCompania,
             TextoBusquedaCombinada: textoBusqueda.Trim());
 
         var intervinientes = await _repositoriosCliente.IntervinienteRepositorio.ConsultarTodosAsync(

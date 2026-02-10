@@ -1,7 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using SaludSa.Compartido.Infraestructura;
-using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using Reportes.Aplicacion;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Infraestructura;
@@ -10,23 +11,10 @@ using Microsoft.OpenApi.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 // ============================================
-// CONFIGURACIÓN COMPARTIDA + KEY VAULT
+// CONFIGURACIÓN COMPARTIDA + KEY VAULT (igual que Autenticación)
 // ============================================
-builder.Configuration.AddJsonFile(
-    Path.Combine(builder.Environment.ContentRootPath, "..", "..", "SaludSa.Compartido", "shared-settings.json"),
-    optional: true,
-    reloadOnChange: true);
-builder.Configuration.AddKeyVaultIfConfigured();
-
-// ============================================
-// REGISTRAR SERVICIO DE KEY VAULT
-// ============================================
-builder.Services.AddMemoryCache();
-builder.Services.Configure<OpcionesKeyVault>(
-    builder.Configuration.GetSection("KeyVault"));    
-
-
-builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+builder.ConfigurarConfiguracionCompartida();
+builder.Services.ConfigurarKeyVault(builder.Configuration);
 
 // Agregar servicios al contenedor
 builder.Services.AddControllers()
@@ -50,9 +38,17 @@ builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
 builder.Services.AgregarAplicacion();
 builder.Services.AgregarInfraestructura();
 
-// Logging y Auditoría con Event Grid
-var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Reportes.Api";
-builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
+// Logging y Auditoría con Event Grid (igual que Autenticación: mismo método y flujo)
+builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Reportes.Api");
+
+// Cliente gRPC Perfil (para obtener nombre de perfil del usuario en auditorías)
+builder.Services.AgregarClienteGrpcPerfil(builder.Configuration);
+
+// Autenticación JWT (igual que Usuarios, Perfil, Ventas: token en cada petición para auditoría y [Authorize])
+builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+
+// Configurar autorización de permisos (middleware)
+builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
 
 // Configurar Swagger/OpenAPI
 builder.Services.AddEndpointsApiExplorer();
@@ -114,6 +110,9 @@ app.UseRouting();
 
 app.UseCors("PermitirTodo");
 
+app.UseAutenticacionJwt();
+app.UseAutorizacionPermisos();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

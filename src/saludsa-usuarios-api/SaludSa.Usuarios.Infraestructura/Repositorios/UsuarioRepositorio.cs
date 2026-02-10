@@ -106,36 +106,62 @@ public class UsuarioRepositorio : IUsuarioRepositorio
     }
 
     public async Task<List<UsuarioEntidad>> ObtenerTodosConFiltrosAsync(
+        Guid idCompania,
+        List<Guid>? idsUsuariosFiltrados = null,
         string? estado = null,
         string? identificacion = null,
         string? correo = null,
+        string? busqueda = null,
         CancellationToken cancellationToken = default)
     {
-        var consulta = _contexto.Usuarios.AsQueryable();
+        // Construir consulta base con todos los filtros
+        IQueryable<UsuarioEntidad> consultaBase = _contexto.Usuarios;
+
+        // Filtra tabla Usuarios por IdCompania para asegurar aislamiento de datos
+        consultaBase = consultaBase.Where(u => u.IdCompania == idCompania);
+
+        // Filtrar por IDs de usuarios pre-filtrados desde Perfil API
+        // Estos IDs ya están filtrados por idCompania en las tablas Perfil y PerfilUsuario
+        if (idsUsuariosFiltrados != null && idsUsuariosFiltrados.Count > 0)
+        {
+            consultaBase = consultaBase.Where(u => idsUsuariosFiltrados.Contains(u.IdUsuario));
+        }
 
         // Filtrar por estado (ACTIVO/INACTIVO)
         if (!string.IsNullOrWhiteSpace(estado))
         {
             var esActivo = string.Equals(estado, "ACTIVO", StringComparison.OrdinalIgnoreCase);
-            consulta = consulta.Where(u => u.Activo == esActivo);
+            consultaBase = consultaBase.Where(u => u.Activo == esActivo);
         }
 
-        // Filtrar por identificación
+        // Filtrar por identificación (manejar NULL en Documento)
         if (!string.IsNullOrWhiteSpace(identificacion))
         {
-            consulta = consulta.Where(u => u.Documento.Contains(identificacion));
+            consultaBase = consultaBase.Where(u => u.Documento != null && u.Documento.Contains(identificacion));
         }
 
-        // Filtrar por correo
+        // Filtrar por correo (Correo es requerido, pero por seguridad verificamos)
         if (!string.IsNullOrWhiteSpace(correo))
         {
-            consulta = consulta.Where(u => u.Correo.Contains(correo));
+            consultaBase = consultaBase.Where(u => u.Correo != null && u.Correo.Contains(correo));
+        }
+
+        // Filtrar por búsqueda general (nombres, apellidos, identificación y correo)
+        if (!string.IsNullOrWhiteSpace(busqueda))
+        {
+            var busquedaTrim = busqueda.Trim();
+            consultaBase = consultaBase.Where(u =>
+                (u.Nombre != null && u.Nombre.Contains(busquedaTrim)) ||
+                (u.Apellido != null && u.Apellido.Contains(busquedaTrim)) ||
+                (u.Documento != null && u.Documento.Contains(busquedaTrim)) ||
+                (u.Correo != null && u.Correo.Contains(busquedaTrim))
+            );
         }
 
         // Obtener todos los usuarios ordenados
-        var usuarios = await consulta
-            .OrderBy(u => u.Apellido)
-            .ThenBy(u => u.Nombre)
+        var usuarios = await consultaBase
+            .OrderBy(u => u.Apellido ?? string.Empty)  // Manejar NULLs en Apellido
+            .ThenBy(u => u.Nombre ?? string.Empty)     // Manejar NULLs en Nombre
             .ToListAsync(cancellationToken);
 
         return usuarios;

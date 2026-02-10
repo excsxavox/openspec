@@ -46,6 +46,13 @@ public interface IIntervinienteRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene múltiples intervinientes por sus IDs
+    /// </summary>
+    Task<List<Interviniente>> ObtenerPorIdsAsync(
+        IEnumerable<Guid> idsIntervinientes,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Crea un nuevo interviniente
     /// </summary>
     Task<Interviniente> CrearAsync(

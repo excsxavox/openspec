@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Catalogos.Api.Servicios;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.Salud.v1;
 
@@ -12,14 +13,14 @@ namespace SaludSa.Catalogos.Api.PuntosFinales.Salud.v1;
 [Route("api/salud/v1")]
 public class SaludReadinessControlador : ControllerBase
 {
-    private readonly ILogger<SaludReadinessControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly IServicioEstadoPrecarga _precargaEstado;
 
     public SaludReadinessControlador(
-        ILogger<SaludReadinessControlador> logger,
+        ILoggerPort loggerEventGrid,
         IServicioEstadoPrecarga precargaEstado)
     {
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _precargaEstado = precargaEstado;
     }
 
@@ -37,7 +38,7 @@ public class SaludReadinessControlador : ControllerBase
     {
         if (!_precargaEstado.PrecargaCompletada)
         {
-            _logger.LogWarning("Readiness check FALLO - Precarga aun no completada");
+            _loggerEventGrid.Warning("Readiness check FALLO - Precarga aun no completada", new Dictionary<string, string>());
             
             return StatusCode(503, new
             {
@@ -48,7 +49,7 @@ public class SaludReadinessControlador : ControllerBase
             });
         }
 
-        _logger.LogDebug("Readiness check OK - Servicio listo");
+        _loggerEventGrid.Info("Readiness check OK - Servicio listo", new Dictionary<string, string>());
 
         return Ok(new
         {

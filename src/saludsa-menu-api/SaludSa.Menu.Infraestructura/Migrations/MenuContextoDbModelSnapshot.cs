@@ -244,6 +244,12 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("NombreRecurso");
 
+                    b.Property<bool>("SoloRequiereAutenticacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("SoloRequiereAutenticacion");
+
                     b.Property<string>("UsuarioCreacion")
                         .IsRequired()
                         .HasMaxLength(100)

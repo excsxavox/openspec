@@ -1,7 +1,7 @@
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
@@ -51,6 +51,7 @@ public class ConsultarVentasCasoDeUso
                 IdGrupoProducto: request.IdGrupoProducto,
                 IdProducto: request.IdProducto,
                 IdPlan: request.IdPlan,
+                IdJerarquiaZona: request.IdJerarquiaZona,
                 MontoMinimo: request.MontoMinimo,
                 MontoMaximo: request.MontoMaximo,
                 FechaCreacionDesde: request.FechaCreacionDesde,

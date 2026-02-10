@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
+using SaludSa.Compartido.Utilities.JsonConverters;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
@@ -54,7 +57,7 @@ public record ProductoClienteDto
     /// <summary>
     /// Fecha de creación (formateada como "dd-MM-yyyy")
     /// </summary>
-    public string FechaCreacion { get; init; } = string.Empty;
+    public string? FechaCreacion { get; init; } = string.Empty;
 
     /// <summary>
     /// Indica si el producto está activo
@@ -80,6 +83,11 @@ public record ProductoClienteDto
     /// Lista de dependientes asociados al producto
     /// </summary>
     public List<DependienteDto> Dependientes { get; init; } = new();
+
+    /// <summary>
+    /// Información de pagos e instalmentos del producto
+    /// </summary>
+    public PagosInstalmentosDto? Pagos { get; init; }
 }
 
 /// <summary>
@@ -88,47 +96,123 @@ public record ProductoClienteDto
 public record DependienteDto
 {
     /// <summary>
-    /// Nombres del dependiente
+    /// id del dependiente
     /// </summary>
-    public string Nombres { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Apellidos del dependiente
-    /// </summary>
-    public string Apellidos { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Parentesco con el titular (Hijo/a, Cónyuge, etc.)
-    /// </summary>
-    public string Parentesco { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Género del dependiente
-    /// </summary>
-    public string Genero { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Tipo de documento de identificación
-    /// </summary>
-    public string TipoDocumento { get; init; } = string.Empty;
+    public int Dependent_id { get; init; }
 
     /// <summary>
     /// Número de identificación
     /// </summary>
-    public string Identificacion { get; init; } = string.Empty;
+    public string Identification { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Tipo de documento de identificación
+    /// </summary>
+    public string Identification_type { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Nombres del dependiente
+    /// </summary>
+    public string Names { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Apellidos del dependiente
+    /// </summary>
+    public string Surnames { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de nacimiento (acepta formato ISO 8601 al deserializar, se serializa como "dd-MM-yyyy")
+    /// </summary>
+    [JsonConverter(typeof(DateOnlyStringConverter))]
+    public DateTime? Birthdate { get; init; }
+
+    /// <summary>
+    /// Parentesco con el titular (Hijo/a, Cónyuge, etc.)
+    /// </summary>
+    public string Relationship { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Género del dependiente
+    /// </summary>
+    public string Gender { get; init; } = string.Empty;
 
     /// <summary>
     /// Edad del dependiente
     /// </summary>
-    public int Edad { get; init; }
+    public int Age { get; init; }
+}
+
+/// <summary>
+/// DTO que representa información de pagos e instalmentos de un producto
+/// </summary>
+public record PagosInstalmentosDto
+{
+    /// <summary>
+    /// Total de pagos
+    /// </summary>
+    public decimal Total { get; init; }
 
     /// <summary>
-    /// Fecha de nacimiento (formateada como "dd-MM-yyyy")
+    /// Total pagado
     /// </summary>
-    public string FechaNacimiento { get; init; } = string.Empty;
+    public decimal TotalPaid { get; init; }
 
     /// <summary>
-    /// Fecha de inclusión en el plan (formateada como "dd-MM-yyyy")
+    /// Total de notas de crédito
     /// </summary>
-    public string FechaInclusion { get; init; } = string.Empty;
+    public decimal TotalCreditNote { get; init; }
+
+    /// <summary>
+    /// Lista de instalmentos (cuotas de pago)
+    /// </summary>
+    public List<InstalmentoDto> Installments { get; init; } = new();
+}
+
+/// <summary>
+/// DTO que representa un instalmento (cuota de pago)
+/// </summary>
+public record InstalmentoDto
+{
+    /// <summary>
+    /// ID del instalmento de pago
+    /// </summary>
+    public int PaymentInstallmentId { get; init; }
+
+    /// <summary>
+    /// ID del contrato
+    /// </summary>
+    public int ContractId { get; init; }
+
+    /// <summary>
+    /// Número de la cuota de pago
+    /// </summary>
+    public int PaymentInstallmentNumber { get; init; }
+
+    /// <summary>
+    /// Fecha de vencimiento del pago (acepta formato ISO 8601 al deserializar, se serializa como "dd-MM-yyyy")
+    /// </summary>
+    [JsonConverter(typeof(DateOnlyStringConverter))]
+    public DateTime? DateToPay { get; init; }
+
+    /// <summary>
+    /// Fecha de creación (acepta formato ISO 8601 al deserializar, se serializa como "dd-MM-yyyy")
+    /// </summary>
+    [JsonConverter(typeof(DateOnlyStringConverter))]
+    public DateTime? CreatedDate { get; init; }
+
+    /// <summary>
+    /// Fecha de pago (acepta formato ISO 8601 al deserializar, se serializa como "dd-MM-yyyy", puede ser null si no está pagado)
+    /// </summary>
+    [JsonConverter(typeof(DateOnlyStringConverter))]
+    public DateTime? DatePaid { get; init; }
+
+    /// <summary>
+    /// Monto de la cuota
+    /// </summary>
+    public decimal InstallmentAmount { get; init; }
+
+    /// <summary>
+    /// Nombre del estado del instalmento
+    /// </summary>
+    public string InstallmentStatusName { get; init; } = string.Empty;
 }

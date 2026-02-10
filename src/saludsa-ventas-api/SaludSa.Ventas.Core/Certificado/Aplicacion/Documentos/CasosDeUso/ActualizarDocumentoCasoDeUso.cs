@@ -78,8 +78,7 @@ public class ActualizarDocumentoCasoDeUso
             documentoParaActualizar.ReferenciaExterna = request.ReferenciaExterna;
             documentoParaActualizar.IdContratoAffinity = request.IdContratoAffinity;
             documentoParaActualizar.CodigoDigitalizacion = request.CodigoDigitalizacion;
-            documentoParaActualizar.FechaModificacion = DateTime.UtcNow;
-            documentoParaActualizar.UsuarioModificacion = usuarioAuditoria;
+            documentoParaActualizar.MarcarModificacion(usuarioAuditoria);
 
             // Guardar cambios
             var documentoActualizado = await _repositorio.ActualizarAsync(documentoParaActualizar, cancellationToken);

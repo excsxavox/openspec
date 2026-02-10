@@ -1,6 +1,7 @@
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
@@ -59,7 +60,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
             }
 
             // Verificar si es cliente natural (sin razón social) o jurídico (con razón social)
-            var esClienteNatural = string.IsNullOrWhiteSpace(interviniente.RazonSocial);
+            var esClienteNatural = VentaConsultaHelper.EsClienteNatural(interviniente.RazonSocial);
             
             // Buscar el cliente asociado al interviniente
             var cliente = await _unidadTrabajo.Clientes
@@ -87,7 +88,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
                            v.IdCompania == request.IdCompania &&
                            (v.IdClienteTipoContratante == cliente.IdClientes ||
                             v.IdClienteTipoTitular == cliente.IdClientes) &&
-                           (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADO" || v.IdCatEstado == "APROBADO"))
+                           VentaConsultaHelper.EsEstadoVentaActivo(v.IdCatEstado))
                 .Select(v => v.IdVentas)
                 .ToListAsync(cancellationToken);
 
@@ -110,7 +111,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
 
             // Construir la lista de direcciones únicas
             var direcciones = inmueblesActivos
-                .Select(ConstruirDireccionCompleta)
+                .Select(DatosBienesAffinityHelper.ConstruirDireccionCompleta)
                 .Where(d => !string.IsNullOrWhiteSpace(d) && d != "DIRECCIÓN NO ESPECIFICADA")
                 .Distinct()
                 .OrderBy(d => d)
@@ -130,32 +131,4 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
         }
     }
 
-    /// <summary>
-    /// Construye la dirección completa del inmueble para mostrar
-    /// </summary>
-    private static string ConstruirDireccionCompleta(Inmueble inmueble)
-    {
-        var partes = new List<string>();
-
-        if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
-            partes.Add(inmueble.CallePrincipal.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
-            partes.Add(inmueble.NumeroCasa.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.Sector))
-            partes.Add(inmueble.Sector.ToUpperInvariant());
-
-        if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
-            partes.Add(inmueble.CalleSecundaria.ToUpperInvariant());
-
-        var direccion = string.Join(" Y ", partes);
-        
-        if (string.IsNullOrWhiteSpace(direccion))
-        {
-            return "DIRECCIÓN NO ESPECIFICADA";
-        }
-
-        return direccion;
-    }
 }

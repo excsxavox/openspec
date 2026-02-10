@@ -105,7 +105,8 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                     { ClaveLogNumeroIdentificacion, filtros.NumeroIdentificacion ?? "N/A" },
                     { "IdIntervinientes", filtros.IdIntervinientes?.ToString() ?? "N/A" }
                 });
-            throw new InvalidOperationException($"Error al consultar todos los intervinientes. IdCompania: {filtros.IdCompania}", ex);
+            var idCompaniaTexto = filtros.IdCompania.HasValue ? filtros.IdCompania.Value.ToString() : "N/A";
+            throw new InvalidOperationException($"Error al consultar todos los intervinientes. IdCompania: {idCompaniaTexto}", ex);
         }
     }
 
@@ -284,9 +285,35 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         try
         {
             // Sin tracking para consultas de solo lectura
-            return await _contexto.Intervinientes
+            // Primero intentar obtener sin filtro de Activo para diagnosticar
+            var interviniente = await _contexto.Intervinientes
                 .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.IdIntervinientes == idInterviniente && p.Activo, cancellationToken);
+                .FirstOrDefaultAsync(p => p.IdIntervinientes == idInterviniente, cancellationToken);
+            
+            if (interviniente == null)
+            {
+                _loggerEventGrid.Warning(
+                    "Interviniente no encontrado en la base de datos",
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLogIdInterviniente, idInterviniente.ToString() }
+                    });
+                return null;
+            }
+            
+            if (!interviniente.Activo)
+            {
+                _loggerEventGrid.Warning(
+                    "Interviniente encontrado pero está inactivo",
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLogIdInterviniente, idInterviniente.ToString() },
+                        { "Activo", interviniente.Activo.ToString() }
+                    });
+                return null;
+            }
+            
+            return interviniente;
         }
         catch (Exception ex)
         {
@@ -295,9 +322,12 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogIdInterviniente, idInterviniente.ToString() }
+                    { ClaveLogIdInterviniente, idInterviniente.ToString() },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message },
+                    { "InnerException", ex.InnerException?.Message ?? "N/A" }
                 });
-            throw new InvalidOperationException($"Error al obtener interviniente por ID: {idInterviniente}", ex);
+            throw new InvalidOperationException($"Error al obtener interviniente por ID: {idInterviniente}. Detalle: {ex.Message}", ex);
         }
     }
 
@@ -349,6 +379,35 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                     { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "N/A" }
                 });
             throw new InvalidOperationException($"Error al obtener interviniente por número de identificación: {numeroIdentificacion}", ex);
+        }
+    }
+
+    public async Task<List<Interviniente>> ObtenerPorIdsAsync(
+        IEnumerable<Guid> idsIntervinientes,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var idsList = idsIntervinientes.ToList();
+            if (idsList.Count == 0)
+            {
+                return new List<Interviniente>();
+            }
+            return await _contexto.Intervinientes
+                .AsNoTracking()
+                .Where(i => idsList.Contains(i.IdIntervinientes) && i.Activo)
+                .ToListAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener intervinientes por IDs",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "CantidadIds", idsIntervinientes.Count().ToString() }
+                });
+            throw new InvalidOperationException("Error al obtener intervinientes por IDs", ex);
         }
     }
 

@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);1591</NoWarn>
+    <NoWarn>$(NoWarn);1591;0436</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,6 +24,9 @@
 
   <ItemGroup>
     <Protobuf Include="Protos\menu.proto" GrpcServices="Server" />
+    <Protobuf Include="..\..\SaludSa.Compartido\Grpc\Protos\permisos.proto" GrpcServices="Server" Link="Protos\permisos.proto">
+      <GrpcServices>Server</GrpcServices>
+    </Protobuf>
   </ItemGroup>
 
   <ItemGroup>

@@ -74,6 +74,7 @@ public class ConsultarVentasCasoDeUso
                     Productos: request.Productos,
                     Planes: request.Planes,
                     Sponsors: request.Sponsors,
+                    GrupoProducto: request.GrupoProducto,
                     Vendedores: request.Vendedores
                 )
                 {

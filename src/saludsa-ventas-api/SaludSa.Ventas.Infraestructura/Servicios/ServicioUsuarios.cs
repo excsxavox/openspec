@@ -1,4 +1,7 @@
+using System.Net.Http;
+using System.Text.Json;
 using Grpc.Core;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -17,7 +20,6 @@ public class ServicioUsuarios : IServicioUsuarios
     private const string ClaveLogIdZona = "IdZona";
     private const string ClaveLogIdLugar = "IdLugar";
     private const string ClaveLogIdUsuario = "IdUsuario";
-    
     private readonly IUsuariosGrpcClient _usuariosGrpcClient;
     private readonly UsuariosGrpc.UsuariosGrpcClient _usuariosGrpcClientDirecto;
     private readonly ILoggerPort _loggerEventGrid;
@@ -277,26 +279,20 @@ public class ServicioUsuarios : IServicioUsuarios
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
-            _loggerEventGrid.Warning("Usuario no encontrado por gRPC", new Dictionary<string, string>
-            {
-                { ClaveLogIdUsuario, idUsuario.ToString() },
-                { ClaveLogMensaje, ex.Message }
-            });
-            return (idUsuario, ((string?)null, (string?)null));
-        }
-        catch (Exception ex)
-        {
             _loggerEventGrid.Error(
-                "Error al obtener información de usuario por gRPC",
+                "Error al obtener información de usuario",
                 ex,
                 new Dictionary<string, string>
                 {
                     { ClaveLogIdUsuario, idUsuario.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
-            return (idUsuario, ((string?)null, (string?)null));
         }
+        
+        return (idUsuario, ((string?)null, (string?)null));
     }
+
+
 
     private void LogResumenUsuariosObtenidos(
         List<Guid> idsUsuariosList,

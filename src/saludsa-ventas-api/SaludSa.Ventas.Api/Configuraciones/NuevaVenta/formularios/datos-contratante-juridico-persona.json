@@ -32,7 +32,7 @@
           "colSpan": 2
         },
         "provincia": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Provincia",
           "labelColor": "primary",
@@ -43,7 +43,7 @@
           "endpoint": "PROVINCIAS"
         },
         "ciudad": {
-          "tipo": "select",
+          "tipo": "combobox",
           "show": true,
           "label": "Ciudad",
           "labelColor": "primary",

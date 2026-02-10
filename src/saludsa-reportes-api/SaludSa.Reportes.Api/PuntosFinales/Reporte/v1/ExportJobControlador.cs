@@ -16,19 +16,24 @@ namespace Reportes.Api.PuntosFinales.Reporte.v1;
 [Produces("application/json")]
 public class ExportJobControlador : ControllerBase
 {
-   private readonly ILogger<ExportJobControlador> _logger;
-private readonly ILoggerPort _loggerEventGrid;
-private readonly ExportJobService _exportJobService;
-private readonly ServiceBusService _serviceBusService;
+    private const string ResultadoExitoso = "Exitoso";
+    private const string ResultadoValidacionFallida = "ValidacionFallida";
+    private const string ResultadoError = "Error";
+    private const string ClaveError = "Error";
 
-public ExportJobControlador(
-    ILogger<ExportJobControlador> logger,
-    ILoggerPort loggerEventGrid,
-    ExportJobService exportJobService,
-    ServiceBusService serviceBusService)
+    private readonly ILoggerPort _loggerEventGrid;
+    private readonly IAuditoriaPort? _auditoria;
+    private readonly ExportJobService _exportJobService;
+    private readonly ServiceBusService _serviceBusService;
+
+    public ExportJobControlador(
+        ILoggerPort loggerEventGrid,
+        IAuditoriaPort? auditoria,
+        ExportJobService exportJobService,
+        ServiceBusService serviceBusService)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _auditoria = auditoria;
         _exportJobService = exportJobService ?? throw new ArgumentNullException(nameof(exportJobService));
         _serviceBusService = serviceBusService ?? throw new ArgumentNullException(nameof(serviceBusService));
     }
@@ -58,22 +63,24 @@ public ExportJobControlador(
             // Enviar a Service Bus Queue para procesamiento
             await _serviceBusService.EnviarJobParaProcesarAsync(respuesta.JobId, cancellationToken);
 
+            RegistrarAuditoriaExportacionJob(request, respuesta.JobId, request.NombreArchivo, ResultadoExitoso, "Job de exportación asíncrono creado");
+
             Response.Headers.Append("Location", respuesta.UrlEstado);
             return this.Created(respuesta, "Job de exportación creado exitosamente");
         }
         catch (ArgumentException ex)
         {
+            RegistrarAuditoriaExportacionJob(request, null, request.NombreArchivo, ResultadoValidacionFallida, ex.Message);
             _loggerEventGrid.Warning("Error de validación al crear job", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
+            RegistrarAuditoriaExportacionJob(request, null, request.NombreArchivo, ResultadoError, ex.Message);
             _loggerEventGrid.Error("Error al crear job de exportación", ex);
-            _logger.LogError(ex, "Error al crear job: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al crear el job de exportación");
         }
     }
@@ -103,8 +110,53 @@ public ExportJobControlador(
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al obtener estado del job", ex);
-            _logger.LogError(ex, "Error al obtener estado: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el estado del job");
+        }
+    }
+
+    /// <summary>
+    /// Registra auditoría para creación de job de exportación (exportación asíncrona).
+    /// </summary>
+    private void RegistrarAuditoriaExportacionJob(
+        CrearExportJobRequest request,
+        string? jobId,
+        string nombreArchivo,
+        string resultadoOperacion,
+        string? mensajeDetalle = null)
+    {
+        if (_auditoria == null)
+            return;
+
+        try
+        {
+            var evento = new ReporteEvento
+            {
+                TipoReporte = request.TipoReporte.ToString(),
+                Subreporte = null,
+                Accion = "Exportar",
+                FiltrosAplicados = request.Filtros.GetRawText(),
+                NombreArchivo = nombreArchivo,
+                TamanoArchivoBytes = null,
+                ResultadoOperacion = resultadoOperacion,
+                MensajeDetalle = mensajeDetalle ?? (jobId != null ? "Job asíncrono creado" : null)
+            };
+            _ = _auditoria.RegistrarEventoAsync(evento);
+        }
+        catch (Exception ex)
+        {
+            // Los errores de auditoría no deben afectar el flujo principal del servicio.
+            try
+            {
+                _loggerEventGrid.Warning("Error al registrar auditoría de exportación de job; no afecta la operación principal", new Dictionary<string, string>
+                {
+                    { ClaveError, ex.Message }
+                });
+            }
+            catch (Exception loggerEx)
+            {
+                // Si el logger también falla, se registra en el contexto de la excepción original pero no se propaga.
+                System.Diagnostics.Debug.WriteLine($"Error crítico: Falló tanto la auditoría como el logger. Auditoría: {ex.Message}, Logger: {loggerEx.Message}");
+            }
         }
     }
 }

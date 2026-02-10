@@ -1,4 +1,3 @@
-using System.Globalization;
 using Google.Protobuf;
 using Grpc.Core;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -7,10 +6,12 @@ using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Api.Grpc;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using System.Globalization;
 
 namespace SaludSa.Ventas.Api.Grpc;
 
@@ -271,7 +272,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         {
             var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente);
             var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
-            var clientesActivos = clientes.Where(c => c.Activo).Select(c => c.IdClientes);
+            var clientesActivos = VentaConsultaHelper.ObtenerIdsClientesActivos(clientes);
             idsClientes.AddRange(clientesActivos);
         }
 
@@ -330,12 +331,13 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         DateTime? fechaDesde,
         DateTime? fechaHasta)
     {
-        return ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(
-            idCatEstado: string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
-            idGrupoProducto: request.GrupoProducto > 0 ? request.GrupoProducto : null,
-            fechaVentaDesde: fechaDesde,
-            fechaVentaHasta: fechaHasta,
-            idsClientes: idsClientes);
+        var parametros = new ParametrosConsultaDigitalizacion(
+            IdCatEstado: string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
+            IdGrupoProducto: request.GrupoProducto > 0 ? request.GrupoProducto : null,
+            FechaVentaDesde: fechaDesde,
+            FechaVentaHasta: fechaHasta,
+            IdsClientes: idsClientes);
+        return ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
     }
 
     /// <summary>
@@ -386,7 +388,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             IdProducto = venta.IdProducto ?? 0,
             NombreProducto = venta.NombreProducto ?? string.Empty,
             FechaVenta = venta.FechaVenta?.ToString("O") ?? string.Empty,
-            FechaCreacion = venta.FechaCreacion.ToString("O"),
+            FechaCreacion = venta.FechaCreacion?.ToString("O"),
             IdGrupoProducto = venta.IdGrupoProducto ?? 0,
             NombreGrupoProducto = venta.NombreGrupoProducto ?? string.Empty,
             IdPlan = venta.IdPlan ?? 0,
@@ -423,7 +425,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             IdContratoAffinity = documento.IdContratoAffinity ?? 0,
             CodigoDigitalizacion = documento.CodigoDigitalizacion ?? string.Empty,
             Activo = documento.Activo,
-            FechaCreacion = documento.FechaCreacion.ToString("O"),
+            FechaCreacion = documento.FechaCreacion?.ToString("O") ?? string.Empty,
             FechaModificacion = documento.FechaModificacion?.ToString("O") ?? string.Empty,
             FechaEliminacion = documento.FechaEliminacion?.ToString("O") ?? string.Empty,
             UsuarioCreacion = documento.UsuarioCreacion,

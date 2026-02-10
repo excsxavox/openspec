@@ -1,7 +1,10 @@
+using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using SaludSa.Compartido.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
@@ -14,6 +17,42 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         public VentasDbContext(DbContextOptions<VentasDbContext> options)
             : base(options)
         {
+        }
+
+        /// <inheritdoc />
+        public override int SaveChanges()
+        {
+            AsegurarFechasAuditoriaClientesNuevos();
+            return base.SaveChanges();
+        }
+
+        /// <inheritdoc />
+        public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            AsegurarFechasAuditoriaClientesNuevos();
+            return await base.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Garantiza que un cliente nuevo tenga FechaCreacion y FechaModificacion antes de persistir.
+        /// </summary>
+        private void AsegurarFechasAuditoriaClientesNuevos()
+        {
+            var ahora = DateTime.UtcNow;
+            foreach (var entry in ChangeTracker.Entries<Cliente>()
+                .Where(e => e.State == EntityState.Added))
+            {
+                var cliente = entry.Entity;
+                if (cliente.FechaCreacion == default)
+                {
+                    entry.Property(nameof(EntidadAuditable.FechaCreacion)).CurrentValue = ahora;
+                }
+                
+                if (cliente.FechaModificacion == default)
+                {
+                    entry.Property(nameof(EntidadAuditable.FechaModificacion)).CurrentValue = ahora;
+                }
+            }
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
