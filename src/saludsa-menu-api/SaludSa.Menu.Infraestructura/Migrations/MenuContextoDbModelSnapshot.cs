@@ -51,7 +51,7 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaEliminacion");
 
-                    b.Property<DateTime?>("FechaModificacion")
+                    b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
 
@@ -91,6 +91,7 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                         .HasColumnName("UsuarioEliminacion");
 
                     b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("UsuarioModificacion");
@@ -135,7 +136,7 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaEliminacion");
 
-                    b.Property<DateTime?>("FechaModificacion")
+                    b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
 
@@ -163,6 +164,7 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                         .HasColumnName("UsuarioEliminacion");
 
                     b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("UsuarioModificacion");
@@ -226,7 +228,7 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaEliminacion");
 
-                    b.Property<DateTime?>("FechaModificacion")
+                    b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
 
@@ -242,6 +244,12 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("NombreRecurso");
 
+                    b.Property<bool>("SoloRequiereAutenticacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("SoloRequiereAutenticacion");
+
                     b.Property<string>("UsuarioCreacion")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -254,6 +262,7 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                         .HasColumnName("UsuarioEliminacion");
 
                     b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("UsuarioModificacion");

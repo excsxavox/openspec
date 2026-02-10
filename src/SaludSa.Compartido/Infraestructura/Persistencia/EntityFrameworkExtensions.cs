@@ -42,8 +42,7 @@ public static class EntityFrameworkExtensions
             .HasConversion(
                 new ValueConverter<DateTime, DateTime?>(
                     v => v, // Al escribir a BD: DateTime -> DateTime? (siempre tiene valor)
-                    v => v ?? DateTime.MinValue)) // Al leer de BD: DateTime? -> DateTime (NULL -> MinValue)
-            .IsRequired();
+                    v => v ?? DateTime.MinValue)); // Al leer de BD: DateTime? -> DateTime (NULL -> MinValue)
 
         // FechaEliminacion es DateTime? (nullable), se configura automáticamente como opcional
         builder.Property(e => e.FechaEliminacion)
@@ -72,8 +71,7 @@ public static class EntityFrameworkExtensions
             .HasConversion(
                 new ValueConverter<string, string?>(
                     v => string.IsNullOrEmpty(v) ? null : v, // Al escribir a BD: string -> string? (vacío -> null)
-                    v => v ?? string.Empty)) // Al leer de BD: string? -> string (NULL -> vacío)
-            .IsRequired();
+                    v => v ?? string.Empty)); // Al leer de BD: string? -> string (NULL -> vacío)
 
         // UsuarioEliminacion es string? (nullable), se configura automáticamente como opcional
         builder.Property(e => e.UsuarioEliminacion)

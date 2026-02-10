@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Menu.Core.Aplicacion.Servicios;
 using SaludSa.Menu.Core.Puertos.Entrada;
 
@@ -19,6 +20,7 @@ public static class InyeccionDependenciasAplicacion
         services.AddScoped<IObtenerMenuCompletoServicio, ObtenerMenuCompletoServicio>();
         services.AddScoped<IPermisoServicio, PermisoServicio>();
         services.AddScoped<IComponenteUiPermisoServicio, ComponenteUiPermisoServicio>();
+        services.AddScoped<IServicioValidacionPermisos, ServicioValidacionPermisos>();
 
         return services;
     }
