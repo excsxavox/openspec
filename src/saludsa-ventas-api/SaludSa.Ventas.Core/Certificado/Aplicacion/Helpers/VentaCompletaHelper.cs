@@ -15,10 +15,42 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public static class VentaCompletaHelper
 {
     /// <summary>
+    /// Extrae los datos de auditoría de una entidad Inmueble
+    /// </summary>
+    private static DatosAuditoriaComunes ExtraerDatosAuditoria(Inmueble entidad)
+    {
+        return new DatosAuditoriaComunes(
+            entidad.Activo,
+            entidad.FechaCreacion,
+            entidad.FechaModificacion,
+            entidad.FechaEliminacion,
+            entidad.UsuarioCreacion,
+            entidad.UsuarioModificacion,
+            entidad.UsuarioEliminacion);
+    }
+
+    /// <summary>
+    /// Extrae los datos de auditoría de una entidad Documento
+    /// </summary>
+    private static DatosAuditoriaComunes ExtraerDatosAuditoria(Documento entidad)
+    {
+        return new DatosAuditoriaComunes(
+            entidad.Activo,
+            entidad.FechaCreacion,
+            entidad.FechaModificacion,
+            entidad.FechaEliminacion,
+            entidad.UsuarioCreacion,
+            entidad.UsuarioModificacion,
+            entidad.UsuarioEliminacion);
+    }
+
+    /// <summary>
     /// Convierte una entidad Inmueble a DTO
     /// </summary>
     public static InmuebleDto ConvertirInmuebleADto(Inmueble inmueble)
     {
+        var auditoria = ExtraerDatosAuditoria(inmueble);
+
         return new InmuebleDto(
             IdInmuebles: inmueble.IdInmuebles,
             IdVentas: inmueble.IdVentas,
@@ -39,13 +71,13 @@ public static class VentaCompletaHelper
             CumpleValidaciones: inmueble.CumpleValidaciones,
             Observaciones: inmueble.Observaciones,
             DetalleEstructura: inmueble.DetalleEstructura,
-            Activo: inmueble.Activo,
-            FechaCreacion: inmueble.FechaCreacion,
-            FechaModificacion: inmueble.FechaModificacion,
-            FechaEliminacion: inmueble.FechaEliminacion,
-            UsuarioCreacion: inmueble.UsuarioCreacion,
-            UsuarioModificacion: inmueble.UsuarioModificacion,
-            UsuarioEliminacion: inmueble.UsuarioEliminacion);
+            Activo: auditoria.Activo,
+            FechaCreacion: auditoria.FechaCreacion,
+            FechaModificacion: auditoria.FechaModificacion,
+            FechaEliminacion: auditoria.FechaEliminacion,
+            UsuarioCreacion: auditoria.UsuarioCreacion,
+            UsuarioModificacion: auditoria.UsuarioModificacion,
+            UsuarioEliminacion: auditoria.UsuarioEliminacion);
     }
 
     /// <summary>
@@ -78,6 +110,18 @@ public static class VentaCompletaHelper
         string? IdCatProvincia,
         string? IdCatCiudad,
         string? Direccion);
+
+    /// <summary>
+    /// Propiedades de auditoría comunes en entidades (evita duplicación de mapeo)
+    /// </summary>
+    private sealed record DatosAuditoriaComunes(
+        bool Activo,
+        DateTime FechaCreacion,
+        DateTime? FechaModificacion,
+        DateTime? FechaEliminacion,
+        string? UsuarioCreacion,
+        string? UsuarioModificacion,
+        string? UsuarioEliminacion);
 
     /// <summary>
     /// Mapea un interviniente a los datos comunes reutilizados en ClienteIntervinienteDtoBase y FacturacionDto.
@@ -187,6 +231,8 @@ public static class VentaCompletaHelper
     /// </summary>
     public static DocumentoDto ConvertirDocumentoADto(Documento documento)
     {
+        var auditoria = ExtraerDatosAuditoria(documento);
+
         return new DocumentoDto(
             IdDocumentos: documento.IdDocumentos,
             IdVentas: documento.IdVentas,
@@ -202,13 +248,13 @@ public static class VentaCompletaHelper
             ReferenciaExterna: documento.ReferenciaExterna,
             IdContratoAffinity: documento.IdContratoAffinity,
             CodigoDigitalizacion: documento.CodigoDigitalizacion,
-            Activo: documento.Activo,
-            FechaCreacion: documento.FechaCreacion,
-            FechaModificacion: documento.FechaModificacion,
-            FechaEliminacion: documento.FechaEliminacion,
-            UsuarioCreacion: documento.UsuarioCreacion,
-            UsuarioModificacion: documento.UsuarioModificacion,
-            UsuarioEliminacion: documento.UsuarioEliminacion);
+            Activo: auditoria.Activo,
+            FechaCreacion: auditoria.FechaCreacion,
+            FechaModificacion: auditoria.FechaModificacion,
+            FechaEliminacion: auditoria.FechaEliminacion,
+            UsuarioCreacion: auditoria.UsuarioCreacion,
+            UsuarioModificacion: auditoria.UsuarioModificacion,
+            UsuarioEliminacion: auditoria.UsuarioEliminacion);
     }
 
     /// <summary>
