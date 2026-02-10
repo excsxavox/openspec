@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.Contratos;
@@ -19,7 +20,6 @@ public class ExportJobControlador : ControllerBase
     private const string ResultadoExitoso = "Exitoso";
     private const string ResultadoValidacionFallida = "ValidacionFallida";
     private const string ResultadoError = "Error";
-    private const string ClaveError = "Error";
 
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort? _auditoria;
@@ -51,13 +51,6 @@ public class ExportJobControlador : ControllerBase
     {
         try
         {
-            _loggerEventGrid.Info("Creación de job de exportación", new Dictionary<string, string>
-            {
-                { "TipoReporte", request.TipoReporte.ToString() },
-                { "TipoExportacion", request.TipoExportacion.ToString() },
-                { "NombreReporte", request.NombreReporte }
-            });
-
             var respuesta = await _exportJobService.CrearJobAsync(request, cancellationToken);
 
             // Enviar a Service Bus Queue para procesamiento
@@ -71,16 +64,11 @@ public class ExportJobControlador : ControllerBase
         catch (ArgumentException ex)
         {
             _ = RegistrarAuditoriaExportacionJobAsync(request, null, request.NombreArchivo, ResultadoValidacionFallida, ex.Message);
-            _loggerEventGrid.Warning("Error de validación al crear job", new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
             _ = RegistrarAuditoriaExportacionJobAsync(request, null, request.NombreArchivo, ResultadoError, ex.Message);
-            _loggerEventGrid.Error("Error al crear job de exportación", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al crear el job de exportación");
         }
     }
@@ -125,39 +113,40 @@ public class ExportJobControlador : ControllerBase
         string resultadoOperacion,
         string? mensajeDetalle = null)
     {
-        if (_auditoria == null)
+        if (_auditoria == null || request == null)
+        {
             return;
+        }
 
-        try
+
+        string tipoReporte = request.TipoReporte.ToString() ?? string.Empty;
+
+        string? filtrosAplicados = null;
+        var filtrosValueKind = request.Filtros.ValueKind;
+        if (filtrosValueKind != JsonValueKind.Null && 
+            filtrosValueKind != JsonValueKind.Undefined &&
+            (filtrosValueKind == JsonValueKind.Object || 
+             filtrosValueKind == JsonValueKind.Array ||
+             filtrosValueKind == JsonValueKind.String ||
+             filtrosValueKind == JsonValueKind.Number ||
+             filtrosValueKind == JsonValueKind.True ||
+             filtrosValueKind == JsonValueKind.False))
         {
-            var evento = new ReporteEvento
-            {
-                TipoReporte = request.TipoReporte.ToString(),
-                Subreporte = null,
-                Accion = "Exportar",
-                FiltrosAplicados = request.Filtros.GetRawText(),
-                NombreArchivo = nombreArchivo,
-                TamanoArchivoBytes = null,
-                ResultadoOperacion = resultadoOperacion,
-                MensajeDetalle = mensajeDetalle ?? (jobId != null ? "Job asíncrono creado" : null)
-            };
-            
-            await _auditoria.RegistrarEventoAsync(evento);
+            filtrosAplicados = request.Filtros.GetRawText();
         }
-        catch (Exception ex)
+
+        var evento = new ReporteEvento
         {
-            // Los errores de auditoría no deben afectar el flujo principal del servicio.
-            try
-            {
-                _loggerEventGrid.Warning("Error al registrar auditoría de exportación de job; no afecta la operación principal", new Dictionary<string, string>
-                {
-                    { ClaveError, ex.Message }
-                });
-            }
-            catch (Exception loggerEx)
-            {
-                // Si el logger también falla, se registra en el contexto de la excepción original pero no se propaga.
-            }
-        }
+            TipoReporte = tipoReporte,
+            Subreporte = null,
+            Accion = "Exportar",
+            FiltrosAplicados = filtrosAplicados,
+            NombreArchivo = nombreArchivo ?? string.Empty,
+            TamanoArchivoBytes = null,
+            ResultadoOperacion = resultadoOperacion,
+            MensajeDetalle = mensajeDetalle ?? (jobId != null ? "Job asíncrono creado" : null)
+        };
+        
+        await _auditoria.RegistrarEventoAsync(evento);
     }
 }
