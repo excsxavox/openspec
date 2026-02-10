@@ -173,9 +173,9 @@ public class ExportService
             builder.AddSponsorNombre(nombreSponsor);
         }
 
-        // Extraer y establecer filtros de productos y zonificación para la fila 5
-        var (productos, zonificacion) = ExtraerFiltrosProductosYZonificacion(request.Filtros);
-        builder.SetFiltrosProductosYZonificacion(productos, zonificacion);
+        // Extraer y establecer filtros de productos, grupo de productos, plan y zonificación para la fila 5
+        var (grupoProductos, productos, plan, zonificacion) = ExtraerFiltrosProductosYZonificacion(request.Filtros);
+        builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, zonificacion);
 
             // Procesar columnas dinámicas si el tipo de reporte lo requiere
             ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
@@ -238,20 +238,39 @@ public class ExportService
     }
 
     /// <summary>
-    /// Extrae los filtros de productos y zonificación del JsonElement.
+    /// Extrae los filtros de productos, grupo de productos, plan y zonificación del JsonElement.
     /// Si no vienen valores, retorna null para que se muestre "Todos".
+    /// Respeta la jerarquía: si grupoProductos es "Todos", no retorna productos ni plan.
     /// </summary>
-    private static (string? productos, string? zonificacion) ExtraerFiltrosProductosYZonificacion(System.Text.Json.JsonElement filtros)
+    private static (string? grupoProductos, string? productos, string? plan, string? zonificacion) ExtraerFiltrosProductosYZonificacion(System.Text.Json.JsonElement filtros)
     {
         if (filtros.ValueKind != System.Text.Json.JsonValueKind.Object)
         {
-            return (null, null);
+            return (null, null, null, null);
         }
 
+        var grupoProductos = ExtraerGrupoProductos(filtros);
         var productos = ExtraerProductos(filtros);
+        var plan = ExtraerPlan(filtros);
         var zonificacion = ExtraerZonificacion(filtros);
 
-        return (productos, zonificacion);
+        // Jerarquía: si grupoProductos es "Todos", no mostrar productos ni plan
+        if (EsTodos(grupoProductos))
+        {
+            productos = null;
+            plan = null;
+        }
+
+        return (grupoProductos, productos, plan, zonificacion);
+    }
+
+    /// <summary>
+    /// Extrae el filtro de grupo de productos del JsonElement.
+    /// </summary>
+    private static string? ExtraerGrupoProductos(System.Text.Json.JsonElement filtros)
+    {
+        var nombresPosibles = new[] { "grupoProductos", "GrupoProductos", "gruposProducto", "GruposProducto", "grupoRecursos", "GrupoRecursos" };
+        return BuscarYNormalizarValor(filtros, nombresPosibles);
     }
 
     /// <summary>
@@ -261,6 +280,24 @@ public class ExportService
     {
         var nombresPosibles = new[] { "productos", "Productos" };
         return BuscarYNormalizarValor(filtros, nombresPosibles);
+    }
+
+    /// <summary>
+    /// Extrae el filtro de plan del JsonElement.
+    /// </summary>
+    private static string? ExtraerPlan(System.Text.Json.JsonElement filtros)
+    {
+        var nombresPosibles = new[] { "plan", "Plan", "planes", "Planes" };
+        return BuscarYNormalizarValor(filtros, nombresPosibles);
+    }
+
+    /// <summary>
+    /// Verifica si un valor de filtro es "Todos" (case-insensitive).
+    /// </summary>
+    private static bool EsTodos(string? valor)
+    {
+        return !string.IsNullOrWhiteSpace(valor) && 
+               valor.Equals("Todos", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

@@ -7,7 +7,8 @@ using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
-using System.Net.Http;
+using SaludSa.Compartido.Grpc.Clientes;
+using Grpc.Core;
 
 namespace Reportes.Infraestructura.Exportacion.Excel;
 
@@ -24,11 +25,11 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <summary>Fila donde empieza la cabecera (título).</summary>
     private const int FilaCabeceraInicio = 2;
 
-    /// <summary>Fila donde termina el bloque de cabecera (incluye título, logo, sponsor y período).</summary>
-    private const int FilaCabeceraFin = 5;
+    /// <summary>Fila donde termina el bloque de cabecera (incluye título, logo, sponsor, período y filtros). Se calcula dinámicamente.</summary>
+    private int _filaCabeceraFin;
 
-    /// <summary>Fila donde empieza la tabla (encabezados de columnas).</summary>
-    private const int FilaTablaEncabezados = 7;
+    /// <summary>Fila donde empieza la tabla (encabezados de columnas). Se calcula dinámicamente después de los filtros y un espacio.</summary>
+    private int _filaTablaEncabezados;
 
     private readonly XLWorkbook _workbook;
     private readonly IXLWorksheet _worksheet;
@@ -45,22 +46,28 @@ public class ExcelReporteBuilder : IReporteBuilder
     private DateTime? _fechaHasta;
     private string? _nombreSponsor;
     private Dictionary<string, string>? _filtrosPendientes;
+    private string? _filtroGrupoProductos;
     private string? _filtroProductos;
+    private string? _filtroPlan;
     private string? _filtroZonificacion;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
 
     /// <summary>
     /// Crea un nuevo builder con un libro y hoja "Reporte" listos para usar.
     /// </summary>
-    public ExcelReporteBuilder(ILoggerPort loggerEventGrid)
+    public ExcelReporteBuilder(ILoggerPort loggerEventGrid, IBlobStorageGrpcClient blobStorageGrpcClient)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _blobStorageGrpcClient = blobStorageGrpcClient ?? throw new ArgumentNullException(nameof(blobStorageGrpcClient));
         _workbook = new XLWorkbook();
         _worksheet = _workbook.Worksheets.Add("Reporte");
         _worksheet.ShowGridLines = false;
         _filaActual = FilaCabeceraInicio + 1;
         _filaEncabezadosTabla = 0;
         _numeroColumnasTabla = 0;
+        _filaCabeceraFin = 0; // Se calculará dinámicamente
+        _filaTablaEncabezados = 0; // Se calculará dinámicamente
     }
 
     /// <summary>
@@ -95,13 +102,18 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Establece los filtros de productos y zonificación para mostrar en la fila 5 del reporte.
+    /// Establece los filtros de grupo de productos, productos, plan y zonificación para mostrar en la fila 5 del reporte.
+    /// Respeta la jerarquía: si grupoProductos es "Todos", no se mostrarán productos ni plan.
     /// </summary>
-    /// <param name="productos">Valor del filtro de productos (si es null o vacío, se mostrará "Todos")</param>
+    /// <param name="grupoProductos">Valor del filtro de grupo de productos (si es null o vacío, se mostrará "Todos")</param>
+    /// <param name="productos">Valor del filtro de productos (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
+    /// <param name="plan">Valor del filtro de plan (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
     /// <param name="zonificacion">Valor del filtro de zonificación (si es null o vacío, se mostrará "Todos")</param>
-    public void SetFiltrosProductosYZonificacion(string? productos, string? zonificacion)
+    public void SetFiltrosProductosYZonificacion(string? grupoProductos, string? productos, string? plan, string? zonificacion)
     {
+        _filtroGrupoProductos = grupoProductos;
         _filtroProductos = productos;
+        _filtroPlan = plan;
         _filtroZonificacion = zonificacion;
     }
 
@@ -182,10 +194,9 @@ public class ExcelReporteBuilder : IReporteBuilder
 
         // Agregar resumen con logo primero (se posicionará automáticamente)
         AgregarResumenConLogo();
-        _filaActual++;
         
-        // Asegurar que los encabezados estén siempre en la fila 7
-        _filaActual = FilaTablaEncabezados;
+        // Los encabezados comienzan después del espacio (calculado dinámicamente)
+        _filaActual = _filaTablaEncabezados;
         AgregarEncabezados(propiedadesOrdenadas, columnMappings);
         _filaEncabezadosTabla = _filaActual;
         _numeroColumnasTabla = columnas;
@@ -240,13 +251,23 @@ public class ExcelReporteBuilder : IReporteBuilder
         periodoCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         _worksheet.Row(filaPeriodo).Height = 20;
         
-        // Fila 5: Filtros de productos y zonificación
-        AgregarFiltrosEnFila5();
+        // Fila 5 en adelante: Filtros de productos y zonificación (se expanden dinámicamente)
+        int ultimaFilaFiltros = AgregarFiltrosEnFila5();
+        
+        // Calcular dinámicamente dónde termina el header (incluye filtros)
+        _filaCabeceraFin = ultimaFilaFiltros;
+        
+        // Dejar una fila vacía después de los filtros
+        int filaEspacio = ultimaFilaFiltros + 1;
+        _worksheet.Row(filaEspacio).Height = 10; // Fila vacía con altura mínima
+        
+        // La tabla comienza después del espacio (dinámicamente, no fijo en fila 7)
+        _filaTablaEncabezados = filaEspacio + 1;
     }
 
     /// <summary>
     /// Agrega el logo izquierdo en la fila especificada, columna B (izquierda).
-    /// Descarga la imagen PNG directamente desde la URL fija de NEXSA.
+    /// Obtiene la imagen desde Azure Blob Storage usando gRPC (digitalizacion-api).
     /// </summary>
     /// <param name="fila">Fila donde se insertará el logo</param>
     private void AgregarLogoEnCelda(int fila)
@@ -255,38 +276,56 @@ public class ExcelReporteBuilder : IReporteBuilder
         
         try
         {
-            _loggerEventGrid.Info($"Iniciando descarga del logo izquierdo desde URL: {logoUrlIzquierdo}, Fila: {fila}");
+            _loggerEventGrid.Info($"Iniciando obtención del logo izquierdo desde URL: {logoUrlIzquierdo}, Fila: {fila}");
             
-            // Descargar la imagen PNG directamente desde la URL
-            byte[]? logoBytes = null;
-            using (var httpClient = new HttpClient())
+            // Extraer contenedor y nombre del blob desde la URL
+            var (contenedor, nombreBlob) = ExtraerContenedorYNombreBlob(logoUrlIzquierdo);
+            
+            if (string.IsNullOrWhiteSpace(contenedor) || string.IsNullOrWhiteSpace(nombreBlob))
             {
-                httpClient.Timeout = TimeSpan.FromSeconds(30);
-                _loggerEventGrid.Info($"Enviando petición HTTP GET a: {logoUrlIzquierdo}");
+                _loggerEventGrid.Error($"No se pudo extraer contenedor y nombre del blob desde la URL: {logoUrlIzquierdo}. Contenedor: {contenedor ?? "(null)"}, NombreBlob: {nombreBlob ?? "(null)"}", null);
+                return;
+            }
+            
+            _loggerEventGrid.Info($"URL parseada exitosamente. Contenedor: {contenedor}, NombreBlob: {nombreBlob}");
+            
+            // Obtener la imagen desde Azure Blob Storage usando gRPC
+            _loggerEventGrid.Info($"Enviando solicitud gRPC para obtener blob. Contenedor: {contenedor}, NombreBlob: {nombreBlob}");
+            
+            byte[]? logoBytes = null;
+            try
+            {
+                logoBytes = _blobStorageGrpcClient.ObtenerBlobAsync(
+                    contenedor,
+                    nombreBlob,
+                    nombreConexion: null,
+                    CancellationToken.None).GetAwaiter().GetResult();
                 
-                var response = httpClient.GetAsync(logoUrlIzquierdo).GetAwaiter().GetResult();
-                _loggerEventGrid.Info($"Respuesta HTTP recibida. StatusCode: {response.StatusCode}, IsSuccessStatusCode: {response.IsSuccessStatusCode}");
+                _loggerEventGrid.Info($"Respuesta gRPC recibida. LogoBytes es null: {logoBytes == null}, Tamaño: {logoBytes?.Length ?? 0} bytes");
+            }
+            catch (RpcException rpcEx)
+            {
+                _loggerEventGrid.Error($"Error gRPC al obtener blob. StatusCode: {rpcEx.StatusCode}, Detail: {rpcEx.Status.Detail}, Contenedor: {contenedor}, NombreBlob: {nombreBlob}", rpcEx);
                 
-                if (response.IsSuccessStatusCode)
+                if (rpcEx.StatusCode == StatusCode.NotFound)
                 {
-                    logoBytes = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
-                    _loggerEventGrid.Info($"Logo izquierdo descargado exitosamente. Tamaño: {logoBytes?.Length ?? 0} bytes");
+                    _loggerEventGrid.Warning($"Blob no encontrado en gRPC. Contenedor: {contenedor}, NombreBlob: {nombreBlob}, LogoUrl: {logoUrlIzquierdo}. Se continuará sin logo izquierdo.");
                 }
-                else
-                {
-                    var errorContent = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                    _loggerEventGrid.Warning($"No se pudo descargar el logo izquierdo desde {logoUrlIzquierdo}. Status: {response.StatusCode}, Content: {errorContent}");
-                    return;
-                }
+                return;
+            }
+            catch (Exception grpcEx)
+            {
+                _loggerEventGrid.Error($"Error inesperado al llamar gRPC para obtener blob. Tipo: {grpcEx.GetType().Name}, Mensaje: {grpcEx.Message}, Contenedor: {contenedor}, NombreBlob: {nombreBlob}", grpcEx);
+                return;
             }
 
             if (logoBytes == null || logoBytes.Length == 0)
             {
-                _loggerEventGrid.Warning($"Logo izquierdo descargado está vacío. URL: {logoUrlIzquierdo}, Tamaño: {logoBytes?.Length ?? 0} bytes");
+                _loggerEventGrid.Warning($"Logo izquierdo obtenido desde gRPC está vacío. URL: {logoUrlIzquierdo}, Contenedor: {contenedor}, NombreBlob: {nombreBlob}, Tamaño: {logoBytes?.Length ?? 0} bytes");
                 return;
             }
 
-            _loggerEventGrid.Info($"Logo descargado correctamente. Tamaño: {logoBytes.Length} bytes");
+            _loggerEventGrid.Info($"Logo obtenido correctamente desde gRPC. Tamaño: {logoBytes.Length} bytes");
             
             using var ms = new MemoryStream(logoBytes);
             _loggerEventGrid.Info($"MemoryStream creado. Longitud: {ms.Length} bytes, Posición: {ms.Position}");
@@ -312,13 +351,13 @@ public class ExcelReporteBuilder : IReporteBuilder
             // Logo con posición ajustada: en columna B y un poco más abajo
             // Posicionar en la fila original (para que baje) y columna B
             _loggerEventGrid.Info($"Agregando imagen al worksheet. Fila: {fila}, Columna: {ColumnaInicioContenido}, Tamaño: 150x75");
-            _loggerEventGrid.Info($"Worksheet nombre: {_worksheet.Name}, Total de imágenes antes: {_worksheet.Pictures.Count()}");
+            _loggerEventGrid.Info($"Worksheet nombre: {_worksheet.Name}, Total de imágenes antes: {_worksheet.Pictures.Count}");
             
             var picture = _worksheet.AddPicture(logoStream)
                 .MoveTo(_worksheet.Cell(fila, ColumnaInicioContenido))
                 .WithSize(150, 75);
             
-            _loggerEventGrid.Info($"Imagen agregada al worksheet exitosamente. Total de imágenes después: {_worksheet.Pictures.Count()}");
+            _loggerEventGrid.Info($"Imagen agregada al worksheet exitosamente. Total de imágenes después: {_worksheet.Pictures.Count}");
             _loggerEventGrid.Info($"Picture creado. Left inicial: {picture.Left}, Top inicial: {picture.Top}, Width: {picture.Width}, Height: {picture.Height}");
             
             // Ajuste fino adicional con offsets en píxeles para posicionamiento preciso
@@ -329,15 +368,11 @@ public class ExcelReporteBuilder : IReporteBuilder
             
             // Mover un poco a la derecha desde la posición base (columna B)
             picture.Left = picture.Left + (3 * pixelsToEmu);
-            // Mover hacia abajo desde la posición base
-            picture.Top = picture.Top + (8 * pixelsToEmu);
+            // Mover un poco hacia abajo desde la posición base (reducido para subir la imagen)
+            picture.Top = picture.Top + (3 * pixelsToEmu);
             
             _loggerEventGrid.Info($"Posición de la imagen ajustada. Left original: {leftOriginal}, Left nuevo: {picture.Left}, Top original: {topOriginal}, Top nuevo: {picture.Top}");
             _loggerEventGrid.Info($"Logo izquierdo agregado exitosamente en fila {fila}, columna {ColumnaInicioContenido}");
-        }
-        catch (HttpRequestException httpEx)
-        {
-            _loggerEventGrid.Error($"Error HTTP al descargar el logo izquierdo desde {logoUrlIzquierdo} en fila {fila}", httpEx);
         }
         catch (System.OutOfMemoryException outOfMemEx)
         {
@@ -345,7 +380,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error($"Error inesperado al agregar el logo izquierdo al reporte Excel en fila {fila}. Tipo: {ex.GetType().Name}, Mensaje: {ex.Message}", ex);
+            _loggerEventGrid.Error($"Error inesperado al agregar el logo izquierdo al reporte Excel en fila {fila}. Tipo: {ex.GetType().Name}, Mensaje: {ex.Message}, StackTrace: {ex.StackTrace}", ex);
         }
     }
 
@@ -482,8 +517,8 @@ public class ExcelReporteBuilder : IReporteBuilder
         var primeraColumna = ColumnaInicioContenido;
         var ultimaColumna = ColumnaInicioContenido + columnas - 1;
 
-        // Crear rango del header (filas 2 a 5: título, logo, sponsor, período)
-        var rangoHeader = _worksheet.Range(FilaCabeceraInicio, primeraColumna, FilaCabeceraFin, ultimaColumna);
+        // Crear rango del header (desde fila 2 hasta la última fila de filtros, calculado dinámicamente)
+        var rangoHeader = _worksheet.Range(FilaCabeceraInicio, primeraColumna, _filaCabeceraFin, ultimaColumna);
         
         // Aplicar borde exterior al rango completo
         rangoHeader.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
@@ -721,8 +756,8 @@ public class ExcelReporteBuilder : IReporteBuilder
         // Esto agregará el nombre del sponsor en fila 3 y el período en fila 4
         AgregarResumenConLogo();
         
-        // Asegurar que los encabezados estén siempre en la fila 7
-        _filaActual = FilaTablaEncabezados;
+        // Los encabezados comienzan después del espacio (calculado dinámicamente)
+        _filaActual = _filaTablaEncabezados;
         AgregarEncabezadosDinamicos(todasLasClaves, columnMappings);
         _filaEncabezadosTabla = _filaActual;
         _numeroColumnasTabla = columnas;
@@ -894,40 +929,75 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Agrega los filtros de productos y zonificación en la fila 5 del reporte.
+    /// Agrega los filtros de grupo de productos, productos, plan y zonificación en la fila 5 del reporte.
+    /// Los filtros se muestran en dos columnas verticales:
+    /// - Columna izquierda (B): Grupo de Producto, Producto, Plan (hacia abajo)
+    /// - Columna derecha (D): Zonificación (hacia abajo)
+    /// Respeta la jerarquía: si grupoProductos es "Todos", no se muestran productos ni plan.
     /// Si no vienen valores en los filtros, muestra "Todos".
     /// </summary>
-    private void AgregarFiltrosEnFila5()
+    /// <returns>La última fila utilizada para los filtros</returns>
+    private int AgregarFiltrosEnFila5()
     {
-        const int filaFiltros = 5;
+        const int filaInicio = 5;
+        const int columnaProductos = ColumnaInicioContenido; // Columna B
+        const int columnaZonificacion = ColumnaInicioContenido + 2; // Columna D
         
-        // Productos
-        var productosLabelCell = _worksheet.Cell(filaFiltros, ColumnaInicioContenido);
-        productosLabelCell.Value = "Producto:";
-        productosLabelCell.Style.Font.FontSize = 11;
-        productosLabelCell.Style.Font.Bold = true;
-        productosLabelCell.Style.Font.FontColor = _colorAzulTexto;
-        productosLabelCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        int filaActualProductos = filaInicio;
+        int filaActualZonificacion = filaInicio;
         
-        var productosValueCell = _worksheet.Cell(filaFiltros, ColumnaInicioContenido + 1);
-        productosValueCell.Value = string.IsNullOrWhiteSpace(_filtroProductos) ? "Todos" : _filtroProductos;
-        productosValueCell.Style.Font.FontSize = 11;
-        productosValueCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        // Verificar si grupoProductos es "Todos" para aplicar jerarquía
+        bool esGrupoProductosTodos = !string.IsNullOrWhiteSpace(_filtroGrupoProductos) && 
+                                     _filtroGrupoProductos.Equals("Todos", StringComparison.OrdinalIgnoreCase);
         
-        // Zonificación
-        var zonificacionLabelCell = _worksheet.Cell(filaFiltros, ColumnaInicioContenido + 3);
-        zonificacionLabelCell.Value = "Zonificación:";
-        zonificacionLabelCell.Style.Font.FontSize = 11;
-        zonificacionLabelCell.Style.Font.Bold = true;
-        zonificacionLabelCell.Style.Font.FontColor = _colorAzulTexto;
-        zonificacionLabelCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        // COLUMNA IZQUIERDA: Filtros de Productos (vertical, hacia abajo)
+        // Grupo de Productos (siempre se muestra)
+        AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Grupo de Producto:", _filtroGrupoProductos);
         
-        var zonificacionValueCell = _worksheet.Cell(filaFiltros, ColumnaInicioContenido + 4);
-        zonificacionValueCell.Value = string.IsNullOrWhiteSpace(_filtroZonificacion) ? "Todos" : _filtroZonificacion;
-        zonificacionValueCell.Style.Font.FontSize = 11;
-        zonificacionValueCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        // Productos (solo si grupoProductos NO es "Todos")
+        if (!esGrupoProductosTodos)
+        {
+            AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Producto:", _filtroProductos);
+            
+            // Plan (solo si grupoProductos NO es "Todos")
+            AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Plan:", _filtroPlan);
+        }
         
-        _worksheet.Row(filaFiltros).Height = 20;
+        // COLUMNA DERECHA: Filtros de Zonificación (vertical, hacia abajo)
+        AgregarFiltroVertical(filaActualZonificacion, columnaZonificacion, "Zonificación:", _filtroZonificacion);
+        
+        // Ajustar altura de las filas utilizadas
+        int ultimaFilaUsada = Math.Max(filaActualProductos - 1, filaActualZonificacion);
+        for (int fila = filaInicio; fila <= ultimaFilaUsada; fila++)
+        {
+            _worksheet.Row(fila).Height = 20;
+        }
+        
+        return ultimaFilaUsada;
+    }
+
+    /// <summary>
+    /// Agrega un filtro individual en la fila y columna especificadas (vertical, hacia abajo).
+    /// </summary>
+    /// <param name="fila">Fila donde se agregará el filtro</param>
+    /// <param name="columna">Columna donde se agregará el filtro (etiqueta)</param>
+    /// <param name="etiqueta">Etiqueta del filtro (ej: "Producto:")</param>
+    /// <param name="valor">Valor del filtro (si es null o vacío, se mostrará "Todos")</param>
+    private void AgregarFiltroVertical(int fila, int columna, string etiqueta, string? valor)
+    {
+        // Etiqueta del filtro
+        var labelCell = _worksheet.Cell(fila, columna);
+        labelCell.Value = etiqueta;
+        labelCell.Style.Font.FontSize = 11;
+        labelCell.Style.Font.Bold = true;
+        labelCell.Style.Font.FontColor = _colorAzulTexto;
+        labelCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        
+        // Valor del filtro (en la columna siguiente)
+        var valueCell = _worksheet.Cell(fila, columna + 1);
+        valueCell.Value = string.IsNullOrWhiteSpace(valor) ? "Todos" : valor;
+        valueCell.Style.Font.FontSize = 11;
+        valueCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
     }
 
     /// <summary>
@@ -1088,6 +1158,62 @@ public class ExcelReporteBuilder : IReporteBuilder
         }
 
         return texto;
+    }
+
+    /// <summary>
+    /// Extrae el contenedor y nombre del blob desde una URL de Azure Blob Storage.
+    /// Usa el mismo método que ServicioImagenes en ventas-api para mantener consistencia.
+    /// Soporta URLs con formato:
+    /// - https://{account}.blob.core.windows.net/{container}/{blob-name}
+    /// - https://{account}.blob.core.windows.net/{container}/{blob-name}?{sas-token}
+    /// Ejemplo: https://stblobnexsadev01.blob.core.windows.net/imagenes/ImagenesCertificados/1_1_1.png
+    ///   segments[0] = "/"
+    ///   segments[1] = "imagenes/"
+    ///   segments[2+] = "ImagenesCertificados/1_1_1.png"
+    /// </summary>
+    /// <param name="url">URL de Azure Blob Storage</param>
+    /// <returns>Tupla con (contenedor, nombreBlob). Los valores serán null si no se puede parsear.</returns>
+    private static (string? contenedor, string? nombreBlob) ExtraerContenedorYNombreBlob(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return (null, null);
+
+        try
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                return (null, null);
+            }
+
+            // Verificar que sea una URL de Azure Blob Storage
+            if (!uri.Host.Contains(".blob.core.windows.net", StringComparison.OrdinalIgnoreCase))
+            {
+                return (null, null);
+            }
+
+            var segments = uri.Segments;
+            
+            if (segments.Length < 3)
+            {
+                return (null, null);
+            }
+
+            // Extraer contenedor y nombre del blob de la URL (mismo método que ServicioImagenes en ventas-api)
+            // segments[0] = "/"
+            // segments[1] = "{container}/"
+            // segments[2+] = "{blob-path}"
+            var containerName = segments[1].TrimEnd('/');
+            var blobName = string.Join("", segments.Skip(2)).TrimStart('/');
+            
+            // Decodificar el nombre del blob por si tiene caracteres codificados en la URL
+            blobName = Uri.UnescapeDataString(blobName);
+
+            return (containerName, blobName);
+        }
+        catch (UriFormatException)
+        {
+            return (null, null);
+        }
     }
 }
 
