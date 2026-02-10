@@ -209,7 +209,7 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
         }
         catch (Exception ex)
         {
-            throw new RpcException(new Status(StatusCode.Internal, "Error al validar acceso"));
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al validar acceso: {ex.Message}"));
         }
     }
 }
