@@ -40,6 +40,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     private const string FormatoDecimal = "#,##0.00";
     private DateTime? _fechaDesde;
     private DateTime? _fechaHasta;
+    private string? _nombreSponsor;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -75,6 +76,14 @@ public class ExcelReporteBuilder : IReporteBuilder
         _worksheet.Row(FilaCabeceraInicio).Height = 30;
 
         _filaActual = FilaCabeceraInicio + 1;
+    }
+
+    /// <summary>
+    /// Agrega el nombre del sponsor en la cabecera del reporte.
+    /// </summary>
+    public void AddSponsorNombre(string? nombreSponsor)
+    {
+        _nombreSponsor = nombreSponsor;
     }
 
     /// <summary>
@@ -178,6 +187,12 @@ public class ExcelReporteBuilder : IReporteBuilder
         if (_logoBytes != null)
         {
             resumenCell = AgregarLogoEnCelda();
+        }
+
+        // Si hay nombre de sponsor, agregarlo al resumen
+        if (!string.IsNullOrWhiteSpace(_nombreSponsor))
+        {
+            resumenTexto = $"{_nombreSponsor} | {resumenTexto}";
         }
 
         resumenCell.Value = resumenTexto;
@@ -357,7 +372,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         foreach (var nombreColumna in nombresColumnas)
         {
             var headerCell = _worksheet.Cell(_filaActual, columnaActual);
-            headerCell.Value = ObtenerNombreColumna(propiedad.Name, columnMappings);
+            headerCell.Value = nombreColumna;
             headerCell.Style.Font.Bold = true;
             headerCell.Style.Font.FontColor = _colorBlanco;
             headerCell.Style.Fill.BackgroundColor = _colorAzulTexto;

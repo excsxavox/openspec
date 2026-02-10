@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Infraestructura.Autorizacion;
@@ -8,8 +9,6 @@ using Reportes.Aplicacion.Contratos;
 using Reportes.Infraestructura;
 using Reportes.Infraestructura.Servicios;
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Compartido.Infraestructura;
-using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Logging.Abstractions;
 
 var builder = WebApplication.CreateBuilder(args);

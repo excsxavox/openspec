@@ -313,6 +313,70 @@ public class ExportService
     }
 
     /// <summary>
+    /// Extrae el sponsorId desde los filtros usando reflexión. Busca en "Sponsors" (lista), "sponsors" (lista), "SponsorId" o "IdCompania".
+    /// </summary>
+    private static string? ExtraerSponsorIdDesdeFiltros<TRequest>(TRequest filtros)
+    {
+        if (filtros == null)
+        {
+            return null;
+        }
+
+        var tipo = typeof(TRequest);
+
+        // Buscar "Sponsors" o "sponsors" como lista (tomar el primer elemento)
+        var propiedadSponsors = tipo.GetProperty("Sponsors") ?? tipo.GetProperty("sponsors");
+        if (propiedadSponsors != null)
+        {
+            var valorSponsors = propiedadSponsors.GetValue(filtros);
+            if (valorSponsors is System.Collections.IList sponsors && sponsors.Count > 0)
+            {
+                var primerSponsor = sponsors[0];
+                if (primerSponsor != null)
+                {
+                    var sponsorId = primerSponsor.ToString();
+                    if (!string.IsNullOrWhiteSpace(sponsorId))
+                    {
+                        return sponsorId;
+                    }
+                }
+            }
+        }
+
+        // Buscar "SponsorId" o "sponsorId" como string
+        var propiedadSponsorId = tipo.GetProperty("SponsorId") ?? tipo.GetProperty("sponsorId");
+        if (propiedadSponsorId != null)
+        {
+            var valorSponsorId = propiedadSponsorId.GetValue(filtros);
+            if (valorSponsorId != null)
+            {
+                var sponsorId = valorSponsorId.ToString();
+                if (!string.IsNullOrWhiteSpace(sponsorId))
+                {
+                    return sponsorId;
+                }
+            }
+        }
+
+        // Buscar "IdCompania" o "idcompania" como string
+        var propiedadIdCompania = tipo.GetProperty("IdCompania") ?? tipo.GetProperty("idcompania");
+        if (propiedadIdCompania != null)
+        {
+            var valorIdCompania = propiedadIdCompania.GetValue(filtros);
+            if (valorIdCompania != null)
+            {
+                var idCompania = valorIdCompania.ToString();
+                if (!string.IsNullOrWhiteSpace(idCompania))
+                {
+                    return idCompania;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Procesa los datos y agrega la tabla al builder, aplicando procesamiento de columnas dinámicas si es necesario.
     /// </summary>
     private void ProcesarYAgregarTabla<TItem>(
