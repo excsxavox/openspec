@@ -1283,7 +1283,7 @@ public class ReporteControlador : ControllerBase
             }
             _loggerEventGrid.Error(mensajeLog, ex, contexto);
         }
-            catch (Exception loggerEx)
+            catch (Exception)
             {
                 // Si el logger también falla, se registra en el contexto de la excepción original pero no se propaga.
             }
