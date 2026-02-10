@@ -126,15 +126,16 @@ public static class GrpcExtensions
     /// <summary>
     /// Obtiene la URL de configuración o lanza una excepción si no está definida.
     /// </summary>
-    private static string ObtenerUrlDesdeConfiguracion(IConfiguration configuration, string configKey, string nombreServicio, string urlEjemplo)
+    private static string ObtenerUrlDesdeConfiguracion(IConfiguration configuration, string configKey, string urlEjemplo)
     {
         var grpcUrl = configuration[configKey];
 
         if (string.IsNullOrWhiteSpace(grpcUrl))
         {
+            var claveSinPrefijo = configKey.Replace("gRPC:", "", StringComparison.OrdinalIgnoreCase);
             throw new InvalidOperationException(
                 $"La configuraci?n '{configKey}' no est? definida en appsettings.json. " +
-                $"Agrega la secci?n: {{ \"gRPC\": {{ \"{configKey.Replace("gRPC:", "")}\": \"{urlEjemplo}\" }} }}");
+                $"Agrega la secci?n: {{ \"gRPC\": {{ \"{claveSinPrefijo}\": \"{urlEjemplo}\" }} }}");
         }
 
         return grpcUrl;
@@ -196,7 +197,8 @@ public static class GrpcExtensions
         Microsoft.Extensions.Configuration.IConfiguration configuration,
         string configKey = "gRPC:CatalogosUrl")
     {
-        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, "Catalogos", "http://localhost:5006");
+        const string urlEjemploCatalogos = "http://localhost:5006";
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, urlEjemploCatalogos);
         return services.AgregarClienteGrpcCatalogos(grpcUrl);
     }
 
@@ -214,7 +216,8 @@ public static class GrpcExtensions
         string configKey = "gRPC:DocumentosUrl",
         string opcionesSection = "Pdf")
     {
-        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, "Documentos", "http://localhost:5010");
+        const string urlEjemploDocumentos = "http://localhost:5010";
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, urlEjemploDocumentos);
 
         // Registrar opciones de PDF desde configuraci?n
         services.Configure<SaludSa.Compartido.Grpc.Contratos.OpcionesPdf>(configuration.GetSection(opcionesSection));
@@ -290,7 +293,8 @@ public static class GrpcExtensions
         IConfiguration configuration,
         string configKey = "gRPC:SeguridadUrl")
     {
-        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, "Seguridad", "http://localhost:5009");
+        const string urlEjemploSeguridad = "http://localhost:5009";
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, urlEjemploSeguridad);
         return services.AgregarClienteGrpcSeguridad(grpcUrl);
     }
 
@@ -362,7 +366,8 @@ public static class GrpcExtensions
         IConfiguration configuration,
         string configKey = "gRPC:UsuariosUrl")
     {
-        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, "Usuarios", "http://localhost:5007");
+        const string urlEjemploUsuarios = "http://localhost:5007";
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, urlEjemploUsuarios);
         return services.AgregarClienteGrpcUsuarios(grpcUrl);
     }
 
@@ -434,7 +439,8 @@ public static class GrpcExtensions
         IConfiguration configuration,
         string configKey = "gRPC:BlobStorageUrl")
     {
-        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, "BlobStorage", "http://localhost:5010");
+        const string urlEjemploBlobStorage = "http://localhost:5010";
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey, urlEjemploBlobStorage);
         return services.AgregarClienteGrpcBlobStorage(grpcUrl);
     }
 
