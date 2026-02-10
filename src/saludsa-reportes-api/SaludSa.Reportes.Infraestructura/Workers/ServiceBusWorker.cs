@@ -41,8 +41,28 @@ public class ServiceBusWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var connectionString = _configuration["ServiceBus:ConnectionString"]
-            ?? throw new InvalidOperationException("ServiceBus:ConnectionString no está configurado");
+        var connectionString = _configuration["ServiceBus:ConnectionString"];
+        
+        // Si no hay cadena de conexión configurada, el worker no se inicia (útil para desarrollo local)
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("ServiceBus:ConnectionString no está configurado. ServiceBusWorker no se iniciará. " +
+                    "Esto es normal en desarrollo local si no se usa Service Bus.");
+            }
+            
+            // Esperar indefinidamente sin hacer nada, pero respondiendo a la cancelación
+            try
+            {
+                await Task.Delay(Timeout.Infinite, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                // Esperado cuando se cancela
+            }
+            return;
+        }
 
         var queueName = _configuration["ServiceBus:ExportJobsQueue"] ?? "export-jobs-queue";
 

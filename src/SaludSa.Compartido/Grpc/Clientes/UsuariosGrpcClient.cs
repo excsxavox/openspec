@@ -100,15 +100,15 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         }
     }
 
-    public async Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
-        Guid idCompania,
+    public async Task<(int? IdAffinity, bool Encontrado, Guid? IdCodigoRol, string? CodigoRol, string? NombreCompania)> ObtenerIdAffinityPorCompaniaAsync(
+        Guid idTenant,
         CancellationToken cancellationToken = default)
     {
         try
         {
             var solicitud = new ObtenerIdAffinityPorCompaniaSolicitud
             {
-                IdCompania = idCompania.ToString()
+                IdCompania = idTenant.ToString()
             };
 
             var respuesta = await _cliente.ObtenerIdAffinityPorCompaniaAsync(
@@ -118,7 +118,18 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             // Convertir 0 a null (gRPC no acepta null en int32)
             int? idAffinity = respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity;
 
-            return (idAffinity, respuesta.Encontrado);
+            // Convertir strings vacíos a null
+            Guid? idCodigoRol = Guid.TryParse(respuesta.IdCodigoRol, out var idCodigoRolParsed) 
+                ? idCodigoRolParsed 
+                : null;
+            string? codigoRol = string.IsNullOrWhiteSpace(respuesta.CodigoRol) 
+                ? null 
+                : respuesta.CodigoRol;
+            string? nombreCompania = string.IsNullOrWhiteSpace(respuesta.NombreCompania) 
+                ? null 
+                : respuesta.NombreCompania;
+
+            return (idAffinity, respuesta.Encontrado, idCodigoRol, codigoRol, nombreCompania);
         }
         catch (RpcException ex)
         {
@@ -127,7 +138,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdCompania", idCompania.ToString() },
+                    { "IdTenant", idTenant.ToString() },
                     { "StatusCode", ex.StatusCode.ToString() },
                     { "StatusDetail", ex.Status.Detail ?? string.Empty }
                 });
@@ -140,7 +151,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdCompania", idCompania.ToString() }
+                    { "IdTenant", idTenant.ToString() }
                 });
             throw;
         }

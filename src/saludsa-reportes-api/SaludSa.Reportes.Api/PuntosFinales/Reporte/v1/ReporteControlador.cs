@@ -57,6 +57,7 @@ public class ReporteControlador : ControllerBase
     private const string ReporteAlertas = "Alertas";
     private const string ReporteMovimientoAgencias = "MovimientoAgencias";
     private const string ReporteSiniestros = "Siniestros";
+    private const string ReporteDigitalizacion = "Digitalizacion";
     private const string ClaveTipoReporte = "TipoReporte";
     
     // Constantes de resultados de operación
@@ -1752,6 +1753,55 @@ public class ReporteControlador : ControllerBase
             TipoReporte.Siniestros,
             "Reporte de Siniestros",
             ReporteSiniestros,
+            cancellationToken);
+    }
+
+    #endregion
+
+    #region Endpoints - Reporte de Digitalización
+
+    /// <summary>
+    /// Consulta el Reporte de Digitalización con los filtros especificados. Y parametros de paginación opcionales.
+    /// </summary>
+    [HttpPost("digitalizacion/consultar")]
+    [Tags("Reporte Digitalización")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteDigitalizacionItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteDigitalizacionItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteDigitalizacion(
+        [FromBody] ReporteDigitalizacionConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+            return await EjecutarConsultaReporteAsync(
+            request,
+            async (req, pag, tamPag, ct) => await _casosDeUso.Digitalizacion.Consultar.EjecutarAsync(req, pag, tamPag, ct),
+            "Reporte de Digitalización",
+            ReporteDigitalizacion,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Digitalización a Excel
+    /// </summary>
+    [HttpPost("digitalizacion/exportar")]
+    [Tags("Reporte Digitalización")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteDigitalizacion(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutarExportacionReporteAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
+            request,
+            TipoReporte.Digitalizacion,
+            "Reporte de Digitalización",
+            ReporteDigitalizacion,
             cancellationToken);
     }
 

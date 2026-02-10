@@ -2473,6 +2473,220 @@
 				}
 			],
 			"description": "Endpoints relacionados con el Reporte de Siniestros.\n\n**Propósito:**\nProveer un listado consolidado de siniestros que permita consultar el estado de los siniestros enviados a aseguradoras, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 28 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Validación específica: Identificación Titular (numérico, 10 caracteres)\n- ✅ Búsqueda por nombre de titular (LIKE)\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_SINIESTRO (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `gruposProducto`: Lista de IDs de grupos de producto (filtra por ID_GRUPO_PRODUCTO)\n- `productos`: Lista de nombres de productos (filtra por PRODUCTO)\n- `planes`: Lista de nombres de planes (filtra por PLAN)\n- `identificacionTitular`: Identificación del titular (numérico, 10 caracteres) - búsqueda exacta\n- `nombreTitular`: Nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)\n- `estadoSiniestro`: Estado del siniestro (búsqueda LIKE en ESTADO_SINIESTRO)\n\n**Validaciones:**\n- `identificacionTitular`: Debe ser numérico y tener exactamente 10 caracteres\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
+		},
+		{
+			"name": "Reporte de Digitalización",
+			"item": [
+				{
+					"name": "Consultar Digitalización - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"estado\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Digitalización con paginación.\n\n**Propósito:**\nProveer un listado de registros de digitalización que permita consultar el estado de los procesos de digitalización de documentos, realizar seguimiento administrativo y de control.\n\n**Filtros obligatorios:**\n- `fechaHasta`: Fecha final del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Filtra por FECHA_DIGITALIZACION\n\n**Filtros opcionales:**\n- `fechaDesde`: Fecha inicial del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Si no se envía, no se aplica filtro de fecha desde. Filtra por FECHA_DIGITALIZACION\n- `productos`: Lista de IDs de productos (filtra por ID_PRODUCTO)\n- `planes`: Lista de IDs de planes (filtra por ID_PLAN)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `estado`: Estado de digitalización (filtra por ESTADO) - búsqueda exacta\n\n**Filtros dinámicos de zonificación:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON:\n- `zona`: Filtro por zona\n- `sucursal`: Filtro por sucursal\n- `agencia`: Filtro por agencia\n- `region`: Filtro por región\n- `provincia`: Filtro por provincia\n- `ciudad`: Filtro por ciudad\n\n**10 Campos del reporte:**\n1. NUM. CERTIFICADO\n2. IDENTIFICACIÓN TITULAR\n3. NOMBRE TITULAR\n4. FECHA DIGITALIZACIÓN\n5. FECHA VENTA\n6. ESTADO\n7. SPONSOR\n8. SUCURSAL\n9. PRODUCTO\n10. PLAN\n\n**Reglas de negocio:**\n- El filtro de fechas se aplica SOLO sobre FECHA_DIGITALIZACION\n- El filtro `estado` realiza una búsqueda exacta en el campo ESTADO\n- Los filtros dinámicos se aplican sobre las columnas ID_JSON y DESCRIPCION_JSON"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Digitalización - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"estado\": \"DIGITALIZADO\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Digitalización sin paginación (retorna todos los registros).\n\n**Uso:**\nCuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que coincidan con los filtros aplicados.\n\n**Ejemplo de filtros:**\n- Filtro por estado específico (ej: \"DIGITALIZADO\", \"PENDIENTE\")\n- Filtro por rango de fechas\n- Filtros dinámicos de zonificación\n\n**Nota:**\nPara exportaciones grandes, es recomendable usar el endpoint de exportación directamente."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Digitalización - Con Filtros Completos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"productos\": [\"1\", \"2\"],\n  \"planes\": [\"10\", \"20\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"estado\": \"DIGITALIZADO\",\n  \"zona\": \"Norte\",\n  \"sucursal\": \"Sucursal Centro\",\n  \"provincia\": \"Pichincha\",\n  \"ciudad\": \"Quito\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/consultar?pagina=1&tamanoPagina=50",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "50"
+								}
+							]
+						},
+						"description": "Consulta con todos los filtros disponibles: productos, planes, sponsors, estado y filtros dinámicos de zonificación."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Digitalización",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DIGITALIZACIÓN\",\n  \"nombreArchivo\": \"RptDigitalizacion_BancoInternacional_aleon_19122025_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"productos\": [\"1\"],\n    \"planes\": [\"10\"],\n    \"sponsors\": [\"9\"],\n    \"estado\": \"DIGITALIZADO\",\n    \"zona\": \"Norte\",\n    \"provincia\": \"Pichincha\",\n    \"ciudad\": \"Quito\"\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/digitalizacion/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"digitalizacion",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Digitalización a Excel.\n\n**Nomenclatura del archivo:**\n`RptDigitalizacion_[NombreSponsor]_[usuario]_[fechadeconsulta]_[numsecuencial].xlsx`\n\nEjemplo: `RptDigitalizacion_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Estructura del Excel exportado:**\n- Encabezado con logo Nexsa y logo Sponsor (si está configurado)\n- Título del reporte: \"REPORTE DE DIGITALIZACIÓN\"\n- Texto de filtros aplicados:\n  - Periodo seleccionado: {FechaDesde} - {FechaHasta}\n  - Estado: {Estado}\n  - Filtros de zonificación aplicados\n- Tabla con las 10 columnas del reporte\n\n**Campos exportados:**\nLos 10 campos del reporte en el orden especificado:\n1. NUM. CERTIFICADO\n2. IDENTIFICACIÓN TITULAR\n3. NOMBRE TITULAR\n4. FECHA DIGITALIZACIÓN\n5. FECHA VENTA\n6. ESTADO\n7. SPONSOR\n8. SUCURSAL\n9. PRODUCTO\n10. PLAN\n\n**Nota:**\nEl nombre del archivo debe ser generado por el frontend y enviado en el campo `nombreArchivo`."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Digitalización.\n\n**Propósito:**\nProveer un listado consolidado de registros de digitalización que permita consultar el estado de los procesos de digitalización de documentos, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 10 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_DIGITALIZACION (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `productos`: Lista de IDs de productos (filtra por ID_PRODUCTO)\n- `planes`: Lista de IDs de planes (filtra por ID_PLAN)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `estado`: Estado de digitalización (filtra por ESTADO) - búsqueda exacta\n\n**Filtros dinámicos de zonificación:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON):\n- `zona`: Filtro por zona\n- `sucursal`: Filtro por sucursal\n- `agencia`: Filtro por agencia\n- `region`: Filtro por región\n- `provincia`: Filtro por provincia\n- `ciudad`: Filtro por ciudad\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
 		}
 	],
 	"event": [
@@ -2498,7 +2712,7 @@
 	"variable": [
 		{
 			"key": "baseUrl",
-			"value": "https://localhost:7002",
+			"value": "http://localhost:7005",
 			"type": "string"
 		}
 	]

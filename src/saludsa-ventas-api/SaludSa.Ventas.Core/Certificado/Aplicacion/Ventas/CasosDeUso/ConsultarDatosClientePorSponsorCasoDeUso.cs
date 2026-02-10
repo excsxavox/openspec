@@ -3,6 +3,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
@@ -19,6 +20,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
+    private readonly IServicioCompania _servicioCompania;
     private readonly ILoggerPort _loggerEventGrid;
     private const string KeyMensaje = "Mensaje";
 
@@ -27,12 +29,14 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IContactoRepositorio contactoRepositorio,
+        IServicioCompania servicioCompania,
         ILoggerPort loggerEventGrid)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
+        _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -192,8 +196,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
         // Construir ubicación desde provincia y ciudad
         var ubicacion = ConstruirUbicacion(interviniente.IdCatProvincia, interviniente.IdCatCiudad);
         
-        // Obtener nombre del sponsor (por ahora usar el ID, se puede mejorar consultando catálogo)
-        var nombreSponsor = ObtenerNombreSponsor(interviniente.IdCompania);
+        // Obtener nombre del sponsor desde la base de datos
+        var nombreSponsor = await ObtenerNombreSponsorAsync(interviniente.IdCompania, cancellationToken);
         
         // Construir lista de contactos del dominio
         // Cada contacto puede tener múltiples teléfonos, pero los agrupamos por tipo de contacto
@@ -223,14 +227,32 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene el nombre del sponsor
+    /// Obtiene el nombre del sponsor desde la base de datos
+    /// Consulta CompaniaNegocios por IdTenant y luego Companias por IdCompania para obtener RazonSocial
     /// </summary>
-    private static string ObtenerNombreSponsor(Guid idCompania)
+    private async Task<string> ObtenerNombreSponsorAsync(Guid idTenant, CancellationToken cancellationToken)
     {
-        // Por ahora retornar un nombre genérico basado en el ID
-        // En el futuro se puede consultar el catálogo de empresas vía gRPC
-        // o tener una tabla de sponsors en la base de datos
-        return $"Sponsor {idCompania.ToString().Substring(0, 8)}";
+        try
+        {
+            var nombreCompania = await _servicioCompania.ObtenerNombreCompaniaAsync(idTenant, cancellationToken);
+            
+            // Si no se encuentra, usar un nombre genérico como fallback
+            return !string.IsNullOrWhiteSpace(nombreCompania) 
+                ? nombreCompania 
+                : $"Sponsor {idTenant.ToString().Substring(0, 8)}";
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener nombre de compañía, usando fallback",
+                new Dictionary<string, string>
+                {
+                    { "IdTenant", idTenant.ToString() },
+                    { KeyMensaje, ex.Message }
+                });
+            // Retornar nombre genérico como fallback en caso de error
+            return $"Sponsor {idTenant.ToString().Substring(0, 8)}";
+        }
     }
 
     /// <summary>
