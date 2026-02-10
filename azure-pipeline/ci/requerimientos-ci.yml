@@ -3,6 +3,7 @@ trigger:
     include:
       - develop
       - test
+      - nexti/pipelines
   paths:
     include:
       - src/saludsa-requerimientos-api/**
@@ -15,6 +16,7 @@ pr:
     include:
       - develop
       - test
+      - nexti/pipelines
   paths:
     include:
       - src/saludsa-requerimientos-api/**
