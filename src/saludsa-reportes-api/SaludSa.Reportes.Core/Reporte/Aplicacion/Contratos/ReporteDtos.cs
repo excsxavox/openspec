@@ -516,6 +516,7 @@ public class ReporteVentasDesempenoItemDto
     public string? Sucursal { get; set; }                  // SUCURSAL (extraída desde DESCRIPCION_JSON)
     
     [System.Text.Json.Serialization.JsonIgnore]
+    [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON) - Oculto de la serialización, solo campos separados se envían
     public string? IdentificacionVendedor { get; set; }     // IDENTIFICACIÓN VENDEDOR (actual: cédula)
     public string? NombreVendedor { get; set; }             // NOMBRE VENDEDOR (actual: ejecutivo Sponsor)
@@ -627,6 +628,7 @@ public class ReporteCuotasCobradasItemDto
     public string? Sucursal { get; set; }                  // SUCURSAL (extraída desde DESCRIPCION_JSON)
     
     [System.Text.Json.Serialization.JsonIgnore]
+    [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON) - Oculto de la serialización, solo campos separados se envían
     public string? FechaVenta { get; set; }
     public string? IdentificacionTitular { get; set; }
@@ -803,6 +805,7 @@ public record ReporteAlertasReventasConsultaRequest(
 /// </summary>
 public class ReporteAlertasReventasItemDto
 {
+    [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
@@ -873,6 +876,7 @@ public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
 /// </summary>
 public class ReporteAlertasCancelacionesCuota01ItemDto
 {
+    [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
@@ -942,6 +946,7 @@ public record ReporteAlertasCancelacionesVendedorConsultaRequest(
 /// </summary>
 public class ReporteAlertasCancelacionesVendedorItemDto
 {
+    [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
@@ -1010,6 +1015,7 @@ public record ReporteAlertasDevolucionesConsultaRequest(
 /// </summary>
 public class ReporteAlertasDevolucionesItemDto
 {
+    [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? IdentificacionTitular { get; set; }
     public string? NombreTitular { get; set; }
