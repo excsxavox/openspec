@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Reportes.Aplicacion.Contratos;
+using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Aplicacion.DTOs;
 
@@ -127,19 +128,47 @@ public record ReporteVentasConsultaRequest(
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteVentasItemDto(
-    string? NumeroCertificado,           // 1. NUM. CERTIFICADO
-    string? IdentificacionTitular,       // 2. IDENTIFICACIÓN TITULAR
-    string? NombreTitular,               // 3. NOMBRE TITULAR
-    string? IdentificacionVendedor,       // 4. IDENTIFICACIÓN VENDEDOR
-    string? NombreVendedor,              // 5. NOMBRE VENDEDOR
-    string? Plan,                        // 6. PLAN
-    string? FormaPago,                   // 7. FORMA DE PAGO
-    string? TipoDeCuenta,               // 8. TIPO DE CUENTA
-    string? TipoVenta,                   // 9. TIPO DE VENTA
-    string? FechaVenta,                  // 10. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
-    decimal? MontoPago,                  // 11. MONTO PAGO
-    string? FechaPrimerPago,             // 12. FECHA PRIMER PAGO
-    string? Estado                        // 13. ESTADO
+    [property: ExcelColumn(Name = "Sucursal / Agencia", Order = 1)]
+    string? Sucursal,
+    
+    [property: ExcelColumn(Name = "ID Vendedor", Order = 2)]
+    string? IdentificacionVendedor,
+    
+    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 3)]
+    string? NombreVendedor,
+    
+    [property: ExcelColumn(Name = "ID Cliente", Order = 4)]
+    string? IdentificacionTitular,
+    
+    [property: ExcelColumn(Name = "Nombre Cliente", Order = 5)]
+    string? NombreTitular,
+    
+    [property: ExcelColumn(Name = "N° Certificado", Order = 6)]
+    string? NumeroCertificado,
+    
+    [property: ExcelColumn(Name = "Primer Pago", Order = 7)]
+    string? FechaPrimerPago,
+    
+    [property: ExcelColumn(Name = "Forma Pago", Order = 8)]
+    string? FormaPago,
+    
+    [property: ExcelColumn(Name = "Cuenta", Order = 9)]
+    string? TipoDeCuenta,
+    
+    [property: ExcelColumn(Name = "Fecha Venta", Order = 10)]
+    string? FechaVenta,
+    
+    [property: ExcelColumn(Name = "Tipo de Venta", Order = 11)]
+    string? TipoVenta,
+    
+    [property: ExcelColumn(Name = "Estado", Order = 12)]
+    string? Estado,
+    
+    [property: ExcelColumn(Name = "Monto de Pago", Order = 13)]
+    decimal? MontoPago,
+    
+    [property: ExcelColumn(Name = "Producto", Order = 14)]
+    string? Plan
 );
 
 /// <summary>

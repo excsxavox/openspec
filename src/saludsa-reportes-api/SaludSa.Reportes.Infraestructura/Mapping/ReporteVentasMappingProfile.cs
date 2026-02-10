@@ -50,19 +50,20 @@ public class ReporteVentasMappingProfile : Profile
     {
         CreateMap<DetalleVenta, ReporteVentasItemDto>()
             .ConstructUsing(src => new ReporteVentasItemDto(
-                NumeroCertificado: src.NumeroCertificado,
-                IdentificacionTitular: src.IdentificacionTitular,
-                NombreTitular: src.NombreTitular,
+                Sucursal: src.Sucursal,
                 IdentificacionVendedor: src.IdentificacionVendedor,
                 NombreVendedor: src.NombreVendedor,
-                Plan: src.Plan,
+                IdentificacionTitular: src.IdentificacionTitular,
+                NombreTitular: src.NombreTitular,
+                NumeroCertificado: src.NumeroCertificado,
+                FechaPrimerPago: src.FechaPrimerPago,
                 FormaPago: src.FormaPago,
                 TipoDeCuenta: src.TipoDeCuenta,
-                TipoVenta: src.TipoVenta,
                 FechaVenta: Formato.DateTimeToString(src.FechaVenta),
+                TipoVenta: src.TipoVenta,
+                Estado: src.Estado,
                 MontoPago: src.MontoPago,
-                FechaPrimerPago: src.FechaPrimerPago,
-                Estado: src.Estado
+                Plan: src.Plan
             ));
     }
 }
