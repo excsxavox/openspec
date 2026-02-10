@@ -1,9 +1,9 @@
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Aplicacion.CasosUso;
 
@@ -14,17 +14,22 @@ namespace Reportes.Aplicacion.CasosUso;
 public class ConsultarDigitalizacionCasoDeUso
 {
     private readonly IDigitalizacionRepositorio _repositorio;
-    private readonly ILogger<ConsultarDigitalizacionCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    private static class MensajesLogging
+    {
+        public const string ErrorConsultarDigitalizacion = "Error al consultar digitalizacion";
+    }
 
     /// <summary>
     /// Inicializa el caso de uso con el repositorio de digitalización y el logger.
     /// </summary>
     public ConsultarDigitalizacionCasoDeUso(
         IDigitalizacionRepositorio repositorio,
-        ILogger<ConsultarDigitalizacionCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -92,8 +97,11 @@ public class ConsultarDigitalizacionCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar digitalización: {Mensaje}", ex.Message);
-            throw;
+            var mensajeContextual = $"Error al consultar digitalización. FechaDesde: {request.FechaDesde}, FechaHasta: {request.FechaHasta}, " +
+                $"Pagina: {pagina?.ToString() ?? "N/A"}, TamanoPagina: {tamanoPagina?.ToString() ?? "N/A"}";
+            
+            _loggerEventGrid.Error(MensajesLogging.ErrorConsultarDigitalizacion, ex);
+            throw new InvalidOperationException(mensajeContextual, ex);
         }
     }
 }

@@ -33,7 +33,7 @@ public class ServicioCompania : IServicioCompania
     {
         try
         {
-            var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
+            var (_, encontrado, _, _, nombreCompania) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
                 idTenant,
                 cancellationToken);
 

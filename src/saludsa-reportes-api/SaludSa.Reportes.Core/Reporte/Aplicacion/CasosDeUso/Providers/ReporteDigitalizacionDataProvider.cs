@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
@@ -11,16 +10,16 @@ namespace Reportes.Aplicacion.CasosDeUso.Providers;
 public class ReporteDigitalizacionDataProvider : IReporteDataProvider<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>
 {
     private readonly ConsultarDigitalizacionCasoDeUso _consultarDigitalizacionCasoDeUso;
-    private readonly ILogger<ReporteDigitalizacionDataProvider> _logger;
 
     public string NombreReporte => "REPORTE DE DIGITALIZACIÓN";
 
+    /// <summary>
+    /// Inicializa el proveedor con el caso de uso de consultar digitalización.
+    /// </summary>
     public ReporteDigitalizacionDataProvider(
-        ConsultarDigitalizacionCasoDeUso consultarDigitalizacionCasoDeUso,
-        ILogger<ReporteDigitalizacionDataProvider> logger)
+        ConsultarDigitalizacionCasoDeUso consultarDigitalizacionCasoDeUso)
     {
         _consultarDigitalizacionCasoDeUso = consultarDigitalizacionCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDigitalizacionCasoDeUso));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     public async Task<List<ReporteDigitalizacionItemDto>> ObtenerDatosAsync(

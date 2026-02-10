@@ -148,7 +148,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     /// <summary>
     /// Centraliza la lógica de filtrado para el reporte de digitalización.
     /// </summary>
-    private IQueryable<DetalleDigitalizacion> AplicarFiltrosDigitalizacion(
+    private static IQueryable<DetalleDigitalizacion> AplicarFiltrosDigitalizacion(
         ReportesDbContext context,
         FiltrosDigitalizacionConfig filtros)
     {

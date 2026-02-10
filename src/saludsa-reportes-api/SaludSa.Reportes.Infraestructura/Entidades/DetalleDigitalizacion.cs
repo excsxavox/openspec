@@ -8,7 +8,7 @@ namespace Reportes.Infraestructura.Entidades;
 [Table("sl_rp_digitalizacion")]
 public class DetalleDigitalizacion
 {
-    // TODO: Ajustar las columnas según la estructura real de tu tabla sl_rp_digitalizacion
+    //Ajustar las columnas según la estructura real de tu tabla sl_rp_digitalizacion
     
     [Column("ID_CLIENTE_PLAN_PRODUCTO")]
     public int? IdClientePlanProducto { get; set; }
