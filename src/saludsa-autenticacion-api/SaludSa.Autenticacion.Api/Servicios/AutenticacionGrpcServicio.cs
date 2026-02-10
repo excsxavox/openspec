@@ -1,5 +1,4 @@
 using Grpc.Core;
-using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -25,7 +24,6 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
     private readonly IServicioValidacionToken _servicioValidacionToken;
     private readonly IServicioValidacionPermisos _servicioValidacionPermisos;
     private readonly IServicioNormalizacionRutas _servicioNormalizacionRutas;
-    private readonly ILogger<AutenticacionGrpcServicio> _logger;
 
     /// <summary>
     /// Constructor del servicio gRPC
@@ -34,19 +32,16 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
     /// <param name="servicioValidacionToken">Servicio para validar tokens JWT</param>
     /// <param name="servicioValidacionPermisos">Servicio para validar permisos</param>
     /// <param name="servicioNormalizacionRutas">Servicio para normalizar rutas API</param>
-    /// <param name="logger">Logger para registro de eventos</param>
     public AutenticacionGrpcServicio(
         ISesionRepositorio sesionRepositorio,
         IServicioValidacionToken servicioValidacionToken,
         IServicioValidacionPermisos servicioValidacionPermisos,
-        IServicioNormalizacionRutas servicioNormalizacionRutas,
-        ILogger<AutenticacionGrpcServicio> logger)
+        IServicioNormalizacionRutas servicioNormalizacionRutas)
     {
         _sesionRepositorio = sesionRepositorio;
         _servicioValidacionToken = servicioValidacionToken ?? throw new ArgumentNullException(nameof(servicioValidacionToken));
         _servicioValidacionPermisos = servicioValidacionPermisos ?? throw new ArgumentNullException(nameof(servicioValidacionPermisos));
         _servicioNormalizacionRutas = servicioNormalizacionRutas ?? throw new ArgumentNullException(nameof(servicioNormalizacionRutas));
-        _logger = logger;
     }
 
     /// <summary>
@@ -60,10 +55,6 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
         {
             if (!Guid.TryParse(request.IdUsuario, out var idUsuario))
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("ID de usuario inválido recibido en ValidarSesionActiva: {IdUsuario}", request.IdUsuario);
-                }
                 return new ValidarSesionRespuestaLocal
                 {
                     TieneSesionActiva = false,
@@ -109,10 +100,6 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al validar sesión para usuario: {IdUsuario}", request.IdUsuario);
-            }
             throw new RpcException(new Status(StatusCode.Internal, "Error al validar sesión"));
         }
     }
@@ -222,10 +209,6 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al validar acceso completo");
-            }
             throw new RpcException(new Status(StatusCode.Internal, "Error al validar acceso"));
         }
     }
