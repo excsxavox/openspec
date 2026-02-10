@@ -6,6 +6,8 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Catalogos.Api.Grpc;
 using SaludSa.Catalogos.Api.Grpc.Dependencias;
@@ -112,6 +114,14 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
+
+app.UseRouting();
+
+// Middleware de autenticación JWT (valida token en cada petición)
+app.UseAutenticacionJwt();
+
+// Middleware de autorización de permisos
+app.UseAutorizacionPermisos();
 
 app.UseAuthorization();
 app.MapControllers();
@@ -259,6 +269,12 @@ static void ConfigurarCapasAplicacion(WebApplicationBuilder builder)
     builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
     builder.Services.AgregarNucleoCatalogos();
     builder.Services.AgregarInfraestructuraCatalogos(builder.Configuration);
+    
+    // Autenticación JWT
+    builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+    
+    // Configurar autorización de permisos (middleware)
+    builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
 }
 
 static void ConfigurarLogging(WebApplicationBuilder builder)
