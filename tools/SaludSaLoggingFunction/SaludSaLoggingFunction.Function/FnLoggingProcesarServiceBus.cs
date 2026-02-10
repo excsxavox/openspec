@@ -31,9 +31,6 @@ public class FnLoggingProcesarServiceBus
         ServiceBusReceivedMessage message,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Mensaje de Service Bus recibido: MessageId={MessageId}",
-            message.MessageId);
-
         var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
         var body = message.Body?.ToString() ?? "{}";
 
@@ -51,7 +48,6 @@ public class FnLoggingProcesarServiceBus
                 if (reporteEvent != null && !string.IsNullOrEmpty(reporteEvent.TipoEvento))
                 {
                     eventType = reporteEvent.TipoEvento;
-                    _logger.LogInformation("EventType inferido del cuerpo del mensaje: {EventType}. MessageId={MessageId}", eventType, message.MessageId);
                 }
                 else
                 {
@@ -60,7 +56,6 @@ public class FnLoggingProcesarServiceBus
                     if (logEvent != null && !string.IsNullOrEmpty(logEvent.TipoEvento))
                     {
                         eventType = logEvent.TipoEvento;
-                        _logger.LogInformation("EventType inferido del cuerpo del mensaje: {EventType}. MessageId={MessageId}", eventType, message.MessageId);
                     }
                 }
             }

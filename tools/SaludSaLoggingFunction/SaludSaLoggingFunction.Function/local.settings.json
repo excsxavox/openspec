@@ -8,7 +8,7 @@
     "APPLICATIONINSIGHTS_CONNECTION_STRING": "",
     "KeyVault:VaultUri": "https://kv-seguridad-nexsa-dev.vault.azure.net/",
     "KeyVault:StorageSecretName": "AzureWebJobsStorage",
-       "ServiceBusConnection": "Endpoint=sb://bus-nexsa-dev.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=VXzeQBElemwc1PAVf92+gQORN0gnQg0eg+ASbKwDuBU="
+    "ServiceBusConnection": "Endpoint=sb://sbns-auditoria-nexsa-dev.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=icclEaLjsfulAcuq4xuPQC/lPRbpp577Q+ASbJUGqdI="
   }
 }
 

@@ -36,8 +36,6 @@ public sealed class ServiceBusEventGridEventQueue : IEventGridEventQueue
 
         var client = new ServiceBusClient(connectionString);
         _sender = client.CreateSender(queueName);
-
-        loggerEventGrid?.Info("[EventGrid] Auditoría y logs se envían a Service Bus cola", new Dictionary<string, string> { { ClaveQueueName, queueName } });
     }
 
     public async ValueTask EnqueueAsync(EventGridEvent eventGridEvent, CancellationToken cancellationToken = default)

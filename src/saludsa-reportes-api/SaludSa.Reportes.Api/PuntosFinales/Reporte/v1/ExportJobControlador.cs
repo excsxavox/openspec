@@ -157,7 +157,6 @@ public class ExportJobControlador : ControllerBase
             catch (Exception loggerEx)
             {
                 // Si el logger también falla, se registra en el contexto de la excepción original pero no se propaga.
-                System.Diagnostics.Debug.WriteLine($"Error crítico: Falló tanto la auditoría como el logger. Auditoría: {ex.Message}, Logger: {loggerEx.Message}");
             }
         }
     }

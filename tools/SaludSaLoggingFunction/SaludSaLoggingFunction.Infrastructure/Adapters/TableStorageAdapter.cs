@@ -54,11 +54,9 @@ public class TableStorageAdapter : ITableStoragePort
             }
             
             _tableServiceClient = new TableServiceClient(connectionString);
-            _logger?.LogInformation("[TableStorage] Conectado usando Key Vault secret: {SecretName}", secretName);
         }
         catch (Exception ex) when (ex is not ArgumentNullException && ex is not InvalidOperationException)
         {
-            _logger?.LogError(ex, "[TableStorage] Error al obtener secret desde Key Vault");
             throw new InvalidOperationException(
                 $"No se pudo obtener el secret '{secretName}' desde Key Vault: {ex.Message}", ex);
         }
@@ -79,9 +77,6 @@ public class TableStorageAdapter : ITableStoragePort
         }
         catch (RequestFailedException ex) when (ex.Status == 409)
         {
-            _logger?.LogWarning(ex, "Entidad con PartitionKey '{PartitionKey}' y RowKey '{RowKey}' ya existe en la tabla '{TableName}'. Se actualizará.", 
-                entity.PartitionKey, entity.RowKey, tableName);
-            
             // Intentar actualizar
             var tableClient = _tableServiceClient.GetTableClient(tableName);
             await tableClient.UpsertEntityAsync(entity, TableUpdateMode.Replace, cancellationToken);
@@ -89,8 +84,6 @@ public class TableStorageAdapter : ITableStoragePort
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Error al insertar/actualizar entidad en Table Storage. Tabla: {TableName}, PartitionKey: {PartitionKey}, RowKey: {RowKey}", 
-                tableName, entity.PartitionKey, entity.RowKey);
             throw new InvalidOperationException(
                 $"Error al insertar/actualizar entidad en Table Storage. Tabla: {tableName}, PartitionKey: {entity.PartitionKey}, RowKey: {entity.RowKey}. Ver excepción interna para más detalles.", ex);
         }

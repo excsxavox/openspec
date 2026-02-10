@@ -131,7 +131,6 @@ public class ReporteControlador : ControllerBase
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        Console.WriteLine($"[ENDPOINT DEBUG] ConsultarReporteVentas llamado; Pagina: {pagina}, TamanoPagina: {tamanoPagina}");
         return await EjecutarConsultaReporteAsync(
             request,
             (req, pag, tamPag, ct) => _casosDeUso.Ventas.ConsultarVentas.EjecutarAsync(req, pag, tamPag, ct),
@@ -1285,11 +1284,10 @@ public class ReporteControlador : ControllerBase
             }
             _loggerEventGrid.Error(mensajeLog, ex, contexto);
         }
-        catch (Exception loggerEx)
-        {
-            // Si el logger también falla, se registra en el contexto de la excepción original pero no se propaga.
-            System.Diagnostics.Debug.WriteLine($"Error crítico: Falló tanto la auditoría como el logger. Auditoría: {ex.Message}, Logger: {loggerEx.Message}");
-        }
+            catch (Exception loggerEx)
+            {
+                // Si el logger también falla, se registra en el contexto de la excepción original pero no se propaga.
+            }
     }
 
     /// <summary>
