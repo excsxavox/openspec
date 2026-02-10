@@ -1,3 +1,4 @@
+using System.Dynamic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
@@ -5,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
+using Reportes.Aplicacion.Servicios;
 using Reportes.Dominio.Entidades;
 
 namespace Reportes.Aplicacion.CasosDeUso;
@@ -117,7 +119,8 @@ public class ExportService
                 builder.AddLogo(logo);
             }
 
-            builder.AddTable(datos, request.ColumnMappings);
+            // Procesar columnas dinámicas si el tipo de reporte lo requiere
+            ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
             
             if (datos.Count == 0)
             {
@@ -295,6 +298,43 @@ public class ExportService
             return valor as DateTime?;
         }
         return null;
+    }
+
+    /// <summary>
+    /// Procesa los datos y agrega la tabla al builder, aplicando procesamiento de columnas dinámicas si es necesario.
+    /// </summary>
+    private void ProcesarYAgregarTabla<TItem>(
+        IReporteBuilder builder,
+        TipoReporte tipoReporte,
+        List<TItem> datos,
+        Dictionary<string, string>? columnMappings)
+    {
+        // Tipos de reporte que requieren procesamiento de columnas dinámicas desde DESCRIPCION_JSON
+        var tiposConColumnasDinamicas = new[]
+        {
+            TipoReporte.Cancelaciones
+            // Agregar otros tipos de reporte aquí cuando se necesite
+        };
+
+        if (tiposConColumnasDinamicas.Contains(tipoReporte))
+        {
+            // Procesar columnas dinámicas desde DESCRIPCION_JSON
+            var servicioColumnasDinamicas = _serviceProvider.GetRequiredService<ProcesarColumnasDinamicasService>();
+            var datosProcesados = servicioColumnasDinamicas.ProcesarConColumnasDinamicas(datos, "DescripcionJson");
+            
+            // Llamar al método genérico con ExpandoObject usando reflexión
+            var metodoAddTable = typeof(IReporteBuilder).GetMethod("AddTable");
+            if (metodoAddTable != null)
+            {
+                var metodoGenerico = metodoAddTable.MakeGenericMethod(typeof(System.Dynamic.ExpandoObject));
+                metodoGenerico.Invoke(builder, new object[] { datosProcesados, columnMappings ?? new Dictionary<string, string>() });
+            }
+        }
+        else
+        {
+            // Usar el método genérico normal sin procesamiento dinámico
+            builder.AddTable(datos, columnMappings);
+        }
     }
 }
 
