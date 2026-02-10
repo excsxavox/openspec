@@ -11,6 +11,8 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 /// </summary>
 public class UsuariosGrpcClient : IUsuariosGrpcClient
 {
+    private const string ValorNull = "(null)";
+    
     private readonly UsuariosGrpc.UsuariosGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -166,12 +168,12 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 solicitud,
                 cancellationToken: cancellationToken);
 
-            _loggerEventGrid.Info($"Respuesta gRPC recibida - IdAffinity: {idAffinity}, Respuesta.Encontrado: {respuesta.Encontrado}, Respuesta.NombreCompania: {respuesta.NombreCompania ?? "(null)"}, Respuesta.LogoUrl: {respuesta.LogoUrl ?? "(null)"}");
+            _loggerEventGrid.Info($"Respuesta gRPC recibida - IdAffinity: {idAffinity}, Respuesta.Encontrado: {respuesta.Encontrado}, Respuesta.NombreCompania: {respuesta.NombreCompania ?? ValorNull}, Respuesta.LogoUrl: {respuesta.LogoUrl ?? ValorNull}");
 
             string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
             string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
 
-            _loggerEventGrid.Info($"Valores procesados - IdAffinity: {idAffinity}, Encontrado: {respuesta.Encontrado}, NombreCompania: {nombreCompania ?? "(null)"}, LogoUrl: {logoUrl ?? "(null)"}");
+            _loggerEventGrid.Info($"Valores procesados - IdAffinity: {idAffinity}, Encontrado: {respuesta.Encontrado}, NombreCompania: {nombreCompania ?? ValorNull}, LogoUrl: {logoUrl ?? ValorNull}");
 
             return (respuesta.Encontrado, nombreCompania, logoUrl);
         }

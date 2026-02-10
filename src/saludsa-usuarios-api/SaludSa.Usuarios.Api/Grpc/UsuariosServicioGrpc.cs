@@ -12,6 +12,8 @@ namespace SaludSa.Usuarios.Api.Grpc;
 /// </summary>
 public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
 {
+    private const string ValorNull = "(null)";
+    
     private readonly ObtenerPorCorreoCasoDeUso _obtenerPorCorreoCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
     private readonly ObtenerIdAffinityPorCompaniaCasoDeUso _obtenerIdAffinityPorCompaniaCasoDeUso;
@@ -124,7 +126,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                     idCodigoRol?.ToString() ?? string.Empty,
                     codigoRol ?? string.Empty,
                     nombreCompania ?? string.Empty,
-                    logoUrl ?? "(null)");
+                    logoUrl ?? ValorNull);
             }
 
             return new UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta
@@ -169,8 +171,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                     "Resultado de consulta LogoUrl por IdAffinity - IdAffinity: {IdAffinity}, Encontrado: {Encontrado}, NombreCompania: {NombreCompania}, LogoUrl: {LogoUrl}",
                     request.IdAffinity,
                     encontrado,
-                    nombreCompania ?? "(null)",
-                    logoUrl ?? "(null)");
+                    nombreCompania ?? ValorNull,
+                    logoUrl ?? ValorNull);
             }
 
             var respuesta = new UsuariosGrpc.ObtenerLogoUrlPorIdAffinityRespuesta

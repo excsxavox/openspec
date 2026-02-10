@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
@@ -34,22 +35,7 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso
         int idAffinity,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Buscando CompaniaNegocio por IdAffinity: {IdAffinity}", idAffinity);
-        }
-
-        // Buscar CompaniaNegocio por IdAffinity (puede haber múltiples, pero filtramos por rol SPONSOR)
-        var negociosConCompania = await _companiaNegocioRepositorio.ObtenerConFiltrosOpcionalesAsync(
-            idCodigoRol: null, // No filtramos por GUID de rol, lo haremos por código
-            idAffinity: idAffinity,
-            cancellationToken);
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Resultado de consulta ObtenerConFiltrosOpcionalesAsync. IdAffinity: {IdAffinity}, CantidadRegistros: {CantidadRegistros}", 
-                idAffinity, negociosConCompania?.Count ?? 0);
-        }
+        var negociosConCompania = await BuscarNegociosPorIdAffinityAsync(idAffinity, cancellationToken);
 
         if (negociosConCompania == null || negociosConCompania.Count == 0)
         {
@@ -60,54 +46,67 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso
             return (false, null, null);
         }
 
-        // Log de todos los registros encontrados para diagnóstico (Information level para asegurar visibilidad)
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Registros encontrados para IdAffinity {IdAffinity}: {Cantidad}", idAffinity, negociosConCompania.Count);
-            foreach (var negocio in negociosConCompania)
-            {
-                _logger.LogInformation("CompaniaNegocio encontrado - IdAffinity: {IdAffinity}, CodigoRol: {CodigoRol}, NombreRol: {NombreRol}, Activo: {Activo}, RazonSocial: {RazonSocial}, LogoUrl: {LogoUrl}",
-                    idAffinity,
-                    negocio.Negocio?.CodigoRol ?? "(null)",
-                    negocio.Negocio?.NombreRol ?? "(null)",
-                    negocio.Negocio?.Activo ?? false,
-                    negocio.Compania?.RazonSocial ?? "(null)",
-                    negocio.Compania?.LogoUrl ?? "(null)");
-            }
-        }
+        var sponsorNegocio = BuscarNegocioSponsorActivo(negociosConCompania);
 
-        // Filtrar por rol SPONSOR (usando NombreRol que contiene "SPONSOR" o CodigoRol que puede ser "SPONSOR")
-        // Buscar por NombreRol que contiene "SPONSOR" o CodigoRol igual a "SPONSOR"
-        var sponsorNegocio = negociosConCompania
-            .FirstOrDefault(n => 
-                n.Negocio.Activo &&
-                ((n.Negocio.NombreRol != null && n.Negocio.NombreRol.Contains("SPONSOR", StringComparison.OrdinalIgnoreCase)) ||
-                 (n.Negocio.CodigoRol != null && n.Negocio.CodigoRol.Equals("SPONSOR", StringComparison.OrdinalIgnoreCase))));
-
-        // Verificar si se encontró un resultado (FirstOrDefault retorna tupla con valores por defecto si no encuentra)
         if (sponsorNegocio.Negocio == null || string.IsNullOrEmpty(sponsorNegocio.Negocio.CodigoRol))
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                var rolesEncontrados = string.Join(", ", negociosConCompania
-                    .Where(n => n.Negocio != null)
-                    .Select(n => $"{n.Negocio.CodigoRol} (Activo: {n.Negocio.Activo})")
-                    .Distinct());
-                _logger.LogWarning("No se encontró CompaniaNegocio con rol SPONSOR activo para IdAffinity: {IdAffinity}. Roles encontrados: {RolesEncontrados}", 
-                    idAffinity, string.IsNullOrEmpty(rolesEncontrados) ? "(ninguno)" : rolesEncontrados);
-            }
+            LogRolesEncontrados(negociosConCompania, idAffinity);
             return (false, null, null);
         }
 
-        var (_, compania) = sponsorNegocio;
+        return RetornarResultadoExitoso(sponsorNegocio, idAffinity);
+    }
 
-        if (_logger.IsEnabled(LogLevel.Information))
+    private async Task<List<(CompaniaNegocio Negocio, Compania Compania)>> BuscarNegociosPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken)
+    {
+        return await _companiaNegocioRepositorio.ObtenerConFiltrosOpcionalesAsync(
+            idCodigoRol: null,
+            idAffinity: idAffinity,
+            cancellationToken);
+    }
+
+    private static (CompaniaNegocio Negocio, Compania Compania) BuscarNegocioSponsorActivo(List<(CompaniaNegocio Negocio, Compania Compania)> negociosConCompania)
+    {
+        return negociosConCompania
+            .FirstOrDefault(n => 
+                n.Negocio.Activo &&
+                EsRolSponsor(n.Negocio));
+    }
+
+    private static bool EsRolSponsor(CompaniaNegocio companiaNegocio)
+    {
+        var negocio = companiaNegocio.Negocio;
+        if (negocio == null)
         {
-            _logger.LogInformation("CompaniaNegocio encontrado exitosamente. IdAffinity: {IdAffinity}, RazonSocial: {RazonSocial}, LogoUrl: {LogoUrl}",
-                idAffinity, compania.RazonSocial, compania.LogoUrl ?? "(null)");
+            return false;
         }
 
-        // Retornar NombreCompania (RazonSocial) y LogoUrl desde la tabla Companias
+        var nombreRol = negocio.NombreRol;
+        var codigoRol = negocio.CodigoRol;
+
+        return (nombreRol != null && nombreRol.Contains("SPONSOR", StringComparison.OrdinalIgnoreCase)) ||
+               (codigoRol != null && codigoRol.Equals("SPONSOR", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void LogRolesEncontrados(List<(CompaniaNegocio Negocio, Compania Compania)> negociosConCompania, int idAffinity)
+    {
+        if (!_logger.IsEnabled(LogLevel.Warning))
+        {
+            return;
+        }
+
+        var rolesEncontrados = string.Join(", ", negociosConCompania
+            .Where(n => n.Negocio != null)
+            .Select(n => $"{n.Negocio.CodigoRol} (Activo: {n.Negocio.Activo})")
+            .Distinct());
+
+        _logger.LogWarning("No se encontró CompaniaNegocio con rol SPONSOR activo para IdAffinity: {IdAffinity}. Roles encontrados: {RolesEncontrados}", 
+            idAffinity, string.IsNullOrEmpty(rolesEncontrados) ? "(ninguno)" : rolesEncontrados);
+    }
+
+    private (bool Encontrado, string? NombreCompania, string? LogoUrl) RetornarResultadoExitoso((CompaniaNegocio Negocio, Compania Compania) sponsorNegocio, int idAffinity)
+    {
+        var (_, compania) = sponsorNegocio;
         return (true, compania.RazonSocial, compania.LogoUrl);
     }
 }

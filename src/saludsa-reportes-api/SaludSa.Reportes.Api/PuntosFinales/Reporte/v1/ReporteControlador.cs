@@ -1661,7 +1661,7 @@ public class ReporteControlador : ControllerBase
         TipoReporte tipoReporte,
         string nombreReporte,
         string tipoReporteAuditoria,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) where TRequest : class
     {
         try
         {

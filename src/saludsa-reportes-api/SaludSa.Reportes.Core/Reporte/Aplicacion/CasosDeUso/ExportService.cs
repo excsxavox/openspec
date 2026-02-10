@@ -75,7 +75,7 @@ public class ExportService
     public async Task<(byte[] ArchivoBytes, int CantidadRegistros)> ExportAsync<TRequest, TItem>(
         TipoReporte tipoReporte,
         ExportarReporteRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) where TRequest : class
     {
         try
         {
@@ -101,7 +101,12 @@ public class ExportService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al exportar reporte {TipoReporte}: {Mensaje}", tipoReporte, ex.Message);
-            throw;
+            
+            // Relanzar la excepción con contexto adicional sobre el tipo de reporte
+            throw new InvalidOperationException(
+                $"Error al exportar el reporte de tipo '{tipoReporte}'. " +
+                $"Ver logs para más detalles. Error original: {ex.Message}",
+                ex);
         }
     }
 
@@ -125,7 +130,7 @@ public class ExportService
     private async Task<(string? NombreSponsor, byte[]? Logo)> ObtenerDatosSponsor<TRequest>(
         ExportarReporteRequest request,
         TRequest filtros,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) where TRequest : class
     {
         var sponsorId = request.SponsorId;
         if (string.IsNullOrEmpty(sponsorId))
@@ -408,7 +413,7 @@ public class ExportService
     /// <summary>
     /// Extrae el sponsorId desde los filtros usando reflexión. Busca en "Sponsors" (lista), "sponsors" (lista), "SponsorId" o "IdCompania".
     /// </summary>
-    private static string? ExtraerSponsorIdDesdeFiltros<TRequest>(TRequest filtros)
+    private static string? ExtraerSponsorIdDesdeFiltros<TRequest>(TRequest filtros) where TRequest : class
     {
         if (filtros == null)
         {
@@ -417,56 +422,74 @@ public class ExportService
 
         var tipo = typeof(TRequest);
 
-        // Buscar "Sponsors" o "sponsors" como lista (tomar el primer elemento)
+        // Buscar en orden de prioridad: Sponsors (lista) -> SponsorId -> IdCompania
+        var sponsorIdDesdeLista = ExtraerSponsorIdDesdeLista(tipo, filtros);
+        if (!string.IsNullOrWhiteSpace(sponsorIdDesdeLista))
+        {
+            return sponsorIdDesdeLista;
+        }
+
+        var sponsorIdDesdePropiedad = ExtraerSponsorIdDesdePropiedad(tipo, filtros);
+        if (!string.IsNullOrWhiteSpace(sponsorIdDesdePropiedad))
+        {
+            return sponsorIdDesdePropiedad;
+        }
+
+        return ExtraerIdCompaniaDesdePropiedad(tipo, filtros);
+    }
+
+    /// <summary>
+    /// Extrae el sponsorId desde una propiedad de lista (Sponsors o sponsors).
+    /// </summary>
+    private static string? ExtraerSponsorIdDesdeLista(Type tipo, object filtros)
+    {
         var propiedadSponsors = tipo.GetProperty("Sponsors") ?? tipo.GetProperty("sponsors");
-        if (propiedadSponsors != null)
+        if (propiedadSponsors == null)
         {
-            var valorSponsors = propiedadSponsors.GetValue(filtros);
-            if (valorSponsors is System.Collections.IList sponsors && sponsors.Count > 0)
-            {
-                var primerSponsor = sponsors[0];
-                if (primerSponsor != null)
-                {
-                    var sponsorId = primerSponsor.ToString();
-                    if (!string.IsNullOrWhiteSpace(sponsorId))
-                    {
-                        return sponsorId;
-                    }
-                }
-            }
+            return null;
         }
 
-        // Buscar "SponsorId" o "sponsorId" como string
+        var valorSponsors = propiedadSponsors.GetValue(filtros);
+        if (valorSponsors is not System.Collections.IList sponsors || sponsors.Count == 0)
+        {
+            return null;
+        }
+
+        var primerSponsor = sponsors[0];
+        var sponsorId = primerSponsor?.ToString();
+        return string.IsNullOrWhiteSpace(sponsorId) ? null : sponsorId;
+    }
+
+    /// <summary>
+    /// Extrae el sponsorId desde una propiedad string (SponsorId o sponsorId).
+    /// </summary>
+    private static string? ExtraerSponsorIdDesdePropiedad(Type tipo, object filtros)
+    {
         var propiedadSponsorId = tipo.GetProperty("SponsorId") ?? tipo.GetProperty("sponsorId");
-        if (propiedadSponsorId != null)
+        if (propiedadSponsorId == null)
         {
-            var valorSponsorId = propiedadSponsorId.GetValue(filtros);
-            if (valorSponsorId != null)
-            {
-                var sponsorId = valorSponsorId.ToString();
-                if (!string.IsNullOrWhiteSpace(sponsorId))
-                {
-                    return sponsorId;
-                }
-            }
+            return null;
         }
 
-        // Buscar "IdCompania" o "idcompania" como string
+        var valorSponsorId = propiedadSponsorId.GetValue(filtros);
+        var sponsorId = valorSponsorId?.ToString();
+        return string.IsNullOrWhiteSpace(sponsorId) ? null : sponsorId;
+    }
+
+    /// <summary>
+    /// Extrae el IdCompania desde una propiedad string (IdCompania o idcompania).
+    /// </summary>
+    private static string? ExtraerIdCompaniaDesdePropiedad(Type tipo, object filtros)
+    {
         var propiedadIdCompania = tipo.GetProperty("IdCompania") ?? tipo.GetProperty("idcompania");
-        if (propiedadIdCompania != null)
+        if (propiedadIdCompania == null)
         {
-            var valorIdCompania = propiedadIdCompania.GetValue(filtros);
-            if (valorIdCompania != null)
-            {
-                var idCompania = valorIdCompania.ToString();
-                if (!string.IsNullOrWhiteSpace(idCompania))
-                {
-                    return idCompania;
-                }
-            }
+            return null;
         }
 
-        return null;
+        var valorIdCompania = propiedadIdCompania.GetValue(filtros);
+        var idCompania = valorIdCompania?.ToString();
+        return string.IsNullOrWhiteSpace(idCompania) ? null : idCompania;
     }
 
     /// <summary>
