@@ -111,9 +111,11 @@ stages:
         condition: and(
           succeeded(),
           or(
-            eq(variables['Build.SourceBranch'], 'refs/heads/test')
-            ${{ if eq(parameters.enableTestFromNextiPipelines, true) }}:
-              , eq(variables['Build.SourceBranch'], 'refs/heads/nexti/pipelines')
+            eq(variables['Build.SourceBranch'], 'refs/heads/test'),
+            and(
+              ${{ parameters.enableTestFromNextiPipelines }},
+              eq(variables['Build.SourceBranch'], 'refs/heads/nexti/pipelines')
+            )
           )
         )
         jobs:
