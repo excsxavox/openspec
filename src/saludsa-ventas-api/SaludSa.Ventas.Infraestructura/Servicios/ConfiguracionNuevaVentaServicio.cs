@@ -292,7 +292,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
         if (tipoNormalizado == TipoFormularioDatosFacturacion)
         {
-            return "datos-facturacion.json";
+            return esJuridico ? "datos-facturacion-juridico.json" : "datos-facturacion.json";
         }
 
         throw new ArgumentException($"Tipo de formulario '{tipo}' no es válido. Tipos válidos: datosContratante, datosBien, datosFacturacion", nameof(tipo));
@@ -337,7 +337,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
         if (tipoNormalizado == TipoFormularioDatosFacturacion)
         {
-            return "Datos de Facturación";
+            return esJuridico ? "Datos para facturación (Jurídica)" : "Datos para facturación";
         }
 
         return string.Empty;

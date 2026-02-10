@@ -86,4 +86,40 @@ public record TitularDto(
         TelefonoTrabajo,
         IdCatProvincia,
         IdCatCiudad,
-        Direccion);
+        Direccion)
+{
+    /// <summary>
+    /// Crea un TitularDto a partir del DTO base de cliente/interviniente.
+    /// </summary>
+    /// <param name="baseDto">DTO base con datos de cliente e interviniente.</param>
+    /// <returns>Instancia de TitularDto.</returns>
+    public static TitularDto FromBase(ClienteIntervinienteDtoBase baseDto)
+    {
+        return new TitularDto(
+            baseDto.IdClientes,
+            baseDto.IdIntervinientes,
+            baseDto.NumeroIdentificacion,
+            baseDto.TipoIdentificacion,
+            baseDto.Nombres,
+            baseDto.Apellidos,
+            baseDto.NombreCompleto,
+            baseDto.CorreoElectronico,
+            baseDto.Telefono,
+            baseDto.Celular,
+            baseDto.IdCatGenero,
+            baseDto.IdCatEstadoCivil,
+            baseDto.IdCatNacionalidad,
+            baseDto.IdCatProvinciaNacimiento,
+            baseDto.FechaNacimiento,
+            baseDto.IdCatProvinciaResidencia,
+            baseDto.IdCatCiudadResidencia,
+            baseDto.IdCatOcupacion,
+            baseDto.NombreEmpresaTrabajo,
+            baseDto.IdCatProvinciaTrabajo,
+            baseDto.IdCatCiudadTrabajo,
+            baseDto.TelefonoTrabajo,
+            baseDto.IdCatProvincia,
+            baseDto.IdCatCiudad,
+            baseDto.Direccion);
+    }
+}
