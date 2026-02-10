@@ -2,6 +2,8 @@ using SaludSa.Digitalizacion.Api.Grpc;
 using SaludSa.Digitalizacion.Infraestructura;
 using SaludSa.Digitalizacion.Nucleo;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using CorsConfigOptions = SaludSa.Compartido.Infraestructura.CorsOptions;
 
 var builder = WebApplication.CreateBuilder(args);

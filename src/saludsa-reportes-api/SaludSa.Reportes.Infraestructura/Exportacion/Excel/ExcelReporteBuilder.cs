@@ -352,12 +352,30 @@ public class ExcelReporteBuilder : IReporteBuilder
             return;
         }
 
-        // Merge del título (fila 2, desde columna B hasta el final)
-        var rangoTitulo = _worksheet.Range(FilaCabeceraInicio, ColumnaInicioContenido, FilaCabeceraInicio, columnas + ColumnaInicioContenido - 1);
+        // Merge del título (fila 2)
+        // Si hay logo en la columna B, el título debe combinarse desde la columna C (después del logo) hasta el final
+        // Si no hay logo, combinar desde la columna B hasta el final
+        var columnaInicioTitulo = _logoBytes != null ? ColumnaInicioContenido + 1 : ColumnaInicioContenido;
+        var rangoTitulo = _worksheet.Range(FilaCabeceraInicio, columnaInicioTitulo, FilaCabeceraInicio, columnas + ColumnaInicioContenido - 1);
         rangoTitulo.Merge();
         // Asegurar centrado después del merge
         rangoTitulo.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         rangoTitulo.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        
+        // Si hay logo, asegurar que el título esté en la celda correcta después del merge
+        if (_logoBytes != null)
+        {
+            var tituloCell = _worksheet.Cell(FilaCabeceraInicio, columnaInicioTitulo);
+            // El valor del título ya está en ColumnaInicioContenido, moverlo a la celda combinada
+            var celdaOriginal = _worksheet.Cell(FilaCabeceraInicio, ColumnaInicioContenido);
+            var tituloOriginal = celdaOriginal.Value.ToString();
+            if (!string.IsNullOrWhiteSpace(tituloOriginal))
+            {
+                tituloCell.Value = tituloOriginal;
+                // Limpiar la celda original
+                celdaOriginal.Value = string.Empty;
+            }
+        }
         
         // Nombre del sponsor (fila 3)
         var filaSponsor = FilaCabeceraInicio + 1;
@@ -367,12 +385,11 @@ public class ExcelReporteBuilder : IReporteBuilder
         {
             if (_logoBytes != null)
             {
-                // Con logo: Logo a la izquierda (columna B), nombre del sponsor centrado en el resto de la fila
-                // Combinar desde la columna después del logo hasta el final
-                // El logo ocupa aproximadamente las primeras 2-3 columnas, así que empezamos desde la columna 4 o 5
-                var columnaInicioSponsor = ColumnaInicioContenido + 2; // Empezar después del logo (columna B + 2 = columna D)
+                // Con logo: Logo a la izquierda (columna B), nombre del sponsor centrado desde la columna C hasta el final
+                // Combinar desde la columna C (después del logo en B) hasta el final
+                var columnaInicioSponsor = ColumnaInicioContenido + 1; // Empezar después del logo (columna B + 1 = columna C)
                 
-                // Merge desde la columna después del logo hasta el final
+                // Merge desde la columna C hasta el final
                 var rangoSponsor = _worksheet.Range(filaSponsor, columnaInicioSponsor, filaSponsor, columnas + ColumnaInicioContenido - 1);
                 rangoSponsor.Merge();
                 var sponsorCell = _worksheet.Cell(filaSponsor, columnaInicioSponsor);
