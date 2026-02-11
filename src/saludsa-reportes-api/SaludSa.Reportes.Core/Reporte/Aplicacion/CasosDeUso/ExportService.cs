@@ -314,9 +314,9 @@ public class ExportService
         // Tipos de reporte que requieren procesamiento de columnas dinámicas desde DESCRIPCION_JSON
         var tiposConColumnasDinamicas = new[]
         {
-            TipoReporte.VentasDesempeno
+            TipoReporte.VentasDesempeno,
             TipoReporte.Cancelaciones,
-            TipoReporte.Totales  
+            TipoReporte.Totales
         };
 
         if (tiposConColumnasDinamicas.Contains(tipoReporte))

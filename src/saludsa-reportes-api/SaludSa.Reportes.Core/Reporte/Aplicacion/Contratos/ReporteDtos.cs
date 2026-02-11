@@ -362,18 +362,22 @@ public record ReporteTotalItemDto(
     string? PlanProducto,               // PRO.CMP_PLAN_PRODUCTO
     string? FechaActivacionPlan,        // PRO.CMP_FECHA_INICIO_VENTAS
     
-    // Otros (4 campos)
+    // Otros (3 campos)
     string? FechaDigitalizacion,        // HECHOS.FECHA_DIGITALIZACION
     decimal? ValoresDevueltos,         // DEV.VALORES_DEVUELTOS
-    string? UltimaFechaDevolucion,     // DEV.ULTIMA_FECHA_DEVOLUCION
-    string? DescripcionJson            // HECHOS.DESCRIPCION_JSON (para procesar columnas dinámicas de zonificación)
+    string? UltimaFechaDevolucion      // DEV.ULTIMA_FECHA_DEVOLUCION
 )
 {
     /// <summary>
-    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
-    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
-    /// Estos campos cambian según la zonificación de cada Sponsor
-    /// Se procesan automáticamente en la exportación a Excel mediante ProcesarColumnasDinamicasService
+    /// Campo JSON que contiene descripciones de atributos dinámicos de zonificación (region, zona, agencia, etc.)
+    /// No se serializa en las respuestas JSON de la API, solo se usa para generar columnas dinámicas en Excel
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? DescripcionJson { get; set; }
+    
+    /// <summary>
+    /// Campos dinámicos parseados desde DescripcionJson (región, zona, agencia, etc.)
+    /// Se serializa en la respuesta JSON para que el frontend pueda acceder a estos campos
     /// </summary>
     [JsonExtensionData]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
