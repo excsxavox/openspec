@@ -127,12 +127,17 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
     private static (DateTime? FechaDesde, DateTime FechaHastaExclusiva) ValidarYConvertirFechas(ReporteVentasDesempenoConsultaRequest request)
     {
-        var (fechaDesde, fechaHastaExclusiva) = ObtenerFechasConsulta(request);
+        return ObtenerFechasConsulta(request);
+    }
 
+    private static IQueryable<MetricaVentaEjecutivo> ConstruirQueryConFiltros(
+        ReportesDbContext context,
+        ReporteVentasDesempenoConsultaRequest request,
+        DateTime? fechaDesde,
+        DateTime fechaHastaExclusiva)
+    {
         var query = ConstruirQueryBaseMetricas(context, fechaDesde, fechaHastaExclusiva);
-        query = AplicarTodosLosFiltrosMetricas(query, request);
-
-        return query;
+        return AplicarTodosLosFiltrosMetricas(query, request);
     }
 
     private static async Task<int> ObtenerTotalRegistrosAsync(
@@ -147,42 +152,30 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 mv.CargoVendedor,
                 IdJson = mv.IdJson ?? string.Empty
             });
-        
-        var totalRegistros = await queryParaContar.CountOptimizadoAsync(cancellationToken);
 
-        // OPTIMIZACIÓN: Agrupar, ordenar y paginar en SQL (solo traer los datos necesarios)
-        var queryAgrupada = AgruparMetricas(query);
-        var queryFinal = queryAgrupada
-            .OrderBy(r => r.NombreVendedor ?? string.Empty) // Ordenar en SQL
-            .Skip((pagina - 1) * tamanoPagina) // Paginar en SQL
-            .Take(tamanoPagina); // Paginar en SQL
-        
-        var resultadosAgregados = await queryFinal.ToListAsync(cancellationToken);
-
-        // OPTIMIZACIÓN: Parsear DESCRIPCION_JSON y agregar campos dinámicos
-        // Ya está ordenado por SQL, no es necesario ordenar nuevamente
-        var resultados = resultadosAgregados
-            .Select(r => CrearDtoVentasDesempeno(r))
-            .ToList();
+        return await queryParaContar.CountOptimizadoAsync(cancellationToken);
     }
 
-    private static void AplicarCamposDinamicos(ReporteVentasDesempenoItemDto dto, string? descripcionJson)
+    private static async Task<List<MetricaAgregadaProyeccion>> ObtenerResultadosPaginadosAsync(
+        IQueryable<MetricaVentaEjecutivo> query,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(descripcionJson))
-        {
-            return;
-        }
+        var queryAgrupada = AgruparMetricas(query);
+        var queryFinal = queryAgrupada
+            .OrderBy(r => r.NombreVendedor ?? string.Empty)
+            .Skip((pagina - 1) * tamanoPagina)
+            .Take(tamanoPagina);
 
-        var camposParseados = DescripcionJsonHelper.ParsearCamposDinamicos(descripcionJson, null);
-        dto.CamposDinamicos = camposParseados;
-        dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(descripcionJson, null);
-        
-        if (camposParseados != null)
-        {
-            dto.Region = camposParseados.TryGetValue("region", out var region) ? region?.ToString() : null;
-            dto.Zona = camposParseados.TryGetValue("zona", out var zona) ? zona?.ToString() : null;
-            dto.Sucursal = camposParseados.TryGetValue("sucursal", out var sucursal) ? sucursal?.ToString() : null;
-        }
+        return await queryFinal.ToListAsync(cancellationToken);
+    }
+
+    private static List<ReporteVentasDesempenoItemDto> MapearResultadosADtos(List<MetricaAgregadaProyeccion> resultadosAgregados)
+    {
+        return resultadosAgregados
+            .Select(r => CrearDtoVentasDesempeno(r))
+            .ToList();
     }
 
     /// <summary>Timeout en segundos para la consulta de exportación (consulta puede ser pesada).</summary>
