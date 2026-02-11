@@ -143,87 +143,7 @@ public class TotalRepositorio : ITotalRepositorio
             var queryOrdenada = queryBase
                 .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
 
-            // Proyectar directamente a una estructura anónima con los campos necesarios para evitar problemas de tipos al materializar
-            var datosConJson = await queryOrdenada
-                .Select(x => new
-                {
-                    // Datos Identificación
-                    TipoIdentificacion = x.cli != null ? x.cli.TipoIdentificacion : null,
-                    Identificacion = x.cli != null ? x.cli.Identificacion : null,
-                    NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
-                    NumeroCertificado = x.hechos.NumeroCertificado,
-                    Nacionalidad = x.cli != null ? x.cli.Nacionalidad : null,
-                    FormaPago = x.hechos.FormaPago,
-                    // Datos Comerciales
-                    CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
-                    EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null,
-                    CargoEjecutivo = x.eje != null ? x.eje.CargoEjecutivo : null,
-                    // Métricas Financieras
-                    CuotasCobradas = x.pag != null ? x.pag.CuotasCobradas : null,
-                    CuotasDevueltas = x.pag != null ? x.pag.CuotasDevueltas : null,
-                    FechaCoberturaDesde = x.hechos.FechaCoberturaDesde,
-                    FechaRealPrimerPago = x.pag != null ? x.pag.FechaRealPrimerPago : null,
-                    FechaRealUltimoPago = x.pag != null ? x.pag.FechaRealUltimoPago : null,
-                    // Estados y Fechas
-                    Estado = x.hechos.Estado,
-                    Citas = x.serv != null ? x.serv.Citas : null,
-                    Quejas = x.serv != null ? x.serv.Quejas : null,
-                    FechaCoberturaHasta = x.hechos.FechaCoberturaHasta,
-                    FechaCancelacion = x.hechos.FechaCancelacion,
-                    MotivoCancelacion = x.hechos.MotivoCancelacion,
-                    // Información Adicional
-                    TipoVenta = x.hechos.TipoVenta,
-                    CedulaTitularPagador = x.tit != null ? x.tit.CedulaTitularPagador : null,
-                    TitularPagador = x.tit != null ? x.tit.TitularPagador : null,
-                    Producto = x.pro != null ? x.pro.Producto : null,
-                    PlanProducto = x.pro != null ? x.pro.PlanProducto : null,
-                    FechaActivacionPlan = x.pro != null ? x.pro.FechaActivacionPlan : null,
-                    // Otros
-                    FechaDigitalizacion = x.hechos.FechaDigitalizacion,
-                    ValoresDevueltos = x.dev != null ? x.dev.ValoresDevueltos : null,
-                    UltimaFechaDevolucion = x.dev != null ? x.dev.UltimaFechaDevolucion : null,
-                    DescripcionJson = x.hechos.DescripcionJson
-                })
-                .ToListAsync(cancellationToken);
-            
-            // Proyectar DTOs y procesar campos dinámicos desde DescripcionJson (igual que en VentasDesempenoRepositorio)
-            return datosConJson.Select(x =>
-            {
-                var dto = new ReporteTotalItemDto(
-                    x.TipoIdentificacion,
-                    x.Identificacion,
-                    x.NombresApellidos,
-                    x.NumeroCertificado,
-                    x.Nacionalidad,
-                    x.FormaPago,
-                    x.CedulaEjecutivo,
-                    x.EjecutivoSponsor,
-                    x.CargoEjecutivo,
-                    x.CuotasCobradas,
-                    x.CuotasDevueltas,
-                    Formato.DateToString(x.FechaCoberturaDesde),
-                    x.FechaRealPrimerPago != null ? Formato.DateToString(x.FechaRealPrimerPago) : null,
-                    x.FechaRealUltimoPago != null ? Formato.DateToString(x.FechaRealUltimoPago) : null,
-                    x.Estado,
-                    x.Citas,
-                    x.Quejas,
-                    Formato.DateToString(x.FechaCoberturaHasta),
-                    Formato.DateToString(x.FechaCancelacion),
-                    x.MotivoCancelacion,
-                    x.TipoVenta,
-                    x.CedulaTitularPagador,
-                    x.TitularPagador,
-                    x.Producto,
-                    x.PlanProducto,
-                    x.FechaActivacionPlan != null ? Formato.DateToString(x.FechaActivacionPlan) : null,
-                    Formato.DateTimeToString(x.FechaDigitalizacion),
-                    x.ValoresDevueltos,
-                    x.UltimaFechaDevolucion != null ? Formato.DateToString(x.UltimaFechaDevolucion) : null
-                ) with { DescripcionJson = x.DescripcionJson };
-                
-                var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(dto.DescripcionJson, null);
-                return dto with { CamposDinamicos = camposDinamicos };
-            }).ToList();
+            return await ProyectarYMaterializarDatosAsync(queryOrdenada, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -378,11 +298,11 @@ public class TotalRepositorio : ITotalRepositorio
             // En su lugar, verificamos que la propiedad FechaRealPrimerPago no sea null
             if (fechaDesde.HasValue)
             {
-                return queryBase.Where(x => x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago >= fechaDesde.Value && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+                return queryBase.Where(x => x.pag != null && x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago >= fechaDesde.Value && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
             }
             else
             {
-                return queryBase.Where(x => x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+                return queryBase.Where(x => x.pag != null && x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
             }
         }
 
@@ -624,9 +544,57 @@ public class TotalRepositorio : ITotalRepositorio
             .Skip((pagina - 1) * tamanoPagina)
             .Take(tamanoPagina);
 
-        // Proyectar directamente a una estructura anónima con los campos necesarios para evitar problemas de tipos al materializar
-        var datosConJson = await queryPaginada
-            .Select(x => new
+        return await ProyectarYMaterializarDatosAsync(queryPaginada, cancellationToken);
+    }
+
+    /// <summary>
+    /// Tipo interno para datos materializados antes de convertir a DTOs.
+    /// </summary>
+    private sealed class DatosMaterializados
+    {
+        public string? TipoIdentificacion { get; set; }
+        public string? Identificacion { get; set; }
+        public string? NombresApellidos { get; set; }
+        public string? NumeroCertificado { get; set; }
+        public string? Nacionalidad { get; set; }
+        public string? FormaPago { get; set; }
+        public string? CedulaEjecutivo { get; set; }
+        public string? EjecutivoSponsor { get; set; }
+        public string? CargoEjecutivo { get; set; }
+        public long? CuotasCobradas { get; set; }
+        public long? CuotasDevueltas { get; set; }
+        public DateTime? FechaCoberturaDesde { get; set; }
+        public DateTime? FechaRealPrimerPago { get; set; }
+        public DateTime? FechaRealUltimoPago { get; set; }
+        public string? Estado { get; set; }
+        public long? Citas { get; set; }
+        public long? Quejas { get; set; }
+        public DateTime? FechaCoberturaHasta { get; set; }
+        public DateTime? FechaCancelacion { get; set; }
+        public string? MotivoCancelacion { get; set; }
+        public string? TipoVenta { get; set; }
+        public string? CedulaTitularPagador { get; set; }
+        public string? TitularPagador { get; set; }
+        public string? Producto { get; set; }
+        public string? PlanProducto { get; set; }
+        public DateTime? FechaActivacionPlan { get; set; }
+        public DateTime? FechaDigitalizacion { get; set; }
+        public decimal? ValoresDevueltos { get; set; }
+        public DateTime? UltimaFechaDevolucion { get; set; }
+        public string? DescripcionJson { get; set; }
+    }
+
+    /// <summary>
+    /// Proyecta y materializa los datos desde la consulta LINQ a DTOs, procesando campos dinámicos.
+    /// Este método elimina la duplicación entre ObtenerDatosPaginados y ConsultarTotalesParaExportarAsync.
+    /// </summary>
+    private static async Task<List<ReporteTotalItemDto>> ProyectarYMaterializarDatosAsync(
+        IQueryable<JoinResult> queryOrdenada,
+        CancellationToken cancellationToken)
+    {
+        // Proyectar directamente a una estructura con los campos necesarios para evitar problemas de tipos al materializar
+        var datosConJson = await queryOrdenada
+            .Select(x => new DatosMaterializados
             {
                 // Datos Identificación
                 TipoIdentificacion = x.cli != null ? x.cli.TipoIdentificacion : null,
@@ -667,44 +635,59 @@ public class TotalRepositorio : ITotalRepositorio
             })
             .ToListAsync(cancellationToken);
         
-        // Proyectar DTOs y procesar campos dinámicos desde DescripcionJson (igual que en VentasDesempenoRepositorio)
+        // Proyectar DTOs y procesar campos dinámicos desde DescripcionJson
+        return ConvertirDatosConJsonADtos(datosConJson);
+    }
+
+    /// <summary>
+    /// Convierte los datos materializados a DTOs, procesando campos dinámicos.
+    /// </summary>
+    private static List<ReporteTotalItemDto> ConvertirDatosConJsonADtos(List<DatosMaterializados> datosConJson)
+    {
         return datosConJson.Select(x =>
         {
-            var dto = new ReporteTotalItemDto(
-                x.TipoIdentificacion,
-                x.Identificacion,
-                x.NombresApellidos,
-                x.NumeroCertificado,
-                x.Nacionalidad,
-                x.FormaPago,
-                x.CedulaEjecutivo,
-                x.EjecutivoSponsor,
-                x.CargoEjecutivo,
-                x.CuotasCobradas,
-                x.CuotasDevueltas,
-                Formato.DateToString(x.FechaCoberturaDesde),
-                x.FechaRealPrimerPago != null ? Formato.DateToString(x.FechaRealPrimerPago) : null,
-                x.FechaRealUltimoPago != null ? Formato.DateToString(x.FechaRealUltimoPago) : null,
-                x.Estado,
-                x.Citas,
-                x.Quejas,
-                Formato.DateToString(x.FechaCoberturaHasta),
-                Formato.DateToString(x.FechaCancelacion),
-                x.MotivoCancelacion,
-                x.TipoVenta,
-                x.CedulaTitularPagador,
-                x.TitularPagador,
-                x.Producto,
-                x.PlanProducto,
-                x.FechaActivacionPlan != null ? Formato.DateToString(x.FechaActivacionPlan) : null,
-                Formato.DateTimeToString(x.FechaDigitalizacion),
-                x.ValoresDevueltos,
-                x.UltimaFechaDevolucion != null ? Formato.DateToString(x.UltimaFechaDevolucion) : null
-            ) with { DescripcionJson = x.DescripcionJson };
-            
+            var dto = CrearDtoDesdeDatosConJson(x);
             var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(dto.DescripcionJson, null);
             return dto with { CamposDinamicos = camposDinamicos };
         }).ToList();
+    }
+
+    /// <summary>
+    /// Crea un DTO desde los datos materializados con JSON.
+    /// </summary>
+    private static ReporteTotalItemDto CrearDtoDesdeDatosConJson(DatosMaterializados x)
+    {
+        return new ReporteTotalItemDto(
+            x.TipoIdentificacion,
+            x.Identificacion,
+            x.NombresApellidos,
+            x.NumeroCertificado,
+            x.Nacionalidad,
+            x.FormaPago,
+            x.CedulaEjecutivo,
+            x.EjecutivoSponsor,
+            x.CargoEjecutivo,
+            x.CuotasCobradas,
+            x.CuotasDevueltas,
+            Formato.DateToString(x.FechaCoberturaDesde),
+            x.FechaRealPrimerPago != null ? Formato.DateToString(x.FechaRealPrimerPago) : null,
+            x.FechaRealUltimoPago != null ? Formato.DateToString(x.FechaRealUltimoPago) : null,
+            x.Estado,
+            x.Citas,
+            x.Quejas,
+            Formato.DateToString(x.FechaCoberturaHasta),
+            Formato.DateToString(x.FechaCancelacion),
+            x.MotivoCancelacion,
+            x.TipoVenta,
+            x.CedulaTitularPagador,
+            x.TitularPagador,
+            x.Producto,
+            x.PlanProducto,
+            x.FechaActivacionPlan != null ? Formato.DateToString(x.FechaActivacionPlan) : null,
+            Formato.DateTimeToString(x.FechaDigitalizacion),
+            x.ValoresDevueltos,
+            x.UltimaFechaDevolucion != null ? Formato.DateToString(x.UltimaFechaDevolucion) : null
+        ) with { DescripcionJson = x.DescripcionJson };
     }
 
     // Métodos auxiliares para reducir complejidad cognitiva - solo propiedades simples
