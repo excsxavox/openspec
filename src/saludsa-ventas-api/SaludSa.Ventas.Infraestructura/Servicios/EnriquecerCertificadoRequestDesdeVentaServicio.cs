@@ -653,9 +653,12 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
         catch (RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound || ex.StatusCode == Grpc.Core.StatusCode.Unavailable)
         {
+            // Ignorar excepciones cuando el servicio no está disponible o no se encuentra la compañía.
+            // Se lanzará una excepción más descriptiva más abajo.
         }
         catch (Exception)
         {
+            // Ignorar otras excepciones para que se lance una excepción más contextual más abajo.
         }
 
         throw new InvalidOperationException(
@@ -1693,70 +1696,63 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         MetodoPagoCliente? metodoPagoActivo,
         CancellationToken cancellationToken)
     {
-        try
+        var intervinienteTitular = await ObtenerIntervinienteTitularAsync(
+            intervinienteFacturacion, clienteTitular, cancellationToken);
+        
+        var (codigoProvincia, codigoCiudad) = await PrepararDatosUbicacionAsync(
+            intervinienteTitular, cancellationToken);
+        
+        var codigoGenero = NormalizacionCodigosAffinityHelper.PrepararDatosGenero(clienteTitular?.IdCatGenero);
+        
+        var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ConvertirCodigosAIdsAffinityAsync(
+            codigoProvincia, codigoCiudad, codigoGenero, cancellationToken);
+        
+        var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync();
+        
+        var (telefono, tipoTelefonoAcronimo, email) = await PrepararDatosContactoAsync(
+            intervinienteTitular, intervinienteFacturacion, venta, cancellationToken);
+        
+        var (idTipoPago, tipoCuenta, numeroCuenta, _) = ExtraerDatosMetodoPago(metodoPagoActivo);
+        var tipoCuentaIdAffinityNullable = await ConvertirCodigoTipoCuentaAIdAffinityAsync(tipoCuenta, cancellationToken);
+        var tipoCuentaIdAffinity = tipoCuentaIdAffinityNullable ?? 0;
+        
+        ValidacionesAffinityHelper.ValidarDatosRequeridosPersona(datosTitular.FechaNacimiento);
+        
+        // Calcular idTipoCliente
+        var idTipoCliente = venta.IdClienteTipoContratante == venta.IdClienteTipoTitular 
+            ? ValoresAdicionales.IdTipoClienteMismoContratanteTitular 
+            : ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes;
+        
+        // Obtener detailPlanIdAffinity (simplificado - este método legacy no debería usarse)
+        var detailPlanIdAffinity = 0; // Valor por defecto para código legacy
+        
+        var datosUbicacion = new DatosUbicacionAffinity(provinciaIdAffinity, ciudadIdAffinity);
+        var datosContacto = new DatosContactoAffinity(telefono, tipoTelefonoAcronimo, email);
+        var datosMetodoPago = new DatosMetodoPagoAffinity(tipoCuentaIdAffinity, numeroCuenta ?? string.Empty);
+        var datosVendedorZona = new DatosVendedorZonaAffinity(vendedorIdAffinity, zonificacionIdAffinity);
+        
+        // Convertir DatosClienteInfraestructura a DatosClienteCore
+        var datosTitularCore = new DatosClienteCore
         {
-            var intervinienteTitular = await ObtenerIntervinienteTitularAsync(
-                intervinienteFacturacion, clienteTitular, cancellationToken);
-            
-            var (codigoProvincia, codigoCiudad) = await PrepararDatosUbicacionAsync(
-                intervinienteTitular, cancellationToken);
-            
-            var codigoGenero = NormalizacionCodigosAffinityHelper.PrepararDatosGenero(clienteTitular?.IdCatGenero);
-            
-            var (provinciaIdAffinity, ciudadIdAffinity, generoIdAffinity) = await ConvertirCodigosAIdsAffinityAsync(
-                codigoProvincia, codigoCiudad, codigoGenero, cancellationToken);
-            
-            var (vendedorIdAffinity, zonificacionIdAffinity) = await ObtenerIdsVendedorYZonaAsync();
-            
-            var (telefono, tipoTelefonoAcronimo, email) = await PrepararDatosContactoAsync(
-                intervinienteTitular, intervinienteFacturacion, venta, cancellationToken);
-            
-            var (idTipoPago, tipoCuenta, numeroCuenta, _) = ExtraerDatosMetodoPago(metodoPagoActivo);
-            var tipoCuentaIdAffinityNullable = await ConvertirCodigoTipoCuentaAIdAffinityAsync(tipoCuenta, cancellationToken);
-            var tipoCuentaIdAffinity = tipoCuentaIdAffinityNullable ?? 0;
-            
-            ValidacionesAffinityHelper.ValidarDatosRequeridosPersona(datosTitular.FechaNacimiento);
-            
-            // Calcular idTipoCliente
-            var idTipoCliente = venta.IdClienteTipoContratante == venta.IdClienteTipoTitular 
-                ? ValoresAdicionales.IdTipoClienteMismoContratanteTitular 
-                : ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes;
-            
-            // Obtener detailPlanIdAffinity (simplificado - este método legacy no debería usarse)
-            var detailPlanIdAffinity = 0; // Valor por defecto para código legacy
-            
-            var datosUbicacion = new DatosUbicacionAffinity(provinciaIdAffinity, ciudadIdAffinity);
-            var datosContacto = new DatosContactoAffinity(telefono, tipoTelefonoAcronimo, email);
-            var datosMetodoPago = new DatosMetodoPagoAffinity(tipoCuentaIdAffinity, numeroCuenta ?? string.Empty);
-            var datosVendedorZona = new DatosVendedorZonaAffinity(vendedorIdAffinity, zonificacionIdAffinity);
-            
-            // Convertir DatosClienteInfraestructura a DatosClienteCore
-            var datosTitularCore = new DatosClienteCore
-            {
-                Nombres = datosTitular.Nombres,
-                Apellidos = datosTitular.Apellidos,
-                NombresCompletos = datosTitular.NombresCompletos,
-                NumeroIdentificacion = datosTitular.NumeroIdentificacion,
-                TipoIdentificacion = datosTitular.TipoIdentificacion,
-                TipoIdentificacion2 = datosTitular.TipoIdentificacion2,
-                FechaNacimiento = datosTitular.FechaNacimiento
-            };
-            
-            var datosRequest = new DatosRequestRegistrarPersona(
-                datosTitularCore, generoIdAffinity, datosUbicacion, datosVendedorZona,
-                intervinienteTitular, datosContacto, venta.IdPlan, datosMetodoPago, 
-                detailPlanIdAffinity, idTipoPago, idTipoCliente);
-            var registrarPersonaRequest = ConstruirRequestRegistrarPersona(datosRequest);
-            
-            var (numeroCertificado, ventaId) = await EnviarRegistroPersonaAsync(
-                registrarPersonaRequest, cancellationToken);
-            
-            return (numeroCertificado, ventaId);
-        }
-        catch (Exception)
-        {
-            throw;
-        }
+            Nombres = datosTitular.Nombres,
+            Apellidos = datosTitular.Apellidos,
+            NombresCompletos = datosTitular.NombresCompletos,
+            NumeroIdentificacion = datosTitular.NumeroIdentificacion,
+            TipoIdentificacion = datosTitular.TipoIdentificacion,
+            TipoIdentificacion2 = datosTitular.TipoIdentificacion2,
+            FechaNacimiento = datosTitular.FechaNacimiento
+        };
+        
+        var datosRequest = new DatosRequestRegistrarPersona(
+            datosTitularCore, generoIdAffinity, datosUbicacion, datosVendedorZona,
+            intervinienteTitular, datosContacto, venta.IdPlan, datosMetodoPago, 
+            detailPlanIdAffinity, idTipoPago, idTipoCliente);
+        var registrarPersonaRequest = ConstruirRequestRegistrarPersona(datosRequest);
+        
+        var (numeroCertificado, ventaId) = await EnviarRegistroPersonaAsync(
+            registrarPersonaRequest, cancellationToken);
+        
+        return (numeroCertificado, ventaId);
     }
 
     /// <summary>
@@ -2230,75 +2226,68 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         MetodoPagoCliente? metodoPagoActivo,
         CancellationToken cancellationToken)
     {
-        try
+        ValidarConfiguracionCatalogos();
+        var intervinienteTitular = await ObtenerIntervinienteTitularAsync(
+            intervinienteFacturacion, clienteTitular, cancellationToken);
+        var inmueble = await ObtenerInmuebleDeVentaAsync(venta.IdVentas, cancellationToken);
+        
+        var (codigoProvincia, codigoCiudad) = await NormalizarCodigosUbicacionAsync(
+            inmueble, intervinienteTitular, cancellationToken);
+        var (provinciaIdAffinity, ciudadIdAffinity) = await ConvertirCodigosUbicacionAIdsAsync(
+            codigoProvincia, codigoCiudad, cancellationToken);
+        var vendedorIdAffinity = await _configuracionAffinity.ObtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
+        var (telefono, tipoTelefonoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(intervinienteTitular);
+        var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
+        if (string.IsNullOrWhiteSpace(email))
         {
-            ValidarConfiguracionCatalogos();
-            var intervinienteTitular = await ObtenerIntervinienteTitularAsync(
-                intervinienteFacturacion, clienteTitular, cancellationToken);
-            var inmueble = await ObtenerInmuebleDeVentaAsync(venta.IdVentas, cancellationToken);
-            
-            var (codigoProvincia, codigoCiudad) = await NormalizarCodigosUbicacionAsync(
-                inmueble, intervinienteTitular, cancellationToken);
-            var (provinciaIdAffinity, ciudadIdAffinity) = await ConvertirCodigosUbicacionAIdsAsync(
-                codigoProvincia, codigoCiudad, cancellationToken);
-            var vendedorIdAffinity = await _configuracionAffinity.ObtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
-            var (telefono, tipoTelefonoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(intervinienteTitular);
-            var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
-            if (string.IsNullOrWhiteSpace(email))
-            {
-                email = await _configuracionAffinity.ObtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(venta.IdClienteTipoTitular, cancellationToken);
-            }
-            if (string.IsNullOrWhiteSpace(email))
-            {
-                throw new InvalidOperationException($"No se puede registrar: el correo electrónico es requerido para el cliente {venta.IdClienteTipoTitular}");
-            }
-            var direccion = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
-            var (_, _, tipoCuentaIdAffinity) = await PrepararDatosMetodoPagoParaBienesAsync(
-                metodoPagoActivo, cancellationToken);
-            var codigoIdentificacion = ValoresAdicionales.Cedula;
-            if (!string.IsNullOrWhiteSpace(datosTitular.TipoIdentificacion))
-            {
-                var codigoObtenido = await ObtenerCodigoIdentificacionDesdeCatalogoAsync(
-                    datosTitular.TipoIdentificacion, cancellationToken);
-                if (!string.IsNullOrWhiteSpace(codigoObtenido))
-                {
-                    codigoIdentificacion = codigoObtenido;
-                }
-            }
-            var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DatosBienesAffinityHelper.DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
-            var tieneCoberturaContenido = true; // Por defecto, los bienes tienen cobertura de contenido
-
-
-            // Obtener detailPlanIdAffinity (simplificado - este método legacy no debería usarse)
-            var detailPlanIdAffinity = 0; // Valor por defecto para código legacy
-            
-            // Convertir DatosClienteInfraestructura a DatosClienteCore
-            var datosTitularCore = new DatosClienteCore
-            {
-                Nombres = datosTitular.Nombres,
-                Apellidos = datosTitular.Apellidos,
-                NombresCompletos = datosTitular.NombresCompletos,
-                NumeroIdentificacion = datosTitular.NumeroIdentificacion,
-                TipoIdentificacion = datosTitular.TipoIdentificacion,
-                TipoIdentificacion2 = datosTitular.TipoIdentificacion2,
-                FechaNacimiento = datosTitular.FechaNacimiento
-            };
-            
-            var catalogosBaseUrl = _configuracionAffinity.Configuration[ValoresConstantes.CatalogosApiBaseUrl]!;
-            var datosRequest = new DatosRequestRegistrarPropiedad(
-                datosTitularCore, venta, provinciaIdAffinity, ciudadIdAffinity, vendedorIdAffinity,
-                tipoCuentaIdAffinity, tieneCoberturaContenido, tieneCoberturaEstructura,
-                estructuraId, nombreNegocio, direccion, email, telefono, tipoTelefonoId,
-                inmueble, codigoIdentificacion, detailPlanIdAffinity);
-            var registrarPropiedadRequest = ConstruirRequestRegistrarPropiedad(datosRequest);
-
-            return await EnviarRegistroPropiedadAsync(
-                registrarPropiedadRequest, catalogosBaseUrl, cancellationToken);
+            email = await _configuracionAffinity.ObtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(venta.IdClienteTipoTitular, cancellationToken);
         }
-        catch (Exception)
+        if (string.IsNullOrWhiteSpace(email))
         {
-            throw;
+            throw new InvalidOperationException($"No se puede registrar: el correo electrónico es requerido para el cliente {venta.IdClienteTipoTitular}");
         }
+        var direccion = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
+        var (_, _, tipoCuentaIdAffinity) = await PrepararDatosMetodoPagoParaBienesAsync(
+            metodoPagoActivo, cancellationToken);
+        var codigoIdentificacion = ValoresAdicionales.Cedula;
+        if (!string.IsNullOrWhiteSpace(datosTitular.TipoIdentificacion))
+        {
+            var codigoObtenido = await ObtenerCodigoIdentificacionDesdeCatalogoAsync(
+                datosTitular.TipoIdentificacion, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(codigoObtenido))
+            {
+                codigoIdentificacion = codigoObtenido;
+            }
+        }
+        var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DatosBienesAffinityHelper.DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
+        var tieneCoberturaContenido = true; // Por defecto, los bienes tienen cobertura de contenido
+
+
+        // Obtener detailPlanIdAffinity (simplificado - este método legacy no debería usarse)
+        var detailPlanIdAffinity = 0; // Valor por defecto para código legacy
+        
+        // Convertir DatosClienteInfraestructura a DatosClienteCore
+        var datosTitularCore = new DatosClienteCore
+        {
+            Nombres = datosTitular.Nombres,
+            Apellidos = datosTitular.Apellidos,
+            NombresCompletos = datosTitular.NombresCompletos,
+            NumeroIdentificacion = datosTitular.NumeroIdentificacion,
+            TipoIdentificacion = datosTitular.TipoIdentificacion,
+            TipoIdentificacion2 = datosTitular.TipoIdentificacion2,
+            FechaNacimiento = datosTitular.FechaNacimiento
+        };
+        
+        var catalogosBaseUrl = _configuracionAffinity.Configuration[ValoresConstantes.CatalogosApiBaseUrl]!;
+        var datosRequest = new DatosRequestRegistrarPropiedad(
+            datosTitularCore, venta, provinciaIdAffinity, ciudadIdAffinity, vendedorIdAffinity,
+            tipoCuentaIdAffinity, tieneCoberturaContenido, tieneCoberturaEstructura,
+            estructuraId, nombreNegocio, direccion, email, telefono, tipoTelefonoId,
+            inmueble, codigoIdentificacion, detailPlanIdAffinity);
+        var registrarPropiedadRequest = ConstruirRequestRegistrarPropiedad(datosRequest);
+
+        return await EnviarRegistroPropiedadAsync(
+            registrarPropiedadRequest, catalogosBaseUrl, cancellationToken);
     }
 
     /// <summary>

@@ -43,45 +43,38 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
         ConsultarDatosClientePorSponsorRequest request,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            // Obtener datos desde los repositorios
-            var datosDominio = await ObtenerDatosAsync(
-                request.NumeroIdentificacion,
-                request.IdSponsor,
-                cancellationToken);
-            
-            // Transformar cada dato del dominio a un DTO (cada cliente tiene su propio sponsor)
-            var clientesPorSponsor = datosDominio
-                .Select(d => new ClientePorSponsorDto
-                {
-                    Id = d.IdSponsor.ToString(),
-                    Nombre = d.NombreSponsor,
-                    Identificacion = d.NumeroIdentificacion,
-                    Ubicacion = d.Ubicacion,
-                    Email = d.Email,
-                    Contactos = d.Contactos
-                        .Select(c => MapearContactoADto(c))
-                        .ToList()
-                })
-                .ToList();
-            
-            // Obtener sponsors únicos con estadísticas ligados al cliente
-            var sponsorsUnicos = await ObtenerSponsorsConEstadisticasAsync(
-                datosDominio,
-                request.NumeroIdentificacion,
-                cancellationToken);
-            
-            return new ConsultarDatosClientePorSponsorResponse
+        // Obtener datos desde los repositorios
+        var datosDominio = await ObtenerDatosAsync(
+            request.NumeroIdentificacion,
+            request.IdSponsor,
+            cancellationToken);
+        
+        // Transformar cada dato del dominio a un DTO (cada cliente tiene su propio sponsor)
+        var clientesPorSponsor = datosDominio
+            .Select(d => new ClientePorSponsorDto
             {
-                ClientesPorSponsor = clientesPorSponsor,
-                Sponsors = sponsorsUnicos
-            };
-        }
-        catch (Exception)
+                Id = d.IdSponsor.ToString(),
+                Nombre = d.NombreSponsor,
+                Identificacion = d.NumeroIdentificacion,
+                Ubicacion = d.Ubicacion,
+                Email = d.Email,
+                Contactos = d.Contactos
+                    .Select(c => MapearContactoADto(c))
+                    .ToList()
+            })
+            .ToList();
+        
+        // Obtener sponsors únicos con estadísticas ligados al cliente
+        var sponsorsUnicos = await ObtenerSponsorsConEstadisticasAsync(
+            datosDominio,
+            request.NumeroIdentificacion,
+            cancellationToken);
+        
+        return new ConsultarDatosClientePorSponsorResponse
         {
-            throw;
-        }
+            ClientesPorSponsor = clientesPorSponsor,
+            Sponsors = sponsorsUnicos
+        };
     }
 
     /// <summary>
