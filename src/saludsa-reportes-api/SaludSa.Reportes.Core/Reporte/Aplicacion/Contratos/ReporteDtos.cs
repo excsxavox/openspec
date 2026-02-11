@@ -326,12 +326,13 @@ public record ReporteTotalExportarRequest(
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteTotalItemDto(
-    // Datos Identificación (5 campos)
+    // Datos Identificación (6 campos)
     string? TipoIdentificacion,        // CLI.CMP_TIPO_IDENTIFICACION
     string? Identificacion,            // CLI.CMP_IDENTIFICACION
     string? NombresApellidos,          // CLI.CMP_NOMBRE_COMPLETO
     string? NumeroCertificado,         // HECHOS.NUMERO_CERTIFICADO
     string? Nacionalidad,             // CLI.PAIS
+    string? FormaPago,                 // HECHOS.FORMAPAGO
     
     // Datos Comerciales (3 campos)
     string? CedulaEjecutivo,           // EJE.CMP_IDENTIFICACION_USUARIO
@@ -361,11 +362,22 @@ public record ReporteTotalItemDto(
     string? PlanProducto,               // PRO.CMP_PLAN_PRODUCTO
     string? FechaActivacionPlan,        // PRO.CMP_FECHA_INICIO_VENTAS
     
-    // Otros (3 campos)
+    // Otros (4 campos)
     string? FechaDigitalizacion,        // HECHOS.FECHA_DIGITALIZACION
     decimal? ValoresDevueltos,         // DEV.VALORES_DEVUELTOS
-    string? UltimaFechaDevolucion      // DEV.ULTIMA_FECHA_DEVOLUCION
-);
+    string? UltimaFechaDevolucion,     // DEV.ULTIMA_FECHA_DEVOLUCION
+    string? DescripcionJson            // HECHOS.DESCRIPCION_JSON (para procesar columnas dinámicas de zonificación)
+)
+{
+    /// <summary>
+    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
+    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// Estos campos cambian según la zonificación de cada Sponsor
+    /// Se procesan automáticamente en la exportación a Excel mediante ProcesarColumnasDinamicasService
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, object>? CamposDinamicos { get; set; }
+}
 
 /// <summary>
 /// Respuesta paginada de Reporte Total

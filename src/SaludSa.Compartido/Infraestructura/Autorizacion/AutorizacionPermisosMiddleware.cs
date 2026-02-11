@@ -42,25 +42,37 @@ public class AutorizacionPermisosMiddleware
         var path = context.Request.Path.Value?.ToLower() ?? "";
         var metodoHttp = context.Request.Method;
         
+        Console.WriteLine($"[AutorizacionPermisosMiddleware] Path: {context.Request.Path.Value}, Method: {metodoHttp}");
+        Console.WriteLine($"[AutorizacionPermisosMiddleware] Path lower: {path}");
+        
         // Si el middleware está deshabilitado, continuar sin validar
         if (!_opciones.Habilitado)
         {
+            Console.WriteLine("[AutorizacionPermisosMiddleware] Middleware deshabilitado, continuando...");
             await _next(context);
             return;
         }
 
         // Rutas que NO requieren validación de permisos
-        if (EsRutaPublica(path))
+        var esRutaPublica = EsRutaPublica(path);
+        Console.WriteLine($"[AutorizacionPermisosMiddleware] EsRutaPublica: {esRutaPublica}");
+        
+        if (esRutaPublica)
         {
+            Console.WriteLine("[AutorizacionPermisosMiddleware] Ruta pública detectada, continuando sin validación...");
             await _next(context);
             return;
         }
 
         // Verificar que el usuario esté autenticado (debe haber pasado por AutenticacionJwtMiddleware)
-        if (context.User?.Identity?.IsAuthenticated != true)
+        var isAuthenticated = context.User?.Identity?.IsAuthenticated == true;
+        Console.WriteLine($"[AutorizacionPermisosMiddleware] Usuario autenticado: {isAuthenticated}");
+        
+        if (!isAuthenticated)
         {
             // Si no está autenticado, el AutenticacionJwtMiddleware ya debería haber manejado esto
             // Pero por seguridad, retornamos 401
+            Console.WriteLine("[AutorizacionPermisosMiddleware] Usuario NO autenticado, retornando 401");
             context.Response.StatusCode = 401;
             await ResponderNoAutorizadoAsync(
                 context,
@@ -73,8 +85,11 @@ public class AutorizacionPermisosMiddleware
         {
             // Extraer token del header Authorization
             var token = ExtraerToken(context);
+            Console.WriteLine($"[AutorizacionPermisosMiddleware] Token extraído: {(string.IsNullOrWhiteSpace(token) ? "VACÍO" : $"OK ({token.Length} chars)")}");
+            
             if (string.IsNullOrWhiteSpace(token))
             {
+                Console.WriteLine("[AutorizacionPermisosMiddleware] Token vacío, retornando 401");
                 context.Response.StatusCode = 401;
                 await ResponderNoAutorizadoAsync(
                     context,
@@ -84,9 +99,12 @@ public class AutorizacionPermisosMiddleware
             }
 
             var rutaApi = context.Request.Path.Value ?? "";
+            Console.WriteLine($"[AutorizacionPermisosMiddleware] Validando acceso para ruta: {rutaApi}, método: {metodoHttp}");
 
             // Obtener cliente gRPC de Autenticacion API
+            Console.WriteLine("[AutorizacionPermisosMiddleware] Obteniendo cliente gRPC de Autenticacion...");
             var clienteAutenticacion = context.RequestServices.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.AutenticacionGrpcClient>();
+            Console.WriteLine("[AutorizacionPermisosMiddleware] Cliente gRPC obtenido, llamando ValidarAccesoAsync...");
 
             // Validar acceso completo (token + sesión + permisos) llamando solo a Autenticacion API
             var resultado = await clienteAutenticacion.ValidarAccesoAsync(
@@ -94,6 +112,8 @@ public class AutorizacionPermisosMiddleware
                 rutaApi,
                 metodoHttp,
                 context.RequestAborted);
+            
+            Console.WriteLine($"[AutorizacionPermisosMiddleware] Resultado ValidarAcceso: Permitido={resultado.Permitido}, CodigoError={resultado.CodigoError}, Mensaje={resultado.Mensaje}");
 
             if (!resultado.Permitido)
             {
@@ -146,6 +166,12 @@ public class AutorizacionPermisosMiddleware
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[AutorizacionPermisosMiddleware] EXCEPCIÓN CAPTURADA:");
+            Console.WriteLine($"  Tipo: {ex.GetType().Name}");
+            Console.WriteLine($"  Mensaje: {ex.Message}");
+            Console.WriteLine($"  InnerException: {ex.InnerException?.Message ?? "N/A"}");
+            Console.WriteLine($"  StackTrace: {(ex.StackTrace != null && ex.StackTrace.Length > 500 ? ex.StackTrace.Substring(0, 500) + "..." : ex.StackTrace ?? "N/A")}");
+            
             _logger.Error(
                 $"Error al validar permisos para petición {context.Request.Method} a: {path}",
                 ex);
@@ -207,11 +233,22 @@ public class AutorizacionPermisosMiddleware
 
         // Rutas gRPC (comunicación inter-servicio)
         var partes = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (partes.Length > 0 && partes[0].Contains('.'))
+        Console.WriteLine($"[EsRutaPublica] Partes del path: [{string.Join(", ", partes)}]");
+        
+        if (partes.Length > 0)
         {
-            return true;
+            var primeraParte = partes[0];
+            var contienePunto = primeraParte.Contains('.');
+            Console.WriteLine($"[EsRutaPublica] Primera parte: '{primeraParte}', Contiene punto: {contienePunto}");
+            
+            if (contienePunto)
+            {
+                Console.WriteLine("[EsRutaPublica] Ruta gRPC detectada (contiene punto)");
+                return true;
+            }
         }
 
+        Console.WriteLine("[EsRutaPublica] No es ruta pública");
         return false;
     }
 

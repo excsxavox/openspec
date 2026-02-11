@@ -62,8 +62,8 @@ public class HechoContrato
     [Column("CMP_MONTO")]
     public decimal? CmpMonto { get; set; }
 
-    [Column("FORMAPAGO")]
-    public short? FormaPago { get; set; }
+    [Column("FORMA_PAGO")]
+    public string? FormaPago { get; set; }
 
     [Column("ID_PRIMER_PAGO")]
     public short? IdPrimerPago { get; set; }

@@ -312,8 +312,8 @@ public class ExportService
         // Tipos de reporte que requieren procesamiento de columnas dinámicas desde DESCRIPCION_JSON
         var tiposConColumnasDinamicas = new[]
         {
-            TipoReporte.Cancelaciones
-            // Agregar otros tipos de reporte aquí cuando se necesite
+            TipoReporte.Cancelaciones,
+            TipoReporte.Totales  // Reporte Total requiere columnas dinámicas de zonificación (REGION, ZONA, AGENCIA)
         };
 
         if (tiposConColumnasDinamicas.Contains(tipoReporte))

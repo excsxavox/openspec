@@ -272,12 +272,18 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
     {
         try
         {
+            Console.WriteLine($"[CatalogosGrpcClient.RegistrarPropiedadAsync] Iniciando llamada gRPC. DatosJson length: {datosJson?.Length ?? 0}");
+            
             var solicitud = new RegistrarPropiedadSolicitud
             {
                 DatosJson = datosJson
             };
 
+            Console.WriteLine("[CatalogosGrpcClient.RegistrarPropiedadAsync] Solicitud creada, llamando al servidor gRPC...");
+            
             var respuesta = await _cliente.RegistrarPropiedadAsync(solicitud, cancellationToken: cancellationToken);
+
+            Console.WriteLine($"[CatalogosGrpcClient.RegistrarPropiedadAsync] Respuesta recibida. Exito: {respuesta.Exito}, Mensaje: {respuesta.Mensaje}");
 
             return new CatalogoRespuestaDto(
                 Exito: respuesta.Exito,
@@ -288,13 +294,30 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         }
         catch (RpcException ex)
         {
+            Console.WriteLine($"[CatalogosGrpcClient.RegistrarPropiedadAsync] RpcException capturada:");
+            Console.WriteLine($"  StatusCode: {ex.StatusCode}");
+            Console.WriteLine($"  Status.Detail: {ex.Status.Detail}");
+            Console.WriteLine($"  Status.StatusCode: {ex.Status.StatusCode}");
+            Console.WriteLine($"  Message: {ex.Message}");
+            Console.WriteLine($"  StackTrace: {(ex.StackTrace != null && ex.StackTrace.Length > 500 ? ex.StackTrace.Substring(0, 500) + "..." : ex.StackTrace ?? "N/A")}");
+            
             _loggerEventGrid.Error(
                 "Error gRPC al registrar propiedad",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { CLAVE_STATUS, ex.StatusCode.ToString() }
+                    { CLAVE_STATUS, ex.StatusCode.ToString() },
+                    { "StatusDetail", ex.Status.Detail ?? "N/A" },
+                    { "StatusCode", ex.Status.StatusCode.ToString() }
                 });
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CatalogosGrpcClient.RegistrarPropiedadAsync] Excepción no RpcException:");
+            Console.WriteLine($"  Tipo: {ex.GetType().Name}");
+            Console.WriteLine($"  Mensaje: {ex.Message}");
+            Console.WriteLine($"  StackTrace: {(ex.StackTrace != null && ex.StackTrace.Length > 500 ? ex.StackTrace.Substring(0, 500) + "..." : ex.StackTrace ?? "N/A")}");
             throw;
         }
     }
