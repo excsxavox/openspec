@@ -88,7 +88,6 @@ public class ReporteVentasControlador : ReporteBaseControlador
             ReporteVentas,
             cancellationToken);
     }
-
     #endregion
 
     #region Endpoints - Reporte Total
