@@ -33,7 +33,7 @@ public class ExportService
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _logger = logger;
 
         // Configurar opciones de JSON para coincidir con la configuración del API
         // (camelCase y enums como strings)
@@ -100,7 +100,7 @@ public class ExportService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al exportar reporte {TipoReporte}: {Mensaje}", tipoReporte, ex.Message);
+            _logger?.LogError(ex, "Error al exportar reporte {TipoReporte}: {Mensaje}", tipoReporte, ex.Message);
             
             // Relanzar la excepción con contexto adicional sobre el tipo de reporte
             throw new InvalidOperationException(
