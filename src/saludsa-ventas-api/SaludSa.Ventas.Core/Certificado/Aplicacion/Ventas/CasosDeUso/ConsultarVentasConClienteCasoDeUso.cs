@@ -624,11 +624,13 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         // En ese caso, dejamos el nombre como null (no usamos UsuarioCreacion porque ese es el usuario que creó la venta, no el vendedor)
         var nombreVendedorFinal = nombreVendedorCompleto; // Puede ser null si el vendedor no existe o no se pudo obtener
 
-        // Crear objeto completo del cliente
+        // Crear objeto completo del cliente (RazonSocial para persona jurídica / datos-contratante-juridico-persona)
+        var razonSocialCliente = cliente?.Interviniente?.RazonSocial;
         var clienteDto = cliente != null
             ? new ClienteVentaDto(
                 IdCliente: venta.IdClienteTipoTitular,
                 NombreCliente: nombreCliente,
+                RazonSocial: razonSocialCliente,
                 NumeroIdentificacion: numeroIdentificacionCliente)
             : null;
 
@@ -683,7 +685,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
 
     /// <summary>
-    /// Obtiene el nombre del cliente desde el interviniente
+    /// Obtiene el nombre del cliente desde el interviniente.
+    /// Para persona jurídica (datos-contratante-juridico-persona) prioriza RazonSocial cuando Nombres/Apellidos están vacíos o son literales "Sin nombre"/"Sin apellido".
     /// </summary>
     private static string? ObtenerNombreCliente(EntidadesCliente.Cliente? cliente)
     {
@@ -693,10 +696,21 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         }
 
         var interviniente = cliente.Interviniente;
+        var nombres = interviniente.Nombres?.Trim();
+        var apellidos = interviniente.Apellidos?.Trim();
+        var nombresSinDefinir = string.IsNullOrWhiteSpace(nombres) || nombres.Equals("Sin nombre", StringComparison.OrdinalIgnoreCase);
+        var apellidosSinDefinir = string.IsNullOrWhiteSpace(apellidos) || apellidos.Equals("Sin apellido", StringComparison.OrdinalIgnoreCase);
+        var consideradosVacios = nombresSinDefinir && apellidosSinDefinir;
 
-        // Si es persona natural, usar nombres y apellidos
-        if (!string.IsNullOrWhiteSpace(interviniente.Nombres) || 
-            !string.IsNullOrWhiteSpace(interviniente.Apellidos))
+        // Si es persona jurídica con nombres/apellidos vacíos o "Sin nombre"/"Sin apellido", usar razón social
+        if (consideradosVacios && !string.IsNullOrWhiteSpace(interviniente.RazonSocial))
+        {
+            return interviniente.RazonSocial;
+        }
+
+        // Si es persona natural, usar nombres y apellidos (si tienen valor real)
+        if (!string.IsNullOrWhiteSpace(nombres) && !nombres.Equals("Sin nombre", StringComparison.OrdinalIgnoreCase)
+            || !string.IsNullOrWhiteSpace(apellidos) && !apellidos.Equals("Sin apellido", StringComparison.OrdinalIgnoreCase))
         {
             return $"{interviniente.Nombres} {interviniente.Apellidos}".Trim();
         }
