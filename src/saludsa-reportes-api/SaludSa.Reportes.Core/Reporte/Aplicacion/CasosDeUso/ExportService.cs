@@ -4,11 +4,11 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Aplicacion.Servicios;
 using Reportes.Dominio.Entidades;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Aplicacion.CasosDeUso;
@@ -21,17 +21,17 @@ public class ExportService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly IConfiguration _configuration;
-    private readonly ILogger<ExportService> _logger;
+    private readonly ILoggerPort? _logger;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly Dictionary<TipoReporte, Type> _providerTypes;
 
     /// <summary>
-    /// Inicializa el servicio con el proveedor de servicios, configuración y logger.
+    /// Inicializa el servicio con el proveedor de servicios, configuración y logger (opcional, ILoggerPort para EventGrid).
     /// </summary>
     public ExportService(
         IServiceProvider serviceProvider,
         IConfiguration configuration,
-        ILogger<ExportService> logger)
+        ILoggerPort? logger = null)
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
@@ -102,8 +102,8 @@ public class ExportService
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Error al exportar reporte {TipoReporte}: {Mensaje}", tipoReporte, ex.Message);
-            
+            _logger?.Error($"Error al exportar reporte {tipoReporte}: {ex.Message}", ex);
+
             // Relanzar la excepción con contexto adicional sobre el tipo de reporte
             throw new InvalidOperationException(
                 $"Error al exportar el reporte de tipo '{tipoReporte}'. " +

@@ -1,5 +1,4 @@
 using Grpc.Core;
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Grpc.Clientes;
 
@@ -15,7 +14,7 @@ namespace Reportes.Infraestructura.Servicios;
 /// 2. Extrae contenedor y nombre del blob desde la LogoUrl de Azure Blob Storage
 /// 3. Obtiene la imagen desde Azure Blob Storage usando el gRPC de digitalización (digitalizacion-api)
 /// 
-/// Si falla el gRPC, se propaga el error para que se pueda solucionar el problema.
+/// Si falla el gRPC, se continúa sin logo (retorna null).
 /// </summary>
 public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaReporteServicio
 {
@@ -25,7 +24,6 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
     private readonly IUsuariosGrpcClient _usuariosGrpcClient;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly INombreSponsorServicio _nombreSponsorServicio;
-    private readonly ILogger<ObtenerDatosSponsorParaReporteServicio> _logger;
 
     /// <summary>
     /// Inicializa el servicio con las dependencias necesarias.
@@ -33,13 +31,11 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
     public ObtenerDatosSponsorParaReporteServicio(
         IUsuariosGrpcClient usuariosGrpcClient,
         IBlobStorageGrpcClient blobStorageGrpcClient,
-        INombreSponsorServicio nombreSponsorServicio,
-        ILogger<ObtenerDatosSponsorParaReporteServicio> logger)
+        INombreSponsorServicio nombreSponsorServicio)
     {
         _usuariosGrpcClient = usuariosGrpcClient ?? throw new ArgumentNullException(nameof(usuariosGrpcClient));
         _blobStorageGrpcClient = blobStorageGrpcClient ?? throw new ArgumentNullException(nameof(blobStorageGrpcClient));
         _nombreSponsorServicio = nombreSponsorServicio ?? throw new ArgumentNullException(nameof(nombreSponsorServicio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <inheritdoc />
@@ -68,37 +64,24 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
 
             if (!encontrado)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("No se encontró CompaniaNegocio para SponsorId: {SponsorId}", id);
-                }
                 return ResultadoVacio;
             }
 
             if (string.IsNullOrWhiteSpace(logoUrl))
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("LogoUrl está vacío o nulo para SponsorId: {SponsorId}, NombreCompania: {NombreCompania}", id, nombreCompania);
-                }
                 return (nombreCompania, LogoBytesNull);
             }
 
             var logoBytes = await ObtenerImagenDesdeBlobStorageAsync(logoUrl, cancellationToken);
-            ValidarLogoBytes(logoBytes, id, logoUrl);
+            if (logoBytes == null || logoBytes.Length == 0)
+            {
+                return (nombreCompania, LogoBytesNull);
+            }
 
             return (nombreCompania, logoBytes);
         }
-        catch (InvalidOperationException)
+        catch (Exception)
         {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener datos del sponsor por gRPC para SponsorId: {SponsorId}", id);
-            }
             return ResultadoVacio;
         }
     }
@@ -109,10 +92,6 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
         
         if (!int.TryParse(id, out var idAffinity))
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("SponsorId no es numérico válido. SponsorId: {SponsorId}", id);
-            }
             return (nombre, LogoBytesNull);
         }
 
@@ -127,134 +106,34 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
 
             if (!encontrado || string.IsNullOrWhiteSpace(logoUrl))
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("No se encontró LogoUrl o CompaniaNegocio para SponsorId: {SponsorId}, Encontrado: {Encontrado}, LogoUrl: {LogoUrl}", 
-                        id, encontrado, logoUrl);
-                }
                 return (nombre, LogoBytesNull);
             }
 
-            var logoBytes = await ObtenerLogoConManejoErroresAsync(logoUrl, id, cancellationToken);
-            return (nombre, logoBytes ?? LogoBytesNull);
+            var logoBytes = await ObtenerLogoConManejoErroresAsync(logoUrl, cancellationToken);
+            return (nombre, logoBytes);
         }
-        catch (Grpc.Core.RpcException rpcEx)
+        catch (Exception)
         {
-            return ManejarErrorRpcUsuarios(rpcEx, id, nombre);
-        }
-        catch (Exception ex)
-        {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener LogoUrl o imagen por IdAffinity para SponsorId: {SponsorId}", id);
-            }
-            throw;
+            return (nombre, LogoBytesNull);
         }
     }
 
-    private async Task<byte[]?> ObtenerLogoConManejoErroresAsync(string logoUrl, string id, CancellationToken cancellationToken)
+    private async Task<byte[]?> ObtenerLogoConManejoErroresAsync(string logoUrl, CancellationToken cancellationToken)
     {
         try
         {
             var logoBytes = await ObtenerImagenDesdeBlobStorageAsync(logoUrl, cancellationToken);
-            
+
             if (logoBytes == null || logoBytes.Length == 0)
             {
                 return null;
             }
-            
-            ValidarLogoBytes(logoBytes, id, logoUrl);
+
             return logoBytes;
         }
-        catch (Grpc.Core.RpcException blobRpcEx)
+        catch (Exception)
         {
-            return ManejarErrorRpcBlobStorage(blobRpcEx, id, logoUrl);
-        }
-        catch (InvalidOperationException invalidOpEx)
-        {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(invalidOpEx, 
-                    "Error al obtener imagen desde Blob Storage para SponsorId: {SponsorId}, LogoUrl: {LogoUrl}. Se continuará sin logo.", 
-                    id, logoUrl);
-            }
             return null;
-        }
-    }
-
-    private byte[]? ManejarErrorRpcBlobStorage(Grpc.Core.RpcException blobRpcEx, string id, string logoUrl)
-    {
-        if (EsErrorDeConectividadBlobStorage(blobRpcEx))
-        {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(blobRpcEx, 
-                    "Servicio gRPC de Blob Storage no disponible o error de protocolo al obtener imagen para SponsorId: {SponsorId}, LogoUrl: {LogoUrl}. Se continuará sin logo.", 
-                    id, logoUrl);
-            }
-            return null;
-        }
-        
-        if (_logger.IsEnabled(LogLevel.Error))
-        {
-            _logger.LogError(blobRpcEx, "Error gRPC al obtener imagen desde Blob Storage para SponsorId: {SponsorId}, LogoUrl: {LogoUrl}", id, logoUrl);
-        }
-        throw blobRpcEx;
-    }
-
-    private (string? NombreCompania, byte[]? LogoBytes) ManejarErrorRpcUsuarios(Grpc.Core.RpcException rpcEx, string id, string? nombre)
-    {
-        if (EsErrorDeConectividadUsuarios(rpcEx))
-        {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(rpcEx, 
-                    "Servicio gRPC de usuarios no disponible o error de protocolo al obtener LogoUrl por IdAffinity para SponsorId: {SponsorId}. Se continuará sin logo.", 
-                    id);
-            }
-            return (nombre, LogoBytesNull);
-        }
-        
-        if (_logger.IsEnabled(LogLevel.Error))
-        {
-            _logger.LogError(rpcEx, "Error gRPC al obtener LogoUrl por IdAffinity para SponsorId: {SponsorId}", id);
-        }
-        throw rpcEx;
-    }
-
-    private static bool EsErrorDeConectividadBlobStorage(Grpc.Core.RpcException rpcEx)
-    {
-        return rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || 
-               rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded ||
-               (rpcEx.StatusCode == Grpc.Core.StatusCode.Internal && 
-                EsErrorDeProtocoloHttp(rpcEx.Status.Detail));
-    }
-
-    private static bool EsErrorDeConectividadUsuarios(Grpc.Core.RpcException rpcEx)
-    {
-        return rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable || 
-               rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded ||
-               (rpcEx.StatusCode == Grpc.Core.StatusCode.Internal && 
-                EsErrorDeProtocoloHttp(rpcEx.Status.Detail));
-    }
-
-    private static bool EsErrorDeProtocoloHttp(string? detail)
-    {
-        if (string.IsNullOrWhiteSpace(detail))
-        {
-            return false;
-        }
-
-        return detail.Contains("HTTP_1_1_REQUIRED", StringComparison.OrdinalIgnoreCase) ||
-               detail.Contains("HTTP/2", StringComparison.OrdinalIgnoreCase) ||
-               detail.Contains("Request protocol", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static void ValidarLogoBytes(byte[]? logoBytes, string sponsorId, string logoUrl)
-    {
-        if (logoBytes == null || logoBytes.Length == 0)
-        {
-            throw new InvalidOperationException($"No se pudo obtener la imagen desde Blob Storage vía gRPC para SponsorId: {sponsorId}, LogoUrl: {logoUrl}");
         }
     }
 
@@ -262,16 +141,18 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
     /// Obtiene la imagen desde Azure Blob Storage usando el gRPC de digitalización (digitalizacion-api).
     /// Extrae el contenedor y nombre del blob desde la LogoUrl obtenida de la tabla Compania.
     /// La LogoUrl debe ser una URL válida de Azure Blob Storage (ej: https://{account}.blob.core.windows.net/{container}/{blob-name}).
-    /// Si falla el gRPC, se propaga la excepción para que se pueda solucionar el problema.
+    /// Si falla el gRPC o la URL es inválida, retorna null y se continúa sin logo.
     /// </summary>
     /// <param name="url">URL de Azure Blob Storage obtenida desde la tabla Compania (campo LogoUrl).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>Bytes de la imagen obtenida desde Blob Storage vía gRPC.</returns>
-    /// <exception cref="InvalidOperationException">Si la URL no es de Azure Blob Storage o no se puede parsear.</exception>
-    /// <exception cref="Exception">Si falla la llamada gRPC al servicio de digitalización o el blob está vacío.</exception>
+    /// <returns>Bytes de la imagen obtenida desde Blob Storage vía gRPC, o null si falla o no existe.</returns>
     private async Task<byte[]?> ObtenerImagenDesdeBlobStorageAsync(string url, CancellationToken cancellationToken)
     {
-        var (contenedor, nombreBlob) = ValidarYExtraerContenedorYBlob(url);
+        var (contenedor, nombreBlob) = ExtraerContenedorYNombreBlob(url);
+        if (string.IsNullOrWhiteSpace(contenedor) || string.IsNullOrWhiteSpace(nombreBlob))
+        {
+            return null;
+        }
 
         try
         {
@@ -281,58 +162,17 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
                 nombreConexion: null,
                 cancellationToken);
 
-            return ValidarYRetornarContenido(contenido, contenedor, nombreBlob);
-        }
-        catch (Grpc.Core.RpcException rpcEx)
-        {
-            return ManejarErrorRpcBlobNotFound(rpcEx, contenedor, nombreBlob, url);
-        }
-    }
-
-    private (string contenedor, string nombreBlob) ValidarYExtraerContenedorYBlob(string url)
-    {
-        var (contenedor, nombreBlob) = ExtraerContenedorYNombreBlob(url);
-        
-        if (string.IsNullOrWhiteSpace(contenedor) || string.IsNullOrWhiteSpace(nombreBlob))
-        {
-            if (_logger.IsEnabled(LogLevel.Error))
+            if (contenido == null || contenido.Length == 0)
             {
-                _logger.LogError("URL no es de Azure Blob Storage o no se pudo parsear. LogoUrl: {LogoUrl}", url);
+                return null;
             }
-            throw new InvalidOperationException($"URL no es de Azure Blob Storage o no se pudo parsear: {url}");
+
+            return contenido;
         }
-
-        return (contenedor, nombreBlob);
-    }
-
-    private byte[] ValidarYRetornarContenido(byte[]? contenido, string contenedor, string nombreBlob)
-    {
-        if (contenido == null || contenido.Length == 0)
+        catch (Grpc.Core.RpcException)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError("Blob no encontrado o vacío en gRPC. Contenedor: {Contenedor}, NombreBlob: {NombreBlob}", contenedor, nombreBlob);
-            }
-            throw new InvalidOperationException($"Blob no encontrado o vacío en gRPC: Contenedor={contenedor}, NombreBlob={nombreBlob}");
-        }
-
-        return contenido;
-    }
-
-    private byte[]? ManejarErrorRpcBlobNotFound(Grpc.Core.RpcException rpcEx, string contenedor, string nombreBlob, string url)
-    {
-        if (rpcEx.StatusCode == Grpc.Core.StatusCode.NotFound)
-        {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(rpcEx, 
-                    "Blob no encontrado en gRPC. Contenedor: {Contenedor}, NombreBlob: {NombreBlob}, LogoUrl: {LogoUrl}. Se continuará sin logo.", 
-                    contenedor, nombreBlob, url);
-            }
             return null;
         }
-        
-        throw rpcEx;
     }
 
     /// <summary>
