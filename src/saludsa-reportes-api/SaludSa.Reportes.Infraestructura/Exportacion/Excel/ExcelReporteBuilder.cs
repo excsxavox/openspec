@@ -275,9 +275,14 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <param name="fila">Fila donde se insertará el logo</param>
     private void AgregarLogoEnCelda(int fila)
     {
-        // Obtener la URL del logo desde configuración, con valor por defecto
-        var logoUrlIzquierdo = _configuration["Exportacion:LogoUrlIzquierdo"] 
-            ?? "https://stblobnexsadev.blob.core.windows.net/imagenes/ImagenesCertificados/Nexsalogo.png";
+        // Obtener la URL del logo desde configuración (obligatorio)
+        var logoUrlIzquierdo = _configuration["Exportacion:LogoUrlIzquierdo"];
+        
+        if (string.IsNullOrWhiteSpace(logoUrlIzquierdo))
+        {
+            _loggerEventGrid.Error("La configuración 'Exportacion:LogoUrlIzquierdo' no está definida. No se puede agregar el logo izquierdo.", null);
+            return;
+        }
         
         try
         {
