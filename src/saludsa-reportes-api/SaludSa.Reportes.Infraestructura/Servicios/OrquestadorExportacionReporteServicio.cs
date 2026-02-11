@@ -26,7 +26,7 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
     private const string MensajeNombreArchivoRequerido = "El nombre del archivo es requerido";
     private const string MensajeNombreArchivoDebeTenerExtension = "El nombre del archivo debe tener extensión .xlsx";
 
-    private readonly ExportService _exportService;
+    private readonly IExportService _exportService;
     private readonly ILoggerPort _logger;
     private readonly IRegistradorAuditoriaExportacion _registradorAuditoria;
 
@@ -34,7 +34,7 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
     /// Inicializa el orquestador.
     /// </summary>
     public OrquestadorExportacionReporteServicio(
-        ExportService exportService,
+        IExportService exportService,
         ILoggerPort logger,
         IRegistradorAuditoriaExportacion registradorAuditoria)
     {

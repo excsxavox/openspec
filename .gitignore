@@ -26,6 +26,7 @@ packages/
 
 ## Archivos de pruebas
 TestResults/
+CoverageReport/
 *.trx
 *.coverage
 *.coveragexml

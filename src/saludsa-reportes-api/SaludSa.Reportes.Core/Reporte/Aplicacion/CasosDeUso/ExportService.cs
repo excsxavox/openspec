@@ -17,7 +17,7 @@ namespace Reportes.Aplicacion.CasosDeUso;
 /// Servicio principal para exportar reportes
 /// Coordina la obtención de datos, creación del reporte y exportación al formato solicitado
 /// </summary>
-public class ExportService
+public class ExportService : IExportService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly IConfiguration _configuration;
