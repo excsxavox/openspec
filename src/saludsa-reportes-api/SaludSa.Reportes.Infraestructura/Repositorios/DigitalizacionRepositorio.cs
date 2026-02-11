@@ -9,7 +9,6 @@ using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Infraestructura.Repositorios;
@@ -20,19 +19,16 @@ namespace Reportes.Infraestructura.Repositorios;
 public class DigitalizacionRepositorio : IDigitalizacionRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
-    private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
 
     /// <summary>
-    /// Inicializa el repositorio con la factoría de contexto, logger y mapper.
+    /// Inicializa el repositorio con la factoría de contexto y mapper.
     /// </summary>
     public DigitalizacionRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILoggerPort loggerEventGrid,
         IMapper mapper)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
@@ -45,46 +41,32 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         int tamanoPagina,
         CancellationToken cancellationToken = default)
     {
-        try
+        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var filtros = new FiltrosDigitalizacionConfig
         {
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            FechaDesdeStr = request.FechaDesde,
+            FechaHastaStr = request.FechaHasta,
+            Productos = request.Productos,
+            Planes = request.Planes,
+            Sponsors = request.Sponsors,
+            Estado = request.Estado,
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+        var query = AplicarFiltrosDigitalizacion(context, filtros);
 
-            var filtros = new FiltrosDigitalizacionConfig
-            {
-                FechaDesdeStr = request.FechaDesde,
-                FechaHastaStr = request.FechaHasta,
-                Productos = request.Productos,
-                Planes = request.Planes,
-                Sponsors = request.Sponsors,
-                Estado = request.Estado,
-                FiltrosDinamicos = request.FiltrosDinamicos
-            };
-            var query = AplicarFiltrosDigitalizacion(context, filtros);
+        // Optimización: Usar helper centralizado para COUNT optimizado
+        var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
-            // Optimización: Usar helper centralizado para COUNT optimizado
-            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+        var resultados = await query
+            .OrderByDescending(dd => dd.FechaDigitalizacion)
+            .Skip((pagina - 1) * tamanoPagina)
+            .Take(tamanoPagina)
+            .ToListAsync(cancellationToken);
 
-            var resultados = await query
-                .OrderByDescending(dd => dd.FechaDigitalizacion)
-                .Skip((pagina - 1) * tamanoPagina)
-                .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+        var datos = _mapper.Map<List<ReporteDigitalizacionItemDto>>(resultados);
 
-            var datos = _mapper.Map<List<ReporteDigitalizacionItemDto>>(resultados);
-
-            return (datos, totalRegistros);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al consultar digitalización",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message }
-                });
-            throw;
-        }
+        return (datos, totalRegistros);
     }
 
     /// <summary>
@@ -94,41 +76,27 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         ReporteDigitalizacionExportarRequest request,
         CancellationToken cancellationToken = default)
     {
-        try
+        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var filtros = new FiltrosDigitalizacionConfig
         {
-            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            FechaDesdeStr = request.FechaDesde,
+            FechaHastaStr = request.FechaHasta,
+            Productos = request.Productos,
+            Planes = request.Planes,
+            Sponsors = request.Sponsors,
+            Estado = request.Estado,
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+        var query = AplicarFiltrosDigitalizacion(context, filtros);
 
-            var filtros = new FiltrosDigitalizacionConfig
-            {
-                FechaDesdeStr = request.FechaDesde,
-                FechaHastaStr = request.FechaHasta,
-                Productos = request.Productos,
-                Planes = request.Planes,
-                Sponsors = request.Sponsors,
-                Estado = request.Estado,
-                FiltrosDinamicos = request.FiltrosDinamicos
-            };
-            var query = AplicarFiltrosDigitalizacion(context, filtros);
+        var resultados = await query
+            .OrderByDescending(dd => dd.FechaDigitalizacion)
+            .ToListAsync(cancellationToken);
 
-            var resultados = await query
-                .OrderByDescending(dd => dd.FechaDigitalizacion)
-                .ToListAsync(cancellationToken);
+        var datos = _mapper.Map<List<ReporteDigitalizacionItemDto>>(resultados);
 
-            var datos = _mapper.Map<List<ReporteDigitalizacionItemDto>>(resultados);
-
-            return datos;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al consultar digitalización para exportar",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message }
-                });
-            throw;
-        }
+        return datos;
     }
 
     /// <summary>

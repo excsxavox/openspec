@@ -3,7 +3,6 @@ using Reportes.Aplicacion.Helpers;
 using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
-using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Aplicacion.CasosUso;
 
@@ -14,22 +13,14 @@ namespace Reportes.Aplicacion.CasosUso;
 public class ConsultarDigitalizacionCasoDeUso
 {
     private readonly IDigitalizacionRepositorio _repositorio;
-    private readonly ILoggerPort _loggerEventGrid;
-
-    private static class MensajesLogging
-    {
-        public const string ErrorConsultarDigitalizacion = "Error al consultar digitalizacion";
-    }
 
     /// <summary>
-    /// Inicializa el caso de uso con el repositorio de digitalización y el logger.
+    /// Inicializa el caso de uso con el repositorio de digitalización.
     /// </summary>
     public ConsultarDigitalizacionCasoDeUso(
-        IDigitalizacionRepositorio repositorio,
-        ILoggerPort loggerEventGrid)
+        IDigitalizacionRepositorio repositorio)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -100,7 +91,6 @@ public class ConsultarDigitalizacionCasoDeUso
             var mensajeContextual = $"Error al consultar digitalización. FechaDesde: {request.FechaDesde}, FechaHasta: {request.FechaHasta}, " +
                 $"Pagina: {pagina?.ToString() ?? "N/A"}, TamanoPagina: {tamanoPagina?.ToString() ?? "N/A"}";
             
-            _loggerEventGrid.Error(MensajesLogging.ErrorConsultarDigitalizacion, ex);
             throw new InvalidOperationException(mensajeContextual, ex);
         }
     }

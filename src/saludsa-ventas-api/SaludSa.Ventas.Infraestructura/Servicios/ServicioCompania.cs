@@ -39,39 +39,14 @@ public class ServicioCompania : IServicioCompania
 
             if (!encontrado || string.IsNullOrWhiteSpace(nombreCompania))
             {
-                _loggerEventGrid.Warning(
-                    "Compania no encontrada o NombreCompania vacío",
-                    new Dictionary<string, string>
-                    {
-                        { ClaveLogIdTenant, idTenant.ToString() }
-                    });
                 return null;
             }
 
             return nombreCompania;
         }
-        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound || ex.StatusCode == StatusCode.Unavailable)
         {
-            _loggerEventGrid.Warning(
-                "Compania no encontrada por IdTenant mediante gRPC",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogIdTenant, idTenant.ToString() },
-                    { ClaveLogMensaje, ex.Message }
-                });
             return null;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al obtener nombre de compañía mediante gRPC",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogIdTenant, idTenant.ToString() },
-                    { ClaveLogMensaje, ex.Message }
-                });
-            throw;
         }
     }
 }
