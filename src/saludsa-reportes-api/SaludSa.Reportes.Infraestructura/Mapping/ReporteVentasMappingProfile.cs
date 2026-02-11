@@ -56,7 +56,7 @@ public class ReporteVentasMappingProfile : Profile
                 IdentificacionTitular: src.IdentificacionTitular,
                 NombreTitular: src.NombreTitular,
                 NumeroCertificado: src.NumeroCertificado,
-                FechaPrimerPago: src.FechaPrimerPago,
+                FechaPrimerPago: Formato.DateToString(src.FechaPrimerPago),
                 FormaPago: src.FormaPago,
                 TipoDeCuenta: src.TipoDeCuenta,
                 FechaVenta: Formato.DateToString(src.FechaVenta),

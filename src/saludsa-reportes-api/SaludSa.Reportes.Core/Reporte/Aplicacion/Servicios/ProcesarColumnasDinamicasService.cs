@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Aplicacion.Servicios;
 
@@ -52,6 +53,7 @@ public class ProcesarColumnasDinamicasService
     /// Procesa una lista de objetos y extrae columnas dinámicas desde un campo JSON especificado.
     /// Retorna una lista de objetos dinámicos (ExpandoObject) que incluyen las propiedades originales
     /// más las propiedades dinámicas extraídas del JSON.
+    /// Las propiedades marcadas con [ExcelColumn(Hidden = true)] se omiten automáticamente.
     /// </summary>
     /// <typeparam name="T">Tipo del DTO original</typeparam>
     /// <param name="datos">Lista de DTOs con un campo DescripcionJson</param>
@@ -72,7 +74,7 @@ public class ProcesarColumnasDinamicasService
         if (todasLasClavesOrdenadas.Count == 0)
         {
             // Si no hay claves dinámicas, convertir a ExpandoObject manteniendo solo las propiedades originales
-            return ConvertirAExpandoObject(datos);
+            return ConvertirAExpandoObject(datos, nombreCampoJson);
         }
 
         // Paso 2: Convertir cada objeto a ExpandoObject agregando las propiedades dinámicas
@@ -162,6 +164,8 @@ public class ProcesarColumnasDinamicasService
     /// <summary>
     /// Crea un ExpandoObject a partir de un objeto original, agregando las propiedades dinámicas del JSON
     /// en el orden correcto: propiedades originales hasta NombreVendedor, luego columnas dinámicas (en el orden del JSON), luego el resto.
+    /// Si hay propiedades con ExcelColumnAttribute.Order = 0 (o el Order mínimo), primero columnas dinámicas, luego propiedades estáticas ordenadas.
+    /// Las propiedades marcadas con [ExcelColumn(Hidden = true)] se omiten automáticamente.
     /// </summary>
     private ExpandoObject CrearObjetoDinamico<T>(T item, string nombreCampoJson, List<string> todasLasClavesOrdenadas)
     {
@@ -171,15 +175,90 @@ public class ProcesarColumnasDinamicasService
         var tipo = typeof(T);
         var propiedades = tipo.GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
-        AgregarPropiedadesAntesDinamicas(diccionario, propiedades, item, nombreCampoJson);
-        AgregarPropiedadesDinamicasDelJson(diccionario, tipo, item, nombreCampoJson, todasLasClavesOrdenadas, _loggerEventGrid);
-        AgregarPropiedadesDespuesDinamicas(diccionario, propiedades, item, nombreCampoJson);
+        // Verificar dinámicamente si hay propiedades con Order definido usando PropertyInfo
+        // Si las hay Y hay columnas dinámicas para procesar, usar el flujo especial: columnas dinámicas primero, luego estáticas ordenadas
+        var propiedadesValidas = propiedades
+            .Where(p => !DebeOmitirPropiedad(p, nombreCampoJson))
+            .ToList();
+
+        // Verificar si hay propiedades con Order definido (cualquier Order >= 0)
+        var tienePropiedadesConOrder = propiedadesValidas
+            .Any(p =>
+            {
+                var atributo = p.GetCustomAttribute<ExcelColumnAttribute>();
+                return atributo != null;
+            });
+
+        // Verificar si hay columnas dinámicas para procesar
+        var tieneColumnasDinamicas = todasLasClavesOrdenadas != null && todasLasClavesOrdenadas.Count > 0;
+
+        if (tienePropiedadesConOrder && tieneColumnasDinamicas)
+        {
+            // 1. Primero agregar columnas dinámicas del JSON
+            AgregarPropiedadesDinamicasDelJson(diccionario, tipo, item, nombreCampoJson, todasLasClavesOrdenadas, _loggerEventGrid);
+            
+            // 2. Luego agregar propiedades estáticas ordenadas por ExcelColumnAttribute.Order
+            AgregarPropiedadesEstaticasOrdenadas(diccionario, propiedades, item, nombreCampoJson);
+        }
+        else
+        {
+            // Orden original para otros reportes
+            AgregarPropiedadesAntesDinamicas(diccionario, propiedades, item, nombreCampoJson);
+            AgregarPropiedadesDinamicasDelJson(diccionario, tipo, item, nombreCampoJson, todasLasClavesOrdenadas, _loggerEventGrid);
+            AgregarPropiedadesDespuesDinamicas(diccionario, propiedades, item, nombreCampoJson);
+        }
 
         return objetoDinamico;
     }
 
     /// <summary>
+    /// Agrega las propiedades estáticas ordenadas por ExcelColumnAttribute.Order (solo para VentasDesempeno)
+    /// Las propiedades marcadas con [ExcelColumn(Hidden = true)] se omiten automáticamente.
+    /// </summary>
+    private static void AgregarPropiedadesEstaticasOrdenadas<T>(
+        IDictionary<string, object?> diccionario,
+        PropertyInfo[] propiedades,
+        T item,
+        string nombreCampoJson)
+    {
+        // Filtrar propiedades que deben omitirse (campo JSON o Hidden = true)
+        var propiedadesValidas = propiedades
+            .Where(p => !DebeOmitirPropiedad(p, nombreCampoJson))
+            .ToList();
+
+        // Ordenar por ExcelColumnAttribute.Order y agregar propiedades en el orden determinado
+        propiedadesValidas
+            .Select(p =>
+            {
+                var atributo = p.GetCustomAttribute<ExcelColumnAttribute>();
+                return new
+                {
+                    Propiedad = p,
+                    Atributo = atributo,
+                    Order = atributo?.Order ?? int.MaxValue
+                };
+            })
+            .OrderBy(x => x.Order)
+            .ThenBy(x => x.Propiedad.Name)
+            .ToList()
+            .ForEach(prop =>
+            {
+                var valor = prop.Propiedad.GetValue(item);
+                diccionario[prop.Propiedad.Name] = valor ?? (prop.Propiedad.PropertyType == typeof(string) ? string.Empty : GetDefaultValue(prop.Propiedad.PropertyType));
+            });
+    }
+
+    /// <summary>
+    /// Obtiene el valor por defecto para un tipo
+    /// </summary>
+    private static object? GetDefaultValue(Type type)
+    {
+        return type.IsValueType ? Activator.CreateInstance(type) : null;
+    }
+
+    /// <summary>
     /// Agrega las propiedades que deben ir ANTES de las columnas dinámicas (hasta NombreVendedor)
+    /// Las propiedades marcadas con [ExcelColumn(Hidden = true)] se omiten automáticamente.
     /// </summary>
     private static void AgregarPropiedadesAntesDinamicas<T>(
         IDictionary<string, object?> diccionario,
@@ -189,7 +268,7 @@ public class ProcesarColumnasDinamicasService
     {
         foreach (var propiedad in propiedades)
         {
-            if (DebeOmitirPropiedad(propiedad.Name, nombreCampoJson))
+            if (DebeOmitirPropiedad(propiedad, nombreCampoJson))
             {
                 continue;
             }
@@ -205,11 +284,24 @@ public class ProcesarColumnasDinamicasService
     }
 
     /// <summary>
-    /// Determina si una propiedad debe ser omitida (es el campo JSON)
+    /// Determina si una propiedad debe ser omitida (es el campo JSON o tiene [ExcelColumn(Hidden = true)])
     /// </summary>
-    private static bool DebeOmitirPropiedad(string nombrePropiedad, string nombreCampoJson)
+    private static bool DebeOmitirPropiedad(PropertyInfo propiedad, string nombreCampoJson)
     {
-        return nombrePropiedad.Equals(nombreCampoJson, StringComparison.OrdinalIgnoreCase);
+        // Omitir el campo JSON
+        if (propiedad.Name.Equals(nombreCampoJson, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // Omitir propiedades marcadas con Hidden = true
+        var atributo = propiedad.GetCustomAttribute<ExcelColumnAttribute>();
+        if (atributo != null && atributo.Hidden)
+        {
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -220,9 +312,14 @@ public class ProcesarColumnasDinamicasService
         Type tipo,
         T item,
         string nombreCampoJson,
-        List<string> todasLasClavesOrdenadas,
+        List<string>? todasLasClavesOrdenadas,
         ILoggerPort logger)
     {
+        if (todasLasClavesOrdenadas == null || todasLasClavesOrdenadas.Count == 0)
+        {
+            return;
+        }
+
         var propiedadJson = tipo.GetProperty(nombreCampoJson, BindingFlags.Public | BindingFlags.Instance);
         if (propiedadJson == null)
         {
@@ -291,6 +388,7 @@ public class ProcesarColumnasDinamicasService
 
     /// <summary>
     /// Agrega las propiedades que van DESPUÉS de las columnas dinámicas
+    /// Las propiedades marcadas con [ExcelColumn(Hidden = true)] se omiten automáticamente.
     /// </summary>
     private static void AgregarPropiedadesDespuesDinamicas<T>(
         IDictionary<string, object?> diccionario,
@@ -300,7 +398,7 @@ public class ProcesarColumnasDinamicasService
     {
         foreach (var propiedad in propiedades)
         {
-            if (DebeOmitirPropiedadDespues(propiedad.Name, nombreCampoJson))
+            if (DebeOmitirPropiedadDespues(propiedad, nombreCampoJson))
             {
                 continue;
             }
@@ -311,12 +409,12 @@ public class ProcesarColumnasDinamicasService
     }
 
     /// <summary>
-    /// Determina si una propiedad debe ser omitida en el paso "después" (es el campo JSON o ya fue agregada antes)
+    /// Determina si una propiedad debe ser omitida en el paso "después" (es el campo JSON, tiene Hidden = true, o ya fue agregada antes)
     /// </summary>
-    private static bool DebeOmitirPropiedadDespues(string nombrePropiedad, string nombreCampoJson)
+    private static bool DebeOmitirPropiedadDespues(PropertyInfo propiedad, string nombreCampoJson)
     {
-        return DebeOmitirPropiedad(nombrePropiedad, nombreCampoJson) ||
-               PropiedadesAntesDinamicas.Contains(nombrePropiedad);
+        return DebeOmitirPropiedad(propiedad, nombreCampoJson) ||
+               PropiedadesAntesDinamicas.Contains(propiedad.Name);
     }
 
     /// <summary>
@@ -370,8 +468,9 @@ public class ProcesarColumnasDinamicasService
 
     /// <summary>
     /// Convierte una lista de objetos a ExpandoObject sin procesar JSON (fallback cuando no hay JSON)
+    /// Las propiedades marcadas con [ExcelColumn(Hidden = true)] se omiten automáticamente.
     /// </summary>
-    private static List<ExpandoObject> ConvertirAExpandoObject<T>(List<T> datos)
+    private static List<ExpandoObject> ConvertirAExpandoObject<T>(List<T> datos, string nombreCampoJson)
     {
         var resultado = new List<ExpandoObject>();
         var tipo = typeof(T);
@@ -384,6 +483,12 @@ public class ProcesarColumnasDinamicasService
 
             foreach (var propiedad in propiedades)
             {
+                // Omitir el campo JSON y propiedades marcadas con Hidden = true
+                if (DebeOmitirPropiedad(propiedad, nombreCampoJson))
+                {
+                    continue;
+                }
+
                 var valor = propiedad.GetValue(item);
                 diccionario[propiedad.Name] = valor ?? string.Empty;
             }

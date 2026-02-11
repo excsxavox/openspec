@@ -167,7 +167,7 @@ public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "Monto de Pago", Order = 13)]
     decimal? MontoPago,
     
-    [property: ExcelColumn(Name = "Producto", Order = 14)]
+    [property: ExcelColumn(Name = "Plan", Order = 14)]
     string? Plan
 );
 
@@ -523,22 +523,43 @@ public record ReporteVentasDesempenoConsultaRequest(
 /// </summary>
 public class ReporteVentasDesempenoItemDto
 {
-    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
-    public string? IdentificacionVendedor { get; set; }     // IDENTIFICACIÓN VENDEDOR (actual: cédula)
-    public string? NombreVendedor { get; set; }             // NOMBRE VENDEDOR (actual: ejecutivo Sponsor)
-    public string? CargoVendedor { get; set; }               // CARGO VENDEDOR (actual: cargo Ejecutivo)
-    public int Vendidos { get; set; }                        // VENDIDOS (actual: total_vendidos) - en el rango de fechas seleccionado
-    public int Cobrados { get; set; }                        // COBRADOS (actual: productos_cobrados) - en el rango de fechas seleccionado
-    public int NoCobrados { get; set; }                      // NO COBRADOS (actual: productos_no_cobrados) - en el rango de fechas seleccionado
-    public int Anulados { get; set; }                        // ANULADOS (actual: productos_anulados) - en el rango de fechas seleccionado
-    public int CobrosPeriodosAnteriores { get; set; }         // COBROS PERÍODOS ANTERIORES (actual: cobrados_meses_anteriores) - cobros históricos de meses anteriores
+    /// <summary>
+    /// Campo JSON con descripciones de atributos dinámicos (región, zona, agencia, etc.) - Solo para procesamiento interno
+    /// No se serializa en las respuestas JSON de la API, solo se usa para generar columnas dinámicas en Excel
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? DescripcionJson { get; set; }
 
     /// <summary>
-    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
-    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// Campos dinámicos parseados desde DescripcionJson (región, zona, agencia, etc.)
+    /// Se serializa en la respuesta JSON para que el frontend pueda acceder a estos campos
     /// </summary>
-    [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
+
+    [property: ExcelColumn(Name = "Identificación Vendedor", Order = 1)]
+    public string? IdentificacionVendedor { get; set; }
+
+    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 2)]
+    public string? NombreVendedor { get; set; }
+
+    [property: ExcelColumn(Name = "Perfil", Order = 3)]
+    public string? CargoVendedor { get; set; }
+
+    [property: ExcelColumn(Name = "Vendidos", Order = 4)]
+    public int Vendidos { get; set; }
+
+    [property: ExcelColumn(Name = "Cobrados", Order = 5)]
+    public int Cobrados { get; set; }
+
+    [property: ExcelColumn(Name = "No Cobrados", Order = 6)]
+    public int NoCobrados { get; set; }
+
+    [property: ExcelColumn(Name = "Anulados", Order = 7)]
+    public int Anulados { get; set; }
+
+    [property: ExcelColumn(Name = "Cobros Per. Ant.", Order = 8)]
+    public int CobrosPeriodosAnteriores { get; set; }
 }
 
 /// <summary>
@@ -654,6 +675,7 @@ public class ReporteCuotasCobradasItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
@@ -824,6 +846,7 @@ public class ReporteAlertasReventasItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
@@ -894,6 +917,7 @@ public class ReporteAlertasCancelacionesCuota01ItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
@@ -962,6 +986,7 @@ public class ReporteAlertasCancelacionesVendedorItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
@@ -1027,6 +1052,7 @@ public class ReporteAlertasDevolucionesItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
@@ -1089,6 +1115,7 @@ public class ReporteMovimientoAgenciasItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
