@@ -109,7 +109,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     /// Consulta usando la tabla/vista pre-agregada sl_rp_metricas_ventas_ejecutivo
     /// Esta tabla tiene todas las métricas pre-calculadas, incluyendo COBROS_PERIODOS_ANTERIORES
     /// </summary>
-    private async Task<(List<ReporteVentasDesempenoItemDto> Datos, int TotalRegistros)> ConsultarMetricasVentasEjecutivoAsync(
+    private static async Task<(List<ReporteVentasDesempenoItemDto> Datos, int TotalRegistros)> ConsultarMetricasVentasEjecutivoAsync(
         ReportesDbContext context,
         ReporteVentasDesempenoConsultaRequest request,
         int pagina,
@@ -195,7 +195,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     /// Consulta optimizada para obtener TODOS los resultados sin paginación.
     /// Optimizado para exportación o visualización completa.
     /// </summary>
-    private async Task<List<ReporteVentasDesempenoItemDto>> ConsultarTodosLosResultadosOptimizadoAsync(
+    private static async Task<List<ReporteVentasDesempenoItemDto>> ConsultarTodosLosResultadosOptimizadoAsync(
         ReportesDbContext context,
         ReporteVentasDesempenoConsultaRequest request,
         CancellationToken cancellationToken)
@@ -211,7 +211,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     /// <summary>
     /// Obtiene las fechas parseadas desde el request, aplicando la lógica de inicio/fin de día si es necesario.
     /// FechaDesde: si viene sin hora, se establece al inicio del día (00:00:00).
-    /// FechaHasta: si viene sin hora, se establece al final del día (23:59:59) para incluir todo el día.
+    /// FechaHasta: si viene sin hora, se establece al final del día (23:59:59) para incluir el día.
     /// </summary>
     private static (DateTime? fechaDesde, DateTime fechaHastaExclusiva) ObtenerFechasConsulta(
         ReporteVentasDesempenoConsultaRequest request)
@@ -233,7 +233,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
         
         // Si la fecha hasta viene sin hora (solo fecha), establecer al final del día (23:59:59)
-        // para incluir todo el día. Si tiene hora, mantenerla tal cual.
+        // para incluir el día. Si tiene hora, mantenerla tal cual.
         DateTime fechaHastaAjustada = request.FechaHasta.Trim().Length == 10
             ? fechaHasta.Date.AddDays(1).AddSeconds(-1) // Final del día (23:59:59)
             : fechaHasta;
