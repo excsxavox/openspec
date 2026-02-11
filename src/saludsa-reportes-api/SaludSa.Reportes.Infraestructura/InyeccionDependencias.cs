@@ -53,15 +53,17 @@ public static class InyeccionDependencias
         services.AddScoped<IReporteBuilder, ExcelReporteBuilder>();  // Era "ExceslReporteBuilder"
 
         // Registrar orquestador de exportación (se resuelve después de ConfigurarLoggingEventGrid)
+        services.AddScoped<IObtenerContextoHttpParaAuditoria, ObtenerContextoHttpParaAuditoriaServicio>();
         services.AddScoped<IRegistradorAuditoriaExportacion>(sp =>
         {
             var auditoria = sp.GetRequiredService<IAuditoriaPort>();
             var logger = sp.GetRequiredService<ILoggerPort>();
             var config = sp.GetRequiredService<IConfiguration>();
             var servicioOrigen = config["Auditoria:ServicioOrigen"] ?? "SaludSa.Reportes.Api";
+            var obtenerContextoHttp = sp.GetRequiredService<IObtenerContextoHttpParaAuditoria>();
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
             var obtenerNombrePerfil = sp.GetService<IObtenerNombrePerfilPorUsuario>();
-            return new RegistradorAuditoriaExportacionServicio(auditoria, logger, servicioOrigen, httpContextAccessor, obtenerNombrePerfil);
+            return new RegistradorAuditoriaExportacionServicio(auditoria, logger, servicioOrigen, obtenerContextoHttp, httpContextAccessor, obtenerNombrePerfil);
         });
         services.AddScoped<IOrquestadorExportacionReporteServicio, OrquestadorExportacionReporteServicio>();
 

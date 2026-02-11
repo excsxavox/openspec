@@ -9,8 +9,9 @@ using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
-using Reportes.Aplicacion.Puertos;
 using Reportes.Aplicacion.Servicios;
+using Reportes.Api.Servicios;
+using Reportes.Infraestructura.Servicios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -89,7 +90,9 @@ public class ReporteControlador : ControllerBase
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
     private readonly ReporteCasosDeUsoAgrupados _casosDeUso;
-    private readonly IOrquestadorExportacionReporteServicio _orquestadorExportacion;
+    private readonly IEjecutorExportacionReporteServicio _ejecutorExportacion;
+    private readonly IEjecutorConsultaReporteServicio _ejecutorConsulta;
+    private readonly IObtenerContextoHttpParaAuditoria _obtenerContextoHttp;
     private readonly ExportService _exportService;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly IObtenerNombrePerfilPorUsuario? _obtenerNombrePerfil;
@@ -102,7 +105,9 @@ public class ReporteControlador : ControllerBase
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,
         ReporteCasosDeUsoAgrupados casosDeUso,
-        IOrquestadorExportacionReporteServicio orquestadorExportacion,
+        IEjecutorExportacionReporteServicio ejecutorExportacion,
+        IEjecutorConsultaReporteServicio ejecutorConsulta,
+        IObtenerContextoHttpParaAuditoria obtenerContextoHttp,
         ExportService exportService,
         IConfiguration configuration,
         IHttpContextAccessor? httpContextAccessor = null,
@@ -111,7 +116,9 @@ public class ReporteControlador : ControllerBase
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
-        _orquestadorExportacion = orquestadorExportacion ?? throw new ArgumentNullException(nameof(orquestadorExportacion));
+        _ejecutorExportacion = ejecutorExportacion ?? throw new ArgumentNullException(nameof(ejecutorExportacion));
+        _ejecutorConsulta = ejecutorConsulta ?? throw new ArgumentNullException(nameof(ejecutorConsulta));
+        _obtenerContextoHttp = obtenerContextoHttp ?? throw new ArgumentNullException(nameof(obtenerContextoHttp));
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
         _httpContextAccessor = httpContextAccessor;
         _obtenerNombrePerfil = obtenerNombrePerfil;
@@ -135,7 +142,7 @@ public class ReporteControlador : ControllerBase
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarConsultaReporteAsync(
+        return await _ejecutorConsulta.EjecutarAsync(
             request,
             (req, pag, tamPag, ct) => _casosDeUso.Ventas.ConsultarVentas.EjecutarAsync(req, pag, tamPag, ct),
             "ventas",
@@ -157,7 +164,7 @@ public class ReporteControlador : ControllerBase
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarExportacionReporteAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(
+        return await _ejecutorExportacion.EjecutarAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(
             request,
             TipoReporte.Ventas,
             ReporteVentas,
@@ -184,7 +191,7 @@ public class ReporteControlador : ControllerBase
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarConsultaReporteAsync(
+        return await _ejecutorConsulta.EjecutarAsync(
             request,
             async (req, pag, tamPag, ct) =>
             {
@@ -212,7 +219,7 @@ public class ReporteControlador : ControllerBase
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarExportacionReporteAsync<ReporteTotalExportarRequest, ReporteTotalItemDto>(
+        return await _ejecutorExportacion.EjecutarAsync<ReporteTotalExportarRequest, ReporteTotalItemDto>(
             request,
             TipoReporte.Totales,
             ReporteTotales,
@@ -239,7 +246,7 @@ public class ReporteControlador : ControllerBase
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarConsultaReporteAsync(
+        return await _ejecutorConsulta.EjecutarAsync(
             request,
             (req, pag, tamPag, ct) => _casosDeUso.Ventas.ConsultarCancelaciones.EjecutarAsync(req, pag, tamPag, ct),
             "cancelaciones",
@@ -261,7 +268,7 @@ public class ReporteControlador : ControllerBase
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarExportacionReporteAsync<ReporteCancelacionesExportarRequest, ReporteCancelacionesItemDto>(
+        return await _ejecutorExportacion.EjecutarAsync<ReporteCancelacionesExportarRequest, ReporteCancelacionesItemDto>(
             request,
             TipoReporte.Cancelaciones,
             ReporteCancelaciones,
@@ -319,7 +326,7 @@ public class ReporteControlador : ControllerBase
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarConsultaReporteAsync(
+        return await _ejecutorConsulta.EjecutarAsync(
             request,
             (req, pag, tamPag, ct) => _casosDeUso.Desempeno.Consultar.EjecutarAsync(req, pag, tamPag, ct),
             "ventas y desempeno",
@@ -340,7 +347,7 @@ public class ReporteControlador : ControllerBase
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarExportacionReporteAsync<ReporteVentasDesempenoExportarRequest, ReporteVentasDesempenoItemDto>(
+        return await _ejecutorExportacion.EjecutarAsync<ReporteVentasDesempenoExportarRequest, ReporteVentasDesempenoItemDto>(
             request,
             TipoReporte.VentasDesempeno,
             "Ventas y Desempeño",
@@ -399,7 +406,7 @@ public class ReporteControlador : ControllerBase
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarConsultaReporteAsync(
+        return await _ejecutorConsulta.EjecutarAsync(
             request,
             (req, pag, tamPag, ct) => _casosDeUso.CuotasCobradas.Consultar.EjecutarAsync(req, pag, tamPag, ct),
             "cuotas cobradas",
@@ -1312,8 +1319,8 @@ public class ReporteControlador : ControllerBase
         }
 
         var httpContext = _httpContextAccessor.HttpContext;
-        evento.Usuario = ObtenerUsuarioAuditoria(httpContext.User);
-        evento.IpCliente = ObtenerIpCliente(httpContext);
+        evento.Usuario = _obtenerContextoHttp.ObtenerUsuarioAuditoria(httpContext.User);
+        evento.IpCliente = _obtenerContextoHttp.ObtenerIpCliente(httpContext);
         evento.IdCompania = httpContext.User.ObtenerIdCompania();
         evento.CorrelacionId = httpContext.TraceIdentifier;
         
@@ -1474,42 +1481,11 @@ public class ReporteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene la IP del cliente para auditoría desde la conexión (S6932: sin acceso a request raw).
-    /// Cuando la app está detrás de proxy, configurar ForwardedHeaders para que RemoteIpAddress refleje la IP real.
-    /// </summary>
-    private static string? ObtenerIpCliente(HttpContext context)
-    {
-        if (context?.Connection == null)
-            return null;
-
-        return context.Connection.RemoteIpAddress?.ToString();
-    }
-
-    /// <summary>
-    /// Obtiene el usuario para auditoría desde varios claims del JWT (documento H1-RVD: "qué usuario generó el reporte").
-    /// Orden: Name, Email, preferred_username, unique_name, sub.
-    /// </summary>
-    private static string? ObtenerUsuarioAuditoria(ClaimsPrincipal? user)
-    {
-        if (user == null)
-            return null;
-
-        var value = user.Identity?.Name
-            ?? user.FindFirst(ClaimTypes.Email)?.Value
-            ?? user.FindFirst("preferred_username")?.Value
-            ?? user.FindFirst("unique_name")?.Value
-            ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value
-            ?? user.FindFirst("sub")?.Value;
-
-        return string.IsNullOrWhiteSpace(value) ? null : value;
-    }
-
-    /// <summary>
     /// Genera el nombre del archivo con estructura: Rpt{TipoReporte}_{usuario}_{fecha}_{num}.xlsx
     /// </summary>
     private string GenerarNombreArchivoReporte(string nombreTipoReporte)
     {
-        var usuario = ObtenerUsuarioAuditoria(_httpContextAccessor?.HttpContext?.User) ?? "anon";
+        var usuario = _obtenerContextoHttp.ObtenerUsuarioAuditoria(_httpContextAccessor?.HttpContext?.User) ?? "anon";
         var caracteresInvalidos = Path.GetInvalidFileNameChars();
         usuario = string.IsNullOrEmpty(usuario) ? "anon" : string.Join("_", usuario.Split(caracteresInvalidos, StringSplitOptions.RemoveEmptyEntries));
         var fecha = DateTime.UtcNow.ToString("yyyyMMdd");
@@ -1538,7 +1514,7 @@ public class ReporteControlador : ControllerBase
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarConsultaReporteAsync(
+        return await _ejecutorConsulta.EjecutarAsync(
             request,
             (req, pag, tamPag, ct) => _casosDeUso.MovimientoAgencias.Consultar.EjecutarAsync(req, pag, tamPag, ct),
             "movimiento de agencias",
@@ -1560,7 +1536,7 @@ public class ReporteControlador : ControllerBase
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarExportacionReporteAsync<ReporteMovimientoAgenciasExportarRequest, ReporteMovimientoAgenciasItemDto>(
+        return await _ejecutorExportacion.EjecutarAsync<ReporteMovimientoAgenciasExportarRequest, ReporteMovimientoAgenciasItemDto>(
             request,
             TipoReporte.MovimientoAgencias,
             "Movimiento de Agencias",
@@ -1587,7 +1563,7 @@ public class ReporteControlador : ControllerBase
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarConsultaReporteAsync(
+        return await _ejecutorConsulta.EjecutarAsync(
             request,
             async (req, pag, tamPag, ct) => await _casosDeUso.Siniestros.ConsultarSiniestros.EjecutarAsync(req, pag, tamPag, ct),
             "Reporte de Siniestros",
@@ -1609,7 +1585,7 @@ public class ReporteControlador : ControllerBase
         [FromBody] ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        return await EjecutarExportacionReporteAsync<ReporteSiniestrosExportarRequest, ReporteSiniestrosItemDto>(
+        return await _ejecutorExportacion.EjecutarAsync<ReporteSiniestrosExportarRequest, ReporteSiniestrosItemDto>(
             request,
             TipoReporte.Siniestros,
             "Reporte de Siniestros",
@@ -1619,67 +1595,4 @@ public class ReporteControlador : ControllerBase
 
     #endregion
 
-    #region Métodos Helper para Eliminar Duplicación
-
-    /// <summary>
-    /// Maneja la consulta de un reporte con manejo de errores estándar y auditoría (logs + evento ReporteEvento).
-    /// </summary>
-    private async Task<IActionResult> EjecutarConsultaReporteAsync<TRequest, TItem>(
-        TRequest request,
-        Func<TRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<TItem>>> ejecutarConsulta,
-        string nombreReporte,
-        string tipoReporte,
-        int? pagina = null,
-        int? tamanoPagina = null,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var respuestaRepositorio = await ejecutarConsulta(request, pagina, tamanoPagina, cancellationToken);
-            _ = RegistrarAuditoriaConsultaAsync(tipoReporte, null, request, respuestaRepositorio.TotalRegistros, ResultadoExitoso, null, cancellationToken);
-            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
-        }
-        catch (ArgumentException ex)
-        {
-            _ = RegistrarAuditoriaConsultaAsync(tipoReporte, null, request, null, ResultadoValidacionFallida, ex.Message, cancellationToken);
-            _loggerEventGrid.Warning($"Validación fallida en consulta de {nombreReporte}", new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            return this.BadRequest(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _ = RegistrarAuditoriaConsultaAsync(tipoReporte, null, request, null, ResultadoError, ex.Message, cancellationToken);
-            _loggerEventGrid.Error($"Error al consultar {nombreReporte}", ex);
-            return this.InternalServerError(MensajeErrorServidor);
-        }
     }
-
-    
-    /// <summary>
-    /// Delega la exportación al orquestador y mapea el resultado a IActionResult.
-    /// </summary>
-    private async Task<IActionResult> EjecutarExportacionReporteAsync<TRequest, TItem>(
-        ExportarReporteRequest request,
-        TipoReporte tipoReporte,
-        string nombreReporte,
-        string tipoReporteAuditoria,
-        CancellationToken cancellationToken = default) where TRequest : class
-    {
-        var resultado = await _orquestadorExportacion.EjecutarExportacionAsync<TRequest, TItem>(
-            request,
-            tipoReporte,
-            nombreReporte,
-            tipoReporteAuditoria,
-            cancellationToken);
-
-        if (resultado.EsExitoso)
-            return File(resultado.ArchivoBytes!, ContentTypeExcel, resultado.NombreArchivo!);
-        if (resultado.EsErrorValidacion)
-            return this.BadRequest(resultado.ErrorMensaje ?? MensajeErrorValidacionExportacionTexto);
-        return this.InternalServerError(resultado.ErrorMensaje ?? MensajeErrorServidor);
-    }
-
-    #endregion
-}

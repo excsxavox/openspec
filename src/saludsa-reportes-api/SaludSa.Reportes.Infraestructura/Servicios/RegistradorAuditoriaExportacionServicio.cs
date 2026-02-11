@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -28,6 +27,7 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
     private readonly IAuditoriaPort _auditoria;
     private readonly ILoggerPort _logger;
     private readonly IHttpContextAccessor? _httpContextAccessor;
+    private readonly IObtenerContextoHttpParaAuditoria _obtenerContextoHttp;
     private readonly IObtenerNombrePerfilPorUsuario? _obtenerNombrePerfil;
     private readonly string _servicioOrigen;
 
@@ -38,14 +38,50 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
         IAuditoriaPort auditoria,
         ILoggerPort logger,
         string servicioOrigen,
+        IObtenerContextoHttpParaAuditoria obtenerContextoHttp,
         IHttpContextAccessor? httpContextAccessor = null,
         IObtenerNombrePerfilPorUsuario? obtenerNombrePerfil = null)
     {
         _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _servicioOrigen = servicioOrigen ?? throw new ArgumentNullException(nameof(servicioOrigen));
+        _obtenerContextoHttp = obtenerContextoHttp ?? throw new ArgumentNullException(nameof(obtenerContextoHttp));
         _httpContextAccessor = httpContextAccessor;
         _obtenerNombrePerfil = obtenerNombrePerfil;
+    }
+
+    /// <inheritdoc />
+    public async Task RegistrarConsultaAsync(
+        string tipoReporte,
+        string? subreporte,
+        object? filtros,
+        int? cantidadRegistros,
+        string resultadoOperacion,
+        string? mensajeDetalle = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var evento = new ReporteEvento
+            {
+                TipoReporte = tipoReporte,
+                Subreporte = subreporte,
+                Accion = "Consultar",
+                FiltrosAplicados = filtros != null ? JsonSerializer.Serialize(filtros, OpcionesJson) : null,
+                CantidadRegistros = cantidadRegistros,
+                ResultadoOperacion = resultadoOperacion,
+                MensajeDetalle = mensajeDetalle,
+                ServicioOrigen = _servicioOrigen,
+                FechaEvento = DateTime.UtcNow
+            };
+
+            await EnriquecerEventoConHttpContextAsync(evento, cancellationToken);
+            await _auditoria.RegistrarEventoAsync(evento);
+        }
+        catch (Exception ex)
+        {
+            RegistrarErrorAuditoria(ex, tipoReporte, subreporte);
+        }
     }
 
     /// <inheritdoc />
@@ -91,7 +127,7 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
     /// </summary>
     public string GenerarNombreArchivo(string nombreTipoReporte)
     {
-        var usuario = ObtenerUsuarioAuditoria(_httpContextAccessor?.HttpContext?.User) ?? "anon";
+        var usuario = _obtenerContextoHttp.ObtenerUsuarioAuditoria(_httpContextAccessor?.HttpContext?.User) ?? "anon";
         var caracteresInvalidos = Path.GetInvalidFileNameChars();
         usuario = string.IsNullOrEmpty(usuario) ? "anon" : string.Join("_", usuario.Split(caracteresInvalidos, StringSplitOptions.RemoveEmptyEntries));
         var fecha = DateTime.UtcNow.ToString("yyyyMMdd");
@@ -108,8 +144,8 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
         }
 
         var httpContext = _httpContextAccessor.HttpContext;
-        evento.Usuario = ObtenerUsuarioAuditoria(httpContext.User);
-        evento.IpCliente = ObtenerIpCliente(httpContext);
+        evento.Usuario = _obtenerContextoHttp.ObtenerUsuarioAuditoria(httpContext.User);
+        evento.IpCliente = _obtenerContextoHttp.ObtenerIpCliente(httpContext);
         evento.IdCompania = httpContext.User.ObtenerIdCompania();
         evento.CorrelacionId = httpContext.TraceIdentifier;
 
@@ -170,19 +206,4 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
         }
     }
 
-    private static string? ObtenerIpCliente(HttpContext context) =>
-        context?.Connection == null ? null : context.Connection.RemoteIpAddress?.ToString();
-
-    private static string? ObtenerUsuarioAuditoria(ClaimsPrincipal? user)
-    {
-        if (user == null)
-            return null;
-        var value = user.Identity?.Name
-            ?? user.FindFirst(ClaimTypes.Email)?.Value
-            ?? user.FindFirst("preferred_username")?.Value
-            ?? user.FindFirst("unique_name")?.Value
-            ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value
-            ?? user.FindFirst("sub")?.Value;
-        return string.IsNullOrWhiteSpace(value) ? null : value;
-    }
 }

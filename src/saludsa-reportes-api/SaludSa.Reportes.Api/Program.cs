@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Infraestructura.Autorizacion;
+using Reportes.Api.Servicios;
 using Reportes.Aplicacion;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Infraestructura;
@@ -39,6 +40,8 @@ builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
 // Registrar capas de la aplicación
 builder.Services.AgregarAplicacion();
 builder.Services.AgregarInfraestructura();
+builder.Services.AddScoped<IEjecutorExportacionReporteServicio, EjecutorExportacionReporteServicio>();
+builder.Services.AddScoped<IEjecutorConsultaReporteServicio, EjecutorConsultaReporteServicio>();
 
 // Logging y Auditoría con Event Grid (igual que Autenticación: mismo método y flujo)
 builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Reportes.Api");
