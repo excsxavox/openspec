@@ -3,7 +3,6 @@ using System.Dynamic;
 using System.Drawing;
 using System.Reflection;
 using ClosedXML.Excel;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -51,16 +50,16 @@ public class ExcelReporteBuilder : IReporteBuilder
     private string? _filtroProductos;
     private string? _filtroPlan;
     private string? _filtroZonificacion;
-    private readonly ILoggerPort _loggerEventGrid;
+    private readonly ILoggerPort? _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly IConfiguration _configuration;
 
     /// <summary>
     /// Crea un nuevo builder con un libro y hoja "Reporte" listos para usar.
     /// </summary>
-    public ExcelReporteBuilder(ILoggerPort loggerEventGrid, IBlobStorageGrpcClient blobStorageGrpcClient, IConfiguration configuration)
+    public ExcelReporteBuilder(ILoggerPort? loggerEventGrid, IBlobStorageGrpcClient blobStorageGrpcClient, IConfiguration configuration)
     {
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _loggerEventGrid = loggerEventGrid;
         _blobStorageGrpcClient = blobStorageGrpcClient ?? throw new ArgumentNullException(nameof(blobStorageGrpcClient));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _workbook = new XLWorkbook();
@@ -128,22 +127,11 @@ public class ExcelReporteBuilder : IReporteBuilder
     {
         if (logo == null)
         {
-            _loggerEventGrid.Warning("AddLogo llamado con logo null");
+            _loggerEventGrid?.Warning("AddLogo llamado con logo null");
             return;
         }
 
-        try
-        {
-            // Nota: El logo se agregará cuando se construya el resumen de fechas
-            // Por ahora solo guardamos la imagen para usarla después
-            _logoBytes = logo;
-        }
-        catch (Exception ex)
-        {
-            // Si hay error al procesar el logo, continuar sin él
-            _loggerEventGrid.Error("Error al procesar el logo del reporte", ex);
-            _logoBytes = null;
-        }
+        _logoBytes = logo;
     }
 
     private byte[]? _logoBytes;
@@ -280,117 +268,77 @@ public class ExcelReporteBuilder : IReporteBuilder
         
         if (string.IsNullOrWhiteSpace(logoUrlIzquierdo))
         {
-            _loggerEventGrid.Error("La configuración 'Exportacion:LogoUrlIzquierdo' no está definida. No se puede agregar el logo izquierdo.", null);
+            _loggerEventGrid?.Error("La configuración 'Exportacion:LogoUrlIzquierdo' no está definida. No se puede agregar el logo izquierdo.", null);
             return;
         }
-        
+
         try
         {
-            _loggerEventGrid.Info($"Iniciando obtención del logo izquierdo desde URL: {logoUrlIzquierdo}, Fila: {fila}");
-            
-            // Extraer contenedor y nombre del blob desde la URL
             var (contenedor, nombreBlob) = ExtraerContenedorYNombreBlob(logoUrlIzquierdo);
-            
+
             if (string.IsNullOrWhiteSpace(contenedor) || string.IsNullOrWhiteSpace(nombreBlob))
             {
-                _loggerEventGrid.Error($"No se pudo extraer contenedor y nombre del blob desde la URL: {logoUrlIzquierdo}. Contenedor: {contenedor ?? "(null)"}, NombreBlob: {nombreBlob ?? "(null)"}", null);
+                _loggerEventGrid?.Error($"No se pudo extraer contenedor y nombre del blob desde la URL. LogoUrl: {logoUrlIzquierdo}", null);
                 return;
             }
-            
-            _loggerEventGrid.Info($"URL parseada exitosamente. Contenedor: {contenedor}, NombreBlob: {nombreBlob}");
-            
-            // Obtener la imagen desde Azure Blob Storage usando gRPC
-            _loggerEventGrid.Info($"Enviando solicitud gRPC para obtener blob. Contenedor: {contenedor}, NombreBlob: {nombreBlob}");
-            
-            byte[]? logoBytes = null;
+
+            byte[]? logoBytes;
             try
             {
-                logoBytes = _blobStorageGrpcClient.ObtenerBlobAsync(
+                logoBytes = Task.Run(() => _blobStorageGrpcClient.ObtenerBlobAsync(
                     contenedor,
                     nombreBlob,
                     nombreConexion: null,
-                    CancellationToken.None).GetAwaiter().GetResult();
-                
-                _loggerEventGrid.Info($"Respuesta gRPC recibida. LogoBytes es null: {logoBytes == null}, Tamaño: {logoBytes?.Length ?? 0} bytes");
+                    CancellationToken.None)).GetAwaiter().GetResult();
             }
             catch (RpcException rpcEx)
             {
-                _loggerEventGrid.Error($"Error gRPC al obtener blob. StatusCode: {rpcEx.StatusCode}, Detail: {rpcEx.Status.Detail}, Contenedor: {contenedor}, NombreBlob: {nombreBlob}", rpcEx);
-                
+                _loggerEventGrid?.Error($"Error gRPC al obtener blob. StatusCode: {rpcEx.StatusCode}, Contenedor: {contenedor}, NombreBlob: {nombreBlob}", rpcEx);
                 if (rpcEx.StatusCode == StatusCode.NotFound)
                 {
-                    _loggerEventGrid.Warning($"Blob no encontrado en gRPC. Contenedor: {contenedor}, NombreBlob: {nombreBlob}, LogoUrl: {logoUrlIzquierdo}. Se continuará sin logo izquierdo.");
+                    _loggerEventGrid?.Warning($"Blob no encontrado en gRPC. Se continuará sin logo izquierdo.");
                 }
                 return;
             }
             catch (Exception grpcEx)
             {
-                _loggerEventGrid.Error($"Error inesperado al llamar gRPC para obtener blob. Tipo: {grpcEx.GetType().Name}, Mensaje: {grpcEx.Message}, Contenedor: {contenedor}, NombreBlob: {nombreBlob}", grpcEx);
+                _loggerEventGrid?.Error($"Error al llamar gRPC para obtener blob: {grpcEx.Message}", grpcEx);
                 return;
             }
 
             if (logoBytes == null || logoBytes.Length == 0)
             {
-                _loggerEventGrid.Warning($"Logo izquierdo obtenido desde gRPC está vacío. URL: {logoUrlIzquierdo}, Contenedor: {contenedor}, NombreBlob: {nombreBlob}, Tamaño: {logoBytes?.Length ?? 0} bytes");
+                _loggerEventGrid?.Warning("Logo izquierdo obtenido desde gRPC está vacío. Se continuará sin logo.");
                 return;
             }
 
-            _loggerEventGrid.Info($"Logo obtenido correctamente desde gRPC. Tamaño: {logoBytes.Length} bytes");
-            
             using var ms = new MemoryStream(logoBytes);
-            _loggerEventGrid.Info($"MemoryStream creado. Longitud: {ms.Length} bytes, Posición: {ms.Position}");
-            
 #pragma warning disable CA1416 // Validate platform compatibility
             using var image = Image.FromStream(ms);
 #pragma warning restore CA1416
-            _loggerEventGrid.Info($"Image creada exitosamente desde PNG. Dimensiones: {image.Width}x{image.Height}, Formato: {image.RawFormat}, PixelFormat: {image.PixelFormat}");
-            
-            // Aumentar el tamaño del logo: 150x75 (antes era 100x50)
-            _loggerEventGrid.Info($"Redimensionando imagen a 150x75 desde dimensiones originales {image.Width}x{image.Height}");
             var logoRedimensionado = RedimensionarImagen(image, 150, 75);
-            _loggerEventGrid.Info($"Imagen redimensionada exitosamente. Dimensiones: {logoRedimensionado.Width}x{logoRedimensionado.Height}, PixelFormat: {logoRedimensionado.PixelFormat}");
-            
+
             var logoStream = new MemoryStream();
-            _loggerEventGrid.Info($"Creando nuevo MemoryStream para guardar imagen redimensionada");
 #pragma warning disable CA1416 // Validate platform compatibility
             logoRedimensionado.Save(logoStream, System.Drawing.Imaging.ImageFormat.Png);
 #pragma warning restore CA1416
             logoStream.Position = 0;
-            _loggerEventGrid.Info($"Imagen guardada en MemoryStream como PNG. Tamaño del stream: {logoStream.Length} bytes, Posición: {logoStream.Position}");
-            
-            // Logo con posición ajustada: en columna B y un poco más abajo
-            // Posicionar en la fila original (para que baje) y columna B
-            _loggerEventGrid.Info($"Agregando imagen al worksheet. Fila: {fila}, Columna: {ColumnaInicioContenido}, Tamaño: 150x75");
-            _loggerEventGrid.Info($"Worksheet nombre: {_worksheet.Name}, Total de imágenes antes: {_worksheet.Pictures.Count}");
-            
+
             var picture = _worksheet.AddPicture(logoStream)
                 .MoveTo(_worksheet.Cell(fila, ColumnaInicioContenido))
                 .WithSize(150, 75);
-            
-            _loggerEventGrid.Info($"Imagen agregada al worksheet exitosamente. Total de imágenes después: {_worksheet.Pictures.Count}");
-            _loggerEventGrid.Info($"Picture creado. Left inicial: {picture.Left}, Top inicial: {picture.Top}, Width: {picture.Width}, Height: {picture.Height}");
-            
-            // Ajuste fino adicional con offsets en píxeles para posicionamiento preciso
-            // Los valores están en píxeles (1 píxel = 9525 EMU en Excel)
+
             const int pixelsToEmu = 9525;
-            var leftOriginal = picture.Left;
-            var topOriginal = picture.Top;
-            
-            // Mover un poco a la derecha desde la posición base (columna B)
             picture.Left = picture.Left + (3 * pixelsToEmu);
-            // Mover un poco hacia abajo desde la posición base (reducido para subir la imagen)
             picture.Top = picture.Top + (3 * pixelsToEmu);
-            
-            _loggerEventGrid.Info($"Posición de la imagen ajustada. Left original: {leftOriginal}, Left nuevo: {picture.Left}, Top original: {topOriginal}, Top nuevo: {picture.Top}");
-            _loggerEventGrid.Info($"Logo izquierdo agregado exitosamente en fila {fila}, columna {ColumnaInicioContenido}");
         }
         catch (System.OutOfMemoryException outOfMemEx)
         {
-            _loggerEventGrid.Error($"Error de memoria al procesar el logo izquierdo en fila {fila}. Posible archivo muy grande.", outOfMemEx);
+            _loggerEventGrid?.Error($"Error de memoria al procesar el logo izquierdo. Posible archivo muy grande.", outOfMemEx);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error($"Error inesperado al agregar el logo izquierdo al reporte Excel en fila {fila}. Tipo: {ex.GetType().Name}, Mensaje: {ex.Message}, StackTrace: {ex.StackTrace}", ex);
+            _loggerEventGrid?.Error($"Error al agregar el logo izquierdo al reporte Excel: {ex.Message}", ex);
         }
     }
 
@@ -435,7 +383,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error($"Error al agregar el logo derecho al reporte Excel en fila {fila}, columna {ultimaColumna}", ex);
+            _loggerEventGrid?.Error($"Error al agregar el logo derecho al reporte Excel", ex);
         }
     }
 
