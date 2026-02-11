@@ -89,7 +89,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { "Mensaje", ex.Message }
                 });
-            throw;
+            throw new InvalidOperationException("Error al consultar ventas. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -137,7 +137,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { "Mensaje", ex.Message }
                 });
-            throw;
+            throw new InvalidOperationException("Error al consultar ventas para exportar. Ver excepción interna para más detalles.", ex);
         }
     }
 
