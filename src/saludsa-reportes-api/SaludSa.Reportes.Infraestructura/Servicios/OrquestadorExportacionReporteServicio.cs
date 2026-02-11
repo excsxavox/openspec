@@ -16,7 +16,6 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
     private const string ClaveFormato = "Formato";
     private const string ClaveNombreArchivo = "NombreArchivo";
     private const string ClaveTamanoBytes = "TamanoBytes";
-    private const string ClaveTipoExportacion = "TipoExportacion";
     private const string ClaveError = "Error";
     private const string ExtensionXlsx = ".xlsx";
     private const string AccionExportar = "Exportar";
