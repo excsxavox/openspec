@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Infraestructura.Autorizacion;
@@ -8,8 +7,8 @@ using Reportes.Aplicacion;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Infraestructura;
 using Reportes.Infraestructura.Servicios;
+using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,21 +33,20 @@ builder.Services.AddControllers()
 
 
 builder.Services.AddSignalR();
+// Configurar conexión a Microsoft Fabric
 builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
+
+// Registrar capas de la aplicación
 builder.Services.AgregarAplicacion();
 builder.Services.AgregarInfraestructura();
 
-try
-{
-    builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Reportes.Api");
-}
-catch (Exception)
-{
-    builder.Services.AddSingleton<ILoggerPort, LoggerPortNoOp>();
-    builder.Services.AddScoped<IAuditoriaPort, AuditoriaPortNoOp>();
-}
+// Logging y Auditoría con Event Grid (igual que Autenticación: mismo método y flujo)
+builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Reportes.Api");
 
+// Cliente gRPC Perfil (para obtener nombre de perfil del usuario en auditorías)
 builder.Services.AgregarClienteGrpcPerfil(builder.Configuration);
+
+// Clientes gRPC para exportación (Usuarios: sponsor/datos; BlobStorage: subir Excel)
 if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:UsuariosUrl"]))
     builder.Services.AgregarClienteGrpcUsuarios(builder.Configuration);
 else
@@ -59,6 +57,7 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:BlobStorageUrl"]))
 else
     builder.Services.AddScoped<IBlobStorageGrpcClient, BlobStorageGrpcClientStub>();
 
+// Autenticación JWT (igual que Usuarios, Perfil, Ventas: token en cada petición para auditoría y [Authorize])
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 
 // Configurar autorización de permisos (middleware)
@@ -107,55 +106,54 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Logging.AddDebug();
 
-void EscribirErrorArranque(Exception ex, string fase)
-{
-    var msg = $"[Reportes] ERROR en {fase}: {ex.Message}\n{ex.StackTrace}";
-    if (ex.InnerException != null)
-        msg += $"\nInner: {ex.InnerException.Message}\n{ex.InnerException.StackTrace}";
-    try
-    {
-        var rutaError = Path.Combine(Path.GetTempPath(), "reportes-api-arranque-error.txt");
-        File.WriteAllText(rutaError, msg);
-    }
-    catch { /* ignorar fallo al escribir archivo */ }
-}
+var app = builder.Build();
 
-WebApplication app;
-app = builder.Build();
-
+// Configurar el pipeline de HTTP request
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "API Reportes SaludSa v1");
-        options.RoutePrefix = string.Empty;
+        options.RoutePrefix = string.Empty; // Swagger en la raíz
     });
 }
 
 app.UseRouting();
+
 app.UseCors("PermitirTodo");
+
 app.UseAutenticacionJwt();
 app.UseAutorizacionPermisos();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Endpoint de bienvenida
 app.MapGet("/", () => Results.Ok(new
 {
     Mensaje = "API de Reportes SaludSa",
     Version = "1.0.0",
     Documentacion = "/swagger",
     Timestamp = DateTime.Now
-})).WithName("Root").WithTags("Info").ExcludeFromDescription();
+}))
+.WithName("Root")
+.WithTags("Info")
+.ExcludeFromDescription();
 
+// Mapear SignalR Hub
 app.MapHub<Reportes.Infraestructura.Servicios.ExportJobHub>("/hubs/exports");
 
+// Health check endpoint
 app.MapGet("/api/reportes/salud", () => Results.Ok(new
 {
     Estado = "Saludable",
     Servicio = "SaludSa.Reportes.Api",
     Timestamp = DateTime.Now
-})).WithName("HealthCheck").WithTags("Info").ExcludeFromDescription();
+}))
+.WithName("HealthCheck")
+.WithTags("Info")
+.ExcludeFromDescription();
 
 await app.RunAsync();
