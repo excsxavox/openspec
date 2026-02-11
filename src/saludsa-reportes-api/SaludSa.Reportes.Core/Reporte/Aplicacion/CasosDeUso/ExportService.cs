@@ -134,8 +134,7 @@ public class ExportService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al exportar reporte {TipoReporte}: {Mensaje}", tipoReporte, ex.Message);
-            throw;
+            throw new InvalidOperationException($"Error al exportar reporte {tipoReporte}: {ex.Message}", ex);
         }
     }
 
