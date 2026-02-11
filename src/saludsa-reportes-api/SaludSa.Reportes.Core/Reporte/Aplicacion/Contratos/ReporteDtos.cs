@@ -167,7 +167,7 @@ public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "Monto de Pago", Order = 13)]
     decimal? MontoPago,
     
-    [property: ExcelColumn(Name = "Producto", Order = 14)]
+    [property: ExcelColumn(Name = "Plan", Order = 14)]
     string? Plan
 );
 
