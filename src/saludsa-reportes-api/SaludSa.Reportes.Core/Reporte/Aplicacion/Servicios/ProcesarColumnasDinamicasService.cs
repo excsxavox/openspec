@@ -226,8 +226,8 @@ public class ProcesarColumnasDinamicasService
             .Where(p => !DebeOmitirPropiedad(p, nombreCampoJson))
             .ToList();
 
-        // Ordenar por ExcelColumnAttribute.Order (optimizado: solo se llama GetCustomAttribute una vez)
-        var propiedadesOrdenadas = propiedadesValidas
+        // Ordenar por ExcelColumnAttribute.Order y agregar propiedades en el orden determinado
+        propiedadesValidas
             .Select(p =>
             {
                 var atributo = p.GetCustomAttribute<ExcelColumnAttribute>();
@@ -240,14 +240,12 @@ public class ProcesarColumnasDinamicasService
             })
             .OrderBy(x => x.Order)
             .ThenBy(x => x.Propiedad.Name)
-            .ToList();
-
-        // Agregar propiedades en el orden determinado
-        foreach (var prop in propiedadesOrdenadas)
-        {
-            var valor = prop.Propiedad.GetValue(item);
-            diccionario[prop.Propiedad.Name] = valor ?? (prop.Propiedad.PropertyType == typeof(string) ? string.Empty : GetDefaultValue(prop.Propiedad.PropertyType));
-        }
+            .ToList()
+            .ForEach(prop =>
+            {
+                var valor = prop.Propiedad.GetValue(item);
+                diccionario[prop.Propiedad.Name] = valor ?? (prop.Propiedad.PropertyType == typeof(string) ? string.Empty : GetDefaultValue(prop.Propiedad.PropertyType));
+            });
     }
 
     /// <summary>
@@ -314,9 +312,14 @@ public class ProcesarColumnasDinamicasService
         Type tipo,
         T item,
         string nombreCampoJson,
-        List<string> todasLasClavesOrdenadas,
+        List<string>? todasLasClavesOrdenadas,
         ILoggerPort logger)
     {
+        if (todasLasClavesOrdenadas == null || todasLasClavesOrdenadas.Count == 0)
+        {
+            return;
+        }
+
         var propiedadJson = tipo.GetProperty(nombreCampoJson, BindingFlags.Public | BindingFlags.Instance);
         if (propiedadJson == null)
         {
