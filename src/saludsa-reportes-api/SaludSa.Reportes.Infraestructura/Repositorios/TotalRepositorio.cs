@@ -433,17 +433,13 @@ public class TotalRepositorio : ITotalRepositorio
     /// </summary>
     private static List<ReporteTotalItemDto> ProcesarDtosDespuesMaterializar(List<ReporteTotalItemDto> dtos)
     {
-        foreach (var dto in dtos)
-        {
-            // Procesar campos dinámicos desde DescripcionJson
-            if (!string.IsNullOrWhiteSpace(dto.DescripcionJson))
-            {
-                dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(dto.DescripcionJson);
-            }
-            
-            // NombresApellidos se mantiene como está (nombre completo) - no se separa
-            // Apellidos queda null y está oculto en Excel
-        }
+        dtos
+            .Where(dto => !string.IsNullOrWhiteSpace(dto.DescripcionJson))
+            .ToList()
+            .ForEach(dto => dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(dto.DescripcionJson));
+        
+        // NombresApellidos se mantiene como está (nombre completo) - no se separa
+        // Apellidos queda null y está oculto en Excel
         
         return dtos;
     }

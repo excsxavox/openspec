@@ -256,8 +256,8 @@ public class ProcesarColumnasDinamicasService
                 
                 // Usar el índice de declaración como orden secundario
                 // Si la propiedad no está en el diccionario (no debería pasar), usar un valor alto
-                var indiceDeclaracion = indicePorPropiedad.ContainsKey(p.Name) 
-                    ? indicePorPropiedad[p.Name] 
+                var indiceDeclaracion = indicePorPropiedad.TryGetValue(p.Name, out var indice)
+                    ? indice
                     : int.MaxValue;
                 
                 return new
