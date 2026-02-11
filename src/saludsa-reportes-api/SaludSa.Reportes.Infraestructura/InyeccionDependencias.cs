@@ -1,6 +1,10 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Exportacion.Excel;
 using Reportes.Infraestructura.Mapping;
@@ -47,7 +51,20 @@ public static class InyeccionDependencias
         // Registrar implementaciones de exportación
         services.AddScoped<IExportStrategy, ExportExcelStrategy>();
         services.AddScoped<IReporteBuilder, ExcelReporteBuilder>();  // Era "ExceslReporteBuilder"
-    
+
+        // Registrar orquestador de exportación (se resuelve después de ConfigurarLoggingEventGrid)
+        services.AddScoped<IRegistradorAuditoriaExportacion>(sp =>
+        {
+            var auditoria = sp.GetRequiredService<IAuditoriaPort>();
+            var logger = sp.GetRequiredService<ILoggerPort>();
+            var config = sp.GetRequiredService<IConfiguration>();
+            var servicioOrigen = config["Auditoria:ServicioOrigen"] ?? "SaludSa.Reportes.Api";
+            var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+            var obtenerNombrePerfil = sp.GetService<IObtenerNombrePerfilPorUsuario>();
+            return new RegistradorAuditoriaExportacionServicio(auditoria, logger, servicioOrigen, httpContextAccessor, obtenerNombrePerfil);
+        });
+        services.AddScoped<IOrquestadorExportacionReporteServicio, OrquestadorExportacionReporteServicio>();
+
         return services;
     }
 }

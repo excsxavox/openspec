@@ -50,13 +50,13 @@ public class ObtenerDatosSponsorParaReporteServicio : IObtenerDatosSponsorParaRe
 
         if (Guid.TryParse(id, out var idCompania))
         {
-            return await ObtenerDatosPorGuidAsync(idCompania, id, cancellationToken);
+            return await ObtenerDatosPorGuidAsync(idCompania, cancellationToken);
         }
 
         return await ObtenerDatosPorIdNumericoAsync(id, cancellationToken);
     }
 
-    private async Task<(string? NombreCompania, byte[]? LogoBytes)> ObtenerDatosPorGuidAsync(Guid idCompania, string id, CancellationToken cancellationToken)
+    private async Task<(string? NombreCompania, byte[]? LogoBytes)> ObtenerDatosPorGuidAsync(Guid idCompania, CancellationToken cancellationToken)
     {
         try
         {

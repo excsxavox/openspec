@@ -9,6 +9,7 @@ using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Puertos;
 using Reportes.Aplicacion.Servicios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -88,6 +89,7 @@ public class ReporteControlador : ControllerBase
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
     private readonly ReporteCasosDeUsoAgrupados _casosDeUso;
+    private readonly IOrquestadorExportacionReporteServicio _orquestadorExportacion;
     private readonly ExportService _exportService;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly IObtenerNombrePerfilPorUsuario? _obtenerNombrePerfil;
@@ -100,6 +102,7 @@ public class ReporteControlador : ControllerBase
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,
         ReporteCasosDeUsoAgrupados casosDeUso,
+        IOrquestadorExportacionReporteServicio orquestadorExportacion,
         ExportService exportService,
         IConfiguration configuration,
         IHttpContextAccessor? httpContextAccessor = null,
@@ -108,6 +111,7 @@ public class ReporteControlador : ControllerBase
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
+        _orquestadorExportacion = orquestadorExportacion ?? throw new ArgumentNullException(nameof(orquestadorExportacion));
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
         _httpContextAccessor = httpContextAccessor;
         _obtenerNombrePerfil = obtenerNombrePerfil;
@@ -1654,7 +1658,7 @@ public class ReporteControlador : ControllerBase
 
     
     /// <summary>
-    /// Maneja la exportación de un reporte con manejo de errores estándar y auditoría (logs + evento ReporteEvento).
+    /// Delega la exportación al orquestador y mapea el resultado a IActionResult.
     /// </summary>
     private async Task<IActionResult> EjecutarExportacionReporteAsync<TRequest, TItem>(
         ExportarReporteRequest request,
@@ -1663,47 +1667,18 @@ public class ReporteControlador : ControllerBase
         string tipoReporteAuditoria,
         CancellationToken cancellationToken = default) where TRequest : class
     {
-        try
-        {
-            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-                request = request with { NombreArchivo = GenerarNombreArchivoReporte(tipoReporte.ToString()) };
-            LogInicioExportacion(nombreReporte, request);
+        var resultado = await _orquestadorExportacion.EjecutarExportacionAsync<TRequest, TItem>(
+            request,
+            tipoReporte,
+            nombreReporte,
+            tipoReporteAuditoria,
+            cancellationToken);
 
-            var validacion = ValidarRequestExportacion(request);
-            if (validacion != null)
-            {
-                _ = RegistrarAuditoriaExportacionAsync(CrearRequestAuditoriaValidacionFallida(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, "Validación de request fallida"), cancellationToken);
-                return validacion;
-            }
-
-            var (archivoBytes, cantidadRegistros) = await _exportService.ExportAsync<TRequest, TItem>(
-                tipoReporte,
-                request,
-                cancellationToken);
-
-            LogFinExportacion(nombreReporte, request.NombreArchivo, archivoBytes.Length);
-            _ = RegistrarAuditoriaExportacionAsync(CrearRequestAuditoriaExitoso(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros), cancellationToken);
-
-            return File(
-                archivoBytes,
-                ContentTypeExcel,
-                request.NombreArchivo);
-        }
-        catch (ArgumentException ex)
-        {
-            _ = RegistrarAuditoriaExportacionAsync(CrearRequestAuditoriaValidacionFallida(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, ex.Message), cancellationToken);
-            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            return this.BadRequest(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _ = RegistrarAuditoriaExportacionAsync(CrearRequestAuditoriaError(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, ex.Message), cancellationToken);
-            _loggerEventGrid.Error($"Error al exportar {nombreReporte}", ex);
-            return this.InternalServerError(MensajeErrorServidor);
-        }
+        if (resultado.EsExitoso)
+            return File(resultado.ArchivoBytes!, ContentTypeExcel, resultado.NombreArchivo!);
+        if (resultado.EsErrorValidacion)
+            return this.BadRequest(resultado.ErrorMensaje ?? MensajeErrorValidacionExportacionTexto);
+        return this.InternalServerError(resultado.ErrorMensaje ?? MensajeErrorServidor);
     }
 
     #endregion
