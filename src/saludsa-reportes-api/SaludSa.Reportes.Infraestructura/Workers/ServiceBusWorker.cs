@@ -2,7 +2,6 @@ using System.Text.Json;
 using Azure.Messaging.ServiceBus;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
@@ -25,17 +24,14 @@ public class ServiceBusWorker : BackgroundService
     };
 
     private readonly IServiceProvider _serviceProvider;
-    private readonly ILogger<ServiceBusWorker> _logger;
     private readonly IConfiguration _configuration;
     private ServiceBusProcessor? _processor;
 
     public ServiceBusWorker(
         IServiceProvider serviceProvider,
-        ILogger<ServiceBusWorker> logger,
         IConfiguration configuration)
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
     }
 
@@ -46,12 +42,6 @@ public class ServiceBusWorker : BackgroundService
         // Si no hay cadena de conexión configurada, el worker no se inicia (útil para desarrollo local)
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("ServiceBus:ConnectionString no está configurado. ServiceBusWorker no se iniciará. " +
-                    "Esto es normal en desarrollo local si no se usa Service Bus.");
-            }
-            
             // Esperar indefinidamente sin hacer nada, pero respondiendo a la cancelación
             try
             {
@@ -76,11 +66,6 @@ public class ServiceBusWorker : BackgroundService
         _processor.ProcessMessageAsync += ProcesarMensajeAsync;
         _processor.ProcessErrorAsync += ProcesarErrorAsync;
 
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("ServiceBusWorker iniciado, escuchando cola: {QueueName}", queueName);
-        }
-
         await _processor.StartProcessingAsync(stoppingToken);
 
         try
@@ -91,20 +76,11 @@ public class ServiceBusWorker : BackgroundService
         {
             // Esperado cuando se cancela
         }
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("ServiceBusWorker detenido");
-        }
     }
 
     private async Task ProcesarMensajeAsync(ProcessMessageEventArgs args)
     {
         var jobId = args.Message.Body.ToString();
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Procesando job desde Service Bus: {JobId}", jobId);
-        }
 
         try
         {
@@ -117,10 +93,6 @@ public class ServiceBusWorker : BackgroundService
             var job = await jobRepositorio.ObtenerPorIdAsync(jobId, args.CancellationToken);
             if (job == null)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Job no encontrado: {JobId}", jobId);
-                }
                 await args.CompleteMessageAsync(args.Message, args.CancellationToken);
                 return;
             }
@@ -129,16 +101,14 @@ public class ServiceBusWorker : BackgroundService
 
             await args.CompleteMessageAsync(args.Message, args.CancellationToken);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Error al procesar job desde Service Bus: {JobId}", jobId);
             await args.AbandonMessageAsync(args.Message, cancellationToken: args.CancellationToken);
         }
     }
 
     private Task ProcesarErrorAsync(ProcessErrorEventArgs args)
     {
-        _logger.LogError(args.Exception, "Error en Service Bus Processor: {ErrorSource}", args.ErrorSource);
         return Task.CompletedTask;
     }
 
@@ -158,11 +128,6 @@ public class ServiceBusWorker : BackgroundService
             job.Mensaje = "Iniciando generación del archivo...";
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
             await serviceBusService.PublicarEventoProgresoAsync(job.Id, job.Estado.ToString(), job.Progreso, job.Mensaje, cancellationToken);
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Procesando job: {JobId}, Tipo: {TipoReporte}", job.Id, job.TipoReporte);
-            }
 
             var filtrosJson = JsonDocument.Parse(job.FiltrosJson);
             byte[] archivoBytes;
@@ -275,17 +240,9 @@ public class ServiceBusWorker : BackgroundService
                 nombreArchivoFinal,
                 archivoBytes.Length,
                 cancellationToken);
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}",
-                    job.Id, nombreArchivoFinal);
-            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al procesar job: {JobId}", job.Id);
-
             job.Estado = EstadoExportJob.Fallido;
             job.FechaFinalizacion = DateTime.UtcNow;
             job.Mensaje = $"Error: {ex.Message}";

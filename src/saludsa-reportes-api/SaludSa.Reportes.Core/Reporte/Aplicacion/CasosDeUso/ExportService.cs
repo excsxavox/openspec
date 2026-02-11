@@ -4,7 +4,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Aplicacion.Servicios;
@@ -21,21 +20,18 @@ public class ExportService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly IConfiguration _configuration;
-    private readonly ILogger<ExportService> _logger;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly Dictionary<TipoReporte, Type> _providerTypes;
 
     /// <summary>
-    /// Inicializa el servicio con el proveedor de servicios, configuración y logger.
+    /// Inicializa el servicio con el proveedor de servicios y configuración.
     /// </summary>
     public ExportService(
         IServiceProvider serviceProvider,
-        IConfiguration configuration,
-        ILogger<ExportService> logger)
+        IConfiguration configuration)
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         // Configurar opciones de JSON para coincidir con la configuración del API
         // (camelCase y enums como strings)
@@ -166,7 +162,6 @@ public class ExportService
             var logoPath = _configuration["Exportacion:LogoPath"];
             if (string.IsNullOrEmpty(logoPath))
             {
-                _logger.LogWarning("Ruta de logos no configurada en appsettings");
                 return null;
             }
 
@@ -174,16 +169,14 @@ public class ExportService
             
             if (!File.Exists(rutaCompleta))
             {
-                _logger.LogWarning("Logo no encontrado para SponsorId: {SponsorId} en ruta: {Ruta}", sponsorId, rutaCompleta);
                 return null;
             }
 
             var logoBytes = await File.ReadAllBytesAsync(rutaCompleta);
             return logoBytes;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogWarning(ex, "Error al obtener logo para SponsorId: {SponsorId}", sponsorId);
             return null;
         }
     }

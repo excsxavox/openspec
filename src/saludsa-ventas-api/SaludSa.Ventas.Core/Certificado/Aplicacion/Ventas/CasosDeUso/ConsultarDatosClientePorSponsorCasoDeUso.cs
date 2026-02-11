@@ -1,5 +1,4 @@
 using System.Linq;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -21,7 +20,6 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
     private readonly IServicioCompania _servicioCompania;
-    private readonly ILoggerPort _loggerEventGrid;
     private const string KeyMensaje = "Mensaje";
 
     public ConsultarDatosClientePorSponsorCasoDeUso(
@@ -29,15 +27,13 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IContactoRepositorio contactoRepositorio,
-        IServicioCompania servicioCompania,
-        ILoggerPort loggerEventGrid)
+        IServicioCompania servicioCompania)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
         _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -82,17 +78,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
                 Sponsors = sponsorsUnicos
             };
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar datos de cliente por sponsor",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "NumeroIdentificacion", request.NumeroIdentificacion ?? "null" },
-                    { "IdSponsor", request.IdSponsor?.ToString() ?? "null" },
-                    { KeyMensaje, ex.Message }
-                });
             throw;
         }
     }
@@ -241,15 +228,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
                 ? nombreCompania 
                 : $"Sponsor {idTenant.ToString().Substring(0, 8)}";
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _loggerEventGrid.Warning(
-                "Error al obtener nombre de compañía, usando fallback",
-                new Dictionary<string, string>
-                {
-                    { "IdTenant", idTenant.ToString() },
-                    { KeyMensaje, ex.Message }
-                });
             // Retornar nombre genérico como fallback en caso de error
             return $"Sponsor {idTenant.ToString().Substring(0, 8)}";
         }
