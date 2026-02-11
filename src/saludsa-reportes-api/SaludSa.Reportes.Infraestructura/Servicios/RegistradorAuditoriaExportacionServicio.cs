@@ -81,7 +81,7 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
         }
         catch (Exception ex)
         {
-            RegistrarErrorAuditoria(ex, request.TipoReporte, request.Subreporte);
+            RegistrarErrorAuditoria(ex, tipoReporte, subreporte);
         }
     }
 
