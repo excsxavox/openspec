@@ -121,15 +121,7 @@ void EscribirErrorArranque(Exception ex, string fase)
 }
 
 WebApplication app;
-try
-{
-    app = builder.Build();
-}
-catch (Exception ex)
-{
-    EscribirErrorArranque(ex, "Build()");
-    throw;
-}
+app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
