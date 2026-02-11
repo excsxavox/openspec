@@ -159,8 +159,7 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<IServicioCompania>(sp =>
             new ServicioCompania(
-                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
-                sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>()));
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
         services.AddScoped<ICatalogoCertificadosServicio, CertificadoAdaptador>();

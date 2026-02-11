@@ -1,6 +1,5 @@
 using Grpc.Core;
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -11,16 +10,11 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioCompania : IServicioCompania
 {
     private readonly IUsuariosGrpcClient _usuariosGrpcClient;
-    private readonly ILoggerPort _loggerEventGrid;
-    private const string ClaveLogIdTenant = "IdTenant";
-    private const string ClaveLogMensaje = "Mensaje";
 
     public ServicioCompania(
-        IUsuariosGrpcClient usuariosGrpcClient,
-        ILoggerPort loggerEventGrid)
+        IUsuariosGrpcClient usuariosGrpcClient)
     {
         _usuariosGrpcClient = usuariosGrpcClient ?? throw new ArgumentNullException(nameof(usuariosGrpcClient));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
