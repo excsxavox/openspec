@@ -131,57 +131,39 @@ catch (Exception ex)
     throw;
 }
 
-try
+if (app.Environment.IsDevelopment())
 {
-    if (app.Environment.IsDevelopment())
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
     {
-        app.UseSwagger();
-        app.UseSwaggerUI(options =>
-        {
-            options.SwaggerEndpoint("/swagger/v1/swagger.json", "API Reportes SaludSa v1");
-            options.RoutePrefix = string.Empty;
-        });
-    }
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "API Reportes SaludSa v1");
+        options.RoutePrefix = string.Empty;
+    });
+}
 
 app.UseRouting();
-
 app.UseCors("PermitirTodo");
-
 app.UseAutenticacionJwt();
 app.UseAutorizacionPermisos();
 app.UseAuthentication();
 app.UseAuthorization();
 
-    app.MapControllers();
-    app.MapGet("/", () => Results.Ok(new
-    {
-        Mensaje = "API de Reportes SaludSa",
-        Version = "1.0.0",
-        Documentacion = "/swagger",
-        Timestamp = DateTime.Now
-    })).WithName("Root").WithTags("Info").ExcludeFromDescription();
-
-    app.MapHub<Reportes.Infraestructura.Servicios.ExportJobHub>("/hubs/exports");
-
-    app.MapGet("/api/reportes/salud", () => Results.Ok(new
-    {
-        Estado = "Saludable",
-        Servicio = "SaludSa.Reportes.Api",
-        Timestamp = DateTime.Now
-    })).WithName("HealthCheck").WithTags("Info").ExcludeFromDescription();
-}
-catch (Exception ex)
+app.MapControllers();
+app.MapGet("/", () => Results.Ok(new
 {
-    EscribirErrorArranque(ex, "Configuración del pipeline");
-    throw;
-}
+    Mensaje = "API de Reportes SaludSa",
+    Version = "1.0.0",
+    Documentacion = "/swagger",
+    Timestamp = DateTime.Now
+})).WithName("Root").WithTags("Info").ExcludeFromDescription();
 
-try
+app.MapHub<Reportes.Infraestructura.Servicios.ExportJobHub>("/hubs/exports");
+
+app.MapGet("/api/reportes/salud", () => Results.Ok(new
 {
-    await app.RunAsync();
-}
-catch (Exception ex)
-{
-    EscribirErrorArranque(ex, "RunAsync()");
-    throw;
-}
+    Estado = "Saludable",
+    Servicio = "SaludSa.Reportes.Api",
+    Timestamp = DateTime.Now
+})).WithName("HealthCheck").WithTags("Info").ExcludeFromDescription();
+
+await app.RunAsync();
