@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Reflection;
 using ClosedXML.Excel;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Configuration;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
@@ -52,14 +53,16 @@ public class ExcelReporteBuilder : IReporteBuilder
     private string? _filtroZonificacion;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
+    private readonly IConfiguration _configuration;
 
     /// <summary>
     /// Crea un nuevo builder con un libro y hoja "Reporte" listos para usar.
     /// </summary>
-    public ExcelReporteBuilder(ILoggerPort loggerEventGrid, IBlobStorageGrpcClient blobStorageGrpcClient)
+    public ExcelReporteBuilder(ILoggerPort loggerEventGrid, IBlobStorageGrpcClient blobStorageGrpcClient, IConfiguration configuration)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _blobStorageGrpcClient = blobStorageGrpcClient ?? throw new ArgumentNullException(nameof(blobStorageGrpcClient));
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _workbook = new XLWorkbook();
         _worksheet = _workbook.Worksheets.Add("Reporte");
         _worksheet.ShowGridLines = false;
@@ -272,7 +275,9 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <param name="fila">Fila donde se insertará el logo</param>
     private void AgregarLogoEnCelda(int fila)
     {
-        const string logoUrlIzquierdo = "https://stblobnexsadev.blob.core.windows.net/imagenes/ImagenesCertificados/Nexsalogo.png";
+        // Obtener la URL del logo desde configuración, con valor por defecto
+        var logoUrlIzquierdo = _configuration["Exportacion:LogoUrlIzquierdo"] 
+            ?? "https://stblobnexsadev.blob.core.windows.net/imagenes/ImagenesCertificados/Nexsalogo.png";
         
         try
         {
