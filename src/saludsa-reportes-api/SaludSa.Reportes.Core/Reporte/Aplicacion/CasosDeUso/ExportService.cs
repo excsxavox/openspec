@@ -1,4 +1,5 @@
 using System.Dynamic;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
@@ -8,6 +9,7 @@ using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Aplicacion.Servicios;
 using Reportes.Dominio.Entidades;
+using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Aplicacion.CasosDeUso;
 
@@ -312,8 +314,8 @@ public class ExportService
         // Tipos de reporte que requieren procesamiento de columnas dinámicas desde DESCRIPCION_JSON
         var tiposConColumnasDinamicas = new[]
         {
-            TipoReporte.Cancelaciones
-            // Agregar otros tipos de reporte aquí cuando se necesite
+            TipoReporte.Cancelaciones,
+            TipoReporte.VentasDesempeno
         };
 
         if (tiposConColumnasDinamicas.Contains(tipoReporte))
@@ -322,12 +324,25 @@ public class ExportService
             var servicioColumnasDinamicas = _serviceProvider.GetRequiredService<ProcesarColumnasDinamicasService>();
             var datosProcesados = servicioColumnasDinamicas.ProcesarConColumnasDinamicas(datos, "DescripcionJson");
             
+            // Generar mapeo de nombres basado en atributos ExcelColumnAttribute del tipo original
+            var mapeoNombres = GenerarMapeoNombresDesdeAtributos<TItem>();
+            
+            // Combinar con el mapeo personalizado del request (el del request tiene prioridad)
+            var mapeoFinal = new Dictionary<string, string>(mapeoNombres, StringComparer.OrdinalIgnoreCase);
+            if (columnMappings != null)
+            {
+                foreach (var kvp in columnMappings)
+                {
+                    mapeoFinal[kvp.Key] = kvp.Value;
+                }
+            }
+            
             // Llamar al método genérico con ExpandoObject usando reflexión
             var metodoAddTable = typeof(IReporteBuilder).GetMethod("AddTable");
             if (metodoAddTable != null)
             {
                 var metodoGenerico = metodoAddTable.MakeGenericMethod(typeof(System.Dynamic.ExpandoObject));
-                metodoGenerico.Invoke(builder, new object[] { datosProcesados, columnMappings ?? new Dictionary<string, string>() });
+                metodoGenerico.Invoke(builder, new object[] { datosProcesados, mapeoFinal });
             }
         }
         else
@@ -335,6 +350,31 @@ public class ExportService
             // Usar el método genérico normal sin procesamiento dinámico
             builder.AddTable(datos, columnMappings);
         }
+    }
+
+    /// <summary>
+    /// Genera un diccionario de mapeo de nombres de propiedades a nombres de columnas
+    /// basado en los atributos ExcelColumnAttribute del tipo.
+    /// </summary>
+    /// <typeparam name="T">Tipo del DTO</typeparam>
+    /// <returns>Diccionario con mapeo de nombres de propiedades a nombres de columnas</returns>
+    private static Dictionary<string, string> GenerarMapeoNombresDesdeAtributos<T>()
+    {
+        var tipo = typeof(T);
+        var propiedades = tipo.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        var mapeo = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var propiedad in propiedades)
+        {
+            var atributo = propiedad.GetCustomAttribute<ExcelColumnAttribute>();
+            if (atributo != null && !string.IsNullOrWhiteSpace(atributo.Name))
+            {
+                // Mapear el nombre de la propiedad C# al nombre del atributo ExcelColumn
+                mapeo[propiedad.Name] = atributo.Name;
+            }
+        }
+
+        return mapeo;
     }
 }
 
