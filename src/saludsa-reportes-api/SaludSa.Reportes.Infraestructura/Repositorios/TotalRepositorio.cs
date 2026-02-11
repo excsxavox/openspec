@@ -26,7 +26,7 @@ public class TotalRepositorio : ITotalRepositorio
     /// Tipo interno que representa el resultado del join de todas las tablas
     /// Solo incluye las propiedades de HechoContrato que realmente existen en la base de datos
     /// </summary>
-    private sealed class JoinResult
+    internal sealed class JoinResult
     {
         public HechoContratoProyectado hechos { get; set; } = null!;
         public DimCliente? cli { get; set; }
@@ -41,7 +41,7 @@ public class TotalRepositorio : ITotalRepositorio
     /// <summary>
     /// Proyección de HechoContrato con solo las columnas que existen en la base de datos
     /// </summary>
-    private sealed class HechoContratoProyectado
+    internal sealed class HechoContratoProyectado
     {
         public int? IdClientePlanProducto { get; set; }
         public int? IdCliente { get; set; }
@@ -548,43 +548,6 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
     /// <summary>
-    /// Tipo interno para datos materializados antes de convertir a DTOs.
-    /// </summary>
-    private sealed class DatosMaterializados
-    {
-        public string? TipoIdentificacion { get; set; }
-        public string? Identificacion { get; set; }
-        public string? NombresApellidos { get; set; }
-        public string? NumeroCertificado { get; set; }
-        public string? Nacionalidad { get; set; }
-        public string? FormaPago { get; set; }
-        public string? CedulaEjecutivo { get; set; }
-        public string? EjecutivoSponsor { get; set; }
-        public string? CargoEjecutivo { get; set; }
-        public long? CuotasCobradas { get; set; }
-        public long? CuotasDevueltas { get; set; }
-        public DateTime? FechaCoberturaDesde { get; set; }
-        public DateTime? FechaRealPrimerPago { get; set; }
-        public DateTime? FechaRealUltimoPago { get; set; }
-        public string? Estado { get; set; }
-        public long? Citas { get; set; }
-        public long? Quejas { get; set; }
-        public DateTime? FechaCoberturaHasta { get; set; }
-        public DateTime? FechaCancelacion { get; set; }
-        public string? MotivoCancelacion { get; set; }
-        public string? TipoVenta { get; set; }
-        public string? CedulaTitularPagador { get; set; }
-        public string? TitularPagador { get; set; }
-        public string? Producto { get; set; }
-        public string? PlanProducto { get; set; }
-        public DateTime? FechaActivacionPlan { get; set; }
-        public DateTime? FechaDigitalizacion { get; set; }
-        public decimal? ValoresDevueltos { get; set; }
-        public DateTime? UltimaFechaDevolucion { get; set; }
-        public string? DescripcionJson { get; set; }
-    }
-
-    /// <summary>
     /// Proyecta y materializa los datos desde la consulta LINQ a DTOs, procesando campos dinámicos.
     /// Este método elimina la duplicación entre ObtenerDatosPaginados y ConsultarTotalesParaExportarAsync.
     /// </summary>
@@ -592,9 +555,9 @@ public class TotalRepositorio : ITotalRepositorio
         IQueryable<JoinResult> queryOrdenada,
         CancellationToken cancellationToken)
     {
-        // Proyectar directamente a una estructura con los campos necesarios para evitar problemas de tipos al materializar
+        // Proyectar a tipo anónimo primero para que Entity Framework maneje correctamente los tipos de la BD
         var datosConJson = await queryOrdenada
-            .Select(x => new DatosMaterializados
+            .Select(x => new
             {
                 // Datos Identificación
                 TipoIdentificacion = x.cli != null ? x.cli.TipoIdentificacion : null,
@@ -635,59 +598,43 @@ public class TotalRepositorio : ITotalRepositorio
             })
             .ToListAsync(cancellationToken);
         
-        // Proyectar DTOs y procesar campos dinámicos desde DescripcionJson
-        return ConvertirDatosConJsonADtos(datosConJson);
-    }
-
-    /// <summary>
-    /// Convierte los datos materializados a DTOs, procesando campos dinámicos.
-    /// </summary>
-    private static List<ReporteTotalItemDto> ConvertirDatosConJsonADtos(List<DatosMaterializados> datosConJson)
-    {
-        return datosConJson.Select(x =>
+        // Convertir a DatosMaterializados después de materializar
+        var datosMaterializados = datosConJson.Select(x => new TotalRepositorioProyeccionHelper.DatosMaterializados
         {
-            var dto = CrearDtoDesdeDatosConJson(x);
-            var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(dto.DescripcionJson, null);
-            return dto with { CamposDinamicos = camposDinamicos };
+            TipoIdentificacion = x.TipoIdentificacion,
+            Identificacion = x.Identificacion,
+            NombresApellidos = x.NombresApellidos,
+            NumeroCertificado = x.NumeroCertificado,
+            Nacionalidad = x.Nacionalidad,
+            FormaPago = x.FormaPago,
+            CedulaEjecutivo = x.CedulaEjecutivo,
+            EjecutivoSponsor = x.EjecutivoSponsor,
+            CargoEjecutivo = x.CargoEjecutivo,
+            CuotasCobradas = x.CuotasCobradas,
+            CuotasDevueltas = x.CuotasDevueltas,
+            FechaCoberturaDesde = x.FechaCoberturaDesde,
+            FechaRealPrimerPago = x.FechaRealPrimerPago,
+            FechaRealUltimoPago = x.FechaRealUltimoPago,
+            Estado = x.Estado,
+            Citas = x.Citas,
+            Quejas = x.Quejas,
+            FechaCoberturaHasta = x.FechaCoberturaHasta,
+            FechaCancelacion = x.FechaCancelacion,
+            MotivoCancelacion = x.MotivoCancelacion,
+            TipoVenta = x.TipoVenta,
+            CedulaTitularPagador = x.CedulaTitularPagador,
+            TitularPagador = x.TitularPagador,
+            Producto = x.Producto,
+            PlanProducto = x.PlanProducto,
+            FechaActivacionPlan = x.FechaActivacionPlan,
+            FechaDigitalizacion = x.FechaDigitalizacion,
+            ValoresDevueltos = x.ValoresDevueltos,
+            UltimaFechaDevolucion = x.UltimaFechaDevolucion,
+            DescripcionJson = x.DescripcionJson
         }).ToList();
-    }
-
-    /// <summary>
-    /// Crea un DTO desde los datos materializados con JSON.
-    /// </summary>
-    private static ReporteTotalItemDto CrearDtoDesdeDatosConJson(DatosMaterializados x)
-    {
-        return new ReporteTotalItemDto(
-            x.TipoIdentificacion,
-            x.Identificacion,
-            x.NombresApellidos,
-            x.NumeroCertificado,
-            x.Nacionalidad,
-            x.FormaPago,
-            x.CedulaEjecutivo,
-            x.EjecutivoSponsor,
-            x.CargoEjecutivo,
-            x.CuotasCobradas,
-            x.CuotasDevueltas,
-            Formato.DateToString(x.FechaCoberturaDesde),
-            x.FechaRealPrimerPago != null ? Formato.DateToString(x.FechaRealPrimerPago) : null,
-            x.FechaRealUltimoPago != null ? Formato.DateToString(x.FechaRealUltimoPago) : null,
-            x.Estado,
-            x.Citas,
-            x.Quejas,
-            Formato.DateToString(x.FechaCoberturaHasta),
-            Formato.DateToString(x.FechaCancelacion),
-            x.MotivoCancelacion,
-            x.TipoVenta,
-            x.CedulaTitularPagador,
-            x.TitularPagador,
-            x.Producto,
-            x.PlanProducto,
-            x.FechaActivacionPlan != null ? Formato.DateToString(x.FechaActivacionPlan) : null,
-            Formato.DateTimeToString(x.FechaDigitalizacion),
-            x.ValoresDevueltos,
-            x.UltimaFechaDevolucion != null ? Formato.DateToString(x.UltimaFechaDevolucion) : null
-        ) with { DescripcionJson = x.DescripcionJson };
+        
+        // Proyectar DTOs y procesar campos dinámicos desde DescripcionJson
+        return TotalRepositorioProyeccionHelper.ConvertirDatosConJsonADtos(datosMaterializados);
     }
 
     // Métodos auxiliares para reducir complejidad cognitiva - solo propiedades simples
