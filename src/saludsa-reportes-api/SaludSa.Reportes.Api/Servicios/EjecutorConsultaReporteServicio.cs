@@ -95,13 +95,13 @@ public sealed class EjecutorConsultaReporteServicio : IEjecutorConsultaReporteSe
         return new ObjectResult(RespuestaApi.Error(500, "Error inesperado al construir la respuesta", (List<string>?)null)) { StatusCode = 500 };
     }
 
-    private static IActionResult CrearBadRequest(string mensaje)
+    private static BadRequestObjectResult CrearBadRequest(string mensaje)
     {
         var respuesta = RespuestaApi.Error(400, mensaje, (List<string>?)null);
         return new BadRequestObjectResult(respuesta);
     }
 
-    private static IActionResult CrearInternalServerError(string mensaje)
+    private static ObjectResult CrearInternalServerError(string mensaje)
     {
         var respuesta = RespuestaApi.Error(500, mensaje, (List<string>?)null);
         return new ObjectResult(respuesta) { StatusCode = 500 };

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Reportes.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
@@ -80,35 +81,28 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
         }
         catch (Exception ex)
         {
-            RegistrarErrorAuditoria(ex, tipoReporte, subreporte);
+            RegistrarErrorAuditoria(ex, request.TipoReporte, request.Subreporte);
         }
     }
 
     /// <inheritdoc />
     public async Task RegistrarAsync(
-        string tipoReporte,
-        string? subreporte,
-        object? filtros,
-        string? nombreArchivo,
-        long? tamanoArchivoBytes,
-        int? cantidadRegistros,
-        string resultadoOperacion,
-        string? mensajeDetalle = null,
+        RegistrarAuditoriaExportacionRequest request,
         CancellationToken cancellationToken = default)
     {
         try
         {
             var evento = new ReporteEvento
             {
-                TipoReporte = tipoReporte,
-                Subreporte = subreporte,
+                TipoReporte = request.TipoReporte,
+                Subreporte = request.Subreporte,
                 Accion = "Exportar",
-                FiltrosAplicados = filtros != null ? JsonSerializer.Serialize(filtros, OpcionesJson) : null,
-                NombreArchivo = nombreArchivo,
-                TamanoArchivoBytes = tamanoArchivoBytes,
-                CantidadRegistros = cantidadRegistros,
-                ResultadoOperacion = resultadoOperacion,
-                MensajeDetalle = mensajeDetalle,
+                FiltrosAplicados = request.Filtros != null ? JsonSerializer.Serialize(request.Filtros, OpcionesJson) : null,
+                NombreArchivo = request.NombreArchivo,
+                TamanoArchivoBytes = request.TamanoArchivoBytes,
+                CantidadRegistros = request.CantidadRegistros,
+                ResultadoOperacion = request.ResultadoOperacion,
+                MensajeDetalle = request.MensajeDetalle,
                 ServicioOrigen = _servicioOrigen,
                 FechaEvento = DateTime.UtcNow
             };
@@ -118,7 +112,7 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
         }
         catch (Exception ex)
         {
-            RegistrarErrorAuditoria(ex, tipoReporte, subreporte);
+            RegistrarErrorAuditoria(ex, request.TipoReporte, request.Subreporte);
         }
     }
 

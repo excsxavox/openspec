@@ -67,17 +67,6 @@ public class ReporteControlador : ControllerBase
     // Constantes para logs de acciones
     private const string AccionObtenerFiltros = "ObtenerFiltros";
 
-    /// <summary>Parámetros para registrar auditoría de exportación (S107: agrupa parámetros).</summary>
-    private sealed record RegistrarAuditoriaExportacionRequest(
-        string TipoReporte,
-        string? Subreporte,
-        object? Filtros,
-        string? NombreArchivo,
-        long? TamanoArchivoBytes,
-        int? CantidadRegistros,
-        string ResultadoOperacion,
-        string? MensajeDetalle = null);
-    
     private static readonly JsonSerializerOptions JsonSerializerOptions = new()
     {
         Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
@@ -1297,16 +1286,7 @@ public class ReporteControlador : ControllerBase
     /// Mapea el request interno a la llamada del registrador de auditoría.
     /// </summary>
     private Task RegistrarAuditoriaExportacionDesdeRequestAsync(RegistrarAuditoriaExportacionRequest request, CancellationToken ct) =>
-        _registradorAuditoria.RegistrarAsync(
-            request.TipoReporte,
-            request.Subreporte,
-            request.Filtros,
-            request.NombreArchivo,
-            request.TamanoArchivoBytes,
-            request.CantidadRegistros,
-            request.ResultadoOperacion,
-            request.MensajeDetalle,
-            ct);
+        _registradorAuditoria.RegistrarAsync(request, ct);
 
     #endregion
 

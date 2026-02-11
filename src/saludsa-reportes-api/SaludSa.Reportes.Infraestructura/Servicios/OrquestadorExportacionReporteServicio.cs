@@ -61,7 +61,9 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
         var errorValidacion = ValidarRequestExportacion(request);
         if (errorValidacion != null)
         {
-            await _registradorAuditoria.RegistrarAsync(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoValidacionFallida, "Validación de request fallida", cancellationToken);
+            await _registradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoValidacionFallida, "Validación de request fallida"),
+                cancellationToken);
             return ExportacionReporteResultado.ErrorValidacion(errorValidacion);
         }
 
@@ -70,19 +72,25 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
             var (archivoBytes, cantidadRegistros) = await _exportService.ExportAsync<TRequest, TItem>(tipoReporte, request, cancellationToken);
 
             LogFinExportacion(nombreReporte, request.NombreArchivo, archivoBytes.Length);
-            await _registradorAuditoria.RegistrarAsync(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso, null, cancellationToken);
+            await _registradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros, ResultadoExitoso),
+                cancellationToken);
 
             return ExportacionReporteResultado.Exitoso(archivoBytes, request.NombreArchivo, cantidadRegistros);
         }
         catch (ArgumentException ex)
         {
-            await _registradorAuditoria.RegistrarAsync(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoValidacionFallida, ex.Message, cancellationToken);
+            await _registradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoValidacionFallida, ex.Message),
+                cancellationToken);
             _logger.Warning("Error de validación en exportación", new Dictionary<string, string> { { ClaveError, ex.Message } });
             return ExportacionReporteResultado.ErrorValidacion(ex.Message);
         }
         catch (Exception ex)
         {
-            await _registradorAuditoria.RegistrarAsync(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoError, ex.Message, cancellationToken);
+            await _registradorAuditoria.RegistrarAsync(
+                new RegistrarAuditoriaExportacionRequest(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoError, ex.Message),
+                cancellationToken);
             _logger.Error($"Error al exportar {nombreReporte}", ex);
             return ExportacionReporteResultado.Error(ex.Message);
         }

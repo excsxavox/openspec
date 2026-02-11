@@ -1,3 +1,5 @@
+using Reportes.Aplicacion.Contratos;
+
 namespace Reportes.Aplicacion.Puertos;
 
 /// <summary>
@@ -26,14 +28,9 @@ public interface IRegistradorAuditoriaExportacion
     /// <summary>
     /// Registra un evento de auditoría de exportación.
     /// </summary>
+    /// <param name="request">Parámetros de la auditoría de exportación.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
     Task RegistrarAsync(
-        string tipoReporte,
-        string? subreporte,
-        object? filtros,
-        string? nombreArchivo,
-        long? tamanoArchivoBytes,
-        int? cantidadRegistros,
-        string resultadoOperacion,
-        string? mensajeDetalle = null,
+        RegistrarAuditoriaExportacionRequest request,
         CancellationToken cancellationToken = default);
 }
