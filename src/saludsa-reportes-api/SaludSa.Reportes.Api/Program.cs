@@ -3,10 +3,13 @@ using System.Text.Json.Serialization;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Infraestructura.Autorizacion;
+using Reportes.Api.Servicios;
 using Reportes.Aplicacion;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Infraestructura;
+using Reportes.Infraestructura.Servicios;
 using Microsoft.OpenApi.Models;
+using SaludSa.Compartido.Grpc.Clientes;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,12 +40,25 @@ builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
 // Registrar capas de la aplicación
 builder.Services.AgregarAplicacion();
 builder.Services.AgregarInfraestructura();
+builder.Services.AddScoped<IEjecutorExportacionReporteServicio, EjecutorExportacionReporteServicio>();
+builder.Services.AddScoped<IEjecutorConsultaReporteServicio, EjecutorConsultaReporteServicio>();
 
 // Logging y Auditoría con Event Grid (igual que Autenticación: mismo método y flujo)
 builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Reportes.Api");
 
 // Cliente gRPC Perfil (para obtener nombre de perfil del usuario en auditorías)
 builder.Services.AgregarClienteGrpcPerfil(builder.Configuration);
+
+// Clientes gRPC para exportación (Usuarios: sponsor/datos; BlobStorage: subir Excel)
+if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:UsuariosUrl"]))
+    builder.Services.AgregarClienteGrpcUsuarios(builder.Configuration);
+else
+    builder.Services.AddScoped<IUsuariosGrpcClient, UsuariosGrpcClientStub>();
+
+if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:BlobStorageUrl"]))
+    builder.Services.AgregarClienteGrpcBlobStorage(builder.Configuration);
+else
+    builder.Services.AddScoped<IBlobStorageGrpcClient, BlobStorageGrpcClientStub>();
 
 // Autenticación JWT (igual que Usuarios, Perfil, Ventas: token en cada petición para auditoría y [Authorize])
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);

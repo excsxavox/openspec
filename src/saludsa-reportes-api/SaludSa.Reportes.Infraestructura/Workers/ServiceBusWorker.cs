@@ -41,8 +41,11 @@ public class ServiceBusWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var connectionString = _configuration["ServiceBus:ConnectionString"]
-            ?? throw new InvalidOperationException("ServiceBus:ConnectionString no está configurado");
+        var connectionString = _configuration["ServiceBus:ConnectionString"];
+        if (string.IsNullOrEmpty(connectionString))
+        {
+            return;
+        }
 
         var queueName = _configuration["ServiceBus:ExportJobsQueue"] ?? "export-jobs-queue";
 
