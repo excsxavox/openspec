@@ -572,9 +572,20 @@ public class TotalRepositorio : ITotalRepositorio
         IQueryable<JoinResult> queryOrdenada,
         CancellationToken cancellationToken)
     {
-        // Proyectar a tipo anónimo primero para que Entity Framework maneje correctamente los tipos de la BD
-        var datosConJson = await queryOrdenada
-            .Select(x => new
+        var datosConJson = await MaterializarDatosDesdeBdAsync(queryOrdenada, cancellationToken);
+        return TotalRepositorioProyeccionHelper.ConvertirDatosConJsonADtos(datosConJson);
+    }
+
+    /// <summary>
+    /// Materializa los datos desde la base de datos proyectando a tipo anónimo.
+    /// IMPORTANTE: La proyección debe ser inline para que EF Core pueda traducirla a SQL.
+    /// </summary>
+    private static async Task<List<TotalRepositorioProyeccionHelper.DatosMaterializados>> MaterializarDatosDesdeBdAsync(
+        IQueryable<JoinResult> queryOrdenada,
+        CancellationToken cancellationToken)
+    {
+        return await queryOrdenada
+            .Select(x => new TotalRepositorioProyeccionHelper.DatosMaterializados
             {
                 TipoIdentificacion = x.cli != null ? x.cli.TipoIdentificacion : null,
                 Identificacion = x.cli != null ? x.cli.Identificacion : null,
@@ -618,49 +629,6 @@ public class TotalRepositorio : ITotalRepositorio
                 DescripcionJson = x.hechos.DescripcionJson
             })
             .ToListAsync(cancellationToken);
-        
-        // Convertir directamente a DTOs desde el tipo anónimo, procesando campos dinámicos
-        // IMPORTANTE: Convertir short? a int? DESPUÉS de la materialización (en memoria) para evitar errores de conversión en EF Core
-        return datosConJson.Select(x =>
-        {
-            var dto = new ReporteTotalItemDto
-            {
-                TipoIdentificacion = x.TipoIdentificacion,
-                Identificacion = x.Identificacion,
-                NombresApellidos = x.NombresApellidos,
-                NumeroCertificado = x.NumeroCertificado,
-                Nacionalidad = x.Nacionalidad,
-                FormaPago = x.FormaPago,
-                CedulaEjecutivo = x.CedulaEjecutivo,
-                EjecutivoSponsor = x.EjecutivoSponsor,
-                CargoEjecutivo = x.CargoEjecutivo,
-                CuotasCobradas = x.CuotasCobradas,
-                CuotasDevueltas = x.CuotasDevueltas,
-                FechaCoberturaDesde = Formato.DateToString(x.FechaCoberturaDesde),
-                FechaRealPrimerPago = x.FechaRealPrimerPago != null ? Formato.DateToString(x.FechaRealPrimerPago) : null,
-                FechaRealUltimoPago = x.FechaRealUltimoPago != null ? Formato.DateToString(x.FechaRealUltimoPago) : null,
-                Estado = x.Estado,
-                Citas = x.Citas,
-                Quejas = x.Quejas,
-                FechaCoberturaHasta = Formato.DateToString(x.FechaCoberturaHasta),
-                FechaCancelacion = Formato.DateToString(x.FechaCancelacion),
-                MotivoCancelacion = x.MotivoCancelacion,
-                TipoVenta = x.TipoVenta,
-                CedulaTitularPagador = x.CedulaTitularPagador,
-                TitularPagador = x.TitularPagador,
-                Producto = x.Producto,
-                PlanProducto = x.PlanProducto,
-                FechaActivacionPlan = x.FechaActivacionPlan != null ? Formato.DateToString(x.FechaActivacionPlan) : null,
-                FechaDigitalizacion = Formato.DateTimeToString(x.FechaDigitalizacion),
-                ValoresDevueltos = x.ValoresDevueltos,
-                UltimaFechaDevolucion = x.UltimaFechaDevolucion != null ? Formato.DateToString(x.UltimaFechaDevolucion) : null,
-                DescripcionJson = x.DescripcionJson
-            };
-            
-            var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(dto.DescripcionJson, null);
-            dto.CamposDinamicos = camposDinamicos;
-            return dto;
-        }).ToList();
     }
 
 }

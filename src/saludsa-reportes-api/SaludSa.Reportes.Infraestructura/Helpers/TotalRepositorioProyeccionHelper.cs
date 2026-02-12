@@ -1,5 +1,6 @@
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Repositorios;
+using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Infraestructura.Helpers;
@@ -21,17 +22,19 @@ internal static class TotalRepositorioProyeccionHelper
         public string? NumeroCertificado { get; set; }
         public string? Nacionalidad { get; set; }
         public string? FormaPago { get; set; }
+        public short? IdSucursal { get; set; }
+        public string? Sucursal { get; set; }
         public string? CedulaEjecutivo { get; set; }
         public string? EjecutivoSponsor { get; set; }
         public string? CargoEjecutivo { get; set; }
-        public long? CuotasCobradas { get; set; }
-        public long? CuotasDevueltas { get; set; }
+        public long CuotasCobradas { get; set; }
+        public long CuotasDevueltas { get; set; }
         public DateTime? FechaCoberturaDesde { get; set; }
         public DateTime? FechaRealPrimerPago { get; set; }
         public DateTime? FechaRealUltimoPago { get; set; }
         public string? Estado { get; set; }
-        public long? Citas { get; set; }
-        public long? Quejas { get; set; }
+        public long Citas { get; set; }
+        public long Quejas { get; set; }
         public DateTime? FechaCoberturaHasta { get; set; }
         public DateTime? FechaCancelacion { get; set; }
         public string? MotivoCancelacion { get; set; }
@@ -41,6 +44,14 @@ internal static class TotalRepositorioProyeccionHelper
         public string? Producto { get; set; }
         public string? PlanProducto { get; set; }
         public DateTime? FechaActivacionPlan { get; set; }
+        public int? IdGrupoProducto { get; set; }
+        public string? CmpNombreGrupoProducto { get; set; }
+        public string? Sponsor { get; set; }
+        public DateTime? CmpFechaVenta { get; set; }
+        public short? IdSponsor { get; set; }
+        public int? IdProducto { get; set; }
+        public int? IdPlanProducto { get; set; }
+        public short? IdVendedor { get; set; }
         public DateTime? FechaDigitalizacion { get; set; }
         public decimal? ValoresDevueltos { get; set; }
         public DateTime? UltimaFechaDevolucion { get; set; }
@@ -48,69 +59,79 @@ internal static class TotalRepositorioProyeccionHelper
     }
 
     /// <summary>
-    /// Proyecta un JoinResult a DatosMaterializados, reduciendo la complejidad cognitiva.
+    /// Proyecta un JoinResult a DatosMaterializados desde una expresión LINQ.
+    /// Este método se usa dentro de expresiones LINQ que EF Core traduce a SQL.
     /// </summary>
     internal static DatosMaterializados ProyectarJoinResultADatosMaterializados(TotalRepositorio.JoinResult x)
     {
         return new DatosMaterializados
         {
-            // Datos Identificación
-            TipoIdentificacion = x.cli?.TipoIdentificacion,
-            Identificacion = x.cli?.Identificacion,
-            NombresApellidos = x.cli?.NombresApellidos,
+            TipoIdentificacion = x.cli != null ? x.cli.TipoIdentificacion : null,
+            Identificacion = x.cli != null ? x.cli.Identificacion : null,
+            NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
             NumeroCertificado = x.hechos.NumeroCertificado,
-            Nacionalidad = x.cli?.Nacionalidad,
+            Nacionalidad = x.cli != null ? x.cli.Nacionalidad : null,
             FormaPago = x.hechos.FormaPago,
-            // Datos Comerciales
-            CedulaEjecutivo = x.eje?.CedulaEjecutivo,
-            EjecutivoSponsor = x.eje?.EjecutivoSponsor,
-            CargoEjecutivo = x.eje?.CargoEjecutivo,
-            // Métricas Financieras
-            CuotasCobradas = x.pag?.CuotasCobradas,
-            CuotasDevueltas = x.pag?.CuotasDevueltas,
+            IdSucursal = x.hechos.IdSucursal,
+            Sucursal = x.hechos.Sucursal,
+            CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
+            EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null,
+            CargoEjecutivo = x.eje != null ? x.eje.CargoEjecutivo : null,
+            CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
+            CuotasDevueltas = x.pag != null ? (x.pag.CuotasDevueltas ?? 0) : 0,
             FechaCoberturaDesde = x.hechos.FechaCoberturaDesde,
-            FechaRealPrimerPago = x.pag?.FechaRealPrimerPago,
-            FechaRealUltimoPago = x.pag?.FechaRealUltimoPago,
-            // Estados y Fechas
+            FechaRealPrimerPago = x.pag != null ? x.pag.FechaRealPrimerPago : null,
+            FechaRealUltimoPago = x.pag != null ? x.pag.FechaRealUltimoPago : null,
             Estado = x.hechos.Estado,
-            Citas = x.serv?.Citas,
-            Quejas = x.serv?.Quejas,
+            Citas = x.serv != null ? (x.serv.Citas ?? 0) : 0,
+            Quejas = x.serv != null ? (x.serv.Quejas ?? 0) : 0,
             FechaCoberturaHasta = x.hechos.FechaCoberturaHasta,
             FechaCancelacion = x.hechos.FechaCancelacion,
             MotivoCancelacion = x.hechos.MotivoCancelacion,
-            // Información Adicional
             TipoVenta = x.hechos.TipoVenta,
-            CedulaTitularPagador = x.tit?.CedulaTitularPagador,
-            TitularPagador = x.tit?.TitularPagador,
-            Producto = x.pro?.Producto,
-            PlanProducto = x.pro?.PlanProducto,
-            FechaActivacionPlan = x.pro?.FechaActivacionPlan,
-            // Otros
+            CedulaTitularPagador = x.tit != null ? x.tit.CedulaTitularPagador : null,
+            TitularPagador = x.tit != null ? x.tit.TitularPagador : null,
+            Producto = x.pro != null ? x.pro.Producto : null,
+            PlanProducto = x.pro != null ? x.pro.PlanProducto : null,
+            FechaActivacionPlan = x.pro != null ? x.pro.FechaActivacionPlan : null,
+            IdGrupoProducto = x.pro != null ? x.pro.IdGrupoProducto : null,
+            CmpNombreGrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+            Sponsor = x.hechos.Sponsor,
+            CmpFechaVenta = x.hechos.CmpFechaVenta,
+            IdSponsor = x.hechos.IdSponsor,
+            IdProducto = x.hechos.IdProducto,
+            IdPlanProducto = x.hechos.IdPlanProducto,
+            IdVendedor = x.hechos.IdVendedor,
             FechaDigitalizacion = x.hechos.FechaDigitalizacion,
-            ValoresDevueltos = x.dev?.ValoresDevueltos,
-            UltimaFechaDevolucion = x.dev?.UltimaFechaDevolucion,
+            ValoresDevueltos = x.dev != null ? x.dev.ValoresDevueltos : null,
+            UltimaFechaDevolucion = x.dev != null ? x.dev.UltimaFechaDevolucion : null,
             DescripcionJson = x.hechos.DescripcionJson
         };
     }
 
     /// <summary>
     /// Convierte los datos materializados a DTOs, procesando campos dinámicos.
+    /// IMPORTANTE: Convertir short? a int? DESPUÉS de la materialización (en memoria) para evitar errores de conversión en EF Core.
     /// </summary>
     internal static List<ReporteTotalItemDto> ConvertirDatosConJsonADtos(List<DatosMaterializados> datosConJson)
     {
-        return datosConJson.Select(x =>
-        {
-            var dto = CrearDtoDesdeDatosConJson(x);
-            var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(dto.DescripcionJson, null);
-            dto.CamposDinamicos = camposDinamicos;
-            return dto;
-        }).ToList();
+        return datosConJson.Select(ConvertirADto).ToList();
     }
 
     /// <summary>
-    /// Crea un DTO desde los datos materializados con JSON.
+    /// Convierte un registro proyectado a DTO, procesando campos dinámicos.
     /// </summary>
-    private static ReporteTotalItemDto CrearDtoDesdeDatosConJson(DatosMaterializados x)
+    private static ReporteTotalItemDto ConvertirADto(DatosMaterializados x)
+    {
+        var dto = CrearDtoBase(x);
+        AgregarCamposDinamicos(dto);
+        return dto;
+    }
+
+    /// <summary>
+    /// Crea el DTO base con todos los campos mapeados desde los datos proyectados.
+    /// </summary>
+    private static ReporteTotalItemDto CrearDtoBase(DatosMaterializados x)
     {
         return new ReporteTotalItemDto
         {
@@ -126,8 +147,8 @@ internal static class TotalRepositorioProyeccionHelper
             CuotasCobradas = x.CuotasCobradas,
             CuotasDevueltas = x.CuotasDevueltas,
             FechaCoberturaDesde = Formato.DateToString(x.FechaCoberturaDesde),
-            FechaRealPrimerPago = x.FechaRealPrimerPago != null ? Formato.DateToString(x.FechaRealPrimerPago) : null,
-            FechaRealUltimoPago = x.FechaRealUltimoPago != null ? Formato.DateToString(x.FechaRealUltimoPago) : null,
+            FechaRealPrimerPago = FormatearFecha(x.FechaRealPrimerPago),
+            FechaRealUltimoPago = FormatearFecha(x.FechaRealUltimoPago),
             Estado = x.Estado,
             Citas = x.Citas,
             Quejas = x.Quejas,
@@ -139,11 +160,28 @@ internal static class TotalRepositorioProyeccionHelper
             TitularPagador = x.TitularPagador,
             Producto = x.Producto,
             PlanProducto = x.PlanProducto,
-            FechaActivacionPlan = x.FechaActivacionPlan != null ? Formato.DateToString(x.FechaActivacionPlan) : null,
+            FechaActivacionPlan = FormatearFecha(x.FechaActivacionPlan),
             FechaDigitalizacion = Formato.DateTimeToString(x.FechaDigitalizacion),
             ValoresDevueltos = x.ValoresDevueltos,
-            UltimaFechaDevolucion = x.UltimaFechaDevolucion != null ? Formato.DateToString(x.UltimaFechaDevolucion) : null,
+            UltimaFechaDevolucion = FormatearFecha(x.UltimaFechaDevolucion),
             DescripcionJson = x.DescripcionJson
         };
+    }
+
+    /// <summary>
+    /// Agrega los campos dinámicos al DTO parseando el JSON de descripción.
+    /// </summary>
+    private static void AgregarCamposDinamicos(ReporteTotalItemDto dto)
+    {
+        var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(dto.DescripcionJson, null);
+        dto.CamposDinamicos = camposDinamicos;
+    }
+
+    /// <summary>
+    /// Formatea una fecha nullable a string, retornando null si la fecha es null.
+    /// </summary>
+    private static string? FormatearFecha(DateTime? fecha)
+    {
+        return fecha != null ? Formato.DateToString(fecha) : null;
     }
 }
