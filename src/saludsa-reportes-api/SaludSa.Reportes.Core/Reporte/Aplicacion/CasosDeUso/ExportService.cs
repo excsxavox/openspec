@@ -177,8 +177,8 @@ public class ExportService : IExportService
         }
 
         // Extraer y establecer filtros de productos, grupo de productos, plan y zonificación para la fila 5
-        var (grupoProductos, productos, plan, zonificacion) = ExtraerFiltrosProductosYZonificacion(request.Filtros);
-        builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, zonificacion);
+        var (grupoProductos, productos, plan, filtrosZonificacion) = ExtraerFiltrosProductosYZonificacion(request.Filtros);
+        builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, filtrosZonificacion);
 
             // Procesar columnas dinámicas si el tipo de reporte lo requiere
             ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
@@ -243,19 +243,20 @@ public class ExportService : IExportService
     /// <summary>
     /// Extrae los filtros de productos, grupo de productos, plan y zonificación del JsonElement.
     /// Si no vienen valores, retorna null para que se muestre "Todos".
+    /// Los filtros de zonificación retornan (NombreFiltro, Valor) para mostrar ej. "Agencia: 204" en lugar de genérico "Zonificación".
     /// Respeta la jerarquía: si grupoProductos es "Todos", no retorna productos ni plan.
     /// </summary>
-    private static (string? grupoProductos, string? productos, string? plan, string? zonificacion) ExtraerFiltrosProductosYZonificacion(System.Text.Json.JsonElement filtros)
+    private static (string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion) ExtraerFiltrosProductosYZonificacion(System.Text.Json.JsonElement filtros)
     {
         if (filtros.ValueKind != System.Text.Json.JsonValueKind.Object)
         {
-            return (null, null, null, null);
+            return (null, null, null, Array.Empty<(string, string)>());
         }
 
         var grupoProductos = ExtraerGrupoProductos(filtros);
         var productos = ExtraerProductos(filtros);
         var plan = ExtraerPlan(filtros);
-        var zonificacion = ExtraerZonificacion(filtros);
+        var filtrosZonificacion = ExtraerFiltrosZonificacionConNombres(filtros);
 
         // Jerarquía: si grupoProductos es "Todos", no mostrar productos ni plan
         if (EsTodos(grupoProductos))
@@ -264,7 +265,7 @@ public class ExportService : IExportService
             plan = null;
         }
 
-        return (grupoProductos, productos, plan, zonificacion);
+        return (grupoProductos, productos, plan, filtrosZonificacion);
     }
 
     /// <summary>
@@ -305,37 +306,65 @@ public class ExportService : IExportService
     }
 
     /// <summary>
-    /// Extrae el filtro de zonificación del JsonElement de forma dinámica.
-    /// Prioridad: 1) zonificacion explícito, 2) cualquier propiedad extra (jerarquía variable).
-    /// No asume campos fijos; pinta el valor que envía el frontend según su zonificación.
+    /// Extrae los filtros de zonificación con sus nombres reales (Agencia, Región, Zona, etc.).
+    /// Prioridad: 1) filtrosDinamicos (agencia, region, zona, sucursal, provincia, ciudad), 2) propiedades en raíz.
+    /// Retorna lista vacía si no hay filtros de zonificación (no mostrar "Zonificación: Todos").
     /// </summary>
-    private static string? ExtraerZonificacion(System.Text.Json.JsonElement filtros)
+    private static IReadOnlyList<(string Etiqueta, string Valor)> ExtraerFiltrosZonificacionConNombres(System.Text.Json.JsonElement filtros)
     {
-        // 1. Si viene zonificacion/zonificaciones explícito, usarlo
-        var nombresZonificacion = new[] { "zonificaciones", "Zonificaciones", "zonificacion", "Zonificacion" };
-        var zonificacion = BuscarYNormalizarValor(filtros, nombresZonificacion);
+        var resultado = new List<(string Etiqueta, string Valor)>();
 
-        // 2. Si no, tomar todas las propiedades que no son filtros estándar del reporte (jerarquía dinámica)
-        if (zonificacion == null)
+        // 1. Buscar dentro de filtrosDinamicos (estructura principal que envía el frontend)
+        if (filtros.TryGetProperty("filtrosDinamicos", out var fd) && fd.ValueKind == System.Text.Json.JsonValueKind.Object)
         {
-            zonificacion = ExtraerZonificacionDinamica(filtros);
+            AgregarFiltrosZonificacionDesdeJson(fd, resultado);
         }
 
-        return zonificacion;
+        // 2. Si no hay nada en filtrosDinamicos, buscar propiedades de zonificación en la raíz
+        if (resultado.Count == 0)
+        {
+            AgregarFiltrosZonificacionDesdeJson(filtros, resultado, excluirEstándar: true);
+        }
+
+        return resultado;
     }
 
     /// <summary>
-    /// Extrae zonificación de forma dinámica: concatena los valores de todas las propiedades
-    /// que no son filtros estándar del reporte (fechaDesde, fechaHasta, grupoProducto, etc.).
-    /// La jerarquía puede variar (region, zona, agencia, sucursal, provincia, etc.).
+    /// Mapea el nombre técnico del filtro al nombre para mostrar en Excel.
     /// </summary>
-    private static string? ExtraerZonificacionDinamica(System.Text.Json.JsonElement filtros)
+    private static string ObtenerNombreFiltroParaMostrar(string clave)
     {
-        if (filtros.ValueKind != System.Text.Json.JsonValueKind.Object)
+        return clave.ToLowerInvariant() switch
         {
-            return null;
-        }
+            "region" => "Región",
+            "zona" => "Zona",
+            "sucursal" => "Sucursal",
+            "agencia" => "Agencia",
+            "provincia" => "Provincia",
+            "ciudad" => "Ciudad",
+            _ => FormatearNombrePropiedad(clave)
+        };
+    }
 
+    private static string FormatearNombrePropiedad(string clave)
+    {
+        if (string.IsNullOrWhiteSpace(clave)) return clave;
+        return char.ToUpperInvariant(clave[0]) + (clave.Length > 1 ? clave[1..].ToLowerInvariant() : string.Empty);
+    }
+
+    /// <summary>
+    /// Claves conocidas de filtros de zonificación (para extraer de la raíz).
+    /// </summary>
+    private static readonly HashSet<string> ClavesZonificacion = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "region", "zona", "sucursal", "agencia", "provincia", "ciudad"
+    };
+
+    private static void AgregarFiltrosZonificacionDesdeJson(
+        System.Text.Json.JsonElement elemento,
+        List<(string Etiqueta, string Valor)> resultado,
+        bool excluirEstándar = false)
+    {
         var filtrosExcluidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "fechaDesde", "fechaHasta", "tipoFecha", "grupoProducto", "gruposProducto", "grupoProductos",
@@ -343,22 +372,22 @@ public class ExportService : IExportService
             "zonificacion", "zonificaciones", "filtrosDinamicos"
         };
 
-        var partes = new List<string>();
-        foreach (var prop in filtros.EnumerateObject())
+        foreach (var prop in elemento.EnumerateObject())
         {
-            if (filtrosExcluidos.Contains(prop.Name) || prop.Value.ValueKind == System.Text.Json.JsonValueKind.Null)
+            if (prop.Value.ValueKind == System.Text.Json.JsonValueKind.Null) continue;
+            if (excluirEstándar)
             {
-                continue;
+                if (filtrosExcluidos.Contains(prop.Name)) continue;
+                if (!ClavesZonificacion.Contains(prop.Name)) continue;
             }
 
             var valor = NormalizarValorFiltro(prop.Value);
             if (!string.IsNullOrWhiteSpace(valor))
             {
-                partes.Add(valor);
+                var etiqueta = ObtenerNombreFiltroParaMostrar(prop.Name);
+                resultado.Add((etiqueta, valor));
             }
         }
-
-        return partes.Count > 0 ? string.Join(" | ", partes) : null;
     }
 
     /// <summary>

@@ -52,7 +52,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     private string? _filtroGrupoProductos;
     private string? _filtroProductos;
     private string? _filtroPlan;
-    private string? _filtroZonificacion;
+    private IReadOnlyList<(string Etiqueta, string Valor)>? _filtrosZonificacion;
     private readonly ILoggerPort? _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly IConfiguration _configuration;
@@ -114,13 +114,13 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <param name="grupoProductos">Valor del filtro de grupo de productos (si es null o vacío, se mostrará "Todos")</param>
     /// <param name="productos">Valor del filtro de productos (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
     /// <param name="plan">Valor del filtro de plan (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
-    /// <param name="zonificacion">Valor del filtro de zonificación (si es null o vacío, se mostrará "Todos")</param>
-    public void SetFiltrosProductosYZonificacion(string? grupoProductos, string? productos, string? plan, string? zonificacion)
+    /// <param name="filtrosZonificacion">Lista de (Etiqueta, Valor) para zonificación. Si vacía, no se muestra.</param>
+    public void SetFiltrosProductosYZonificacion(string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)>? filtrosZonificacion)
     {
         _filtroGrupoProductos = grupoProductos;
         _filtroProductos = productos;
         _filtroPlan = plan;
-        _filtroZonificacion = zonificacion;
+        _filtrosZonificacion = filtrosZonificacion;
     }
 
     /// <summary>
@@ -904,7 +904,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// Agrega los filtros de grupo de productos, productos, plan y zonificación en la fila 5 del reporte.
     /// Los filtros se muestran en dos columnas verticales:
     /// - Columna izquierda (B): Grupo de Producto, Producto, Plan (hacia abajo)
-    /// - Columna derecha (D): Zonificación (hacia abajo)
+    /// - Columna derecha (D): Filtros de zonificación con nombre real (Agencia, Región, Zona, etc.). Si vacío, no se muestra.
     /// Respeta la jerarquía: si grupoProductos es "Todos", no se muestran productos ni plan.
     /// Si no vienen valores en los filtros, muestra "Todos".
     /// </summary>
@@ -914,37 +914,44 @@ public class ExcelReporteBuilder : IReporteBuilder
         const int filaInicio = 5;
         const int columnaProductos = ColumnaInicioContenido; // Columna B
         const int columnaZonificacion = ColumnaInicioContenido + 2; // Columna D
-        
+
         int filaActualProductos = filaInicio;
         int filaActualZonificacion = filaInicio;
-        
+
         // Verificar si grupoProductos es "Todos" para aplicar jerarquía
-        bool esGrupoProductosTodos = !string.IsNullOrWhiteSpace(_filtroGrupoProductos) && 
+        bool esGrupoProductosTodos = !string.IsNullOrWhiteSpace(_filtroGrupoProductos) &&
                                      _filtroGrupoProductos.Equals("Todos", StringComparison.OrdinalIgnoreCase);
-        
+
         // COLUMNA IZQUIERDA: Filtros de Productos (vertical, hacia abajo)
         // Grupo de Productos (siempre se muestra)
         AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Grupo de Producto:", _filtroGrupoProductos);
-        
+
         // Productos (solo si grupoProductos NO es "Todos")
         if (!esGrupoProductosTodos)
         {
             AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Producto:", _filtroProductos);
-            
+
             // Plan (solo si grupoProductos NO es "Todos")
             AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Plan:", _filtroPlan);
         }
-        
-        // COLUMNA DERECHA: Filtros de Zonificación (vertical, hacia abajo)
-        AgregarFiltroVertical(filaActualZonificacion, columnaZonificacion, "Zonificación:", _filtroZonificacion);
-        
+
+        // COLUMNA DERECHA: Filtros de zonificación con nombre real (Agencia, Región, Zona, etc.)
+        // Si hay filtros, mostrar cada uno con su etiqueta. Si vacío, no mostrar nada.
+        if (_filtrosZonificacion != null && _filtrosZonificacion.Count > 0)
+        {
+            foreach (var (etiqueta, valor) in _filtrosZonificacion)
+            {
+                AgregarFiltroVertical(filaActualZonificacion++, columnaZonificacion, $"{etiqueta}:", valor);
+            }
+        }
+
         // Ajustar altura de las filas utilizadas
-        int ultimaFilaUsada = Math.Max(filaActualProductos - 1, filaActualZonificacion);
+        int ultimaFilaUsada = Math.Max(filaActualProductos - 1, filaActualZonificacion - 1);
         for (int fila = filaInicio; fila <= ultimaFilaUsada; fila++)
         {
             _worksheet.Row(fila).Height = 20;
         }
-        
+
         return ultimaFilaUsada;
     }
 
