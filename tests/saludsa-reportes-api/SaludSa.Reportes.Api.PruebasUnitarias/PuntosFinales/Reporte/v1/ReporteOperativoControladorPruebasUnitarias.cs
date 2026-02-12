@@ -77,7 +77,7 @@ public class ReporteOperativoControladorPruebasUnitarias
 
         var ventas = new ReporteCasosDeUsoVentas(
             new ConsultarVentasCasoDeUso(mockVentaRepo.Object, NullLogger<ConsultarVentasCasoDeUso>.Instance),
-            new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, NullLogger<ConsultarTotalesCasoDeUso>.Instance),
+            new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
             new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object));
 
         var desempeno = new ReporteCasosDeUsoDesempeno(
@@ -159,7 +159,7 @@ public class ReporteOperativoControladorPruebasUnitarias
 
         var ventas = new ReporteCasosDeUsoVentas(
             new ConsultarVentasCasoDeUso(mockVentaRepo.Object, NullLogger<ConsultarVentasCasoDeUso>.Instance),
-            new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, NullLogger<ConsultarTotalesCasoDeUso>.Instance),
+            new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
             new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object));
         var desempeno = new ReporteCasosDeUsoDesempeno(
             new ObtenerFiltrosVentasDesempenoCasoDeUso(mockDesempenoRepo.Object, mockLoggerPort.Object),
