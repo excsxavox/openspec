@@ -100,7 +100,7 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
         }
         catch (Exception ex)
         {
-            throw new RpcException(new Status(StatusCode.Internal, "Error al validar sesión"));
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al validar sesión: {ex.Message}"));
         }
     }
 
