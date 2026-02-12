@@ -605,21 +605,19 @@ public class ExcelReporteBuilder : IReporteBuilder
             return mappedName;
         }
 
-        // 2. SEGUNDA PRIORIDAD: Casos especiales hardcodeados (mantener compatibilidad con código existente)
+        // 2. SEGUNDA PRIORIDAD: Casos especiales hardcodeados (solo para columnas dinámicas o casos que no pueden generarse automáticamente)
         var mapeoEspecifico = nombrePropiedad switch
         {
             // Casos especiales que no pueden generarse automáticamente
-            "NumeroCertificado" => "NUM. CERTIFICADO", // Requiere punto después de NUM
+            "NumeroCertificado" => "NUM. CERTIFICADO", // Requiere punto después de NUM (solo si no tiene atributo ExcelColumn)
             
-            // Reporte de Cancelaciones (mantener hasta que se refactorice)
-            "CmpNombreGrupoProducto" => "GRUPO PRODUCTO",
-            "CmpProducto" => "PRODUCTO",
-            "CmpPlanProducto" => "PLAN",
+            // Columnas dinámicas de JSON (no tienen atributos ExcelColumn)
             "DescripcionJson" => "ZONIFICACIÓN",
             "IdJson" => "ZONIFICACIÓN", // Mantener compatibilidad por si acaso
-            "FechaRegistro" => "FECHA REGISTRO",
-            "MotivoCancelacion" => "MOTIVO CANCELACIÓN",
-            "ResponsableCancelacion" => "RESPONSABLE CANCELACIÓN",
+            
+            // NOTA: Los casos especiales para ReporteCancelacionesItemDto ya no son necesarios
+            // porque ahora se usan los atributos ExcelColumn definidos en el DTO.
+            // Se mantienen solo para compatibilidad con código legacy si existe.
             
             _ => null
         };

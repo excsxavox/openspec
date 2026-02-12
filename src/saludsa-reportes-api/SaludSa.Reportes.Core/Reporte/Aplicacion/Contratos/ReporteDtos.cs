@@ -495,22 +495,63 @@ public record ReporteCancelacionesConsultaRequest(
 /// </summary>
 public class ReporteCancelacionesItemDto
 {
+    // Orden según requerimiento funcional: RESPONSABLE CANCELACIÓN, SPONSOR, GRUPO PRODUCTO, PRODUCTO, PLAN, NUM. CERTIFICADO, etc.
+    // Los nombres de columnas siguen el formato "NOMBRE EN REPORTES ACTUALES (Referencia)" del requerimiento
+    // IMPORTANTE: Order = 0 para propiedades que van ANTES de columnas dinámicas, Order > 0 para propiedades que van DESPUÉS
+    
+    [property: ExcelColumn(Name = "EJECUTIVO CALL CENTER", Order = 0)]
     public string? ResponsableCancelacion { get; set; }      // 1. RESPONSABLE CANCELACIÓN
+
+    [property: ExcelColumn(Name = "EMPRESA", Order = 0)]
     public string? Sponsor { get; set; }                      // 2. SPONSOR
+
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 0)]
     public string? CmpNombreGrupoProducto { get; set; }      // 3. GRUPO PRODUCTO
+
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 0)]
     public string? CmpProducto { get; set; }                  // 4. PRODUCTO
+
+    [property: ExcelColumn(Name = "PLAN", Order = 0)]
     public string? CmpPlanProducto { get; set; }              // 5. PLAN
+
+    [property: ExcelColumn(Name = "CERTIFICADO", Order = 0)]
     public string? NumeroCertificado { get; set; }            // 6. NUM. CERTIFICADO
+
+    [property: ExcelColumn(Name = "CÉDULA CLIENTE", Order = 0)]
     public string? IdentificacionTitular { get; set; }        // 7. IDENTIFICACIÓN TITULAR
+
+    [property: ExcelColumn(Name = "NOMBRE CLIENTE", Order = 0)]
     public string? NombreTitular { get; set; }                // 8. NOMBRE TITULAR
+
+    [property: ExcelColumn(Name = "FECHA VENTA", Order = 0)]
     public string? FechaVenta { get; set; }                   // 9. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
+
+    [property: ExcelColumn(Name = "CUOTAS COBRADAS", Order = 0)]
     public long? CuotasCobradas { get; set; }                  // 10. CUOTAS COBRADAS
+
+    [property: ExcelColumn(Name = "CÉDULA EJECUTIVO SPONSOR", Order = 0)]
     public string? IdentificacionVendedor { get; set; }       // 11. IDENTIFICACIÓN VENDEDOR
+
+    [property: ExcelColumn(Name = "EJECUTIVO SPONSOR", Order = 0)]
     public string? NombreVendedor { get; set; }               // 12. NOMBRE VENDEDOR
+
+    // Nota: Las columnas de zonificación (REGION, ZONA, AGENCIA, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
+    // después de NOMBRE VENDEDOR (Order = 0) y antes de ESTADO (Order = 1)
+    // El nombre de estas columnas dinámicas se mantiene según el nombre de la clave en el JSON
+
+    [property: ExcelColumn(Name = "ESTADO", Order = 1)]
     public string? Estado { get; set; }                        // 14. ESTADO
+
+    [property: ExcelColumn(Name = "FECHA REGISTRO", Order = 2)]
     public string? FechaRegistro { get; set; }                 // 15. FECHA REGISTRO (Formato: dd/MM/yyyy HH:mm:ss)
+
+    [property: ExcelColumn(Name = "MOTIVO CANCELACIÓN", Order = 3)]
     public string? MotivoCancelacion { get; set; }             // 16. MOTIVO CANCELACIÓN
+
+    [property: ExcelColumn(Name = "OBSERVACIÓN", Order = 4)]
     public string? Observaciones { get; set; }                 // 17. OBSERVACIONES
+
+    [property: ExcelColumn(Name = "CANAL", Order = 5)]
     public string? Canal { get; set; }                          // 18. CANAL
 
     /// <summary>
@@ -518,6 +559,7 @@ public class ReporteCancelacionesItemDto
     /// No se serializa en las respuestas JSON de la API, solo se usa para generar columnas dinámicas en Excel
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]
+    [ExcelColumn(Hidden = true)]
     public string? DescripcionJson { get; set; }
 }
 
