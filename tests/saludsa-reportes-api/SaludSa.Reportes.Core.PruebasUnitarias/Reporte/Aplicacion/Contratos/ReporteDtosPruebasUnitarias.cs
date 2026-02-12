@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
 
 namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.Contratos;
