@@ -614,10 +614,16 @@ public class ExportService : IExportService
             if (primerRegistro != null)
             {
                 // Las columnas dinámicas son las que no están en el mapeo original
+                // Convertir TODAS las columnas dinámicas a MAYÚSCULAS para el reporte de cancelaciones
                 primerRegistro.Keys
                     .Where(clave => !mapeoNombres.ContainsKey(clave))
                     .ToList()
-                    .ForEach(clave => mapeoNombres[clave] = clave.ToUpper());
+                    .ForEach(clave => 
+                    {
+                        // Convertir a mayúsculas usando FormatoTexto para mantener consistencia
+                        var nombreMayusculas = FormatoTexto.ConvertirAFormatoEncabezado(clave);
+                        mapeoNombres[clave] = nombreMayusculas;
+                    });
             }
             
             // Combinar con el mapeo personalizado del request (el del request tiene prioridad)
