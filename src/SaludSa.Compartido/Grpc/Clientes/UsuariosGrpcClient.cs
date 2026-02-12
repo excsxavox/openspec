@@ -53,12 +53,14 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         Guid idZona,
         CancellationToken cancellationToken = default)
     {
-        var solicitud = new ObtenerZonaPorIdSolicitud
+        try
         {
-            IdZona = idZona.ToString()
-        };
+            var solicitud = new ObtenerZonaPorIdSolicitud
+            {
+                IdZona = idZona.ToString()
+            };
 
-        var respuesta = await _cliente.ObtenerZonaPorIdAsync(solicitud, cancellationToken: cancellationToken);
+            var respuesta = await _cliente.ObtenerZonaPorIdAsync(solicitud, cancellationToken: cancellationToken);
 
             return new ZonaRespuestaDto(
                 IdZona: Guid.Parse(respuesta.IdZona),
