@@ -197,8 +197,9 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
                 _logger.LogDebug("Extrayendo ID de usuario de JWE");
             }
 
-            // Para JWE necesitamos desencriptar primero
+            // Para JWE: desencriptar y validar firma del JWT interno (misma clave que ValidarAccessToken)
             var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
+            var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
             var decryptionKeyBytes = DerivarClave256Bits(secretKey);
             var decryptionKey = new SymmetricSecurityKey(decryptionKeyBytes);
 
@@ -207,7 +208,8 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
                 ValidateIssuer = false,
                 ValidateAudience = false,
                 ValidateLifetime = false,
-                ValidateIssuerSigningKey = false,
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = signingKey,
                 TokenDecryptionKey = decryptionKey
             };
 
