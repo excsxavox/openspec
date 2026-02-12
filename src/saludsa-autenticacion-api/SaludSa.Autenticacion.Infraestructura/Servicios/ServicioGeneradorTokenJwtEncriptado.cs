@@ -73,6 +73,8 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
 
             // Obtener claves desde Key Vault
             var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
+            
+            // Para firma usar la clave original
             var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
             
             // Para JWE con A256KW, la clave debe ser exactamente 256 bits (32 bytes)
@@ -138,9 +140,11 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
             }
 
             var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
             
-            // Para JWE, usar la misma clave derivada de 256 bits
+            // Para firma usar la clave original
+            var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
+            
+            // Para JWE, usar la clave derivada de 256 bits para desencriptación
             var decryptionKeyBytes = DerivarClave256Bits(secretKey);
             var decryptionKey = new SymmetricSecurityKey(decryptionKeyBytes);
 
@@ -155,7 +159,7 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
                 ValidateIssuerSigningKey = true,
                 ValidIssuer = issuer,
                 ValidAudience = audience,
-                IssuerSigningKey = key,
+                IssuerSigningKey = signingKey,
                 // JWE: Configurar la clave para desencriptar
                 TokenDecryptionKey = decryptionKey,
                 ClockSkew = TimeSpan.Zero
@@ -166,8 +170,15 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
             var claims = new Dictionary<string, string>();
             foreach (var claim in principal.Claims)
             {
-                var claveNormalizada = NormalizarTipoClaim(claim.Type);
-                claims[claveNormalizada] = claim.Value;
+                // Mapear nombres completos de esquema a nombres cortos JWT
+                var claimType = claim.Type switch
+                {
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier" => "sub",
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress" => "email",
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name" => "name",
+                    _ => claim.Type
+                };
+                claims[claimType] = claim.Value;
             }
 
             if (_logger.IsEnabled(LogLevel.Debug))
@@ -199,7 +210,11 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
 
             // Para JWE: desencriptar y validar firma del JWT interno (misma clave que ValidarAccessToken)
             var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
+            
+            // Para firma usar la clave original
             var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
+            
+            // Para JWE, usar la clave derivada de 256 bits para desencriptación
             var decryptionKeyBytes = DerivarClave256Bits(secretKey);
             var decryptionKey = new SymmetricSecurityKey(decryptionKeyBytes);
 
@@ -208,14 +223,18 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
                 ValidateIssuer = false,
                 ValidateAudience = false,
                 ValidateLifetime = false,
-                ValidateIssuerSigningKey = true,
+                ValidateIssuerSigningKey = false,
                 IssuerSigningKey = signingKey,
                 TokenDecryptionKey = decryptionKey
             };
 
             var principal = _tokenHandler.ValidateToken(accessToken, validationParameters, out _);
-            // Usar la misma normalización que ValidarAccessToken para localizar "sub" (puede venir como Sub o NameIdentifier)
-            foreach (var claim in principal.Claims)
+            // Buscar el claim 'sub' tanto por nombre corto como por nombre completo de esquema
+            var subClaim = principal.Claims.FirstOrDefault(c => 
+                c.Type == JwtRegisteredClaimNames.Sub || 
+                c.Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier");
+
+            if (subClaim != null && Guid.TryParse(subClaim.Value, out var idUsuario))
             {
                 var clave = NormalizarTipoClaim(claim.Type);
                 if (clave == JwtRegisteredClaimNames.Sub && Guid.TryParse(claim.Value, out var idUsuario))
@@ -253,6 +272,11 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
 
             // Para JWE necesitamos desencriptar primero
             var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
+            
+            // Para firma usar la clave original
+            var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
+            
+            // Para JWE, usar la clave derivada de 256 bits para desencriptación
             var decryptionKeyBytes = DerivarClave256Bits(secretKey);
             var decryptionKey = new SymmetricSecurityKey(decryptionKeyBytes);
 
@@ -262,6 +286,7 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
                 ValidateAudience = false,
                 ValidateLifetime = false,
                 ValidateIssuerSigningKey = false,
+                IssuerSigningKey = signingKey,
                 TokenDecryptionKey = decryptionKey
             };
 
