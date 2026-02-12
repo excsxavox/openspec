@@ -819,7 +819,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         {
             var dataCell = _worksheet.Cell(_filaActual, columnaActual);
             dataCell.Style.Font.FontName = FuenteCalibri;
-            dataCell.Style.Font.FontSize = 11;
+            dataCell.Style.Font.FontSize = 10;
             AplicarFormatoCelda(dataCell, valor);
             dataCell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
             dataCell.Style.Border.OutsideBorderColor = XLColor.Black;
