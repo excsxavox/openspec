@@ -35,7 +35,7 @@ public class ObtenerJerarquiaZonasCasoDeUso
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta con la jerarquía completa de zonas</returns>
     /// <exception cref="ArgumentException">Si el ID del tenant es inválido</exception>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentran zonas para la compañía</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si no se encuentran zonas para la compañía</exception>
     public async Task<JerarquiaZonasRespuesta> EjecutarAsync(
         Guid idCompania, // NOTA: Ahora representa IdTenant de CompaniaNegocio
         CancellationToken cancellationToken = default)
@@ -68,7 +68,7 @@ public class ObtenerJerarquiaZonasCasoDeUso
             {
                 _logger.LogWarning(ex, "Error al obtener jerarquía de zonas para IdCompania: {IdCompania}", idCompania);
             }
-            throw new EntidadNoEncontradaExcepcion("Zonas", $"No se encontraron zonas para la compañía {idCompania}");
+            throw new EntidadNoEncontradaException("Zonas", $"No se encontraron zonas para la compañía {idCompania}");
         }
     }
 

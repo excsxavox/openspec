@@ -41,7 +41,7 @@ public class ObtenerMenuUsuarioCasoDeUso
     /// <param name="idUsuario">ID del usuario para obtener su menú</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Menú completo del usuario con estructura jerárquica</returns>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si el usuario no tiene un perfil activo asignado</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el usuario no tiene un perfil activo asignado</exception>
     public async Task<MenuUsuarioRespuesta> EjecutarAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default)
@@ -58,7 +58,7 @@ public class ObtenerMenuUsuarioCasoDeUso
 
         if (usuarioPerfil == null)
         {
-            throw new EntidadNoEncontradaExcepcion("PerfilUsuario", idUsuario);
+            throw new EntidadNoEncontradaException("PerfilUsuario", idUsuario);
         }
 
         if (_logger.IsEnabled(LogLevel.Information))

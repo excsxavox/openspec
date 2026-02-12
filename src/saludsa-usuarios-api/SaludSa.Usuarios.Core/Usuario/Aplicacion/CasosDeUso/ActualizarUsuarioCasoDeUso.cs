@@ -56,7 +56,7 @@ public partial class ActualizarUsuarioCasoDeUso
     /// <param name="solicitud">Solicitud con los datos actualizados del usuario</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta con el usuario actualizado</returns>
-    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe</exception>
+    /// <exception cref="UsuarioNoEncontradoException">Si el usuario no existe</exception>
     public async Task<UsuarioRespuesta> EjecutarAsync(
         ActualizarUsuarioSolicitud solicitud,
         CancellationToken cancellationToken = default)
@@ -65,25 +65,25 @@ public partial class ActualizarUsuarioCasoDeUso
         var usuario = await _usuarioRepositorio.ObtenerPorIdAsync(solicitud.IdUsuario, cancellationToken);
         if (usuario == null)
         {
-            throw new UsuarioNoEncontradoExcepcion(solicitud.IdUsuario);
+            throw new UsuarioNoEncontradoException(solicitud.IdUsuario);
         }
 
         // Validar que el perfil exista y esté activo (vía gRPC)
         var perfilActivo = await _servicioPerfilUsuario.VerificarPerfilActivoAsync(solicitud.IdPerfil, cancellationToken);
         if (!perfilActivo)
         {
-            throw new EntidadNoEncontradaExcepcion("Perfil", solicitud.IdPerfil);
+            throw new EntidadNoEncontradaException("Perfil", solicitud.IdPerfil);
         }
 
         // Validar que TipoIdentificacion y CodigoIdentificacion sean proporcionados
         if (solicitud.TipoIdentificacion == Guid.Empty)
         {
-            throw new ValidacionDominioExcepcion("El TipoIdentificacion es requerido");
+            throw new ValidacionDominioException("El TipoIdentificacion es requerido");
         }
 
         if (string.IsNullOrWhiteSpace(solicitud.CodigoIdentificacion))
         {
-            throw new ValidacionDominioExcepcion("El CodigoIdentificacion es requerido");
+            throw new ValidacionDominioException("El CodigoIdentificacion es requerido");
         }
 
         // Validar identificación según el código de identificación
@@ -251,7 +251,7 @@ public partial class ActualizarUsuarioCasoDeUso
 
         if (!zonaExiste)
         {
-            throw new EntidadNoEncontradaExcepcion("Zona Jerárquica", idZonaJerarquia);
+            throw new EntidadNoEncontradaException("Zona Jerárquica", idZonaJerarquia);
         }
 
         // Validar que la zona pertenece al mismo tenant
@@ -261,7 +261,7 @@ public partial class ActualizarUsuarioCasoDeUso
 
         if (zona != null && zona.IdCompania != idCompania)
         {
-            throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece al tenant del usuario");
+            throw new ValidacionDominioException("La zona jerárquica no pertenece al tenant del usuario");
         }
 
         // Primero verificar si ya existe una relación con el par exacto (IdUsuario, IdZona) solicitado
@@ -382,7 +382,7 @@ public partial class ActualizarUsuarioCasoDeUso
 
         if (!lugarExiste)
         {
-            throw new EntidadNoEncontradaExcepcion("Lugar", idLugar);
+            throw new EntidadNoEncontradaException("Lugar", idLugar);
         }
 
         // Validar que el lugar pertenece al mismo tenant
@@ -392,7 +392,7 @@ public partial class ActualizarUsuarioCasoDeUso
 
         if (lugar != null && lugar.IdCompania != idCompania)
         {
-            throw new ValidacionDominioExcepcion($"El lugar {idLugar} no pertenece al tenant del usuario");
+            throw new ValidacionDominioException($"El lugar {idLugar} no pertenece al tenant del usuario");
         }
     }
 
@@ -417,7 +417,7 @@ public partial class ActualizarUsuarioCasoDeUso
                 break;
 
             default:
-                throw new ValidacionDominioExcepcion($"Estado de operación inválido: {lugarSolicitud.Estado}. Debe ser CREAR o ELIMINAR");
+                throw new ValidacionDominioException($"Estado de operación inválido: {lugarSolicitud.Estado}. Debe ser CREAR o ELIMINAR");
         }
     }
 
@@ -468,7 +468,7 @@ public partial class ActualizarUsuarioCasoDeUso
     {
         if (string.IsNullOrWhiteSpace(identificacion))
         {
-            throw new ValidacionDominioExcepcion("La identificación es requerida cuando se especifica el código de identificación");
+            throw new ValidacionDominioException("La identificación es requerida cuando se especifica el código de identificación");
         }
 
         var codigoNormalizado = codigoIdentificacion.Trim().ToUpperInvariant();
@@ -492,11 +492,11 @@ public partial class ActualizarUsuarioCasoDeUso
     {
         if (!SoloDigitosRegex().IsMatch(identificacion))
         {
-            throw new ValidacionDominioExcepcion("La cédula debe contener solo números");
+            throw new ValidacionDominioException("La cédula debe contener solo números");
         }
         if (identificacion.Length != 10)
         {
-            throw new ValidacionDominioExcepcion("La cédula debe tener exactamente 10 dígitos");
+            throw new ValidacionDominioException("La cédula debe tener exactamente 10 dígitos");
         }
     }
 
@@ -504,11 +504,11 @@ public partial class ActualizarUsuarioCasoDeUso
     {
         if (!SoloDigitosRegex().IsMatch(identificacion))
         {
-            throw new ValidacionDominioExcepcion("El RUC debe contener solo números");
+            throw new ValidacionDominioException("El RUC debe contener solo números");
         }
         if (identificacion.Length != 13)
         {
-            throw new ValidacionDominioExcepcion("El RUC debe tener exactamente 13 dígitos");
+            throw new ValidacionDominioException("El RUC debe tener exactamente 13 dígitos");
         }
     }
 }

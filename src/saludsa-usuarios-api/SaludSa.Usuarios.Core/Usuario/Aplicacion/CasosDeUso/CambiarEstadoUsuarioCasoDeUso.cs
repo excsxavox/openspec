@@ -31,7 +31,7 @@ public class CambiarEstadoUsuarioCasoDeUso
     /// <param name="idUsuario">ID del usuario a modificar</param>
     /// <param name="activo">Nuevo estado del usuario (true para activar, false para inactivar)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe</exception>
+    /// <exception cref="UsuarioNoEncontradoException">Si el usuario no existe</exception>
     public async Task EjecutarAsync(
         Guid idUsuario,
         bool activo,
@@ -46,7 +46,7 @@ public class CambiarEstadoUsuarioCasoDeUso
         var usuario = await _usuarioRepositorio.ObtenerPorIdAsync(idUsuario, cancellationToken);
         if (usuario == null)
         {
-            throw new UsuarioNoEncontradoExcepcion(idUsuario);
+            throw new UsuarioNoEncontradoException(idUsuario);
         }
 
         // Verificar si el estado ya es el deseado
