@@ -25,6 +25,16 @@ public class ConsultarAlertasCancelacionesCuota01CasoDeUsoPruebasUnitarias
     }
 
     [Fact]
+    public void Constructor_ConParametrosValidos_DeberiaCrearInstancia()
+    {
+        var casoDeUso = new ConsultarAlertasCancelacionesCuota01CasoDeUso(
+            _mockRepositorio.Object,
+            _mockLogger.Object);
+
+        Assert.NotNull(casoDeUso);
+    }
+
+    [Fact]
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
