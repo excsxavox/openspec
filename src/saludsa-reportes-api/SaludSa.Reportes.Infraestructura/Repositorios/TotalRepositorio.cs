@@ -141,7 +141,7 @@ public class TotalRepositorio : ITotalRepositorio
             queryBase = AplicarTodosLosFiltros(queryBase, request);
 
             var queryOrdenada = queryBase
-                .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
+                .OrderByDescending(x => x.FechaCoberturaDesde ?? DateTime.MinValue);
 
             return await ProyectarYMaterializarDatosAsync(queryOrdenada, cancellationToken);
         }
@@ -284,11 +284,11 @@ public class TotalRepositorio : ITotalRepositorio
         {
             if (fechaDesde.HasValue)
             {
-                return queryBase.Where(x => x.hechos.CmpFechaVenta >= fechaDesde.Value && x.hechos.CmpFechaVenta < fechaHastaExclusiva);
+                return queryBase.Where(x => x.CmpFechaVenta >= fechaDesde.Value && x.CmpFechaVenta < fechaHastaExclusiva);
             }
             else
             {
-                return queryBase.Where(x => x.hechos.CmpFechaVenta < fechaHastaExclusiva);
+                return queryBase.Where(x => x.CmpFechaVenta < fechaHastaExclusiva);
             }
         }
         
@@ -338,7 +338,7 @@ public class TotalRepositorio : ITotalRepositorio
         var idsProductos = ParsearIdsInt(productos);
         if (idsProductos.Count > 0)
         {
-            queryBase = queryBase.Where(x => x.hechos.IdProducto != null && idsProductos.Contains(x.hechos.IdProducto.Value));
+            queryBase = queryBase.Where(x => x.IdProducto != null && idsProductos.Contains(x.IdProducto.Value));
         }
         return queryBase;
     }
@@ -348,7 +348,7 @@ public class TotalRepositorio : ITotalRepositorio
         var idsPlanes = ParsearIdsInt(planes);
         if (idsPlanes.Count > 0)
         {
-            queryBase = queryBase.Where(x => x.hechos.IdPlanProducto != null && idsPlanes.Contains(x.hechos.IdPlanProducto.Value));
+            queryBase = queryBase.Where(x => x.IdPlanProducto != null && idsPlanes.Contains(x.IdPlanProducto.Value));
         }
         return queryBase;
     }
@@ -358,7 +358,7 @@ public class TotalRepositorio : ITotalRepositorio
         var idsSponsors = ParsearIdsInt(sponsors);
         if (idsSponsors.Count > 0)
         {
-            queryBase = queryBase.Where(x => x.hechos.IdSponsor != null && idsSponsors.Contains(x.hechos.IdSponsor.Value));
+            queryBase = queryBase.Where(x => x.IdSponsor != null && idsSponsors.Contains(x.IdSponsor.Value));
         }
         return queryBase;
     }
@@ -368,7 +368,7 @@ public class TotalRepositorio : ITotalRepositorio
         var idsVendedores = ParsearIdsShort(vendedores);
         if (idsVendedores.Count > 0)
         {
-            queryBase = queryBase.Where(x => x.hechos.IdVendedor != null && idsVendedores.Contains(x.hechos.IdVendedor.Value));
+            queryBase = queryBase.Where(x => x.IdVendedor != null && idsVendedores.Contains(x.IdVendedor.Value));
         }
         return queryBase;
     }
@@ -385,7 +385,7 @@ public class TotalRepositorio : ITotalRepositorio
             var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
             if (pattern != null)
             {
-                queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, pattern));
+                queryBase = queryBase.Where(x => x.IdJson != null && EF.Functions.Like(x.IdJson, pattern));
             }
         }
         return queryBase;
@@ -538,7 +538,7 @@ public class TotalRepositorio : ITotalRepositorio
         CancellationToken cancellationToken)
     {
         var queryOrdenada = queryBase
-            .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
+            .OrderByDescending(x => x.FechaCoberturaDesde ?? DateTime.MinValue);
 
         var queryPaginada = queryOrdenada
             .Skip((pagina - 1) * tamanoPagina)
