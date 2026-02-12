@@ -357,4 +357,144 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         Assert.Equal(idCliente, dtoUnico.IdCliente);
         Assert.Equal("COMPLETADO", dtoUnico.IdCatEstado);
     }
+
+    /// <summary>
+    /// Cubre el flujo cuando se usan filtros por cliente (NumeroIdentificacion) y se encuentran clientes:
+    /// no se retorna respuesta vacía y se consultan ventas con IdsClientes.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConRequestFiltrosClienteConNumeroIdentificacionYClientesEncontrados_DeberiaConsultarVentasConIdsClientes()
+    {
+        var idCompania = Guid.NewGuid();
+        var idInterviniente = Guid.NewGuid();
+        var cliente = new EntidadesCliente.Cliente(
+            idInterviniente,
+            new EntidadesCliente.Cliente.ClienteConfiguracion(),
+            "test");
+        var request = new ConsultarVentasConFiltrosClienteRequest(
+            IdCompania: idCompania,
+            NumeroIdentificacion: "1234567890",
+            Pagina: 1,
+            TamanoPagina: 10);
+
+        _mockClienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarClientesFiltros>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<EntidadesCliente.Cliente> { cliente });
+
+        _mockVentaRepositorio
+            .Setup(r => r.ConsultarAsync(
+                It.IsAny<ConsultarVentasFiltros>(),
+                1,
+                10,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<Venta>(), 0));
+
+        var casoDeUso = CrearCasoDeUso(
+            _mockVentaRepositorio.Object,
+            _mockClienteRepositorio.Object,
+            _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
+            _mockLogger.Object);
+
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado.Datos);
+        Assert.Equal(0, resultado.TotalRegistros);
+        _mockVentaRepositorio.Verify(
+            r => r.ConsultarAsync(
+                It.Is<ConsultarVentasFiltros>(f => f.IdsClientes != null && f.IdsClientes.Contains(cliente.IdClientes)),
+                1,
+                10,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    /// <summary>
+    /// Cubre el flujo con NombreCliente y clientes encontrados (misma rama que NumeroIdentificacion).
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConRequestFiltrosClienteConNombreClienteYClientesEncontrados_DeberiaConsultarVentasConIdsClientes()
+    {
+        var idCompania = Guid.NewGuid();
+        var idInterviniente = Guid.NewGuid();
+        var cliente = new EntidadesCliente.Cliente(
+            idInterviniente,
+            new EntidadesCliente.Cliente.ClienteConfiguracion(),
+            "test");
+        var request = new ConsultarVentasConFiltrosClienteRequest(
+            IdCompania: idCompania,
+            NombreCliente: "Juan Pérez",
+            Pagina: 1,
+            TamanoPagina: 5);
+
+        _mockClienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarClientesFiltros>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<EntidadesCliente.Cliente> { cliente });
+
+        _mockVentaRepositorio
+            .Setup(r => r.ConsultarAsync(
+                It.IsAny<ConsultarVentasFiltros>(),
+                1,
+                5,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<Venta>(), 0));
+
+        var casoDeUso = CrearCasoDeUso(
+            _mockVentaRepositorio.Object,
+            _mockClienteRepositorio.Object,
+            _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
+            _mockLogger.Object);
+
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(0, resultado.TotalRegistros);
+        _mockVentaRepositorio.Verify(
+            r => r.ConsultarAsync(
+                It.Is<ConsultarVentasFiltros>(f => f.IdsClientes != null && f.IdsClientes.Any()),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    /// <summary>
+    /// Cubre DeterminarEstadoFiltro: consulta por IdCliente sin IdCatEstado debe usar "COMPLETADO".
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConConsultarVentasRequestIdClienteSinIdCatEstado_DeberiaUsarEstadoCompletado()
+    {
+        var idCompania = Guid.NewGuid();
+        var idCliente = Guid.NewGuid();
+        var request = new ConsultarVentasRequest(
+            IdCompania: idCompania,
+            IdCliente: idCliente,
+            IdCatEstado: null);
+
+        _mockVentaRepositorio
+            .Setup(r => r.ConsultarAsync(
+                It.Is<ConsultarVentasFiltros>(f => f.IdCatEstado == "COMPLETADO"),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<Venta>(), 0));
+
+        var casoDeUso = CrearCasoDeUso(
+            _mockVentaRepositorio.Object,
+            _mockClienteRepositorio.Object,
+            _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
+            _mockLogger.Object);
+
+        var resultado = await casoDeUso.EjecutarAsync(request, idCompania, 1, 10);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(0, resultado.TotalRegistros);
+    }
 }
