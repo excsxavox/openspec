@@ -299,16 +299,17 @@ public class TotalRepositorio : ITotalRepositorio
         
         if (tipoFecha == TipoFecha.FechaCobro)
         {
-            // IMPORTANTE: MetricaPago es una entidad sin clave (keyless), por lo que no podemos usar x.pag != null
-            // En su lugar, verificamos directamente que la propiedad FechaRealPrimerPago no sea null
-            // EF Core traducirá esto correctamente a SQL verificando si el JOIN devolvió un valor
+            // IMPORTANTE: MetricaPago es una entidad sin clave (keyless)
+            // Verificamos directamente que la propiedad FechaRealPrimerPago no sea null
+            // EF Core traducirá esto correctamente a SQL verificando si el LEFT JOIN devolvió un valor
+            // El operador ?. permite null-safety y EF Core lo traduce correctamente a SQL
             if (fechaDesde.HasValue)
             {
-                return queryBase.Where(x => x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago >= fechaDesde.Value && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+                return queryBase.Where(x => x.pag != null && x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago >= fechaDesde.Value && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
             }
             else
             {
-                return queryBase.Where(x => x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+                return queryBase.Where(x => x.pag != null && x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
             }
         }
 
@@ -575,36 +576,36 @@ public class TotalRepositorio : ITotalRepositorio
         var datosConJson = await queryOrdenada
             .Select(x => new
             {
-                TipoIdentificacion = x.cli.TipoIdentificacion,
-                Identificacion = x.cli.Identificacion,
-                NombresApellidos = x.cli.NombresApellidos,
+                TipoIdentificacion = x.cli != null ? x.cli.TipoIdentificacion : null,
+                Identificacion = x.cli != null ? x.cli.Identificacion : null,
+                NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
                 NumeroCertificado = x.hechos.NumeroCertificado,
-                Nacionalidad = x.cli.Nacionalidad,
+                Nacionalidad = x.cli != null ? x.cli.Nacionalidad : null,
                 FormaPago = x.hechos.FormaPago,
                 IdSucursal = x.hechos.IdSucursal,
                 Sucursal = x.hechos.Sucursal,
-                CedulaEjecutivo = x.eje.CedulaEjecutivo,
-                EjecutivoSponsor = x.eje.EjecutivoSponsor,
-                CargoEjecutivo = x.eje.CargoEjecutivo,
-                CuotasCobradas = x.pag.CuotasCobradas ?? 0,
-                CuotasDevueltas = x.pag.CuotasDevueltas ?? 0,
+                CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
+                EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null,
+                CargoEjecutivo = x.eje != null ? x.eje.CargoEjecutivo : null,
+                CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
+                CuotasDevueltas = x.pag != null ? (x.pag.CuotasDevueltas ?? 0) : 0,
                 FechaCoberturaDesde = x.hechos.FechaCoberturaDesde,
-                FechaRealPrimerPago = x.pag.FechaRealPrimerPago,
-                FechaRealUltimoPago = x.pag.FechaRealUltimoPago,
+                FechaRealPrimerPago = x.pag != null ? x.pag.FechaRealPrimerPago : null,
+                FechaRealUltimoPago = x.pag != null ? x.pag.FechaRealUltimoPago : null,
                 Estado = x.hechos.Estado,
-                Citas = x.serv.Citas ?? 0,
-                Quejas = x.serv.Quejas ?? 0,
+                Citas = x.serv != null ? (x.serv.Citas ?? 0) : 0,
+                Quejas = x.serv != null ? (x.serv.Quejas ?? 0) : 0,
                 FechaCoberturaHasta = x.hechos.FechaCoberturaHasta,
                 FechaCancelacion = x.hechos.FechaCancelacion,
                 MotivoCancelacion = x.hechos.MotivoCancelacion,
                 TipoVenta = x.hechos.TipoVenta,
-                CedulaTitularPagador = x.tit.CedulaTitularPagador,
-                TitularPagador = x.tit.TitularPagador,
-                Producto = x.pro.Producto,
-                PlanProducto = x.pro.PlanProducto,
-                FechaActivacionPlan = x.pro.FechaActivacionPlan,
-                IdGrupoProducto = x.pro.IdGrupoProducto,
-                CmpNombreGrupoProducto = x.pro.CmpNombreGrupoProducto,
+                CedulaTitularPagador = x.tit != null ? x.tit.CedulaTitularPagador : null,
+                TitularPagador = x.tit != null ? x.tit.TitularPagador : null,
+                Producto = x.pro != null ? x.pro.Producto : null,
+                PlanProducto = x.pro != null ? x.pro.PlanProducto : null,
+                FechaActivacionPlan = x.pro != null ? x.pro.FechaActivacionPlan : null,
+                IdGrupoProducto = x.pro != null ? x.pro.IdGrupoProducto : null,
+                CmpNombreGrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
                 Sponsor = x.hechos.Sponsor,
                 CmpFechaVenta = x.hechos.CmpFechaVenta,
                 IdSponsor = x.hechos.IdSponsor,
@@ -612,8 +613,8 @@ public class TotalRepositorio : ITotalRepositorio
                 IdPlanProducto = x.hechos.IdPlanProducto,
                 IdVendedor = x.hechos.IdVendedor,
                 FechaDigitalizacion = x.hechos.FechaDigitalizacion,
-                ValoresDevueltos = x.dev.ValoresDevueltos,
-                UltimaFechaDevolucion = x.dev.UltimaFechaDevolucion,
+                ValoresDevueltos = x.dev != null ? x.dev.ValoresDevueltos : null,
+                UltimaFechaDevolucion = x.dev != null ? x.dev.UltimaFechaDevolucion : null,
                 DescripcionJson = x.hechos.DescripcionJson
             })
             .ToListAsync(cancellationToken);
