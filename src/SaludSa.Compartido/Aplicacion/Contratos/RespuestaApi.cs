@@ -102,7 +102,7 @@ public class RespuestaApi : RespuestaApi<object>
     /// <summary>
     /// Crea una respuesta de error sin datos
     /// </summary>
-    public static new RespuestaApi Error(int codigo, string mensaje, List<string>? detalle = null)
+    public static new RespuestaApi Error(int codigo, string mensaje, List<string>? detalle)
     {
         return new RespuestaApi(codigo, mensaje, detalle);
     }

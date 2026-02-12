@@ -26,7 +26,22 @@ public class SolicitudPaginacion
     public int TamanoPagina
     {
         get => _tamanoPagina;
-        set => _tamanoPagina = value > TAMANO_PAGINA_MAXIMO ? TAMANO_PAGINA_MAXIMO : (value < 1 ? TAMANO_PAGINA_PREDETERMINADO : value);
+        set => _tamanoPagina = ObtenerTamanoPaginaValido(value);
+    }
+
+    private static int ObtenerTamanoPaginaValido(int value)
+    {
+        if (value > TAMANO_PAGINA_MAXIMO)
+        {
+            return TAMANO_PAGINA_MAXIMO;
+        }
+
+        if (value < 1)
+        {
+            return TAMANO_PAGINA_PREDETERMINADO;
+        }
+
+        return value;
     }
 
     /// <summary>
