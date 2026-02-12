@@ -592,7 +592,21 @@ public class ExportService : IExportService
         List<TItem> datos,
         Dictionary<string, string>? columnMappings)
     {
-        // Tipos de reporte que requieren procesamiento de columnas dinámicas desde DESCRIPCION_JSON
+        if (RequiereColumnasDinamicas(tipoReporte))
+        {
+            ProcesarYAgregarTablaConColumnasDinamicas(builder, datos, columnMappings);
+        }
+        else
+        {
+            builder.AddTable(datos, columnMappings);
+        }
+    }
+
+    /// <summary>
+    /// Verifica si el tipo de reporte requiere procesamiento de columnas dinámicas.
+    /// </summary>
+    private static bool RequiereColumnasDinamicas(TipoReporte tipoReporte)
+    {
         var tiposConColumnasDinamicas = new[]
         {
             TipoReporte.VentasDesempeno,
@@ -600,52 +614,102 @@ public class ExportService : IExportService
             TipoReporte.Totales
         };
 
-        if (tiposConColumnasDinamicas.Contains(tipoReporte))
+        return tiposConColumnasDinamicas.Contains(tipoReporte);
+    }
+
+    /// <summary>
+    /// Procesa los datos con columnas dinámicas y agrega la tabla al builder.
+    /// </summary>
+    private void ProcesarYAgregarTablaConColumnasDinamicas<TItem>(
+        IReporteBuilder builder,
+        List<TItem> datos,
+        Dictionary<string, string>? columnMappings)
+    {
+        var servicioColumnasDinamicas = _serviceProvider.GetRequiredService<ProcesarColumnasDinamicasService>();
+        var datosProcesados = servicioColumnasDinamicas.ProcesarConColumnasDinamicas(datos, "DescripcionJson");
+        
+        if (datosProcesados == null || datosProcesados.Count == 0)
         {
-            // Procesar columnas dinámicas desde DESCRIPCION_JSON
-            var servicioColumnasDinamicas = _serviceProvider.GetRequiredService<ProcesarColumnasDinamicasService>();
-            var datosProcesados = servicioColumnasDinamicas.ProcesarConColumnasDinamicas(datos, "DescripcionJson");
-            
-            // Generar mapeo de nombres basado en atributos ExcelColumnAttribute del tipo original
-            var mapeoNombres = GenerarMapeoNombresDesdeAtributos<TItem>();
-            
-            // Agregar columnas dinámicas al mapeo (si hay datos procesados, extraer las columnas dinámicas)
-            var primerRegistro = datosProcesados?.FirstOrDefault() as IDictionary<string, object>;
-            if (primerRegistro != null)
-            {
-                // Las columnas dinámicas son las que no están en el mapeo original
-                // Convertir TODAS las columnas dinámicas a MAYÚSCULAS para el reporte de cancelaciones
-                primerRegistro.Keys
-                    .Where(clave => !mapeoNombres.ContainsKey(clave))
-                    .ToList()
-                    .ForEach(clave => 
-                    {
-                        // Convertir a mayúsculas usando FormatoTexto para mantener consistencia
-                        var nombreMayusculas = FormatoTexto.ConvertirAFormatoEncabezado(clave);
-                        mapeoNombres[clave] = nombreMayusculas;
-                    });
-            }
-            
-            // Combinar con el mapeo personalizado del request (el del request tiene prioridad)
-            var mapeoFinal = new Dictionary<string, string>(mapeoNombres, StringComparer.OrdinalIgnoreCase);
-            if (columnMappings != null)
-            {
-                columnMappings.ToList().ForEach(kvp => mapeoFinal[kvp.Key] = kvp.Value);
-            }
-            
-            // Llamar al método genérico con ExpandoObject usando reflexión
-            var metodoAddTable = typeof(IReporteBuilder).GetMethod("AddTable");
-            if (metodoAddTable != null)
-            {
-                var metodoGenerico = metodoAddTable.MakeGenericMethod(typeof(System.Dynamic.ExpandoObject));
-                metodoGenerico.Invoke(builder, new object[] { datosProcesados, mapeoFinal });
-            }
-        }
-        else
-        {
-            // Usar el método genérico normal sin procesamiento dinámico
             builder.AddTable(datos, columnMappings);
+            return;
         }
+
+        var mapeoFinal = ConstruirMapeoFinal<TItem>(datosProcesados, columnMappings);
+        AgregarTablaConReflexion(builder, datosProcesados, mapeoFinal);
+    }
+
+    /// <summary>
+    /// Construye el mapeo final combinando el mapeo de atributos con las columnas dinámicas y el mapeo personalizado.
+    /// </summary>
+    private static Dictionary<string, string> ConstruirMapeoFinal<TItem>(
+        List<ExpandoObject> datosProcesados,
+        Dictionary<string, string>? columnMappings)
+    {
+        var mapeoNombres = GenerarMapeoNombresDesdeAtributos<TItem>();
+        AgregarColumnasDinamicasAlMapeo(mapeoNombres, datosProcesados);
+        
+        var mapeoFinal = new Dictionary<string, string>(mapeoNombres, StringComparer.OrdinalIgnoreCase);
+        AplicarMapeoPersonalizado(mapeoFinal, columnMappings);
+        
+        return mapeoFinal;
+    }
+
+    /// <summary>
+    /// Agrega las columnas dinámicas al mapeo de nombres.
+    /// </summary>
+    private static void AgregarColumnasDinamicasAlMapeo(
+        Dictionary<string, string> mapeoNombres,
+        List<ExpandoObject> datosProcesados)
+    {
+        var primerRegistro = datosProcesados.FirstOrDefault() as IDictionary<string, object>;
+        if (primerRegistro == null)
+        {
+            return;
+        }
+
+        var columnasDinamicas = primerRegistro.Keys
+            .Where(clave => !mapeoNombres.ContainsKey(clave));
+
+        foreach (var clave in columnasDinamicas)
+        {
+            mapeoNombres[clave] = clave.ToUpper();
+        }
+    }
+
+    /// <summary>
+    /// Aplica el mapeo personalizado del request al mapeo final (el del request tiene prioridad).
+    /// </summary>
+    private static void AplicarMapeoPersonalizado(
+        Dictionary<string, string> mapeoFinal,
+        Dictionary<string, string>? columnMappings)
+    {
+        if (columnMappings == null)
+        {
+            return;
+        }
+
+        foreach (var kvp in columnMappings)
+        {
+            mapeoFinal[kvp.Key] = kvp.Value;
+        }
+    }
+
+    /// <summary>
+    /// Agrega la tabla al builder usando reflexión para invocar el método genérico con ExpandoObject.
+    /// </summary>
+    private static void AgregarTablaConReflexion(
+        IReporteBuilder builder,
+        List<ExpandoObject> datosProcesados,
+        Dictionary<string, string> mapeoFinal)
+    {
+        var metodoAddTable = typeof(IReporteBuilder).GetMethod("AddTable");
+        if (metodoAddTable == null)
+        {
+            return;
+        }
+
+        var metodoGenerico = metodoAddTable.MakeGenericMethod(typeof(ExpandoObject));
+        metodoGenerico.Invoke(builder, new object[] { datosProcesados, mapeoFinal });
     }
 
     /// <summary>
