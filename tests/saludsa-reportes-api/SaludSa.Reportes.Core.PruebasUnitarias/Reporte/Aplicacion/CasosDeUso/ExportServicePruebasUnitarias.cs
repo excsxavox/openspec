@@ -1,12 +1,12 @@
 using Moq;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Aplicacion.Servicios;
 using Reportes.Dominio.Entidades;
+using SaludSa.Compartido.Logging.Abstractions;
 using System.Text.Json;
 
 namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
@@ -22,7 +22,7 @@ public class ExportServicePruebasUnitarias
         // Arrange
         var mockServiceProvider = new Mock<IServiceProvider>();
         var mockConfiguration = new Mock<IConfiguration>();
-        var mockLogger = new Mock<ILogger<ExportService>>();
+        var mockLogger = new Mock<ILoggerPort>();
 
         // Act
         var servicio = new ExportService(mockServiceProvider.Object, mockConfiguration.Object, mockLogger.Object);
@@ -36,7 +36,7 @@ public class ExportServicePruebasUnitarias
     {
         // Arrange
         var mockConfiguration = new Mock<IConfiguration>();
-        var mockLogger = new Mock<ILogger<ExportService>>();
+        var mockLogger = new Mock<ILoggerPort>();
 
         // Act & Assert
         var ex = Assert.Throws<ArgumentNullException>(() =>
@@ -49,7 +49,7 @@ public class ExportServicePruebasUnitarias
     {
         // Arrange
         var mockServiceProvider = new Mock<IServiceProvider>();
-        var mockLogger = new Mock<ILogger<ExportService>>();
+        var mockLogger = new Mock<ILoggerPort>();
 
         // Act & Assert
         var ex = Assert.Throws<ArgumentNullException>(() =>
@@ -58,15 +58,16 @@ public class ExportServicePruebasUnitarias
     }
 
     [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConLoggerNull_DeberiaInstanciarseCorrectamente()
     {
-        // Arrange
+        // Arrange - el logger es opcional (ILoggerPort?)
         var mockServiceProvider = new Mock<IServiceProvider>();
         var mockConfiguration = new Mock<IConfiguration>();
 
-        // Act & Assert
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ExportService(mockServiceProvider.Object, mockConfiguration.Object, null!));
-        Assert.Equal("logger", ex.ParamName);
+        // Act
+        var servicio = new ExportService(mockServiceProvider.Object, mockConfiguration.Object, null);
+
+        // Assert
+        Assert.NotNull(servicio);
     }
 }

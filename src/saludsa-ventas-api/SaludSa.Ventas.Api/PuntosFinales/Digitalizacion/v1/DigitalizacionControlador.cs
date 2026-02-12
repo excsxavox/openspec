@@ -390,7 +390,7 @@ public class DigitalizacionControlador : VentasControladorBase
         {
             LoggerEventGrid.Error("Error al buscar clientes por número de identificación del titular", ex,
                 new Dictionary<string, string> { { ClaveLogNumeroIdentificacion, numeroIdentificacion } });
-            throw;
+            return new List<Guid>();
         }
     }
 
