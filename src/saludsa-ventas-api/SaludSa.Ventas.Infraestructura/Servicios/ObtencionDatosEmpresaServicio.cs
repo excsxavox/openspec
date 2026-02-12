@@ -1,6 +1,10 @@
 using Grpc.Core;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
+using ClavesLoggingCore = SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesLogging;
+
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
