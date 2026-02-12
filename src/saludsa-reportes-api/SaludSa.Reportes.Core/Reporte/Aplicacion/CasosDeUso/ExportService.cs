@@ -311,8 +311,7 @@ public class ExportService : IExportService
     /// Prioridad: 1) filtrosDinamicos (agencia, region, zona, sucursal, provincia, ciudad), 2) propiedades en raíz.
     /// Retorna lista vacía si no hay filtros de zonificación (no mostrar "Zonificación: Todos").
     /// </summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "S4049", Justification = "IReadOnlyList expone mejor la intención de solo lectura; el beneficio de rendimiento de List es insignificante.")]
-    private static IReadOnlyList<(string Etiqueta, string Valor)> ExtraerFiltrosZonificacionConNombres(System.Text.Json.JsonElement filtros)
+    private static List<(string Etiqueta, string Valor)> ExtraerFiltrosZonificacionConNombres(System.Text.Json.JsonElement filtros)
     {
         var resultado = new List<(string Etiqueta, string Valor)>();
 
