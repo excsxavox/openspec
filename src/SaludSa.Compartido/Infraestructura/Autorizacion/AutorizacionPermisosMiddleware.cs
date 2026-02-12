@@ -165,6 +165,12 @@ public class AutorizacionPermisosMiddleware
     /// </summary>
     private bool EsRutaPublica(string path)
     {
+        // Raíz exacta (endpoint de información de la API)
+        if (path == "/" || path == "")
+        {
+            return true;
+        }
+
         // Rutas que siempre son públicas
         var rutasPublicasPorDefecto = new[]
         {

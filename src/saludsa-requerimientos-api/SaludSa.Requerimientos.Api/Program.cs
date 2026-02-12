@@ -143,6 +143,7 @@ app.MapGet("/", () => Results.Ok(new
     Documentacion = "/swagger",
     Timestamp = DateTime.Now
 }))
+.AllowAnonymous()
 .WithName("Root")
 .WithTags("Info")
 .ExcludeFromDescription();

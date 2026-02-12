@@ -11,7 +11,9 @@ public class ProgramCoberturaPruebas
     public async Task Get_Root_DeberiaDevolverOkConMensajeDeApi()
     {
         Environment.SetEnvironmentVariable("KeyVault__UrlKeyVault", "https://test-requerimientos.vault.azure.net/");
+        Environment.SetEnvironmentVariable("gRPC__ServicioAutenticacionUrl", "http://localhost:5001");
         Environment.SetEnvironmentVariable("gRPC__AutenticacionUrl", "http://localhost:5001");
+        Environment.SetEnvironmentVariable("Cors__AllowedOrigins__0", "http://localhost");
         try
         {
             await using var factory = new RequerimientosWebApplicationFactory();
@@ -26,7 +28,9 @@ public class ProgramCoberturaPruebas
         finally
         {
             Environment.SetEnvironmentVariable("KeyVault__UrlKeyVault", null);
+            Environment.SetEnvironmentVariable("gRPC__ServicioAutenticacionUrl", null);
             Environment.SetEnvironmentVariable("gRPC__AutenticacionUrl", null);
+            Environment.SetEnvironmentVariable("Cors__AllowedOrigins__0", null);
         }
     }
 

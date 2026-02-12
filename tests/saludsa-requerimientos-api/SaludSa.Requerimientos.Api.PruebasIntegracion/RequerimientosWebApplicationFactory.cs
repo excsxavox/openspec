@@ -22,7 +22,7 @@ public class RequerimientosWebApplicationFactory : WebApplicationFactory<Program
             {
                 ["KeyVault:UrlKeyVault"] = "https://test-requerimientos.vault.azure.net/",
                 ["Auditoria:ServicioOrigen"] = "SaludSa.Requerimientos.Api.PruebasIntegracion",
-                ["gRPC:AutenticacionUrl"] = "http://localhost:5001"
+                ["gRPC:ServicioAutenticacionUrl"] = "http://localhost:5001"
             });
         });
 
