@@ -10,11 +10,13 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
 {
     private readonly DependenciasGrpcClientes _grpcClientes;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtencionDatosEmpresaServicio(
-        DependenciasGrpcClientes grpcClientes)
+        DependenciasGrpcClientes grpcClientes, ILoggerPort loggerEventGrid)
     {
         _grpcClientes = grpcClientes ?? throw new ArgumentNullException(nameof(grpcClientes));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<int?> ObtenerIdEmpresaDesdeCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default)
@@ -31,7 +33,13 @@ public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
         }
         catch (RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound || ex.StatusCode == Grpc.Core.StatusCode.Unavailable)
         {
-            // Retornar null cuando el servicio no está disponible o no se encuentra
+            _loggerEventGrid.Warning(
+                "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC",
+                new Dictionary<string, string>
+                {
+                    { ClavesLoggingInfra.IdCompania, idCompania.ToString() },
+                    { ClavesLoggingInfra.StatusCode, ex.StatusCode.ToString() }
+                });
         }
 
         return null;

@@ -57,14 +57,7 @@ public class ServiceBusWorker : BackgroundService
 
         await _processor.StartProcessingAsync(stoppingToken);
 
-        try
-        {
-            await Task.Delay(Timeout.Infinite, stoppingToken);
-        }
-        catch (OperationCanceledException)
-        {
-            // Esperado cuando se cancela
-        }
+        await Task.Delay(Timeout.Infinite, stoppingToken);
     }
 
     private async Task ProcesarMensajeAsync(ProcessMessageEventArgs args)
