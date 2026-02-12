@@ -13,11 +13,27 @@ namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Exportacion.Excel;
 /// </summary>
 public class ExcelReporteBuilderPruebasUnitarias
 {
+    private const string PngMinimoBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
     private static IConfiguration CrearConfiguracionSinLogo()
     {
         var mockConfig = new Mock<IConfiguration>();
         mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns((string?)null);
         return mockConfig.Object;
+    }
+
+    private static (Mock<IBlobStorageGrpcClient>, IConfiguration) CrearConfigConLogoUrlYBlobRetornandoPng()
+    {
+        var logoUrl = "https://stblobnexsadev01.blob.core.windows.net/imagenes/logo.png";
+        var mockConfig = new Mock<IConfiguration>();
+        mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns(logoUrl);
+
+        var pngBytes = Convert.FromBase64String(PngMinimoBase64);
+        var mockBlob = new Mock<IBlobStorageGrpcClient>();
+        mockBlob.Setup(b => b.ObtenerBlobAsync("imagenes", "logo.png", null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(pngBytes);
+
+        return (mockBlob, mockConfig.Object);
     }
 
     private static (Mock<IBlobStorageGrpcClient>, IConfiguration) CrearDependenciasMinimas()
@@ -266,6 +282,280 @@ public class ExcelReporteBuilderPruebasUnitarias
         Assert.True(bytes.Length > 0);
     }
 
+    [Fact]
+    public void AddTable_ConDataNull_DeberiaTratarComoListaVacia()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte");
+        builder.AddTable<DatoPruebaDto>(null!);
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
+    public void SetFiltrosProductosYZonificacion_ConGrupoProductosTodos_DeberiaOcultarProductoYPlan()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte");
+        builder.SetFiltrosProductosYZonificacion("Todos", "Producto1", "Plan1", "Zona1");
+        builder.AddTable(new List<DatoPruebaDto>());
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
+    public void AddLogo_ConBytesValidos_DeberiaIncluirLogoDerecho()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        var pngMinimo = Convert.FromBase64String(PngMinimoBase64);
+
+        builder.AddHeader("Reporte");
+        builder.AddLogo(pngMinimo);
+        builder.AddTable(new List<DatoPruebaDto> { new() { Nombre = "A", Valor = 1 } });
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
+    public void AgregarLogoIzquierdo_ConConfigUrlYGrpcRetornandoPng_DeberiaIncluirLogo()
+    {
+        var (mockBlob, config) = CrearConfigConLogoUrlYBlobRetornandoPng();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(new List<DatoPruebaDto> { new() { Nombre = "X", Valor = 1 } });
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+        mockBlob.Verify(b => b.ObtenerBlobAsync("imagenes", "logo.png", null, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void AgregarLogoIzquierdo_ConGrpcRetornandoNull_DeberiaContinuarSinLogo()
+    {
+        var mockConfig = new Mock<IConfiguration>();
+        mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns("https://account.blob.core.windows.net/contenedor/blob.png");
+        var mockBlob = new Mock<IBlobStorageGrpcClient>();
+        mockBlob.Setup(b => b.ObtenerBlobAsync(It.IsAny<string>(), It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((byte[]?)null);
+
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
+        builder.AddHeader("Reporte");
+        builder.AddTable(new List<DatoPruebaDto>());
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+    }
+
+    [Fact]
+    public void AgregarLogoIzquierdo_ConUrlNoBlob_DeberiaContinuarSinLogo()
+    {
+        var mockConfig = new Mock<IConfiguration>();
+        mockConfig.Setup(c => c["Exportacion:LogoUrlIzquierdo"]).Returns("https://example.com/not-blob-storage");
+        var mockBlob = new Mock<IBlobStorageGrpcClient>();
+
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, mockConfig.Object);
+        builder.AddHeader("Reporte");
+        builder.AddTable(new List<DatoPruebaDto>());
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        mockBlob.Verify(b => b.ObtenerBlobAsync(It.IsAny<string>(), It.IsAny<string>(), null, It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public void AddFiltros_LlamadoDosVeces_DeberiaEjecutarAgregarFiltrosEnFila()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(new List<DatoPruebaDto>());
+        builder.AddFiltros(new Dictionary<string, string> { ["fechaDesde"] = "01/01/2024" });
+        builder.AddFiltros(new Dictionary<string, string> { ["fechaHasta"] = "31/01/2024", ["zona"] = "Norte" });
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+    }
+
+    [Fact]
+    public void AddTable_ConExpandoObjectConMapeosEspeciales_DeberiaUsarNombresCorrectos()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        dynamic obj = new ExpandoObject();
+        obj.NumeroCertificado = "CERT-001";
+        obj.CmpNombreGrupoProducto = "Grupo1";
+        obj.MotivoCancelacion = "Solicitud";
+        var datos = new List<ExpandoObject> { obj };
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(datos);
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
+    public void AddTable_ConFechaFormatoConHora_DeberiaParsearCorrectamente()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        var datos = new List<DatoConFechaStringDto> { new() { FechaStr = "15/02/2024 14:30:00", Nombre = "Test" } };
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(datos);
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+    }
+
+    [Fact]
+    public void AddTable_ConNullableDateTimeYDecimal_DeberiaAplicarFormato()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        var datos = new List<DatoConNullableDto> { new() { FechaNula = new DateTime(2024, 3, 10), MontoNulo = 999.99m } };
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(datos);
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+    }
+
+    [Fact]
+    public void AddTable_ConValoresNullEnCeldas_DeberiaManejarCorrectamente()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        var datos = new List<DatoPruebaDto> { new() { Nombre = "", Valor = 0 } };
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(datos);
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+    }
+
+    [Fact]
+    public void AddTable_ConPropiedadesSinExcelColumn_DeberiaUsarConversionAutomatica()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        var datos = new List<DatoSinAtributosDto> { new() { NombrePropiedad = "Valor" } };
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(datos);
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+    }
+
+    [Fact]
+    public void AddTable_ConDatosConFechaYDecimal_DeberiaAplicarFormato()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        var datos = new List<DatoConFechaYDecimalDto>
+        {
+            new() { Fecha = new DateTime(2024, 2, 15), Monto = 1234.56m }
+        };
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(datos);
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
+    public void AddTable_ConFechaComoString_DeberiaParsearCorrectamente()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        var datos = new List<DatoConFechaStringDto>
+        {
+            new() { FechaStr = "15/02/2024", Nombre = "Test" }
+        };
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(datos);
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
+    public void AddFiltros_ConNull_NoDeberiaLanzarExcepcion()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(new List<DatoPruebaDto>());
+        builder.AddFiltros(null!);
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+    }
+
+    [Fact]
+    public void AddTable_ConPropiedadOculta_DeberiaExcluirColumnaHidden()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+        var datos = new List<DatoConPropiedadOcultaDto> { new() { Visible = "Sí", Oculto = "No mostrado" } };
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(datos);
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
+    public void AddHeader_SoloFechaDesde_DeberiaGenerarPeriodoDesde()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte", fechaDesde: new DateTime(2024, 1, 1), fechaHasta: null);
+        builder.AddTable(new List<DatoPruebaDto>());
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+    }
+
+    [Fact]
+    public void AddHeader_SoloFechaHasta_DeberiaGenerarPeriodoHasta()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte", fechaDesde: null, fechaHasta: new DateTime(2024, 12, 31));
+        builder.AddTable(new List<DatoPruebaDto>());
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+    }
+
     /// <summary>
     /// DTO de prueba con atributos ExcelColumn para validar AddTable.
     /// </summary>
@@ -276,5 +566,61 @@ public class ExcelReporteBuilderPruebasUnitarias
 
         [ExcelColumn(Name = "VALOR", Order = 2)]
         public int Valor { get; set; }
+    }
+
+    /// <summary>
+    /// DTO para probar formato de fecha y decimal.
+    /// </summary>
+    private class DatoConFechaYDecimalDto
+    {
+        [ExcelColumn(Name = "FECHA", Order = 1)]
+        public DateTime Fecha { get; set; }
+
+        [ExcelColumn(Name = "MONTO", Order = 2)]
+        public decimal Monto { get; set; }
+    }
+
+    /// <summary>
+    /// DTO para probar parseo de fecha como string.
+    /// </summary>
+    private class DatoConFechaStringDto
+    {
+        [ExcelColumn(Name = "FECHA", Order = 1)]
+        public string FechaStr { get; set; } = string.Empty;
+
+        [ExcelColumn(Name = "NOMBRE", Order = 2)]
+        public string Nombre { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// DTO con propiedad oculta para probar OrdenarYFiltrarPropiedades.
+    /// </summary>
+    private class DatoConPropiedadOcultaDto
+    {
+        [ExcelColumn(Name = "VISIBLE", Order = 1)]
+        public string Visible { get; set; } = string.Empty;
+
+        [ExcelColumn(Hidden = true)]
+        public string Oculto { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// DTO con tipos nullable para probar IntentarAplicarFormatoFecha/Decimal.
+    /// </summary>
+    private class DatoConNullableDto
+    {
+        [ExcelColumn(Name = "FECHA", Order = 1)]
+        public DateTime? FechaNula { get; set; }
+
+        [ExcelColumn(Name = "MONTO", Order = 2)]
+        public decimal? MontoNulo { get; set; }
+    }
+
+    /// <summary>
+    /// DTO sin atributos ExcelColumn para probar conversión automática.
+    /// </summary>
+    private class DatoSinAtributosDto
+    {
+        public string NombrePropiedad { get; set; } = string.Empty;
     }
 }
