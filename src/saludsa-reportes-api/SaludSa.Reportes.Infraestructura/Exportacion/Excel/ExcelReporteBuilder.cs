@@ -1047,12 +1047,6 @@ public class ExcelReporteBuilder : IReporteBuilder
         return (etiqueta, "—");
     }
 
-    private string GenerarResumenFechas()
-    {
-        var (etiqueta, fechas) = GenerarResumenFechasPartes();
-        return etiqueta + fechas;
-    }
-
     /// <summary>
     /// Obtiene el nombre de la columna para el header del Excel.
     /// Prioridad: 1) columnMappings, 2) Atributo ExcelColumnAttribute.Name, 3) Conversión automática.
