@@ -1,4 +1,5 @@
 using System.Dynamic;
+using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -315,7 +316,8 @@ public class ExportService
         var tiposConColumnasDinamicas = new[]
         {
             TipoReporte.Cancelaciones,
-            TipoReporte.VentasDesempeno
+            TipoReporte.VentasDesempeno,
+            TipoReporte.Totales
         };
 
         if (tiposConColumnasDinamicas.Contains(tipoReporte))
@@ -327,14 +329,22 @@ public class ExportService
             // Generar mapeo de nombres basado en atributos ExcelColumnAttribute del tipo original
             var mapeoNombres = GenerarMapeoNombresDesdeAtributos<TItem>();
             
+            // Agregar columnas dinámicas al mapeo (si hay datos procesados, extraer las columnas dinámicas)
+            var primerRegistro = datosProcesados?.FirstOrDefault() as IDictionary<string, object>;
+            if (primerRegistro != null)
+            {
+                // Las columnas dinámicas son las que no están en el mapeo original
+                primerRegistro.Keys
+                    .Where(clave => !mapeoNombres.ContainsKey(clave))
+                    .ToList()
+                    .ForEach(clave => mapeoNombres[clave] = clave.ToUpper());
+            }
+            
             // Combinar con el mapeo personalizado del request (el del request tiene prioridad)
             var mapeoFinal = new Dictionary<string, string>(mapeoNombres, StringComparer.OrdinalIgnoreCase);
             if (columnMappings != null)
             {
-                foreach (var kvp in columnMappings)
-                {
-                    mapeoFinal[kvp.Key] = kvp.Value;
-                }
+                columnMappings.ToList().ForEach(kvp => mapeoFinal[kvp.Key] = kvp.Value);
             }
             
             // Llamar al método genérico con ExpandoObject usando reflexión
