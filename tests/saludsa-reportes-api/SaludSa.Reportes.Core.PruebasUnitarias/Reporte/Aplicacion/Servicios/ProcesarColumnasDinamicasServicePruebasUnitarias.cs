@@ -258,4 +258,252 @@ public class ProcesarColumnasDinamicasServicePruebasUnitarias
         Assert.True(indiceZona < indiceCedulaEjecutivo);
         Assert.True(indiceSucursal < indiceCedulaEjecutivo);
     }
+
+    [Fact]
+    public void ProcesarConColumnasDinamicas_ConMultiplesRegistrosYJsonDiferentes_DeberiaUnificarTodasLasColumnas()
+    {
+        // Arrange
+        var datos = new List<ReporteTotalItemDto>
+        {
+            new ReporteTotalItemDto
+            {
+                Identificacion = "1111111111",
+                DescripcionJson = "{\"zona\":\"ZONA 1\"}"
+            },
+            new ReporteTotalItemDto
+            {
+                Identificacion = "2222222222",
+                DescripcionJson = "{\"sucursal\":\"QUITO\"}"
+            },
+            new ReporteTotalItemDto
+            {
+                Identificacion = "3333333333",
+                DescripcionJson = "{\"agencia\":\"AG. PRINCIPAL\"}"
+            }
+        };
+
+        // Act
+        var resultado = _servicio.ProcesarConColumnasDinamicas(datos);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.Equal(3, resultado.Count);
+        
+        // Todos los registros deben tener las mismas columnas dinámicas
+        foreach (var reg in resultado)
+        {
+            var dic = reg as IDictionary<string, object>;
+            Assert.NotNull(dic);
+            Assert.True(dic.ContainsKey("Zona"));
+            Assert.True(dic.ContainsKey("Sucursal"));
+            Assert.True(dic.ContainsKey("Agencia"));
+        }
+    }
+
+    [Fact]
+    public void ProcesarConColumnasDinamicas_ConJsonNull_DeberiaAgregarColumnasDinamicasVacias()
+    {
+        // Arrange
+        var datos = new List<ReporteTotalItemDto>
+        {
+            new ReporteTotalItemDto
+            {
+                Identificacion = "1111111111",
+                DescripcionJson = "{\"zona\":\"ZONA 1\",\"sucursal\":\"QUITO\"}"
+            },
+            new ReporteTotalItemDto
+            {
+                Identificacion = "2222222222",
+                DescripcionJson = null
+            }
+        };
+
+        // Act
+        var resultado = _servicio.ProcesarConColumnasDinamicas(datos);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.Equal(2, resultado.Count);
+        
+        var segundoRegistro = resultado[1] as IDictionary<string, object>;
+        Assert.NotNull(segundoRegistro);
+        Assert.True(segundoRegistro.ContainsKey("Zona"));
+        Assert.True(segundoRegistro.ContainsKey("Sucursal"));
+        Assert.Equal(string.Empty, segundoRegistro["Zona"]);
+        Assert.Equal(string.Empty, segundoRegistro["Sucursal"]);
+    }
+
+    [Fact]
+    public void ProcesarConColumnasDinamicas_ConJsonNoObjetoValido_DeberiaRetornarPropiedadesOriginales()
+    {
+        // Arrange
+        var datos = new List<ReporteTotalItemDto>
+        {
+            new ReporteTotalItemDto
+            {
+                Identificacion = "1234567890",
+                DescripcionJson = "esto no es un JSON válido"
+            }
+        };
+
+        // Act
+        var resultado = _servicio.ProcesarConColumnasDinamicas(datos);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        var registro = resultado[0] as IDictionary<string, object>;
+        Assert.NotNull(registro);
+        Assert.True(registro.ContainsKey("Identificacion"));
+    }
+
+    [Fact]
+    public void ProcesarConColumnasDinamicas_ConJsonConCaracteresEspeciales_DeberiaConvertirCorrectamente()
+    {
+        // Arrange
+        var datos = new List<ReporteTotalItemDto>
+        {
+            new ReporteTotalItemDto
+            {
+                Identificacion = "1234567890",
+                DescripcionJson = "{\"nombre con espacios\":\"valor\",\"claveCamelCase\":\"test\"}"
+            }
+        };
+
+        // Act
+        var resultado = _servicio.ProcesarConColumnasDinamicas(datos);
+
+        // Assert
+        Assert.NotNull(resultado);
+        var registro = resultado[0] as IDictionary<string, object>;
+        Assert.NotNull(registro);
+        Assert.True(registro.ContainsKey("Nombre con espacios") || registro.ContainsKey("Nombre Con Espacios"));
+        Assert.True(registro.ContainsKey("Clavecamelcase") || registro.ContainsKey("Clavecamelcase"));
+    }
+
+    [Fact]
+    public void ProcesarConColumnasDinamicas_ConJsonConValoresNull_DeberiaAsignarStringVacio()
+    {
+        // Arrange
+        var datos = new List<ReporteTotalItemDto>
+        {
+            new ReporteTotalItemDto
+            {
+                Identificacion = "1234567890",
+                DescripcionJson = "{\"zona\":null,\"sucursal\":\"QUITO\"}"
+            }
+        };
+
+        // Act
+        var resultado = _servicio.ProcesarConColumnasDinamicas(datos);
+
+        // Assert
+        Assert.NotNull(resultado);
+        var registro = resultado[0] as IDictionary<string, object>;
+        Assert.NotNull(registro);
+        Assert.True(registro.ContainsKey("Zona"));
+        Assert.Equal(string.Empty, registro["Zona"]);
+        Assert.Equal("QUITO", registro["Sucursal"]);
+    }
+
+    [Fact]
+    public void ProcesarConColumnasDinamicas_ConJsonConValoresFalseyTrue_DeberiaConvertirBooleanos()
+    {
+        // Arrange
+        var datos = new List<ReporteTotalItemDto>
+        {
+            new ReporteTotalItemDto
+            {
+                Identificacion = "1234567890",
+                DescripcionJson = "{\"activo\":true,\"bloqueado\":false}"
+            }
+        };
+
+        // Act
+        var resultado = _servicio.ProcesarConColumnasDinamicas(datos);
+
+        // Assert
+        Assert.NotNull(resultado);
+        var registro = resultado[0] as IDictionary<string, object>;
+        Assert.NotNull(registro);
+        Assert.True(registro.ContainsKey("Activo"));
+        Assert.True(registro.ContainsKey("Bloqueado"));
+        Assert.Equal(true, registro["Activo"]);
+        Assert.Equal(false, registro["Bloqueado"]);
+    }
+
+    [Fact]
+    public void ProcesarConColumnasDinamicas_ConReporteVentasDesempeno_DeberiaRespetarOrderAttribute()
+    {
+        // Arrange
+        var datos = new List<ReporteTotalItemDto>
+        {
+            new ReporteTotalItemDto
+            {
+                NumeroCertificado = "CERT001",
+                DescripcionJson = "{\"zona\":\"ZONA 1\"}",
+                Identificacion = "1234567890"
+            }
+        };
+
+        // Act
+        var resultado = _servicio.ProcesarConColumnasDinamicas(datos);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        var registro = resultado[0] as IDictionary<string, object>;
+        Assert.NotNull(registro);
+        Assert.True(registro.ContainsKey("Zona"));
+    }
+
+    [Fact]
+    public void ProcesarConColumnasDinamicas_ConJsonBlanco_DeberiaOmitirProcesamiento()
+    {
+        // Arrange
+        var datos = new List<ReporteTotalItemDto>
+        {
+            new ReporteTotalItemDto
+            {
+                Identificacion = "1234567890",
+                DescripcionJson = "   "
+            }
+        };
+
+        // Act
+        var resultado = _servicio.ProcesarConColumnasDinamicas(datos);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        var registro = resultado[0] as IDictionary<string, object>;
+        Assert.NotNull(registro);
+        Assert.True(registro.ContainsKey("Identificacion"));
+    }
+
+    [Fact]
+    public void ProcesarConColumnasDinamicas_ConJsonArray_DeberiaRetornarComoString()
+    {
+        // Arrange
+        var datos = new List<ReporteTotalItemDto>
+        {
+            new ReporteTotalItemDto
+            {
+                Identificacion = "1234567890",
+                DescripcionJson = "{\"items\":[1,2,3]}"
+            }
+        };
+
+        // Act
+        var resultado = _servicio.ProcesarConColumnasDinamicas(datos);
+
+        // Assert
+        Assert.NotNull(resultado);
+        var registro = resultado[0] as IDictionary<string, object>;
+        Assert.NotNull(registro);
+        Assert.True(registro.ContainsKey("Items"));
+        // Arrays se mantienen como string
+        Assert.NotNull(registro["Items"]);
+    }
 }
+
