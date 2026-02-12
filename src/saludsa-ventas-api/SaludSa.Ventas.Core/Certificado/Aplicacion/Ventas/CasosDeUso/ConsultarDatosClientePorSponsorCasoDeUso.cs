@@ -214,12 +214,16 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
     {
         try
         {
-            var nombreCompania = await _servicioCompania.ObtenerNombreCompaniaAsync(idTenant, cancellationToken);
+            var resultadoNombreCompania = await _servicioCompania.ObtenerNombreCompaniaAsync(idTenant, cancellationToken);
+            
+            // Si el resultado es exitoso y tiene valor, usarlo
+            if (resultadoNombreCompania.EsExitoso && !string.IsNullOrWhiteSpace(resultadoNombreCompania.Valor))
+            {
+                return resultadoNombreCompania.Valor;
+            }
             
             // Si no se encuentra, usar un nombre genérico como fallback
-            return !string.IsNullOrWhiteSpace(nombreCompania) 
-                ? nombreCompania 
-                : $"Sponsor {idTenant.ToString().Substring(0, 8)}";
+            return $"Sponsor {idTenant.ToString().Substring(0, 8)}";
         }
         catch (Exception)
         {
