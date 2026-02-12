@@ -1,0 +1,80 @@
+using Microsoft.OpenApi.Models;
+using SaludSa.Compartido.Infraestructura;
+using SaludSa.ConexionExterna.Core;
+using SaludSa.ConexionExterna.Infraestructura;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Configuración compartida (shared-settings, KeyVault si está configurado)
+builder.ConfigurarConfiguracionCompartida();
+
+// Logging con Event Grid (registra ILoggerPort requerido por KeyVault)
+builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.ConexionExterna.Api");
+builder.Services.ConfigurarKeyVault(builder.Configuration);
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "API Conexión Externa - SaludSa",
+        Version = "v1",
+        Description = "Proxy genérico para llamar a endpoints externos. Envía la solicitud al URL indicado y devuelve la respuesta sin modificar."
+    });
+
+    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (File.Exists(xmlPath))
+    {
+        options.IncludeXmlComments(xmlPath);
+    }
+});
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PermitirTodo", policy =>
+    {
+        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://localhost:4200")
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
+builder.Services.AgregarNucleoConexionExterna();
+builder.Services.AgregarInfraestructuraConexionExterna();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "API Conexión Externa SaludSa v1");
+        options.RoutePrefix = string.Empty;
+    });
+}
+
+app.UseRouting();
+app.UseCors("PermitirTodo");
+app.MapControllers();
+
+app.MapGet("/", () => Results.Ok(new
+{
+    Mensaje = "API Conexión Externa SaludSa",
+    Version = "1.0.0",
+    Documentacion = "/swagger",
+    Endpoint = "POST /api/conexion-externa/v1/llamar",
+    Timestamp = DateTime.Now
+}))
+.WithName("Root")
+.WithTags("Info")
+.ExcludeFromDescription();
+
+await app.RunAsync();

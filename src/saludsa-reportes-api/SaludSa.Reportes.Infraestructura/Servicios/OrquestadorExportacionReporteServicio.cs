@@ -51,10 +51,8 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
         string tipoReporteAuditoria,
         CancellationToken cancellationToken = default) where TRequest : class
     {
-        if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-        {
-            request = request with { NombreArchivo = _registradorAuditoria.GenerarNombreArchivo(tipoReporte.ToString()) };
-        }
+        // Siempre usar formato Rpt{Tipo}_{usuario}_{fecha}_{num}.xlsx
+        request = request with { NombreArchivo = _registradorAuditoria.GenerarNombreArchivo(tipoReporte.ToString()) };
 
         LogInicioExportacion(nombreReporte, request);
 

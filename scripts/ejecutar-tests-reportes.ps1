@@ -1,5 +1,5 @@
 # Script para ejecutar tests del microservicio Reportes con cobertura de código
-# Incluye Core e Infraestructura
+# Incluye Core, Infraestructura y Api
 
 param(
     [switch]$SkipBuild,
@@ -15,7 +15,8 @@ Write-Host ""
 
 $testProjects = @(
     "tests/saludsa-reportes-api/SaludSa.Reportes.Core.PruebasUnitarias/SaludSa.Reportes.Core.PruebasUnitarias.csproj",
-    "tests/saludsa-reportes-api/SaludSa.Reportes.Infraestructura.PruebasUnitarias/SaludSa.Reportes.Infraestructura.PruebasUnitarias.csproj"
+    "tests/saludsa-reportes-api/SaludSa.Reportes.Infraestructura.PruebasUnitarias/SaludSa.Reportes.Infraestructura.PruebasUnitarias.csproj",
+    "tests/saludsa-reportes-api/SaludSa.Reportes.Api.PruebasUnitarias/SaludSa.Reportes.Api.PruebasUnitarias.csproj"
 )
 
 if ($Limpiar -and (Test-Path $ResultsDirectory)) {
@@ -129,7 +130,7 @@ if ($coverageFiles.Count -gt 0) {
     }
     New-Item -Path $consolidatedCoverageDir -ItemType Directory | Out-Null
 
-    reportgenerator "-reports:$coveragePaths" "-targetdir:$consolidatedCoverageDir" "-reporttypes:Cobertura" "-verbosity:Warning"
+    reportgenerator "-reports:$coveragePaths" "-targetdir:$consolidatedCoverageDir" "-reporttypes:Cobertura;Html" "-verbosity:Warning"
 
     if ($LASTEXITCODE -eq 0) {
         $consolidatedFile = Join-Path $consolidatedCoverageDir "Cobertura.xml"
@@ -138,6 +139,10 @@ if ($coverageFiles.Count -gt 0) {
             Copy-Item -Path $consolidatedFile -Destination $finalCoverageFile -Force
             Write-Host "Reporte consolidado: $finalCoverageFile" -ForegroundColor Green
         }
+        $coverageReportDir = "CoverageReport"
+        if (Test-Path $coverageReportDir) { Remove-Item -Path $coverageReportDir -Recurse -Force }
+        Copy-Item -Path $consolidatedCoverageDir -Destination $coverageReportDir -Recurse -Force
+        Write-Host "Reporte HTML: $coverageReportDir\index.html" -ForegroundColor Green
     }
 }
 
