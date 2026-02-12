@@ -139,9 +139,10 @@ public class OrquestadorExportacionReporteServicioPruebasUnitarias
 
         Assert.True(resultado.EsExitoso);
         Assert.Equal(archivoEsperado, resultado.ArchivoBytes);
-        Assert.Equal("reporte.xlsx", resultado.NombreArchivo);
+        Assert.Equal("RptVentas_usuario_20240204_1234.xlsx", resultado.NombreArchivo);
         Assert.Equal(cantidadRegistros, resultado.CantidadRegistros);
         Assert.Null(resultado.ErrorMensaje);
+        _mockRegistradorAuditoria.Verify(r => r.GenerarNombreArchivo(It.IsAny<string>()), Times.Once);
     }
 
     [Fact]

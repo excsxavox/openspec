@@ -121,12 +121,17 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
     /// </summary>
     public string GenerarNombreArchivo(string nombreTipoReporte)
     {
-        var usuario = _obtenerContextoHttp.ObtenerUsuarioAuditoria(_httpContextAccessor?.HttpContext?.User) ?? "anon";
-        var caracteresInvalidos = Path.GetInvalidFileNameChars();
-        usuario = string.IsNullOrEmpty(usuario) ? "anon" : string.Join("_", usuario.Split(caracteresInvalidos, StringSplitOptions.RemoveEmptyEntries));
+        var usuario = ObtenerUsuarioSanitizado();
         var fecha = DateTime.UtcNow.ToString("yyyyMMdd");
         var num = Random.Shared.Next(1000, 9999).ToString();
         return $"Rpt{nombreTipoReporte}_{usuario}_{fecha}_{num}{ExtensionXlsx}";
+    }
+
+    private string ObtenerUsuarioSanitizado()
+    {
+        var usuario = _obtenerContextoHttp.ObtenerUsuarioAuditoria(_httpContextAccessor?.HttpContext?.User) ?? "anon";
+        var caracteresInvalidos = Path.GetInvalidFileNameChars();
+        return string.IsNullOrEmpty(usuario) ? "anon" : string.Join("_", usuario.Split(caracteresInvalidos, StringSplitOptions.RemoveEmptyEntries));
     }
 
     private async Task EnriquecerEventoConHttpContextAsync(ReporteEvento evento, CancellationToken cancellationToken)
