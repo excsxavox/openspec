@@ -40,6 +40,7 @@ public static class InyeccionDependencias
         
         // Registrar servicios de exportación
         services.AddScoped<ExportService>();
+        services.AddScoped<IExportService>(sp => sp.GetRequiredService<ExportService>());
         services.AddScoped<ExportStrategyFactory>();
         services.AddScoped<ExportJobService>();
         

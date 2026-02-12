@@ -14,6 +14,9 @@ service UsuariosGrpc {
   
   // Obtiene el IdAffinity de CompaniaNegocio por IdCompania
   rpc ObtenerIdAffinityPorCompania (ObtenerIdAffinityPorCompaniaSolicitud) returns (ObtenerIdAffinityPorCompaniaRespuesta);
+  // Obtiene el LogoUrl de CompaniaNegocio por IdAffinity (búsqueda inversa)
+  // Busca CompaniaNegocio con IdAffinity y rol SPONSOR, retorna el LogoUrl desde la tabla Companias
+  rpc ObtenerLogoUrlPorIdAffinity (ObtenerLogoUrlPorIdAffinitySolicitud) returns (ObtenerLogoUrlPorIdAffinityRespuesta);
   // Obtiene un lugar por su ID
   rpc ObtenerLugarPorId (ObtenerLugarPorIdSolicitud) returns (LugarRespuestaGrpc);
   
@@ -58,7 +61,21 @@ message ObtenerIdAffinityPorCompaniaRespuesta {
   string id_codigo_rol = 3; // IdCodigoRol de CompaniaNegocio (vacío si no se encuentra)
   string codigo_rol = 4; // CodigoRol de CompaniaNegocio (vacío si no se encuentra)
   string nombre_compania = 5; // Nombre de la compañía (RazonSocial) (vacío si no se encuentra)
+  string logo_url = 6; // URL del blob para obtener la imagen del logo (tabla Companias.LogoUrl) (vacío si no se encuentra)
 }
+
+// Solicitud para obtener LogoUrl por IdAffinity
+message ObtenerLogoUrlPorIdAffinitySolicitud {
+  int32 id_affinity = 1; // IdAffinity de CompaniaNegocio (ID_SPONSOR numérico)
+}
+
+// Respuesta con LogoUrl de CompaniaNegocio por IdAffinity
+message ObtenerLogoUrlPorIdAffinityRespuesta {
+  bool encontrado = 1; // Indica si se encontró un CompaniaNegocio activo con IdAffinity y rol SPONSOR
+  string nombre_compania = 2; // Nombre de la compañía (RazonSocial) (vacío si no se encuentra)
+  string logo_url = 3; // URL del blob para obtener la imagen del logo (tabla Companias.LogoUrl) (vacío si no se encuentra)
+}
+
 // Solicitud para obtener lugar por ID
 message ObtenerLugarPorIdSolicitud {
   string id_lugar = 1;

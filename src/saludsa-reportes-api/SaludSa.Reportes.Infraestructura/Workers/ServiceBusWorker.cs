@@ -38,19 +38,8 @@ public class ServiceBusWorker : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var connectionString = _configuration["ServiceBus:ConnectionString"];
-        
-        // Si no hay cadena de conexión configurada, el worker no se inicia (útil para desarrollo local)
-        if (string.IsNullOrWhiteSpace(connectionString))
+        if (string.IsNullOrEmpty(connectionString))
         {
-            // Esperar indefinidamente sin hacer nada, pero respondiendo a la cancelación
-            try
-            {
-                await Task.Delay(Timeout.Infinite, stoppingToken);
-            }
-            catch (OperationCanceledException)
-            {
-                // Esperado cuando se cancela
-            }
             return;
         }
 

@@ -1,46 +1,75 @@
 using Grpc.Core;
+using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
 /// <summary>
-/// Implementación del servicio para obtener información de compañías mediante gRPC
+/// Servicio que obtiene el nombre de compañía mediante gRPC
 /// </summary>
 public class ServicioCompania : IServicioCompania
 {
-    private readonly IUsuariosGrpcClient _usuariosGrpcClient;
+    private const string ClaveLogMensaje = "Mensaje";
+    private const string ClaveLogIdTenant = "IdTenant";
 
-    public ServicioCompania(
-        IUsuariosGrpcClient usuariosGrpcClient)
-    {
-        _usuariosGrpcClient = usuariosGrpcClient ?? throw new ArgumentNullException(nameof(usuariosGrpcClient));
-    }
+    private readonly IUsuariosGrpcClient _usuariosGrpcClient;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Obtiene el nombre (RazonSocial) de una compañía por su IdTenant
-    /// Usa gRPC para consultar el microservicio de Usuarios que realiza:
-    /// 1. SELECT IdCompania FROM CompaniaNegocios WHERE IdTenant = @idTenant
-    /// 2. SELECT RazonSocial FROM Companias WHERE IdCompania = @idCompania
+    /// Constructor del servicio
     /// </summary>
-    public async Task<string?> ObtenerNombreCompaniaAsync(Guid idTenant, CancellationToken cancellationToken = default)
+    public ServicioCompania(
+        IUsuariosGrpcClient usuariosGrpcClient,
+        ILoggerPort loggerEventGrid)
+    {
+        _usuariosGrpcClient = usuariosGrpcClient ?? throw new ArgumentNullException(nameof(usuariosGrpcClient));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    /// <inheritdoc />
+    public async Task<Resultado<string?>> ObtenerNombreCompaniaAsync(
+        Guid idTenant,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            var (_, encontrado, _, _, nombreCompania) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
-                idTenant,
-                cancellationToken);
+            var (_, encontrado, nombreCompania, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
+                idTenant, cancellationToken);
 
             if (!encontrado || string.IsNullOrWhiteSpace(nombreCompania))
             {
-                return null;
+                _loggerEventGrid.Warning(
+                    "Compania no encontrada o NombreCompania vacío",
+                    new Dictionary<string, string> { { ClaveLogIdTenant, idTenant.ToString() } });
+                return Resultado<string?>.Exito(null);
             }
 
-            return nombreCompania;
+            return Resultado<string?>.Exito(nombreCompania);
         }
-        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound || ex.StatusCode == StatusCode.Unavailable)
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
-            return null;
+            _loggerEventGrid.Warning(
+                "Compania no encontrada por IdTenant mediante gRPC",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdTenant, idTenant.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return Resultado<string?>.Exito(null);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener nombre de compañía mediante gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdTenant, idTenant.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return Resultado<string?>.Fallo(ex.Message);
         }
     }
 }

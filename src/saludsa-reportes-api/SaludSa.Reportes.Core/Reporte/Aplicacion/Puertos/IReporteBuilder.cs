@@ -21,12 +21,34 @@ public interface IReporteBuilder
     void AddLogo(byte[]? logo);
 
     /// <summary>
+    /// Agrega el nombre del sponsor en la cabecera del reporte (ej. cuando se envía idcompania/sponsorId).
+    /// </summary>
+    /// <param name="nombreSponsor">Nombre del sponsor a mostrar en el Excel.</param>
+    void AddSponsorNombre(string? nombreSponsor);
+
+    /// <summary>
     /// Agrega la tabla con los datos del reporte
     /// </summary>
     /// <typeparam name="T">Tipo de los items de datos</typeparam>
     /// <param name="data">Lista de datos a incluir en la tabla</param>
     /// <param name="columnMappings">Mapeo personalizado de nombres de columnas (opcional)</param>
     void AddTable<T>(List<T> data, Dictionary<string, string>? columnMappings = null);
+
+    /// <summary>
+    /// Agrega los filtros aplicados al reporte
+    /// </summary>
+    /// <param name="filtros">Diccionario con los filtros aplicados (nombre del filtro, valor)</param>
+    void AddFiltros(Dictionary<string, string> filtros);
+
+    /// <summary>
+    /// Establece los filtros de grupo de productos, productos, plan y zonificación para mostrar en la fila 5 del reporte.
+    /// Respeta la jerarquía: si grupoProductos es "Todos", no se mostrarán productos ni plan.
+    /// </summary>
+    /// <param name="grupoProductos">Valor del filtro de grupo de productos (si es null o vacío, se mostrará "Todos")</param>
+    /// <param name="productos">Valor del filtro de productos (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
+    /// <param name="plan">Valor del filtro de plan (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
+    /// <param name="zonificacion">Valor del filtro de zonificación (si es null o vacío, se mostrará "Todos")</param>
+    void SetFiltrosProductosYZonificacion(string? grupoProductos, string? productos, string? plan, string? zonificacion);
 
     /// <summary>
     /// Agrega un mensaje cuando no hay datos

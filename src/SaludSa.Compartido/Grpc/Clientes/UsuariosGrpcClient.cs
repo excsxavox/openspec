@@ -1,6 +1,7 @@
 using Grpc.Core;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Grpc.Usuarios;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Compartido.Grpc.Clientes;
 
@@ -10,12 +11,17 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 /// </summary>
 public class UsuariosGrpcClient : IUsuariosGrpcClient
 {
+    private const string ValorNull = "(null)";
+    
     private readonly UsuariosGrpc.UsuariosGrpcClient _cliente;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public UsuariosGrpcClient(
-        UsuariosGrpc.UsuariosGrpcClient cliente)
+        UsuariosGrpc.UsuariosGrpcClient cliente,
+        ILoggerPort loggerEventGrid)
     {
         _cliente = cliente ?? throw new ArgumentNullException(nameof(cliente));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -54,45 +60,129 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
 
         var respuesta = await _cliente.ObtenerZonaPorIdAsync(solicitud, cancellationToken: cancellationToken);
 
-        return new ZonaRespuestaDto(
-            IdZona: Guid.Parse(respuesta.IdZona),
-            IdCompania: Guid.Parse(respuesta.IdCompania),
-            IdZonaPadre: string.IsNullOrEmpty(respuesta.IdZonaPadre) ? null : Guid.Parse(respuesta.IdZonaPadre),
-            TipoZona: respuesta.TipoZona,
-            NombreZona: respuesta.NombreZona,
-            RutaZona: respuesta.RutaZona,
-            Nivel: respuesta.Nivel,
-            Activo: respuesta.Activo
-        );
+            return new ZonaRespuestaDto(
+                IdZona: Guid.Parse(respuesta.IdZona),
+                IdCompania: Guid.Parse(respuesta.IdCompania),
+                IdZonaPadre: string.IsNullOrEmpty(respuesta.IdZonaPadre) ? null : Guid.Parse(respuesta.IdZonaPadre),
+                TipoZona: respuesta.TipoZona,
+                NombreZona: respuesta.NombreZona,
+                RutaZona: respuesta.RutaZona,
+                Nivel: respuesta.Nivel,
+                Activo: respuesta.Activo
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener zona por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdZona", idZona.ToString() },
+                    { "Status", ex.StatusCode.ToString() }
+                });
+            throw;
+        }
     }
 
-    public async Task<(int? IdAffinity, bool Encontrado, Guid? IdCodigoRol, string? CodigoRol, string? NombreCompania)> ObtenerIdAffinityPorCompaniaAsync(
-        Guid idTenant,
+    public async Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerIdAffinityPorCompaniaAsync(
+        Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        var solicitud = new ObtenerIdAffinityPorCompaniaSolicitud
+        try
         {
-            IdCompania = idTenant.ToString()
-        };
+            var solicitud = new ObtenerIdAffinityPorCompaniaSolicitud
+            {
+                IdCompania = idCompania.ToString()
+            };
 
-        var respuesta = await _cliente.ObtenerIdAffinityPorCompaniaAsync(
-            solicitud,
-            cancellationToken: cancellationToken);
+            var respuesta = await _cliente.ObtenerIdAffinityPorCompaniaAsync(
+                solicitud,
+                cancellationToken: cancellationToken);
 
-        // Convertir 0 a null (gRPC no acepta null en int32)
-        int? idAffinity = respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity;
+            // Convertir 0 a null (gRPC no acepta null en int32)
+            int? idAffinity = respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity;
+            string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
+            string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
 
-        // Convertir strings vacíos a null
-        Guid? idCodigoRol = Guid.TryParse(respuesta.IdCodigoRol, out var idCodigoRolParsed) 
-            ? idCodigoRolParsed 
-            : null;
-        string? codigoRol = string.IsNullOrWhiteSpace(respuesta.CodigoRol) 
-            ? null 
-            : respuesta.CodigoRol;
-        string? nombreCompania = string.IsNullOrWhiteSpace(respuesta.NombreCompania) 
-            ? null
-            : respuesta.NombreCompania;
+            return (idAffinity, respuesta.Encontrado, nombreCompania, logoUrl);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener IdAffinity por compañía",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCompania", idCompania.ToString() },
+                    { "StatusCode", ex.StatusCode.ToString() },
+                    { "StatusDetail", ex.Status.Detail ?? string.Empty }
+                });
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener IdAffinity por compañía",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCompania", idCompania.ToString() }
+                });
+            throw;
+        }
+    }
 
-        return (idAffinity, respuesta.Encontrado, idCodigoRol, codigoRol, nombreCompania);
+    /// <inheritdoc />
+    public async Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerLogoUrlPorIdAffinityAsync(
+        int idAffinity,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ObtenerLogoUrlPorIdAffinitySolicitud
+            {
+                IdAffinity = idAffinity
+            };
+
+            _loggerEventGrid.Info($"Enviando solicitud gRPC ObtenerLogoUrlPorIdAffinity. IdAffinity: {idAffinity}");
+
+            var respuesta = await _cliente.ObtenerLogoUrlPorIdAffinityAsync(
+                solicitud,
+                cancellationToken: cancellationToken);
+
+            _loggerEventGrid.Info($"Respuesta gRPC recibida - IdAffinity: {idAffinity}, Respuesta.Encontrado: {respuesta.Encontrado}, Respuesta.NombreCompania: {respuesta.NombreCompania ?? ValorNull}, Respuesta.LogoUrl: {respuesta.LogoUrl ?? ValorNull}");
+
+            string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
+            string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
+
+            _loggerEventGrid.Info($"Valores procesados - IdAffinity: {idAffinity}, Encontrado: {respuesta.Encontrado}, NombreCompania: {nombreCompania ?? ValorNull}, LogoUrl: {logoUrl ?? ValorNull}");
+
+            return (respuesta.Encontrado, nombreCompania, logoUrl);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener LogoUrl por IdAffinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdAffinity", idAffinity.ToString() },
+                    { "StatusCode", ex.StatusCode.ToString() },
+                    { "StatusDetail", ex.Status.Detail ?? string.Empty }
+                });
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener LogoUrl por IdAffinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdAffinity", idAffinity.ToString() }
+                });
+            throw;
+        }
     }
 }
