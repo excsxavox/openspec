@@ -122,35 +122,37 @@ public class ConsultarTotalesCasoDeUsoPruebasUnitarias
     {
         return
         [
-            new ReporteTotalItemDto(
-                TipoIdentificacion: "C",
-                Identificacion: "1234567890",
-                NombresApellidos: "Test Usuario",
-                NumeroCertificado: "CERT-001",
-                Nacionalidad: "EC",
-                CedulaEjecutivo: "0987654321",
-                EjecutivoSponsor: "ejecutivo1",
-                CargoEjecutivo: "Asesor",
-                CuotasCobradas: 5,
-                CuotasDevueltas: 0,
-                FechaCoberturaDesde: "01/01/2024",
-                FechaRealPrimerPago: "01/01/2024",
-                FechaRealUltimoPago: "01/02/2024",
-                Estado: "Activo",
-                Citas: 0,
-                Quejas: 0,
-                FechaCoberturaHasta: "31/12/2024",
-                FechaCancelacion: null,
-                MotivoCancelacion: null,
-                TipoVenta: "Directa",
-                CedulaTitularPagador: "1234567890",
-                TitularPagador: "Test Usuario",
-                Producto: "Producto Test",
-                PlanProducto: "Plan Test",
-                FechaActivacionPlan: "01/01/2024",
-                FechaDigitalizacion: null,
-                ValoresDevueltos: null,
-                UltimaFechaDevolucion: null)
+            new ReporteTotalItemDto
+            {
+                TipoIdentificacion = "C",
+                Identificacion = "1234567890",
+                NombresApellidos = "Test Usuario",
+                NumeroCertificado = "CERT-001",
+                Nacionalidad = "EC",
+                CedulaEjecutivo = "0987654321",
+                EjecutivoSponsor = "ejecutivo1",
+                CargoEjecutivo = "Asesor",
+                CuotasCobradas = 5,
+                CuotasDevueltas = 0,
+                FechaCoberturaDesde = "01/01/2024",
+                FechaRealPrimerPago = "01/01/2024",
+                FechaRealUltimoPago = "01/02/2024",
+                Estado = "Activo",
+                Citas = 0,
+                Quejas = 0,
+                FechaCoberturaHasta = "31/12/2024",
+                FechaCancelacion = null,
+                MotivoCancelacion = null,
+                TipoVenta = "Directa",
+                CedulaTitularPagador = "1234567890",
+                TitularPagador = "Test Usuario",
+                Producto = "Producto Test",
+                PlanProducto = "Plan Test",
+                FechaActivacionPlan = "01/01/2024",
+                FechaDigitalizacion = null,
+                ValoresDevueltos = null,
+                UltimaFechaDevolucion = null
+            }
         ];
     }
 }
