@@ -89,3 +89,4 @@ sonar_prompts/*
 test_grpc/*
 /sonar_prompts
 /sonar_report
+CoverageReport/*

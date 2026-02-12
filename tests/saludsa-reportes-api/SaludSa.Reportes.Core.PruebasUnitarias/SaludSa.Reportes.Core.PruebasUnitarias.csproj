@@ -19,6 +19,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\SaludSa.Compartido\SaludSa.Compartido.csproj" />
     <ProjectReference Include="..\..\..\src\saludsa-reportes-api\SaludSa.Reportes.Core\SaludSa.Reportes.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\saludsa-reportes-api\SaludSa.Reportes.Infraestructura\SaludSa.Reportes.Infraestructura.csproj" />
+    <ProjectReference Include="..\..\..\src\SaludSa.Compartido\SaludSa.Compartido.csproj" />
   </ItemGroup>
 
   <ItemGroup>
