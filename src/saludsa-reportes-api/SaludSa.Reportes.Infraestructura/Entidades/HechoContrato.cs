@@ -105,7 +105,7 @@ public class HechoContrato
     public string? DescripcionJson { get; set; }
 
     [Column("ID_SPONSOR")]
-    public int? IdSponsor { get; set; }
+    public short? IdSponsor { get; set; }
 
     [Column("SPONSOR")]
     public string? Sponsor { get; set; }

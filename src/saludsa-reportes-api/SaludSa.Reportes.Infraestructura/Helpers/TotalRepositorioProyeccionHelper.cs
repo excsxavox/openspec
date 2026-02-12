@@ -102,7 +102,8 @@ internal static class TotalRepositorioProyeccionHelper
         {
             var dto = CrearDtoDesdeDatosConJson(x);
             var camposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(dto.DescripcionJson, null);
-            return dto with { CamposDinamicos = camposDinamicos };
+            dto.CamposDinamicos = camposDinamicos;
+            return dto;
         }).ToList();
     }
 
@@ -111,36 +112,38 @@ internal static class TotalRepositorioProyeccionHelper
     /// </summary>
     private static ReporteTotalItemDto CrearDtoDesdeDatosConJson(DatosMaterializados x)
     {
-        return new ReporteTotalItemDto(
-            x.TipoIdentificacion,
-            x.Identificacion,
-            x.NombresApellidos,
-            x.NumeroCertificado,
-            x.Nacionalidad,
-            x.FormaPago,
-            x.CedulaEjecutivo,
-            x.EjecutivoSponsor,
-            x.CargoEjecutivo,
-            x.CuotasCobradas,
-            x.CuotasDevueltas,
-            Formato.DateToString(x.FechaCoberturaDesde),
-            x.FechaRealPrimerPago != null ? Formato.DateToString(x.FechaRealPrimerPago) : null,
-            x.FechaRealUltimoPago != null ? Formato.DateToString(x.FechaRealUltimoPago) : null,
-            x.Estado,
-            x.Citas,
-            x.Quejas,
-            Formato.DateToString(x.FechaCoberturaHasta),
-            Formato.DateToString(x.FechaCancelacion),
-            x.MotivoCancelacion,
-            x.TipoVenta,
-            x.CedulaTitularPagador,
-            x.TitularPagador,
-            x.Producto,
-            x.PlanProducto,
-            x.FechaActivacionPlan != null ? Formato.DateToString(x.FechaActivacionPlan) : null,
-            Formato.DateTimeToString(x.FechaDigitalizacion),
-            x.ValoresDevueltos,
-            x.UltimaFechaDevolucion != null ? Formato.DateToString(x.UltimaFechaDevolucion) : null
-        ) with { DescripcionJson = x.DescripcionJson };
+        return new ReporteTotalItemDto
+        {
+            TipoIdentificacion = x.TipoIdentificacion,
+            Identificacion = x.Identificacion,
+            NombresApellidos = x.NombresApellidos,
+            NumeroCertificado = x.NumeroCertificado,
+            Nacionalidad = x.Nacionalidad,
+            FormaPago = x.FormaPago,
+            CedulaEjecutivo = x.CedulaEjecutivo,
+            EjecutivoSponsor = x.EjecutivoSponsor,
+            CargoEjecutivo = x.CargoEjecutivo,
+            CuotasCobradas = x.CuotasCobradas,
+            CuotasDevueltas = x.CuotasDevueltas,
+            FechaCoberturaDesde = Formato.DateToString(x.FechaCoberturaDesde),
+            FechaRealPrimerPago = x.FechaRealPrimerPago != null ? Formato.DateToString(x.FechaRealPrimerPago) : null,
+            FechaRealUltimoPago = x.FechaRealUltimoPago != null ? Formato.DateToString(x.FechaRealUltimoPago) : null,
+            Estado = x.Estado,
+            Citas = x.Citas,
+            Quejas = x.Quejas,
+            FechaCoberturaHasta = Formato.DateToString(x.FechaCoberturaHasta),
+            FechaCancelacion = Formato.DateToString(x.FechaCancelacion),
+            MotivoCancelacion = x.MotivoCancelacion,
+            TipoVenta = x.TipoVenta,
+            CedulaTitularPagador = x.CedulaTitularPagador,
+            TitularPagador = x.TitularPagador,
+            Producto = x.Producto,
+            PlanProducto = x.PlanProducto,
+            FechaActivacionPlan = x.FechaActivacionPlan != null ? Formato.DateToString(x.FechaActivacionPlan) : null,
+            FechaDigitalizacion = Formato.DateTimeToString(x.FechaDigitalizacion),
+            ValoresDevueltos = x.ValoresDevueltos,
+            UltimaFechaDevolucion = x.UltimaFechaDevolucion != null ? Formato.DateToString(x.UltimaFechaDevolucion) : null,
+            DescripcionJson = x.DescripcionJson
+        };
     }
 }
