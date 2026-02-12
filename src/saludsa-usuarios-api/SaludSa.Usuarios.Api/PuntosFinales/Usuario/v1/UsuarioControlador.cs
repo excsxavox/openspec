@@ -228,7 +228,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
 
             return this.Ok(resultado, "Usuario obtenido exitosamente");
         }
-        catch (UsuarioNoEncontradoException ex)
+        catch (UsuarioNoEncontradoExcepcion ex)
         {
             _loggerEventGrid.Info(MensajeUsuarioNoEncontrado, new Dictionary<string, string>
             {

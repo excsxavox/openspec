@@ -137,17 +137,17 @@ public partial class CrearUsuarioCasoDeUso
     {
         if (!ValidarFormatoCorreo(solicitud.Correo))
         {
-            throw new ValidacionDominioException("El formato del correo electrónico no es válido");
+            throw new ValidacionDominioExcepcion("El formato del correo electrónico no es válido");
         }
 
         if (solicitud.TipoIdentificacion == Guid.Empty)
         {
-            throw new ValidacionDominioException("El TipoIdentificacion es requerido");
+            throw new ValidacionDominioExcepcion("El TipoIdentificacion es requerido");
         }
 
         if (string.IsNullOrWhiteSpace(solicitud.CodigoIdentificacion))
         {
-            throw new ValidacionDominioException("El CodigoIdentificacion es requerido");
+            throw new ValidacionDominioExcepcion("El CodigoIdentificacion es requerido");
         }
 
         ValidarIdentificacion(solicitud.Identificacion, solicitud.CodigoIdentificacion);
@@ -160,7 +160,7 @@ public partial class CrearUsuarioCasoDeUso
         var correoNormalizado = solicitud.Correo.Trim().ToLowerInvariant();
         if (await _usuarioRepositorio.ExistePorCorreoAsync(correoNormalizado, cancellationToken))
         {
-            throw new EntidadYaExisteException("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
+            throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
         }
     }
 
@@ -169,7 +169,7 @@ public partial class CrearUsuarioCasoDeUso
         var perfilActivo = await _servicioPerfilUsuario.VerificarPerfilActivoAsync(idPerfil, cancellationToken);
         if (!perfilActivo)
         {
-            throw new EntidadNoEncontradaException("Perfil", idPerfil);
+            throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
         }
     }
 
@@ -177,7 +177,7 @@ public partial class CrearUsuarioCasoDeUso
     {
         if (!solicitud.IdCompania.HasValue)
         {
-            throw new ValidacionDominioException("El IdCompania (IdTenant) es requerido");
+            throw new ValidacionDominioExcepcion("El IdCompania (IdTenant) es requerido");
         }
 
         return solicitud.IdCompania.Value;
@@ -201,12 +201,12 @@ public partial class CrearUsuarioCasoDeUso
         var companiaNegocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idTenant, cancellationToken);
         if (companiaNegocio == null)
         {
-            throw new EntidadNoEncontradaException("Relación de Negocio (Tenant)", idTenant);
+            throw new EntidadNoEncontradaExcepcion("Relación de Negocio (Tenant)", idTenant);
         }
 
         if (!companiaNegocio.Activo)
         {
-            throw new ValidacionDominioException("La relación de negocio (tenant) no está activa");
+            throw new ValidacionDominioExcepcion("La relación de negocio (tenant) no está activa");
         }
 
         return companiaNegocio;
@@ -217,12 +217,12 @@ public partial class CrearUsuarioCasoDeUso
         var compania = await _companiaRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
         if (compania == null)
         {
-            throw new EntidadNoEncontradaException("Compañía", idCompania);
+            throw new EntidadNoEncontradaExcepcion("Compañía", idCompania);
         }
 
         if (!compania.Activo)
         {
-            throw new ValidacionDominioException("La compañía no está activa");
+            throw new ValidacionDominioExcepcion("La compañía no está activa");
         }
 
         return compania;
@@ -246,21 +246,21 @@ public partial class CrearUsuarioCasoDeUso
 
             if (!existeEnEntraId)
             {
-                throw new UsuarioNoExisteEnTenantException(solicitud.Correo);
+                throw new UsuarioNoExisteEnTenantExcepcion(solicitud.Correo);
             }
         }
-        catch (UsuarioNoExisteEnTenantException)
+        catch (UsuarioNoExisteEnTenantExcepcion)
         {
             throw;
         }
-        catch (ValidacionDominioException)
+        catch (ValidacionDominioExcepcion)
         {
             throw;
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error($"Error al validar usuario '{solicitud.Correo}' en Entra ID interno", ex);
-            throw new ValidacionDominioException($"Error al validar el usuario en Entra ID: {ex.Message}");
+            throw new ValidacionDominioExcepcion($"Error al validar el usuario en Entra ID: {ex.Message}");
         }
     }
 
@@ -272,7 +272,7 @@ public partial class CrearUsuarioCasoDeUso
         var perfilDto = await _servicioPerfilUsuario.ObtenerPerfilPorIdAsync(idPerfil, cancellationToken);
         if (perfilDto != null && perfilDto.IdCompania != idTenant)
         {
-            throw new ValidacionDominioException("El perfil no pertenece al tenant especificado");
+            throw new ValidacionDominioExcepcion("El perfil no pertenece al tenant especificado");
         }
     }
 
@@ -336,7 +336,7 @@ public partial class CrearUsuarioCasoDeUso
 
         if (!zonaExiste)
         {
-            throw new EntidadNoEncontradaException("Zona Jerárquica", idZonaJerarquia.Value);
+            throw new EntidadNoEncontradaExcepcion("Zona Jerárquica", idZonaJerarquia.Value);
         }
 
         var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(
@@ -345,7 +345,7 @@ public partial class CrearUsuarioCasoDeUso
 
         if (zona != null && zona.IdCompania != idTenant)
         {
-            throw new ValidacionDominioException("La zona jerárquica no pertenece al tenant especificado");
+            throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece al tenant especificado");
         }
     }
 
@@ -364,7 +364,7 @@ public partial class CrearUsuarioCasoDeUso
 
         if (!lugaresExisten)
         {
-            throw new EntidadNoEncontradaException("Lugar", "Uno o más lugares no existen o no están activos");
+            throw new EntidadNoEncontradaExcepcion("Lugar", "Uno o más lugares no existen o no están activos");
         }
 
         foreach (var idLugar in idLugares)
@@ -372,7 +372,7 @@ public partial class CrearUsuarioCasoDeUso
             var lugar = await _lugarRepositorio.ObtenerPorIdAsync(idLugar, cancellationToken);
             if (lugar != null && lugar.IdCompania != idTenant)
             {
-                throw new ValidacionDominioException($"El lugar {idLugar} no pertenece al tenant especificado");
+                throw new ValidacionDominioExcepcion($"El lugar {idLugar} no pertenece al tenant especificado");
             }
         }
     }
@@ -574,7 +574,7 @@ public partial class CrearUsuarioCasoDeUso
     {
         if (string.IsNullOrWhiteSpace(identificacion))
         {
-            throw new ValidacionDominioException("La identificación es requerida cuando se especifica el código de identificación");
+            throw new ValidacionDominioExcepcion("La identificación es requerida cuando se especifica el código de identificación");
         }
 
         var codigoNormalizado = codigoIdentificacion.Trim().ToUpperInvariant();
@@ -585,11 +585,11 @@ public partial class CrearUsuarioCasoDeUso
                 // Validar que sean solo números y longitud 10
                 if (!SoloDigitosRegex().IsMatch(identificacion))
                 {
-                    throw new ValidacionDominioException("La cédula debe contener solo números");
+                    throw new ValidacionDominioExcepcion("La cédula debe contener solo números");
                 }
                 if (identificacion.Length != 10)
                 {
-                    throw new ValidacionDominioException("La cédula debe tener exactamente 10 dígitos");
+                    throw new ValidacionDominioExcepcion("La cédula debe tener exactamente 10 dígitos");
                 }
                 break;
 
@@ -601,11 +601,11 @@ public partial class CrearUsuarioCasoDeUso
                 // Validar que sean solo números y longitud 13
                 if (!SoloDigitosRegex().IsMatch(identificacion))
                 {
-                    throw new ValidacionDominioException("El RUC debe contener solo números");
+                    throw new ValidacionDominioExcepcion("El RUC debe contener solo números");
                 }
                 if (identificacion.Length != 13)
                 {
-                    throw new ValidacionDominioException("El RUC debe tener exactamente 13 dígitos");
+                    throw new ValidacionDominioExcepcion("El RUC debe tener exactamente 13 dígitos");
                 }
                 break;
 

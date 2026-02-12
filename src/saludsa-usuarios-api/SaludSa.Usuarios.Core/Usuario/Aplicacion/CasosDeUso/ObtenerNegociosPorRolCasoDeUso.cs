@@ -29,7 +29,7 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta paginada de relaciones de negocio activas para el rol especificado con información de compañía</returns>
     /// <exception cref="ArgumentException">Si el IdTenant o IdCodigoRol son inválidos</exception>
-    /// <exception cref="EntidadNoEncontradaException">Si no se encuentra el CompaniaNegocio o no está activo</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentra el CompaniaNegocio o no está activo</exception>
     public async Task<NegociosPorRolPaginadosRespuesta> EjecutarAsync(
         Guid idTenant,
         ListarNegociosPorRolSolicitud solicitud,

@@ -125,11 +125,11 @@ public class CompaniaControlador : ControllerBase
         {
             return this.BadRequest(MensajesError.ParametroInvalido, ex.Message);
         }
-        catch (EntidadNoEncontradaException ex)
+        catch (EntidadNoEncontradaExcepcion ex)
         {
             return this.NotFound(MensajesError.RelacionNegocioNoEncontrada, new List<string> { ex.Message });
         }
-        catch (ValidacionDominioException ex)
+        catch (ValidacionDominioExcepcion ex)
         {
             return this.BadRequest(MensajesError.ValidacionFallida, ex.Message);
         }
@@ -233,11 +233,11 @@ public class CompaniaControlador : ControllerBase
         {
             return this.BadRequest(MensajesError.ParametroInvalido, ex.Message);
         }
-        catch (EntidadNoEncontradaException ex)
+        catch (EntidadNoEncontradaExcepcion ex)
         {
             return this.NotFound(MensajesError.RelacionNegocioNoEncontrada, new List<string> { ex.Message });
         }
-        catch (ValidacionDominioException ex)
+        catch (ValidacionDominioExcepcion ex)
         {
             return this.BadRequest(MensajesError.ValidacionFallida, ex.Message);
         }
@@ -325,11 +325,11 @@ public class CompaniaControlador : ControllerBase
         {
             return this.BadRequest(MensajesError.ParametroInvalido, ex.Message);
         }
-        catch (EntidadNoEncontradaException ex)
+        catch (EntidadNoEncontradaExcepcion ex)
         {
             return this.NotFound(MensajesError.RelacionNegocioNoEncontrada, new List<string> { ex.Message });
         }
-        catch (ValidacionDominioException ex)
+        catch (ValidacionDominioExcepcion ex)
         {
             return this.BadRequest(MensajesError.ValidacionFallida, ex.Message);
         }

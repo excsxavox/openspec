@@ -150,7 +150,7 @@ public class AutenticacionControlador : ControllerBase
 
             return this.Ok(resultado, "Correo validado correctamente");
         }
-        catch (UsuarioNoEncontradoException ex)
+        catch (UsuarioNoEncontradoExcepcion ex)
         {
             _logger.LogWarning(ex, "Usuario no encontrado");
             
@@ -162,7 +162,7 @@ public class AutenticacionControlador : ControllerBase
             
             return this.NotFound(MensajeErrorInterno, new List<string> { "USUARIO_NO_ENCONTRADO", HttpContext.TraceIdentifier });
         }
-        catch (ValidacionDominioException ex)
+        catch (ValidacionDominioExcepcion ex)
         {
             _logger.LogWarning(ex, "Error de validación");
             

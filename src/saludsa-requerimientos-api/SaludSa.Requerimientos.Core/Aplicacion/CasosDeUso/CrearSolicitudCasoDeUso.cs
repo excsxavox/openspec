@@ -42,7 +42,7 @@ public class CrearSolicitudCasoDeUso
     /// <param name="usuarioAuditoria">Usuario que realiza la operación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>DTO con información de la solicitud creada</returns>
-    /// <exception cref="ValidacionDominioException">Si hay errores de validación</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si hay errores de validación</exception>
     public async Task<SolicitudCreadaDto> EjecutarAsync(
         CrearSolicitudSolicitud solicitud,
         string usuarioAuditoria,
@@ -66,7 +66,7 @@ public class CrearSolicitudCasoDeUso
     /// Valida los datos de la solicitud antes de crear la entidad
     /// </summary>
     /// <param name="solicitud">Solicitud a validar</param>
-    /// <exception cref="ValidacionDominioException">Si hay errores de validación</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si hay errores de validación</exception>
     private static void ValidarSolicitud(CrearSolicitudSolicitud solicitud)
     {
         ValidarCamposRequeridos(solicitud);
@@ -78,29 +78,29 @@ public class CrearSolicitudCasoDeUso
     /// Valida que los campos requeridos estén presentes
     /// </summary>
     /// <param name="solicitud">Solicitud a validar</param>
-    /// <exception cref="ValidacionDominioException">Si algún campo requerido está vacío</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si algún campo requerido está vacío</exception>
     private static void ValidarCamposRequeridos(CrearSolicitudSolicitud solicitud)
     {
         if (solicitud.IdClientes == Guid.Empty)
         {
-            throw new ValidacionDominioException("El IdClientes no puede ser vacío");
+            throw new ValidacionDominioExcepcion("El IdClientes no puede ser vacío");
         }
 
         if (string.IsNullOrWhiteSpace(solicitud.IdCatTipoSolicitud))
         {
-            throw new ValidacionDominioException("El IdCatTipoSolicitud es requerido");
+            throw new ValidacionDominioExcepcion("El IdCatTipoSolicitud es requerido");
         }
 
         if (string.IsNullOrWhiteSpace(solicitud.IdCatTipoSolicitante))
         {
-            throw new ValidacionDominioException("El IdCatTipoSolicitante es requerido");
+            throw new ValidacionDominioExcepcion("El IdCatTipoSolicitante es requerido");
         }
 
         // IdCatEstadoSolicitud es opcional: si no se proporciona, se usará PROCESO por defecto
         // Solo validamos que si se proporciona, no esté vacío
         if (solicitud.IdCatEstadoSolicitud != null && string.IsNullOrWhiteSpace(solicitud.IdCatEstadoSolicitud))
         {
-            throw new ValidacionDominioException("El IdCatEstadoSolicitud no puede estar vacío si se proporciona");
+            throw new ValidacionDominioExcepcion("El IdCatEstadoSolicitud no puede estar vacío si se proporciona");
         }
     }
 
@@ -108,7 +108,7 @@ public class CrearSolicitudCasoDeUso
     /// Valida que si el tipo de solicitante es "Otro", se proporcionen nombre y relación
     /// </summary>
     /// <param name="solicitud">Solicitud a validar</param>
-    /// <exception cref="ValidacionDominioException">Si falta nombre o relación cuando el tipo es "Otro"</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si falta nombre o relación cuando el tipo es "Otro"</exception>
     private static void ValidarSolicitanteTipoOtro(CrearSolicitudSolicitud solicitud)
     {
         var esTipoOtro = solicitud.IdCatTipoSolicitante.Equals("T_STNTE_OTRO", StringComparison.OrdinalIgnoreCase) ||
@@ -121,12 +121,12 @@ public class CrearSolicitudCasoDeUso
 
         if (string.IsNullOrWhiteSpace(solicitud.NombreSolicitante))
         {
-            throw new ValidacionDominioException("El NombreSolicitante es requerido cuando TipoSolicitante es 'Otro'");
+            throw new ValidacionDominioExcepcion("El NombreSolicitante es requerido cuando TipoSolicitante es 'Otro'");
         }
 
         if (string.IsNullOrWhiteSpace(solicitud.RelacionConTitular))
         {
-            throw new ValidacionDominioException("La RelacionConTitular es requerida cuando TipoSolicitante es 'Otro'");
+            throw new ValidacionDominioExcepcion("La RelacionConTitular es requerida cuando TipoSolicitante es 'Otro'");
         }
     }
 
@@ -134,12 +134,12 @@ public class CrearSolicitudCasoDeUso
     /// Valida que haya al menos un teléfono de contacto y que solo haya uno principal
     /// </summary>
     /// <param name="solicitud">Solicitud a validar</param>
-    /// <exception cref="ValidacionDominioException">Si no hay teléfonos o hay más de uno principal</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si no hay teléfonos o hay más de uno principal</exception>
     private static void ValidarTelefonosContacto(CrearSolicitudSolicitud solicitud)
     {
         if (solicitud.TelefonosContacto == null || solicitud.TelefonosContacto.Count == 0)
         {
-            throw new ValidacionDominioException("Debe proporcionar al menos un teléfono de contacto");
+            throw new ValidacionDominioExcepcion("Debe proporcionar al menos un teléfono de contacto");
         }
 
         foreach (var telefono in solicitud.TelefonosContacto)
@@ -150,7 +150,7 @@ public class CrearSolicitudCasoDeUso
         var telefonosPrincipales = solicitud.TelefonosContacto.Count(t => t.EsPrincipal);
         if (telefonosPrincipales > 1)
         {
-            throw new ValidacionDominioException("Solo puede haber un teléfono principal por solicitud");
+            throw new ValidacionDominioExcepcion("Solo puede haber un teléfono principal por solicitud");
         }
     }
 
@@ -158,22 +158,22 @@ public class CrearSolicitudCasoDeUso
     /// Valida que un teléfono tenga todos los campos requeridos
     /// </summary>
     /// <param name="telefono">Teléfono a validar</param>
-    /// <exception cref="ValidacionDominioException">Si falta algún campo requerido</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si falta algún campo requerido</exception>
     private static void ValidarTelefono(dynamic telefono)
     {
         if (string.IsNullOrWhiteSpace(telefono.IdCatTipoContacto))
         {
-            throw new ValidacionDominioException("El IdCatTipoContacto es requerido para todos los teléfonos");
+            throw new ValidacionDominioExcepcion("El IdCatTipoContacto es requerido para todos los teléfonos");
         }
 
         if (string.IsNullOrWhiteSpace(telefono.IdCatCodigoPais))
         {
-            throw new ValidacionDominioException("El IdCatCodigoPais es requerido para todos los teléfonos");
+            throw new ValidacionDominioExcepcion("El IdCatCodigoPais es requerido para todos los teléfonos");
         }
 
         if (string.IsNullOrWhiteSpace(telefono.NumeroTelefono))
         {
-            throw new ValidacionDominioException("El NumeroTelefono es requerido para todos los teléfonos");
+            throw new ValidacionDominioExcepcion("El NumeroTelefono es requerido para todos los teléfonos");
         }
     }
 

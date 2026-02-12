@@ -34,7 +34,7 @@ public class ObtenerNegociosCasoDeUso : IObtenerNegociosCasoDeUso
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de relaciones de negocio activas para los filtros especificados con información de compañía</returns>
     /// <exception cref="ArgumentException">Si el IdTenant es inválido</exception>
-    /// <exception cref="EntidadNoEncontradaException">Si no se encuentra el CompaniaNegocio o no está activo</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentra el CompaniaNegocio o no está activo</exception>
     public async Task<List<CompaniaNegocioConCompaniaDto>> EjecutarAsync(
         Guid idTenant,
         Guid? idCodigoRol = null,

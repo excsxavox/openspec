@@ -41,7 +41,7 @@ public class CrearPerfilCasoDeUso
     /// <param name="usuarioAuditoria">Usuario que realiza la operación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>DTO con información del perfil creado</returns>
-    /// <exception cref="ValidacionDominioException">Si hay errores de validación</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si hay errores de validación</exception>
     public async Task<PerfilCreadoDto> EjecutarAsync(
         CrearPerfilSolicitud solicitud,
         Guid? idCompaniaDelToken,
@@ -90,7 +90,7 @@ public class CrearPerfilCasoDeUso
     /// <param name="idCompaniaSolicitud">ID de compañía de la solicitud (opcional)</param>
     /// <param name="idCompaniaDelToken">ID de compañía del token JWT (opcional)</param>
     /// <returns>ID de compañía determinado</returns>
-    /// <exception cref="ValidacionDominioException">Si no se puede determinar el ID de compañía</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si no se puede determinar el ID de compañía</exception>
     private Guid DeterminarIdCompania(Guid? idCompaniaSolicitud, Guid? idCompaniaDelToken)
     {
         var idCompania = idCompaniaSolicitud ?? idCompaniaDelToken;
@@ -98,7 +98,7 @@ public class CrearPerfilCasoDeUso
         if (!idCompania.HasValue || idCompania.Value == Guid.Empty)
         {
             _logger.LogError("No se pudo determinar IdCompania: ni en solicitud ni en token");
-            throw new ValidacionDominioException(
+            throw new ValidacionDominioExcepcion(
                 "El IdCompania es requerido. Debe proporcionarse en la solicitud o estar presente en el token de autenticación");
         }
 
@@ -116,7 +116,7 @@ public class CrearPerfilCasoDeUso
     /// <param name="solicitud">Solicitud con los datos del perfil</param>
     /// <param name="idCompania">ID de la compañía</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <exception cref="EntidadYaExisteException">Si ya existe un perfil con el mismo código o nombre</exception>
+    /// <exception cref="EntidadYaExisteExcepcion">Si ya existe un perfil con el mismo código o nombre</exception>
     private async Task ValidarDuplicadosAsync(
         CrearPerfilSolicitud solicitud,
         Guid idCompania,
@@ -125,7 +125,7 @@ public class CrearPerfilCasoDeUso
         if (await _repositorio.ExisteCodigoAsync(solicitud.CodigoPerfil, cancellationToken))
         {
             LogCodigoDuplicado(solicitud.CodigoPerfil);
-            throw new EntidadYaExisteException(
+            throw new EntidadYaExisteExcepcion(
                 "Perfil", 
                 $"Ya existe un perfil con el código '{solicitud.CodigoPerfil}'");
         }
@@ -133,7 +133,7 @@ public class CrearPerfilCasoDeUso
         if (await _repositorio.ExisteNombreAsync(solicitud.NombrePerfil, idCompania, cancellationToken))
         {
             LogNombreDuplicado(solicitud.NombrePerfil, idCompania);
-            throw new EntidadYaExisteException(
+            throw new EntidadYaExisteExcepcion(
                 "Perfil", 
                 $"Ya existe un perfil con el nombre '{solicitud.NombrePerfil}' para esta compañía");
         }
@@ -172,7 +172,7 @@ public class CrearPerfilCasoDeUso
     /// </summary>
     /// <param name="solicitud">Solicitud con los componentes a validar</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <exception cref="ValidacionDominioException">Si hay componentes inválidos o no visibles</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si hay componentes inválidos o no visibles</exception>
     private async Task ValidarComponentesAsync(
         CrearPerfilSolicitud solicitud,
         CancellationToken cancellationToken)
@@ -216,7 +216,7 @@ public class CrearPerfilCasoDeUso
         {
             var componentesStr = string.Join(", ", componentesNoEncontrados);
             LogComponentesNoEncontrados(componentesStr);
-            throw new ValidacionDominioException($"Componentes no encontrados: {componentesStr}");
+            throw new ValidacionDominioExcepcion($"Componentes no encontrados: {componentesStr}");
         }
     }
 
@@ -237,7 +237,7 @@ public class CrearPerfilCasoDeUso
     /// </summary>
     /// <param name="componentesSolicitud">Componentes de la solicitud con su visibilidad</param>
     /// <param name="componentesMenu">Componentes obtenidos del servicio de menú</param>
-    /// <exception cref="ValidacionDominioException">Si un componente no visible se marca como visible</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si un componente no visible se marca como visible</exception>
     private void ValidarVisibilidadComponentes(
         List<ComponenteUICrearDto> componentesSolicitud,
         List<ComponenteMenuVO> componentesMenu)
@@ -250,7 +250,7 @@ public class CrearPerfilCasoDeUso
             if (componenteSolicitud.EsVisible && !componente.EsVisible)
             {
                 LogComponenteNoVisible(componente.Codigo);
-                throw new ValidacionDominioException(
+                throw new ValidacionDominioExcepcion(
                     $"El componente {componente.Codigo} no está visible");
             }
         }

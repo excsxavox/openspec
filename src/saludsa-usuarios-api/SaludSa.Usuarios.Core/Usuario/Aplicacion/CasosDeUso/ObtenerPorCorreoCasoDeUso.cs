@@ -32,8 +32,8 @@ public class ObtenerPorCorreoCasoDeUso
     /// <param name="solicitud">Solicitud con el correo del usuario</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta con la información del usuario</returns>
-    /// <exception cref="UsuarioNoEncontradoException">Si el usuario no existe</exception>
-    /// <exception cref="ValidacionDominioException">Si el usuario está inactivo</exception>
+    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si el usuario está inactivo</exception>
     public async Task<UsuarioRespuesta> EjecutarAsync(
         ObtenerPorCorreoSolicitud solicitud,
         CancellationToken cancellationToken = default)
@@ -50,7 +50,7 @@ public class ObtenerPorCorreoCasoDeUso
             {
                 _logger.LogWarning("Usuario no encontrado con correo: {Correo}", correo);
             }
-            throw new UsuarioNoEncontradoException(correo);
+            throw new UsuarioNoEncontradoExcepcion(correo);
         }
 
         if (!usuario.Activo)
@@ -60,7 +60,7 @@ public class ObtenerPorCorreoCasoDeUso
             {
                 _logger.LogWarning("Usuario encontrado pero está inactivo: {IdUsuario}", idUsuario);
             }
-            throw new ValidacionDominioException("El usuario no está activo");
+            throw new ValidacionDominioExcepcion("El usuario no está activo");
         }
 
         return new UsuarioRespuesta(

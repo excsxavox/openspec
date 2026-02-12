@@ -39,8 +39,8 @@ public class ActualizarPerfilCasoDeUso
     /// <param name="usuarioAuditoria">Usuario que realiza la operación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>DTO con información del perfil actualizado</returns>
-    /// <exception cref="EntidadNoEncontradaException">Si el perfil no existe</exception>
-    /// <exception cref="ValidacionDominioException">Si hay errores de validación</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si hay errores de validación</exception>
     public async Task<PerfilActualizadoDto> EjecutarAsync(
         ActualizarPerfilSolicitud solicitud,
         Guid? idCompaniaDelToken,
@@ -82,7 +82,7 @@ public class ActualizarPerfilCasoDeUso
     /// <param name="idPerfil">ID del perfil a obtener</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Entidad del perfil encontrado</returns>
-    /// <exception cref="EntidadNoEncontradaException">Si el perfil no existe</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
     private async Task<PerfilEntidad> ObtenerYValidarPerfilAsync(
         Guid idPerfil,
         CancellationToken cancellationToken)
@@ -91,7 +91,7 @@ public class ActualizarPerfilCasoDeUso
 
         if (perfil == null)
         {
-            throw new EntidadNoEncontradaException("Perfil", idPerfil);
+            throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
         }
 
         return perfil;
@@ -104,7 +104,7 @@ public class ActualizarPerfilCasoDeUso
     /// <param name="solicitud">Solicitud con los datos del perfil a actualizar</param>
     /// <param name="idCompania">ID de la compañía del perfil</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <exception cref="EntidadYaExisteException">Si ya existe otro perfil con el mismo nombre</exception>
+    /// <exception cref="EntidadYaExisteExcepcion">Si ya existe otro perfil con el mismo nombre</exception>
     private async Task ValidarNombreDuplicadoAsync(
         ActualizarPerfilSolicitud solicitud,
         Guid idCompania,
@@ -116,7 +116,7 @@ public class ActualizarPerfilCasoDeUso
             solicitud.IdPerfil,
             cancellationToken))
         {
-            throw new EntidadYaExisteException(
+            throw new EntidadYaExisteExcepcion(
                 "Perfil",
                 $"Ya existe otro perfil con el nombre '{solicitud.NombrePerfil}' para esta compañía");
         }
@@ -127,7 +127,7 @@ public class ActualizarPerfilCasoDeUso
     /// </summary>
     /// <param name="solicitud">Solicitud con los componentes a validar</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <exception cref="ValidacionDominioException">Si hay componentes inválidos o no visibles</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si hay componentes inválidos o no visibles</exception>
     private async Task ValidarComponentesAsync(
         ActualizarPerfilSolicitud solicitud,
         CancellationToken cancellationToken)
@@ -151,7 +151,7 @@ public class ActualizarPerfilCasoDeUso
     /// </summary>
     /// <param name="idsComponentes">Lista de IDs de componentes a validar</param>
     /// <param name="componentesMenu">Lista de componentes obtenidos del servicio de menú</param>
-    /// <exception cref="ValidacionDominioException">Si algún componente no existe</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si algún componente no existe</exception>
     private void ValidarComponentesExisten(
         List<Guid> idsComponentes,
         List<ComponenteMenuVO> componentesMenu)
@@ -164,7 +164,7 @@ public class ActualizarPerfilCasoDeUso
         if (componentesNoEncontrados.Count > 0)
         {
             var componentes = string.Join(", ", componentesNoEncontrados);
-            throw new ValidacionDominioException($"Componentes no encontrados: {componentes}");
+            throw new ValidacionDominioExcepcion($"Componentes no encontrados: {componentes}");
         }
     }
 
@@ -173,7 +173,7 @@ public class ActualizarPerfilCasoDeUso
     /// </summary>
     /// <param name="componentesSolicitud">Componentes de la solicitud con su visibilidad</param>
     /// <param name="componentesMenu">Componentes obtenidos del servicio de menú</param>
-    /// <exception cref="ValidacionDominioException">Si un componente no visible se marca como visible</exception>
+    /// <exception cref="ValidacionDominioExcepcion">Si un componente no visible se marca como visible</exception>
     private void ValidarVisibilidadComponentes(
         List<ComponenteUICrearDto> componentesSolicitud,
         List<ComponenteMenuVO> componentesMenu)
@@ -185,7 +185,7 @@ public class ActualizarPerfilCasoDeUso
             var componente = componentesDict[componenteSolicitud.IdComponenteUI];
             if (componenteSolicitud.EsVisible && !componente.EsVisible)
             {
-                throw new ValidacionDominioException(
+                throw new ValidacionDominioExcepcion(
                     $"El componente {componente.Codigo} no está visible");
             }
         }

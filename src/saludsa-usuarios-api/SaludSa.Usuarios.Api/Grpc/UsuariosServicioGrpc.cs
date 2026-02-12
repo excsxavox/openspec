@@ -242,7 +242,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
 
             return MapearLugarAGrpc(lugar);
         }
-        catch (EntidadNoEncontradaException ex)
+        catch (EntidadNoEncontradaExcepcion ex)
         {
             var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Warning))
@@ -277,7 +277,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
 
             return MapearZonaAGrpc(zona);
         }
-        catch (EntidadNoEncontradaException ex)
+        catch (EntidadNoEncontradaExcepcion ex)
         {
             var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Warning))

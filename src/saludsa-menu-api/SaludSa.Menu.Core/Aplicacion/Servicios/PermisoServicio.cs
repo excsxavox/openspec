@@ -77,7 +77,7 @@ public class PermisoServicio : IPermisoServicio
     /// <param name="usuarioAuditoria">Usuario que realiza la creación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Permiso creado</returns>
-    /// <exception cref="EntidadYaExisteException">Si ya existe un permiso con el mismo código de recurso y acción</exception>
+    /// <exception cref="EntidadYaExisteExcepcion">Si ya existe un permiso con el mismo código de recurso y acción</exception>
     public async Task<PermisoDto> CrearAsync(CrearPermisoDto dto, string usuarioAuditoria, CancellationToken cancellationToken = default)
     {
         // Validar que no exista un permiso con el mismo código de recurso y acción
@@ -88,7 +88,7 @@ public class PermisoServicio : IPermisoServicio
 
         if (existe)
         {
-            throw new EntidadYaExisteException(
+            throw new EntidadYaExisteExcepcion(
                 "Permiso", 
                 $"{dto.CodigoRecurso}.{dto.CodigoAccion}");
         }
@@ -116,13 +116,13 @@ public class PermisoServicio : IPermisoServicio
     /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Permiso actualizado</returns>
-    /// <exception cref="EntidadNoEncontradaException">Si el permiso no existe</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si el permiso no existe</exception>
     public async Task<PermisoDto> ActualizarAsync(Guid idPermiso, ActualizarPermisoDto dto, string usuarioAuditoria, CancellationToken cancellationToken = default)
     {
         var permiso = await _repositorio.ObtenerPorIdAsync(idPermiso, cancellationToken);
         if (permiso == null)
         {
-            throw new EntidadNoEncontradaException("Permiso", idPermiso);
+            throw new EntidadNoEncontradaExcepcion("Permiso", idPermiso);
         }
 
         permiso.Actualizar(
@@ -143,7 +143,7 @@ public class PermisoServicio : IPermisoServicio
         var permiso = await _repositorio.ObtenerPorIdAsync(idPermiso, cancellationToken);
         if (permiso == null)
         {
-            throw new EntidadNoEncontradaException("Permiso", idPermiso);
+            throw new EntidadNoEncontradaExcepcion("Permiso", idPermiso);
         }
 
         permiso.Eliminar(usuarioAuditoria);

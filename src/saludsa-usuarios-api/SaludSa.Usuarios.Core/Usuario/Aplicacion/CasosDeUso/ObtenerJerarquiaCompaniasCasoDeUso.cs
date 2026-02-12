@@ -33,7 +33,7 @@ public class ObtenerJerarquiaCompaniasCasoDeUso : IObtenerJerarquiaCompaniasCaso
     /// <param name="idTenant">IdTenant del usuario autenticado (obtenido del token JWT)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de todas las compañías de la jerarquía</returns>
-    /// <exception cref="EntidadNoEncontradaException">Si no se encuentra el CompaniaNegocio o no está activo</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentra el CompaniaNegocio o no está activo</exception>
     public async Task<List<CompaniaItemDto>> EjecutarAsync(
         Guid idTenant,
         CancellationToken cancellationToken = default)

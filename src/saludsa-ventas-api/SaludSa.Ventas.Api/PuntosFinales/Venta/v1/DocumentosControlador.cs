@@ -53,11 +53,11 @@ public class DocumentosControlador : VentasControladorBase
             var resultado = await _obtenerPdfDocumentoPorIdVentasCasoDeUso.EjecutarAsync(idVentas, cancellationToken);
             return File(resultado.Contenido, ContentTypePdf, resultado.NombreArchivo);
         }
-        catch (DocumentoNoEncontradoException ex)
+        catch (DocumentoNoEncontradoExcepcion ex)
         {
             return this.NotFound(ex.Message);
         }
-        catch (PdfNoDisponibleException ex)
+        catch (PdfNoDisponibleExcepcion ex)
         {
             return new ObjectResult(RespuestaApi.Error(503, ex.Message, (List<string>?)null))
             {

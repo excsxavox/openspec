@@ -162,7 +162,7 @@ public class RequerimientosControlador : ControllerBase
             var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { mensaje });
             return this.Respuesta(respuesta);
         }
-        catch (ValidacionDominioException ex)
+        catch (ValidacionDominioExcepcion ex)
         {
             var mensaje = ex.Message;
             _loggerEventGrid.Info(

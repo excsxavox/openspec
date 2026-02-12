@@ -23,9 +23,9 @@ public abstract class DominioException : Exception
 /// <summary>
 /// Excepción para cuando una entidad no se encuentra
 /// </summary>
-public class EntidadNoEncontradaException : DominioException
+public class EntidadNoEncontradaExcepcion : DominioException
 {
-    public EntidadNoEncontradaException(string nombreEntidad, object id) 
+    public EntidadNoEncontradaExcepcion(string nombreEntidad, object id) 
         : base($"La entidad '{nombreEntidad}' con id '{id}' no fue encontrada.")
     {
     }
@@ -34,14 +34,14 @@ public class EntidadNoEncontradaException : DominioException
 /// <summary>
 /// Excepción cuando un usuario no es encontrado
 /// </summary>
-public class UsuarioNoEncontradoException : DominioException
+public class UsuarioNoEncontradoExcepcion : DominioException
 {
-    public UsuarioNoEncontradoException(string correo)
+    public UsuarioNoEncontradoExcepcion(string correo)
         : base($"El usuario con correo '{correo}' no fue encontrado.")
     {
     }
 
-    public UsuarioNoEncontradoException(Guid idUsuario)
+    public UsuarioNoEncontradoExcepcion(Guid idUsuario)
         : base($"El usuario con ID '{idUsuario}' no fue encontrado.")
     {
     }
@@ -50,11 +50,11 @@ public class UsuarioNoEncontradoException : DominioException
 /// <summary>
 /// Excepción cuando un usuario no existe en el tenant (validación de Entra ID)
 /// </summary>
-public class UsuarioNoExisteEnTenantException : DominioException
+public class UsuarioNoExisteEnTenantExcepcion : DominioException
 {
     public string Correo { get; }
 
-    public UsuarioNoExisteEnTenantException(string correo)
+    public UsuarioNoExisteEnTenantExcepcion(string correo)
         : base($"El usuario con el correo '{correo}' no existe en el tenant")
     {
         Correo = correo;
@@ -64,9 +64,9 @@ public class UsuarioNoExisteEnTenantException : DominioException
 /// <summary>
 /// Excepción cuando el acceso es denegado por falta de permisos
 /// </summary>
-public class PermisoNegadoException : DominioException
+public class PermisoNegadoExcepcion : DominioException
 {
-    public PermisoNegadoException(string recurso, string accion)
+    public PermisoNegadoExcepcion(string recurso, string accion)
         : base($"Permiso denegado para realizar '{accion}' en '{recurso}'.")
     {
     }
@@ -75,9 +75,9 @@ public class PermisoNegadoException : DominioException
 /// <summary>
 /// Excepción cuando una validación del dominio falla
 /// </summary>
-public class ValidacionDominioException : DominioException
+public class ValidacionDominioExcepcion : DominioException
 {
-    public ValidacionDominioException(string mensaje) : base(mensaje)
+    public ValidacionDominioExcepcion(string mensaje) : base(mensaje)
     {
     }
 }
@@ -85,9 +85,9 @@ public class ValidacionDominioException : DominioException
 /// <summary>
 /// Excepción cuando una entidad ya existe
 /// </summary>
-public class EntidadYaExisteException : DominioException
+public class EntidadYaExisteExcepcion : DominioException
 {
-    public EntidadYaExisteException(string nombreEntidad, object identificador)
+    public EntidadYaExisteExcepcion(string nombreEntidad, object identificador)
         : base($"La entidad '{nombreEntidad}' con identificador '{identificador}' ya existe.")
     {
     }
@@ -96,9 +96,9 @@ public class EntidadYaExisteException : DominioException
 /// <summary>
 /// Excepción cuando el usuario está bloqueado
 /// </summary>
-public class UsuarioBloqueadoException : DominioException
+public class UsuarioBloqueadoExcepcion : DominioException
 {
-    public UsuarioBloqueadoException(string mensaje) : base(mensaje)
+    public UsuarioBloqueadoExcepcion(string mensaje) : base(mensaje)
     {
     }
 }
@@ -106,9 +106,9 @@ public class UsuarioBloqueadoException : DominioException
 /// <summary>
 /// Excepción cuando la autenticación falla
 /// </summary>
-public class AutenticacionFallidaException : DominioException
+public class AutenticacionFallidaExcepcion : DominioException
 {
-    public AutenticacionFallidaException(string mensaje) : base(mensaje)
+    public AutenticacionFallidaExcepcion(string mensaje) : base(mensaje)
     {
     }
 }

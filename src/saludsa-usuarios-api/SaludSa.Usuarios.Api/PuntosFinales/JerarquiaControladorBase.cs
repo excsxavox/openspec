@@ -58,7 +58,7 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
         return ex switch
         {
             ArgumentException => this.BadRequest("Error de validación", new List<string> { ex.Message }),
-            EntidadNoEncontradaException => this.NotFound(mensajeError, new List<string> { ex.Message }),
+            EntidadNoEncontradaExcepcion => this.NotFound(mensajeError, new List<string> { ex.Message }),
             _ => this.ErrorDesdeExcepcion(ex, mensajeError)
         };
     }

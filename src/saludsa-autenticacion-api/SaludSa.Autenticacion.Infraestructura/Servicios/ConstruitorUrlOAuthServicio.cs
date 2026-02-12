@@ -55,7 +55,7 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
         catch (Exception ex)
         {
             _logger.Error($"Error al construir URL OAuth para tipo: {tipoUsuario}", ex);
-            throw new ValidacionDominioException($"Error al construir URL OAuth para tipo: {tipoUsuario}");
+            throw new ValidacionDominioExcepcion($"Error al construir URL OAuth para tipo: {tipoUsuario}");
         }
     }
 

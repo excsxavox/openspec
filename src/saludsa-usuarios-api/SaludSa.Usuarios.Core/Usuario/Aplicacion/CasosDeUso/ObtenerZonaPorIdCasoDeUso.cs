@@ -33,7 +33,7 @@ public class ObtenerZonaPorIdCasoDeUso
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Detalle completo de la zona</returns>
     /// <exception cref="ArgumentException">Si el ID de la zona es inválido</exception>
-    /// <exception cref="EntidadNoEncontradaException">Si la zona no existe</exception>
+    /// <exception cref="EntidadNoEncontradaExcepcion">Si la zona no existe</exception>
     public async Task<ZonaDetalleDto> EjecutarAsync(
         Guid idZona,
         CancellationToken cancellationToken = default)
@@ -49,7 +49,7 @@ public class ObtenerZonaPorIdCasoDeUso
 
             if (zona == null)
             {
-                throw new EntidadNoEncontradaException("Zona", $"No se encontró la zona con ID: {idZona}");
+                throw new EntidadNoEncontradaExcepcion("Zona", $"No se encontró la zona con ID: {idZona}");
             }
 
             return new ZonaDetalleDto(
@@ -63,7 +63,7 @@ public class ObtenerZonaPorIdCasoDeUso
                 Activo: zona.Activo
             );
         }
-        catch (EntidadNoEncontradaException)
+        catch (EntidadNoEncontradaExcepcion)
         {
             throw;
         }
@@ -74,7 +74,7 @@ public class ObtenerZonaPorIdCasoDeUso
                 _logger.LogError(ex, "Error al obtener zona por ID: {IdZona}", idZona);
             }
             // En caso de error genérico, lanzar como NotFound con mensaje limpio
-            throw new EntidadNoEncontradaException("Zona", $"No se encontró la zona con ID: {idZona}");
+            throw new EntidadNoEncontradaExcepcion("Zona", $"No se encontró la zona con ID: {idZona}");
         }
     }
 }

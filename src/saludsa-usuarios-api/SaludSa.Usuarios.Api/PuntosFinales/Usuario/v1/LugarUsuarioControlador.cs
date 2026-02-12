@@ -78,7 +78,7 @@ public class LugarUsuarioControlador : ControllerBase
             _logger.LogWarning(ex, "Error de validación al obtener lugar por ID");
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
-        catch (EntidadNoEncontradaException ex)
+        catch (EntidadNoEncontradaExcepcion ex)
         {
             _logger.LogWarning(ex, "Lugar no encontrado");
             return this.NotFound("Lugar no encontrado", new List<string> { ex.Message });

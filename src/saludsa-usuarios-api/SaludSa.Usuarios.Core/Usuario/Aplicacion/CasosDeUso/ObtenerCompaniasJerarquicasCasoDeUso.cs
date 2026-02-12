@@ -62,7 +62,7 @@ public class ObtenerCompaniasJerarquicasCasoDeUso
             {
                 _logger.LogWarning(ex, "No se encontró la relación de negocio (tenant) con ID: {IdTenant}", idCompaniaRaiz);
             }
-            throw new EntidadNoEncontradaException("Relación de Negocio (Tenant)", idCompaniaRaiz);
+            throw new EntidadNoEncontradaExcepcion("Relación de Negocio (Tenant)", idCompaniaRaiz);
         }
     }
 }
