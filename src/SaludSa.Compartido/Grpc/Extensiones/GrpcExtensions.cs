@@ -330,6 +330,14 @@ public static class GrpcExtensions
         })
         .ConfigureChannel(options =>
         {
+            // Usar el método helper que ya maneja la detección de HTTPS y configuración SSL
+            var handler = CrearHttpHandler(grpcUrl, TimeSpan.FromSeconds(10));
+
+            options.HttpHandler = handler;
+
+            // SIEMPRE forzar HTTP/2 para gRPC (requerido por el protocolo)
+            // gRPC requiere HTTP/2, independientemente de si es HTTP o HTTPS
+            options.HttpVersion = new Version(2, 0);
             ConfigurarCanalGrpc(options, grpcUrl);
         });
 

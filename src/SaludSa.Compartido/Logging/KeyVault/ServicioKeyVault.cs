@@ -220,8 +220,9 @@ public class ServicioKeyVault : IServicioKeyVault
 
     /// <summary>
     /// Crea la credencial apropiada según la configuración y el entorno.
-    /// - Local: Usa credenciales de aplicación de Entra ID (ClientId, ClientSecret, TenantId)
-    /// - Azure: Usa Managed Identity cuando UsarManagedIdentity es true
+    /// - Azure: Usa Managed Identity automáticamente (desde App Service/API Management)
+    /// - Local: Usa credenciales de aplicación de Entra ID (ClientId, ClientSecret, TenantId) si están configuradas
+    /// - Fallback: DefaultAzureCredential (Azure CLI, Visual Studio, etc.)
     /// </summary>
     private Azure.Core.TokenCredential CrearCredencial()
     {
@@ -230,8 +231,9 @@ public class ServicioKeyVault : IServicioKeyVault
                           !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MSI_ENDPOINT")) ||
                           !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("IDENTITY_ENDPOINT"));
 
-        // Si estamos en Azure y UsarManagedIdentity es true, usar Managed Identity
-        if (estaEnAzure && _opciones.UsarManagedIdentity)
+        // Si estamos en Azure, usar Managed Identity directamente (desde App Service/API Management)
+        // No requiere configuración de credenciales de Entra ID
+        if (estaEnAzure)
         {
             return new ManagedIdentityCredential();
         }
@@ -247,8 +249,8 @@ public class ServicioKeyVault : IServicioKeyVault
                 _opciones.ClientSecret);
         }
 
-        // Si NO estamos en Azure, usar DefaultAzureCredential (intenta Azure CLI, Visual Studio, etc.)
-        // DefaultAzureCredential intenta múltiples métodos de autenticación
+        // Si NO estamos en Azure y no hay credenciales configuradas, usar DefaultAzureCredential
+        // DefaultAzureCredential intenta múltiples métodos de autenticación (Azure CLI, Visual Studio, etc.)
         return new DefaultAzureCredential(new DefaultAzureCredentialOptions
         {
             ExcludeInteractiveBrowserCredential = true
