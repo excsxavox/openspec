@@ -194,11 +194,30 @@ public class ProcesarColumnasDinamicasService
 
         if (tienePropiedadesConOrder && tieneColumnasDinamicas)
         {
-            // 1. Primero agregar columnas dinámicas del JSON
+            // Separar propiedades con Order = 0 (deben ir antes de columnas dinámicas) y Order > 0
+            var propiedadesConAtributos = propiedadesValidas
+                .Select(p => new { Propiedad = p, Atributo = p.GetCustomAttribute<ExcelColumnAttribute>() })
+                .Where(x => x.Atributo != null)
+                .ToList();
+
+            var propiedadesConOrderCero = propiedadesConAtributos
+                .Where(x => x.Atributo!.Order == 0)
+                .Select(x => x.Propiedad)
+                .ToList();
+
+            var propiedadesConOrderMayorCero = propiedadesConAtributos
+                .Where(x => x.Atributo!.Order > 0)
+                .Select(x => x.Propiedad)
+                .ToList();
+
+            // 1. Primero agregar propiedades con Order = 0
+            AgregarPropiedadesConOrderEspecifico(diccionario, propiedadesConOrderCero, item);
+            
+            // 2. Luego agregar columnas dinámicas del JSON
             AgregarPropiedadesDinamicasDelJson(diccionario, tipo, item, nombreCampoJson, todasLasClavesOrdenadas, _loggerEventGrid);
             
-            // 2. Luego agregar propiedades estáticas ordenadas por ExcelColumnAttribute.Order
-            AgregarPropiedadesEstaticasOrdenadas(diccionario, propiedades, item, nombreCampoJson);
+            // 3. Finalmente agregar propiedades con Order > 0 ordenadas
+            AgregarPropiedadesConOrderEspecifico(diccionario, propiedadesConOrderMayorCero, item);
         }
         else
         {
@@ -209,6 +228,54 @@ public class ProcesarColumnasDinamicasService
         }
 
         return objetoDinamico;
+    }
+
+    /// <summary>
+    /// Agrega propiedades con un Order específico, ordenadas por Order y luego por orden de declaración en el DTO.
+    /// Usa el orden en que las propiedades fueron declaradas en la clase como orden secundario.
+    /// </summary>
+    private static void AgregarPropiedadesConOrderEspecifico<T>(
+        IDictionary<string, object?> diccionario,
+        List<PropertyInfo> propiedades,
+        T item)
+    {
+        var tipo = typeof(T);
+        // Obtener todas las propiedades del tipo en el orden de declaración
+        var todasLasPropiedades = tipo.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        
+        // Crear un diccionario con el índice de cada propiedad según su orden de declaración
+        var indicePorPropiedad = todasLasPropiedades
+            .Select((p, index) => new { Propiedad = p, Indice = index })
+            .ToDictionary(x => x.Propiedad.Name, x => x.Indice, StringComparer.OrdinalIgnoreCase);
+        
+        propiedades
+            .Select(p =>
+            {
+                var atributo = p.GetCustomAttribute<ExcelColumnAttribute>();
+                var order = atributo?.Order ?? int.MaxValue;
+                
+                // Usar el índice de declaración como orden secundario
+                // Si la propiedad no está en el diccionario (no debería pasar), usar un valor alto
+                var indiceDeclaracion = indicePorPropiedad.TryGetValue(p.Name, out var indice)
+                    ? indice
+                    : int.MaxValue;
+                
+                return new
+                {
+                    Propiedad = p,
+                    Atributo = atributo,
+                    Order = order,
+                    IndiceDeclaracion = indiceDeclaracion
+                };
+            })
+            .OrderBy(x => x.Order)
+            .ThenBy(x => x.IndiceDeclaracion) // Ordenar por orden de declaración en el DTO
+            .ToList()
+            .ForEach(prop =>
+            {
+                var valor = prop.Propiedad.GetValue(item);
+                diccionario[prop.Propiedad.Name] = valor ?? (prop.Propiedad.PropertyType == typeof(string) ? string.Empty : GetDefaultValue(prop.Propiedad.PropertyType));
+            });
     }
 
     /// <summary>
@@ -266,21 +333,14 @@ public class ProcesarColumnasDinamicasService
         T item,
         string nombreCampoJson)
     {
-        foreach (var propiedad in propiedades)
-        {
-            if (DebeOmitirPropiedad(propiedad, nombreCampoJson))
+        propiedades
+            .Where(p => !DebeOmitirPropiedad(p, nombreCampoJson) && PropiedadesAntesDinamicas.Contains(p.Name))
+            .ToList()
+            .ForEach(propiedad =>
             {
-                continue;
-            }
-
-            if (!PropiedadesAntesDinamicas.Contains(propiedad.Name))
-            {
-                continue;
-            }
-
-            var valor = propiedad.GetValue(item);
-            diccionario[propiedad.Name] = valor ?? string.Empty;
-        }
+                var valor = propiedad.GetValue(item);
+                diccionario[propiedad.Name] = valor ?? string.Empty;
+            });
     }
 
     /// <summary>
@@ -396,16 +456,14 @@ public class ProcesarColumnasDinamicasService
         T item,
         string nombreCampoJson)
     {
-        foreach (var propiedad in propiedades)
-        {
-            if (DebeOmitirPropiedadDespues(propiedad, nombreCampoJson))
+        propiedades
+            .Where(p => !DebeOmitirPropiedadDespues(p, nombreCampoJson))
+            .ToList()
+            .ForEach(propiedad =>
             {
-                continue;
-            }
-
-            var valor = propiedad.GetValue(item);
-            diccionario[propiedad.Name] = valor ?? string.Empty;
-        }
+                var valor = propiedad.GetValue(item);
+                diccionario[propiedad.Name] = valor ?? string.Empty;
+            });
     }
 
     /// <summary>
