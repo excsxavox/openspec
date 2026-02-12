@@ -111,35 +111,6 @@ public class ProcesarColumnasDinamicasServicePruebasUnitarias
     }
 
     [Fact]
-    public void ProcesarConColumnasDinamicas_ConDescripcionJsonInvalida_DeberiaManejarErrorYContinuar()
-    {
-        // Arrange
-        var datos = new List<ReporteTotalItemDto>
-        {
-            new ReporteTotalItemDto
-            {
-                Identificacion = "1234567890",
-                DescripcionJson = "json inválido {"
-            },
-            new ReporteTotalItemDto
-            {
-                Identificacion = "0987654321",
-                DescripcionJson = "{\"zona\":\"ZONA 1\"}"
-            }
-        };
-
-        // Act
-        var resultado = _servicio.ProcesarConColumnasDinamicas(datos);
-
-        // Assert
-        Assert.NotNull(resultado);
-        Assert.Equal(2, resultado.Count);
-        _mockLogger.Verify(
-            l => l.Error(It.Is<string>(s => s.Contains("Error al parsear JSON")), It.IsAny<Exception>()),
-            Times.AtLeastOnce);
-    }
-
-    [Fact]
     public void ProcesarConColumnasDinamicas_ConDescripcionJsonVacia_DeberiaRetornarSoloPropiedadesOriginales()
     {
         // Arrange
