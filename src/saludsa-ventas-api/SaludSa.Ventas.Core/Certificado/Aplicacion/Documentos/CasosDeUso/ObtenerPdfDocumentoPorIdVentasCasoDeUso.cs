@@ -38,7 +38,7 @@ public class ObtenerPdfDocumentoPorIdVentasCasoDeUso : IObtenerPdfDocumentoPorId
 
         if (documentoConRepositorio == null)
         {
-            throw new DocumentoNoEncontradoExcepcion(idVentas);
+            throw new DocumentoNoEncontradoException(idVentas);
         }
 
         var pdfBytes = await _servicioBlobStorage.DescargarCertificadoPdfAsync(
@@ -47,7 +47,7 @@ public class ObtenerPdfDocumentoPorIdVentasCasoDeUso : IObtenerPdfDocumentoPorId
 
         if (pdfBytes == null || pdfBytes.Length == 0)
         {
-            throw new PdfNoDisponibleExcepcion();
+            throw new PdfNoDisponibleException();
         }
 
         var nombreArchivo = string.IsNullOrWhiteSpace(documentoConRepositorio.NombreArchivo)

@@ -101,6 +101,9 @@ builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 // Autenticación JWT
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 
+// Autorización de permisos (cliente gRPC a Autenticacion API para validar token + sesión + permisos por ruta)
+builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
+
 // Validación de sesiones activas vía gRPC contra autenticacion-api
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
 
@@ -140,6 +143,7 @@ app.MapGet("/", () => Results.Ok(new
     Documentacion = "/swagger",
     Timestamp = DateTime.Now
 }))
+.AllowAnonymous()
 .WithName("Root")
 .WithTags("Info")
 .ExcludeFromDescription();

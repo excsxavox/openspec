@@ -142,7 +142,7 @@ public class ExcelReporteBuilderPruebasUnitarias
         var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
 
         builder.AddHeader("Reporte");
-        builder.SetFiltrosProductosYZonificacion("Grupo1", "Producto1", "Plan1", "Zona1");
+        builder.SetFiltrosProductosYZonificacion("Grupo1", "Producto1", "Plan1", new List<(string Etiqueta, string Valor)> { ("Zona", "Zona1") });
         builder.AddTable(new List<DatoPruebaDto>());
         var bytes = builder.Build();
 
@@ -303,7 +303,7 @@ public class ExcelReporteBuilderPruebasUnitarias
         var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
 
         builder.AddHeader("Reporte");
-        builder.SetFiltrosProductosYZonificacion("Todos", "Producto1", "Plan1", "Zona1");
+        builder.SetFiltrosProductosYZonificacion("Todos", "Producto1", "Plan1", new List<(string Etiqueta, string Valor)> { ("Zona", "Zona1") });
         builder.AddTable(new List<DatoPruebaDto>());
         var bytes = builder.Build();
 

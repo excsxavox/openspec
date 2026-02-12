@@ -1324,6 +1324,67 @@ public record ReporteSiniestrosExportarRequest(
 
 #endregion
 
+#region Reporte de Digitalización - DTOs
+
+/// <summary>
+/// Request para consultar Reporte de Digitalización (solo filtros, sin paginación)
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteDigitalizacionConsultaRequest(
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_DIGITALIZACION
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
+    List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos (filtra por ID_PRODUCTO)
+    List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes (filtra por ID_PLAN)
+    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
+    string? Estado = null               // Filtro opcional: estado de digitalización (filtra por ESTADO)
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item individual de resultado de Reporte de Digitalización
+/// Contiene solo los campos necesarios para el reporte
+/// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+/// </summary>
+public record ReporteDigitalizacionItemDto(
+    string? NumeroCertificado,           // 1. NUM. CERTIFICADO
+    string? IdentificacionTitular,       // 2. IDENTIFICACIÓN TITULAR
+    string? NombreTitular,               // 3. NOMBRE TITULAR
+    string? FechaDigitalizacion,         // 4. FECHA DIGITALIZACIÓN (Formato: dd/MM/yyyy HH:mm:ss)
+    string? FechaVenta,                  // 5. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
+    string? Estado,                      // 6. ESTADO
+    string? Sponsor,                     // 7. SPONSOR
+    string? Sucursal,                    // 8. SUCURSAL
+    string? Producto,                    // 9. PRODUCTO
+    string? Plan                         // 10. PLAN
+);
+
+/// <summary>
+/// Request para exportar Reporte de Digitalización
+/// </summary>
+public record ReporteDigitalizacionExportarRequest(
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_DIGITALIZACION
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
+    List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos (filtra por ID_PRODUCTO)
+    List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes (filtra por ID_PLAN)
+    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
+    string? Estado = null               // Filtro opcional: estado de digitalización (filtra por ESTADO)
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+#endregion
+
 #endregion
 
 #region DTOs de Respuesta Común

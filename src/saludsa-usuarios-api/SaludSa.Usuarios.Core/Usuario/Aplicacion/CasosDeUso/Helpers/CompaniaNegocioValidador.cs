@@ -17,8 +17,8 @@ internal static class CompaniaNegocioValidador
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>IdTenant si la validación es exitosa</returns>
     /// <exception cref="ArgumentException">Si el IdTenant es inválido</exception>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentra el CompaniaNegocio</exception>
-    /// <exception cref="ValidacionDominioExcepcion">Si el CompaniaNegocio no está activo</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si no se encuentra el CompaniaNegocio</exception>
+    /// <exception cref="ValidacionDominioException">Si el CompaniaNegocio no está activo</exception>
     public static async Task<Guid> ObtenerIdTenantValidadoAsync(
         ICompaniaNegocioRepositorio companiaNegocioRepositorio,
         Guid idTenant,
@@ -33,12 +33,12 @@ internal static class CompaniaNegocioValidador
         
         if (companiaNegocio == null)
         {
-            throw new EntidadNoEncontradaExcepcion("Relación de Negocio (Tenant)", idTenant);
+            throw new EntidadNoEncontradaException("Relación de Negocio (Tenant)", idTenant);
         }
 
         if (!companiaNegocio.Activo)
         {
-            throw new ValidacionDominioExcepcion("La relación de negocio (tenant) no está activa");
+            throw new ValidacionDominioException("La relación de negocio (tenant) no está activa");
         }
 
         return companiaNegocio.IdTenant;
