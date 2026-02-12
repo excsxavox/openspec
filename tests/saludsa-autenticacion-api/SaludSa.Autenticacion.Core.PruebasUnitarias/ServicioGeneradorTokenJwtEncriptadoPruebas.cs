@@ -1,6 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Infraestructura.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
@@ -20,11 +19,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         var servicioKeyVault = CrearMockKeyVault();
         var loggerProveedor = new MockLoggerPort();
         var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
-        var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
-        
-        var servicio = new ServicioGeneradorTokenJwtEncriptado(
-            proveedorJwt,
-            logger);
+        var servicio = new ServicioGeneradorTokenJwtEncriptado(proveedorJwt);
 
         var idUsuario = Guid.NewGuid();
         var correo = "test@example.com";
@@ -81,11 +76,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         var servicioKeyVault = CrearMockKeyVault();
         var loggerProveedor = new MockLoggerPort();
         var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
-        var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
-        
-        var servicio = new ServicioGeneradorTokenJwtEncriptado(
-            proveedorJwt,
-            logger);
+        var servicio = new ServicioGeneradorTokenJwtEncriptado(proveedorJwt);
 
         var idUsuario = Guid.NewGuid();
         var correo = "test@example.com";
@@ -110,11 +101,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         var servicioKeyVault = CrearMockKeyVault();
         var loggerProveedor = new MockLoggerPort();
         var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
-        var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
-        
-        var servicio = new ServicioGeneradorTokenJwtEncriptado(
-            proveedorJwt,
-            logger);
+        var servicio = new ServicioGeneradorTokenJwtEncriptado(proveedorJwt);
 
         var jweToken = servicio.GenerarAccessToken(Guid.NewGuid(), "test@example.com", "Interno");
         
@@ -136,11 +123,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         var servicioKeyVault = CrearMockKeyVault();
         var loggerProveedor = new MockLoggerPort();
         var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
-        var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
-        
-        var servicio = new ServicioGeneradorTokenJwtEncriptado(
-            proveedorJwt,
-            logger);
+        var servicio = new ServicioGeneradorTokenJwtEncriptado(proveedorJwt);
 
         var idUsuarioEsperado = Guid.NewGuid();
         var jweToken = servicio.GenerarAccessToken(
@@ -164,11 +147,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         var servicioKeyVault = CrearMockKeyVault();
         var loggerProveedor = new MockLoggerPort();
         var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
-        var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
-        
-        var servicio = new ServicioGeneradorTokenJwtEncriptado(
-            proveedorJwt,
-            logger);
+        var servicio = new ServicioGeneradorTokenJwtEncriptado(proveedorJwt);
 
         var idUsuario = Guid.NewGuid();
         var idEmpresa = Guid.NewGuid();
@@ -198,11 +177,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         var servicioKeyVault = CrearMockKeyVaultConExpiracionCorta();
         var loggerProveedor = new MockLoggerPort();
         var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
-        var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
-        
-        var servicio = new ServicioGeneradorTokenJwtEncriptado(
-            proveedorJwt,
-            logger);
+        var servicio = new ServicioGeneradorTokenJwtEncriptado(proveedorJwt);
 
         // Generar token con expiración muy corta (1 minuto)
         var jweToken = servicio.GenerarAccessToken(Guid.NewGuid(), "test@example.com", "Interno");
