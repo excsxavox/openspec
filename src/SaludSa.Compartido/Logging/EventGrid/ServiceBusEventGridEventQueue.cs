@@ -12,7 +12,6 @@ namespace SaludSa.Compartido.Logging.EventGrid;
 public sealed class ServiceBusEventGridEventQueue : IEventGridEventQueue
 {
     private const string DefaultQueueName = "auditoria-eventos";
-    private const string ClaveQueueName = "QueueName";
 
     private readonly ServiceBusSender? _sender;
     private readonly ILoggerPort? _loggerEventGrid;

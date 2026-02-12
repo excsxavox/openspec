@@ -8,6 +8,8 @@ namespace SaludSa.Autenticacion.Infraestructura.Migrations
     /// <inheritdoc />
     public partial class AgregarSesionRefreshTokenHistorialAcceso : Migration
     {
+        private const string SchemaSeguridad = "seguridad";
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -15,7 +17,7 @@ namespace SaludSa.Autenticacion.Infraestructura.Migrations
                 name: "Autenticacion");
 
             migrationBuilder.EnsureSchema(
-                name: "seguridad");
+                name: SchemaSeguridad);
 
             // Verificar si la tabla EventosAuditoria ya existe antes de crearla
             migrationBuilder.Sql(@"
@@ -53,10 +55,10 @@ namespace SaludSa.Autenticacion.Infraestructura.Migrations
             ");
 
             // Verificar si la tabla RefreshToken ya existe antes de crearla
-            migrationBuilder.Sql(@"
-                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'RefreshToken' AND schema_id = SCHEMA_ID('seguridad'))
+            migrationBuilder.Sql($@"
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'RefreshToken' AND schema_id = SCHEMA_ID('{SchemaSeguridad}'))
                 BEGIN
-                    CREATE TABLE [seguridad].[RefreshToken] (
+                    CREATE TABLE [{SchemaSeguridad}].[RefreshToken] (
                         [IdRefreshToken] uniqueidentifier NOT NULL,
                         [IdUsuario] uniqueidentifier NOT NULL,
                         [IdSesion] uniqueidentifier NULL,
@@ -74,10 +76,10 @@ namespace SaludSa.Autenticacion.Infraestructura.Migrations
             ");
 
             // Verificar si la tabla Sesion ya existe antes de crearla
-            migrationBuilder.Sql(@"
-                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Sesion' AND schema_id = SCHEMA_ID('seguridad'))
+            migrationBuilder.Sql($@"
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Sesion' AND schema_id = SCHEMA_ID('{SchemaSeguridad}'))
                 BEGIN
-                    CREATE TABLE [seguridad].[Sesion] (
+                    CREATE TABLE [{SchemaSeguridad}].[Sesion] (
                         [IdSesion] uniqueidentifier NOT NULL,
                         [IdUsuario] uniqueidentifier NOT NULL,
                         [FechaInicio] datetime2 NOT NULL,
@@ -95,10 +97,10 @@ namespace SaludSa.Autenticacion.Infraestructura.Migrations
             ");
 
             // Verificar si la tabla UsuarioHistorialAcceso ya existe antes de crearla
-            migrationBuilder.Sql(@"
-                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'UsuarioHistorialAcceso' AND schema_id = SCHEMA_ID('seguridad'))
+            migrationBuilder.Sql($@"
+                IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'UsuarioHistorialAcceso' AND schema_id = SCHEMA_ID('{SchemaSeguridad}'))
                 BEGIN
-                    CREATE TABLE [seguridad].[UsuarioHistorialAcceso] (
+                    CREATE TABLE [{SchemaSeguridad}].[UsuarioHistorialAcceso] (
                         [IdHistorialAcceso] uniqueidentifier NOT NULL,
                         [IdUsuario] uniqueidentifier NULL,
                         [TipoEvento] nvarchar(100) NOT NULL,
@@ -121,7 +123,7 @@ namespace SaludSa.Autenticacion.Infraestructura.Migrations
             ");
 
             // Crear índices solo si las tablas existen y los índices no existen
-            migrationBuilder.Sql(@"
+            migrationBuilder.Sql($@"
                 -- Índices para EventosAuditoria
                 IF EXISTS (SELECT * FROM sys.tables WHERE name = 'EventosAuditoria' AND schema_id = SCHEMA_ID('Autenticacion'))
                 BEGIN
@@ -155,39 +157,39 @@ namespace SaludSa.Autenticacion.Infraestructura.Migrations
                 END
 
                 -- Índices para RefreshToken
-                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'RefreshToken' AND schema_id = SCHEMA_ID('seguridad'))
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'RefreshToken' AND schema_id = SCHEMA_ID('{SchemaSeguridad}'))
                 BEGIN
-                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_RefreshToken_IdSesion' AND object_id = OBJECT_ID('seguridad.RefreshToken'))
-                        CREATE INDEX [IX_RefreshToken_IdSesion] ON [seguridad].[RefreshToken] ([IdSesion]);
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_RefreshToken_IdSesion' AND object_id = OBJECT_ID('{SchemaSeguridad}.RefreshToken'))
+                        CREATE INDEX [IX_RefreshToken_IdSesion] ON [{SchemaSeguridad}].[RefreshToken] ([IdSesion]);
                     
-                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_RefreshToken_IdUsuario' AND object_id = OBJECT_ID('seguridad.RefreshToken'))
-                        CREATE INDEX [IX_RefreshToken_IdUsuario] ON [seguridad].[RefreshToken] ([IdUsuario]);
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_RefreshToken_IdUsuario' AND object_id = OBJECT_ID('{SchemaSeguridad}.RefreshToken'))
+                        CREATE INDEX [IX_RefreshToken_IdUsuario] ON [{SchemaSeguridad}].[RefreshToken] ([IdUsuario]);
                     
-                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_RefreshToken_TokenHash' AND object_id = OBJECT_ID('seguridad.RefreshToken'))
-                        CREATE UNIQUE INDEX [IX_RefreshToken_TokenHash] ON [seguridad].[RefreshToken] ([TokenHash]);
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_RefreshToken_TokenHash' AND object_id = OBJECT_ID('{SchemaSeguridad}.RefreshToken'))
+                        CREATE UNIQUE INDEX [IX_RefreshToken_TokenHash] ON [{SchemaSeguridad}].[RefreshToken] ([TokenHash]);
                 END
 
                 -- Índices para Sesion
-                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Sesion' AND schema_id = SCHEMA_ID('seguridad'))
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Sesion' AND schema_id = SCHEMA_ID('{SchemaSeguridad}'))
                 BEGIN
-                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_Sesion_IdUsuario' AND object_id = OBJECT_ID('seguridad.Sesion'))
-                        CREATE INDEX [IX_Sesion_IdUsuario] ON [seguridad].[Sesion] ([IdUsuario]);
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_Sesion_IdUsuario' AND object_id = OBJECT_ID('{SchemaSeguridad}.Sesion'))
+                        CREATE INDEX [IX_Sesion_IdUsuario] ON [{SchemaSeguridad}].[Sesion] ([IdUsuario]);
                     
-                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_Sesion_IdUsuario_EstaActiva' AND object_id = OBJECT_ID('seguridad.Sesion'))
-                        CREATE INDEX [IX_Sesion_IdUsuario_EstaActiva] ON [seguridad].[Sesion] ([IdUsuario], [EstaActiva]);
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_Sesion_IdUsuario_EstaActiva' AND object_id = OBJECT_ID('{SchemaSeguridad}.Sesion'))
+                        CREATE INDEX [IX_Sesion_IdUsuario_EstaActiva] ON [{SchemaSeguridad}].[Sesion] ([IdUsuario], [EstaActiva]);
                 END
 
                 -- Índices para UsuarioHistorialAcceso
-                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'UsuarioHistorialAcceso' AND schema_id = SCHEMA_ID('seguridad'))
+                IF EXISTS (SELECT * FROM sys.tables WHERE name = 'UsuarioHistorialAcceso' AND schema_id = SCHEMA_ID('{SchemaSeguridad}'))
                 BEGIN
-                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_UsuarioHistorialAcceso_FechaEvento' AND object_id = OBJECT_ID('seguridad.UsuarioHistorialAcceso'))
-                        CREATE INDEX [IX_UsuarioHistorialAcceso_FechaEvento] ON [seguridad].[UsuarioHistorialAcceso] ([FechaEvento]);
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_UsuarioHistorialAcceso_FechaEvento' AND object_id = OBJECT_ID('{SchemaSeguridad}.UsuarioHistorialAcceso'))
+                        CREATE INDEX [IX_UsuarioHistorialAcceso_FechaEvento] ON [{SchemaSeguridad}].[UsuarioHistorialAcceso] ([FechaEvento]);
                     
-                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_UsuarioHistorialAcceso_IdUsuario' AND object_id = OBJECT_ID('seguridad.UsuarioHistorialAcceso'))
-                        CREATE INDEX [IX_UsuarioHistorialAcceso_IdUsuario] ON [seguridad].[UsuarioHistorialAcceso] ([IdUsuario]);
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_UsuarioHistorialAcceso_IdUsuario' AND object_id = OBJECT_ID('{SchemaSeguridad}.UsuarioHistorialAcceso'))
+                        CREATE INDEX [IX_UsuarioHistorialAcceso_IdUsuario] ON [{SchemaSeguridad}].[UsuarioHistorialAcceso] ([IdUsuario]);
                     
-                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_UsuarioHistorialAcceso_TipoEvento' AND object_id = OBJECT_ID('seguridad.UsuarioHistorialAcceso'))
-                        CREATE INDEX [IX_UsuarioHistorialAcceso_TipoEvento] ON [seguridad].[UsuarioHistorialAcceso] ([TipoEvento]);
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_UsuarioHistorialAcceso_TipoEvento' AND object_id = OBJECT_ID('{SchemaSeguridad}.UsuarioHistorialAcceso'))
+                        CREATE INDEX [IX_UsuarioHistorialAcceso_TipoEvento] ON [{SchemaSeguridad}].[UsuarioHistorialAcceso] ([TipoEvento]);
                 END
             ");
         }
@@ -205,15 +207,15 @@ namespace SaludSa.Autenticacion.Infraestructura.Migrations
 
             migrationBuilder.DropTable(
                 name: "RefreshToken",
-                schema: "seguridad");
+                schema: SchemaSeguridad);
 
             migrationBuilder.DropTable(
                 name: "Sesion",
-                schema: "seguridad");
+                schema: SchemaSeguridad);
 
             migrationBuilder.DropTable(
                 name: "UsuarioHistorialAcceso",
-                schema: "seguridad");
+                schema: SchemaSeguridad);
         }
     }
 }

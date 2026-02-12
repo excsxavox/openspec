@@ -32,7 +32,7 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
     /// <param name="correo">Correo electrónico del usuario</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Usuario encontrado o null si no existe</returns>
-    /// <exception cref="ValidacionDominioExcepcion">Si hay error al comunicarse con el servicio gRPC</exception>
+    /// <exception cref="ValidacionDominioException">Si hay error al comunicarse con el servicio gRPC</exception>
     public async Task<UsuarioDto?> ObtenerPorCorreoAsync(
         string correo,
         CancellationToken cancellationToken = default)
@@ -73,7 +73,7 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
         {
             var mensaje = ex.Message;
             _loggerEventGrid.Error($"Error al comunicarse con Usuarios.Service vía gRPC: {mensaje}", ex);
-            throw new ValidacionDominioExcepcion($"Error al comunicarse con Usuarios.Service vía gRPC: {mensaje}");
+            throw new ValidacionDominioException($"Error al comunicarse con Usuarios.Service vía gRPC: {mensaje}");
         }
     }
 
@@ -83,7 +83,7 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
     /// <param name="idUsuario">ID único del usuario</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Usuario encontrado o null si no existe</returns>
-    /// <exception cref="ValidacionDominioExcepcion">Si hay error al comunicarse con el servicio gRPC</exception>
+    /// <exception cref="ValidacionDominioException">Si hay error al comunicarse con el servicio gRPC</exception>
     public async Task<UsuarioDto?> ObtenerPorIdAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default)
@@ -124,7 +124,7 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
         {
             var mensaje = ex.Message;
             _loggerEventGrid.Error($"Error al comunicarse con Usuarios.Service vía gRPC: {mensaje}", ex);
-            throw new ValidacionDominioExcepcion($"Error al comunicarse con Usuarios.Service vía gRPC: {mensaje}");
+            throw new ValidacionDominioException($"Error al comunicarse con Usuarios.Service vía gRPC: {mensaje}");
         }
     }
 
@@ -167,7 +167,7 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
         {
             var mensaje = ex.Message;
             _loggerEventGrid.Error($"Error al obtener IdAffinity de CompaniaNegocio vía gRPC: {mensaje}", ex);
-            throw new ValidacionDominioExcepcion($"Error al obtener IdAffinity de CompaniaNegocio vía gRPC: {mensaje}");
+            throw new ValidacionDominioException($"Error al obtener IdAffinity de CompaniaNegocio vía gRPC: {mensaje}");
         }
     }
 }

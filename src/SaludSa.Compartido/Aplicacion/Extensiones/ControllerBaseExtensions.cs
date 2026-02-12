@@ -42,7 +42,7 @@ public static class ControllerBaseExtensions
     /// <summary>
     /// Retorna una respuesta de error 400 (Bad Request) con mensaje y lista de detalles
     /// </summary>
-    public static IActionResult BadRequest(this ControllerBase controller, string mensaje, List<string>? detalle = null)
+    public static IActionResult BadRequest(this ControllerBase controller, string mensaje, List<string>? detalle)
     {
         var respuesta = RespuestaApi.Error(400, mensaje, detalle);
         return new BadRequestObjectResult(respuesta);

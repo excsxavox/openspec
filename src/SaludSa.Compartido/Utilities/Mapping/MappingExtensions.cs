@@ -1,3 +1,4 @@
+using System.Linq;
 using AutoMapper;
 
 namespace SaludSa.Compartido.Utilities.Mapping;
@@ -101,12 +102,12 @@ public static class MappingExtensions
         var sourceType = typeof(TSource);
         var destType = typeof(TDestination);
 
-        foreach (var destProp in destType.GetProperties())
+        foreach (var propName in destType.GetProperties().Select(destProp => destProp.Name))
         {
-            var sourceProp = sourceType.GetProperty(destProp.Name);
+            var sourceProp = sourceType.GetProperty(propName);
             if (sourceProp == null)
             {
-                mappingExpression.ForMember(destProp.Name, opt => opt.Ignore());
+                mappingExpression.ForMember(propName, opt => opt.Ignore());
             }
         }
 

@@ -78,7 +78,7 @@ public class ZonaUsuarioControlador : ControllerBase
             _logger.LogWarning(ex, "Error de validación al obtener zona por ID");
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
-        catch (EntidadNoEncontradaExcepcion ex)
+        catch (EntidadNoEncontradaException ex)
         {
             _logger.LogWarning(ex, "Zona no encontrada");
             return this.NotFound("Zona no encontrada", new List<string> { ex.Message });

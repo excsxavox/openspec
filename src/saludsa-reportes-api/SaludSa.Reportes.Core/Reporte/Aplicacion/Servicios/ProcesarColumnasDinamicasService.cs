@@ -279,43 +279,6 @@ public class ProcesarColumnasDinamicasService
     }
 
     /// <summary>
-    /// Agrega las propiedades estáticas ordenadas por ExcelColumnAttribute.Order (solo para VentasDesempeno)
-    /// Las propiedades marcadas con [ExcelColumn(Hidden = true)] se omiten automáticamente.
-    /// </summary>
-    private static void AgregarPropiedadesEstaticasOrdenadas<T>(
-        IDictionary<string, object?> diccionario,
-        PropertyInfo[] propiedades,
-        T item,
-        string nombreCampoJson)
-    {
-        // Filtrar propiedades que deben omitirse (campo JSON o Hidden = true)
-        var propiedadesValidas = propiedades
-            .Where(p => !DebeOmitirPropiedad(p, nombreCampoJson))
-            .ToList();
-
-        // Ordenar por ExcelColumnAttribute.Order y agregar propiedades en el orden determinado
-        propiedadesValidas
-            .Select(p =>
-            {
-                var atributo = p.GetCustomAttribute<ExcelColumnAttribute>();
-                return new
-                {
-                    Propiedad = p,
-                    Atributo = atributo,
-                    Order = atributo?.Order ?? int.MaxValue
-                };
-            })
-            .OrderBy(x => x.Order)
-            .ThenBy(x => x.Propiedad.Name)
-            .ToList()
-            .ForEach(prop =>
-            {
-                var valor = prop.Propiedad.GetValue(item);
-                diccionario[prop.Propiedad.Name] = valor ?? (prop.Propiedad.PropertyType == typeof(string) ? string.Empty : GetDefaultValue(prop.Propiedad.PropertyType));
-            });
-    }
-
-    /// <summary>
     /// Obtiene el valor por defecto para un tipo
     /// </summary>
     private static object? GetDefaultValue(Type type)

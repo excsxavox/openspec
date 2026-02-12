@@ -29,38 +29,23 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         Guid idLugar,
         CancellationToken cancellationToken = default)
     {
-        try
+        var solicitud = new ObtenerLugarPorIdSolicitud
         {
-            var solicitud = new ObtenerLugarPorIdSolicitud
-            {
-                IdLugar = idLugar.ToString()
-            };
+            IdLugar = idLugar.ToString()
+        };
 
-            var respuesta = await _cliente.ObtenerLugarPorIdAsync(solicitud, cancellationToken: cancellationToken);
+        var respuesta = await _cliente.ObtenerLugarPorIdAsync(solicitud, cancellationToken: cancellationToken);
 
-            return new LugarRespuestaDto(
-                IdLugar: Guid.Parse(respuesta.IdLugar),
-                IdCompania: Guid.Parse(respuesta.IdCompania),
-                IdZona: Guid.Parse(respuesta.IdZona),
-                IdLugarPadre: string.IsNullOrEmpty(respuesta.IdLugarPadre) ? null : Guid.Parse(respuesta.IdLugarPadre),
-                CodigoLugar: respuesta.CodigoLugar,
-                NombreLugar: respuesta.NombreLugar,
-                Activo: respuesta.Activo,
-                IdAffinity: respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity
-            );
-        }
-        catch (RpcException ex)
-        {
-            _loggerEventGrid.Error(
-                "Error gRPC al obtener lugar por ID",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "IdLugar", idLugar.ToString() },
-                    { "Status", ex.StatusCode.ToString() }
-                });
-            throw;
-        }
+        return new LugarRespuestaDto(
+            IdLugar: Guid.Parse(respuesta.IdLugar),
+            IdCompania: Guid.Parse(respuesta.IdCompania),
+            IdZona: Guid.Parse(respuesta.IdZona),
+            IdLugarPadre: string.IsNullOrEmpty(respuesta.IdLugarPadre) ? null : Guid.Parse(respuesta.IdLugarPadre),
+            CodigoLugar: respuesta.CodigoLugar,
+            NombreLugar: respuesta.NombreLugar,
+            Activo: respuesta.Activo,
+            IdAffinity: respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity
+        );
     }
 
     /// <inheritdoc />

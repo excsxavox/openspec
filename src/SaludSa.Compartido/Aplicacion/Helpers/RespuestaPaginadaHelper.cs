@@ -60,24 +60,6 @@ public static class RespuestaPaginadaHelper
     }
 
     /// <summary>
-    /// Calcula el total de páginas basado en el total de registros y el tamaño de página.
-    /// Lógica centralizada para todos los cálculos de paginación.
-    /// </summary>
-    /// <param name="totalRegistros">Total de registros encontrados</param>
-    /// <param name="tamanoPagina">Tamaño de página (debe ser mayor a 0)</param>
-    /// <returns>Total de páginas calculado</returns>
-    private static int CalcularTotalPaginas(int totalRegistros, int tamanoPagina)
-    {
-        if (totalRegistros <= 0)
-            return 0;
-
-        if (tamanoPagina <= 0)
-            return 1; // Si el tamaño de página es inválido, asumir 1 página
-
-        return (int)Math.Ceiling(totalRegistros / (double)tamanoPagina);
-    }
-
-    /// <summary>
     /// Crea una respuesta API exitosa con datos paginados usando información de paginación precalculada
     /// </summary>
     /// <typeparam name="T">Tipo de elementos en la lista de datos</typeparam>
@@ -98,6 +80,24 @@ public static class RespuestaPaginadaHelper
         var mensajeFinal = mensaje ?? GenerarMensajePorDefecto(informacionPaginacion?.TotalRegistros ?? 0);
 
         return RespuestaApi<DatosPaginados<T>>.Exito(datosPaginados, mensajeFinal);
+    }
+
+    /// <summary>
+    /// Calcula el total de páginas basado en el total de registros y el tamaño de página.
+    /// Lógica centralizada para todos los cálculos de paginación.
+    /// </summary>
+    /// <param name="totalRegistros">Total de registros encontrados</param>
+    /// <param name="tamanoPagina">Tamaño de página (debe ser mayor a 0)</param>
+    /// <returns>Total de páginas calculado</returns>
+    private static int CalcularTotalPaginas(int totalRegistros, int tamanoPagina)
+    {
+        if (totalRegistros <= 0)
+            return 0;
+
+        if (tamanoPagina <= 0)
+            return 1; // Si el tamaño de página es inválido, asumir 1 página
+
+        return (int)Math.Ceiling(totalRegistros / (double)tamanoPagina);
     }
 
     /// <summary>
