@@ -257,21 +257,6 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
     }
 
     /// <summary>
-    /// Normaliza el tipo de claim a nombres cortos para que el diccionario devuelto use claves consistentes
-    /// (el handler puede mapear "sub" a ClaimTypes.NameIdentifier al validar).
-    /// </summary>
-    private static string NormalizarTipoClaim(string tipoClaim)
-    {
-        return tipoClaim switch
-        {
-            ClaimTypes.NameIdentifier => JwtRegisteredClaimNames.Sub,
-            ClaimTypes.Email => JwtRegisteredClaimNames.Email,
-            ClaimTypes.Name => JwtRegisteredClaimNames.Name,
-            _ => tipoClaim
-        };
-    }
-
-    /// <summary>
     /// Deriva una clave de exactamente 256 bits (32 bytes) desde cualquier string.
     /// Usa SHA256 para garantizar longitud consistente.
     /// </summary>
