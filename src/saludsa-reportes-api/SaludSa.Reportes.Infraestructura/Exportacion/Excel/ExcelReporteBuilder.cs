@@ -819,7 +819,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         {
             var dataCell = _worksheet.Cell(_filaActual, columnaActual);
             dataCell.Style.Font.FontName = FuenteCalibri;
-            dataCell.Style.Font.FontSize = 8; // 10px
+            dataCell.Style.Font.FontSize = 10;
             AplicarFormatoCelda(dataCell, valor);
             dataCell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
             dataCell.Style.Border.OutsideBorderColor = XLColor.Black;
@@ -867,7 +867,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         tituloFiltrosCell.Value = "Filtros aplicados:";
         tituloFiltrosCell.Style.Font.FontName = FuenteRoboto;
         tituloFiltrosCell.Style.Font.Bold = true;
-        tituloFiltrosCell.Style.Font.FontSize = 8; // 11px
+        tituloFiltrosCell.Style.Font.FontSize = 11;
         tituloFiltrosCell.Style.Font.FontColor = _colorCabeceraReporte;
         _worksheet.Row(_filaActual).Height = 18;
         _filaActual++;
@@ -882,14 +882,14 @@ public class ExcelReporteBuilder : IReporteBuilder
             nombreCell.Value = $"{nombreFiltro}:";
             nombreCell.Style.Font.FontName = FuenteRoboto;
             nombreCell.Style.Font.Bold = true;
-            nombreCell.Style.Font.FontSize = 8; // 11px
+            nombreCell.Style.Font.FontSize = 11;
             nombreCell.Style.Font.FontColor = _colorCabeceraReporte;
             nombreCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
 
             var valorCell = _worksheet.Cell(_filaActual, ColumnaInicioContenido + 1);
             valorCell.Value = valorFiltro;
             valorCell.Style.Font.FontName = FuenteRoboto;
-            valorCell.Style.Font.FontSize = 8; // 11px
+            valorCell.Style.Font.FontSize = 11;
             valorCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
 
             _worksheet.Row(_filaActual).Height = 16;
@@ -968,7 +968,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         var labelCell = _worksheet.Cell(fila, columna);
         labelCell.Value = etiqueta;
         labelCell.Style.Font.FontName = FuenteRoboto;
-        labelCell.Style.Font.FontSize = 8; // 11px
+        labelCell.Style.Font.FontSize = 11;
         labelCell.Style.Font.Bold = true;
         labelCell.Style.Font.FontColor = _colorCabeceraReporte;
         labelCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
@@ -977,7 +977,7 @@ public class ExcelReporteBuilder : IReporteBuilder
         var valueCell = _worksheet.Cell(fila, columna + 1);
         valueCell.Value = string.IsNullOrWhiteSpace(valor) ? "Todos" : valor;
         valueCell.Style.Font.FontName = FuenteRoboto;
-        valueCell.Style.Font.FontSize = 8; // 11px
+        valueCell.Style.Font.FontSize = 11;
         valueCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
     }
 
