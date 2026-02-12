@@ -23,7 +23,10 @@ public sealed class ObtenerContextoHttpParaAuditoriaServicio : IObtenerContextoH
         if (user == null)
             return null;
 
-        var value = user.Identity?.Name
+        // Prioridad: nombre completo (para mostrar en archivos/auditoría), luego email, identificadores
+        var value = user.FindFirst("name")?.Value
+            ?? user.FindFirst(ClaimTypes.Name)?.Value
+            ?? user.Identity?.Name
             ?? user.FindFirst(ClaimTypes.Email)?.Value
             ?? user.FindFirst("preferred_username")?.Value
             ?? user.FindFirst("unique_name")?.Value
