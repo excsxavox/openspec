@@ -166,7 +166,8 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
             var claims = new Dictionary<string, string>();
             foreach (var claim in principal.Claims)
             {
-                claims[claim.Type] = claim.Value;
+                var claveNormalizada = NormalizarTipoClaim(claim.Type);
+                claims[claveNormalizada] = claim.Value;
             }
 
             if (_logger.IsEnabled(LogLevel.Debug))
@@ -211,15 +212,18 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
             };
 
             var principal = _tokenHandler.ValidateToken(accessToken, validationParameters, out _);
-            var subClaim = principal.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Sub);
-
-            if (subClaim != null && Guid.TryParse(subClaim.Value, out var idUsuario))
+            // Usar la misma normalización que ValidarAccessToken para localizar "sub" (puede venir como Sub o NameIdentifier)
+            foreach (var claim in principal.Claims)
             {
-                if (_logger.IsEnabled(LogLevel.Debug))
+                var clave = NormalizarTipoClaim(claim.Type);
+                if (clave == JwtRegisteredClaimNames.Sub && Guid.TryParse(claim.Value, out var idUsuario))
                 {
-                    _logger.LogDebug("ID de usuario extraído: {IdUsuario}", idUsuario);
+                    if (_logger.IsEnabled(LogLevel.Debug))
+                    {
+                        _logger.LogDebug("ID de usuario extraído: {IdUsuario}", idUsuario);
+                    }
+                    return idUsuario;
                 }
-                return idUsuario;
             }
 
             return null;
@@ -282,6 +286,21 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
             _logger.LogWarning(ex, "Error al extraer ID del tenant de JWE");
             return null;
         }
+    }
+
+    /// <summary>
+    /// Normaliza el tipo de claim a nombres cortos para que el diccionario devuelto use claves consistentes
+    /// (el handler puede mapear "sub" a ClaimTypes.NameIdentifier al validar).
+    /// </summary>
+    private static string NormalizarTipoClaim(string tipoClaim)
+    {
+        return tipoClaim switch
+        {
+            ClaimTypes.NameIdentifier => JwtRegisteredClaimNames.Sub,
+            ClaimTypes.Email => JwtRegisteredClaimNames.Email,
+            ClaimTypes.Name => JwtRegisteredClaimNames.Name,
+            _ => tipoClaim
+        };
     }
 
     /// <summary>

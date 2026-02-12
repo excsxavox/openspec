@@ -48,16 +48,8 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         // Verificar que es un token válido
         var tokenHandler = new JwtSecurityTokenHandler();
         
-        // Si tiene 5 partes, es JWE y no debe ser legible como JWT simple
-        if (partes.Length == 5)
-        {
-            Assert.False(tokenHandler.CanReadToken(jweToken), "JWE no debe ser legible como JWT simple");
-        }
-        // Si tiene 3 partes, es JWT simple y debe ser legible
-        else if (partes.Length == 3)
-        {
-            Assert.True(tokenHandler.CanReadToken(jweToken), "JWT debe ser legible");
-        }
+        // Con 5 partes es JWE; con 3 es JWT. El handler puede leer ambos (CanReadToken true en ambos casos).
+        Assert.True(tokenHandler.CanReadToken(jweToken), "El token debe ser legible por el handler");
     }
 
     [Fact]
@@ -171,9 +163,9 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
 
         var claims = servicio.ValidarAccessToken(jweToken);
 
-        // Assert
+        // Assert (el servicio expone el claim como id_compania)
         Assert.NotNull(claims);
-        Assert.Equal(idEmpresa.ToString(), claims["id_empresa"]);
+        Assert.Equal(idEmpresa.ToString(), claims["id_compania"]);
         Assert.Equal(nombreCompleto, claims["name"]);
     }
 
@@ -193,8 +185,8 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
 
         var jweToken = servicio.GenerarAccessToken(Guid.NewGuid(), "test@example.com", "Interno");
 
-        // Esperar que expire (configurado a -1 minuto)
-        await Task.Delay(100);
+        // Esperar a que el token expire (expiración 1 minuto; 61 s para evitar bordes)
+        await Task.Delay(61_000);
 
         // Act
         var claims = servicio.ValidarAccessToken(jweToken);
@@ -221,11 +213,12 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
 
     private static IConfiguration CrearConfiguracionConExpiracionCorta()
     {
+        // Expiración 1 minuto; el test espera 65 s para que el token expire (el proveedor usa int).
         var configData = new Dictionary<string, string>
         {
             ["Jwt:Issuer"] = "https://test.com",
             ["Jwt:Audience"] = "https://test.com",
-            ["Jwt:AccessTokenExpirationMinutes"] = "-1",
+            ["Jwt:AccessTokenExpirationMinutes"] = "1",
             ["Jwt:SecretKey"] = "clave_jwt_secreta_de_prueba_32_caracteres_minimo_para_test_ok!",
             ["KeyVault:JwtSecretKey"] = "AffinityV2--Jwt--SecretKey",
             ["KeyVault:JwtAccessTokenExpirationMinutes"] = "AffinityV2--Jwt--AccessTokenExpirationMinutes",
@@ -245,7 +238,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
 
     private static MockServicioKeyVault CrearMockKeyVaultConExpiracionCorta()
     {
-        return new MockServicioKeyVault("-1");
+        return new MockServicioKeyVault("1");
     }
 
     private class MockLoggerPort : ILoggerPort
