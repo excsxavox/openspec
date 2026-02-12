@@ -24,7 +24,7 @@ public class ExportServicePruebasUnitarias
     private readonly Mock<ExportStrategyFactory> _mockStrategyFactory;
     private readonly Mock<IExportStrategy> _mockExportStrategy;
     private readonly Mock<IReporteBuilder> _mockReporteBuilder;
-    private readonly Mock<ProcesarColumnasDinamicasService> _mockProcesarColumnasDinamicas;
+    private readonly ProcesarColumnasDinamicasService _procesarColumnasDinamicas;
     private readonly ExportService _servicio;
 
     public ExportServicePruebasUnitarias()
@@ -35,7 +35,7 @@ public class ExportServicePruebasUnitarias
         _mockDataProvider = new Mock<IReporteDataProvider<ReporteTotalExportarRequest, ReporteTotalItemDto>>();
         _mockExportStrategy = new Mock<IExportStrategy>();
         _mockReporteBuilder = new Mock<IReporteBuilder>();
-        _mockProcesarColumnasDinamicas = new Mock<ProcesarColumnasDinamicasService>(Mock.Of<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>());
+        _procesarColumnasDinamicas = new ProcesarColumnasDinamicasService(Mock.Of<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>());
 
         // Configurar mocks básicos
         _mockLogger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
@@ -57,7 +57,7 @@ public class ExportServicePruebasUnitarias
 
         _mockServiceProvider
             .Setup(sp => sp.GetRequiredService(typeof(ProcesarColumnasDinamicasService)))
-            .Returns(_mockProcesarColumnasDinamicas.Object);
+            .Returns(_procesarColumnasDinamicas);
 
         _mockStrategyFactory = new Mock<ExportStrategyFactory>(_mockServiceProvider.Object);
         _mockStrategyFactory
@@ -154,10 +154,6 @@ public class ExportServicePruebasUnitarias
         _mockDataProvider
             .Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteTotalExportarRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(datos);
-
-        _mockProcesarColumnasDinamicas
-            .Setup(s => s.ProcesarConColumnasDinamicas(It.IsAny<List<ReporteTotalItemDto>>(), It.IsAny<string>()))
-            .Returns(new List<System.Dynamic.ExpandoObject>());
 
         // Act
         var resultado = await _servicio.ExportAsync<ReporteTotalExportarRequest, ReporteTotalItemDto>(
@@ -331,10 +327,6 @@ public class ExportServicePruebasUnitarias
         _mockDataProvider
             .Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteTotalExportarRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(datos);
-
-        _mockProcesarColumnasDinamicas
-            .Setup(s => s.ProcesarConColumnasDinamicas(It.IsAny<List<ReporteTotalItemDto>>(), It.IsAny<string>()))
-            .Returns(new List<System.Dynamic.ExpandoObject>());
 
         // Act
         await _servicio.ExportAsync<ReporteTotalExportarRequest, ReporteTotalItemDto>(
