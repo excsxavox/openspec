@@ -68,34 +68,34 @@ internal static class TotalRepositorioProyeccionHelper
     {
         return new DatosMaterializados
         {
-            // Datos del cliente (cli) - ver MapearDatosCliente para la lógica
+            // Datos del cliente (cli)
             TipoIdentificacion = x.cli != null ? x.cli.TipoIdentificacion : null,
             Identificacion = x.cli != null ? x.cli.Identificacion : null,
             NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
             Nacionalidad = x.cli != null ? x.cli.Nacionalidad : null,
 
-            // Datos del ejecutivo (eje) - ver MapearDatosEjecutivo para la lógica
+            // Datos del ejecutivo (eje)
             CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
             EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null,
             CargoEjecutivo = x.eje != null ? x.eje.CargoEjecutivo : null,
 
-            // Datos de pagos (pag) - ver MapearDatosPagos para la lógica
+            // Datos de pagos (pag)
             // IMPORTANTE: MetricaPago es keyless, usar operador condicional ?. para evitar NullReferenceException
             CuotasCobradas = x.pag?.CuotasCobradas ?? 0,
             CuotasDevueltas = x.pag?.CuotasDevueltas ?? 0,
             FechaRealPrimerPago = x.pag?.FechaRealPrimerPago,
             FechaRealUltimoPago = x.pag?.FechaRealUltimoPago,
 
-            // Datos de servicios (serv) - ver MapearDatosServicios para la lógica
+            // Datos de servicios (serv)
             // IMPORTANTE: MetricaServicio es keyless, usar operador condicional ?. para evitar NullReferenceException
             Citas = x.serv?.Citas ?? 0,
             Quejas = x.serv?.Quejas ?? 0,
 
-            // Datos del titular (tit) - ver MapearDatosTitular para la lógica
+            // Datos del titular (tit)
             CedulaTitularPagador = x.tit != null ? x.tit.CedulaTitularPagador : null,
             TitularPagador = x.tit != null ? x.tit.TitularPagador : null,
 
-            // Datos del producto (pro) - ver MapearDatosProducto para la lógica
+            // Datos del producto (pro)
             Producto = x.pro != null ? x.pro.Producto : null,
             PlanProducto = x.pro != null ? x.pro.PlanProducto : null,
             FechaActivacionPlan = x.pro != null ? x.pro.FechaActivacionPlan : null,
@@ -129,85 +129,6 @@ internal static class TotalRepositorioProyeccionHelper
         };
     }
 
-    /// <summary>
-    /// Mapea los datos del cliente desde DimCliente.
-    /// IMPORTANTE: Este método mantiene las expresiones inline para que EF Core pueda traducirlas a SQL.
-    /// </summary>
-    private static (string? TipoIdentificacion, string? Identificacion, string? NombresApellidos, string? Nacionalidad) MapearDatosCliente(Reportes.Infraestructura.Entidades.DimCliente? cli)
-    {
-        return (
-            TipoIdentificacion: cli != null ? cli.TipoIdentificacion : null,
-            Identificacion: cli != null ? cli.Identificacion : null,
-            NombresApellidos: cli != null ? cli.NombresApellidos : null,
-            Nacionalidad: cli != null ? cli.Nacionalidad : null
-        );
-    }
-
-    /// <summary>
-    /// Mapea los datos del ejecutivo desde DimEjecutivo.
-    /// IMPORTANTE: Este método mantiene las expresiones inline para que EF Core pueda traducirlas a SQL.
-    /// </summary>
-    private static (string? CedulaEjecutivo, string? EjecutivoSponsor, string? CargoEjecutivo) MapearDatosEjecutivo(Reportes.Infraestructura.Entidades.DimEjecutivo? eje)
-    {
-        return (
-            CedulaEjecutivo: eje != null ? eje.CedulaEjecutivo : null,
-            EjecutivoSponsor: eje != null ? eje.EjecutivoSponsor : null,
-            CargoEjecutivo: eje != null ? eje.CargoEjecutivo : null
-        );
-    }
-
-    /// <summary>
-    /// Mapea los datos de pagos desde MetricaPago.
-    /// IMPORTANTE: Este método mantiene las expresiones inline para que EF Core pueda traducirlas a SQL.
-    /// </summary>
-    private static (long CuotasCobradas, long CuotasDevueltas, DateTime? FechaRealPrimerPago, DateTime? FechaRealUltimoPago) MapearDatosPagos(Reportes.Infraestructura.Entidades.MetricaPago? pag)
-    {
-        return (
-            CuotasCobradas: pag != null ? (pag.CuotasCobradas ?? 0) : 0,
-            CuotasDevueltas: pag != null ? (pag.CuotasDevueltas ?? 0) : 0,
-            FechaRealPrimerPago: pag != null ? pag.FechaRealPrimerPago : null,
-            FechaRealUltimoPago: pag != null ? pag.FechaRealUltimoPago : null
-        );
-    }
-
-    /// <summary>
-    /// Mapea los datos de servicios desde MetricaServicio.
-    /// IMPORTANTE: Este método mantiene las expresiones inline para que EF Core pueda traducirlas a SQL.
-    /// </summary>
-    private static (long Citas, long Quejas) MapearDatosServicios(Reportes.Infraestructura.Entidades.MetricaServicio? serv)
-    {
-        return (
-            Citas: serv != null ? (serv.Citas ?? 0) : 0,
-            Quejas: serv != null ? (serv.Quejas ?? 0) : 0
-        );
-    }
-
-    /// <summary>
-    /// Mapea los datos del titular desde DimTitular.
-    /// IMPORTANTE: Este método mantiene las expresiones inline para que EF Core pueda traducirlas a SQL.
-    /// </summary>
-    private static (string? CedulaTitularPagador, string? TitularPagador) MapearDatosTitular(Reportes.Infraestructura.Entidades.DimTitular? tit)
-    {
-        return (
-            CedulaTitularPagador: tit != null ? tit.CedulaTitularPagador : null,
-            TitularPagador: tit != null ? tit.TitularPagador : null
-        );
-    }
-
-    /// <summary>
-    /// Mapea los datos del producto desde DimProducto.
-    /// IMPORTANTE: Este método mantiene las expresiones inline para que EF Core pueda traducirlas a SQL.
-    /// </summary>
-    private static (string? Producto, string? PlanProducto, DateTime? FechaActivacionPlan, int? IdGrupoProducto, string? CmpNombreGrupoProducto) MapearDatosProducto(Reportes.Infraestructura.Entidades.DimProducto? pro)
-    {
-        return (
-            Producto: pro != null ? pro.Producto : null,
-            PlanProducto: pro != null ? pro.PlanProducto : null,
-            FechaActivacionPlan: pro != null ? pro.FechaActivacionPlan : null,
-            IdGrupoProducto: pro != null ? pro.IdGrupoProducto : null,
-            CmpNombreGrupoProducto: pro != null ? pro.CmpNombreGrupoProducto : null
-        );
-    }
 
     /// <summary>
     /// Mapea los datos de devoluciones desde MetricaDevolucion.

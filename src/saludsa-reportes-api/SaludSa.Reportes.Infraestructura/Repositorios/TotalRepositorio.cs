@@ -306,11 +306,11 @@ public class TotalRepositorio : ITotalRepositorio
             // EF Core traducirá esto correctamente a SQL verificando si el LEFT JOIN devolvió un valor
             if (fechaDesde.HasValue)
             {
-                return queryBase.Where(x => x.pag.IdClientePlanProducto != null && x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago >= fechaDesde.Value && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+                return queryBase.Where(x => x.pag != null && x.pag.IdClientePlanProducto != null && x.pag.FechaRealPrimerPago != null && x.pag!.FechaRealPrimerPago >= fechaDesde.Value && x.pag!.FechaRealPrimerPago < fechaHastaExclusiva);
             }
             else
             {
-                return queryBase.Where(x => x.pag.IdClientePlanProducto != null && x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+                return queryBase.Where(x => x.pag != null && x.pag.IdClientePlanProducto != null && x.pag.FechaRealPrimerPago != null && x.pag!.FechaRealPrimerPago < fechaHastaExclusiva);
             }
         }
 
