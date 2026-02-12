@@ -2,7 +2,6 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
@@ -16,15 +15,14 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
 {
     private readonly IProveedorConfiguracionJwt _proveedorJwt;
     private readonly JwtSecurityTokenHandler _tokenHandler;
-    private readonly ILogger<ServicioGeneradorTokenJwtEncriptado> _logger;
 
-    public ServicioGeneradorTokenJwtEncriptado(
-        IProveedorConfiguracionJwt proveedorJwt,
-        ILogger<ServicioGeneradorTokenJwtEncriptado> logger)
+    /// <summary>
+    /// Inicializa una nueva instancia del servicio de generación de tokens JWE.
+    /// </summary>
+    public ServicioGeneradorTokenJwtEncriptado(IProveedorConfiguracionJwt proveedorJwt)
     {
         _proveedorJwt = proveedorJwt;
         _tokenHandler = new JwtSecurityTokenHandler();
-        _logger = logger;
     }
 
     public string GenerarAccessToken(
@@ -38,11 +36,6 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug("Generando JWE para usuario: {IdUsuario}", idUsuario);
-            }
-
             var claims = new List<Claim>
             {
                 new(JwtRegisteredClaimNames.Sub, idUsuario.ToString()),
@@ -101,23 +94,10 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
             };
 
             var token = _tokenHandler.CreateToken(tokenDescriptor);
-            var jweToken = _tokenHandler.WriteToken(token);
-
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                var bytes = jweToken.Length;
-                _logger.LogDebug("JWE generado exitosamente. Tamaño: {Bytes} bytes", bytes);
-            }
-
-            return jweToken;
+            return _tokenHandler.WriteToken(token);
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al generar JWE para usuario: {IdUsuario}, Mensaje: {Mensaje}", idUsuario, mensaje);
-            }
             throw new InvalidOperationException("Error al generar JWE para usuario", ex);
         }
     }
@@ -134,11 +114,6 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug("Validando JWE");
-            }
-
             var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
             
             // Para firma usar la clave original
@@ -181,20 +156,14 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
                 claims[claimType] = claim.Value;
             }
 
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug("JWE validado exitosamente");
-            }
             return claims;
         }
-        catch (SecurityTokenException ex)
+        catch (SecurityTokenException)
         {
-            _logger.LogWarning(ex, "JWE inválido o expirado");
             return null;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Error inesperado al validar JWE");
             return null;
         }
     }
@@ -203,12 +172,7 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug("Extrayendo ID de usuario de JWE");
-            }
-
-            // Para JWE necesitamos desencriptar primero
+            // Para JWE: desencriptar y validar firma del JWT interno (misma clave que ValidarAccessToken)
             var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
             
             // Para firma usar la clave original
@@ -230,24 +194,19 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
 
             var principal = _tokenHandler.ValidateToken(accessToken, validationParameters, out _);
             // Buscar el claim 'sub' tanto por nombre corto como por nombre completo de esquema
-            var subClaim = principal.Claims.FirstOrDefault(c => 
-                c.Type == JwtRegisteredClaimNames.Sub || 
-                c.Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier");
+            var subClaim = principal.Claims.FirstOrDefault(c =>
+                c.Type == JwtRegisteredClaimNames.Sub ||
+                c.Type == ClaimTypes.NameIdentifier);
 
             if (subClaim != null && Guid.TryParse(subClaim.Value, out var idUsuario))
             {
-                if (_logger.IsEnabled(LogLevel.Debug))
-                {
-                    _logger.LogDebug("ID de usuario extraído: {IdUsuario}", idUsuario);
-                }
                 return idUsuario;
             }
 
             return null;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogWarning(ex, "Error al extraer ID de usuario de JWE");
             return null;
         }
     }
@@ -261,11 +220,6 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug("Extrayendo ID del tenant (id_compania) de JWE");
-            }
-
             // Para JWE necesitamos desencriptar primero
             var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
             
@@ -291,22 +245,13 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
 
             if (idCompaniaClaim != null && Guid.TryParse(idCompaniaClaim.Value, out var idCompania))
             {
-                if (_logger.IsEnabled(LogLevel.Debug))
-                {
-                    _logger.LogDebug("ID del tenant extraído: {IdTenant}", idCompania);
-                }
                 return idCompania;
             }
 
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug("No se encontró ID del tenant (id_compania) en el token");
-            }
             return null;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogWarning(ex, "Error al extraer ID del tenant de JWE");
             return null;
         }
     }

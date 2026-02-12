@@ -170,7 +170,24 @@ public class AutorizacionPermisosMiddleware
     /// </summary>
     private bool EsRutaPublica(string path)
     {
-        // Rutas que siempre son públicas
+        if (EsRutaRaiz(path))
+            return true;
+        if (EsRutaPublicaPorDefecto(path))
+            return true;
+        if (EsRutaPublicaConfigurada(path))
+            return true;
+        if (EsRutaGrpc(path))
+            return true;
+        return false;
+    }
+
+    private static bool EsRutaRaiz(string path)
+    {
+        return path == "/" || path == "";
+    }
+
+    private static bool EsRutaPublicaPorDefecto(string path)
+    {
         var rutasPublicasPorDefecto = new[]
         {
             "/health",
@@ -181,50 +198,26 @@ public class AutorizacionPermisosMiddleware
             "/_framework",
             "/_vs"
         };
+        return rutasPublicasPorDefecto.Any(ruta => path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase));
+    }
 
-        if (rutasPublicasPorDefecto.Any(ruta => path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase)))
-        {
-            return true;
-        }
-
-        // Rutas públicas configuradas
+    private bool EsRutaPublicaConfigurada(string path)
+    {
         var rutasConfiguradas = _opciones.RutasPublicas ?? new List<string>();
-        
         foreach (var rutaPublica in rutasConfiguradas)
         {
-            // Si la ruta pública es exactamente "/", solo hacer match con "/" exactamente
-            if (rutaPublica == "/")
-            {
-                if (path == "/" || path == "")
-                {
-                    return true;
-                }
-            }
-            else
-            {
-                // Para otras rutas, usar StartsWith
-                if (path.StartsWith(rutaPublica, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-        }
-
-        // Rutas gRPC (comunicación inter-servicio)
-        var partes = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        
-        if (partes.Length > 0)
-        {
-            var primeraParte = partes[0];
-            var contienePunto = primeraParte.Contains('.');
-            
-            if (contienePunto)
-            {
+            if (rutaPublica == "/" && (path == "/" || path == ""))
                 return true;
-            }
+            if (rutaPublica != "/" && path.StartsWith(rutaPublica, StringComparison.OrdinalIgnoreCase))
+                return true;
         }
-
         return false;
+    }
+
+    private static bool EsRutaGrpc(string path)
+    {
+        var partes = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return partes.Length > 0 && partes[0].Contains('.');
     }
 
     /// <summary>

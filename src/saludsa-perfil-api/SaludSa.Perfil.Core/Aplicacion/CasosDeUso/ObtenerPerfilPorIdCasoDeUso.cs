@@ -41,7 +41,7 @@ public class ObtenerPerfilPorIdCasoDeUso
     /// <param name="idPerfil">ID del perfil a obtener</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>DTO completo con perfil y componentes UI relacionados</returns>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el perfil no existe</exception>
     public async Task<PerfilDetalleCompletoDto> EjecutarAsync(
         Guid idPerfil,
         CancellationToken cancellationToken = default)
@@ -60,7 +60,7 @@ public class ObtenerPerfilPorIdCasoDeUso
             {
                 _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
             }
-            throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
+            throw new EntidadNoEncontradaException("Perfil", idPerfil);
         }
 
         if (_logger.IsEnabled(LogLevel.Information))

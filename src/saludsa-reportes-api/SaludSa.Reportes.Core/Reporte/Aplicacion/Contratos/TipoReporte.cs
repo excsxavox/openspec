@@ -62,7 +62,12 @@ public enum TipoReporte
     /// <summary>
     /// Reporte de Siniestros
     /// </summary>
-    Siniestros
+    Siniestros,
+
+    /// <summary>
+    /// Reporte de Digitalización
+    /// </summary>
+    Digitalizacion
 }
 
 /// <summary>

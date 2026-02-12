@@ -394,7 +394,7 @@ public class PerfilControlador : ControllerBase
 
             return this.Ok(resultado, "Perfil obtenido exitosamente");
         }
-        catch (EntidadNoEncontradaExcepcion ex)
+        catch (EntidadNoEncontradaException ex)
         {
             var mensajeEx = ex.Message;
             if (_logger.IsEnabled(LogLevel.Warning))
@@ -496,7 +496,7 @@ public class PerfilControlador : ControllerBase
                 new { idPerfil = resultado.IdPerfil },
                 respuesta);
         }
-        catch (EntidadYaExisteExcepcion ex)
+        catch (EntidadYaExisteException ex)
         {
             if (_logger.IsEnabled(LogLevel.Warning))
             {
@@ -504,7 +504,7 @@ public class PerfilControlador : ControllerBase
             }
             return this.BadRequest("El perfil ya existe", ex.Message);
         }
-        catch (ValidacionDominioExcepcion ex)
+        catch (ValidacionDominioException ex)
         {
             var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Warning))
@@ -634,7 +634,7 @@ public class PerfilControlador : ControllerBase
 
             return this.Ok(resultado, "Perfil actualizado exitosamente");
         }
-        catch (EntidadNoEncontradaExcepcion ex)
+        catch (EntidadNoEncontradaException ex)
         {
             var idPerfilSolicitud = solicitud.IdPerfil;
             var mensajeEx = ex.Message;
@@ -644,7 +644,7 @@ public class PerfilControlador : ControllerBase
             }
             return this.NotFound("Perfil no encontrado", new List<string> { mensajeEx });
         }
-        catch (EntidadYaExisteExcepcion ex)
+        catch (EntidadYaExisteException ex)
         {
             if (_logger.IsEnabled(LogLevel.Warning))
             {
@@ -652,7 +652,7 @@ public class PerfilControlador : ControllerBase
             }
             return this.BadRequest("El perfil ya existe", ex.Message);
         }
-        catch (ValidacionDominioExcepcion ex)
+        catch (ValidacionDominioException ex)
         {
             var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Warning))
@@ -751,7 +751,7 @@ public class PerfilControlador : ControllerBase
 
             return this.Ok(resultado, mensaje);
         }
-        catch (EntidadNoEncontradaExcepcion ex)
+        catch (EntidadNoEncontradaException ex)
         {
             var mensajeEx = ex.Message;
             if (_logger.IsEnabled(LogLevel.Warning))
