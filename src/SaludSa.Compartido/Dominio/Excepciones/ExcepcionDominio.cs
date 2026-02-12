@@ -1,15 +1,21 @@
 namespace SaludSa.Compartido.Dominio.Excepciones;
 
 /// <summary>
-/// Excepción base para el dominio
+/// Excepción base para el dominio (nombre termina en Exception por convención Sonar S3376).
 /// </summary>
-public abstract class ExcepcionDominio : Exception
+public abstract class DominioException : Exception
 {
-    protected ExcepcionDominio(string mensaje) : base(mensaje)
+    /// <summary>
+    /// Inicializa una nueva instancia con el mensaje indicado.
+    /// </summary>
+    protected DominioException(string mensaje) : base(mensaje)
     {
     }
 
-    protected ExcepcionDominio(string mensaje, Exception innerException) : base(mensaje, innerException)
+    /// <summary>
+    /// Inicializa una nueva instancia con mensaje y excepción interna.
+    /// </summary>
+    protected DominioException(string mensaje, Exception innerException) : base(mensaje, innerException)
     {
     }
 }
@@ -17,7 +23,7 @@ public abstract class ExcepcionDominio : Exception
 /// <summary>
 /// Excepción para cuando una entidad no se encuentra
 /// </summary>
-public class EntidadNoEncontradaExcepcion : ExcepcionDominio
+public class EntidadNoEncontradaExcepcion : DominioException
 {
     public EntidadNoEncontradaExcepcion(string nombreEntidad, object id) 
         : base($"La entidad '{nombreEntidad}' con id '{id}' no fue encontrada.")
@@ -28,7 +34,7 @@ public class EntidadNoEncontradaExcepcion : ExcepcionDominio
 /// <summary>
 /// Excepción cuando un usuario no es encontrado
 /// </summary>
-public class UsuarioNoEncontradoExcepcion : ExcepcionDominio
+public class UsuarioNoEncontradoExcepcion : DominioException
 {
     public UsuarioNoEncontradoExcepcion(string correo)
         : base($"El usuario con correo '{correo}' no fue encontrado.")
@@ -44,7 +50,7 @@ public class UsuarioNoEncontradoExcepcion : ExcepcionDominio
 /// <summary>
 /// Excepción cuando un usuario no existe en el tenant (validación de Entra ID)
 /// </summary>
-public class UsuarioNoExisteEnTenantExcepcion : ExcepcionDominio
+public class UsuarioNoExisteEnTenantExcepcion : DominioException
 {
     public string Correo { get; }
 
@@ -58,7 +64,7 @@ public class UsuarioNoExisteEnTenantExcepcion : ExcepcionDominio
 /// <summary>
 /// Excepción cuando el acceso es denegado por falta de permisos
 /// </summary>
-public class PermisoNegadoExcepcion : ExcepcionDominio
+public class PermisoNegadoExcepcion : DominioException
 {
     public PermisoNegadoExcepcion(string recurso, string accion)
         : base($"Permiso denegado para realizar '{accion}' en '{recurso}'.")
@@ -69,7 +75,7 @@ public class PermisoNegadoExcepcion : ExcepcionDominio
 /// <summary>
 /// Excepción cuando una validación del dominio falla
 /// </summary>
-public class ValidacionDominioExcepcion : ExcepcionDominio
+public class ValidacionDominioExcepcion : DominioException
 {
     public ValidacionDominioExcepcion(string mensaje) : base(mensaje)
     {
@@ -79,7 +85,7 @@ public class ValidacionDominioExcepcion : ExcepcionDominio
 /// <summary>
 /// Excepción cuando una entidad ya existe
 /// </summary>
-public class EntidadYaExisteExcepcion : ExcepcionDominio
+public class EntidadYaExisteExcepcion : DominioException
 {
     public EntidadYaExisteExcepcion(string nombreEntidad, object identificador)
         : base($"La entidad '{nombreEntidad}' con identificador '{identificador}' ya existe.")
@@ -90,7 +96,7 @@ public class EntidadYaExisteExcepcion : ExcepcionDominio
 /// <summary>
 /// Excepción cuando el usuario está bloqueado
 /// </summary>
-public class UsuarioBloqueadoExcepcion : ExcepcionDominio
+public class UsuarioBloqueadoExcepcion : DominioException
 {
     public UsuarioBloqueadoExcepcion(string mensaje) : base(mensaje)
     {
@@ -100,7 +106,7 @@ public class UsuarioBloqueadoExcepcion : ExcepcionDominio
 /// <summary>
 /// Excepción cuando la autenticación falla
 /// </summary>
-public class AutenticacionFallidaExcepcion : ExcepcionDominio
+public class AutenticacionFallidaExcepcion : DominioException
 {
     public AutenticacionFallidaExcepcion(string mensaje) : base(mensaje)
     {
