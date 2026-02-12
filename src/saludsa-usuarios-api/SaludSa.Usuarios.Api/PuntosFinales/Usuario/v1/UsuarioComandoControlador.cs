@@ -95,7 +95,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
 
             return this.Created(resultado, "Usuario creado exitosamente");
         }
-        catch (UsuarioNoExisteEnTenantExcepcion ex)
+        catch (UsuarioNoExisteEnTenantException ex)
         {
             _loggerEventGrid.Info("Usuario no existe en tenant", new Dictionary<string, string>
             {
@@ -106,7 +106,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
             });
             return this.BadRequest($"El usuario con el correo {ex.Correo} no existe en el tenant", new List<string> { ex.Message });
         }
-        catch (ValidacionDominioExcepcion ex)
+        catch (ValidacionDominioException ex)
         {
             _loggerEventGrid.Info("Error de validación al crear usuario", new Dictionary<string, string>
             {
@@ -116,7 +116,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
             });
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
-        catch (EntidadYaExisteExcepcion ex)
+        catch (EntidadYaExisteException ex)
         {
             _loggerEventGrid.Info("Usuario ya existe", new Dictionary<string, string>
             {
@@ -127,7 +127,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
             var respuesta = RespuestaApi.Error(409, $"El usuario con el correo {dto.Correo} ya existe", new List<string> { ex.Message });
             return new ObjectResult(respuesta) { StatusCode = 409 };
         }
-        catch (EntidadNoEncontradaExcepcion ex)
+        catch (EntidadNoEncontradaException ex)
         {
             _loggerEventGrid.Info("Entidad no encontrada al crear usuario", new Dictionary<string, string>
             {
@@ -179,7 +179,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
 
             return this.Ok(resultado, "Usuario actualizado exitosamente");
         }
-        catch (UsuarioNoEncontradoExcepcion ex)
+        catch (UsuarioNoEncontradoException ex)
         {
             _loggerEventGrid.Info(MensajeUsuarioNoEncontrado, new Dictionary<string, string>
             {
@@ -189,7 +189,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
             });
             return this.NotFound(MensajeUsuarioNoEncontrado, new List<string> { ex.Message });
         }
-        catch (ValidacionDominioExcepcion ex)
+        catch (ValidacionDominioException ex)
         {
             _loggerEventGrid.Info("Error de validación al actualizar usuario", new Dictionary<string, string>
             {
@@ -200,7 +200,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
             });
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
-        catch (EntidadYaExisteExcepcion ex)
+        catch (EntidadYaExisteException ex)
         {
             _loggerEventGrid.Info("Conflicto al actualizar usuario", new Dictionary<string, string>
             {
@@ -212,7 +212,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
             var respuesta = RespuestaApi.Error(409, "Conflicto de datos", new List<string> { ex.Message });
             return new ObjectResult(respuesta) { StatusCode = 409 };
         }
-        catch (EntidadNoEncontradaExcepcion ex)
+        catch (EntidadNoEncontradaException ex)
         {
             _loggerEventGrid.Info("Entidad no encontrada al actualizar usuario", new Dictionary<string, string>
             {
@@ -266,7 +266,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
             var respuesta = RespuestaApi.Exito(mensaje);
             return new OkObjectResult(respuesta);
         }
-        catch (UsuarioNoEncontradoExcepcion ex)
+        catch (UsuarioNoEncontradoException ex)
         {
             _loggerEventGrid.Info(MensajeUsuarioNoEncontrado, new Dictionary<string, string>
             {
@@ -276,7 +276,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
             });
             return this.NotFound(MensajeUsuarioNoEncontrado, new List<string> { ex.Message });
         }
-        catch (ValidacionDominioExcepcion ex)
+        catch (ValidacionDominioException ex)
         {
             _loggerEventGrid.Info("Error de validación al cambiar estado del usuario", new Dictionary<string, string>
             {

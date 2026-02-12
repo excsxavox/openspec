@@ -33,7 +33,7 @@ public class ObtenerLugarPorIdCasoDeUso
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Detalle completo del lugar</returns>
     /// <exception cref="ArgumentException">Si el ID del lugar es inválido</exception>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si el lugar no existe</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el lugar no existe</exception>
     public async Task<LugarDetalleDto> EjecutarAsync(
         Guid idLugar,
         CancellationToken cancellationToken = default)
@@ -49,7 +49,7 @@ public class ObtenerLugarPorIdCasoDeUso
 
             if (lugar == null)
             {
-                throw new EntidadNoEncontradaExcepcion("Lugar", $"No se encontró el lugar con ID: {idLugar}");
+                throw new EntidadNoEncontradaException("Lugar", $"No se encontró el lugar con ID: {idLugar}");
             }
 
             return new LugarDetalleDto(
@@ -63,7 +63,7 @@ public class ObtenerLugarPorIdCasoDeUso
                 IdAffinity: lugar.IdAffinity
             );
         }
-        catch (EntidadNoEncontradaExcepcion)
+        catch (EntidadNoEncontradaException)
         {
             throw;
         }
@@ -74,7 +74,7 @@ public class ObtenerLugarPorIdCasoDeUso
                 _logger.LogError(ex, "Error al obtener lugar por ID: {IdLugar}", idLugar);
             }
             // En caso de error genérico, lanzar como NotFound con mensaje limpio
-            throw new EntidadNoEncontradaExcepcion("Lugar", $"No se encontró el lugar con ID: {idLugar}");
+            throw new EntidadNoEncontradaException("Lugar", $"No se encontró el lugar con ID: {idLugar}");
         }
     }
 }

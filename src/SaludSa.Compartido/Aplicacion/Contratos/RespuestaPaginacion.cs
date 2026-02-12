@@ -8,7 +8,7 @@ public class RespuestaPaginacion<T>
     /// <summary>
     /// Lista de elementos en la página actual
     /// </summary>
-    public List<T> Elementos { get; set; } = new();
+    public List<T> Elementos { get; set; }
 
     /// <summary>
     /// Número de página actual

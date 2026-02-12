@@ -56,7 +56,7 @@ public class ObtenerUsuarioCasoDeUso
     /// <param name="idUsuario">ID del usuario a obtener</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta con la información completa del usuario</returns>
-    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe</exception>
+    /// <exception cref="UsuarioNoEncontradoException">Si el usuario no existe</exception>
     public async Task<UsuarioRespuesta> EjecutarAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default)
@@ -65,7 +65,7 @@ public class ObtenerUsuarioCasoDeUso
 
         if (usuario == null)
         {
-            throw new UsuarioNoEncontradoExcepcion(idUsuario);
+            throw new UsuarioNoEncontradoException(idUsuario);
         }
 
         // Obtener zona asignada al usuario y construir jerarquía hacia arriba
