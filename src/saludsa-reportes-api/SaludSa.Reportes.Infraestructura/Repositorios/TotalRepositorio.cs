@@ -108,7 +108,7 @@ public class TotalRepositorio : ITotalRepositorio
             queryBase = AplicarTodosLosFiltros(queryBase, request);
             var datos = await ObtenerDatosPaginados(queryBase, pagina, tamanoPagina, cancellationToken);
 
-            return (datos, totalRegistros);
+            return (datos ?? new List<ReporteTotalItemDto>(), totalRegistros);
         }
         catch (Exception ex)
         {
@@ -117,7 +117,9 @@ public class TotalRepositorio : ITotalRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { "Mensaje", ex.Message },
+                    { "StackTrace", ex.StackTrace ?? "null" },
+                    { "InnerException", ex.InnerException?.Message ?? "null" }
                 });
             throw new InvalidOperationException("Error al consultar totales. Ver excepción interna para más detalles.", ex);
         }
@@ -300,16 +302,15 @@ public class TotalRepositorio : ITotalRepositorio
         if (tipoFecha == TipoFecha.FechaCobro)
         {
             // IMPORTANTE: MetricaPago es una entidad sin clave (keyless)
-            // Verificamos directamente que la propiedad FechaRealPrimerPago no sea null
+            // Verificamos directamente que la propiedad IdClientePlanProducto no sea null en lugar de comparar la entidad
             // EF Core traducirá esto correctamente a SQL verificando si el LEFT JOIN devolvió un valor
-            // El operador ?. permite null-safety y EF Core lo traduce correctamente a SQL
             if (fechaDesde.HasValue)
             {
-                return queryBase.Where(x => x.pag != null && x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago >= fechaDesde.Value && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+                return queryBase.Where(x => x.pag != null && x.pag.IdClientePlanProducto != null && x.pag.FechaRealPrimerPago != null && x.pag!.FechaRealPrimerPago >= fechaDesde.Value && x.pag!.FechaRealPrimerPago < fechaHastaExclusiva);
             }
             else
             {
-                return queryBase.Where(x => x.pag != null && x.pag.FechaRealPrimerPago != null && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+                return queryBase.Where(x => x.pag != null && x.pag.IdClientePlanProducto != null && x.pag.FechaRealPrimerPago != null && x.pag!.FechaRealPrimerPago < fechaHastaExclusiva);
             }
         }
 
@@ -557,8 +558,10 @@ public class TotalRepositorio : ITotalRepositorio
         var queryOrdenada = queryBase
             .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
 
+        var skip = (pagina - 1) * tamanoPagina;
+        
         var queryPaginada = queryOrdenada
-            .Skip((pagina - 1) * tamanoPagina)
+            .Skip(skip)
             .Take(tamanoPagina);
 
         return await ProyectarYMaterializarDatosAsync(queryPaginada, cancellationToken);
@@ -573,7 +576,7 @@ public class TotalRepositorio : ITotalRepositorio
         CancellationToken cancellationToken)
     {
         var datosConJson = await MaterializarDatosDesdeBdAsync(queryOrdenada, cancellationToken);
-        return TotalRepositorioProyeccionHelper.ConvertirDatosConJsonADtos(datosConJson);
+        return TotalRepositorioProyeccionHelper.ConvertirDatosConJsonADtos(datosConJson ?? new List<TotalRepositorioProyeccionHelper.DatosMaterializados>());
     }
 
     /// <summary>
@@ -585,49 +588,7 @@ public class TotalRepositorio : ITotalRepositorio
         CancellationToken cancellationToken)
     {
         return await queryOrdenada
-            .Select(x => new TotalRepositorioProyeccionHelper.DatosMaterializados
-            {
-                TipoIdentificacion = x.cli != null ? x.cli.TipoIdentificacion : null,
-                Identificacion = x.cli != null ? x.cli.Identificacion : null,
-                NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
-                NumeroCertificado = x.hechos.NumeroCertificado,
-                Nacionalidad = x.cli != null ? x.cli.Nacionalidad : null,
-                FormaPago = x.hechos.FormaPago,
-                IdSucursal = x.hechos.IdSucursal,
-                Sucursal = x.hechos.Sucursal,
-                CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
-                EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null,
-                CargoEjecutivo = x.eje != null ? x.eje.CargoEjecutivo : null,
-                CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-                CuotasDevueltas = x.pag != null ? (x.pag.CuotasDevueltas ?? 0) : 0,
-                FechaCoberturaDesde = x.hechos.FechaCoberturaDesde,
-                FechaRealPrimerPago = x.pag != null ? x.pag.FechaRealPrimerPago : null,
-                FechaRealUltimoPago = x.pag != null ? x.pag.FechaRealUltimoPago : null,
-                Estado = x.hechos.Estado,
-                Citas = x.serv != null ? (x.serv.Citas ?? 0) : 0,
-                Quejas = x.serv != null ? (x.serv.Quejas ?? 0) : 0,
-                FechaCoberturaHasta = x.hechos.FechaCoberturaHasta,
-                FechaCancelacion = x.hechos.FechaCancelacion,
-                MotivoCancelacion = x.hechos.MotivoCancelacion,
-                TipoVenta = x.hechos.TipoVenta,
-                CedulaTitularPagador = x.tit != null ? x.tit.CedulaTitularPagador : null,
-                TitularPagador = x.tit != null ? x.tit.TitularPagador : null,
-                Producto = x.pro != null ? x.pro.Producto : null,
-                PlanProducto = x.pro != null ? x.pro.PlanProducto : null,
-                FechaActivacionPlan = x.pro != null ? x.pro.FechaActivacionPlan : null,
-                IdGrupoProducto = x.pro != null ? x.pro.IdGrupoProducto : null,
-                CmpNombreGrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
-                Sponsor = x.hechos.Sponsor,
-                CmpFechaVenta = x.hechos.CmpFechaVenta,
-                IdSponsor = x.hechos.IdSponsor,
-                IdProducto = x.hechos.IdProducto,
-                IdPlanProducto = x.hechos.IdPlanProducto,
-                IdVendedor = x.hechos.IdVendedor,
-                FechaDigitalizacion = x.hechos.FechaDigitalizacion,
-                ValoresDevueltos = x.dev != null ? x.dev.ValoresDevueltos : null,
-                UltimaFechaDevolucion = x.dev != null ? x.dev.UltimaFechaDevolucion : null,
-                DescripcionJson = x.hechos.DescripcionJson
-            })
+            .Select(x => TotalRepositorioProyeccionHelper.ProyectarJoinResultADatosMaterializados(x))
             .ToListAsync(cancellationToken);
     }
 

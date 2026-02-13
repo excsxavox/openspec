@@ -50,18 +50,14 @@ public class AutorizacionPermisosMiddleware
         }
 
         // Rutas que NO requieren validación de permisos
-        var esRutaPublica = EsRutaPublica(path);
-        
-        if (esRutaPublica)
+        if (EsRutaPublica(path))
         {
             await _next(context);
             return;
         }
 
         // Verificar que el usuario esté autenticado (debe haber pasado por AutenticacionJwtMiddleware)
-        var isAuthenticated = context.User?.Identity?.IsAuthenticated == true;
-        
-        if (!isAuthenticated)
+        if (context.User?.Identity?.IsAuthenticated != true)
         {
             // Si no está autenticado, el AutenticacionJwtMiddleware ya debería haber manejado esto
             // Pero por seguridad, retornamos 401
@@ -77,7 +73,6 @@ public class AutorizacionPermisosMiddleware
         {
             // Extraer token del header Authorization
             var token = ExtraerToken(context);
-            
             if (string.IsNullOrWhiteSpace(token))
             {
                 context.Response.StatusCode = 401;

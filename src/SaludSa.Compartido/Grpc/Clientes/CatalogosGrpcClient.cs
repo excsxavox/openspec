@@ -62,7 +62,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 {
                     { CLAVE_STATUS, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new RpcException(ex.Status, ex.Message);
         }
     }
 
@@ -227,7 +227,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                     { "IdSponsor", idSponsor.ToString() },
                     { "Status", ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new RpcException(ex.Status, ex.Message);
         }
     }
 
@@ -261,7 +261,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 {
                     { CLAVE_STATUS, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new RpcException(ex.Status, ex.Message);
         }
     }
 
@@ -297,7 +297,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                     { "StatusDetail", ex.Status.Detail ?? "N/A" },
                     { "StatusCode", ex.Status.StatusCode.ToString() }
                 });
-            throw;
+            throw new RpcException(ex.Status, ex.Message);
         }
         catch (Exception ex)
         {
@@ -308,7 +308,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 {
                     { "Tipo", ex.GetType().Name }
                 });
-            throw;
+            throw new InvalidOperationException($"Error al registrar propiedad: {ex.Message}", ex);
         }
     }
 
@@ -349,7 +349,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                     { "PlanId", planId.ToString() },
                     { "PaymentTypeId", paymentTypeId.ToString() }
                 });
-            throw;
+            throw new RpcException(ex.Status, ex.Message);
         }
     }
 }

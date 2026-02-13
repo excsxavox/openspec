@@ -36,3 +36,4 @@ DEFINICION DE DOMINIOS  GRPC            HTTP
 7. BLOB STORAGE:        5010            7010
 8. SEGURIDAD:           5009            7009
 9. REQUERIMIENTOS:      (sin asignar)
+10. CONEXION EXTERNA:   (solo proxy)     7012

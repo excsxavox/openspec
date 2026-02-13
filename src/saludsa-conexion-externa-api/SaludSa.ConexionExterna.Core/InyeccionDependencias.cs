@@ -1,0 +1,20 @@
+using Microsoft.Extensions.DependencyInjection;
+using SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
+using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
+
+namespace SaludSa.ConexionExterna.Core;
+
+/// <summary>
+/// Configuración de inyección de dependencias para la capa Core.
+/// </summary>
+public static class InyeccionDependencias
+{
+    /// <summary>
+    /// Registra los casos de uso del dominio Conexión Externa.
+    /// </summary>
+    public static IServiceCollection AgregarNucleoConexionExterna(this IServiceCollection services)
+    {
+        services.AddScoped<IEjecutarLlamadaExternaCasoDeUso, EjecutarLlamadaExternaCasoDeUso>();
+        return services;
+    }
+}

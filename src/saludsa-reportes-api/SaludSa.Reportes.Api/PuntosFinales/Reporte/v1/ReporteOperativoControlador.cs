@@ -167,8 +167,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-                request = request with { NombreArchivo = RegistradorAuditoria.GenerarNombreArchivo("Alertas" + request.TipoReporte.ToString()) };
+            request = request with { NombreArchivo = RegistradorAuditoria.GenerarNombreArchivo("Alertas" + request.TipoReporte.ToString()) };
             LoggerEventGrid.Info("Exportación de reporte de alertas unificado iniciada", new Dictionary<string, string>
             {
                 { ClaveReporte, request.TipoReporte.ToString() },

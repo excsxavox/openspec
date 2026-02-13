@@ -61,41 +61,63 @@ internal static class TotalRepositorioProyeccionHelper
     /// <summary>
     /// Proyecta un JoinResult a DatosMaterializados desde una expresión LINQ.
     /// Este método se usa dentro de expresiones LINQ que EF Core traduce a SQL.
+    /// IMPORTANTE: Las expresiones deben mantenerse completamente inline para que EF Core pueda traducirlas a SQL.
+    /// Los métodos helper organizan el código pero las expresiones se mantienen inline en el método principal.
     /// </summary>
     internal static DatosMaterializados ProyectarJoinResultADatosMaterializados(TotalRepositorio.JoinResult x)
     {
         return new DatosMaterializados
         {
+            // Datos del cliente (cli)
             TipoIdentificacion = x.cli != null ? x.cli.TipoIdentificacion : null,
             Identificacion = x.cli != null ? x.cli.Identificacion : null,
             NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
-            NumeroCertificado = x.hechos.NumeroCertificado,
             Nacionalidad = x.cli != null ? x.cli.Nacionalidad : null,
-            FormaPago = x.hechos.FormaPago,
-            IdSucursal = x.hechos.IdSucursal,
-            Sucursal = x.hechos.Sucursal,
+
+            // Datos del ejecutivo (eje)
             CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
             EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null,
             CargoEjecutivo = x.eje != null ? x.eje.CargoEjecutivo : null,
-            CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-            CuotasDevueltas = x.pag != null ? (x.pag.CuotasDevueltas ?? 0) : 0,
-            FechaCoberturaDesde = x.hechos.FechaCoberturaDesde,
-            FechaRealPrimerPago = x.pag != null ? x.pag.FechaRealPrimerPago : null,
-            FechaRealUltimoPago = x.pag != null ? x.pag.FechaRealUltimoPago : null,
-            Estado = x.hechos.Estado,
-            Citas = x.serv != null ? (x.serv.Citas ?? 0) : 0,
-            Quejas = x.serv != null ? (x.serv.Quejas ?? 0) : 0,
-            FechaCoberturaHasta = x.hechos.FechaCoberturaHasta,
-            FechaCancelacion = x.hechos.FechaCancelacion,
-            MotivoCancelacion = x.hechos.MotivoCancelacion,
-            TipoVenta = x.hechos.TipoVenta,
+
+            // Datos de pagos (pag)
+            // IMPORTANTE: MetricaPago es keyless, usar operador condicional ?. para evitar NullReferenceException
+            CuotasCobradas = x.pag?.CuotasCobradas ?? 0,
+            CuotasDevueltas = x.pag?.CuotasDevueltas ?? 0,
+            FechaRealPrimerPago = x.pag?.FechaRealPrimerPago,
+            FechaRealUltimoPago = x.pag?.FechaRealUltimoPago,
+
+            // Datos de servicios (serv)
+            // IMPORTANTE: MetricaServicio es keyless, usar operador condicional ?. para evitar NullReferenceException
+            Citas = x.serv?.Citas ?? 0,
+            Quejas = x.serv?.Quejas ?? 0,
+
+            // Datos del titular (tit)
             CedulaTitularPagador = x.tit != null ? x.tit.CedulaTitularPagador : null,
             TitularPagador = x.tit != null ? x.tit.TitularPagador : null,
+
+            // Datos del producto (pro)
             Producto = x.pro != null ? x.pro.Producto : null,
             PlanProducto = x.pro != null ? x.pro.PlanProducto : null,
             FechaActivacionPlan = x.pro != null ? x.pro.FechaActivacionPlan : null,
             IdGrupoProducto = x.pro != null ? x.pro.IdGrupoProducto : null,
             CmpNombreGrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+
+            // Datos de devoluciones (dev) 
+            // IMPORTANTE: MetricaDevolucion es keyless, usar operador condicional ?. para evitar NullReferenceException
+            ValoresDevueltos = x.dev?.ValoresDevueltos,
+            UltimaFechaDevolucion = x.dev?.UltimaFechaDevolucion,
+
+            // Datos de hechos (hechos) - ver MapearDatosHechos para la lógica
+            NumeroCertificado = x.hechos.NumeroCertificado,
+            FormaPago = x.hechos.FormaPago,
+            IdSucursal = x.hechos.IdSucursal,
+            Sucursal = x.hechos.Sucursal,
+            FechaCoberturaDesde = x.hechos.FechaCoberturaDesde,
+            Estado = x.hechos.Estado,
+            FechaCoberturaHasta = x.hechos.FechaCoberturaHasta,
+            FechaCancelacion = x.hechos.FechaCancelacion,
+            MotivoCancelacion = x.hechos.MotivoCancelacion,
+            TipoVenta = x.hechos.TipoVenta,
             Sponsor = x.hechos.Sponsor,
             CmpFechaVenta = x.hechos.CmpFechaVenta,
             IdSponsor = x.hechos.IdSponsor,
@@ -103,8 +125,6 @@ internal static class TotalRepositorioProyeccionHelper
             IdPlanProducto = x.hechos.IdPlanProducto,
             IdVendedor = x.hechos.IdVendedor,
             FechaDigitalizacion = x.hechos.FechaDigitalizacion,
-            ValoresDevueltos = x.dev != null ? x.dev.ValoresDevueltos : null,
-            UltimaFechaDevolucion = x.dev != null ? x.dev.UltimaFechaDevolucion : null,
             DescripcionJson = x.hechos.DescripcionJson
         };
     }
