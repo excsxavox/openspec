@@ -45,5 +45,15 @@ public interface IRepositorioUsuarioPerfil
         Guid idPerfil,
         Guid idCompania,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los IDs de usuarios que tienen un perfil específico asignado (activo y vigente)
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de IDs de usuarios con el perfil asignado</returns>
+    Task<List<Guid>> ObtenerUsuariosPorPerfilAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default);
 }
 

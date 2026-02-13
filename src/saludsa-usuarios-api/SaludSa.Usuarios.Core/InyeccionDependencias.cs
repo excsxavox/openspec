@@ -46,6 +46,9 @@ public static class InyeccionDependencias
         services.AddScoped<ObtenerUsuarioCasoDeUso>();
         services.AddScoped<ObtenerPorCorreoCasoDeUso>();
         services.AddScoped<ObtenerIdAffinityPorCompaniaCasoDeUso>();
+        services.AddScoped(sp => new ObtenerLogoUrlPorIdAffinityCasoDeUso(
+            sp.GetRequiredService<ICompaniaNegocioRepositorio>(),
+            sp.GetRequiredService<ILogger<ObtenerLogoUrlPorIdAffinityCasoDeUso>>()));
         services.AddScoped(sp => new DatosActualizarUsuarioCasoDeUso(
             sp.GetRequiredService<IUsuarioRepositorio>(),
             sp.GetRequiredService<IJerarquiaZonaRepositorio>(),
@@ -70,6 +73,9 @@ public static class InyeccionDependencias
         services.AddScoped<ObtenerZonaPorIdCasoDeUso>();
         services.AddScoped<ObtenerPlantillaUsuarioCasoDeUso>();
         services.AddScoped<ObtenerUsuariosPorJerarquiaCasoDeUso>();
+        services.AddScoped<IObtenerUsuariosPorLugaresCasoDeUso>(sp => new ObtenerUsuariosPorLugaresCasoDeUso(
+            sp.GetRequiredService<IUsuarioRepositorio>(),
+            sp.GetRequiredService<ILoggerPort>()));
         services.AddScoped<IProveedorDatosPlantillaUsuario, ProveedorDatosPlantillaUsuario>();
         services.AddScoped<IGeneradorPlantillaUsuario, GeneradorPlantillaUsuario>();
 

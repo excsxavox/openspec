@@ -59,7 +59,8 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
             var productos = FiltrarProductosAsync(
                 jsonPlanes,
                 request.idSponsor,
-                request.idGruposProducto);
+                request.idGruposProducto,
+                (request.SoloActivos ?? true));
 
             // Validar si hay resultados
             if (productos == null || productos.Count == 0)
@@ -102,12 +103,13 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
     private List<ProductoDto> FiltrarProductosAsync(
         string jsonPlanes,
         long sponsorId,
-        List<long> idGruposProducto)
+        List<long> idGruposProducto,
+        bool soloActivos)
     {
         try
         {
             var planesArray = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
-            var productosDict = ProcesarProductos(planesArray, sponsorId, idGruposProducto);
+            var productosDict = ProcesarProductos(planesArray, sponsorId, idGruposProducto, soloActivos);
             return OrdenarProductos(productosDict);
         }
         catch (Exception ex)
@@ -117,7 +119,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         }
     }
 
-    private Dictionary<long, ProductoDto> ProcesarProductos(JsonElement planesArray, long sponsorId, List<long> idGruposProducto)
+    private Dictionary<long, ProductoDto> ProcesarProductos(JsonElement planesArray, long sponsorId, List<long> idGruposProducto, bool soloActivos)
     {
         var productosDict = new Dictionary<long, ProductoDto>();
 
@@ -125,7 +127,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         {
             try
             {
-                var producto = ProcesarPlanParaFiltradoProductos(plan, sponsorId, idGruposProducto, productosDict);
+                var producto = ProcesarPlanParaFiltradoProductos(plan, sponsorId, idGruposProducto, productosDict, soloActivos);
                 if (producto != null)
                 {
                     productosDict[producto.Id] = producto;
@@ -159,7 +161,8 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         JsonElement plan,
         long sponsorId,
         List<long> idGruposProducto,
-        Dictionary<long, ProductoDto> productosDict)
+        Dictionary<long, ProductoDto> productosDict,
+        bool soloActivos)
     {
         // Los planes ya están filtrados por sponsor en Redis, pero verificamos por seguridad
         if (plan.TryGetProperty("id", out var companyIdProp))
@@ -176,7 +179,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         if (!grupoId.HasValue || !idGruposProducto.Contains(grupoId.Value))
             return null;
 
-        if (!ValidacionSponsorHelper.EsPlanActivo(plan))
+        if (soloActivos && !ValidacionSponsorHelper.EsPlanActivo(plan))
             return null;
 
         // Obtener product_id para agrupar productos únicos

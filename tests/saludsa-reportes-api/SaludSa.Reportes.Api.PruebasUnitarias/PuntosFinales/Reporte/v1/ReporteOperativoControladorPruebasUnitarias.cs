@@ -1,0 +1,418 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using Reportes.Api.PuntosFinales.Reporte.v1;
+using Reportes.Api.Servicios;
+using Reportes.Aplicacion.CasosDeUso;
+using Reportes.Aplicacion.CasosUso;
+using Reportes.Aplicacion.Contratos;
+using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Puertos;
+using Reportes.Aplicacion.Servicios;
+using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
+
+namespace SaludSa.Reportes.Api.PruebasUnitarias.PuntosFinales.Reporte.v1;
+
+/// <summary>
+/// Pruebas unitarias para <see cref="ReporteOperativoControlador"/>.
+/// </summary>
+public class ReporteOperativoControladorPruebasUnitarias
+{
+    private static ReporteOperativoControlador CrearControlador(
+        ILoggerPort logger,
+        ReporteCasosDeUsoAgrupados casosDeUso,
+        IEjecutorExportacionReporteServicio ejecutorExportacion,
+        IEjecutorConsultaReporteServicio ejecutorConsulta,
+        IRegistradorAuditoriaExportacion registradorAuditoria,
+        ExportService exportService)
+    {
+        var controlador = new ReporteOperativoControlador(
+            logger,
+            casosDeUso,
+            ejecutorExportacion,
+            ejecutorConsulta,
+            registradorAuditoria,
+            exportService);
+        controlador.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext()
+        };
+        return controlador;
+    }
+
+    private static ExportService CrearExportServiceMinimo()
+    {
+        var config = new ConfigurationBuilder().Build();
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(config);
+        var sp = services.BuildServiceProvider();
+        return new ExportService(sp, config, null);
+    }
+
+    private static ReporteCasosDeUsoAgrupados CrearCasosDeUsoConMocks()
+    {
+        var mockLoggerPort = new Mock<ILoggerPort>();
+
+        var mockAlertasRepo = new Mock<IAlertasRepositorio>();
+        mockAlertasRepo.Setup(r => r.ObtenerFiltrosAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ReporteAlertasFiltrosDto([], [], [], [], []));
+
+        var mockVentaRepo = new Mock<IVentaRepositorio>();
+        var mockTotalRepo = new Mock<ITotalRepositorio>();
+        var mockCancelacionRepo = new Mock<ICancelacionRepositorio>();
+        var mockCuotasRepo = new Mock<ICuotasCobradasRepositorio>();
+        var mockDesempenoRepo = new Mock<IVentasDesempenoRepositorio>();
+        var mockMovimientoRepo = new Mock<IMovimientoAgenciasRepositorio>();
+        mockMovimientoRepo.Setup(r => r.ConsultarMovimientoAgenciasAsync(It.IsAny<ReporteMovimientoAgenciasConsultaRequest>(), 1, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<ReporteMovimientoAgenciasItemDto>(), 0));
+        var mockSiniestrosRepo = new Mock<ISiniestrosRepositorio>();
+        mockSiniestrosRepo.Setup(r => r.ConsultarSiniestrosAsync(It.IsAny<ReporteSiniestrosConsultaRequest>(), 1, 10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<ReporteSiniestrosItemDto>(), 0));
+        var mockDigitalizacionRepo = new Mock<IDigitalizacionRepositorio>();
+
+        var ventas = new ReporteCasosDeUsoVentas(
+            new ConsultarVentasCasoDeUso(mockVentaRepo.Object, NullLogger<ConsultarVentasCasoDeUso>.Instance),
+            new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
+            new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object));
+
+        var desempeno = new ReporteCasosDeUsoDesempeno(
+            new ObtenerFiltrosVentasDesempenoCasoDeUso(mockDesempenoRepo.Object, mockLoggerPort.Object),
+            new ConsultarVentasDesempenoCasoDeUso(mockDesempenoRepo.Object, NullLogger<ConsultarVentasDesempenoCasoDeUso>.Instance));
+
+        var cuotasCobradas = new ReporteCasosDeUsoCuotasCobradas(
+            new ObtenerFiltrosCuotasCobradasCasoDeUso(mockCuotasRepo.Object, mockLoggerPort.Object),
+            new ConsultarCuotasCobradasCasoDeUso(mockCuotasRepo.Object, mockLoggerPort.Object));
+
+        var alertas = new ReporteCasosDeUsoAlertas(
+            new ObtenerFiltrosAlertasCasoDeUso(mockAlertasRepo.Object, NullLogger<ObtenerFiltrosAlertasCasoDeUso>.Instance),
+            new ConsultarAlertasReventasCasoDeUso(mockAlertasRepo.Object, NullLogger<ConsultarAlertasReventasCasoDeUso>.Instance),
+            new ConsultarAlertasCancelacionesCuota01CasoDeUso(mockAlertasRepo.Object, NullLogger<ConsultarAlertasCancelacionesCuota01CasoDeUso>.Instance),
+            new ConsultarAlertasCancelacionesVendedorCasoDeUso(mockAlertasRepo.Object, NullLogger<ConsultarAlertasCancelacionesVendedorCasoDeUso>.Instance),
+            new ConsultarAlertasDevolucionesCasoDeUso(mockAlertasRepo.Object, NullLogger<ConsultarAlertasDevolucionesCasoDeUso>.Instance));
+
+        var movimientoAgencias = new ReporteCasosDeUsoMovimientoAgencias(
+            new ConsultarMovimientoAgenciasCasoDeUso(mockMovimientoRepo.Object, NullLogger<ConsultarMovimientoAgenciasCasoDeUso>.Instance));
+
+        var siniestros = new ReporteCasosDeUsoSiniestros(
+            new ConsultarSiniestrosCasoDeUso(mockSiniestrosRepo.Object, NullLogger<ConsultarSiniestrosCasoDeUso>.Instance));
+
+        var digitalizacion = new ReporteCasosDeUsoDigitalizacion(
+            new ConsultarDigitalizacionCasoDeUso(mockDigitalizacionRepo.Object));
+
+        return new ReporteCasosDeUsoAgrupados(ventas, desempeno, cuotasCobradas, alertas, movimientoAgencias, siniestros, digitalizacion);
+    }
+
+    #region ObtenerFiltrosAlertas
+
+    [Fact]
+    public async Task ObtenerFiltrosAlertas_ConRepositorioValido_DeberiaRetornarOkConFiltros()
+    {
+        var mockLogger = new Mock<ILoggerPort>();
+        var casosDeUso = CrearCasosDeUsoConMocks();
+        var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
+        var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
+        var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
+        var exportService = CrearExportServiceMinimo();
+
+        var controlador = CrearControlador(
+            mockLogger.Object,
+            casosDeUso,
+            mockEjecutorExport.Object,
+            mockEjecutorConsulta.Object,
+            mockRegistrador.Object,
+            exportService);
+
+        var resultado = await controlador.ObtenerFiltrosAlertas(CancellationToken.None);
+
+        var okResult = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(okResult.Value);
+    }
+
+    [Fact]
+    public async Task ObtenerFiltrosAlertas_CuandoRepositorioLanzaExcepcion_DeberiaRetornarInternalServerError()
+    {
+        var mockAlertasRepo = new Mock<IAlertasRepositorio>();
+        mockAlertasRepo.Setup(r => r.ObtenerFiltrosAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de conexión"));
+        var mockLoggerPort = new Mock<ILoggerPort>();
+        var mockVentaRepo = new Mock<IVentaRepositorio>();
+        var mockTotalRepo = new Mock<ITotalRepositorio>();
+        var mockCancelacionRepo = new Mock<ICancelacionRepositorio>();
+        var mockCuotasRepo = new Mock<ICuotasCobradasRepositorio>();
+        var mockDesempenoRepo = new Mock<IVentasDesempenoRepositorio>();
+        var mockMovimientoRepo = new Mock<IMovimientoAgenciasRepositorio>();
+        var mockSiniestrosRepo = new Mock<ISiniestrosRepositorio>();
+        var mockDigitalizacionRepo = new Mock<IDigitalizacionRepositorio>();
+
+        var alertas = new ReporteCasosDeUsoAlertas(
+            new ObtenerFiltrosAlertasCasoDeUso(mockAlertasRepo.Object, NullLogger<ObtenerFiltrosAlertasCasoDeUso>.Instance),
+            new ConsultarAlertasReventasCasoDeUso(mockAlertasRepo.Object, NullLogger<ConsultarAlertasReventasCasoDeUso>.Instance),
+            new ConsultarAlertasCancelacionesCuota01CasoDeUso(mockAlertasRepo.Object, NullLogger<ConsultarAlertasCancelacionesCuota01CasoDeUso>.Instance),
+            new ConsultarAlertasCancelacionesVendedorCasoDeUso(mockAlertasRepo.Object, NullLogger<ConsultarAlertasCancelacionesVendedorCasoDeUso>.Instance),
+            new ConsultarAlertasDevolucionesCasoDeUso(mockAlertasRepo.Object, NullLogger<ConsultarAlertasDevolucionesCasoDeUso>.Instance));
+
+        var mockLogger = new Mock<ILoggerPort>();
+        var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
+        var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
+        var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
+
+        var ventas = new ReporteCasosDeUsoVentas(
+            new ConsultarVentasCasoDeUso(mockVentaRepo.Object, NullLogger<ConsultarVentasCasoDeUso>.Instance),
+            new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
+            new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object));
+        var desempeno = new ReporteCasosDeUsoDesempeno(
+            new ObtenerFiltrosVentasDesempenoCasoDeUso(mockDesempenoRepo.Object, mockLoggerPort.Object),
+            new ConsultarVentasDesempenoCasoDeUso(mockDesempenoRepo.Object, NullLogger<ConsultarVentasDesempenoCasoDeUso>.Instance));
+        var cuotasCobradas = new ReporteCasosDeUsoCuotasCobradas(
+            new ObtenerFiltrosCuotasCobradasCasoDeUso(mockCuotasRepo.Object, mockLoggerPort.Object),
+            new ConsultarCuotasCobradasCasoDeUso(mockCuotasRepo.Object, mockLoggerPort.Object));
+        var movimientoAgencias = new ReporteCasosDeUsoMovimientoAgencias(
+            new ConsultarMovimientoAgenciasCasoDeUso(mockMovimientoRepo.Object, NullLogger<ConsultarMovimientoAgenciasCasoDeUso>.Instance));
+        var siniestros = new ReporteCasosDeUsoSiniestros(
+            new ConsultarSiniestrosCasoDeUso(mockSiniestrosRepo.Object, NullLogger<ConsultarSiniestrosCasoDeUso>.Instance));
+
+        var digitalizacion = new ReporteCasosDeUsoDigitalizacion(
+            new ConsultarDigitalizacionCasoDeUso(mockDigitalizacionRepo.Object));
+
+        var casosDeUso = new ReporteCasosDeUsoAgrupados(ventas, desempeno, cuotasCobradas, alertas, movimientoAgencias, siniestros, digitalizacion);
+
+        var exportService = CrearExportServiceMinimo();
+
+        var controlador = CrearControlador(
+            mockLogger.Object,
+            casosDeUso,
+            mockEjecutorExport.Object,
+            mockEjecutorConsulta.Object,
+            mockRegistrador.Object,
+            exportService);
+
+        var resultado = await controlador.ObtenerFiltrosAlertas(CancellationToken.None);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(500, objectResult.StatusCode);
+        mockLogger.Verify(l => l.Error(It.IsAny<string>(), It.IsAny<InvalidOperationException>(), It.IsAny<Dictionary<string, string>>()), Times.Once);
+    }
+
+    #endregion
+
+    #region ConsultarReporteMovimientoAgencias
+
+    [Fact]
+    public async Task ConsultarReporteMovimientoAgencias_DeberiaDelegarAEjecutorConsulta()
+    {
+        var mockLogger = new Mock<ILoggerPort>();
+        var casosDeUso = CrearCasosDeUsoConMocks();
+        var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
+        var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
+        var respuestaEsperada = new OkObjectResult(new object());
+        mockEjecutorConsulta.Setup(e => e.EjecutarAsync(
+                It.IsAny<ReporteMovimientoAgenciasConsultaRequest>(),
+                It.IsAny<Func<ReporteMovimientoAgenciasConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto>>>>(),
+                "movimiento de agencias",
+                "MovimientoAgencias",
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuestaEsperada);
+
+        var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
+        var exportService = CrearExportServiceMinimo();
+
+        var controlador = CrearControlador(
+            mockLogger.Object,
+            casosDeUso,
+            mockEjecutorExport.Object,
+            mockEjecutorConsulta.Object,
+            mockRegistrador.Object,
+            exportService);
+
+        var request = new ReporteMovimientoAgenciasConsultaRequest("31/12/2024", ["sponsor1"]);
+
+        var resultado = await controlador.ConsultarReporteMovimientoAgencias(request, 1, 10, CancellationToken.None);
+
+        Assert.Same(respuestaEsperada, resultado);
+        mockEjecutorConsulta.Verify(e => e.EjecutarAsync(
+            It.IsAny<ReporteMovimientoAgenciasConsultaRequest>(),
+            It.IsAny<Func<ReporteMovimientoAgenciasConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto>>>>(),
+            "movimiento de agencias",
+            "MovimientoAgencias",
+            1,
+            10,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    #endregion
+
+    #region ConsultarReporteSiniestros
+
+    [Fact]
+    public async Task ConsultarReporteSiniestros_DeberiaDelegarAEjecutorConsulta()
+    {
+        var mockLogger = new Mock<ILoggerPort>();
+        var casosDeUso = CrearCasosDeUsoConMocks();
+        var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
+        var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
+        var respuestaEsperada = new OkObjectResult(new object());
+        mockEjecutorConsulta.Setup(e => e.EjecutarAsync(
+                It.IsAny<ReporteSiniestrosConsultaRequest>(),
+                It.IsAny<Func<ReporteSiniestrosConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteSiniestrosItemDto>>>>(),
+                "Reporte de Siniestros",
+                "Siniestros",
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuestaEsperada);
+
+        var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
+        var exportService = CrearExportServiceMinimo();
+
+        var controlador = CrearControlador(
+            mockLogger.Object,
+            casosDeUso,
+            mockEjecutorExport.Object,
+            mockEjecutorConsulta.Object,
+            mockRegistrador.Object,
+            exportService);
+
+        var request = new ReporteSiniestrosConsultaRequest("31/12/2024");
+
+        var resultado = await controlador.ConsultarReporteSiniestros(request, 1, 10, CancellationToken.None);
+
+        Assert.Same(respuestaEsperada, resultado);
+        mockEjecutorConsulta.Verify(e => e.EjecutarAsync(
+            It.IsAny<ReporteSiniestrosConsultaRequest>(),
+            It.IsAny<Func<ReporteSiniestrosConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteSiniestrosItemDto>>>>(),
+            "Reporte de Siniestros",
+            "Siniestros",
+            1,
+            10,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    #endregion
+
+    #region ExportarReporteMovimientoAgencias
+
+    [Fact]
+    public async Task ExportarReporteMovimientoAgencias_DeberiaDelegarAEjecutorExportacion()
+    {
+        var mockLogger = new Mock<ILoggerPort>();
+        var casosDeUso = CrearCasosDeUsoConMocks();
+        var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
+        var respuestaEsperada = new FileContentResult([1, 2, 3], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        mockEjecutorExport.Setup(e => e.EjecutarAsync<ReporteMovimientoAgenciasExportarRequest, ReporteMovimientoAgenciasItemDto>(
+                It.IsAny<ExportarReporteRequest>(),
+                TipoReporte.MovimientoAgencias,
+                "Movimiento de Agencias",
+                "MovimientoAgencias",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuestaEsperada);
+
+        var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
+        var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
+        mockRegistrador.Setup(r => r.GenerarNombreArchivo(It.IsAny<string>())).Returns("reporte.xlsx");
+        var exportService = CrearExportServiceMinimo();
+
+        var controlador = CrearControlador(
+            mockLogger.Object,
+            casosDeUso,
+            mockEjecutorExport.Object,
+            mockEjecutorConsulta.Object,
+            mockRegistrador.Object,
+            exportService);
+
+        var request = new ExportarReporteRequest(ExportType.Excel, "Movimiento Agencias", "reporte.xlsx", JsonSerializer.SerializeToElement(new { }));
+
+        var resultado = await controlador.ExportarReporteMovimientoAgencias(request, CancellationToken.None);
+
+        Assert.Same(respuestaEsperada, resultado);
+        mockEjecutorExport.Verify(e => e.EjecutarAsync<ReporteMovimientoAgenciasExportarRequest, ReporteMovimientoAgenciasItemDto>(
+            It.IsAny<ExportarReporteRequest>(),
+            TipoReporte.MovimientoAgencias,
+            "Movimiento de Agencias",
+            "MovimientoAgencias",
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    #endregion
+
+    #region ExportarReporteSiniestros
+
+    [Fact]
+    public async Task ExportarReporteSiniestros_DeberiaDelegarAEjecutorExportacion()
+    {
+        var mockLogger = new Mock<ILoggerPort>();
+        var casosDeUso = CrearCasosDeUsoConMocks();
+        var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
+        var respuestaEsperada = new FileContentResult([1, 2, 3], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        mockEjecutorExport.Setup(e => e.EjecutarAsync<ReporteSiniestrosExportarRequest, ReporteSiniestrosItemDto>(
+                It.IsAny<ExportarReporteRequest>(),
+                TipoReporte.Siniestros,
+                "Reporte de Siniestros",
+                "Siniestros",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuestaEsperada);
+
+        var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
+        var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
+        mockRegistrador.Setup(r => r.GenerarNombreArchivo(It.IsAny<string>())).Returns("reporte.xlsx");
+        var exportService = CrearExportServiceMinimo();
+
+        var controlador = CrearControlador(
+            mockLogger.Object,
+            casosDeUso,
+            mockEjecutorExport.Object,
+            mockEjecutorConsulta.Object,
+            mockRegistrador.Object,
+            exportService);
+
+        var request = new ExportarReporteRequest(ExportType.Excel, "Siniestros", "reporte.xlsx", JsonSerializer.SerializeToElement(new { }));
+
+        var resultado = await controlador.ExportarReporteSiniestros(request, CancellationToken.None);
+
+        Assert.Same(respuestaEsperada, resultado);
+        mockEjecutorExport.Verify(e => e.EjecutarAsync<ReporteSiniestrosExportarRequest, ReporteSiniestrosItemDto>(
+            It.IsAny<ExportarReporteRequest>(),
+            TipoReporte.Siniestros,
+            "Reporte de Siniestros",
+            "Siniestros",
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    #endregion
+
+    #region ConsultarReporteAlertasUnificado
+
+    [Fact]
+    public async Task ConsultarReporteAlertasUnificado_ConRequestNull_DeberiaRetornarBadRequest()
+    {
+        var mockLogger = new Mock<ILoggerPort>();
+        var casosDeUso = CrearCasosDeUsoConMocks();
+        var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
+        var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
+        var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
+        var exportService = CrearExportServiceMinimo();
+
+        var controlador = CrearControlador(
+            mockLogger.Object,
+            casosDeUso,
+            mockEjecutorExport.Object,
+            mockEjecutorConsulta.Object,
+            mockRegistrador.Object,
+            exportService);
+
+        var resultado = await controlador.ConsultarReporteAlertasUnificado(null!, null, null, CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        mockRegistrador.Verify(r => r.RegistrarConsultaAsync("Alertas", null, null, null, "ValidacionFallida", "El request es requerido", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    #endregion
+}

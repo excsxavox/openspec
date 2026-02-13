@@ -1,6 +1,7 @@
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Perfil.Core;
 using SaludSa.Perfil.Infraestructura;
 
@@ -76,6 +77,9 @@ builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Perf
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
 
+// Configurar autorización de permisos (middleware)
+builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
+
 builder.Services.ConfigurarCorsDesdeConfiguracion(builder.Configuration, "AllowAngular", "Cors");
 
 var app = builder.Build();
@@ -96,6 +100,7 @@ if (app.Environment.IsDevelopment())
 app.UseRouting();
 app.UseCors("AllowAngular");
 app.UseAutenticacionJwt();
+app.UseAutorizacionPermisos();
 app.UseAuthorization();
 app.MapGrpcService<SaludSa.Perfil.Api.Grpc.PerfilServicioGrpc>();
 app.MapControllers();

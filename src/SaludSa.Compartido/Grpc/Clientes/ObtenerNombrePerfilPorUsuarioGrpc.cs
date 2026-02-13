@@ -34,7 +34,9 @@ public class ObtenerNombrePerfilPorUsuarioGrpc : IObtenerNombrePerfilPorUsuario
                 IdUsuario = idUsuario.ToString()
             };
 
-            var respuesta = await _client.ObtenerPerfilActivoPorUsuarioAsync(request, cancellationToken: cancellationToken);
+            var respuesta = await _client.ObtenerPerfilActivoPorUsuarioAsync(
+                request, 
+                cancellationToken: cancellationToken);
 
             return respuesta?.NombrePerfil;
         }
@@ -43,9 +45,29 @@ public class ObtenerNombrePerfilPorUsuarioGrpc : IObtenerNombrePerfilPorUsuario
             _loggerEventGrid.Debug("No se encontró perfil activo para usuario", new Dictionary<string, string> { { ClaveIdUsuario, idUsuario.ToString() } });
             return null;
         }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.DeadlineExceeded || ex.StatusCode == StatusCode.Cancelled)
+        {
+            // Timeout o cancelación: no es crítico, se registra sin perfil
+            _loggerEventGrid.Debug("Timeout o cancelación al obtener perfil para usuario", new Dictionary<string, string> 
+            { 
+                { ClaveIdUsuario, idUsuario.ToString() },
+                { "StatusCode", ex.StatusCode.ToString() }
+            });
+            return null;
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelación por timeout: no es crítico
+            _loggerEventGrid.Debug("Operación cancelada al obtener perfil para usuario", new Dictionary<string, string> { { ClaveIdUsuario, idUsuario.ToString() } });
+            return null;
+        }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener nombre de perfil para usuario vía gRPC. Se registrará auditoría sin perfil.", ex, new Dictionary<string, string> { { ClaveIdUsuario, idUsuario.ToString() } });
+            _loggerEventGrid.Error("Error al obtener nombre de perfil para usuario vía gRPC. Se registrará auditoría sin perfil.", ex, new Dictionary<string, string> 
+            { 
+                { ClaveIdUsuario, idUsuario.ToString() },
+                { "TipoExcepcion", ex.GetType().Name }
+            });
             return null;
         }
     }

@@ -67,7 +67,13 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
         catch (Exception ex)
         {
             var tipoEvento = evento?.TipoEvento ?? "desconocido";
-            _loggerEventGrid?.Error("Error al encolar evento de auditoría de tipo", ex, new Dictionary<string, string> { { ClaveTipoEvento, tipoEvento } });
+            _loggerEventGrid?.Error("Error al encolar evento de auditoría de tipo", ex, new Dictionary<string, string> 
+            { 
+                { ClaveTipoEvento, tipoEvento },
+                { "StackTrace", ex.StackTrace ?? "N/A" },
+                { "TipoExcepcion", ex.GetType().Name },
+                { "QueueTipo", _queue?.GetType().Name ?? "null" }
+            });
         }
     }
 

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Menu.Api.Grpc;
 using SaludSa.Perfil.Core.Puertos;

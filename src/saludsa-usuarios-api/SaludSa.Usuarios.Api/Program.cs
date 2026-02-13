@@ -3,6 +3,7 @@ using SaludSa.Usuarios.Nucleo;
 using SaludSa.Usuarios.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authentication;
@@ -21,21 +22,21 @@ builder.Configuration.AddKeyVaultIfConfigured();
 // ============================================
 // CONFIGURACIÓN DE KESTREL PARA gRPC (HTTP/2)
 // ============================================
-if (builder.Environment.IsDevelopment())
+// Habilitar HTTP/2 sin TLS a nivel de aplicación (requerido para gRPC en desarrollo)
+AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+
+// Configurar Kestrel para permitir HTTP/1 y HTTP/2 (siempre, no solo en desarrollo)
+// Esto es necesario para que gRPC funcione correctamente
+builder.WebHost.ConfigureKestrel(options =>
 {
-    // Habilitar HTTP/2 sin TLS a nivel de aplicación (requerido para gRPC en desarrollo)
-    AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
-    
-    // Configurar Kestrel para permitir HTTP/2 sin TLS
-    builder.WebHost.ConfigureKestrel(options =>
+    // Configurar todos los endpoints por defecto para aceptar HTTP/1 y HTTP/2
+    // Esto aplica a todos los endpoints configurados en launchSettings.json o appsettings.json
+    options.ConfigureEndpointDefaults(listenOptions =>
     {
-        options.ConfigureEndpointDefaults(listenOptions =>
-        {
-            // Permitir HTTP/1 y HTTP/2 en el mismo endpoint
-            listenOptions.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1AndHttp2;
-        });
+        // Permitir HTTP/1 y HTTP/2 en el mismo endpoint (requerido para gRPC)
+        listenOptions.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1AndHttp2;
     });
-}
+});
 
 // ============================================
 // REGISTRAR SERVICIO DE KEY VAULT
@@ -123,6 +124,9 @@ builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 // Validación de sesiones activas vía gRPC contra autenticacion-api
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
 
+// Configurar autorización de permisos (middleware)
+builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
+
 // CORS (para desarrollo y producción)
 builder.Services.AddCors(options =>
 {
@@ -156,17 +160,25 @@ if (app.Environment.IsDevelopment())
     app.MapGrpcReflectionService();
 }
 
-app.UseCors("AllowAll");
+// Routing debe estar primero para que los middlewares siguientes funcionen correctamente
+app.UseRouting();
 
-app.MapHub<SaludSa.Usuarios.Infraestructura.Servicios.BulkLoadJobHub>("/hubs/bulk-load");
+// CORS debe estar después de UseRouting() pero antes de UseAuthentication()
+app.UseCors("AllowAll");
 
 // Middleware de autenticación JWT (valida token en cada petición)
 app.UseAutenticacionJwt();
+
+// Middleware de autorización de permisos
+app.UseAutorizacionPermisos();
 
 // Middleware de autenticación de ASP.NET Core (requerido para [Authorize])
 app.UseAuthentication();
 
 app.UseAuthorization();
+
+// SignalR Hub debe estar después de UseRouting()
+app.MapHub<SaludSa.Usuarios.Infraestructura.Servicios.BulkLoadJobHub>("/hubs/bulk-load");
 
 // IMPORTANTE: Mapear servicios gRPC ANTES de MapControllers para evitar conflictos
 // gRPC necesita estar en el pipeline antes de los controladores REST

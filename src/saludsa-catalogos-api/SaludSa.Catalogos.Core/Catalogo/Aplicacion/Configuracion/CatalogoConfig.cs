@@ -60,6 +60,13 @@ public class CatalogoConfig
     public bool FiltrarSponsorsActivos { get; set; } = false;
 
     /// <summary>
+    /// Indica si en la respuesta del API se debe filtrar por ítems activos cuando SoloActivos es true.
+    /// Considera activo: propiedad "status" = "ACTIVO" (case-insensitive) o propiedad "activo" = true.
+    /// Por defecto: false
+    /// </summary>
+    public bool FiltrarSoloActivosEnRespuesta { get; set; } = false;
+
+    /// <summary>
     /// Indica si este catálogo requiere agregar hierarchy_code recursivamente a los datos
     /// Por defecto: false
     /// </summary>

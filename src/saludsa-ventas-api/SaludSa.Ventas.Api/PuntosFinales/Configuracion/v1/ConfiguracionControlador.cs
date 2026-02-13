@@ -105,15 +105,16 @@ public class ConfiguracionControlador : ControllerBase
     /// <summary>
     /// Obtiene la configuración del formulario de datos de facturación
     /// </summary>
+    /// <param name="tipoPersona">Tipo de persona: NATURAL o JURIDICO (default: NATURAL)</param>
     /// <returns>Configuración del formulario de datos de facturación</returns>
     [HttpGet("formulario/datosFacturacion")]
     [ProducesResponseType(typeof(Resultado<FormularioDinamicoConfigRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ObtenerConfigFormularioDatosFacturacion()
+    public async Task<IActionResult> ObtenerConfigFormularioDatosFacturacion([FromQuery] string tipoPersona = "NATURAL")
     {
         try
         {
-            var config = await _configuracionServicio.ObtenerConfigFormularioAsync("datosFacturacion");
+            var config = await _configuracionServicio.ObtenerConfigFormularioAsync("datosFacturacion", tipoPersona, null);
             return Ok(Resultado<FormularioDinamicoConfigRespuesta>.Exito(config));
         }
         catch (ArgumentException ex)

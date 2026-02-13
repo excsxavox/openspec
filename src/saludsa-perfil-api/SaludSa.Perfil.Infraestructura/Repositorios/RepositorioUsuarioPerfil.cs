@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Perfil.Core.Dominio.Entidades;
 using SaludSa.Perfil.Core.Puertos;
 using SaludSa.Perfil.Infraestructura.Persistencia;
@@ -14,19 +13,14 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
     private const string UsuarioSistema = "sistema";
     
     private readonly PerfilContextoDb _contexto;
-    private readonly ILogger<RepositorioUsuarioPerfil> _logger;
 
     /// <summary>
     /// Constructor del repositorio
     /// </summary>
     /// <param name="contexto">Contexto de base de datos</param>
-    /// <param name="logger">Logger para registro de eventos</param>
-    public RepositorioUsuarioPerfil(
-        PerfilContextoDb contexto,
-        ILogger<RepositorioUsuarioPerfil> logger)
+    public RepositorioUsuarioPerfil(PerfilContextoDb contexto)
     {
         _contexto = contexto;
-        _logger = logger;
     }
 
     /// <summary>
@@ -39,11 +33,6 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         Guid idUsuario,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Buscando perfil activo para usuario: {IdUsuario}", idUsuario);
-        }
-
         var ahora = DateTime.UtcNow;
 
         var usuarioPerfil = await _contexto.UsuarioPerfiles
@@ -55,24 +44,6 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
                 && (!up.VigenteHasta.HasValue || up.VigenteHasta.Value >= ahora))
             .OrderByDescending(up => up.FechaAsignacion)
             .FirstOrDefaultAsync(cancellationToken);
-
-        if (usuarioPerfil != null)
-        {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = usuarioPerfil.Perfil.CodigoPerfil;
-                _logger.LogInformation(
-                    "Perfil activo encontrado: {CodigoPerfil}",
-                    codigoPerfil);
-            }
-        }
-        else
-        {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
-            }
-        }
 
         return usuarioPerfil;
     }
@@ -107,16 +78,6 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         await _contexto.UsuarioPerfiles.AddAsync(usuarioPerfil, cancellationToken);
         await _contexto.SaveChangesAsync(cancellationToken);
 
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var idUsuario = usuarioPerfil.IdUsuario;
-            var idPerfil = usuarioPerfil.IdPerfil;
-            _logger.LogInformation(
-                "Perfil asignado al usuario {IdUsuario}: {IdPerfil}",
-                idUsuario,
-                idPerfil);
-        }
-
         return usuarioPerfil;
     }
 
@@ -133,11 +94,6 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Actualizando perfil del usuario {IdUsuario} a {IdPerfil}", idUsuario, idPerfil);
-        }
-
         // Desactivar todos los perfiles activos del usuario
         var perfilesActivos = await _contexto.UsuarioPerfiles
             .Where(up => up.IdUsuario == idUsuario && up.Activo)
@@ -162,14 +118,6 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
 
         await _contexto.UsuarioPerfiles.AddAsync(nuevoPerfilUsuario, cancellationToken);
         await _contexto.SaveChangesAsync(cancellationToken);
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Perfil actualizado para usuario {IdUsuario}: nuevo perfil {IdPerfil}",
-                idUsuario,
-                idPerfil);
-        }
     }
 
     /// <summary>
@@ -185,11 +133,6 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Asignando perfil {IdPerfil} al usuario {IdUsuario}", idPerfil, idUsuario);
-        }
-
         // Desactivar todos los perfiles activos del usuario (si existen)
         var perfilesActivos = await _contexto.UsuarioPerfiles
             .Where(up => up.IdUsuario == idUsuario && up.Activo)
@@ -214,14 +157,27 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
 
         await _contexto.UsuarioPerfiles.AddAsync(nuevoPerfilUsuario, cancellationToken);
         await _contexto.SaveChangesAsync(cancellationToken);
+    }
 
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}",
-                idPerfil,
-                idUsuario);
-        }
+    /// <summary>
+    /// Obtiene los IDs de usuarios que tienen un perfil específico asignado (activo y vigente)
+    /// </summary>
+    public async Task<List<Guid>> ObtenerUsuariosPorPerfilAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default)
+    {
+        var ahora = DateTime.UtcNow;
+
+        var idsUsuarios = await _contexto.UsuarioPerfiles
+            .Where(up => up.IdPerfil == idPerfil
+                && up.Activo
+                && up.VigenteDesde <= ahora
+                && (!up.VigenteHasta.HasValue || up.VigenteHasta.Value >= ahora))
+            .Select(up => up.IdUsuario)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        return idsUsuarios;
     }
 }
 

@@ -21,8 +21,8 @@
           "disabled": false,
           "className": "bg-[var(--color-white)]",
           "validators": {
-            "minLength": 10,
-            "maxLength": 13
+            "minLength": 1,
+            "maxLength": 25
           },
           "colSpan": 2
         },
@@ -34,6 +34,7 @@
           "labelColor": "primary",
           "required": true,
           "readonly": false,
+          "disabled": false,
           "className": "bg-[var(--color-white)]",
           "validators": {
             "minLength": 2,

@@ -552,7 +552,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 
                 if (perfilDesdeDb == null)
                 {
-                    throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, perfil.IdPerfil);
+                    throw new EntidadNoEncontradaException(NombreEntidadPerfil, perfil.IdPerfil);
                 }
                 
                 // Actualizar solo las propiedades del perfil usando los valores del perfil pasado
@@ -921,7 +921,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 
                 if (perfilDesdeDb == null)
                 {
-                    throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, perfil.IdPerfil);
+                    throw new EntidadNoEncontradaException(NombreEntidadPerfil, perfil.IdPerfil);
                 }
                 
                 // Aplicar cambios desde el perfil en memoria
@@ -1051,7 +1051,7 @@ public class RepositorioPerfil : IRepositorioPerfil
     /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Perfil actualizado</returns>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el perfil no existe</exception>
     public async Task<PerfilEntidad> ActualizarDatosBasicosAsync(
         Guid idPerfil,
         string nombrePerfil,
@@ -1066,7 +1066,7 @@ public class RepositorioPerfil : IRepositorioPerfil
 
             if (perfil == null)
             {
-                throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
+                throw new EntidadNoEncontradaException(NombreEntidadPerfil, idPerfil);
             }
 
             // Actualizar solo nombre y descripción, manteniendo el IdCompania existente
@@ -1080,7 +1080,7 @@ public class RepositorioPerfil : IRepositorioPerfil
 
             return perfil;
         }
-        catch (Exception ex) when (!(ex is EntidadNoEncontradaExcepcion))
+        catch (Exception ex) when (!(ex is EntidadNoEncontradaException))
         {
             _loggerEventGrid.Error(
                 "Error al actualizar datos básicos del perfil",
@@ -1103,7 +1103,7 @@ public class RepositorioPerfil : IRepositorioPerfil
     /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Perfil actualizado</returns>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el perfil no existe</exception>
     public async Task<PerfilEntidad> ActualizarEstadoAsync(
         Guid idPerfil,
         bool activo,
@@ -1117,7 +1117,7 @@ public class RepositorioPerfil : IRepositorioPerfil
 
             if (perfil == null)
             {
-                throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
+                throw new EntidadNoEncontradaException(NombreEntidadPerfil, idPerfil);
             }
 
             // Cambiar el estado solo si es diferente
@@ -1137,7 +1137,7 @@ public class RepositorioPerfil : IRepositorioPerfil
 
             return perfil;
         }
-        catch (Exception ex) when (!(ex is EntidadNoEncontradaExcepcion))
+        catch (Exception ex) when (!(ex is EntidadNoEncontradaException))
         {
             _loggerEventGrid.Error(
                 "Error al actualizar estado del perfil",
@@ -1164,7 +1164,7 @@ public class RepositorioPerfil : IRepositorioPerfil
     /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Tupla con el perfil actualizado y estadísticas de componentes</returns>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el perfil no existe</exception>
     public async Task<(PerfilEntidad perfil, int componentesActivos, int componentesCreados, int componentesActualizados)> ActualizarPerfilCompletoAsync(
         Guid idPerfil,
         string nombrePerfil,
@@ -1193,7 +1193,7 @@ public class RepositorioPerfil : IRepositorioPerfil
 
             return (perfilActualizado ?? perfil, componentesActivos, componentesCreados, componentesActualizados);
         }
-        catch (Exception ex) when (!(ex is EntidadNoEncontradaExcepcion))
+        catch (Exception ex) when (!(ex is EntidadNoEncontradaException))
         {
             _loggerEventGrid.Error(
                 "Error al actualizar perfil completo",
@@ -1218,7 +1218,7 @@ public class RepositorioPerfil : IRepositorioPerfil
 
         if (perfil == null)
         {
-            throw new EntidadNoEncontradaExcepcion(NombreEntidadPerfil, idPerfil);
+            throw new EntidadNoEncontradaException(NombreEntidadPerfil, idPerfil);
         }
 
         return perfil;

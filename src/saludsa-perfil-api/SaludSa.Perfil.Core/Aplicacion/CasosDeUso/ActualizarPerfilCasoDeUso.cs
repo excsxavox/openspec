@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
 using SaludSa.Perfil.Core.Aplicacion.Servicios;
@@ -16,22 +15,20 @@ public class ActualizarPerfilCasoDeUso
 {
     private readonly IRepositorioPerfil _repositorio;
     private readonly IServicioMenuExterno _servicioMenu;
-    private readonly ILogger<ActualizarPerfilCasoDeUso> _logger;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     /// <param name="repositorio">Repositorio para operaciones de perfil</param>
     /// <param name="servicioMenu">Servicio externo para validar componentes de menú</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="repositorioUsuarioPerfil">Repositorio para obtener usuarios con un perfil</param>
     public ActualizarPerfilCasoDeUso(
         IRepositorioPerfil repositorio,
         IServicioMenuExterno servicioMenu,
-        ILogger<ActualizarPerfilCasoDeUso> logger)
+        IRepositorioUsuarioPerfil repositorioUsuarioPerfil)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -42,8 +39,8 @@ public class ActualizarPerfilCasoDeUso
     /// <param name="usuarioAuditoria">Usuario que realiza la operación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>DTO con información del perfil actualizado</returns>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
-    /// <exception cref="ValidacionDominioExcepcion">Si hay errores de validación</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el perfil no existe</exception>
+    /// <exception cref="ValidacionDominioException">Si hay errores de validación</exception>
     public async Task<PerfilActualizadoDto> EjecutarAsync(
         ActualizarPerfilSolicitud solicitud,
         Guid? idCompaniaDelToken,
@@ -73,6 +70,9 @@ public class ActualizarPerfilCasoDeUso
                 usuarioAuditoria,
                 cancellationToken);
 
+        // Nota: La invalidación de cache de permisos ahora la maneja Autenticacion API
+        // El cache se invalidará automáticamente cuando expire el TTL o cuando Autenticacion API lo gestione
+
         return CrearRespuesta(perfilActualizado, (componentesActivos, componentesCreados, componentesActualizados));
     }
 
@@ -82,7 +82,7 @@ public class ActualizarPerfilCasoDeUso
     /// <param name="idPerfil">ID del perfil a obtener</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Entidad del perfil encontrado</returns>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el perfil no existe</exception>
     private async Task<PerfilEntidad> ObtenerYValidarPerfilAsync(
         Guid idPerfil,
         CancellationToken cancellationToken)
@@ -91,24 +91,12 @@ public class ActualizarPerfilCasoDeUso
 
         if (perfil == null)
         {
-            LogPerfilNoEncontrado(idPerfil);
-            throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
+            throw new EntidadNoEncontradaException("Perfil", idPerfil);
         }
 
         return perfil;
     }
 
-    /// <summary>
-    /// Registra un log cuando el perfil no es encontrado
-    /// </summary>
-    /// <param name="idPerfil">ID del perfil no encontrado</param>
-    private void LogPerfilNoEncontrado(Guid idPerfil)
-    {
-        if (_logger.IsEnabled(LogLevel.Warning))
-        {
-            _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
-        }
-    }
 
     /// <summary>
     /// Valida que no exista otro perfil con el mismo nombre para la compañía
@@ -116,7 +104,7 @@ public class ActualizarPerfilCasoDeUso
     /// <param name="solicitud">Solicitud con los datos del perfil a actualizar</param>
     /// <param name="idCompania">ID de la compañía del perfil</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <exception cref="EntidadYaExisteExcepcion">Si ya existe otro perfil con el mismo nombre</exception>
+    /// <exception cref="EntidadYaExisteException">Si ya existe otro perfil con el mismo nombre</exception>
     private async Task ValidarNombreDuplicadoAsync(
         ActualizarPerfilSolicitud solicitud,
         Guid idCompania,
@@ -128,26 +116,9 @@ public class ActualizarPerfilCasoDeUso
             solicitud.IdPerfil,
             cancellationToken))
         {
-            LogNombreDuplicado(solicitud.NombrePerfil, idCompania);
-            throw new EntidadYaExisteExcepcion(
+            throw new EntidadYaExisteException(
                 "Perfil",
                 $"Ya existe otro perfil con el nombre '{solicitud.NombrePerfil}' para esta compañía");
-        }
-    }
-
-    /// <summary>
-    /// Registra un log cuando se intenta actualizar con nombre duplicado
-    /// </summary>
-    /// <param name="nombrePerfil">Nombre del perfil duplicado</param>
-    /// <param name="idCompania">ID de la compañía</param>
-    private void LogNombreDuplicado(string nombrePerfil, Guid idCompania)
-    {
-        if (_logger.IsEnabled(LogLevel.Warning))
-        {
-            _logger.LogWarning(
-                "Intento de actualizar perfil con nombre duplicado: {NombrePerfil} para la compañía {IdCompania}",
-                nombrePerfil,
-                idCompania);
         }
     }
 
@@ -156,7 +127,7 @@ public class ActualizarPerfilCasoDeUso
     /// </summary>
     /// <param name="solicitud">Solicitud con los componentes a validar</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <exception cref="ValidacionDominioExcepcion">Si hay componentes inválidos o no visibles</exception>
+    /// <exception cref="ValidacionDominioException">Si hay componentes inválidos o no visibles</exception>
     private async Task ValidarComponentesAsync(
         ActualizarPerfilSolicitud solicitud,
         CancellationToken cancellationToken)
@@ -180,7 +151,7 @@ public class ActualizarPerfilCasoDeUso
     /// </summary>
     /// <param name="idsComponentes">Lista de IDs de componentes a validar</param>
     /// <param name="componentesMenu">Lista de componentes obtenidos del servicio de menú</param>
-    /// <exception cref="ValidacionDominioExcepcion">Si algún componente no existe</exception>
+    /// <exception cref="ValidacionDominioException">Si algún componente no existe</exception>
     private void ValidarComponentesExisten(
         List<Guid> idsComponentes,
         List<ComponenteMenuVO> componentesMenu)
@@ -193,20 +164,7 @@ public class ActualizarPerfilCasoDeUso
         if (componentesNoEncontrados.Count > 0)
         {
             var componentes = string.Join(", ", componentesNoEncontrados);
-            LogComponentesNoEncontrados(componentes);
-            throw new ValidacionDominioExcepcion($"Componentes no encontrados: {componentes}");
-        }
-    }
-
-    /// <summary>
-    /// Registra un log cuando componentes no son encontrados
-    /// </summary>
-    /// <param name="componentes">Lista de componentes no encontrados</param>
-    private void LogComponentesNoEncontrados(string componentes)
-    {
-        if (_logger.IsEnabled(LogLevel.Warning))
-        {
-            _logger.LogWarning("Componentes no encontrados: {Componentes}", componentes);
+            throw new ValidacionDominioException($"Componentes no encontrados: {componentes}");
         }
     }
 
@@ -215,7 +173,7 @@ public class ActualizarPerfilCasoDeUso
     /// </summary>
     /// <param name="componentesSolicitud">Componentes de la solicitud con su visibilidad</param>
     /// <param name="componentesMenu">Componentes obtenidos del servicio de menú</param>
-    /// <exception cref="ValidacionDominioExcepcion">Si un componente no visible se marca como visible</exception>
+    /// <exception cref="ValidacionDominioException">Si un componente no visible se marca como visible</exception>
     private void ValidarVisibilidadComponentes(
         List<ComponenteUICrearDto> componentesSolicitud,
         List<ComponenteMenuVO> componentesMenu)
@@ -227,24 +185,9 @@ public class ActualizarPerfilCasoDeUso
             var componente = componentesDict[componenteSolicitud.IdComponenteUI];
             if (componenteSolicitud.EsVisible && !componente.EsVisible)
             {
-                LogComponenteNoVisible(componente.Codigo);
-                throw new ValidacionDominioExcepcion(
+                throw new ValidacionDominioException(
                     $"El componente {componente.Codigo} no está visible");
             }
-        }
-    }
-
-    /// <summary>
-    /// Registra un log cuando un componente no visible se solicita como visible
-    /// </summary>
-    /// <param name="codigo">Código del componente</param>
-    private void LogComponenteNoVisible(string codigo)
-    {
-        if (_logger.IsEnabled(LogLevel.Warning))
-        {
-            _logger.LogWarning(
-                "El componente {Codigo} no está visible pero se solicitó como visible",
-                codigo);
         }
     }
 

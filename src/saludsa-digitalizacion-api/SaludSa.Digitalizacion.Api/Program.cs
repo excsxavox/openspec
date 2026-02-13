@@ -2,7 +2,8 @@ using SaludSa.Digitalizacion.Api.Grpc;
 using SaludSa.Digitalizacion.Infraestructura;
 using SaludSa.Digitalizacion.Nucleo;
 using SaludSa.Compartido.Infraestructura;
-using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using CorsConfigOptions = SaludSa.Compartido.Infraestructura.CorsOptions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,12 +11,8 @@ var builder = WebApplication.CreateBuilder(args);
 // ============================================
 // CONFIGURACIÓN COMPARTIDA + KEY VAULT
 // ============================================
-ConfigurarConfiguracionCompartida(builder);
-
-// ============================================
-// REGISTRAR SERVICIO DE KEY VAULT
-// ============================================
-ConfigurarKeyVault(builder);
+builder.ConfigurarConfiguracionCompartida();
+builder.Services.ConfigurarKeyVault(builder.Configuration);
 
 // Configurar servicios
 ConfigurarServicios(builder);
@@ -52,84 +49,20 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("PermitirTodo");
 // app.UseHttpsRedirection(); // Comentado para desarrollo local sin certificado SSL
+
+// Routing debe estar antes de MapGrpcService y MapControllers
+app.UseRouting();
+
 app.UseAuthorization();
+
+// Mapear controladores REST primero
 app.MapControllers();
 
-// Mapear servicio gRPC
+// Mapear servicio gRPC después de MapControllers
 app.MapGrpcService<DigitalizacionServicioGrpc>();
 
 await app.RunAsync();
 
-static void ConfigurarConfiguracionCompartida(WebApplicationBuilder builder)
-{
-    builder.Configuration.AddJsonFile(
-        Path.Combine(builder.Environment.ContentRootPath, "..", "..", "SaludSa.Compartido", "shared-settings.json"),
-        optional: true,
-        reloadOnChange: true);
-    builder.Configuration.AddKeyVaultIfConfigured();
-}
-
-static void ConfigurarKeyVault(WebApplicationBuilder builder)
-{
-    builder.Services.AddMemoryCache();
-    builder.Services.Configure<OpcionesKeyVault>(
-        builder.Configuration.GetSection("KeyVault"));
-        
-    // PostConfigure para mapear propiedades de configuración (compatibilidad con shared-settings.json)
-    builder.Services.PostConfigure<OpcionesKeyVault>(options =>
-    {
-        MapearPropiedadesKeyVault(options, builder);
-    });
-
-    builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
-}
-
-static void MapearPropiedadesKeyVault(OpcionesKeyVault options, WebApplicationBuilder builder)
-{
-    MapearUrlKeyVault(options, builder.Configuration);
-    MapearCredencialesEntraId(options, builder.Configuration);
-    ConfigurarUsarManagedIdentity(options, builder);
-}
-
-static void MapearUrlKeyVault(OpcionesKeyVault options, IConfiguration configuration)
-{
-    if (string.IsNullOrEmpty(options.UrlKeyVault))
-    {
-        options.UrlKeyVault = configuration["KeyVault:VaultUri"] ?? string.Empty;
-    }
-}
-
-static void MapearCredencialesEntraId(OpcionesKeyVault options, IConfiguration configuration)
-{
-    if (string.IsNullOrWhiteSpace(options.TenantId))
-    {
-        options.TenantId = configuration["KeyVault:TenantId"];
-    }
-
-    if (string.IsNullOrWhiteSpace(options.ClientId))
-    {
-        options.ClientId = configuration["KeyVault:ClientId"];
-    }
-
-    if (string.IsNullOrWhiteSpace(options.ClientSecret))
-    {
-        options.ClientSecret = configuration["KeyVault:ClientSecret"];
-    }
-}
-
-static void ConfigurarUsarManagedIdentity(OpcionesKeyVault options, WebApplicationBuilder builder)
-{
-    var usarManagedIdentity = builder.Configuration["KeyVault:UsarManagedIdentity"];
-    if (!string.IsNullOrWhiteSpace(usarManagedIdentity) && bool.TryParse(usarManagedIdentity, out var usarManagedIdentityValue))
-    {
-        options.UsarManagedIdentity = usarManagedIdentityValue;
-    }
-    else if (builder.Environment.IsDevelopment())
-    {
-        // En desarrollo local, por defecto no usar Managed Identity
-        options.UsarManagedIdentity = false;
-    }
-}
 
 static void ConfigurarServicios(WebApplicationBuilder builder)
 {
@@ -159,6 +92,12 @@ static void ConfigurarCapasAplicacion(WebApplicationBuilder builder)
     builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
     builder.Services.AgregarNucleoDigitalizacion();
     builder.Services.AgregarInfraestructuraDigitalizacion(builder.Configuration);
+    
+    // Autenticación JWT
+    builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+    
+    // Configurar autorización de permisos (middleware)
+    builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
 }
 
 static void ConfigurarLogging(WebApplicationBuilder builder)

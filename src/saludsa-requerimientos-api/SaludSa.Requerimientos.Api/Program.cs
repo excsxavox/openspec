@@ -1,6 +1,7 @@
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Requerimientos.Core;
 using SaludSa.Requerimientos.Infraestructura;
@@ -100,6 +101,9 @@ builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 // Autenticación JWT
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 
+// Autorización de permisos (cliente gRPC a Autenticacion API para validar token + sesión + permisos por ruta)
+builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
+
 // Validación de sesiones activas vía gRPC contra autenticacion-api
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
 
@@ -125,6 +129,9 @@ app.UseCors("AllowRequerimientos");
 // Middleware de autenticación JWT (valida token en cada petición)
 app.UseAutenticacionJwt();
 
+// Middleware de autorización de permisos
+app.UseAutorizacionPermisos();
+
 app.UseAuthorization();
 
 app.MapControllers();
@@ -136,6 +143,7 @@ app.MapGet("/", () => Results.Ok(new
     Documentacion = "/swagger",
     Timestamp = DateTime.Now
 }))
+.AllowAnonymous()
 .WithName("Root")
 .WithTags("Info")
 .ExcludeFromDescription();

@@ -103,7 +103,7 @@ public class DetalleVenta
     public short? IdVendedor { get; set; }
 
     [Column("FECHA_PRIMER_PAGO")]
-    public string? FechaPrimerPago { get; set; }
+    public DateTime? FechaPrimerPago { get; set; }
 
     /// <summary>
     /// Columna JSON que contiene atributos dinámicos (región, área, sucursal, etc.) - Códigos para filtrado

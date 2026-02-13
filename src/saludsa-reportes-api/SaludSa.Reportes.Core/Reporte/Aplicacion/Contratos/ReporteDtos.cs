@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Reportes.Aplicacion.Contratos;
+using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Aplicacion.DTOs;
 
@@ -110,6 +111,7 @@ public record ReporteVentasConsultaRequest(
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? GrupoProducto = null,  // Filtro opcional: lista de grupos de producto (acepta "grupoProducto" en JSON)
     List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
 )
 {
@@ -126,19 +128,47 @@ public record ReporteVentasConsultaRequest(
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteVentasItemDto(
-    string? NumeroCertificado,           // 1. NUM. CERTIFICADO
-    string? IdentificacionTitular,       // 2. IDENTIFICACIÓN TITULAR
-    string? NombreTitular,               // 3. NOMBRE TITULAR
-    string? IdentificacionVendedor,       // 4. IDENTIFICACIÓN VENDEDOR
-    string? NombreVendedor,              // 5. NOMBRE VENDEDOR
-    string? Plan,                        // 6. PLAN
-    string? FormaPago,                   // 7. FORMA DE PAGO
-    string? TipoDeCuenta,               // 8. TIPO DE CUENTA
-    string? TipoVenta,                   // 9. TIPO DE VENTA
-    string? FechaVenta,                  // 10. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
-    decimal? MontoPago,                  // 11. MONTO PAGO
-    string? FechaPrimerPago,             // 12. FECHA PRIMER PAGO
-    string? Estado                        // 13. ESTADO
+    [property: ExcelColumn(Name = "Sucursal / Agencia", Order = 1)]
+    string? Sucursal,
+    
+    [property: ExcelColumn(Name = "ID Vendedor", Order = 2)]
+    string? IdentificacionVendedor,
+    
+    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 3)]
+    string? NombreVendedor,
+    
+    [property: ExcelColumn(Name = "ID Cliente", Order = 4)]
+    string? IdentificacionTitular,
+    
+    [property: ExcelColumn(Name = "Nombre Cliente", Order = 5)]
+    string? NombreTitular,
+    
+    [property: ExcelColumn(Name = "N° Certificado", Order = 6)]
+    string? NumeroCertificado,
+    
+    [property: ExcelColumn(Name = "Primer Pago", Order = 7)]
+    string? FechaPrimerPago,
+    
+    [property: ExcelColumn(Name = "Forma Pago", Order = 8)]
+    string? FormaPago,
+    
+    [property: ExcelColumn(Name = "Cuenta", Order = 9)]
+    string? TipoDeCuenta,
+    
+    [property: ExcelColumn(Name = "Fecha Venta", Order = 10)]
+    string? FechaVenta,
+    
+    [property: ExcelColumn(Name = "Tipo de Venta", Order = 11)]
+    string? TipoVenta,
+    
+    [property: ExcelColumn(Name = "Estado", Order = 12)]
+    string? Estado,
+    
+    [property: ExcelColumn(Name = "Monto de Pago", Order = 13)]
+    decimal? MontoPago,
+    
+    [property: ExcelColumn(Name = "Plan", Order = 14)]
+    string? Plan
 );
 
 /// <summary>
@@ -168,6 +198,7 @@ public record ReporteVentasExportarRequest(
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? GrupoProducto = null,  // Filtro opcional: lista de grupos de producto (acepta "grupoProducto" en JSON)
     List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
 )
 {
@@ -293,48 +324,122 @@ public record ReporteTotalExportarRequest(
 /// Item individual de resultado de Reporte Total
 /// Campos basados en el SQL proporcionado, respetando los nombres de la BDD
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+/// Los campos de zonificación (region, zona, agencia, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
 /// </summary>
-public record ReporteTotalItemDto(
-    // Datos Identificación (5 campos)
-    string? TipoIdentificacion,        // CLI.CMP_TIPO_IDENTIFICACION
-    string? Identificacion,            // CLI.CMP_IDENTIFICACION
-    string? NombresApellidos,          // CLI.CMP_NOMBRE_COMPLETO
-    string? NumeroCertificado,         // HECHOS.NUMERO_CERTIFICADO
-    string? Nacionalidad,             // CLI.PAIS
+public class ReporteTotalItemDto
+{
+    /// <summary>
+    /// Campo JSON con descripciones de atributos dinámicos (región, zona, agencia, etc.) - Solo para procesamiento interno
+    /// No se serializa en las respuestas JSON de la API, solo se usa para generar columnas dinámicas en Excel
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? DescripcionJson { get; set; }
+
+    /// <summary>
+    /// Campos dinámicos parseados desde DescripcionJson (región, zona, agencia, etc.)
+    /// Se serializa en la respuesta JSON para que el frontend pueda acceder a estos campos
+    /// </summary>
+    [ExcelColumn(Hidden = true)]
+    public Dictionary<string, object>? CamposDinamicos { get; set; }
+
+    // Orden según CSV: TIPO IDENTIFICACIÓN,IDENTIFICACIÓN TITULAR,NOMBRE TITULAR,NUM. CERTIFICADO,NACIONALIDAD TITULAR,FORMA DE PAGO,CAMPOS ZONIFICACIÓN DE SPONSOR,,,IDENTIFICACIÓN VENDEDOR,NOMBRE VENDEDOR,CARGO VENDEDOR,CUOTAS COBRADAS,FECHA COBERTURA DESDE,FECHA REAL PRIMER PAGO,FECHA REAL ÚLTIMO PAGO,FECHA CANCELACIÓN,ESTADO,TIPO DE VENTA,NUM. CITAS,NUM. QUEJAS,FECHA COBERTURA HASTA,MOTIVO CANCELACIÓN,IDENTIFICACIÓN CONTRATANTE,NOMBRE CONTRATANTE,PLAN,FECHA DIGITALIZACIÓN,VALORES DEVUELTOS,ÚLTIMA FECHA DE DEVOLUCIÓN
     
-    // Datos Comerciales (3 campos)
-    string? CedulaEjecutivo,           // EJE.CMP_IDENTIFICACION_USUARIO
-    string? EjecutivoSponsor,          // EJE.CMP_NICK_USUARIO
-    string? CargoEjecutivo,            // EJE.CMP_PERFIL
+    // Datos Identificación - Order 0 para que aparezcan antes de columnas dinámicas
+    [property: ExcelColumn(Name = "TIPO IDENTIFICACIÓN", Order = 0)]
+    public string? TipoIdentificacion { get; set; }        // CLI.CMP_TIPO_IDENTIFICACION
+
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN TITULAR", Order = 0)]
+    public string? Identificacion { get; set; }            // CLI.CMP_IDENTIFICACION
+
+    [property: ExcelColumn(Name = "NOMBRE TITULAR", Order = 0)]
+    public string? NombresApellidos { get; set; }          // CLI.CMP_NOMBRE_COMPLETO
+
+    [property: ExcelColumn(Hidden = true)]
+    public string? Apellidos { get; set; }                 // Oculto - se usa solo para procesamiento interno
+
+    [property: ExcelColumn(Name = "NUM. CERTIFICADO", Order = 0)]
+    public string? NumeroCertificado { get; set; }         // HECHOS.NUMERO_CERTIFICADO
+
+    [property: ExcelColumn(Name = "NACIONALIDAD TITULAR", Order = 0)]
+    public string? Nacionalidad { get; set; }             // CLI.PAIS
+
+    [property: ExcelColumn(Name = "FORMA DE PAGO", Order = 0)]
+    public string? FormaPago { get; set; }                 // No existe en BD - null
     
-    // Métricas Financieras (5 campos)
-    long? CuotasCobradas,              // PAGOS.CUOTAS_COBRADAS
-    long? CuotasDevueltas,             // PAGOS.CUOTAS_DEVUELTAS
-    string? FechaCoberturaDesde,       // HECHOS.FECHA_COBERTURA_DESDE
-    string? FechaRealPrimerPago,       // PAGOS.FECHA_PRIMER_PAGO
-    string? FechaRealUltimoPago,       // PAGOS.FECHA_ULTIMO_PAGO
+    // Datos Comerciales - Order 1+ para que aparezcan después de columnas dinámicas (CAMPOS ZONIFICACIÓN DE SPONSOR)
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN VENDEDOR", Order = 1)]
+    public string? CedulaEjecutivo { get; set; }           // EJE.CMP_IDENTIFICACION_USUARIO
+
+    [property: ExcelColumn(Name = "NOMBRE VENDEDOR", Order = 2)]
+    public string? EjecutivoSponsor { get; set; }          // EJE.CMP_NICK_USUARIO
+
+    [property: ExcelColumn(Name = "CARGO VENDEDOR", Order = 3)]
+    public string? CargoEjecutivo { get; set; }            // EJE.CMP_PERFIL
     
-    // Estados y Fechas (6 campos)
-    string? Estado,                     // HECHOS.ESTADO
-    long? Citas,                        // SERV.NUM_CITAS
-    long? Quejas,                       // SERV.NUM_QUEJAS
-    string? FechaCoberturaHasta,       // HECHOS.FECHA_COBERTURA_HASTA
-    string? FechaCancelacion,          // HECHOS.FECHA_CANCELACION
-    string? MotivoCancelacion,         // HECHOS.MOTIVO_CANCELACION
+    // Métricas Financieras
+    [property: ExcelColumn(Name = "CUOTAS COBRADAS", Order = 4)]
+    public long? CuotasCobradas { get; set; }              // PAGOS.CUOTAS_COBRADAS
+
+    [property: ExcelColumn(Hidden = true)]
+    public long? CuotasDevueltas { get; set; }             // PAGOS.CUOTAS_DEVUELTAS (oculto)
+
+    [property: ExcelColumn(Name = "FECHA COBERTURA DESDE", Order = 5)]
+    public string? FechaCoberturaDesde { get; set; }       // HECHOS.FECHA_COBERTURA_DESDE
+
+    [property: ExcelColumn(Name = "FECHA REAL PRIMER PAGO", Order = 6)]
+    public string? FechaRealPrimerPago { get; set; }       // PAGOS.FECHA_PRIMER_PAGO
+
+    [property: ExcelColumn(Name = "FECHA REAL ÚLTIMO PAGO", Order = 7)]
+    public string? FechaRealUltimoPago { get; set; }       // PAGOS.FECHA_ULTIMO_PAGO
     
-    // Información Adicional (5 campos)
-    string? TipoVenta,                  // HECHOS.TIPO_VENTA
-    string? CedulaTitularPagador,       // TIT.TITULAR_IDENTIFICACION
-    string? TitularPagador,            // TIT.TITULAR_NOMBRE
-    string? Producto,                   // PRO.CMP_PRODUCTO
-    string? PlanProducto,               // PRO.CMP_PLAN_PRODUCTO
-    string? FechaActivacionPlan,        // PRO.CMP_FECHA_INICIO_VENTAS
+    // Estados y Fechas
+    [property: ExcelColumn(Name = "FECHA CANCELACIÓN", Order = 8)]
+    public string? FechaCancelacion { get; set; }          // HECHOS.FECHA_CANCELACION
+
+    [property: ExcelColumn(Name = "ESTADO", Order = 9)]
+    public string? Estado { get; set; }                     // HECHOS.ESTADO
+
+    [property: ExcelColumn(Name = "TIPO DE VENTA", Order = 10)]
+    public string? TipoVenta { get; set; }                  // HECHOS.TIPO_VENTA
+
+    [property: ExcelColumn(Name = "NUM. CITAS", Order = 11)]
+    public long? Citas { get; set; }                        // SERV.NUM_CITAS
+
+    [property: ExcelColumn(Name = "NUM. QUEJAS", Order = 12)]
+    public long? Quejas { get; set; }                       // SERV.NUM_QUEJAS
+
+    [property: ExcelColumn(Name = "FECHA COBERTURA HASTA", Order = 13)]
+    public string? FechaCoberturaHasta { get; set; }       // HECHOS.FECHA_COBERTURA_HASTA
+
+    [property: ExcelColumn(Name = "MOTIVO CANCELACIÓN", Order = 14)]
+    public string? MotivoCancelacion { get; set; }         // HECHOS.MOTIVO_CANCELACION
     
-    // Otros (3 campos)
-    string? FechaDigitalizacion,        // HECHOS.FECHA_DIGITALIZACION
-    decimal? ValoresDevueltos,         // DEV.VALORES_DEVUELTOS
-    string? UltimaFechaDevolucion      // DEV.ULTIMA_FECHA_DEVOLUCION
-);
+    // Información Adicional
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN CONTRATANTE", Order = 15)]
+    public string? CedulaTitularPagador { get; set; }       // TIT.TITULAR_IDENTIFICACION
+
+    [property: ExcelColumn(Name = "NOMBRE CONTRATANTE", Order = 16)]
+    public string? TitularPagador { get; set; }            // TIT.TITULAR_NOMBRE
+
+    [property: ExcelColumn(Hidden = true)]
+    public string? Producto { get; set; }                   // PRO.CMP_PRODUCTO (oculto)
+
+    [property: ExcelColumn(Name = "PLAN", Order = 17)]
+    public string? PlanProducto { get; set; }               // PRO.CMP_PLAN_PRODUCTO
+
+    [property: ExcelColumn(Hidden = true)]
+    public string? FechaActivacionPlan { get; set; }        // PRO.CMP_FECHA_INICIO_VENTAS (oculto)
+    
+    // Otros
+    [property: ExcelColumn(Name = "FECHA DIGITALIZACIÓN", Order = 18)]
+    public string? FechaDigitalizacion { get; set; }        // HECHOS.FECHA_DIGITALIZACION
+
+    [property: ExcelColumn(Name = "VALORES DEVUELTOS", Order = 19)]
+    public decimal? ValoresDevueltos { get; set; }         // DEV.VALORES_DEVUELTOS
+
+    [property: ExcelColumn(Name = "ÚLTIMA FECHA DE DEVOLUCIÓN", Order = 20)]
+    public string? UltimaFechaDevolucion { get; set; }      // DEV.ULTIMA_FECHA_DEVOLUCION
+}
 
 /// <summary>
 /// Respuesta paginada de Reporte Total
@@ -390,33 +495,72 @@ public record ReporteCancelacionesConsultaRequest(
 /// </summary>
 public class ReporteCancelacionesItemDto
 {
+    // Orden según requerimiento funcional: RESPONSABLE CANCELACIÓN, SPONSOR, GRUPO PRODUCTO, PRODUCTO, PLAN, NUM. CERTIFICADO, etc.
+    // Los nombres de columnas siguen el formato "NOMBRE EN REPORTES ACTUALES (Referencia)" del requerimiento
+    // IMPORTANTE: Order = 0 para propiedades que van ANTES de columnas dinámicas, Order > 0 para propiedades que van DESPUÉS
+    
+    [property: ExcelColumn(Name = "EJECUTIVO CALL CENTER", Order = 0)]
     public string? ResponsableCancelacion { get; set; }      // 1. RESPONSABLE CANCELACIÓN
+
+    [property: ExcelColumn(Name = "EMPRESA", Order = 0)]
     public string? Sponsor { get; set; }                      // 2. SPONSOR
+
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 0)]
     public string? CmpNombreGrupoProducto { get; set; }      // 3. GRUPO PRODUCTO
+
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 0)]
     public string? CmpProducto { get; set; }                  // 4. PRODUCTO
+
+    [property: ExcelColumn(Name = "PLAN", Order = 0)]
     public string? CmpPlanProducto { get; set; }              // 5. PLAN
+
+    [property: ExcelColumn(Name = "CERTIFICADO", Order = 0)]
     public string? NumeroCertificado { get; set; }            // 6. NUM. CERTIFICADO
+
+    [property: ExcelColumn(Name = "CÉDULA CLIENTE", Order = 0)]
     public string? IdentificacionTitular { get; set; }        // 7. IDENTIFICACIÓN TITULAR
+
+    [property: ExcelColumn(Name = "NOMBRE CLIENTE", Order = 0)]
     public string? NombreTitular { get; set; }                // 8. NOMBRE TITULAR
+
+    [property: ExcelColumn(Name = "FECHA VENTA", Order = 0)]
     public string? FechaVenta { get; set; }                   // 9. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
+
+    [property: ExcelColumn(Name = "CUOTAS COBRADAS", Order = 0)]
     public long? CuotasCobradas { get; set; }                  // 10. CUOTAS COBRADAS
+
+    [property: ExcelColumn(Name = "CÉDULA EJECUTIVO SPONSOR", Order = 0)]
     public string? IdentificacionVendedor { get; set; }       // 11. IDENTIFICACIÓN VENDEDOR
+
+    [property: ExcelColumn(Name = "EJECUTIVO SPONSOR", Order = 0)]
     public string? NombreVendedor { get; set; }               // 12. NOMBRE VENDEDOR
+
+    // Nota: Las columnas de zonificación (REGION, ZONA, AGENCIA, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
+    // después de NOMBRE VENDEDOR (Order = 0) y antes de ESTADO (Order = 1)
+    // El nombre de estas columnas dinámicas se mantiene según el nombre de la clave en el JSON
+
+    [property: ExcelColumn(Name = "ESTADO", Order = 1)]
     public string? Estado { get; set; }                        // 14. ESTADO
+
+    [property: ExcelColumn(Name = "FECHA REGISTRO", Order = 2)]
     public string? FechaRegistro { get; set; }                 // 15. FECHA REGISTRO (Formato: dd/MM/yyyy HH:mm:ss)
+
+    [property: ExcelColumn(Name = "MOTIVO CANCELACIÓN", Order = 3)]
     public string? MotivoCancelacion { get; set; }             // 16. MOTIVO CANCELACIÓN
+
+    [property: ExcelColumn(Name = "OBSERVACIÓN", Order = 4)]
     public string? Observaciones { get; set; }                 // 17. OBSERVACIONES
+
+    [property: ExcelColumn(Name = "CANAL", Order = 5)]
     public string? Canal { get; set; }                          // 18. CANAL
-    public string? FechaDigitalizacion { get; set; }           // 19. FECHA DIGITALIZACIÓN (Formato: dd/MM/yyyy HH:mm:ss)
-    public string? FechaCoberturaDesde { get; set; }            // 20. FECHA COBERTURA DESDE (Formato: dd/MM/yyyy HH:mm:ss)
-    public string? FechaCoberturaHasta { get; set; }            // 21. FECHA COBERTURA HASTA (Formato: dd/MM/yyyy HH:mm:ss)
 
     /// <summary>
-    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
-    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// Campo JSON con descripciones de atributos dinámicos (región, zona, agencia, etc.) - Solo para procesamiento interno
+    /// No se serializa en las respuestas JSON de la API, solo se usa para generar columnas dinámicas en Excel
     /// </summary>
-    [JsonExtensionData]
-    public Dictionary<string, object>? CamposDinamicos { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    [ExcelColumn(Hidden = true)]
+    public string? DescripcionJson { get; set; }
 }
 
 /// <summary>
@@ -483,22 +627,43 @@ public record ReporteVentasDesempenoConsultaRequest(
 /// </summary>
 public class ReporteVentasDesempenoItemDto
 {
-    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
-    public string? IdentificacionVendedor { get; set; }     // IDENTIFICACIÓN VENDEDOR (actual: cédula)
-    public string? NombreVendedor { get; set; }             // NOMBRE VENDEDOR (actual: ejecutivo Sponsor)
-    public string? CargoVendedor { get; set; }               // CARGO VENDEDOR (actual: cargo Ejecutivo)
-    public int Vendidos { get; set; }                        // VENDIDOS (actual: total_vendidos) - en el rango de fechas seleccionado
-    public int Cobrados { get; set; }                        // COBRADOS (actual: productos_cobrados) - en el rango de fechas seleccionado
-    public int NoCobrados { get; set; }                      // NO COBRADOS (actual: productos_no_cobrados) - en el rango de fechas seleccionado
-    public int Anulados { get; set; }                        // ANULADOS (actual: productos_anulados) - en el rango de fechas seleccionado
-    public int CobrosPeriodosAnteriores { get; set; }         // COBROS PERÍODOS ANTERIORES (actual: cobrados_meses_anteriores) - cobros históricos de meses anteriores
+    /// <summary>
+    /// Campo JSON con descripciones de atributos dinámicos (región, zona, agencia, etc.) - Solo para procesamiento interno
+    /// No se serializa en las respuestas JSON de la API, solo se usa para generar columnas dinámicas en Excel
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? DescripcionJson { get; set; }
 
     /// <summary>
-    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
-    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// Campos dinámicos parseados desde DescripcionJson (región, zona, agencia, etc.)
+    /// Se serializa en la respuesta JSON para que el frontend pueda acceder a estos campos
     /// </summary>
-    [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
+
+    [property: ExcelColumn(Name = "Identificación Vendedor", Order = 1)]
+    public string? IdentificacionVendedor { get; set; }
+
+    [property: ExcelColumn(Name = "Nombre Vendedor", Order = 2)]
+    public string? NombreVendedor { get; set; }
+
+    [property: ExcelColumn(Name = "Perfil", Order = 3)]
+    public string? CargoVendedor { get; set; }
+
+    [property: ExcelColumn(Name = "Vendidos", Order = 4)]
+    public int Vendidos { get; set; }
+
+    [property: ExcelColumn(Name = "Cobrados", Order = 5)]
+    public int Cobrados { get; set; }
+
+    [property: ExcelColumn(Name = "No Cobrados", Order = 6)]
+    public int NoCobrados { get; set; }
+
+    [property: ExcelColumn(Name = "Anulados", Order = 7)]
+    public int Anulados { get; set; }
+
+    [property: ExcelColumn(Name = "Cobros Per. Ant.", Order = 8)]
+    public int CobrosPeriodosAnteriores { get; set; }
 }
 
 /// <summary>
@@ -589,7 +754,13 @@ public record ReporteCuotasCobradasConsultaRequest(
 /// </summary>
 public class ReporteCuotasCobradasItemDto
 {
-    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
+    public string? Region { get; set; }                     // REGIÓN (extraída desde DESCRIPCION_JSON)
+    public string? Zona { get; set; }                       // ZONA (extraída desde DESCRIPCION_JSON)
+    public string? Sucursal { get; set; }                  // SUCURSAL (extraída desde DESCRIPCION_JSON)
+    
+    [System.Text.Json.Serialization.JsonIgnore]
+    [ExcelColumn(Hidden = true)]
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON) - Oculto de la serialización, solo campos separados se envían
     public string? FechaVenta { get; set; }
     public string? IdentificacionTitular { get; set; }
     public string? NombreTitular { get; set; }
@@ -614,6 +785,7 @@ public class ReporteCuotasCobradasItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
@@ -765,6 +937,7 @@ public record ReporteAlertasReventasConsultaRequest(
 /// </summary>
 public class ReporteAlertasReventasItemDto
 {
+    [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
@@ -784,6 +957,7 @@ public class ReporteAlertasReventasItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
@@ -835,6 +1009,7 @@ public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
 /// </summary>
 public class ReporteAlertasCancelacionesCuota01ItemDto
 {
+    [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
@@ -854,6 +1029,7 @@ public class ReporteAlertasCancelacionesCuota01ItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
@@ -904,6 +1080,7 @@ public record ReporteAlertasCancelacionesVendedorConsultaRequest(
 /// </summary>
 public class ReporteAlertasCancelacionesVendedorItemDto
 {
+    [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
@@ -922,6 +1099,7 @@ public class ReporteAlertasCancelacionesVendedorItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
@@ -972,6 +1150,7 @@ public record ReporteAlertasDevolucionesConsultaRequest(
 /// </summary>
 public class ReporteAlertasDevolucionesItemDto
 {
+    [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? IdentificacionTitular { get; set; }
     public string? NombreTitular { get; set; }
@@ -987,6 +1166,7 @@ public class ReporteAlertasDevolucionesItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
@@ -1049,6 +1229,7 @@ public class ReporteMovimientoAgenciasItemDto
     /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
     /// </summary>
     [JsonExtensionData]
+    [ExcelColumn(Hidden = true)]
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 }
 
@@ -1140,6 +1321,67 @@ public record ReporteSiniestrosExportarRequest(
     string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)
     string? EstadoSiniestro = null      // Filtro opcional: estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa
 );
+
+#endregion
+
+#region Reporte de Digitalización - DTOs
+
+/// <summary>
+/// Request para consultar Reporte de Digitalización (solo filtros, sin paginación)
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteDigitalizacionConsultaRequest(
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_DIGITALIZACION
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
+    List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos (filtra por ID_PRODUCTO)
+    List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes (filtra por ID_PLAN)
+    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
+    string? Estado = null               // Filtro opcional: estado de digitalización (filtra por ESTADO)
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item individual de resultado de Reporte de Digitalización
+/// Contiene solo los campos necesarios para el reporte
+/// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+/// </summary>
+public record ReporteDigitalizacionItemDto(
+    string? NumeroCertificado,           // 1. NUM. CERTIFICADO
+    string? IdentificacionTitular,       // 2. IDENTIFICACIÓN TITULAR
+    string? NombreTitular,               // 3. NOMBRE TITULAR
+    string? FechaDigitalizacion,         // 4. FECHA DIGITALIZACIÓN (Formato: dd/MM/yyyy HH:mm:ss)
+    string? FechaVenta,                  // 5. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
+    string? Estado,                      // 6. ESTADO
+    string? Sponsor,                     // 7. SPONSOR
+    string? Sucursal,                    // 8. SUCURSAL
+    string? Producto,                    // 9. PRODUCTO
+    string? Plan                         // 10. PLAN
+);
+
+/// <summary>
+/// Request para exportar Reporte de Digitalización
+/// </summary>
+public record ReporteDigitalizacionExportarRequest(
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_DIGITALIZACION
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
+    List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos (filtra por ID_PRODUCTO)
+    List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes (filtra por ID_PLAN)
+    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
+    string? Estado = null               // Filtro opcional: estado de digitalización (filtra por ESTADO)
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
 
 #endregion
 

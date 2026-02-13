@@ -2,6 +2,8 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
+using SaludSa.Compartido.Infraestructura.Autorizacion;
 using SaludSa.Compartido.Infraestructura.Servicios;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -75,6 +77,12 @@ builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoSeguridad();
 builder.Services.AgregarInfraestructuraSeguridad(builder.Configuration);
 
+// Autenticación JWT (registra IServicioValidacionToken requerido por UseAutenticacionJwt)
+builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+
+// Autorización de permisos (registra AutenticacionGrpcClient requerido por UseAutorizacionPermisos)
+builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
+
 // Servicio de cifrado RSA
 builder.Services.AgregarServicioCifradoRSA(builder.Configuration);
 
@@ -146,6 +154,13 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
+
+// Middleware de autenticación JWT (valida token en cada petición)
+app.UseAutenticacionJwt();
+
+// Middleware de autorización de permisos
+app.UseAutorizacionPermisos();
+
 app.UseAuthorization();
 
 // Mapear servicios gRPC (antes de MapControllers)

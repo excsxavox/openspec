@@ -54,6 +54,11 @@ public class PermisoMapeoConfigurador : IEntityTypeConfiguration<Permiso>
             .HasColumnName("DescripcionPermiso")
             .HasMaxLength(500);
 
+        builder.Property(p => p.SoloRequiereAutenticacion)
+            .HasColumnName("SoloRequiereAutenticacion")
+            .IsRequired()
+            .HasDefaultValue(false);
+
         // Campos de auditoría
         builder.ConfigureAuditoria();
 
