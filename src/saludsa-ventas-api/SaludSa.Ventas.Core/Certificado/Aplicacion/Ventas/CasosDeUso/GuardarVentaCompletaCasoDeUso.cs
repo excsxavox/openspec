@@ -57,7 +57,7 @@ public class GuardarVentaCompletaCasoDeUso
     /// La validación de inmuebles se hace por separado basándose en el tipo de producto
     /// NOTA: Los métodos de pago son OPCIONALES - no se validan como obligatorios
     /// </summary>
-    private static Resultado<GuardarVentaCompletaResponse>? ValidarCreacionRequestBasico(GuardarVentaCompletaRequest request)
+    private static Resultado<GuardarVentaCompletaResponse>? ValidarCreacionRequestBasico()
     {
         // Los métodos de pago son opcionales - no se validan como obligatorios
         // Si vienen métodos de pago, se procesan; si no vienen, se permite continuar sin ellos
@@ -832,7 +832,7 @@ public class GuardarVentaCompletaCasoDeUso
         {
             // Validación básica (métodos de pago)
             // La validación de inmuebles se hace por separado de forma asíncrona
-            return ValidarCreacionRequestBasico(request);
+            return ValidarCreacionRequestBasico();
         }
 
         return null;
