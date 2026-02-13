@@ -23,7 +23,6 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
     private const string ResultadoValidacionFallida = "ValidacionFallida";
     private const string ResultadoError = "Error";
     private const string MensajeTipoExportacionNoSoportado = "Solo se soporta exportación a Excel por el momento";
-    private const string MensajeNombreArchivoRequerido = "El nombre del archivo es requerido";
     private const string MensajeNombreArchivoDebeTenerExtension = "El nombre del archivo debe tener extensión .xlsx";
 
     private readonly IExportService _exportService;
@@ -51,11 +50,6 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
         string tipoReporteAuditoria,
         CancellationToken cancellationToken = default) where TRequest : class
     {
-        // Siempre usar formato Rpt{Tipo}_{usuario}_{fecha}_{num}.xlsx
-        request = request with { NombreArchivo = _registradorAuditoria.GenerarNombreArchivo(tipoReporte.ToString()) };
-
-        LogInicioExportacion(nombreReporte, request);
-
         var errorValidacion = ValidarRequestExportacion(request);
         if (errorValidacion != null)
         {
@@ -64,6 +58,11 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
                 cancellationToken);
             return ExportacionReporteResultado.ErrorValidacion(errorValidacion);
         }
+
+        // Siempre usar formato Rpt{Tipo}_{usuario}_{fecha}_{num}.xlsx para el archivo de salida
+        request = request with { NombreArchivo = _registradorAuditoria.GenerarNombreArchivo(tipoReporte.ToString()) };
+
+        LogInicioExportacion(nombreReporte, request);
 
         try
         {
@@ -103,9 +102,9 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
     {
         if (request.TipoExportacion != ExportType.Excel)
             return MensajeTipoExportacionNoSoportado;
-        if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-            return MensajeNombreArchivoRequerido;
-        if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
+        // Si se proporciona nombre, debe tener extensión .xlsx; si está vacío, se genera después
+        if (!string.IsNullOrWhiteSpace(request.NombreArchivo) &&
+            !request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             return MensajeNombreArchivoDebeTenerExtension;
         return null;
     }
