@@ -1,7 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Dynamic;
-using System.Drawing;
 using System.Reflection;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Processing;
 using ClosedXML.Excel;
 using Microsoft.Extensions.Configuration;
 using Reportes.Aplicacion.Puertos;
@@ -14,9 +15,8 @@ namespace Reportes.Infraestructura.Exportacion.Excel;
 
 /// <summary>
 /// Builder para construir reportes en formato Excel usando ClosedXML.
-/// El logo se inserta con ClosedXML sin depender de System.Drawing (compatible con más entornos).
+/// Usa SixLabors.ImageSharp para procesar imágenes (compatible con Linux y Windows).
 /// </summary>
-[SuppressMessage("Interoperability", "CA1416:Validate platform compatibility", Justification = "Esta clase utiliza APIs de System.Drawing (Image.FromStream, Image.Save, Bitmap, Graphics, ImageFormat) que son específicas de Windows. La aplicación está diseñada para ejecutarse en Windows.")]
 public class ExcelReporteBuilder : IReporteBuilder
 {
     /// <summary>Columna desde la que empieza el contenido del reporte (B = primera columna de tabla).</summary>
@@ -142,25 +142,19 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>
     /// Redimensiona la imagen manteniendo la proporción para que quepa en el ancho y alto máximos.
+    /// Usa ImageSharp (compatible con Linux).
     /// </summary>
-    private static Bitmap RedimensionarImagen(Image imagenOriginal, int anchoMaximo, int altoMaximo)
+    private static byte[] RedimensionarImagen(byte[] imageBytes, int anchoMaximo, int altoMaximo)
     {
-        var ratioX = (double)anchoMaximo / imagenOriginal.Width;
-        var ratioY = (double)altoMaximo / imagenOriginal.Height;
-        var ratio = Math.Min(ratioX, ratioY);
-
-        var nuevoAncho = (int)(imagenOriginal.Width * ratio);
-        var nuevoAlto = (int)(imagenOriginal.Height * ratio);
-
-#pragma warning disable CA1416 // Validate platform compatibility
-        var nuevaImagen = new Bitmap(nuevoAncho, nuevoAlto);
-        using (var graphics = Graphics.FromImage(nuevaImagen))
+        using var image = Image.Load(imageBytes);
+        image.Mutate(x => x.Resize(new ResizeOptions
         {
-            graphics.DrawImage(imagenOriginal, 0, 0, nuevoAncho, nuevoAlto);
-        }
-#pragma warning restore CA1416
-
-        return nuevaImagen;
+            Size = new Size(anchoMaximo, altoMaximo),
+            Mode = ResizeMode.Max
+        }));
+        using var stream = new MemoryStream();
+        image.SaveAsPng(stream);
+        return stream.ToArray();
     }
 
     /// <summary>
@@ -316,17 +310,8 @@ public class ExcelReporteBuilder : IReporteBuilder
                 return;
             }
 
-            using var ms = new MemoryStream(logoBytes);
-#pragma warning disable CA1416 // Validate platform compatibility
-            using var image = Image.FromStream(ms);
-#pragma warning restore CA1416
-            var logoRedimensionado = RedimensionarImagen(image, 150, 75);
-
-            var logoStream = new MemoryStream();
-#pragma warning disable CA1416 // Validate platform compatibility
-            logoRedimensionado.Save(logoStream, System.Drawing.Imaging.ImageFormat.Png);
-#pragma warning restore CA1416
-            logoStream.Position = 0;
+            var pngBytes = RedimensionarImagen(logoBytes, 150, 75);
+            using var logoStream = new MemoryStream(pngBytes);
 
             var picture = _worksheet.AddPicture(logoStream)
                 .MoveTo(_worksheet.Cell(fila, ColumnaInicioContenido))
@@ -360,18 +345,8 @@ public class ExcelReporteBuilder : IReporteBuilder
                 return;
             }
 
-            using var ms = new MemoryStream(_logoBytes!);
-#pragma warning disable CA1416 // Validate platform compatibility
-            using var image = Image.FromStream(ms);
-#pragma warning restore CA1416
-            // Aumentar el tamaño del logo: 150x75
-            var logoRedimensionado = RedimensionarImagen(image, 150, 75);
-            
-            var logoStream = new MemoryStream();
-#pragma warning disable CA1416 // Validate platform compatibility
-            logoRedimensionado.Save(logoStream, System.Drawing.Imaging.ImageFormat.Png);
-#pragma warning restore CA1416
-            logoStream.Position = 0;
+            var pngBytes = RedimensionarImagen(_logoBytes!, 150, 75);
+            using var logoStream = new MemoryStream(pngBytes);
             
             // Logo en la última columna (derecha), posicionado casi al final
             var picture = _worksheet.AddPicture(logoStream)
