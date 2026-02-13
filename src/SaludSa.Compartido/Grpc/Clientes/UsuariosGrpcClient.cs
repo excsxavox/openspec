@@ -11,6 +11,8 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 /// </summary>
 public class UsuariosGrpcClient : IUsuariosGrpcClient
 {
+    private const string ValorNull = "(null)";
+    
     private readonly UsuariosGrpc.UsuariosGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -27,38 +29,23 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         Guid idLugar,
         CancellationToken cancellationToken = default)
     {
-        try
+        var solicitud = new ObtenerLugarPorIdSolicitud
         {
-            var solicitud = new ObtenerLugarPorIdSolicitud
-            {
-                IdLugar = idLugar.ToString()
-            };
+            IdLugar = idLugar.ToString()
+        };
 
-            var respuesta = await _cliente.ObtenerLugarPorIdAsync(solicitud, cancellationToken: cancellationToken);
+        var respuesta = await _cliente.ObtenerLugarPorIdAsync(solicitud, cancellationToken: cancellationToken);
 
-            return new LugarRespuestaDto(
-                IdLugar: Guid.Parse(respuesta.IdLugar),
-                IdCompania: Guid.Parse(respuesta.IdCompania),
-                IdZona: Guid.Parse(respuesta.IdZona),
-                IdLugarPadre: string.IsNullOrEmpty(respuesta.IdLugarPadre) ? null : Guid.Parse(respuesta.IdLugarPadre),
-                CodigoLugar: respuesta.CodigoLugar,
-                NombreLugar: respuesta.NombreLugar,
-                Activo: respuesta.Activo,
-                IdAffinity: respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity
-            );
-        }
-        catch (RpcException ex)
-        {
-            _loggerEventGrid.Error(
-                "Error gRPC al obtener lugar por ID",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "IdLugar", idLugar.ToString() },
-                    { "Status", ex.StatusCode.ToString() }
-                });
-            throw;
-        }
+        return new LugarRespuestaDto(
+            IdLugar: Guid.Parse(respuesta.IdLugar),
+            IdCompania: Guid.Parse(respuesta.IdCompania),
+            IdZona: Guid.Parse(respuesta.IdZona),
+            IdLugarPadre: string.IsNullOrEmpty(respuesta.IdLugarPadre) ? null : Guid.Parse(respuesta.IdLugarPadre),
+            CodigoLugar: respuesta.CodigoLugar,
+            NombreLugar: respuesta.NombreLugar,
+            Activo: respuesta.Activo,
+            IdAffinity: respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity
+        );
     }
 
     /// <inheritdoc />
@@ -100,7 +87,7 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         }
     }
 
-    public async Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+    public async Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
@@ -117,8 +104,10 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
 
             // Convertir 0 a null (gRPC no acepta null en int32)
             int? idAffinity = respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity;
+            string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
+            string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
 
-            return (idAffinity, respuesta.Encontrado);
+            return (idAffinity, respuesta.Encontrado, nombreCompania, logoUrl);
         }
         catch (RpcException ex)
         {
@@ -141,6 +130,59 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 new Dictionary<string, string>
                 {
                     { "IdCompania", idCompania.ToString() }
+                });
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<(bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerLogoUrlPorIdAffinityAsync(
+        int idAffinity,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ObtenerLogoUrlPorIdAffinitySolicitud
+            {
+                IdAffinity = idAffinity
+            };
+
+            _loggerEventGrid.Info($"Enviando solicitud gRPC ObtenerLogoUrlPorIdAffinity. IdAffinity: {idAffinity}");
+
+            var respuesta = await _cliente.ObtenerLogoUrlPorIdAffinityAsync(
+                solicitud,
+                cancellationToken: cancellationToken);
+
+            _loggerEventGrid.Info($"Respuesta gRPC recibida - IdAffinity: {idAffinity}, Respuesta.Encontrado: {respuesta.Encontrado}, Respuesta.NombreCompania: {respuesta.NombreCompania ?? ValorNull}, Respuesta.LogoUrl: {respuesta.LogoUrl ?? ValorNull}");
+
+            string? nombreCompania = string.IsNullOrEmpty(respuesta.NombreCompania) ? null : respuesta.NombreCompania;
+            string? logoUrl = string.IsNullOrEmpty(respuesta.LogoUrl) ? null : respuesta.LogoUrl;
+
+            _loggerEventGrid.Info($"Valores procesados - IdAffinity: {idAffinity}, Encontrado: {respuesta.Encontrado}, NombreCompania: {nombreCompania ?? ValorNull}, LogoUrl: {logoUrl ?? ValorNull}");
+
+            return (respuesta.Encontrado, nombreCompania, logoUrl);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener LogoUrl por IdAffinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdAffinity", idAffinity.ToString() },
+                    { "StatusCode", ex.StatusCode.ToString() },
+                    { "StatusDetail", ex.Status.Detail ?? string.Empty }
+                });
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener LogoUrl por IdAffinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdAffinity", idAffinity.ToString() }
                 });
             throw;
         }

@@ -230,6 +230,28 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.ToTable("Inmuebles", "Ventas");
                 });
 
+            modelBuilder.Entity("SaludSa.Ventas.Core.Certificado.Entidades.TempHisCubPrimerCuota", b =>
+                {
+                    b.Property<int>("IdClientePlanProducto")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID_CLIENTE_PLAN_PRODUCTO");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdClientePlanProducto"));
+
+                    b.Property<DateTime?>("CmpFechaPagada")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CMP_FECHA_PAGADA");
+
+                    b.Property<int?>("IdEstadoDePago")
+                        .HasColumnType("int")
+                        .HasColumnName("ID_ESTADO_DE_PAGO");
+
+                    b.HasKey("IdClientePlanProducto");
+
+                    b.ToTable("TEMP_HIS_CUB_PRIMER_CUOTA", "Ventas");
+                });
+
             modelBuilder.Entity("SaludSa.Ventas.Core.Certificado.Entidades.Venta", b =>
                 {
                     b.Property<Guid>("IdVentas")
@@ -596,8 +618,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
                     b.Property<string>("Telefonos")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("UsuarioCreacion")
                         .IsRequired()

@@ -5,6 +5,7 @@ using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
 using ClavesLoggingCore = SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesLogging;
 
+
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
 /// <summary>
@@ -16,8 +17,7 @@ public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
     private readonly ILoggerPort _loggerEventGrid;
 
     public ObtencionDatosEmpresaServicio(
-        DependenciasGrpcClientes grpcClientes,
-        ILoggerPort loggerEventGrid)
+        DependenciasGrpcClientes grpcClientes, ILoggerPort loggerEventGrid)
     {
         _grpcClientes = grpcClientes ?? throw new ArgumentNullException(nameof(grpcClientes));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
@@ -27,7 +27,7 @@ public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
     {
         try
         {
-            var (idAffinity, encontrado) = await _grpcClientes.UsuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
+            var (idAffinity, encontrado, _, _) = await _grpcClientes.UsuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
                 idCompania, cancellationToken);
 
             if (encontrado && idAffinity.HasValue)
@@ -58,19 +58,8 @@ public class ObtencionDatosEmpresaServicio : IObtencionDatosEmpresaServicio
             return idEmpresa.Value;
         }
 
-        var excepcion = new InvalidOperationException(
+        throw new InvalidOperationException(
             $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {idCompania}. " +
             "El idSponsor debe estar configurado en CompaniaNegocio y obtenerse del token del usuario.");
-        
-        _loggerEventGrid.Error(
-            "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC",
-            excepcion,
-            new Dictionary<string, string>
-            {
-                { ClavesLoggingInfra.IdCompania, idCompania.ToString() },
-                { ClavesLoggingCore.IdVentas, idVentas.ToString() }
-            });
-
-        throw excepcion;
     }
 }

@@ -1,13 +1,16 @@
 using System.Dynamic;
+using System.Linq;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Aplicacion.Servicios;
 using Reportes.Dominio.Entidades;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Aplicacion.CasosDeUso;
 
@@ -15,25 +18,25 @@ namespace Reportes.Aplicacion.CasosDeUso;
 /// Servicio principal para exportar reportes
 /// Coordina la obtención de datos, creación del reporte y exportación al formato solicitado
 /// </summary>
-public class ExportService
+public class ExportService : IExportService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly IConfiguration _configuration;
-    private readonly ILogger<ExportService> _logger;
+    private readonly ILoggerPort? _logger;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly Dictionary<TipoReporte, Type> _providerTypes;
 
     /// <summary>
-    /// Inicializa el servicio con el proveedor de servicios, configuración y logger.
+    /// Inicializa el servicio con el proveedor de servicios, configuración y logger (opcional, ILoggerPort para EventGrid).
     /// </summary>
     public ExportService(
         IServiceProvider serviceProvider,
         IConfiguration configuration,
-        ILogger<ExportService> logger)
+        ILoggerPort? logger = null)
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _logger = logger;
 
         // Configurar opciones de JSON para coincidir con la configuración del API
         // (camelCase y enums como strings)
@@ -59,7 +62,8 @@ public class ExportService
             { TipoReporte.AlertasCancelacionesVendedor, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorItemDto>) },
             { TipoReporte.AlertasDevoluciones, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesItemDto>) },
             { TipoReporte.MovimientoAgencias, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasExportarRequest, Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto>) },
-            { TipoReporte.Siniestros, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteSiniestrosExportarRequest, Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto>) }
+            { TipoReporte.Siniestros, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteSiniestrosExportarRequest, Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto>) },
+            { TipoReporte.Digitalizacion, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDigitalizacionExportarRequest, Reportes.Aplicacion.DTOs.ReporteDigitalizacionItemDto>) }
         };
     }
 
@@ -75,49 +79,107 @@ public class ExportService
     public async Task<(byte[] ArchivoBytes, int CantidadRegistros)> ExportAsync<TRequest, TItem>(
         TipoReporte tipoReporte,
         ExportarReporteRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) where TRequest : class
     {
         try
         {
-            if (!_providerTypes.TryGetValue(tipoReporte, out _))
-            {
-                throw new NotSupportedException($"No existe un proveedor de datos configurado para el tipo de reporte '{tipoReporte}'");
-            }
-
-            var providerType = _providerTypes[tipoReporte];
-            var provider = _serviceProvider.GetRequiredService(providerType) as IReporteDataProvider<TRequest, TItem>;
-            
-            if (provider == null)
-            {
-                throw new InvalidOperationException($"No se pudo resolver el proveedor de datos para {tipoReporte}");
-            }
-
+            var provider = ObtenerProveedorDatos<TRequest, TItem>(tipoReporte);
             var filtros = DeserializarFiltros<TRequest>(request.Filtros, tipoReporte);
-
             var datos = await provider.ObtenerDatosAsync(filtros, cancellationToken);
 
-            byte[]? logo = null;
-            if (!string.IsNullOrEmpty(request.SponsorId))
-            {
-                logo = await ObtenerLogoAsync(request.SponsorId);
-            }
-
+            var (nombreSponsor, logo) = await ObtenerDatosSponsor(request, filtros, cancellationToken);
             var fechaDesde = ExtraerFechaDesde(filtros);
             var fechaHasta = ExtraerFechaHasta(filtros);
 
-            var reporte = CrearReporte(tipoReporte, request.NombreReporte, datos, logo, fechaDesde, fechaHasta);
+            var archivoBytes = ConstruirReporteConBuilder(
+                tipoReporte,
+                request,
+                datos,
+                nombreSponsor,
+                logo,
+                fechaDesde,
+                fechaHasta);
 
-            var strategyFactory = _serviceProvider.GetRequiredService<ExportStrategyFactory>();
-            var strategy = strategyFactory.Create(request.TipoExportacion);
+            return (archivoBytes, datos.Count);
+        }
+        catch (Exception ex)
+        {
+            _logger?.Error($"Error al exportar reporte {tipoReporte}: {ex.Message}", ex);
 
-            var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
+            // Relanzar la excepción con contexto adicional sobre el tipo de reporte
+            throw new InvalidOperationException(
+                $"Error al exportar el reporte de tipo '{tipoReporte}'. " +
+                $"Ver logs para más detalles. Error original: {ex.Message}",
+                ex);
+        }
+    }
 
-            builder.AddHeader(reporte.Titulo, fechaDesde, fechaHasta);
-            
-            if (logo != null)
-            {
-                builder.AddLogo(logo);
-            }
+    private IReporteDataProvider<TRequest, TItem> ObtenerProveedorDatos<TRequest, TItem>(TipoReporte tipoReporte)
+    {
+        if (!_providerTypes.TryGetValue(tipoReporte, out var providerType))
+        {
+            throw new NotSupportedException($"No existe un proveedor de datos configurado para el tipo de reporte '{tipoReporte}'");
+        }
+
+        var provider = _serviceProvider.GetRequiredService(providerType) as IReporteDataProvider<TRequest, TItem>;
+        
+        if (provider == null)
+        {
+            throw new InvalidOperationException($"No se pudo resolver el proveedor de datos para {tipoReporte}");
+        }
+
+        return provider;
+    }
+
+    private async Task<(string? NombreSponsor, byte[]? Logo)> ObtenerDatosSponsor<TRequest>(
+        ExportarReporteRequest request,
+        TRequest filtros,
+        CancellationToken cancellationToken) where TRequest : class
+    {
+        var sponsorId = request.SponsorId;
+        if (string.IsNullOrEmpty(sponsorId))
+        {
+            sponsorId = ExtraerSponsorIdDesdeFiltros(filtros);
+        }
+
+        if (string.IsNullOrEmpty(sponsorId))
+        {
+            return (null, null);
+        }
+
+        var datosSponsorServicio = _serviceProvider.GetRequiredService<IObtenerDatosSponsorParaReporteServicio>();
+        return await datosSponsorServicio.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
+    }
+
+    private byte[] ConstruirReporteConBuilder<TItem>(
+        TipoReporte tipoReporte,
+        ExportarReporteRequest request,
+        List<TItem> datos,
+        string? nombreSponsor,
+        byte[]? logo,
+        DateTime? fechaDesde,
+        DateTime? fechaHasta)
+    {
+        var reporte = CrearReporte(tipoReporte, request.NombreReporte, datos, logo, fechaDesde, fechaHasta);
+        var strategyFactory = _serviceProvider.GetRequiredService<ExportStrategyFactory>();
+        var strategy = strategyFactory.Create(request.TipoExportacion);
+        var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
+
+        builder.AddHeader(reporte.Titulo, fechaDesde, fechaHasta);
+
+        if (logo != null)
+        {
+            builder.AddLogo(logo);
+        }
+
+        if (!string.IsNullOrEmpty(nombreSponsor))
+        {
+            builder.AddSponsorNombre(nombreSponsor);
+        }
+
+        // Extraer y establecer filtros de productos, grupo de productos, plan y zonificación para la fila 5
+        var (grupoProductos, productos, plan, filtrosZonificacion) = ExtraerFiltrosProductosYZonificacion(request.Filtros);
+        builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, filtrosZonificacion);
 
             // Procesar columnas dinámicas si el tipo de reporte lo requiere
             ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
@@ -127,15 +189,311 @@ public class ExportService
                 builder.AddMensajeSinDatos("No se encontraron registros para los filtros aplicados");
             }
 
-            var archivoBytes = builder.Build();
+        return builder.Build();
+    }
 
-            return (archivoBytes, datos.Count);
-        }
-        catch (Exception ex)
+    /// <summary>
+    /// Convierte un JsonElement a string de manera legible para mostrar en el Excel.
+    /// Maneja arrays, strings, números, booleanos, etc.
+    /// </summary>
+    private static string ConvertirValorFiltroAString(System.Text.Json.JsonElement elemento)
+    {
+        return elemento.ValueKind switch
         {
-            _logger.LogError(ex, "Error al exportar reporte {TipoReporte}: {Mensaje}", tipoReporte, ex.Message);
-            throw;
+            System.Text.Json.JsonValueKind.String => elemento.GetString() ?? string.Empty,
+            System.Text.Json.JsonValueKind.Number => elemento.GetRawText(),
+            System.Text.Json.JsonValueKind.True => "Sí",
+            System.Text.Json.JsonValueKind.False => "No",
+            System.Text.Json.JsonValueKind.Array => ConvertirArrayAString(elemento),
+            System.Text.Json.JsonValueKind.Null => string.Empty,
+            _ => elemento.GetRawText()
+        };
+    }
+
+    /// <summary>
+    /// Convierte un array JSON a string separado por comas.
+    /// Si los elementos son objetos con "nombre" o "name", usa ese valor para mostrar nombres legibles.
+    /// </summary>
+    private static string ConvertirArrayAString(System.Text.Json.JsonElement arrayElement)
+    {
+        if (arrayElement.GetArrayLength() == 0)
+        {
+            return string.Empty;
         }
+
+        var valores = new List<string>();
+        foreach (var item in arrayElement.EnumerateArray())
+        {
+            var valor = item.ValueKind switch
+            {
+                System.Text.Json.JsonValueKind.Object => ExtraerNombreDeObjetoFiltro(item),
+                System.Text.Json.JsonValueKind.String => item.GetString(),
+                System.Text.Json.JsonValueKind.Number => item.GetRawText(),
+                System.Text.Json.JsonValueKind.True => "Sí",
+                System.Text.Json.JsonValueKind.False => "No",
+                _ => item.GetRawText()
+            };
+
+            if (!string.IsNullOrWhiteSpace(valor))
+            {
+                valores.Add(valor);
+            }
+        }
+
+        return string.Join(", ", valores);
+    }
+
+    /// <summary>
+    /// Extrae el nombre para mostrar desde un objeto de filtro (id, nombre, codigo).
+    /// Prioridad: nombre, name, codigo, id.
+    /// </summary>
+    private static string? ExtraerNombreDeObjetoFiltro(System.Text.Json.JsonElement objeto)
+    {
+        if (objeto.TryGetProperty("nombre", out var n) && !string.IsNullOrWhiteSpace(n.GetString()))
+            return n.GetString();
+        if (objeto.TryGetProperty("name", out var name) && !string.IsNullOrWhiteSpace(name.GetString()))
+            return name.GetString();
+        if (objeto.TryGetProperty("codigo", out var c) && !string.IsNullOrWhiteSpace(c.GetString()))
+            return c.GetString();
+        if (objeto.TryGetProperty("id", out var id))
+            return id.ValueKind == System.Text.Json.JsonValueKind.Number ? id.GetRawText() : id.GetString();
+        return null;
+    }
+
+    /// <summary>
+    /// Extrae los filtros de productos, grupo de productos, plan y zonificación del JsonElement.
+    /// Si existe "filtrosNombres", lo usa para mostrar nombres en lugar de códigos/IDs.
+    /// Si no vienen valores, retorna null para que se muestre "Todos".
+    /// Los filtros de zonificación retornan (NombreFiltro, Valor) para mostrar ej. "Agencia: Sucursal Centro" en lugar de "650".
+    /// Respeta la jerarquía: si grupoProductos es "Todos", no retorna productos ni plan.
+    /// </summary>
+    private static (string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion) ExtraerFiltrosProductosYZonificacion(System.Text.Json.JsonElement filtros)
+    {
+        if (filtros.ValueKind != System.Text.Json.JsonValueKind.Object)
+        {
+            return (null, null, null, Array.Empty<(string, string)>());
+        }
+
+        // Prioridad: si existe filtrosNombres, usarlo para mostrar nombres legibles
+        if (filtros.TryGetProperty("filtrosNombres", out var fn) && fn.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            return ExtraerFiltrosDesdeFiltrosNombres(filtros, fn);
+        }
+
+        var grupoProductos = ExtraerGrupoProductos(filtros);
+        var productos = ExtraerProductos(filtros);
+        var plan = ExtraerPlan(filtros);
+        var filtrosZonificacion = ExtraerFiltrosZonificacionConNombres(filtros);
+
+        // Jerarquía: si grupoProductos es "Todos", no mostrar productos ni plan
+        if (EsTodos(grupoProductos))
+        {
+            productos = null;
+            plan = null;
+        }
+
+        return (grupoProductos, productos, plan, filtrosZonificacion);
+    }
+
+    /// <summary>
+    /// Extrae valores para Excel desde filtrosNombres (nombres legibles en lugar de códigos).
+    /// </summary>
+    private static (string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion) ExtraerFiltrosDesdeFiltrosNombres(System.Text.Json.JsonElement filtros, System.Text.Json.JsonElement filtrosNombres)
+    {
+        var grupoProductos = BuscarNombreEnFiltrosNombres(filtrosNombres, "grupoProducto", "GrupoProducto", "gruposProducto", "GruposProducto");
+        var productos = BuscarNombreEnFiltrosNombres(filtrosNombres, "productos", "Productos");
+        var plan = BuscarNombreEnFiltrosNombres(filtrosNombres, "plan", "Plan", "planes", "Planes");
+
+        // Zonificación: puede venir en filtrosNombres.filtrosDinamicos
+        var filtrosZonificacion = new List<(string Etiqueta, string Valor)>();
+        if (filtrosNombres.TryGetProperty("filtrosDinamicos", out var fdNombres) && fdNombres.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            foreach (var prop in fdNombres.EnumerateObject())
+            {
+                if (prop.Value.ValueKind == System.Text.Json.JsonValueKind.Null) continue;
+                if (!ClavesZonificacion.Contains(prop.Name)) continue;
+
+                var valor = NormalizarValorFiltro(prop.Value);
+                if (!string.IsNullOrWhiteSpace(valor))
+                {
+                    filtrosZonificacion.Add((ObtenerNombreFiltroParaMostrar(prop.Name), valor));
+                }
+            }
+        }
+
+        // Si no hay filtrosNombres para zonificación, usar los originales de filtros (que pueden tener objetos id+nombre)
+        if (filtrosZonificacion.Count == 0)
+        {
+            filtrosZonificacion = ExtraerFiltrosZonificacionConNombres(filtros);
+        }
+
+        if (EsTodos(grupoProductos))
+        {
+            productos = null;
+            plan = null;
+        }
+
+        return (grupoProductos, productos, plan, filtrosZonificacion);
+    }
+
+    private static string? BuscarNombreEnFiltrosNombres(System.Text.Json.JsonElement filtrosNombres, params string[] nombresPosibles)
+    {
+        foreach (var nombre in nombresPosibles)
+        {
+            if (filtrosNombres.TryGetProperty(nombre, out var el) && el.ValueKind != System.Text.Json.JsonValueKind.Null)
+            {
+                var v = NormalizarValorFiltro(el);
+                if (!string.IsNullOrWhiteSpace(v)) return v;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Extrae el filtro de grupo de productos del JsonElement.
+    /// Incluye "grupoProducto" (singular) que envía el frontend de cancelaciones.
+    /// </summary>
+    private static string? ExtraerGrupoProductos(System.Text.Json.JsonElement filtros)
+    {
+        var nombresPosibles = new[] { "grupoProducto", "GrupoProducto", "grupoProductos", "GrupoProductos", "gruposProducto", "GruposProducto", "grupoRecursos", "GrupoRecursos" };
+        return BuscarYNormalizarValor(filtros, nombresPosibles);
+    }
+
+    /// <summary>
+    /// Extrae el filtro de productos del JsonElement, buscando en diferentes variaciones del nombre.
+    /// </summary>
+    private static string? ExtraerProductos(System.Text.Json.JsonElement filtros)
+    {
+        var nombresPosibles = new[] { "productos", "Productos" };
+        return BuscarYNormalizarValor(filtros, nombresPosibles);
+    }
+
+    /// <summary>
+    /// Extrae el filtro de plan del JsonElement.
+    /// </summary>
+    private static string? ExtraerPlan(System.Text.Json.JsonElement filtros)
+    {
+        var nombresPosibles = new[] { "plan", "Plan", "planes", "Planes" };
+        return BuscarYNormalizarValor(filtros, nombresPosibles);
+    }
+
+    /// <summary>
+    /// Verifica si un valor de filtro es "Todos" (case-insensitive).
+    /// </summary>
+    private static bool EsTodos(string? valor)
+    {
+        return !string.IsNullOrWhiteSpace(valor) && 
+               valor.Equals("Todos", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Extrae los filtros de zonificación con sus nombres reales (Agencia, Región, Zona, etc.).
+    /// Prioridad: 1) filtrosDinamicos (agencia, region, zona, sucursal, provincia, ciudad), 2) propiedades en raíz.
+    /// Retorna lista vacía si no hay filtros de zonificación (no mostrar "Zonificación: Todos").
+    /// </summary>
+    private static List<(string Etiqueta, string Valor)> ExtraerFiltrosZonificacionConNombres(System.Text.Json.JsonElement filtros)
+    {
+        var resultado = new List<(string Etiqueta, string Valor)>();
+
+        // 1. Buscar dentro de filtrosDinamicos (estructura principal que envía el frontend)
+        if (filtros.TryGetProperty("filtrosDinamicos", out var fd) && fd.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            AgregarFiltrosZonificacionDesdeJson(fd, resultado);
+        }
+
+        // 2. Si no hay nada en filtrosDinamicos, buscar propiedades de zonificación en la raíz
+        if (resultado.Count == 0)
+        {
+            AgregarFiltrosZonificacionDesdeJson(filtros, resultado, excluirEstándar: true);
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Mapea el nombre técnico del filtro al nombre para mostrar en Excel.
+    /// </summary>
+    private static string ObtenerNombreFiltroParaMostrar(string clave)
+    {
+        return clave.ToLowerInvariant() switch
+        {
+            "region" => "Región",
+            "zona" => "Zona",
+            "sucursal" => "Sucursal",
+            "agencia" => "Agencia",
+            "provincia" => "Provincia",
+            "ciudad" => "Ciudad",
+            _ => FormatearNombrePropiedad(clave)
+        };
+    }
+
+    private static string FormatearNombrePropiedad(string clave)
+    {
+        if (string.IsNullOrWhiteSpace(clave)) return clave;
+        return char.ToUpperInvariant(clave[0]) + (clave.Length > 1 ? clave[1..].ToLowerInvariant() : string.Empty);
+    }
+
+    /// <summary>
+    /// Claves conocidas de filtros de zonificación (para extraer de la raíz).
+    /// </summary>
+    private static readonly HashSet<string> ClavesZonificacion = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "region", "zona", "sucursal", "agencia", "provincia", "ciudad"
+    };
+
+    private static void AgregarFiltrosZonificacionDesdeJson(
+        System.Text.Json.JsonElement elemento,
+        List<(string Etiqueta, string Valor)> resultado,
+        bool excluirEstándar = false)
+    {
+        var filtrosExcluidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "fechaDesde", "fechaHasta", "tipoFecha", "grupoProducto", "gruposProducto", "grupoProductos",
+            "productos", "plan", "planes", "sponsors", "vendedores", "tipoReporte", "tipoCancelacion",
+            "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres"
+        };
+
+        foreach (var prop in elemento.EnumerateObject())
+        {
+            if (prop.Value.ValueKind == System.Text.Json.JsonValueKind.Null) continue;
+            if (excluirEstándar)
+            {
+                if (filtrosExcluidos.Contains(prop.Name)) continue;
+                if (!ClavesZonificacion.Contains(prop.Name)) continue;
+            }
+
+            var valor = NormalizarValorFiltro(prop.Value);
+            if (!string.IsNullOrWhiteSpace(valor))
+            {
+                var etiqueta = ObtenerNombreFiltroParaMostrar(prop.Name);
+                resultado.Add((etiqueta, valor));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Busca un valor en el JsonElement usando una lista de nombres posibles y lo normaliza.
+    /// </summary>
+    private static string? BuscarYNormalizarValor(System.Text.Json.JsonElement filtros, string[] nombresPosibles)
+    {
+        foreach (var nombre in nombresPosibles)
+        {
+            if (filtros.TryGetProperty(nombre, out var elemento) && elemento.ValueKind != System.Text.Json.JsonValueKind.Null)
+            {
+                return NormalizarValorFiltro(elemento);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Normaliza un valor de filtro: lo convierte a string y retorna null si está vacío.
+    /// </summary>
+    private static string? NormalizarValorFiltro(System.Text.Json.JsonElement elemento)
+    {
+        var valor = ConvertirValorFiltroAString(elemento);
+        return string.IsNullOrWhiteSpace(valor) ? null : valor;
     }
 
     private TRequest DeserializarFiltros<TRequest>(System.Text.Json.JsonElement filtros, TipoReporte tipoReporte)
@@ -154,35 +512,6 @@ public class ExportService
         catch (JsonException ex)
         {
             throw new ArgumentException("Los filtros proporcionados no son válidos para el tipo de reporte solicitado", ex);
-        }
-    }
-
-    private async Task<byte[]?> ObtenerLogoAsync(string sponsorId)
-    {
-        try
-        {
-            var logoPath = _configuration["Exportacion:LogoPath"];
-            if (string.IsNullOrEmpty(logoPath))
-            {
-                _logger.LogWarning("Ruta de logos no configurada en appsettings");
-                return null;
-            }
-
-            var rutaCompleta = Path.Combine(logoPath, $"{sponsorId}.png");
-            
-            if (!File.Exists(rutaCompleta))
-            {
-                _logger.LogWarning("Logo no encontrado para SponsorId: {SponsorId} en ruta: {Ruta}", sponsorId, rutaCompleta);
-                return null;
-            }
-
-            var logoBytes = await File.ReadAllBytesAsync(rutaCompleta);
-            return logoBytes;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Error al obtener logo para SponsorId: {SponsorId}", sponsorId);
-            return null;
         }
     }
 
@@ -301,6 +630,88 @@ public class ExportService
     }
 
     /// <summary>
+    /// Extrae el sponsorId desde los filtros usando reflexión. Busca en "Sponsors" (lista), "sponsors" (lista), "SponsorId" o "IdCompania".
+    /// </summary>
+    private static string? ExtraerSponsorIdDesdeFiltros<TRequest>(TRequest filtros) where TRequest : class
+    {
+        if (filtros == null)
+        {
+            return null;
+        }
+
+        var tipo = typeof(TRequest);
+
+        // Buscar en orden de prioridad: Sponsors (lista) -> SponsorId -> IdCompania
+        var sponsorIdDesdeLista = ExtraerSponsorIdDesdeLista(tipo, filtros);
+        if (!string.IsNullOrWhiteSpace(sponsorIdDesdeLista))
+        {
+            return sponsorIdDesdeLista;
+        }
+
+        var sponsorIdDesdePropiedad = ExtraerSponsorIdDesdePropiedad(tipo, filtros);
+        if (!string.IsNullOrWhiteSpace(sponsorIdDesdePropiedad))
+        {
+            return sponsorIdDesdePropiedad;
+        }
+
+        return ExtraerIdCompaniaDesdePropiedad(tipo, filtros);
+    }
+
+    /// <summary>
+    /// Extrae el sponsorId desde una propiedad de lista (Sponsors o sponsors).
+    /// </summary>
+    private static string? ExtraerSponsorIdDesdeLista(Type tipo, object filtros)
+    {
+        var propiedadSponsors = tipo.GetProperty("Sponsors") ?? tipo.GetProperty("sponsors");
+        if (propiedadSponsors == null)
+        {
+            return null;
+        }
+
+        var valorSponsors = propiedadSponsors.GetValue(filtros);
+        if (valorSponsors is not System.Collections.IList sponsors || sponsors.Count == 0)
+        {
+            return null;
+        }
+
+        var primerSponsor = sponsors[0];
+        var sponsorId = primerSponsor?.ToString();
+        return string.IsNullOrWhiteSpace(sponsorId) ? null : sponsorId;
+    }
+
+    /// <summary>
+    /// Extrae el sponsorId desde una propiedad string (SponsorId o sponsorId).
+    /// </summary>
+    private static string? ExtraerSponsorIdDesdePropiedad(Type tipo, object filtros)
+    {
+        var propiedadSponsorId = tipo.GetProperty("SponsorId") ?? tipo.GetProperty("sponsorId");
+        if (propiedadSponsorId == null)
+        {
+            return null;
+        }
+
+        var valorSponsorId = propiedadSponsorId.GetValue(filtros);
+        var sponsorId = valorSponsorId?.ToString();
+        return string.IsNullOrWhiteSpace(sponsorId) ? null : sponsorId;
+    }
+
+    /// <summary>
+    /// Extrae el IdCompania desde una propiedad string (IdCompania o idcompania).
+    /// </summary>
+    private static string? ExtraerIdCompaniaDesdePropiedad(Type tipo, object filtros)
+    {
+        var propiedadIdCompania = tipo.GetProperty("IdCompania") ?? tipo.GetProperty("idcompania");
+        if (propiedadIdCompania == null)
+        {
+            return null;
+        }
+
+        var valorIdCompania = propiedadIdCompania.GetValue(filtros);
+        var idCompania = valorIdCompania?.ToString();
+        return string.IsNullOrWhiteSpace(idCompania) ? null : idCompania;
+    }
+
+    /// <summary>
     /// Procesa los datos y agrega la tabla al builder, aplicando procesamiento de columnas dinámicas si es necesario.
     /// </summary>
     private void ProcesarYAgregarTabla<TItem>(
@@ -309,32 +720,149 @@ public class ExportService
         List<TItem> datos,
         Dictionary<string, string>? columnMappings)
     {
-        // Tipos de reporte que requieren procesamiento de columnas dinámicas desde DESCRIPCION_JSON
-        var tiposConColumnasDinamicas = new[]
+        if (RequiereColumnasDinamicas(tipoReporte))
         {
-            TipoReporte.Cancelaciones
-            // Agregar otros tipos de reporte aquí cuando se necesite
-        };
-
-        if (tiposConColumnasDinamicas.Contains(tipoReporte))
-        {
-            // Procesar columnas dinámicas desde DESCRIPCION_JSON
-            var servicioColumnasDinamicas = _serviceProvider.GetRequiredService<ProcesarColumnasDinamicasService>();
-            var datosProcesados = servicioColumnasDinamicas.ProcesarConColumnasDinamicas(datos, "DescripcionJson");
-            
-            // Llamar al método genérico con ExpandoObject usando reflexión
-            var metodoAddTable = typeof(IReporteBuilder).GetMethod("AddTable");
-            if (metodoAddTable != null)
-            {
-                var metodoGenerico = metodoAddTable.MakeGenericMethod(typeof(System.Dynamic.ExpandoObject));
-                metodoGenerico.Invoke(builder, new object[] { datosProcesados, columnMappings ?? new Dictionary<string, string>() });
-            }
+            ProcesarYAgregarTablaConColumnasDinamicas(builder, datos, columnMappings);
         }
         else
         {
-            // Usar el método genérico normal sin procesamiento dinámico
             builder.AddTable(datos, columnMappings);
         }
+    }
+
+    /// <summary>
+    /// Verifica si el tipo de reporte requiere procesamiento de columnas dinámicas.
+    /// </summary>
+    private static bool RequiereColumnasDinamicas(TipoReporte tipoReporte)
+    {
+        var tiposConColumnasDinamicas = new[]
+        {
+            TipoReporte.VentasDesempeno,
+            TipoReporte.Cancelaciones,
+            TipoReporte.Totales
+        };
+
+        return tiposConColumnasDinamicas.Contains(tipoReporte);
+    }
+
+    /// <summary>
+    /// Procesa los datos con columnas dinámicas y agrega la tabla al builder.
+    /// </summary>
+    private void ProcesarYAgregarTablaConColumnasDinamicas<TItem>(
+        IReporteBuilder builder,
+        List<TItem> datos,
+        Dictionary<string, string>? columnMappings)
+    {
+        var servicioColumnasDinamicas = _serviceProvider.GetRequiredService<ProcesarColumnasDinamicasService>();
+        var datosProcesados = servicioColumnasDinamicas.ProcesarConColumnasDinamicas(datos, "DescripcionJson");
+        
+        if (datosProcesados == null || datosProcesados.Count == 0)
+        {
+            builder.AddTable(datos, columnMappings);
+            return;
+        }
+
+        var mapeoFinal = ConstruirMapeoFinal<TItem>(datosProcesados, columnMappings);
+        AgregarTablaConReflexion(builder, datosProcesados, mapeoFinal);
+    }
+
+    /// <summary>
+    /// Construye el mapeo final combinando el mapeo de atributos con las columnas dinámicas y el mapeo personalizado.
+    /// </summary>
+    private static Dictionary<string, string> ConstruirMapeoFinal<TItem>(
+        List<ExpandoObject> datosProcesados,
+        Dictionary<string, string>? columnMappings)
+    {
+        var mapeoNombres = GenerarMapeoNombresDesdeAtributos<TItem>();
+        AgregarColumnasDinamicasAlMapeo(mapeoNombres, datosProcesados);
+        
+        var mapeoFinal = new Dictionary<string, string>(mapeoNombres, StringComparer.OrdinalIgnoreCase);
+        AplicarMapeoPersonalizado(mapeoFinal, columnMappings);
+        
+        return mapeoFinal;
+    }
+
+    /// <summary>
+    /// Agrega las columnas dinámicas al mapeo de nombres.
+    /// </summary>
+    private static void AgregarColumnasDinamicasAlMapeo(
+        Dictionary<string, string> mapeoNombres,
+        List<ExpandoObject> datosProcesados)
+    {
+        var primerRegistro = datosProcesados.FirstOrDefault() as IDictionary<string, object>;
+        if (primerRegistro == null)
+        {
+            return;
+        }
+
+        var columnasDinamicas = primerRegistro.Keys
+            .Where(clave => !mapeoNombres.ContainsKey(clave));
+
+        foreach (var clave in columnasDinamicas)
+        {
+            mapeoNombres[clave] = clave.ToUpper();
+        }
+    }
+
+    /// <summary>
+    /// Aplica el mapeo personalizado del request al mapeo final (el del request tiene prioridad).
+    /// </summary>
+    private static void AplicarMapeoPersonalizado(
+        Dictionary<string, string> mapeoFinal,
+        Dictionary<string, string>? columnMappings)
+    {
+        if (columnMappings == null)
+        {
+            return;
+        }
+
+        foreach (var kvp in columnMappings)
+        {
+            mapeoFinal[kvp.Key] = kvp.Value;
+        }
+    }
+
+    /// <summary>
+    /// Agrega la tabla al builder usando reflexión para invocar el método genérico con ExpandoObject.
+    /// </summary>
+    private static void AgregarTablaConReflexion(
+        IReporteBuilder builder,
+        List<ExpandoObject> datosProcesados,
+        Dictionary<string, string> mapeoFinal)
+    {
+        var metodoAddTable = typeof(IReporteBuilder).GetMethod("AddTable");
+        if (metodoAddTable == null)
+        {
+            return;
+        }
+
+        var metodoGenerico = metodoAddTable.MakeGenericMethod(typeof(ExpandoObject));
+        metodoGenerico.Invoke(builder, new object[] { datosProcesados, mapeoFinal });
+    }
+
+    /// <summary>
+    /// Genera un diccionario de mapeo de nombres de propiedades a nombres de columnas
+    /// basado en los atributos ExcelColumnAttribute del tipo.
+    /// </summary>
+    /// <typeparam name="T">Tipo del DTO</typeparam>
+    /// <returns>Diccionario con mapeo de nombres de propiedades a nombres de columnas</returns>
+    private static Dictionary<string, string> GenerarMapeoNombresDesdeAtributos<T>()
+    {
+        var tipo = typeof(T);
+        var propiedades = tipo.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        var mapeo = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var propiedad in propiedades)
+        {
+            var atributo = propiedad.GetCustomAttribute<ExcelColumnAttribute>();
+            if (atributo != null && !string.IsNullOrWhiteSpace(atributo.Name))
+            {
+                // Mapear el nombre de la propiedad C# al nombre del atributo ExcelColumn
+                mapeo[propiedad.Name] = atributo.Name;
+            }
+        }
+
+        return mapeo;
     }
 }
 

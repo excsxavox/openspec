@@ -46,8 +46,8 @@ public class ValidarCorreoCasoDeUso
     /// <param name="solicitud">Solicitud con el correo a validar</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta con URL de autenticación OAuth</returns>
-    /// <exception cref="ValidacionDominioExcepcion">Si el formato del correo es inválido o el usuario no está activo</exception>
-    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe en el sistema</exception>
+    /// <exception cref="ValidacionDominioException">Si el formato del correo es inválido o el usuario no está activo</exception>
+    /// <exception cref="UsuarioNoEncontradoException">Si el usuario no existe en el sistema</exception>
     public async Task<ValidarCorreoRespuesta> EjecutarAsync(
         ValidarCorreoSolicitud solicitud,
         CancellationToken cancellationToken = default)
@@ -72,12 +72,12 @@ public class ValidarCorreoCasoDeUso
     /// Valida el formato del correo electrónico
     /// </summary>
     /// <param name="correo">Correo a validar</param>
-    /// <exception cref="ValidacionDominioExcepcion">Si el formato del correo es inválido</exception>
+    /// <exception cref="ValidacionDominioException">Si el formato del correo es inválido</exception>
     private void ValidarFormatoCorreo(string correo)
     {
         if (!_validadorCorreo.ValidarFormato(correo))
         {
-            throw new ValidacionDominioExcepcion("El formato del correo electrónico es inválido");
+            throw new ValidacionDominioException("El formato del correo electrónico es inválido");
         }
     }
 
@@ -87,8 +87,8 @@ public class ValidarCorreoCasoDeUso
     /// <param name="correoLimpio">Correo electrónico limpio (sin espacios)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Usuario encontrado y activo</returns>
-    /// <exception cref="UsuarioNoEncontradoExcepcion">Si el usuario no existe</exception>
-    /// <exception cref="ValidacionDominioExcepcion">Si el usuario no está activo</exception>
+    /// <exception cref="UsuarioNoEncontradoException">Si el usuario no existe</exception>
+    /// <exception cref="ValidacionDominioException">Si el usuario no está activo</exception>
     private async Task<UsuarioDto> ObtenerUsuarioActivoAsync(
         string correoLimpio,
         CancellationToken cancellationToken)
@@ -96,12 +96,12 @@ public class ValidarCorreoCasoDeUso
         var usuario = await _servicioClienteUsuarios.ObtenerPorCorreoAsync(correoLimpio, cancellationToken);
         if (usuario == null)
         {
-            throw new UsuarioNoEncontradoExcepcion(correoLimpio);
+            throw new UsuarioNoEncontradoException(correoLimpio);
         }
 
         if (!usuario.Activo)
         {
-            throw new ValidacionDominioExcepcion("El usuario no está activo en el sistema");
+            throw new ValidacionDominioException("El usuario no está activo en el sistema");
         }
 
         return usuario;

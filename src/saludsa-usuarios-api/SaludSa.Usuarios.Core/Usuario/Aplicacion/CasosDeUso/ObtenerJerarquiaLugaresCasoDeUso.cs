@@ -39,7 +39,7 @@ public class ObtenerJerarquiaLugaresCasoDeUso
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta con la jerarquía completa de lugares y zonas</returns>
     /// <exception cref="ArgumentException">Si el ID del tenant es inválido</exception>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si no se encuentran lugares para la compañía</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si no se encuentran lugares para la compañía</exception>
     public async Task<JerarquiaLugaresRespuesta> EjecutarAsync(
         Guid idCompania, // NOTA: Ahora representa IdTenant de CompaniaNegocio
         CancellationToken cancellationToken = default)
@@ -79,7 +79,7 @@ public class ObtenerJerarquiaLugaresCasoDeUso
         }
         catch (InvalidOperationException)
         {
-            throw new EntidadNoEncontradaExcepcion("Lugares", $"No se encontraron lugares para la compañía {idCompania}");
+            throw new EntidadNoEncontradaException("Lugares", $"No se encontraron lugares para la compañía {idCompania}");
         }
     }
 

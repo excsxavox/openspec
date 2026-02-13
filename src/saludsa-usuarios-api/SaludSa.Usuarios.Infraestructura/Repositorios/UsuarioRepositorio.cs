@@ -228,4 +228,25 @@ public class UsuarioRepositorio : IUsuarioRepositorio
             .Distinct()
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<List<UsuarioEntidad>> ObtenerPorLugaresAsync(
+        Guid idCompania,
+        List<Guid> idsLugares,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsLugares == null || idsLugares.Count == 0)
+        {
+            return new List<UsuarioEntidad>();
+        }
+
+        return await _contexto.Usuarios
+            .Where(u => u.IdCompania == idCompania)
+            .Join(
+                _contexto.UsuarioLugares.Where(ul => ul.Activo && idsLugares.Contains(ul.IdLugar)),
+                usuario => usuario.IdUsuario,
+                usuarioLugar => usuarioLugar.IdUsuario,
+                (usuario, usuarioLugar) => usuario)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+    }
 }

@@ -43,7 +43,7 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
     /// <param name="idComponenteUI">ID del componente UI</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de permisos del componente</returns>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si el componente UI no existe</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el componente UI no existe</exception>
     public async Task<IEnumerable<ComponenteUiPermisoDto>> ObtenerPermisosPorComponenteAsync(
         Guid idComponenteUI, 
         CancellationToken cancellationToken = default)
@@ -60,7 +60,7 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
         
         if (!componente.Any())
         {
-            throw new EntidadNoEncontradaExcepcion("ComponenteUI", idComponenteUI);
+            throw new EntidadNoEncontradaException("ComponenteUI", idComponenteUI);
         }
 
         var relaciones = await _repositorio.ObtenerPorComponenteUIAsync(idComponenteUI, cancellationToken);
@@ -68,6 +68,15 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
         return relaciones.Select(r => MapearADto(r));
     }
 
+    /// <summary>
+    /// Asigna un permiso a un componente UI. Si la relación ya existe, la actualiza o reactiva según corresponda
+    /// </summary>
+    /// <param name="idComponenteUI">Identificador único del componente UI</param>
+    /// <param name="dto">Datos del permiso a asignar, incluyendo el identificador del permiso y si está permitido</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la asignación</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Relación ComponenteUI-Permiso creada o actualizada</returns>
+    /// <exception cref="EntidadNoEncontradaException">Cuando el componente UI o el permiso no existen</exception>
     public async Task<ComponenteUiPermisoDto> AsignarPermisoAsync(
         Guid idComponenteUI, 
         AsignarPermisoAComponenteDto dto, 
@@ -90,14 +99,14 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
         
         if (!componente.Any())
         {
-            throw new EntidadNoEncontradaExcepcion("ComponenteUI", idComponenteUI);
+            throw new EntidadNoEncontradaException("ComponenteUI", idComponenteUI);
         }
 
         // Validar que el permiso existe
         var permiso = await _permisoRepositorio.ObtenerPorIdAsync(dto.IdPermiso, cancellationToken);
         if (permiso == null)
         {
-            throw new EntidadNoEncontradaExcepcion("Permiso", dto.IdPermiso);
+            throw new EntidadNoEncontradaException("Permiso", dto.IdPermiso);
         }
 
         // Verificar si ya existe la relación
@@ -155,7 +164,7 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
     /// <param name="idPermiso">ID del permiso a desasignar</param>
     /// <param name="usuarioAuditoria">Usuario que realiza la desasignación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si la relación no existe</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si la relación no existe</exception>
     public async Task DesasignarPermisoAsync(
         Guid idComponenteUI, 
         Guid idPermiso, 
@@ -177,7 +186,7 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
 
         if (relacion == null)
         {
-            throw new EntidadNoEncontradaExcepcion(
+            throw new EntidadNoEncontradaException(
                 "ComponenteUiPermiso", 
                 $"ComponenteUI: {idComponenteUI}, Permiso: {idPermiso}");
         }
@@ -190,6 +199,16 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
         }
     }
 
+    /// <summary>
+    /// Actualiza el estado de permitido de una relación ComponenteUI-Permiso existente
+    /// </summary>
+    /// <param name="idComponenteUI">Identificador único del componente UI</param>
+    /// <param name="idPermiso">Identificador único del permiso</param>
+    /// <param name="permitido">Nuevo valor que indica si el permiso está permitido</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la actualización</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Relación ComponenteUI-Permiso actualizada</returns>
+    /// <exception cref="EntidadNoEncontradaException">Cuando la relación ComponenteUI-Permiso no existe</exception>
     public async Task<ComponenteUiPermisoDto> ActualizarPermisoAsync(
         Guid idComponenteUI, 
         Guid idPermiso, 
@@ -213,7 +232,7 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
 
         if (relacion == null)
         {
-            throw new EntidadNoEncontradaExcepcion(
+            throw new EntidadNoEncontradaException(
                 "ComponenteUiPermiso", 
                 $"ComponenteUI: {idComponenteUI}, Permiso: {idPermiso}");
         }

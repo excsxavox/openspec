@@ -35,7 +35,7 @@ public class CambiarEstadoPerfilCasoDeUso
     /// <param name="usuarioAuditoria">Usuario que realiza la operación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>DTO con información del perfil con su nuevo estado</returns>
-    /// <exception cref="EntidadNoEncontradaExcepcion">Si el perfil no existe</exception>
+    /// <exception cref="EntidadNoEncontradaException">Si el perfil no existe</exception>
     public async Task<PerfilEstadoCambiadoDto> EjecutarAsync(
         Guid idPerfil,
         bool activo,
@@ -52,7 +52,7 @@ public class CambiarEstadoPerfilCasoDeUso
             {
                 _logger.LogWarning("Perfil no encontrado para cambiar estado: {IdPerfil}", idPerfilWarning);
             }
-            throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
+            throw new EntidadNoEncontradaException("Perfil", idPerfil);
         }
 
         // 2. Cambiar el estado del perfil si es necesario

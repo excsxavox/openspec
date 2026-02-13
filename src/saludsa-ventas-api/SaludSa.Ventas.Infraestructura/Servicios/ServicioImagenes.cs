@@ -33,7 +33,37 @@ public class ServicioImagenes : IServicioImagenes
     {
         _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _urlBaseCdn = configuration["CDN:BaseUrl"] ?? string.Empty;
+        
+        // Obtener CDN BaseUrl desde Key Vault usando dos niveles:
+        // 1. Leer "CDNBaseUrlSecret" desde variable de entorno o appsettings.Development.json (contiene el nombre del secreto real)
+        // 2. Leer ese segundo secreto que contiene la URL real
+        const string nombreSecretoConfiguracion = "CDNBaseUrlSecret";
+        
+        // Prioridad: 1) Variable de entorno, 2) appsettings.Development.json
+        var nombreSecretoReal = Environment.GetEnvironmentVariable(nombreSecretoConfiguracion);
+        
+        if (string.IsNullOrEmpty(nombreSecretoReal))
+        {
+            nombreSecretoReal = configuration[nombreSecretoConfiguracion];
+        }
+
+        if (string.IsNullOrEmpty(nombreSecretoReal))
+        {
+            throw new InvalidOperationException(
+                $"No se encontró '{nombreSecretoConfiguracion}' en variable de entorno ni en appsettings.Development.json");
+        }
+
+        var cdnBaseUrl = servicioKeyVault.ObtenerSecretoAsync(nombreSecretoReal)
+            .GetAwaiter()
+            .GetResult();
+
+        if (string.IsNullOrEmpty(cdnBaseUrl))
+        {
+            throw new InvalidOperationException(
+                $"No se encontró el secreto '{nombreSecretoReal}' en Key Vault o está vacío");
+        }
+
+        _urlBaseCdn = cdnBaseUrl;
         _urlMarcaAgua = configuration["BlobStorage:UrlMarcaAgua"] ?? string.Empty;
     }
 

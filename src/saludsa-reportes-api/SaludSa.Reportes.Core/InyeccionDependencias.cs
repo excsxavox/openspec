@@ -26,6 +26,7 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarAlertasDevolucionesCasoDeUso>();
         services.AddScoped<ConsultarMovimientoAgenciasCasoDeUso>();
         services.AddScoped<ConsultarSiniestrosCasoDeUso>();
+        services.AddScoped<ConsultarDigitalizacionCasoDeUso>();
         
         // Registrar servicios de agrupación de casos de uso (reduce parámetros del constructor)
         services.AddScoped<ReporteCasosDeUsoVentas>();
@@ -34,10 +35,12 @@ public static class InyeccionDependencias
         services.AddScoped<ReporteCasosDeUsoAlertas>();
         services.AddScoped<ReporteCasosDeUsoMovimientoAgencias>();
         services.AddScoped<ReporteCasosDeUsoSiniestros>();
+        services.AddScoped<ReporteCasosDeUsoDigitalizacion>();
         services.AddScoped<ReporteCasosDeUsoAgrupados>();
         
         // Registrar servicios de exportación
         services.AddScoped<ExportService>();
+        services.AddScoped<IExportService>(sp => sp.GetRequiredService<ExportService>());
         services.AddScoped<ExportStrategyFactory>();
         services.AddScoped<ExportJobService>();
         
@@ -56,6 +59,7 @@ public static class InyeccionDependencias
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesItemDto>, AlertasDevolucionesDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasExportarRequest, Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto>, MovimientoAgenciasDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteSiniestrosExportarRequest, Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto>, ReporteSiniestrosDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDigitalizacionExportarRequest, Reportes.Aplicacion.DTOs.ReporteDigitalizacionItemDto>, ReporteDigitalizacionDataProvider>();
         
         return services;
     }

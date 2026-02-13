@@ -165,9 +165,6 @@ public class AffinityPropiedadRequest
     [JsonPropertyName("city_id")]
     public int CityId { get; set; }
     
-    [JsonPropertyName("account_type_id")]
-    public int AccountTypeId { get; set; }
-    
     [JsonPropertyName("account")]
     public AffinityAccountRequest? Account { get; set; }
     
@@ -189,9 +186,6 @@ public class AffinityPropiedadRequest
     [JsonPropertyName("email")]
     public string Email { get; set; } = string.Empty;
     
-    [JsonPropertyName("account_online_id")]
-    public int? AccountOnlineId { get; set; }
-    
     [JsonPropertyName("year_construction")]
     public string? YearConstruction { get; set; }
     
@@ -207,12 +201,18 @@ public class AffinityPropiedadRequest
     [JsonPropertyName("numbering")]
     public string? Numbering { get; set; }
     
+    [JsonPropertyName("legal_representative")]
+    public AffinityLegalRepresentativeRequest? LegalRepresentative { get; set; }
+    
     [JsonPropertyName("sale_billing")]
     public AffinityBillingRequest? SaleBilling { get; set; }
     
     [JsonPropertyName("sale_subsidiary")]
     [Required]
     public List<AffinitySubsidiaryRequest> SaleSubsidiary { get; set; } = new();
+    
+    [JsonPropertyName("business_turn_code")]
+    public string? BusinessTurnCode { get; set; }
 }
 
 public class AffinityAccountRequest
@@ -241,6 +241,21 @@ public class AffinityTelephoneRequest
         TelephoneTypeId = telephoneTypeId;
         Telephone = telephone;
     }
+}
+
+public class AffinityLegalRepresentativeRequest
+{
+    [JsonPropertyName("identification")]
+    public string Identification { get; set; } = string.Empty;
+    
+    [JsonPropertyName("firstname")]
+    public string Firstname { get; set; } = string.Empty;
+    
+    [JsonPropertyName("lastname")]
+    public string Lastname { get; set; } = string.Empty;
+    
+    [JsonPropertyName("email")]
+    public string Email { get; set; } = string.Empty;
 }
 
 public class AffinityBillingRequest
