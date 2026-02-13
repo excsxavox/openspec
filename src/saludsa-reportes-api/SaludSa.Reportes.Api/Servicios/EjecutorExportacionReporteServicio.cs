@@ -8,10 +8,10 @@ namespace Reportes.Api.Servicios;
 /// <summary>
 /// Servicio que ejecuta la exportación de reportes delegando al orquestador
 /// y mapea el resultado a la respuesta HTTP correspondiente.
+/// Retorna JSON con fileName y content (base64) para que el frontend no dependa de headers CORS.
 /// </summary>
 public sealed class EjecutorExportacionReporteServicio : IEjecutorExportacionReporteServicio
 {
-    private const string ContentTypeExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     private const string MensajeErrorValidacionExportacionTexto = "Error de validación en exportación";
     private const string MensajeErrorServidor = "Error al procesar la solicitud";
 
@@ -42,7 +42,11 @@ public sealed class EjecutorExportacionReporteServicio : IEjecutorExportacionRep
             cancellationToken);
 
         if (resultado.EsExitoso)
-            return new FileContentResult(resultado.ArchivoBytes!, ContentTypeExcel) { FileDownloadName = resultado.NombreArchivo };
+        {
+            var contenidoBase64 = Convert.ToBase64String(resultado.ArchivoBytes!);
+            var data = new ExportarReporteRespuestaDto(resultado.NombreArchivo!, contenidoBase64);
+            return new OkObjectResult(RespuestaApi<ExportarReporteRespuestaDto>.Exito(data, "Exportación exitosa"));
+        }
 
         if (resultado.EsErrorValidacion)
         {

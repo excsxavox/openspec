@@ -74,7 +74,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// </summary>
     [HttpPost("ventas/exportar")]
     [Tags("Reporte Ventas")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteVentas(
@@ -128,7 +128,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// </summary>
     [HttpPost("totales/exportar")]
     [Tags("Reporte Totales")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteTotales(
@@ -177,7 +177,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// </summary>
     [HttpPost("cancelaciones/exportar")]
     [Tags("Reporte Cancelaciones")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteCancelaciones(
@@ -256,7 +256,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// Exporta el Reporte de Ventas y Desempeño a Excel
     /// </summary>
     [HttpPost("ventas-desempeno/exportar")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteVentasDesempeno(
@@ -336,7 +336,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// Exporta el Reporte de Cuotas Cobradas a Excel
     /// </summary>
     [HttpPost("cuotas-cobradas/exportar")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteCuotasCobradas(
@@ -347,7 +347,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
         try
         {
             request = ConstruirExportarReporteRequest(body);
-            request = request with { NombreArchivo = RegistradorAuditoria.GenerarNombreArchivo(nameof(TipoReporte.CuotasCobradas)) };
+            request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync(nameof(TipoReporte.CuotasCobradas), cancellationToken: cancellationToken) };
 
             LogInicioExportacion(ReporteCuotasCobradas, request);
 
@@ -362,7 +362,9 @@ public class ReporteVentasControlador : ReporteBaseControlador
             LogFinExportacion(ReporteCuotasCobradas, request.NombreArchivo, archivoBytes.Length);
             _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaExitoso(ReporteCuotasCobradas, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros), cancellationToken);
 
-            return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
+            var contenidoBase64 = Convert.ToBase64String(archivoBytes);
+            var data = new ExportarReporteRespuestaDto(request.NombreArchivo, contenidoBase64);
+            return this.Ok(RespuestaApi<ExportarReporteRespuestaDto>.Exito(data, "Exportación exitosa"));
         }
         catch (ArgumentException ex)
         {

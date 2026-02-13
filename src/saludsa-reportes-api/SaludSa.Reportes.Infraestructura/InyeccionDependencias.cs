@@ -1,23 +1,29 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.KeyVault;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Exportacion.Excel;
 using Reportes.Infraestructura.Mapping;
 using Reportes.Infraestructura.Repositorios;
 using Reportes.Infraestructura.Servicios;
 using SaludSa.Compartido.Infraestructura;
-using Reportes.Infraestructura.Workers;
-
 namespace Reportes.Infraestructura;
 
 public static class InyeccionDependencias
 {
-    public static IServiceCollection AgregarInfraestructura(this IServiceCollection services)
+    /// <summary>
+    /// Registra los servicios de la capa de infraestructura de Reportes.
+    /// </summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <param name="configuration">Configuración de la aplicación.</param>
+    /// <returns>Colección de servicios para encadenar.</returns>
+    public static IServiceCollection AgregarInfraestructura(this IServiceCollection services, IConfiguration configuration)
     {
         // Registrar AutoMapper con los perfiles de este proyecto
         services.AddAutoMapper(typeof(ReporteVentasMappingProfile), typeof(ReporteCancelacionesMappingProfile));
@@ -32,7 +38,6 @@ public static class InyeccionDependencias
         // Registrar repositorios
         services.AddScoped<IVentaRepositorio, VentaRepositorio>();
         services.AddScoped<ITotalRepositorio, TotalRepositorio>();
-        services.AddSingleton<IExportJobRepositorio, ExportJobRepositorio>();
         services.AddScoped<ICancelacionRepositorio, CancelacionRepositorio>();
         services.AddScoped<ICuotasCobradasRepositorio, CuotasCobradasRepositorio>();
         services.AddScoped<IAlertasRepositorio, AlertasRepositorio>();
@@ -44,11 +49,13 @@ public static class InyeccionDependencias
         services.AddScoped<IBlobStorageService, BlobStorageService>();
         services.AddScoped<INombreSponsorServicio, NombreSponsorServicio>();
         services.AddScoped<IObtenerDatosSponsorParaReporteServicio, ObtenerDatosSponsorParaReporteServicio>();
-        services.AddSingleton<ServiceBusService>();
-        services.AddHostedService<ServiceBusWorker>();
-        services.AddScoped<IRealtimeNotificationService, SignalRNotificationService>();
+        services.AddScoped<IResolverNombresFiltrosServicio, ResolverNombresFiltrosServicio>();
+        services.AddScoped<IResolverNombresGruposProductoServicio, ResolverNombresGruposProductoServicio>();
 
         services.AddScoped<IVentasDesempenoRepositorio, VentasDesempenoRepositorio>();
+
+        // DbContext para descargas (SQL Server transaccional; opcional si no hay conexión)
+        ConfigurarReportesDescargasDbContext(services, configuration);
         
         // Registrar implementaciones de exportación
         services.AddScoped<IExportStrategy, ExportExcelStrategy>();
@@ -65,10 +72,55 @@ public static class InyeccionDependencias
             var obtenerContextoHttp = sp.GetRequiredService<IObtenerContextoHttpParaAuditoria>();
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
             var obtenerNombrePerfil = sp.GetService<IObtenerNombrePerfilPorUsuario>();
-            return new RegistradorAuditoriaExportacionServicio(auditoria, logger, servicioOrigen, obtenerContextoHttp, httpContextAccessor, obtenerNombrePerfil);
+            var asignadorSecuencial = sp.GetService<IAsignadorSecuencialDescargaServicio>();
+            return new RegistradorAuditoriaExportacionServicio(auditoria, logger, servicioOrigen, obtenerContextoHttp, config, httpContextAccessor, obtenerNombrePerfil, asignadorSecuencial);
         });
         services.AddScoped<IOrquestadorExportacionReporteServicio, OrquestadorExportacionReporteServicio>();
 
         return services;
+    }
+
+    private static void ConfigurarReportesDescargasDbContext(IServiceCollection services, IConfiguration configuration)
+    {
+        var cadenaConexion = configuration.GetConnectionString("ReportesDescargasDatabase");
+        var nombreSecreto = configuration["KeyVault:ReportesDescargasConnectionSecret"]
+            ?? configuration["KeyVault:UsuariosConnectionSecret"];
+        var usaKeyVault = string.IsNullOrEmpty(cadenaConexion) && !string.IsNullOrEmpty(nombreSecreto);
+
+        if (!string.IsNullOrEmpty(cadenaConexion))
+        {
+            services.AddDbContext<ReportesDescargasDbContext>(options =>
+            {
+                options.UseSqlServer(cadenaConexion!, sqlOptions =>
+                {
+                    sqlOptions.CommandTimeout(30);
+                    sqlOptions.EnableRetryOnFailure(maxRetryCount: 3);
+                    sqlOptions.MigrationsAssembly(typeof(ReportesDescargasDbContext).Assembly.FullName);
+                });
+            });
+            services.AddScoped<IDescargaReporteRepositorio, DescargaReporteRepositorio>();
+            services.AddScoped<IAsignadorSecuencialDescargaServicio, AsignadorSecuencialDescargaServicio>();
+            services.AddScoped<IGuardarRegistroDescargaServicio, GuardarRegistroDescargaServicio>();
+        }
+        else if (usaKeyVault)
+        {
+            services.AddDbContext<ReportesDescargasDbContext>((sp, options) =>
+            {
+                var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+                var conexion = keyVault.ObtenerSecretoAsync(nombreSecreto!).GetAwaiter().GetResult();
+                if (!string.IsNullOrEmpty(conexion))
+                {
+                    options.UseSqlServer(conexion, sqlOptions =>
+                    {
+                        sqlOptions.CommandTimeout(30);
+                        sqlOptions.EnableRetryOnFailure(maxRetryCount: 3);
+                        sqlOptions.MigrationsAssembly(typeof(ReportesDescargasDbContext).Assembly.FullName);
+                    });
+                }
+            });
+            services.AddScoped<IDescargaReporteRepositorio, DescargaReporteRepositorio>();
+            services.AddScoped<IAsignadorSecuencialDescargaServicio, AsignadorSecuencialDescargaServicio>();
+            services.AddScoped<IGuardarRegistroDescargaServicio, GuardarRegistroDescargaServicio>();
+        }
     }
 }

@@ -9,8 +9,25 @@ namespace Reportes.Aplicacion.Puertos;
 public interface IRegistradorAuditoriaExportacion
 {
     /// <summary>
-    /// Genera el nombre del archivo con estructura: Rpt{TipoReporte}_{usuario}_{fecha}_{num}.xlsx
+    /// Genera el nombre del archivo con estructura: Rpt{TipoReporte}_{usuario}_{fecha}_{secuencial}.xlsx.
+    /// Usa secuencial de base de datos (recomendado).
     /// </summary>
+    /// <param name="nombreTipoReporte">Tipo o nombre del reporte.</param>
+    /// <param name="fechaDesdeFiltro">Fecha desde del filtro (opcional).</param>
+    /// <param name="fechaHastaFiltro">Fecha hasta del filtro (opcional).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Nombre del archivo con secuencial único.</returns>
+    Task<string> GenerarNombreArchivoAsync(
+        string nombreTipoReporte,
+        DateTime? fechaDesdeFiltro = null,
+        DateTime? fechaHastaFiltro = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Genera el nombre del archivo con estructura: Rpt{TipoReporte}_{usuario}_{fecha}_{num}.xlsx.
+    /// Obsoleto. Usar GenerarNombreArchivoAsync para secuencial desde BD. Este método lanza excepción.
+    /// </summary>
+    [Obsolete("Usar GenerarNombreArchivoAsync para obtener secuencial desde base de datos")]
     string GenerarNombreArchivo(string nombreTipoReporte);
 
     /// <summary>

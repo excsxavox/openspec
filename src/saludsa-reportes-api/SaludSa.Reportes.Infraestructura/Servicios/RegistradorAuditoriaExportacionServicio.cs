@@ -1,22 +1,25 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Reportes.Aplicacion.Contratos;
-using SaludSa.Compartido.Logging.Abstractions;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Infraestructura.Servicios;
 
 /// <summary>
 /// Implementación que registra eventos de auditoría de exportación,
 /// enriqueciendo con contexto HTTP (usuario, perfil, IP).
+/// Genera nombres de archivo con secuencial desde base de datos.
 /// </summary>
 public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAuditoriaExportacion
 {
     private const string ClaveError = "Error";
     private const string ClaveTipoReporte = "TipoReporte";
     private const string ExtensionXlsx = ".xlsx";
+    private const int SecuencialDigitosPorDefecto = 4;
 
     private static readonly JsonSerializerOptions OpcionesJson = new()
     {
@@ -27,21 +30,33 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
 
     private readonly IAuditoriaPort _auditoria;
     private readonly ILoggerPort _logger;
+    private readonly IAsignadorSecuencialDescargaServicio? _asignadorSecuencial;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly IObtenerContextoHttpParaAuditoria _obtenerContextoHttp;
     private readonly IObtenerNombrePerfilPorUsuario? _obtenerNombrePerfil;
     private readonly string _servicioOrigen;
+    private readonly int _secuencialDigitos;
 
     /// <summary>
     /// Inicializa el servicio.
     /// </summary>
+    /// <param name="auditoria">Puerto de auditoría.</param>
+    /// <param name="logger">Logger.</param>
+    /// <param name="servicioOrigen">Nombre del servicio origen.</param>
+    /// <param name="obtenerContextoHttp">Servicio para obtener contexto HTTP.</param>
+    /// <param name="configuration">Configuración (opcional) para SecuencialDescargaDigitos.</param>
+    /// <param name="httpContextAccessor">Acceso al contexto HTTP.</param>
+    /// <param name="obtenerNombrePerfil">Servicio para obtener nombre de perfil.</param>
+    /// <param name="asignadorSecuencial">Asignador de secuencial de descargas.</param>
     public RegistradorAuditoriaExportacionServicio(
         IAuditoriaPort auditoria,
         ILoggerPort logger,
         string servicioOrigen,
         IObtenerContextoHttpParaAuditoria obtenerContextoHttp,
+        IConfiguration? configuration = null,
         IHttpContextAccessor? httpContextAccessor = null,
-        IObtenerNombrePerfilPorUsuario? obtenerNombrePerfil = null)
+        IObtenerNombrePerfilPorUsuario? obtenerNombrePerfil = null,
+        IAsignadorSecuencialDescargaServicio? asignadorSecuencial = null)
     {
         _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -49,6 +64,18 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
         _obtenerContextoHttp = obtenerContextoHttp ?? throw new ArgumentNullException(nameof(obtenerContextoHttp));
         _httpContextAccessor = httpContextAccessor;
         _obtenerNombrePerfil = obtenerNombrePerfil;
+        _asignadorSecuencial = asignadorSecuencial;
+        _secuencialDigitos = ObtenerSecuencialDigitos(configuration);
+    }
+
+    private static int ObtenerSecuencialDigitos(IConfiguration? configuration)
+    {
+        if (configuration == null)
+            return SecuencialDigitosPorDefecto;
+        var valor = configuration["Reportes:SecuencialDescargaDigitos"];
+        if (string.IsNullOrWhiteSpace(valor) || !int.TryParse(valor, out var digitos))
+            return SecuencialDigitosPorDefecto;
+        return digitos is >= 3 and <= 8 ? digitos : SecuencialDigitosPorDefecto;
     }
 
     /// <inheritdoc />
@@ -116,22 +143,54 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
         }
     }
 
-    /// <summary>
-    /// Genera el nombre del archivo con estructura: Rpt{TipoReporte}_{usuario}_{fecha}_{num}.xlsx
-    /// </summary>
-    public string GenerarNombreArchivo(string nombreTipoReporte)
+    /// <inheritdoc />
+    public async Task<string> GenerarNombreArchivoAsync(
+        string nombreTipoReporte,
+        DateTime? fechaDesdeFiltro = null,
+        DateTime? fechaHastaFiltro = null,
+        CancellationToken cancellationToken = default)
     {
+        if (_asignadorSecuencial == null)
+        {
+            throw new InvalidOperationException(
+                "No se puede generar el nombre de archivo: el asignador de secuencial no está configurado. " +
+                "Configure la conexión ReportesDescargasDatabase en appsettings.");
+        }
+
         var usuario = ObtenerUsuarioSanitizado();
         var fecha = DateTime.UtcNow.ToString("yyyyMMdd");
-        var num = Random.Shared.Next(1000, 9999).ToString();
-        return $"Rpt{nombreTipoReporte}_{usuario}_{fecha}_{num}{ExtensionXlsx}";
+
+        var secuencial = await _asignadorSecuencial.ObtenerSiguienteSecuencialAsync(
+            nombreTipoReporte,
+            usuario,
+            fechaDesdeFiltro,
+            fechaHastaFiltro,
+            cancellationToken);
+
+        var formatoSecuencial = "D" + _secuencialDigitos;
+        return $"Rpt{nombreTipoReporte}_{usuario}_{fecha}_{secuencial.ToString(formatoSecuencial)}{ExtensionXlsx}";
+    }
+
+    /// <inheritdoc />
+    [Obsolete("Usar GenerarNombreArchivoAsync para obtener secuencial desde base de datos")]
+    public string GenerarNombreArchivo(string nombreTipoReporte)
+    {
+        throw new InvalidOperationException(
+            "GenerarNombreArchivo está obsoleto y no debe usarse. Use GenerarNombreArchivoAsync para obtener el secuencial desde base de datos.");
     }
 
     private string ObtenerUsuarioSanitizado()
     {
         var usuario = _obtenerContextoHttp.ObtenerUsuarioAuditoria(_httpContextAccessor?.HttpContext?.User) ?? "anon";
+        if (string.IsNullOrWhiteSpace(usuario))
+            return "anon";
         var caracteresInvalidos = Path.GetInvalidFileNameChars();
-        return string.IsNullOrEmpty(usuario) ? "anon" : string.Join("_", usuario.Split(caracteresInvalidos, StringSplitOptions.RemoveEmptyEntries));
+        var partes = usuario.Trim().Split(caracteresInvalidos, StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length == 0)
+            return "anon";
+        // Unir con guion bajo y reemplazar espacios residuales para nombre de archivo seguro
+        var sanitizado = string.Join("_", partes).Replace(" ", "_");
+        return string.IsNullOrEmpty(sanitizado) ? "anon" : sanitizado;
     }
 
     private async Task EnriquecerEventoConHttpContextAsync(ReporteEvento evento, CancellationToken cancellationToken)
