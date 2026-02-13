@@ -93,7 +93,6 @@ public class CatalogoMappingProfile : Profile
             .ForMember(dest => dest.DetailPlanId, opt => opt.MapFrom(src => src.DetallePlanId))
             .ForMember(dest => dest.ProvinceId, opt => opt.MapFrom(src => src.ProvinciaId))
             .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.CiudadId))
-            .ForMember(dest => dest.AccountTypeId, opt => opt.MapFrom(src => src.TipoCuentaId))
             .ForMember(dest => dest.Account, opt => opt.MapFrom(src => new AffinityAccountRequest
             {
                 AccountTypeId = src.TipoCuentaId,
@@ -105,7 +104,6 @@ public class CatalogoMappingProfile : Profile
             .ForMember(dest => dest.BusinessName, opt => opt.MapFrom(src => src.NombreNegocio))
             .ForMember(dest => dest.Address, opt => opt.MapFrom(src => src.Direccion))
             .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email))
-            .ForMember(dest => dest.AccountOnlineId, opt => opt.MapFrom(src => src.CuentaOnlineId))
             .ForMember(dest => dest.YearConstruction, opt => opt.MapFrom(src => src.AnoConstruccion))
             .ForMember(dest => dest.FloorNumber, opt => opt.MapFrom(src => src.NumeroPisos))
             .ForMember(dest => dest.Telephones, opt => opt.MapFrom(src => CrearListaTelefonosProperty(src.Telefono, src.TipoTelefonoId)))

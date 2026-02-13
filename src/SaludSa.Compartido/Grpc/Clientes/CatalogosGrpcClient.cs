@@ -62,7 +62,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 {
                     { CLAVE_STATUS, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new RpcException(ex.Status, ex.Message);
         }
     }
 
@@ -227,7 +227,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                     { "IdSponsor", idSponsor.ToString() },
                     { "Status", ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new RpcException(ex.Status, ex.Message);
         }
     }
 
@@ -261,7 +261,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 {
                     { CLAVE_STATUS, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new RpcException(ex.Status, ex.Message);
         }
     }
 
@@ -276,7 +276,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
             {
                 DatosJson = datosJson
             };
-
+            
             var respuesta = await _cliente.RegistrarPropiedadAsync(solicitud, cancellationToken: cancellationToken);
 
             return new CatalogoRespuestaDto(
@@ -293,9 +293,22 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { CLAVE_STATUS, ex.StatusCode.ToString() }
+                    { CLAVE_STATUS, ex.StatusCode.ToString() },
+                    { "StatusDetail", ex.Status.Detail ?? "N/A" },
+                    { "StatusCode", ex.Status.StatusCode.ToString() }
                 });
-            throw;
+            throw new RpcException(ex.Status, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al registrar propiedad",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Tipo", ex.GetType().Name }
+                });
+            throw new InvalidOperationException($"Error al registrar propiedad: {ex.Message}", ex);
         }
     }
 
@@ -336,7 +349,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                     { "PlanId", planId.ToString() },
                     { "PaymentTypeId", paymentTypeId.ToString() }
                 });
-            throw;
+            throw new RpcException(ex.Status, ex.Message);
         }
     }
 }

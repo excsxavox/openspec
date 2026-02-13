@@ -4,6 +4,7 @@ using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using System.Text.Json;
 using AffinityPropiedadRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityPropiedadRequest;
+using AffinityAccountRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityAccountRequest;
 using AffinityTelephoneRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityTelephoneRequest;
 using AffinityBillingRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinityBillingRequest;
 using AffinitySubsidiaryRequest = SaludSa.Compartido.Aplicacion.DTOs.AffinitySubsidiaryRequest;
@@ -114,14 +115,13 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
             DetailPlanId = request.DetallePlanId,
             ProvinceId = request.ProvinciaId,
             CityId = request.CiudadId,
-            AccountTypeId = request.TipoCuentaId,
+            Account = null, // Account will be set separately if NumeroCuenta is available
             HasContentCoverage = request.TieneCoberturaContenido,
             HasStructureCoverage = request.TieneCoberturaEstructura,
             StructureId = request.EstructuraId,
             BusinessName = request.NombreNegocio,
             Address = request.Direccion,
             Email = request.Email,
-            AccountOnlineId = request.CuentaOnlineId,
             YearConstruction = request.AnoConstruccion,
             FloorNumber = request.NumeroPisos,
             MainStreet = request.CallesPrincipales,

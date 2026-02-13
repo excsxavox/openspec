@@ -1,8 +1,8 @@
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Aplicacion.CasosDeUso;
 
@@ -12,17 +12,17 @@ namespace Reportes.Aplicacion.CasosDeUso;
 public class ConsultarTotalesCasoDeUso
 {
     private readonly ITotalRepositorio _totalRepositorio;
-    private readonly ILogger<ConsultarTotalesCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Inicializa el caso de uso con el repositorio de totales y el logger.
+    /// Inicializa el caso de uso con el repositorio de totales y el logger EventGrid.
     /// </summary>
     public ConsultarTotalesCasoDeUso(
         ITotalRepositorio totalRepositorio,
-        ILogger<ConsultarTotalesCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _totalRepositorio = totalRepositorio ?? throw new ArgumentNullException(nameof(totalRepositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -41,9 +41,13 @@ public class ConsultarTotalesCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando Reporte Total - Página: {Pagina}, Tamaño: {TamanoPagina}",
-                pagina, tamanoPagina);
+            _loggerEventGrid.Info(
+                "Consultando Reporte Total",
+                new Dictionary<string, string>
+                {
+                    { "Pagina", pagina.ToString() },
+                    { "TamanoPagina", tamanoPagina.ToString() }
+                });
 
             // Validar y convertir fechas usando helper compartido (solo para validación)
             FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
@@ -66,9 +70,14 @@ public class ConsultarTotalesCasoDeUso
                 TotalPaginas: totalPaginas
             );
 
-            _logger.LogInformation(
-                "Consulta completada - Total registros: {TotalRegistros}, Página: {Pagina}/{TotalPaginas}",
-                totalRegistros, pagina, totalPaginas);
+            _loggerEventGrid.Info(
+                "Consulta completada - Reporte Total",
+                new Dictionary<string, string>
+                {
+                    { "TotalRegistros", totalRegistros.ToString() },
+                    { "Pagina", pagina.ToString() },
+                    { "TotalPaginas", totalPaginas.ToString() }
+                });
 
             return new ReporteTotalConsultaResponse(datos, paginacion);
         }
@@ -78,7 +87,16 @@ public class ConsultarTotalesCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Reporte Total");
+            _loggerEventGrid.Error(
+                "Error al consultar Reporte Total",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "FechaDesde", request?.FechaDesde ?? "null" },
+                    { "FechaHasta", request?.FechaHasta ?? "null" },
+                    { "Pagina", pagina.ToString() },
+                    { "TamanoPagina", tamanoPagina.ToString() }
+                });
             throw new InvalidOperationException($"Error al consultar Reporte Total. FechaDesde: {request?.FechaDesde}, FechaHasta: {request?.FechaHasta}, Página: {pagina}, TamañoPágina: {tamanoPagina}. Ver excepción interna para más detalles.", ex);
         }
     }
