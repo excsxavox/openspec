@@ -252,6 +252,32 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.ToTable("TEMP_HIS_CUB_PRIMER_CUOTA", "Ventas");
                 });
 
+            modelBuilder.Entity("SaludSa.Ventas.Core.Certificado.Entidades.TempHisCubPrimerCuotaInt", b =>
+                {
+                    b.Property<int>("IdClientePlanProducto")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID_CLIENTE_PLAN_PRODUCTO");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdClientePlanProducto"));
+
+                    b.Property<DateTime>("CmpFechaPagada")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CMP_FECHA_PAGADA");
+
+                    b.Property<decimal>("CmpMonto")
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("CMP_MONTO");
+
+                    b.Property<byte>("TienePagoPrimeraCuota")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("TIENE_PAGO_PRIMERA_CUOTA");
+
+                    b.HasKey("IdClientePlanProducto");
+
+                    b.ToTable("TEMP_HIS_CUB_PRIMER_CUOTA_INT", "Ventas");
+                });
+
             modelBuilder.Entity("SaludSa.Ventas.Core.Certificado.Entidades.Venta", b =>
                 {
                     b.Property<Guid>("IdVentas")

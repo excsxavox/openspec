@@ -163,6 +163,11 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
 
+    /// <summary>
+    /// Parsea una lista de strings a una lista de enteros, filtrando valores inválidos
+    /// </summary>
+    /// <param name="valores">Lista de strings a parsear</param>
+    /// <returns>Lista de enteros parseados</returns>
     private static List<int> ParsearIdsInt(List<string>? valores)
     {
         if (valores == null || valores.Count == 0)
@@ -174,6 +179,11 @@ public class TotalRepositorio : ITotalRepositorio
             .ToList();
     }
 
+    /// <summary>
+    /// Parsea una lista de strings a una lista de short, filtrando valores inválidos
+    /// </summary>
+    /// <param name="valores">Lista de strings a parsear</param>
+    /// <returns>Lista de short parseados</returns>
     private static List<short> ParsearIdsShort(List<string>? valores)
     {
         if (valores == null || valores.Count == 0)
@@ -266,6 +276,13 @@ public class TotalRepositorio : ITotalRepositorio
                };
     }
 
+    /// <summary>
+    /// Convierte las fechas desde string a DateTime y calcula la fecha hasta exclusiva
+    /// </summary>
+    /// <param name="fechaDesdeStr">Fecha desde en formato string (puede ser null)</param>
+    /// <param name="fechaHastaStr">Fecha hasta en formato string</param>
+    /// <returns>Tupla con fecha desde (nullable) y fecha hasta exclusiva</returns>
+    /// <exception cref="ArgumentException">Cuando alguna fecha no puede ser convertida</exception>
     private static (DateTime? fechaDesde, DateTime fechaHastaExclusiva) ConvertirFechas(string? fechaDesdeStr, string fechaHastaStr)
     {
         DateTime? fechaDesde = null;
@@ -281,6 +298,14 @@ public class TotalRepositorio : ITotalRepositorio
         return (fechaDesde, fechaHastaExclusiva);
     }
 
+    /// <summary>
+    /// Aplica el filtro de fecha a la consulta base según el tipo de fecha especificado
+    /// </summary>
+    /// <param name="queryBase">Consulta base a la que se aplicará el filtro</param>
+    /// <param name="tipoFecha">Tipo de fecha a filtrar (FechaVenta o FechaCobro)</param>
+    /// <param name="fechaDesde">Fecha desde para el filtro (puede ser null)</param>
+    /// <param name="fechaHastaExclusiva">Fecha hasta exclusiva para el filtro</param>
+    /// <returns>Consulta con el filtro de fecha aplicado</returns>
     private static IQueryable<JoinResult> AplicarFiltroFecha(
         IQueryable<JoinResult> queryBase,
         TipoFecha tipoFecha,
@@ -302,21 +327,34 @@ public class TotalRepositorio : ITotalRepositorio
         if (tipoFecha == TipoFecha.FechaCobro)
         {
             // IMPORTANTE: MetricaPago es una entidad sin clave (keyless)
-            // Verificamos directamente que la propiedad IdClientePlanProducto no sea null en lugar de comparar la entidad
+            // No podemos comparar la entidad directamente con null, solo podemos verificar sus propiedades
             // EF Core traducirá esto correctamente a SQL verificando si el LEFT JOIN devolvió un valor
+#pragma warning disable S2259, CS8602 // Null pointer dereference - Justificación: MetricaPago es entidad keyless y EF Core traduce correctamente la verificación de propiedades a SQL para LEFT JOINs
             if (fechaDesde.HasValue)
             {
-                return queryBase.Where(x => x.pag != null && x.pag.IdClientePlanProducto != null && x.pag.FechaRealPrimerPago != null && x.pag!.FechaRealPrimerPago >= fechaDesde.Value && x.pag!.FechaRealPrimerPago < fechaHastaExclusiva);
+                return queryBase.Where(x => x.pag.IdClientePlanProducto != null && 
+                    x.pag.FechaRealPrimerPago != null && 
+                    x.pag.FechaRealPrimerPago!.Value >= fechaDesde.Value && 
+                    x.pag.FechaRealPrimerPago!.Value < fechaHastaExclusiva);
             }
             else
             {
-                return queryBase.Where(x => x.pag != null && x.pag.IdClientePlanProducto != null && x.pag.FechaRealPrimerPago != null && x.pag!.FechaRealPrimerPago < fechaHastaExclusiva);
+                return queryBase.Where(x => x.pag.IdClientePlanProducto != null && 
+                    x.pag.FechaRealPrimerPago != null && 
+                    x.pag.FechaRealPrimerPago!.Value < fechaHastaExclusiva);
             }
+#pragma warning restore S2259, CS8602
         }
 
         return queryBase;
     }
 
+    /// <summary>
+    /// Aplica todos los filtros de la solicitud de consulta a la consulta base
+    /// </summary>
+    /// <param name="queryBase">Consulta base a la que se aplicarán los filtros</param>
+    /// <param name="request">Solicitud de consulta con los filtros a aplicar</param>
+    /// <returns>Consulta con todos los filtros aplicados</returns>
     private static IQueryable<JoinResult> AplicarTodosLosFiltros(
         IQueryable<JoinResult> queryBase,
         ReporteTotalConsultaRequest request)
@@ -330,6 +368,12 @@ public class TotalRepositorio : ITotalRepositorio
             request.FiltrosDinamicos);
     }
 
+    /// <summary>
+    /// Aplica todos los filtros de la solicitud de exportación a la consulta base
+    /// </summary>
+    /// <param name="queryBase">Consulta base a la que se aplicarán los filtros</param>
+    /// <param name="request">Solicitud de exportación con los filtros a aplicar</param>
+    /// <returns>Consulta con todos los filtros aplicados</returns>
     private static IQueryable<JoinResult> AplicarTodosLosFiltros(
         IQueryable<JoinResult> queryBase,
         ReporteTotalExportarRequest request)
@@ -363,6 +407,12 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
+    /// <summary>
+    /// Aplica el filtro de productos a la consulta base
+    /// </summary>
+    /// <param name="queryBase">Consulta base a la que se aplicará el filtro</param>
+    /// <param name="productos">Lista de IDs de productos a filtrar</param>
+    /// <returns>Consulta con el filtro de productos aplicado</returns>
     private static IQueryable<JoinResult> AplicarFiltroProductos(IQueryable<JoinResult> queryBase, List<string>? productos)
     {
         var idsProductos = ParsearIdsInt(productos);
@@ -373,6 +423,12 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
+    /// <summary>
+    /// Aplica el filtro de planes a la consulta base
+    /// </summary>
+    /// <param name="queryBase">Consulta base a la que se aplicará el filtro</param>
+    /// <param name="planes">Lista de IDs de planes a filtrar</param>
+    /// <returns>Consulta con el filtro de planes aplicado</returns>
     private static IQueryable<JoinResult> AplicarFiltroPlanes(IQueryable<JoinResult> queryBase, List<string>? planes)
     {
         var idsPlanes = ParsearIdsInt(planes);
@@ -383,6 +439,12 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
+    /// <summary>
+    /// Aplica el filtro de sponsors a la consulta base
+    /// </summary>
+    /// <param name="queryBase">Consulta base a la que se aplicará el filtro</param>
+    /// <param name="sponsors">Lista de IDs de sponsors a filtrar</param>
+    /// <returns>Consulta con el filtro de sponsors aplicado</returns>
     private static IQueryable<JoinResult> AplicarFiltroSponsors(IQueryable<JoinResult> queryBase, List<string>? sponsors)
     {
         var idsSponsors = ParsearIdsShort(sponsors);
@@ -393,6 +455,12 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
+    /// <summary>
+    /// Aplica el filtro de vendedores a la consulta base
+    /// </summary>
+    /// <param name="queryBase">Consulta base a la que se aplicará el filtro</param>
+    /// <param name="vendedores">Lista de IDs de vendedores a filtrar</param>
+    /// <returns>Consulta con el filtro de vendedores aplicado</returns>
     private static IQueryable<JoinResult> AplicarFiltroVendedores(IQueryable<JoinResult> queryBase, List<string>? vendedores)
     {
         var idsVendedores = ParsearIdsShort(vendedores);
@@ -403,6 +471,12 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
+    /// <summary>
+    /// Aplica los filtros dinámicos basados en JSON a la consulta base
+    /// </summary>
+    /// <param name="queryBase">Consulta base a la que se aplicarán los filtros</param>
+    /// <param name="filtrosDinamicos">Diccionario con los filtros dinámicos a aplicar</param>
+    /// <returns>Consulta con los filtros dinámicos aplicados</returns>
     private static IQueryable<JoinResult> AplicarFiltrosDinamicos(
         IQueryable<JoinResult> queryBase,
         Dictionary<string, JsonElement>? filtrosDinamicos)
@@ -422,8 +496,14 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
     /// <summary>
-    /// Aplica filtro de fecha directamente sobre HechosContratos para el conteo.
+    /// Aplica filtro de fecha directamente sobre HechosContratos para el conteo
     /// </summary>
+    /// <param name="queryBase">Consulta base de HechosContratos</param>
+    /// <param name="tipoFecha">Tipo de fecha a filtrar (FechaVenta o FechaCobro)</param>
+    /// <param name="fechaDesde">Fecha desde para el filtro (puede ser null)</param>
+    /// <param name="fechaHastaExclusiva">Fecha hasta exclusiva para el filtro</param>
+    /// <param name="context">Contexto de base de datos para realizar JOINs si es necesario</param>
+    /// <returns>Consulta con el filtro de fecha aplicado</returns>
     private static IQueryable<HechoContrato> AplicarFiltroFechaHechos(
         IQueryable<HechoContrato> queryBase,
         TipoFecha tipoFecha,
@@ -481,6 +561,12 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
+    /// <summary>
+    /// Aplica el filtro de productos directamente sobre la consulta de HechosContratos
+    /// </summary>
+    /// <param name="queryBase">Consulta base de HechosContratos</param>
+    /// <param name="productos">Lista de IDs de productos a filtrar</param>
+    /// <returns>Consulta con el filtro de productos aplicado</returns>
     private static IQueryable<HechoContrato> AplicarFiltroProductosHechos(IQueryable<HechoContrato> queryBase, List<string>? productos)
     {
         var idsProductos = ParsearIdsInt(productos);
@@ -491,6 +577,12 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
+    /// <summary>
+    /// Aplica el filtro de planes directamente sobre la consulta de HechosContratos
+    /// </summary>
+    /// <param name="queryBase">Consulta base de HechosContratos</param>
+    /// <param name="planes">Lista de IDs de planes a filtrar</param>
+    /// <returns>Consulta con el filtro de planes aplicado</returns>
     private static IQueryable<HechoContrato> AplicarFiltroPlanesHechos(IQueryable<HechoContrato> queryBase, List<string>? planes)
     {
         var idsPlanes = ParsearIdsInt(planes);
@@ -501,6 +593,12 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
+    /// <summary>
+    /// Aplica el filtro de sponsors directamente sobre la consulta de HechosContratos
+    /// </summary>
+    /// <param name="queryBase">Consulta base de HechosContratos</param>
+    /// <param name="sponsors">Lista de IDs de sponsors a filtrar</param>
+    /// <returns>Consulta con el filtro de sponsors aplicado</returns>
     private static IQueryable<HechoContrato> AplicarFiltroSponsorsHechos(IQueryable<HechoContrato> queryBase, List<string>? sponsors)
     {
         var idsSponsors = ParsearIdsShort(sponsors);
@@ -511,6 +609,12 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
+    /// <summary>
+    /// Aplica el filtro de vendedores directamente sobre la consulta de HechosContratos
+    /// </summary>
+    /// <param name="queryBase">Consulta base de HechosContratos</param>
+    /// <param name="vendedores">Lista de IDs de vendedores a filtrar</param>
+    /// <returns>Consulta con el filtro de vendedores aplicado</returns>
     private static IQueryable<HechoContrato> AplicarFiltroVendedoresHechos(IQueryable<HechoContrato> queryBase, List<string>? vendedores)
     {
         var idsVendedores = ParsearIdsShort(vendedores);
@@ -521,6 +625,12 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
+    /// <summary>
+    /// Aplica los filtros dinámicos basados en JSON directamente sobre la consulta de HechosContratos
+    /// </summary>
+    /// <param name="queryBase">Consulta base de HechosContratos</param>
+    /// <param name="filtrosDinamicos">Diccionario con los filtros dinámicos a aplicar</param>
+    /// <returns>Consulta con los filtros dinámicos aplicados</returns>
     private static IQueryable<HechoContrato> AplicarFiltrosDinamicosHechos(
         IQueryable<HechoContrato> queryBase,
         Dictionary<string, JsonElement>? filtrosDinamicos)
@@ -539,6 +649,12 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
+    /// <summary>
+    /// Cuenta los registros únicos de HechosContratos que coinciden con los filtros aplicados
+    /// </summary>
+    /// <param name="queryHechos">Consulta de HechosContratos con filtros aplicados</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Número total de registros únicos</returns>
     private static async Task<int> ContarRegistrosHechos(IQueryable<HechoContrato> queryHechos, CancellationToken cancellationToken)
     {
         // IMPORTANTE: Proyectar solo el ID PRIMERO para evitar que EF Core intente seleccionar todas las columnas
@@ -549,6 +665,14 @@ public class TotalRepositorio : ITotalRepositorio
             .CountAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Obtiene los datos paginados desde la consulta base con JOINs aplicando ordenamiento y paginación
+    /// </summary>
+    /// <param name="queryBase">Consulta base con JOINs y filtros aplicados</param>
+    /// <param name="pagina">Número de página solicitada (base 1)</param>
+    /// <param name="tamanoPagina">Cantidad de registros por página</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de DTOs de ítems del reporte total paginados</returns>
     private static async Task<List<ReporteTotalItemDto>> ObtenerDatosPaginados(
         IQueryable<JoinResult> queryBase,
         int pagina,
