@@ -25,7 +25,7 @@
   "validacionesPorTipo": {
     "ced": { "required": true, "minLength": 10, "maxLength": 10, "pattern": "^[0-9]+$" },
     "ruc": { "required": true, "minLength": 13, "maxLength": 13, "pattern": "^[0-9]+$" },
-    "pas": { "required": true, "minLength": 6, "maxLength": 20 },
+    "pas": { "required": true, "minLength": 1, "maxLength": 20 },
     "cie": { "required": true, "minLength": 6, "maxLength": 20 }
   }
 }
