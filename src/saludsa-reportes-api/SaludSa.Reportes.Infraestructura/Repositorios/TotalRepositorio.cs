@@ -329,6 +329,7 @@ public class TotalRepositorio : ITotalRepositorio
             // IMPORTANTE: MetricaPago es una entidad sin clave (keyless)
             // No podemos comparar la entidad directamente con null, solo podemos verificar sus propiedades
             // EF Core traducirá esto correctamente a SQL verificando si el LEFT JOIN devolvió un valor
+#pragma warning disable S2259 // Null pointer dereference - Justificación: MetricaPago es entidad keyless y EF Core traduce correctamente la verificación de propiedades a SQL para LEFT JOINs
             if (fechaDesde.HasValue)
             {
                 return queryBase.Where(x => x.pag.IdClientePlanProducto != null && 
@@ -342,6 +343,7 @@ public class TotalRepositorio : ITotalRepositorio
                     x.pag.FechaRealPrimerPago != null && 
                     x.pag.FechaRealPrimerPago!.Value < fechaHastaExclusiva);
             }
+#pragma warning restore S2259
         }
 
         return queryBase;
