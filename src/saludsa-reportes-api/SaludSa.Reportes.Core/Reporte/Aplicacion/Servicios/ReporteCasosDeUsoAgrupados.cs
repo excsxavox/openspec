@@ -15,6 +15,7 @@ public class ReporteCasosDeUsoAgrupados
     public ReporteCasosDeUsoAlertas Alertas { get; }
     public ReporteCasosDeUsoMovimientoAgencias MovimientoAgencias { get; }
     public ReporteCasosDeUsoSiniestros Siniestros { get; }
+    public ReporteCasosDeUsoDigitalizacion Digitalizacion { get; }
 
     public ReporteCasosDeUsoAgrupados(
         ReporteCasosDeUsoVentas ventas,
@@ -22,7 +23,8 @@ public class ReporteCasosDeUsoAgrupados
         ReporteCasosDeUsoCuotasCobradas cuotasCobradas,
         ReporteCasosDeUsoAlertas alertas,
         ReporteCasosDeUsoMovimientoAgencias movimientoAgencias,
-        ReporteCasosDeUsoSiniestros siniestros)
+        ReporteCasosDeUsoSiniestros siniestros,
+        ReporteCasosDeUsoDigitalizacion digitalizacion)
     {
         Ventas = ventas ?? throw new ArgumentNullException(nameof(ventas));
         Desempeno = desempeno ?? throw new ArgumentNullException(nameof(desempeno));
@@ -30,6 +32,7 @@ public class ReporteCasosDeUsoAgrupados
         Alertas = alertas ?? throw new ArgumentNullException(nameof(alertas));
         MovimientoAgencias = movimientoAgencias ?? throw new ArgumentNullException(nameof(movimientoAgencias));
         Siniestros = siniestros ?? throw new ArgumentNullException(nameof(siniestros));
+        Digitalizacion = digitalizacion ?? throw new ArgumentNullException(nameof(digitalizacion));
     }
 }
 
@@ -138,5 +141,19 @@ public class ReporteCasosDeUsoSiniestros
         ConsultarSiniestrosCasoDeUso consultarSiniestros)
     {
         ConsultarSiniestros = consultarSiniestros ?? throw new ArgumentNullException(nameof(consultarSiniestros));
+    }
+}
+
+/// <summary>
+/// Agrupa los casos de uso de reportes de digitalización
+/// </summary>
+public class ReporteCasosDeUsoDigitalizacion
+{
+    public ConsultarDigitalizacionCasoDeUso Consultar { get; }
+
+    public ReporteCasosDeUsoDigitalizacion(
+        ConsultarDigitalizacionCasoDeUso consultar)
+    {
+        Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
     }
 }

@@ -74,10 +74,11 @@ public class ReporteOperativoControladorPruebasUnitarias
         var mockSiniestrosRepo = new Mock<ISiniestrosRepositorio>();
         mockSiniestrosRepo.Setup(r => r.ConsultarSiniestrosAsync(It.IsAny<ReporteSiniestrosConsultaRequest>(), 1, 10, It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<ReporteSiniestrosItemDto>(), 0));
+        var mockDigitalizacionRepo = new Mock<IDigitalizacionRepositorio>();
 
         var ventas = new ReporteCasosDeUsoVentas(
             new ConsultarVentasCasoDeUso(mockVentaRepo.Object, NullLogger<ConsultarVentasCasoDeUso>.Instance),
-            new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, NullLogger<ConsultarTotalesCasoDeUso>.Instance),
+            new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
             new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object));
 
         var desempeno = new ReporteCasosDeUsoDesempeno(
@@ -101,7 +102,10 @@ public class ReporteOperativoControladorPruebasUnitarias
         var siniestros = new ReporteCasosDeUsoSiniestros(
             new ConsultarSiniestrosCasoDeUso(mockSiniestrosRepo.Object, NullLogger<ConsultarSiniestrosCasoDeUso>.Instance));
 
-        return new ReporteCasosDeUsoAgrupados(ventas, desempeno, cuotasCobradas, alertas, movimientoAgencias, siniestros);
+        var digitalizacion = new ReporteCasosDeUsoDigitalizacion(
+            new ConsultarDigitalizacionCasoDeUso(mockDigitalizacionRepo.Object));
+
+        return new ReporteCasosDeUsoAgrupados(ventas, desempeno, cuotasCobradas, alertas, movimientoAgencias, siniestros, digitalizacion);
     }
 
     #region ObtenerFiltrosAlertas
@@ -144,6 +148,7 @@ public class ReporteOperativoControladorPruebasUnitarias
         var mockDesempenoRepo = new Mock<IVentasDesempenoRepositorio>();
         var mockMovimientoRepo = new Mock<IMovimientoAgenciasRepositorio>();
         var mockSiniestrosRepo = new Mock<ISiniestrosRepositorio>();
+        var mockDigitalizacionRepo = new Mock<IDigitalizacionRepositorio>();
 
         var alertas = new ReporteCasosDeUsoAlertas(
             new ObtenerFiltrosAlertasCasoDeUso(mockAlertasRepo.Object, NullLogger<ObtenerFiltrosAlertasCasoDeUso>.Instance),
@@ -159,7 +164,7 @@ public class ReporteOperativoControladorPruebasUnitarias
 
         var ventas = new ReporteCasosDeUsoVentas(
             new ConsultarVentasCasoDeUso(mockVentaRepo.Object, NullLogger<ConsultarVentasCasoDeUso>.Instance),
-            new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, NullLogger<ConsultarTotalesCasoDeUso>.Instance),
+            new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
             new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object));
         var desempeno = new ReporteCasosDeUsoDesempeno(
             new ObtenerFiltrosVentasDesempenoCasoDeUso(mockDesempenoRepo.Object, mockLoggerPort.Object),
@@ -172,7 +177,10 @@ public class ReporteOperativoControladorPruebasUnitarias
         var siniestros = new ReporteCasosDeUsoSiniestros(
             new ConsultarSiniestrosCasoDeUso(mockSiniestrosRepo.Object, NullLogger<ConsultarSiniestrosCasoDeUso>.Instance));
 
-        var casosDeUso = new ReporteCasosDeUsoAgrupados(ventas, desempeno, cuotasCobradas, alertas, movimientoAgencias, siniestros);
+        var digitalizacion = new ReporteCasosDeUsoDigitalizacion(
+            new ConsultarDigitalizacionCasoDeUso(mockDigitalizacionRepo.Object));
+
+        var casosDeUso = new ReporteCasosDeUsoAgrupados(ventas, desempeno, cuotasCobradas, alertas, movimientoAgencias, siniestros, digitalizacion);
 
         var exportService = CrearExportServiceMinimo();
 

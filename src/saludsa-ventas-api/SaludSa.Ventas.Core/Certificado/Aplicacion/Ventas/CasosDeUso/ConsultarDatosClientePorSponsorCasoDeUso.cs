@@ -1,8 +1,8 @@
 using System.Linq;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
@@ -19,7 +19,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
-    private readonly ILoggerPort _loggerEventGrid;
+    private readonly IServicioCompania _servicioCompania;
     private const string KeyMensaje = "Mensaje";
 
     public ConsultarDatosClientePorSponsorCasoDeUso(
@@ -27,13 +27,13 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IContactoRepositorio contactoRepositorio,
-        ILoggerPort loggerEventGrid)
+        IServicioCompania servicioCompania)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
     }
 
     /// <summary>
@@ -43,54 +43,38 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
         ConsultarDatosClientePorSponsorRequest request,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            // Obtener datos desde los repositorios
-            var datosDominio = await ObtenerDatosAsync(
-                request.NumeroIdentificacion,
-                request.IdSponsor,
-                cancellationToken);
-            
-            // Transformar cada dato del dominio a un DTO (cada cliente tiene su propio sponsor)
-            var clientesPorSponsor = datosDominio
-                .Select(d => new ClientePorSponsorDto
-                {
-                    Id = d.IdSponsor.ToString(),
-                    Nombre = d.NombreSponsor,
-                    Identificacion = d.NumeroIdentificacion,
-                    Ubicacion = d.Ubicacion,
-                    Email = d.Email,
-                    Contactos = d.Contactos
-                        .Select(c => MapearContactoADto(c))
-                        .ToList()
-                })
-                .ToList();
-            
-            // Obtener sponsors únicos con estadísticas ligados al cliente
-            var sponsorsUnicos = await ObtenerSponsorsConEstadisticasAsync(
-                datosDominio,
-                request.NumeroIdentificacion,
-                cancellationToken);
-            
-            return new ConsultarDatosClientePorSponsorResponse
+        // Obtener datos desde los repositorios
+        var datosDominio = await ObtenerDatosAsync(
+            request.NumeroIdentificacion,
+            request.IdSponsor,
+            cancellationToken);
+        
+        // Transformar cada dato del dominio a un DTO (cada cliente tiene su propio sponsor)
+        var clientesPorSponsor = datosDominio
+            .Select(d => new ClientePorSponsorDto
             {
-                ClientesPorSponsor = clientesPorSponsor,
-                Sponsors = sponsorsUnicos
-            };
-        }
-        catch (Exception ex)
+                Id = d.IdSponsor.ToString(),
+                Nombre = d.NombreSponsor,
+                Identificacion = d.NumeroIdentificacion,
+                Ubicacion = d.Ubicacion,
+                Email = d.Email,
+                Contactos = d.Contactos
+                    .Select(c => MapearContactoADto(c))
+                    .ToList()
+            })
+            .ToList();
+        
+        // Obtener sponsors únicos con estadísticas ligados al cliente
+        var sponsorsUnicos = await ObtenerSponsorsConEstadisticasAsync(
+            datosDominio,
+            request.NumeroIdentificacion,
+            cancellationToken);
+        
+        return new ConsultarDatosClientePorSponsorResponse
         {
-            _loggerEventGrid.Error(
-                "Error al consultar datos de cliente por sponsor",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "NumeroIdentificacion", request.NumeroIdentificacion ?? "null" },
-                    { "IdSponsor", request.IdSponsor?.ToString() ?? "null" },
-                    { KeyMensaje, ex.Message }
-                });
-            throw;
-        }
+            ClientesPorSponsor = clientesPorSponsor,
+            Sponsors = sponsorsUnicos
+        };
     }
 
     /// <summary>
@@ -192,8 +176,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
         // Construir ubicación desde provincia y ciudad
         var ubicacion = ConstruirUbicacion(interviniente.IdCatProvincia, interviniente.IdCatCiudad);
         
-        // Obtener nombre del sponsor (por ahora usar el ID, se puede mejorar consultando catálogo)
-        var nombreSponsor = ObtenerNombreSponsor(interviniente.IdCompania);
+        // Obtener nombre del sponsor desde la base de datos
+        var nombreSponsor = await ObtenerNombreSponsorAsync(interviniente.IdCompania, cancellationToken);
         
         // Construir lista de contactos del dominio
         // Cada contacto puede tener múltiples teléfonos, pero los agrupamos por tipo de contacto
@@ -223,14 +207,29 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene el nombre del sponsor
+    /// Obtiene el nombre del sponsor desde la base de datos
+    /// Consulta CompaniaNegocios por IdTenant y luego Companias por IdCompania para obtener RazonSocial
     /// </summary>
-    private static string ObtenerNombreSponsor(Guid idCompania)
+    private async Task<string> ObtenerNombreSponsorAsync(Guid idTenant, CancellationToken cancellationToken)
     {
-        // Por ahora retornar un nombre genérico basado en el ID
-        // En el futuro se puede consultar el catálogo de empresas vía gRPC
-        // o tener una tabla de sponsors en la base de datos
-        return $"Sponsor {idCompania.ToString().Substring(0, 8)}";
+        try
+        {
+            var resultadoNombreCompania = await _servicioCompania.ObtenerNombreCompaniaAsync(idTenant, cancellationToken);
+            
+            // Si el resultado es exitoso y tiene valor, usarlo
+            if (resultadoNombreCompania.EsExitoso && !string.IsNullOrWhiteSpace(resultadoNombreCompania.Valor))
+            {
+                return resultadoNombreCompania.Valor;
+            }
+            
+            // Si no se encuentra, usar un nombre genérico como fallback
+            return $"Sponsor {idTenant.ToString().Substring(0, 8)}";
+        }
+        catch (Exception)
+        {
+            // Retornar nombre genérico como fallback en caso de error
+            return $"Sponsor {idTenant.ToString().Substring(0, 8)}";
+        }
     }
 
     /// <summary>

@@ -43,12 +43,13 @@ public interface IReporteBuilder
     /// <summary>
     /// Establece los filtros de grupo de productos, productos, plan y zonificación para mostrar en la fila 5 del reporte.
     /// Respeta la jerarquía: si grupoProductos es "Todos", no se mostrarán productos ni plan.
+    /// Los filtros de zonificación muestran el nombre real del filtro (Agencia, Región, Zona, etc.). Si la lista está vacía, no se muestra nada.
     /// </summary>
     /// <param name="grupoProductos">Valor del filtro de grupo de productos (si es null o vacío, se mostrará "Todos")</param>
     /// <param name="productos">Valor del filtro de productos (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
     /// <param name="plan">Valor del filtro de plan (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
-    /// <param name="zonificacion">Valor del filtro de zonificación (si es null o vacío, se mostrará "Todos")</param>
-    void SetFiltrosProductosYZonificacion(string? grupoProductos, string? productos, string? plan, string? zonificacion);
+    /// <param name="filtrosZonificacion">Lista de (Etiqueta, Valor) para zonificación (ej. Agencia: 204). Si vacía, no se muestra fila de zonificación.</param>
+    void SetFiltrosProductosYZonificacion(string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)>? filtrosZonificacion);
 
     /// <summary>
     /// Agrega un mensaje cuando no hay datos

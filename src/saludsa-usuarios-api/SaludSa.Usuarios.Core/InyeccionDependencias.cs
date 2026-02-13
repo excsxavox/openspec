@@ -73,6 +73,9 @@ public static class InyeccionDependencias
         services.AddScoped<ObtenerZonaPorIdCasoDeUso>();
         services.AddScoped<ObtenerPlantillaUsuarioCasoDeUso>();
         services.AddScoped<ObtenerUsuariosPorJerarquiaCasoDeUso>();
+        services.AddScoped<IObtenerUsuariosPorLugaresCasoDeUso>(sp => new ObtenerUsuariosPorLugaresCasoDeUso(
+            sp.GetRequiredService<IUsuarioRepositorio>(),
+            sp.GetRequiredService<ILoggerPort>()));
         services.AddScoped<IProveedorDatosPlantillaUsuario, ProveedorDatosPlantillaUsuario>();
         services.AddScoped<IGeneradorPlantillaUsuario, GeneradorPlantillaUsuario>();
 

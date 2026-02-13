@@ -1,7 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Dynamic;
-using System.Drawing;
 using System.Reflection;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Processing;
 using ClosedXML.Excel;
 using Microsoft.Extensions.Configuration;
 using Reportes.Aplicacion.Puertos;
@@ -14,9 +15,8 @@ namespace Reportes.Infraestructura.Exportacion.Excel;
 
 /// <summary>
 /// Builder para construir reportes en formato Excel usando ClosedXML.
-/// El logo se inserta con ClosedXML sin depender de System.Drawing (compatible con más entornos).
+/// Usa SixLabors.ImageSharp para procesar imágenes (compatible con Linux y Windows).
 /// </summary>
-[SuppressMessage("Interoperability", "CA1416:Validate platform compatibility", Justification = "Esta clase utiliza APIs de System.Drawing (Image.FromStream, Image.Save, Bitmap, Graphics, ImageFormat) que son específicas de Windows. La aplicación está diseñada para ejecutarse en Windows.")]
 public class ExcelReporteBuilder : IReporteBuilder
 {
     /// <summary>Columna desde la que empieza el contenido del reporte (B = primera columna de tabla).</summary>
@@ -36,10 +36,13 @@ public class ExcelReporteBuilder : IReporteBuilder
     private int _filaActual;
     private int _filaEncabezadosTabla;
     private int _numeroColumnasTabla;
+    private readonly XLColor _colorCabeceraReporte = XLColor.FromHtml("#00338D");
+    private readonly XLColor _colorAzulClaro = XLColor.FromHtml("#4472C4");
     private readonly XLColor _colorAzulOscuro = XLColor.FromHtml("#0073cf");
-    private readonly XLColor _colorAzulTexto = XLColor.FromHtml("#4472C4");
     private readonly XLColor _colorBlanco = XLColor.White;
     private readonly XLColor _colorGris = XLColor.FromHtml("#808080");
+    private const string FuenteRoboto = "Roboto";
+    private const string FuenteCalibri = "Calibri";
     private const string FormatoFecha = "dd/MM/yyyy";
     private const string FormatoDecimal = "#,##0.00";
     private DateTime? _fechaDesde;
@@ -49,7 +52,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     private string? _filtroGrupoProductos;
     private string? _filtroProductos;
     private string? _filtroPlan;
-    private string? _filtroZonificacion;
+    private IReadOnlyList<(string Etiqueta, string Valor)>? _filtrosZonificacion;
     private readonly ILoggerPort? _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly IConfiguration _configuration;
@@ -84,9 +87,10 @@ public class ExcelReporteBuilder : IReporteBuilder
         // en AplicarMergeCeldas cuando se conoce el número de columnas de la tabla.
         var tituloCell = _worksheet.Cell(FilaCabeceraInicio, ColumnaInicioContenido);
         tituloCell.Value = titulo;
-        tituloCell.Style.Font.FontSize = 16;
+        tituloCell.Style.Font.FontName = FuenteRoboto;
+        tituloCell.Style.Font.FontSize = 18;
         tituloCell.Style.Font.Bold = true;
-        tituloCell.Style.Font.FontColor = _colorAzulTexto;
+        tituloCell.Style.Font.FontColor = _colorCabeceraReporte;
         tituloCell.Style.Fill.BackgroundColor = _colorBlanco;
         tituloCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         tituloCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
@@ -110,13 +114,13 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <param name="grupoProductos">Valor del filtro de grupo de productos (si es null o vacío, se mostrará "Todos")</param>
     /// <param name="productos">Valor del filtro de productos (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
     /// <param name="plan">Valor del filtro de plan (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
-    /// <param name="zonificacion">Valor del filtro de zonificación (si es null o vacío, se mostrará "Todos")</param>
-    public void SetFiltrosProductosYZonificacion(string? grupoProductos, string? productos, string? plan, string? zonificacion)
+    /// <param name="filtrosZonificacion">Lista de (Etiqueta, Valor) para zonificación. Si vacía, no se muestra.</param>
+    public void SetFiltrosProductosYZonificacion(string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)>? filtrosZonificacion)
     {
         _filtroGrupoProductos = grupoProductos;
         _filtroProductos = productos;
         _filtroPlan = plan;
-        _filtroZonificacion = zonificacion;
+        _filtrosZonificacion = filtrosZonificacion;
     }
 
     /// <summary>
@@ -138,25 +142,19 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>
     /// Redimensiona la imagen manteniendo la proporción para que quepa en el ancho y alto máximos.
+    /// Usa ImageSharp (compatible con Linux).
     /// </summary>
-    private static Bitmap RedimensionarImagen(Image imagenOriginal, int anchoMaximo, int altoMaximo)
+    private static byte[] RedimensionarImagen(byte[] imageBytes, int anchoMaximo, int altoMaximo)
     {
-        var ratioX = (double)anchoMaximo / imagenOriginal.Width;
-        var ratioY = (double)altoMaximo / imagenOriginal.Height;
-        var ratio = Math.Min(ratioX, ratioY);
-
-        var nuevoAncho = (int)(imagenOriginal.Width * ratio);
-        var nuevoAlto = (int)(imagenOriginal.Height * ratio);
-
-#pragma warning disable CA1416 // Validate platform compatibility
-        var nuevaImagen = new Bitmap(nuevoAncho, nuevoAlto);
-        using (var graphics = Graphics.FromImage(nuevaImagen))
+        using var image = Image.Load(imageBytes);
+        image.Mutate(x => x.Resize(new ResizeOptions
         {
-            graphics.DrawImage(imagenOriginal, 0, 0, nuevoAncho, nuevoAlto);
-        }
-#pragma warning restore CA1416
-
-        return nuevaImagen;
+            Size = new Size(anchoMaximo, altoMaximo),
+            Mode = ResizeMode.Max
+        }));
+        using var stream = new MemoryStream();
+        image.SaveAsPng(stream);
+        return stream.ToArray();
     }
 
     /// <summary>
@@ -232,15 +230,15 @@ public class ExcelReporteBuilder : IReporteBuilder
         var filaPeriodo = FilaCabeceraInicio + 2;
         _filaActual = filaPeriodo;
         var periodoCell = _worksheet.Cell(filaPeriodo, ColumnaInicioContenido);
-        var resumenFechas = GenerarResumenFechas();
+        var (etiquetaPeriodo, fechasPeriodo) = GenerarResumenFechasPartes();
         
-        periodoCell.Value = resumenFechas;
-        periodoCell.Style.Font.FontSize = 12;
-        periodoCell.Style.Font.FontColor = _colorAzulTexto;
+        periodoCell.GetRichText()
+            .AddText(etiquetaPeriodo).SetFontColor(_colorCabeceraReporte).SetBold().SetFontSize(12).SetFontName(FuenteRoboto)
+            .AddText(fechasPeriodo).SetFontColor(_colorAzulClaro).SetFontSize(12).SetFontName(FuenteRoboto);
         periodoCell.Style.Fill.BackgroundColor = _colorBlanco;
         periodoCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         periodoCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        _worksheet.Row(filaPeriodo).Height = 20;
+        _worksheet.Row(filaPeriodo).Height = 36.6;
         
         // Fila 5 en adelante: Filtros de productos y zonificación (se expanden dinámicamente)
         int ultimaFilaFiltros = AgregarFiltrosEnFila5();
@@ -312,17 +310,8 @@ public class ExcelReporteBuilder : IReporteBuilder
                 return;
             }
 
-            using var ms = new MemoryStream(logoBytes);
-#pragma warning disable CA1416 // Validate platform compatibility
-            using var image = Image.FromStream(ms);
-#pragma warning restore CA1416
-            var logoRedimensionado = RedimensionarImagen(image, 150, 75);
-
-            var logoStream = new MemoryStream();
-#pragma warning disable CA1416 // Validate platform compatibility
-            logoRedimensionado.Save(logoStream, System.Drawing.Imaging.ImageFormat.Png);
-#pragma warning restore CA1416
-            logoStream.Position = 0;
+            var pngBytes = RedimensionarImagen(logoBytes, 150, 75);
+            using var logoStream = new MemoryStream(pngBytes);
 
             var picture = _worksheet.AddPicture(logoStream)
                 .MoveTo(_worksheet.Cell(fila, ColumnaInicioContenido))
@@ -356,18 +345,8 @@ public class ExcelReporteBuilder : IReporteBuilder
                 return;
             }
 
-            using var ms = new MemoryStream(_logoBytes!);
-#pragma warning disable CA1416 // Validate platform compatibility
-            using var image = Image.FromStream(ms);
-#pragma warning restore CA1416
-            // Aumentar el tamaño del logo: 150x75
-            var logoRedimensionado = RedimensionarImagen(image, 150, 75);
-            
-            var logoStream = new MemoryStream();
-#pragma warning disable CA1416 // Validate platform compatibility
-            logoRedimensionado.Save(logoStream, System.Drawing.Imaging.ImageFormat.Png);
-#pragma warning restore CA1416
-            logoStream.Position = 0;
+            var pngBytes = RedimensionarImagen(_logoBytes!, 150, 75);
+            using var logoStream = new MemoryStream(pngBytes);
             
             // Logo en la última columna (derecha), posicionado casi al final
             var picture = _worksheet.AddPicture(logoStream)
@@ -544,8 +523,10 @@ public class ExcelReporteBuilder : IReporteBuilder
             rangoSponsor.Merge();
             var sponsorCell = _worksheet.Cell(filaLogo, ColumnaInicioContenido);
             sponsorCell.Value = _nombreSponsor;
-            sponsorCell.Style.Font.FontSize = 12;
-            sponsorCell.Style.Font.FontColor = _colorAzulTexto;
+            sponsorCell.Style.Font.FontName = FuenteRoboto;
+            sponsorCell.Style.Font.FontSize = 14;
+            sponsorCell.Style.Font.Bold = true;
+            sponsorCell.Style.Font.FontColor = _colorCabeceraReporte;
             sponsorCell.Style.Fill.BackgroundColor = _colorBlanco;
             sponsorCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
             sponsorCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
@@ -760,6 +741,8 @@ public class ExcelReporteBuilder : IReporteBuilder
         {
             var headerCell = _worksheet.Cell(_filaActual, columnaActual);
             headerCell.Value = nombreColumna;
+            headerCell.Style.Font.FontName = FuenteCalibri;
+            headerCell.Style.Font.FontSize = 11;
             headerCell.Style.Font.Bold = true;
             headerCell.Style.Font.FontColor = _colorBlanco;
             headerCell.Style.Fill.BackgroundColor = _colorAzulOscuro;
@@ -810,6 +793,8 @@ public class ExcelReporteBuilder : IReporteBuilder
         foreach (var valor in valores)
         {
             var dataCell = _worksheet.Cell(_filaActual, columnaActual);
+            dataCell.Style.Font.FontName = FuenteCalibri;
+            dataCell.Style.Font.FontSize = 10;
             AplicarFormatoCelda(dataCell, valor);
             dataCell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
             dataCell.Style.Border.OutsideBorderColor = XLColor.Black;
@@ -855,9 +840,10 @@ public class ExcelReporteBuilder : IReporteBuilder
         // Agregar título de sección de filtros
         var tituloFiltrosCell = _worksheet.Cell(_filaActual, ColumnaInicioContenido);
         tituloFiltrosCell.Value = "Filtros aplicados:";
+        tituloFiltrosCell.Style.Font.FontName = FuenteRoboto;
         tituloFiltrosCell.Style.Font.Bold = true;
         tituloFiltrosCell.Style.Font.FontSize = 11;
-        tituloFiltrosCell.Style.Font.FontColor = _colorAzulTexto;
+        tituloFiltrosCell.Style.Font.FontColor = _colorCabeceraReporte;
         _worksheet.Row(_filaActual).Height = 18;
         _filaActual++;
 
@@ -869,13 +855,16 @@ public class ExcelReporteBuilder : IReporteBuilder
 
             var nombreCell = _worksheet.Cell(_filaActual, ColumnaInicioContenido);
             nombreCell.Value = $"{nombreFiltro}:";
+            nombreCell.Style.Font.FontName = FuenteRoboto;
             nombreCell.Style.Font.Bold = true;
-            nombreCell.Style.Font.FontSize = 10;
+            nombreCell.Style.Font.FontSize = 11;
+            nombreCell.Style.Font.FontColor = _colorCabeceraReporte;
             nombreCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
 
             var valorCell = _worksheet.Cell(_filaActual, ColumnaInicioContenido + 1);
             valorCell.Value = valorFiltro;
-            valorCell.Style.Font.FontSize = 10;
+            valorCell.Style.Font.FontName = FuenteRoboto;
+            valorCell.Style.Font.FontSize = 11;
             valorCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
 
             _worksheet.Row(_filaActual).Height = 16;
@@ -890,7 +879,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// Agrega los filtros de grupo de productos, productos, plan y zonificación en la fila 5 del reporte.
     /// Los filtros se muestran en dos columnas verticales:
     /// - Columna izquierda (B): Grupo de Producto, Producto, Plan (hacia abajo)
-    /// - Columna derecha (D): Zonificación (hacia abajo)
+    /// - Columna derecha (D): Filtros de zonificación con nombre real (Agencia, Región, Zona, etc.). Si vacío, no se muestra.
     /// Respeta la jerarquía: si grupoProductos es "Todos", no se muestran productos ni plan.
     /// Si no vienen valores en los filtros, muestra "Todos".
     /// </summary>
@@ -900,37 +889,44 @@ public class ExcelReporteBuilder : IReporteBuilder
         const int filaInicio = 5;
         const int columnaProductos = ColumnaInicioContenido; // Columna B
         const int columnaZonificacion = ColumnaInicioContenido + 2; // Columna D
-        
+
         int filaActualProductos = filaInicio;
         int filaActualZonificacion = filaInicio;
-        
+
         // Verificar si grupoProductos es "Todos" para aplicar jerarquía
-        bool esGrupoProductosTodos = !string.IsNullOrWhiteSpace(_filtroGrupoProductos) && 
+        bool esGrupoProductosTodos = !string.IsNullOrWhiteSpace(_filtroGrupoProductos) &&
                                      _filtroGrupoProductos.Equals("Todos", StringComparison.OrdinalIgnoreCase);
-        
+
         // COLUMNA IZQUIERDA: Filtros de Productos (vertical, hacia abajo)
         // Grupo de Productos (siempre se muestra)
         AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Grupo de Producto:", _filtroGrupoProductos);
-        
+
         // Productos (solo si grupoProductos NO es "Todos")
         if (!esGrupoProductosTodos)
         {
             AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Producto:", _filtroProductos);
-            
+
             // Plan (solo si grupoProductos NO es "Todos")
             AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Plan:", _filtroPlan);
         }
-        
-        // COLUMNA DERECHA: Filtros de Zonificación (vertical, hacia abajo)
-        AgregarFiltroVertical(filaActualZonificacion, columnaZonificacion, "Zonificación:", _filtroZonificacion);
-        
+
+        // COLUMNA DERECHA: Filtros de zonificación con nombre real (Agencia, Región, Zona, etc.)
+        // Si hay filtros, mostrar cada uno con su etiqueta. Si vacío, no mostrar nada.
+        if (_filtrosZonificacion != null && _filtrosZonificacion.Count > 0)
+        {
+            foreach (var (etiqueta, valor) in _filtrosZonificacion)
+            {
+                AgregarFiltroVertical(filaActualZonificacion++, columnaZonificacion, $"{etiqueta}:", valor);
+            }
+        }
+
         // Ajustar altura de las filas utilizadas
-        int ultimaFilaUsada = Math.Max(filaActualProductos - 1, filaActualZonificacion);
+        int ultimaFilaUsada = Math.Max(filaActualProductos - 1, filaActualZonificacion - 1);
         for (int fila = filaInicio; fila <= ultimaFilaUsada; fila++)
         {
             _worksheet.Row(fila).Height = 20;
         }
-        
+
         return ultimaFilaUsada;
     }
 
@@ -943,17 +939,19 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <param name="valor">Valor del filtro (si es null o vacío, se mostrará "Todos")</param>
     private void AgregarFiltroVertical(int fila, int columna, string etiqueta, string? valor)
     {
-        // Etiqueta del filtro
+        // Etiqueta del filtro (Nombre filtros: 11px Roboto)
         var labelCell = _worksheet.Cell(fila, columna);
         labelCell.Value = etiqueta;
+        labelCell.Style.Font.FontName = FuenteRoboto;
         labelCell.Style.Font.FontSize = 11;
         labelCell.Style.Font.Bold = true;
-        labelCell.Style.Font.FontColor = _colorAzulTexto;
+        labelCell.Style.Font.FontColor = _colorCabeceraReporte;
         labelCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
         
-        // Valor del filtro (en la columna siguiente)
+        // Valor del filtro (11px Roboto)
         var valueCell = _worksheet.Cell(fila, columna + 1);
         valueCell.Value = string.IsNullOrWhiteSpace(valor) ? "Todos" : valor;
+        valueCell.Style.Font.FontName = FuenteRoboto;
         valueCell.Style.Font.FontSize = 11;
         valueCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
     }
@@ -1010,21 +1008,25 @@ public class ExcelReporteBuilder : IReporteBuilder
         return stream.ToArray();
     }
 
-    private string GenerarResumenFechas()
+    /// <summary>
+    /// Genera el resumen de fechas separado en etiqueta ("Periodo: ") y valor (fechas), para aplicar estilos distintos.
+    /// </summary>
+    private (string Etiqueta, string Fechas) GenerarResumenFechasPartes()
     {
+        const string etiqueta = "Periodo: ";
         if (_fechaDesde.HasValue && _fechaHasta.HasValue)
         {
-            return $"Periodo: {_fechaDesde.Value:dd/MM/yyyy} al {_fechaHasta.Value:dd/MM/yyyy}";
+            return (etiqueta, $"{_fechaDesde.Value:dd/MM/yyyy} al {_fechaHasta.Value:dd/MM/yyyy}");
         }
         if (_fechaDesde.HasValue)
         {
-            return $"Periodo: desde {_fechaDesde.Value:dd/MM/yyyy}";
+            return (etiqueta, $"desde {_fechaDesde.Value:dd/MM/yyyy}");
         }
         if (_fechaHasta.HasValue)
         {
-            return $"Periodo: hasta {_fechaHasta.Value:dd/MM/yyyy}";
+            return (etiqueta, $"hasta {_fechaHasta.Value:dd/MM/yyyy}");
         }
-        return "Periodo: —";
+        return (etiqueta, "—");
     }
 
     /// <summary>
@@ -1069,21 +1071,19 @@ public class ExcelReporteBuilder : IReporteBuilder
             return mappedName;
         }
 
-        // 2. SEGUNDA PRIORIDAD: Casos especiales hardcodeados (mantener compatibilidad con código existente)
+        // 2. SEGUNDA PRIORIDAD: Casos especiales hardcodeados (solo para columnas dinámicas o casos que no pueden generarse automáticamente)
         var mapeoEspecifico = nombrePropiedad switch
         {
             // Casos especiales que no pueden generarse automáticamente
-            "NumeroCertificado" => "NUM. CERTIFICADO", // Requiere punto después de NUM
+            "NumeroCertificado" => "NUM. CERTIFICADO", // Requiere punto después de NUM (solo si no tiene atributo ExcelColumn)
             
-            // Reporte de Cancelaciones (mantener hasta que se refactorice)
-            "CmpNombreGrupoProducto" => "GRUPO PRODUCTO",
-            "CmpProducto" => "PRODUCTO",
-            "CmpPlanProducto" => "PLAN",
+            // Columnas dinámicas de JSON (no tienen atributos ExcelColumn)
             "DescripcionJson" => "ZONIFICACIÓN",
             "IdJson" => "ZONIFICACIÓN", // Mantener compatibilidad por si acaso
-            "FechaRegistro" => "FECHA REGISTRO",
-            "MotivoCancelacion" => "MOTIVO CANCELACIÓN",
-            "ResponsableCancelacion" => "RESPONSABLE CANCELACIÓN",
+            
+            // NOTA: Los casos especiales para ReporteCancelacionesItemDto ya no son necesarios
+            // porque ahora se usan los atributos ExcelColumn definidos en el DTO.
+            // Se mantienen solo para compatibilidad con código legacy si existe.
             
             _ => null
         };

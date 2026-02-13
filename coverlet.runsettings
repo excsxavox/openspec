@@ -13,8 +13,8 @@
           <!-- Incluir solo los assemblies del proyecto -->
           <Include>[SaludSa.*]*,[Reportes.*]*</Include>
           
-          <!-- Excluir archivos específicos -->
-          <ExcludeByFile>**/Migrations/**,**/Program.cs,**/Startup.cs</ExcludeByFile>
+          <!-- Excluir archivos específicos (obj contiene archivos generados que causan warnings en ReportGenerator) -->
+          <ExcludeByFile>**/Migrations/**,**/Program.cs,**/Startup.cs,**/obj/**</ExcludeByFile>
           
           <!-- Excluir atributos generados automáticamente -->
           <ExcludeByAttribute>Obsolete,GeneratedCode,CompilerGenerated</ExcludeByAttribute>

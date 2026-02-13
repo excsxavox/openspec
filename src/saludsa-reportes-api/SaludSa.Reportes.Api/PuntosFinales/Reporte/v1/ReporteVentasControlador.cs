@@ -347,8 +347,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
         try
         {
             request = ConstruirExportarReporteRequest(body);
-            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-                request = request with { NombreArchivo = RegistradorAuditoria.GenerarNombreArchivo(nameof(TipoReporte.CuotasCobradas)) };
+            request = request with { NombreArchivo = RegistradorAuditoria.GenerarNombreArchivo(nameof(TipoReporte.CuotasCobradas)) };
 
             LogInicioExportacion(ReporteCuotasCobradas, request);
 
