@@ -216,3 +216,11 @@ public record UsuarioJerarquiaRespuesta(
     string Nombres,
     string Apellidos
 );
+
+/// <summary>
+/// DTO para obtener usuarios por lugares
+/// </summary>
+public record ObtenerUsuariosPorLugaresSolicitud(
+    Guid? IdCompania, // Opcional, si no viene se toma del token
+    List<Guid> IdLugares // Lista de IDs de lugares para filtrar usuarios
+);

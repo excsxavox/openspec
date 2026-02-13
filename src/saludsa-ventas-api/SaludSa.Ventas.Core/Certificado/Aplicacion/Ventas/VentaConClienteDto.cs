@@ -6,6 +6,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 public record ClienteVentaDto(
     Guid IdCliente,
     string? NombreCliente,
+    string? RazonSocial,
     string? NumeroIdentificacion);
 
 /// <summary>

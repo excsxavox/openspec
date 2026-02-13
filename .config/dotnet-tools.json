@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "reportgenerator": {
+      "version": "5.4.0",
+      "commands": ["reportgenerator"]
+    }
+  }
+}

@@ -1,0 +1,618 @@
+using System.Linq;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
+using Reportes.Aplicacion.CasosDeUso;
+using Reportes.Aplicacion.Contratos;
+using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Servicios;
+using Reportes.Aplicacion.Puertos;
+using Reportes.Api.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Aplicacion.Filtros;
+
+namespace Reportes.Api.PuntosFinales.Reporte.v1;
+
+/// <summary>
+/// Controlador para reportes operativos (Alertas, Movimiento de Agencias, Siniestros).
+/// </summary>
+[ApiController]
+[ValidarPaginacion]
+[Route("api/reportes/v1")]
+[Produces("application/json")]
+public class ReporteOperativoControlador : ReporteBaseControlador
+{
+    private const string ReporteAlertas = "Alertas";
+    private const string ReporteMovimientoAgencias = "MovimientoAgencias";
+    private const string ReporteSiniestros = "Siniestros";
+
+    /// <summary>
+    /// Inicializa el controlador con dependencias compartidas.
+    /// </summary>
+    public ReporteOperativoControlador(
+        ILoggerPort loggerEventGrid,
+        ReporteCasosDeUsoAgrupados casosDeUso,
+        IEjecutorExportacionReporteServicio ejecutorExportacion,
+        IEjecutorConsultaReporteServicio ejecutorConsulta,
+        IRegistradorAuditoriaExportacion registradorAuditoria,
+        ExportService exportService)
+        : base(loggerEventGrid, casosDeUso, ejecutorExportacion, ejecutorConsulta, registradorAuditoria, exportService)
+    {
+    }
+
+    #region Endpoints - Reporte de Alertas
+
+    /// <summary>
+    /// Obtiene las opciones disponibles para los filtros del Reporte de Alertas
+    /// </summary>
+    [HttpGet("alertas/filtros")]
+    [ProducesResponseType(typeof(RespuestaApi<ReporteAlertasFiltrosDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerFiltrosAlertas(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            LoggerEventGrid.Info("Consulta de filtros de alertas", new Dictionary<string, string>
+            {
+                { ClaveReporte, ReporteAlertas },
+                { ClaveAccion, AccionObtenerFiltros }
+            });
+
+            var filtros = await CasosDeUso.Alertas.ObtenerFiltros.EjecutarAsync(cancellationToken);
+
+            return this.Ok(filtros, "Filtros obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            LoggerEventGrid.Error("Error al obtener filtros de alertas", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
+            return this.InternalServerError(MensajeErrorServidor);
+        }
+    }
+
+    /// <summary>
+    /// Endpoint UNIFICADO para consultar cualquier tipo de Reporte de Alertas.
+    /// El tipo de reporte se especifica mediante el campo OBLIGATORIO "tipoReporte" en el body.
+    /// Códigos válidos: "REVENTAS", "CANCELACIONES_CUOTA_01", "CANCELACIONES_VENDEDOR", "DEVOLUCIONES"
+    /// </summary>
+    [HttpPost("alertas/consultar")]
+    [Tags("Reporte Alertas")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<object>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<object>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteAlertasUnificado(
+        [FromBody] ReporteAlertasConsultaUnificadoRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (request == null)
+            {
+                _ = RegistradorAuditoria.RegistrarConsultaAsync(ReporteAlertas, null, null, null, ResultadoValidacionFallida, "El request es requerido", cancellationToken);
+                return this.BadRequest("El request es requerido");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                var mensajeModelState = string.Join("; ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+                if (string.IsNullOrWhiteSpace(mensajeModelState)) mensajeModelState = "Error de validación";
+                _ = RegistradorAuditoria.RegistrarConsultaAsync(ReporteAlertas, request.TipoReporte.ToString(), request, null, ResultadoValidacionFallida, mensajeModelState, cancellationToken);
+                return this.BadRequest(mensajeModelState);
+            }
+
+            var resultado = request.TipoReporte switch
+            {
+                TipoReporteAlertas.Reventas => await ConsultarReventasUnificado(request, pagina, tamanoPagina, cancellationToken),
+                TipoReporteAlertas.CancelacionesCuota01 => await ConsultarCancelacionesCuota01Unificado(request, pagina, tamanoPagina, cancellationToken),
+                TipoReporteAlertas.CancelacionesVendedor => await ConsultarCancelacionesVendedorUnificado(request, pagina, tamanoPagina, cancellationToken),
+                TipoReporteAlertas.Devoluciones => await ConsultarDevolucionesUnificado(request, pagina, tamanoPagina, cancellationToken),
+                _ => null as IActionResult
+            };
+
+            if (resultado == null)
+            {
+                _ = RegistradorAuditoria.RegistrarConsultaAsync(ReporteAlertas, request.TipoReporte.ToString(), request, null, ResultadoValidacionFallida, $"Tipo de reporte '{request.TipoReporte}' no es válido", cancellationToken);
+                return this.BadRequest($"Tipo de reporte '{request.TipoReporte}' no es válido");
+            }
+
+            if (resultado is OkObjectResult)
+            {
+                var totalRegistros = ExtraerTotalRegistros(resultado);
+                _ = RegistradorAuditoria.RegistrarConsultaAsync(ReporteAlertas, request.TipoReporte.ToString(), request, totalRegistros, ResultadoExitoso, null, cancellationToken);
+            }
+
+            return resultado;
+        }
+        catch (ArgumentException ex)
+        {
+            _ = RegistradorAuditoria.RegistrarConsultaAsync(ReporteAlertas, request?.TipoReporte.ToString(), request, null, ResultadoValidacionFallida, ex.Message, cancellationToken);
+            LoggerEventGrid.Warning("Validacion fallida en consulta unificada de alertas", new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message },
+                { ClaveTipoReporte, request?.TipoReporte.ToString() ?? "null" }
+            });
+            return this.BadRequest(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _ = RegistradorAuditoria.RegistrarConsultaAsync(ReporteAlertas, request?.TipoReporte.ToString(), request, null, ResultadoError, ex.Message, cancellationToken);
+            LoggerEventGrid.Error("Error al consultar reporte de alertas unificado", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message },
+                { ClaveTipoReporte, request?.TipoReporte.ToString() ?? "null" }
+            });
+            return this.InternalServerError(MensajeErrorServidor);
+        }
+    }
+
+    /// <summary>
+    /// Exporta cualquier tipo de Reporte de Alertas a Excel.
+    /// El tipo de reporte se especifica mediante el campo tipoReporte en el body.
+    /// </summary>
+    [HttpPost("alertas/exportar")]
+    [Tags("Reporte Alertas")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteAlertasUnificado(
+        [FromBody] ExportarReporteAlertasUnificadoRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            request = request with { NombreArchivo = RegistradorAuditoria.GenerarNombreArchivo("Alertas" + request.TipoReporte.ToString()) };
+            LoggerEventGrid.Info("Exportación de reporte de alertas unificado iniciada", new Dictionary<string, string>
+            {
+                { ClaveReporte, request.TipoReporte.ToString() },
+                { ClaveAccion, AccionExportar },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
+            });
+
+            if (request.TipoExportacion != ExportType.Excel)
+            {
+                _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaValidacionFallida(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, "Tipo de exportación no soportado"), cancellationToken);
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
+            }
+
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+            {
+                _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaValidacionFallida(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, null, "Nombre de archivo requerido"), cancellationToken);
+                return this.BadRequest(MensajeNombreArchivoRequerido);
+            }
+
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
+            {
+                _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaValidacionFallida(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, "Extensión de archivo inválida"), cancellationToken);
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
+            }
+
+            var (resultado, cantidadRegistros) = await (request.TipoReporte switch
+            {
+                TipoReporteAlertas.Reventas => ExportarReventasUnificado(request, cancellationToken),
+                TipoReporteAlertas.CancelacionesCuota01 => ExportarCancelacionesCuota01Unificado(request, cancellationToken),
+                TipoReporteAlertas.CancelacionesVendedor => ExportarCancelacionesVendedorUnificado(request, cancellationToken),
+                TipoReporteAlertas.Devoluciones => ExportarDevolucionesUnificado(request, cancellationToken),
+                _ => Task.FromResult<(IActionResult, int)>((this.BadRequest($"Tipo de reporte '{request.TipoReporte}' no es válido"), 0))
+            });
+
+            if (resultado is FileContentResult fileResult)
+            {
+                _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaExitoso(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, fileResult.FileContents.Length, cantidadRegistros), cancellationToken);
+            }
+            else if (resultado is BadRequestObjectResult)
+            {
+                _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaValidacionFallida(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, "Tipo de reporte no válido"), cancellationToken);
+            }
+
+            return resultado;
+        }
+        catch (ArgumentException ex)
+        {
+            _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaValidacionFallida(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, ex.Message), cancellationToken);
+            LoggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message },
+                { ClaveTipoReporte, request.TipoReporte.ToString() }
+            });
+            return this.BadRequest(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaError(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, ex.Message), cancellationToken);
+            LoggerEventGrid.Error("Error al exportar reporte de alertas unificado", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message },
+                { ClaveTipoReporte, request.TipoReporte.ToString() }
+            });
+            return this.InternalServerError(MensajeErrorServidor);
+        }
+    }
+
+    #endregion
+
+    #region Endpoints - Reporte de Movimiento de Agencias
+
+    /// <summary>
+    /// Consulta el Reporte de Movimiento de Agencias con los filtros especificados. Y parametros de paginación opcionales.
+    /// </summary>
+    [HttpPost("movimiento-agencias/consultar")]
+    [Tags("Reporte Movimiento Agencias")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteMovimientoAgenciasItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteMovimientoAgenciasItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteMovimientoAgencias(
+        [FromBody] ReporteMovimientoAgenciasConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorConsulta.EjecutarAsync(
+            request,
+            (req, pag, tamPag, ct) => CasosDeUso.MovimientoAgencias.Consultar.EjecutarAsync(req, pag, tamPag, ct),
+            "movimiento de agencias",
+            ReporteMovimientoAgencias,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Movimiento de Agencias a Excel
+    /// </summary>
+    [HttpPost("movimiento-agencias/exportar")]
+    [Tags("Reporte Movimiento Agencias")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteMovimientoAgencias(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorExportacion.EjecutarAsync<ReporteMovimientoAgenciasExportarRequest, ReporteMovimientoAgenciasItemDto>(
+            request,
+            TipoReporte.MovimientoAgencias,
+            "Movimiento de Agencias",
+            ReporteMovimientoAgencias,
+            cancellationToken);
+    }
+
+    #endregion
+
+    #region Endpoints - Reporte de Siniestros
+
+    /// <summary>
+    /// Consulta el Reporte de Siniestros con los filtros especificados. Y parametros de paginación opcionales.
+    /// </summary>
+    [HttpPost("siniestros/consultar")]
+    [Tags("Siniestros")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteSiniestrosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteSiniestrosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteSiniestros(
+        [FromBody] ReporteSiniestrosConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorConsulta.EjecutarAsync(
+            request,
+            async (req, pag, tamPag, ct) => await CasosDeUso.Siniestros.ConsultarSiniestros.EjecutarAsync(req, pag, tamPag, ct),
+            "Reporte de Siniestros",
+            ReporteSiniestros,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Siniestros a Excel
+    /// </summary>
+    [HttpPost("siniestros/exportar")]
+    [Tags("Siniestros")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteSiniestros(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorExportacion.EjecutarAsync<ReporteSiniestrosExportarRequest, ReporteSiniestrosItemDto>(
+            request,
+            TipoReporte.Siniestros,
+            "Reporte de Siniestros",
+            ReporteSiniestros,
+            cancellationToken);
+    }
+
+    #endregion
+
+    #region Métodos auxiliares para endpoints unificados de alertas
+
+    private async Task<IActionResult> ConsultarReventasUnificado(
+        ReporteAlertasConsultaUnificadoRequest request,
+        int? pagina,
+        int? tamanoPagina,
+        CancellationToken cancellationToken)
+    {
+        var requestEspecifico = CrearRequestReventas(request);
+        var respuestaRepositorio = await CasosDeUso.Alertas.ConsultarReventas.EjecutarAsync(
+            requestEspecifico,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+        return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+    }
+
+    private async Task<IActionResult> ConsultarCancelacionesCuota01Unificado(
+        ReporteAlertasConsultaUnificadoRequest request,
+        int? pagina,
+        int? tamanoPagina,
+        CancellationToken cancellationToken)
+    {
+        var requestEspecifico = CrearRequestCancelacionesCuota01(request);
+        var respuestaRepositorio = await CasosDeUso.Alertas.ConsultarCancelacionesCuota01.EjecutarAsync(
+            requestEspecifico,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+        return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+    }
+
+    private async Task<IActionResult> ConsultarCancelacionesVendedorUnificado(
+        ReporteAlertasConsultaUnificadoRequest request,
+        int? pagina,
+        int? tamanoPagina,
+        CancellationToken cancellationToken)
+    {
+        var requestEspecifico = CrearRequestCancelacionesVendedor(request);
+        var respuestaRepositorio = await CasosDeUso.Alertas.ConsultarCancelacionesVendedor.EjecutarAsync(
+            requestEspecifico,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+        return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+    }
+
+    private async Task<IActionResult> ConsultarDevolucionesUnificado(
+        ReporteAlertasConsultaUnificadoRequest request,
+        int? pagina,
+        int? tamanoPagina,
+        CancellationToken cancellationToken)
+    {
+        var requestEspecifico = CrearRequestDevoluciones(request);
+        var respuestaRepositorio = await CasosDeUso.Alertas.ConsultarDevoluciones.EjecutarAsync(
+            requestEspecifico,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+        return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+    }
+
+    private static TipoReporte MapearTipoReporteAlertasATipoReporte(TipoReporteAlertas tipoReporteAlertas)
+    {
+        return tipoReporteAlertas switch
+        {
+            TipoReporteAlertas.Reventas => TipoReporte.AlertasReventas,
+            TipoReporteAlertas.CancelacionesCuota01 => TipoReporte.AlertasCancelacionesCuota01,
+            TipoReporteAlertas.CancelacionesVendedor => TipoReporte.AlertasCancelacionesVendedor,
+            TipoReporteAlertas.Devoluciones => TipoReporte.AlertasDevoluciones,
+            _ => throw new ArgumentException($"Tipo de reporte de alertas '{tipoReporteAlertas}' no es válido")
+        };
+    }
+
+    private static ReporteAlertasReventasConsultaRequest CrearRequestReventas(ReporteAlertasConsultaUnificadoRequest request)
+    {
+        return new ReporteAlertasReventasConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Reventas,
+            request.FechaHasta,
+            request.FechaDesde,
+            request.Sponsors,
+            request.GruposProducto,
+            request.Productos,
+            request.Planes)
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+    }
+
+    private static ReporteAlertasCancelacionesCuota01ConsultaRequest CrearRequestCancelacionesCuota01(ReporteAlertasConsultaUnificadoRequest request)
+    {
+        return new ReporteAlertasCancelacionesCuota01ConsultaRequest(
+            TipoReporte: TipoReporteAlertas.CancelacionesCuota01,
+            request.FechaHasta,
+            request.FechaDesde,
+            request.Sponsors,
+            request.GruposProducto,
+            request.Productos,
+            request.Planes)
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+    }
+
+    private static ReporteAlertasCancelacionesVendedorConsultaRequest CrearRequestCancelacionesVendedor(ReporteAlertasConsultaUnificadoRequest request)
+    {
+        return new ReporteAlertasCancelacionesVendedorConsultaRequest(
+            TipoReporte: TipoReporteAlertas.CancelacionesVendedor,
+            request.FechaHasta,
+            request.FechaDesde,
+            request.Sponsors,
+            request.GruposProducto,
+            request.Productos,
+            request.Planes,
+            request.Vendedores)
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+    }
+
+    private static ReporteAlertasDevolucionesConsultaRequest CrearRequestDevoluciones(ReporteAlertasConsultaUnificadoRequest request)
+    {
+        return new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            request.FechaHasta,
+            request.FechaDesde,
+            request.Sponsors,
+            request.GruposProducto,
+            request.Productos,
+            request.Planes)
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+    }
+
+    private async Task<(IActionResult Result, int CantidadRegistros)> ExportarReventasUnificado(
+        ExportarReporteAlertasUnificadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var filtrosEspecificos = CrearFiltrosExportarReventas(request.Filtros);
+        var tipoReporte = MapearTipoReporteAlertasATipoReporte(TipoReporteAlertas.Reventas);
+        return await ExportarReporteGenerico(
+            filtrosEspecificos,
+            tipoReporte,
+            request,
+            cancellationToken);
+    }
+
+    private async Task<(IActionResult Result, int CantidadRegistros)> ExportarCancelacionesCuota01Unificado(
+        ExportarReporteAlertasUnificadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var filtrosEspecificos = CrearFiltrosExportarCancelacionesCuota01(request.Filtros);
+        var tipoReporte = MapearTipoReporteAlertasATipoReporte(TipoReporteAlertas.CancelacionesCuota01);
+        return await ExportarReporteGenerico(
+            filtrosEspecificos,
+            tipoReporte,
+            request,
+            cancellationToken);
+    }
+
+    private async Task<(IActionResult Result, int CantidadRegistros)> ExportarCancelacionesVendedorUnificado(
+        ExportarReporteAlertasUnificadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var filtrosEspecificos = CrearFiltrosExportarCancelacionesVendedor(request.Filtros);
+        var tipoReporte = MapearTipoReporteAlertasATipoReporte(TipoReporteAlertas.CancelacionesVendedor);
+        return await ExportarReporteGenerico(
+            filtrosEspecificos,
+            tipoReporte,
+            request,
+            cancellationToken);
+    }
+
+    private async Task<(IActionResult Result, int CantidadRegistros)> ExportarDevolucionesUnificado(
+        ExportarReporteAlertasUnificadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var filtrosEspecificos = CrearFiltrosExportarDevoluciones(request.Filtros);
+        var tipoReporte = MapearTipoReporteAlertasATipoReporte(TipoReporteAlertas.Devoluciones);
+        return await ExportarReporteGenerico(
+            filtrosEspecificos,
+            tipoReporte,
+            request,
+            cancellationToken);
+    }
+
+    private async Task<(IActionResult Result, int CantidadRegistros)> ExportarReporteGenerico(
+        object filtrosEspecificos,
+        TipoReporte tipoReporte,
+        ExportarReporteAlertasUnificadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var exportRequest = new ExportarReporteRequest(
+            request.TipoExportacion,
+            request.NombreReporte,
+            request.NombreArchivo,
+            JsonSerializer.SerializeToElement(filtrosEspecificos),
+            request.SponsorId,
+            request.ColumnMappings);
+
+        var (archivoBytes, cantidadRegistros) = tipoReporte switch
+        {
+            TipoReporte.AlertasReventas => await ExportService.ExportAsync<ReporteAlertasReventasExportarRequest, ReporteAlertasReventasItemDto>(
+                tipoReporte, exportRequest, cancellationToken),
+            TipoReporte.AlertasCancelacionesCuota01 => await ExportService.ExportAsync<ReporteAlertasCancelacionesCuota01ExportarRequest, ReporteAlertasCancelacionesCuota01ItemDto>(
+                tipoReporte, exportRequest, cancellationToken),
+            TipoReporte.AlertasCancelacionesVendedor => await ExportService.ExportAsync<ReporteAlertasCancelacionesVendedorExportarRequest, ReporteAlertasCancelacionesVendedorItemDto>(
+                tipoReporte, exportRequest, cancellationToken),
+            TipoReporte.AlertasDevoluciones => await ExportService.ExportAsync<ReporteAlertasDevolucionesExportarRequest, ReporteAlertasDevolucionesItemDto>(
+                tipoReporte, exportRequest, cancellationToken),
+            _ => throw new NotSupportedException($"Tipo de reporte '{tipoReporte}' no soportado para exportación")
+        };
+
+        return (File(archivoBytes, ContentTypeExcel, request.NombreArchivo), cantidadRegistros);
+    }
+
+    private static ReporteAlertasReventasExportarRequest CrearFiltrosExportarReventas(ReporteAlertasExportarUnificadoRequest filtros)
+    {
+        return new ReporteAlertasReventasExportarRequest(
+            TipoReporte: TipoReporteAlertas.Reventas,
+            filtros.FechaHasta,
+            filtros.FechaDesde,
+            filtros.Sponsors,
+            filtros.GruposProducto,
+            filtros.Productos,
+            filtros.Planes)
+        {
+            FiltrosDinamicos = filtros.FiltrosDinamicos
+        };
+    }
+
+    private static ReporteAlertasCancelacionesCuota01ExportarRequest CrearFiltrosExportarCancelacionesCuota01(ReporteAlertasExportarUnificadoRequest filtros)
+    {
+        return new ReporteAlertasCancelacionesCuota01ExportarRequest(
+            TipoReporte: TipoReporteAlertas.CancelacionesCuota01,
+            filtros.FechaHasta,
+            filtros.FechaDesde,
+            filtros.Sponsors,
+            filtros.GruposProducto,
+            filtros.Productos,
+            filtros.Planes)
+        {
+            FiltrosDinamicos = filtros.FiltrosDinamicos
+        };
+    }
+
+    private static ReporteAlertasCancelacionesVendedorExportarRequest CrearFiltrosExportarCancelacionesVendedor(ReporteAlertasExportarUnificadoRequest filtros)
+    {
+        return new ReporteAlertasCancelacionesVendedorExportarRequest(
+            TipoReporte: TipoReporteAlertas.CancelacionesVendedor,
+            filtros.FechaHasta,
+            filtros.FechaDesde,
+            filtros.Sponsors,
+            filtros.GruposProducto,
+            filtros.Productos,
+            filtros.Planes,
+            filtros.Vendedores)
+        {
+            FiltrosDinamicos = filtros.FiltrosDinamicos
+        };
+    }
+
+    private static ReporteAlertasDevolucionesExportarRequest CrearFiltrosExportarDevoluciones(ReporteAlertasExportarUnificadoRequest filtros)
+    {
+        return new ReporteAlertasDevolucionesExportarRequest(
+            TipoReporte: TipoReporteAlertas.Devoluciones,
+            filtros.FechaHasta,
+            filtros.FechaDesde,
+            filtros.Sponsors,
+            filtros.GruposProducto,
+            filtros.Productos,
+            filtros.Planes)
+        {
+            FiltrosDinamicos = filtros.FiltrosDinamicos
+        };
+    }
+
+    #endregion
+}

@@ -1,6 +1,10 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Exportacion.Excel;
 using Reportes.Infraestructura.Mapping;
@@ -20,6 +24,7 @@ public static class InyeccionDependencias
         services.AddAutoMapper(typeof(ReporteVentasMappingProfile), typeof(ReporteVentasDesempenoMappingProfile));
         services.AddAutoMapper(typeof(ReporteMovimientoAgenciasMappingProfile));
         services.AddAutoMapper(typeof(ReporteSiniestrosMappingProfile));
+        services.AddAutoMapper(typeof(ReporteDigitalizacionMappingProfile));
 
         // Registrar DbContext factory para Entity Framework
         services.AgregarFabricDbContext<ReportesDbContext>(options => new ReportesDbContext(options));
@@ -33,9 +38,12 @@ public static class InyeccionDependencias
         services.AddScoped<IAlertasRepositorio, AlertasRepositorio>();
         services.AddScoped<IMovimientoAgenciasRepositorio, MovimientoAgenciasRepositorio>();
         services.AddScoped<ISiniestrosRepositorio, SiniestrosRepositorio>();
+        services.AddScoped<IDigitalizacionRepositorio, DigitalizacionRepositorio>();
         
         // Registrar servicios de infraestructura
         services.AddScoped<IBlobStorageService, BlobStorageService>();
+        services.AddScoped<INombreSponsorServicio, NombreSponsorServicio>();
+        services.AddScoped<IObtenerDatosSponsorParaReporteServicio, ObtenerDatosSponsorParaReporteServicio>();
         services.AddSingleton<ServiceBusService>();
         services.AddHostedService<ServiceBusWorker>();
         services.AddScoped<IRealtimeNotificationService, SignalRNotificationService>();
@@ -45,7 +53,22 @@ public static class InyeccionDependencias
         // Registrar implementaciones de exportación
         services.AddScoped<IExportStrategy, ExportExcelStrategy>();
         services.AddScoped<IReporteBuilder, ExcelReporteBuilder>();  // Era "ExceslReporteBuilder"
-    
+
+        // Registrar orquestador de exportación (se resuelve después de ConfigurarLoggingEventGrid)
+        services.AddScoped<IObtenerContextoHttpParaAuditoria, ObtenerContextoHttpParaAuditoriaServicio>();
+        services.AddScoped<IRegistradorAuditoriaExportacion>(sp =>
+        {
+            var auditoria = sp.GetRequiredService<IAuditoriaPort>();
+            var logger = sp.GetRequiredService<ILoggerPort>();
+            var config = sp.GetRequiredService<IConfiguration>();
+            var servicioOrigen = config["Auditoria:ServicioOrigen"] ?? "SaludSa.Reportes.Api";
+            var obtenerContextoHttp = sp.GetRequiredService<IObtenerContextoHttpParaAuditoria>();
+            var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+            var obtenerNombrePerfil = sp.GetService<IObtenerNombrePerfilPorUsuario>();
+            return new RegistradorAuditoriaExportacionServicio(auditoria, logger, servicioOrigen, obtenerContextoHttp, httpContextAccessor, obtenerNombrePerfil);
+        });
+        services.AddScoped<IOrquestadorExportacionReporteServicio, OrquestadorExportacionReporteServicio>();
+
         return services;
     }
 }

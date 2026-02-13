@@ -9,8 +9,8 @@ public abstract class EntidadAuditable
     public DateTime FechaCreacion { get; protected set; }
     public DateTime FechaModificacion { get; protected set; }
     public DateTime? FechaEliminacion { get; protected set; }
-    public string UsuarioCreacion { get; protected set; } = string.Empty;
-    public string UsuarioModificacion { get; protected set; } = string.Empty;
+    public string UsuarioCreacion { get; protected set; }
+    public string UsuarioModificacion { get; protected set; }
     public string? UsuarioEliminacion { get; protected set; }
 
     /// <summary>

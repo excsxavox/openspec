@@ -1,0 +1,201 @@
+using System.Text.Json;
+using Moq;
+using Reportes.Aplicacion.Contratos;
+using Reportes.Aplicacion.Puertos;
+using Reportes.Infraestructura.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
+
+namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
+
+/// <summary>
+/// Pruebas unitarias para <see cref="OrquestadorExportacionReporteServicio"/>.
+/// </summary>
+public class OrquestadorExportacionReporteServicioPruebasUnitarias
+{
+    private readonly Mock<IExportService> _mockExportService;
+    private readonly Mock<ILoggerPort> _mockLogger;
+    private readonly Mock<IRegistradorAuditoriaExportacion> _mockRegistradorAuditoria;
+    private readonly OrquestadorExportacionReporteServicio _orquestador;
+
+    public OrquestadorExportacionReporteServicioPruebasUnitarias()
+    {
+        _mockExportService = new Mock<IExportService>();
+        _mockLogger = new Mock<ILoggerPort>();
+        _mockRegistradorAuditoria = new Mock<IRegistradorAuditoriaExportacion>();
+        _mockRegistradorAuditoria
+            .Setup(r => r.GenerarNombreArchivo(It.IsAny<string>()))
+            .Returns("RptVentas_usuario_20240204_1234.xlsx");
+
+        _orquestador = new OrquestadorExportacionReporteServicio(
+            _mockExportService.Object,
+            _mockLogger.Object,
+            _mockRegistradorAuditoria.Object);
+    }
+
+    [Fact]
+    public void Constructor_DeberiaInstanciarseCorrectamente()
+    {
+        Assert.NotNull(_orquestador);
+    }
+
+    [Fact]
+    public async Task EjecutarExportacionAsync_ConTipoExportacionNoExcel_DeberiaRetornarErrorValidacion()
+    {
+        var request = new ExportarReporteRequest(
+            (ExportType)99,
+            "Ventas",
+            "reporte.pdf",
+            JsonSerializer.SerializeToElement(new { }),
+            null,
+            null);
+
+        var resultado = await _orquestador.EjecutarExportacionAsync<object, object>(
+            request,
+            TipoReporte.Ventas,
+            "Ventas",
+            "Ventas",
+            CancellationToken.None);
+
+        Assert.False(resultado.EsExitoso);
+        Assert.True(resultado.EsErrorValidacion);
+        Assert.Contains("Excel", resultado.ErrorMensaje ?? string.Empty);
+        _mockExportService.Verify(e => e.ExportAsync<object, object>(It.IsAny<TipoReporte>(), It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task EjecutarExportacionAsync_ConNombreArchivoVacio_DeberiaUsarNombreGenerado()
+    {
+        var request = new ExportarReporteRequest(
+            ExportType.Excel,
+            "Ventas",
+            "",
+            JsonSerializer.SerializeToElement(new { }),
+            null,
+            null);
+
+        _mockExportService
+            .Setup(e => e.ExportAsync<object, object>(It.IsAny<TipoReporte>(), It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new byte[] { 1, 2, 3 }, 10));
+
+        var resultado = await _orquestador.EjecutarExportacionAsync<object, object>(
+            request,
+            TipoReporte.Ventas,
+            "Ventas",
+            "Ventas",
+            CancellationToken.None);
+
+        Assert.True(resultado.EsExitoso);
+        _mockRegistradorAuditoria.Verify(r => r.GenerarNombreArchivo(It.IsAny<string>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarExportacionAsync_ConNombreArchivoSinExtensionXlsx_DeberiaRetornarErrorValidacion()
+    {
+        var request = new ExportarReporteRequest(
+            ExportType.Excel,
+            "Ventas",
+            "reporte.pdf",
+            JsonSerializer.SerializeToElement(new { }),
+            null,
+            null);
+
+        var resultado = await _orquestador.EjecutarExportacionAsync<object, object>(
+            request,
+            TipoReporte.Ventas,
+            "Ventas",
+            "Ventas",
+            CancellationToken.None);
+
+        Assert.False(resultado.EsExitoso);
+        Assert.True(resultado.EsErrorValidacion);
+        Assert.Contains(".xlsx", resultado.ErrorMensaje ?? string.Empty);
+        _mockExportService.Verify(e => e.ExportAsync<object, object>(It.IsAny<TipoReporte>(), It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task EjecutarExportacionAsync_ConRequestValido_DeberiaRetornarExito()
+    {
+        var request = new ExportarReporteRequest(
+            ExportType.Excel,
+            "Ventas",
+            "reporte.xlsx",
+            JsonSerializer.SerializeToElement(new { }),
+            null,
+            null);
+
+        var archivoEsperado = new byte[] { 1, 2, 3, 4, 5 };
+        const int cantidadRegistros = 100;
+
+        _mockExportService
+            .Setup(e => e.ExportAsync<object, object>(It.IsAny<TipoReporte>(), It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((archivoEsperado, cantidadRegistros));
+
+        var resultado = await _orquestador.EjecutarExportacionAsync<object, object>(
+            request,
+            TipoReporte.Ventas,
+            "Ventas",
+            "Ventas",
+            CancellationToken.None);
+
+        Assert.True(resultado.EsExitoso);
+        Assert.Equal(archivoEsperado, resultado.ArchivoBytes);
+        Assert.Equal("RptVentas_usuario_20240204_1234.xlsx", resultado.NombreArchivo);
+        Assert.Equal(cantidadRegistros, resultado.CantidadRegistros);
+        Assert.Null(resultado.ErrorMensaje);
+        _mockRegistradorAuditoria.Verify(r => r.GenerarNombreArchivo(It.IsAny<string>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarExportacionAsync_CuandoExportServiceLanzaArgumentException_DeberiaRetornarErrorValidacion()
+    {
+        var request = new ExportarReporteRequest(
+            ExportType.Excel,
+            "Ventas",
+            "reporte.xlsx",
+            JsonSerializer.SerializeToElement(new { }),
+            null,
+            null);
+
+        _mockExportService
+            .Setup(e => e.ExportAsync<object, object>(It.IsAny<TipoReporte>(), It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ArgumentException("Filtro inválido"));
+
+        var resultado = await _orquestador.EjecutarExportacionAsync<object, object>(
+            request,
+            TipoReporte.Ventas,
+            "Ventas",
+            "Ventas",
+            CancellationToken.None);
+
+        Assert.False(resultado.EsExitoso);
+        Assert.True(resultado.EsErrorValidacion);
+        Assert.Equal("Filtro inválido", resultado.ErrorMensaje);
+    }
+
+    [Fact]
+    public async Task EjecutarExportacionAsync_CuandoExportServiceLanzaException_DeberiaRetornarError()
+    {
+        var request = new ExportarReporteRequest(
+            ExportType.Excel,
+            "Ventas",
+            "reporte.xlsx",
+            JsonSerializer.SerializeToElement(new { }),
+            null,
+            null);
+
+        _mockExportService
+            .Setup(e => e.ExportAsync<object, object>(It.IsAny<TipoReporte>(), It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de conexión"));
+
+        var resultado = await _orquestador.EjecutarExportacionAsync<object, object>(
+            request,
+            TipoReporte.Ventas,
+            "Ventas",
+            "Ventas",
+            CancellationToken.None);
+
+        Assert.False(resultado.EsExitoso);
+        Assert.False(resultado.EsErrorValidacion);
+        Assert.Equal("Error de conexión", resultado.ErrorMensaje);
+    }
+}

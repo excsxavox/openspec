@@ -15,10 +15,42 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public static class VentaCompletaHelper
 {
     /// <summary>
+    /// Extrae los datos de auditoría de una entidad Inmueble
+    /// </summary>
+    private static DatosAuditoriaComunes ExtraerDatosAuditoria(Inmueble entidad)
+    {
+        return new DatosAuditoriaComunes(
+            entidad.Activo,
+            entidad.FechaCreacion,
+            entidad.FechaModificacion,
+            entidad.FechaEliminacion,
+            entidad.UsuarioCreacion,
+            entidad.UsuarioModificacion,
+            entidad.UsuarioEliminacion);
+    }
+
+    /// <summary>
+    /// Extrae los datos de auditoría de una entidad Documento
+    /// </summary>
+    private static DatosAuditoriaComunes ExtraerDatosAuditoria(Documento entidad)
+    {
+        return new DatosAuditoriaComunes(
+            entidad.Activo,
+            entidad.FechaCreacion,
+            entidad.FechaModificacion,
+            entidad.FechaEliminacion,
+            entidad.UsuarioCreacion,
+            entidad.UsuarioModificacion,
+            entidad.UsuarioEliminacion);
+    }
+
+    /// <summary>
     /// Convierte una entidad Inmueble a DTO
     /// </summary>
     public static InmuebleDto ConvertirInmuebleADto(Inmueble inmueble)
     {
+        var auditoria = ExtraerDatosAuditoria(inmueble);
+
         return new InmuebleDto(
             IdInmuebles: inmueble.IdInmuebles,
             IdVentas: inmueble.IdVentas,
@@ -39,13 +71,13 @@ public static class VentaCompletaHelper
             CumpleValidaciones: inmueble.CumpleValidaciones,
             Observaciones: inmueble.Observaciones,
             DetalleEstructura: inmueble.DetalleEstructura,
-            Activo: inmueble.Activo,
-            FechaCreacion: inmueble.FechaCreacion,
-            FechaModificacion: inmueble.FechaModificacion,
-            FechaEliminacion: inmueble.FechaEliminacion,
-            UsuarioCreacion: inmueble.UsuarioCreacion,
-            UsuarioModificacion: inmueble.UsuarioModificacion,
-            UsuarioEliminacion: inmueble.UsuarioEliminacion);
+            Activo: auditoria.Activo,
+            FechaCreacion: auditoria.FechaCreacion,
+            FechaModificacion: auditoria.FechaModificacion,
+            FechaEliminacion: auditoria.FechaEliminacion,
+            UsuarioCreacion: auditoria.UsuarioCreacion,
+            UsuarioModificacion: auditoria.UsuarioModificacion,
+            UsuarioEliminacion: auditoria.UsuarioEliminacion);
     }
 
     /// <summary>
@@ -63,26 +95,75 @@ public static class VentaCompletaHelper
     }
 
     /// <summary>
+    /// Datos comunes del interviniente usados en varios DTOs (evita duplicación de mapeo).
+    /// </summary>
+    private sealed record DatosIntervinienteComunes(
+        Guid IdIntervinientes,
+        string? NumeroIdentificacion,
+        string? TipoIdentificacion,
+        string? Nombres,
+        string? Apellidos,
+        string? NombreCompleto,
+        string? CorreoElectronico,
+        string? Telefono,
+        string? Celular,
+        string? IdCatProvincia,
+        string? IdCatCiudad,
+        string? Direccion);
+
+    /// <summary>
+    /// Propiedades de auditoría comunes en entidades (evita duplicación de mapeo)
+    /// </summary>
+    private sealed record DatosAuditoriaComunes(
+        bool Activo,
+        DateTime FechaCreacion,
+        DateTime? FechaModificacion,
+        DateTime? FechaEliminacion,
+        string? UsuarioCreacion,
+        string? UsuarioModificacion,
+        string? UsuarioEliminacion);
+
+    /// <summary>
+    /// Mapea un interviniente a los datos comunes reutilizados en ClienteIntervinienteDtoBase y FacturacionDto.
+    /// </summary>
+    private static DatosIntervinienteComunes MapearIntervinienteADatosComunes(EntidadesCliente.Interviniente interviniente)
+    {
+        var nombreCompleto = ConstruirNombreCompleto(interviniente);
+        return new DatosIntervinienteComunes(
+            interviniente.IdIntervinientes,
+            interviniente.NumeroIdentificacion,
+            interviniente.IdCatTipoIdentificacion,
+            interviniente.Nombres,
+            interviniente.Apellidos,
+            nombreCompleto,
+            interviniente.CorreoElectronico,
+            interviniente.Telefono,
+            interviniente.Celular,
+            interviniente.IdCatProvincia,
+            interviniente.IdCatCiudad,
+            interviniente.Direccion);
+    }
+
+    /// <summary>
     /// Crea un ClienteIntervinienteDtoBase a partir de un Cliente e Interviniente
     /// </summary>
     private static ClienteIntervinienteDtoBase CrearClienteIntervinienteDtoBase(
         EntidadesCliente.Cliente cliente,
         EntidadesCliente.Interviniente interviniente)
     {
-        var nombreCompleto = ConstruirNombreCompleto(interviniente);
+        var datos = MapearIntervinienteADatosComunes(interviniente);
 
         return new ClienteIntervinienteDtoBase(
             IdClientes: cliente.IdClientes,
-            IdIntervinientes: interviniente.IdIntervinientes,
-            NumeroIdentificacion: interviniente.NumeroIdentificacion,
-            TipoIdentificacion: interviniente.IdCatTipoIdentificacion,
-            Nombres: interviniente.Nombres,
-            Apellidos: interviniente.Apellidos,
-            NombreCompleto: nombreCompleto,
-            CorreoElectronico: interviniente.CorreoElectronico,
-            Telefono: interviniente.Telefono,
-            Celular: interviniente.Celular,
-            // Datos del cliente
+            IdIntervinientes: datos.IdIntervinientes,
+            NumeroIdentificacion: datos.NumeroIdentificacion,
+            TipoIdentificacion: datos.TipoIdentificacion,
+            Nombres: datos.Nombres,
+            Apellidos: datos.Apellidos,
+            NombreCompleto: datos.NombreCompleto,
+            CorreoElectronico: datos.CorreoElectronico,
+            Telefono: datos.Telefono,
+            Celular: datos.Celular,
             IdCatGenero: cliente.IdCatGenero,
             IdCatEstadoCivil: cliente.IdCatEstadoCivil,
             IdCatNacionalidad: cliente.IdCatNacionalidad,
@@ -95,10 +176,9 @@ public static class VentaCompletaHelper
             IdCatProvinciaTrabajo: cliente.IdCatProvinciaTrabajo,
             IdCatCiudadTrabajo: cliente.IdCatCiudadTrabajo,
             TelefonoTrabajo: cliente.TelefonoTrabajo,
-            // Datos adicionales del interviniente
-            IdCatProvincia: interviniente.IdCatProvincia,
-            IdCatCiudad: interviniente.IdCatCiudad,
-            Direccion: interviniente.Direccion);
+            IdCatProvincia: datos.IdCatProvincia,
+            IdCatCiudad: datos.IdCatCiudad,
+            Direccion: datos.Direccion);
     }
 
     /// <summary>
@@ -109,32 +189,7 @@ public static class VentaCompletaHelper
         EntidadesCliente.Interviniente interviniente)
     {
         var baseDto = CrearClienteIntervinienteDtoBase(cliente, interviniente);
-        return new TitularDto(
-            baseDto.IdClientes,
-            baseDto.IdIntervinientes,
-            baseDto.NumeroIdentificacion,
-            baseDto.TipoIdentificacion,
-            baseDto.Nombres,
-            baseDto.Apellidos,
-            baseDto.NombreCompleto,
-            baseDto.CorreoElectronico,
-            baseDto.Telefono,
-            baseDto.Celular,
-            baseDto.IdCatGenero,
-            baseDto.IdCatEstadoCivil,
-            baseDto.IdCatNacionalidad,
-            baseDto.IdCatProvinciaNacimiento,
-            baseDto.FechaNacimiento,
-            baseDto.IdCatProvinciaResidencia,
-            baseDto.IdCatCiudadResidencia,
-            baseDto.IdCatOcupacion,
-            baseDto.NombreEmpresaTrabajo,
-            baseDto.IdCatProvinciaTrabajo,
-            baseDto.IdCatCiudadTrabajo,
-            baseDto.TelefonoTrabajo,
-            baseDto.IdCatProvincia,
-            baseDto.IdCatCiudad,
-            baseDto.Direccion);
+        return TitularDto.FromBase(baseDto);
     }
 
     /// <summary>
@@ -145,34 +200,7 @@ public static class VentaCompletaHelper
         EntidadesCliente.Interviniente interviniente)
     {
         var baseDto = CrearClienteIntervinienteDtoBase(cliente, interviniente);
-        return new ContratanteDto(
-            baseDto.IdClientes,
-            baseDto.IdIntervinientes,
-            baseDto.NumeroIdentificacion,
-            baseDto.TipoIdentificacion,
-            baseDto.Nombres,
-            baseDto.Apellidos,
-            baseDto.NombreCompleto,
-            interviniente.RazonSocial,
-            interviniente.GiroNegocio,
-            baseDto.CorreoElectronico,
-            baseDto.Telefono,
-            baseDto.Celular,
-            baseDto.IdCatGenero,
-            baseDto.IdCatEstadoCivil,
-            baseDto.IdCatNacionalidad,
-            baseDto.IdCatProvinciaNacimiento,
-            baseDto.FechaNacimiento,
-            baseDto.IdCatProvinciaResidencia,
-            baseDto.IdCatCiudadResidencia,
-            baseDto.IdCatOcupacion,
-            baseDto.NombreEmpresaTrabajo,
-            baseDto.IdCatProvinciaTrabajo,
-            baseDto.IdCatCiudadTrabajo,
-            baseDto.TelefonoTrabajo,
-            baseDto.IdCatProvincia,
-            baseDto.IdCatCiudad,
-            baseDto.Direccion);
+        return ContratanteDto.FromBase(baseDto, interviniente.RazonSocial, interviniente.GiroNegocio);
     }
 
     /// <summary>
@@ -180,19 +208,22 @@ public static class VentaCompletaHelper
     /// </summary>
     public static FacturacionDto CrearFacturacionDto(EntidadesCliente.Interviniente interviniente)
     {
-        var nombreCompleto = ConstruirNombreCompleto(interviniente);
+        var datos = MapearIntervinienteADatosComunes(interviniente);
 
         return new FacturacionDto(
-            IdIntervinientes: interviniente.IdIntervinientes,
-            NumeroIdentificacion: interviniente.NumeroIdentificacion,
-            TipoIdentificacion: interviniente.IdCatTipoIdentificacion,
-            Nombres: interviniente.Nombres,
-            Apellidos: interviniente.Apellidos,
-            NombreCompleto: nombreCompleto,
-            RazonSocial: interviniente.RazonSocial,
-            CorreoElectronico: interviniente.CorreoElectronico,
-            Telefono: interviniente.Telefono,
-            Celular: interviniente.Celular);
+            datos.IdIntervinientes,
+            datos.NumeroIdentificacion,
+            datos.TipoIdentificacion,
+            datos.Nombres,
+            datos.Apellidos,
+            datos.NombreCompleto,
+            interviniente.RazonSocial,
+            datos.CorreoElectronico,
+            datos.Telefono,
+            datos.Celular,
+            datos.IdCatProvincia,
+            datos.IdCatCiudad,
+            datos.Direccion);
     }
 
     /// <summary>
@@ -200,6 +231,8 @@ public static class VentaCompletaHelper
     /// </summary>
     public static DocumentoDto ConvertirDocumentoADto(Documento documento)
     {
+        var auditoria = ExtraerDatosAuditoria(documento);
+
         return new DocumentoDto(
             IdDocumentos: documento.IdDocumentos,
             IdVentas: documento.IdVentas,
@@ -215,13 +248,13 @@ public static class VentaCompletaHelper
             ReferenciaExterna: documento.ReferenciaExterna,
             IdContratoAffinity: documento.IdContratoAffinity,
             CodigoDigitalizacion: documento.CodigoDigitalizacion,
-            Activo: documento.Activo,
-            FechaCreacion: documento.FechaCreacion,
-            FechaModificacion: documento.FechaModificacion,
-            FechaEliminacion: documento.FechaEliminacion,
-            UsuarioCreacion: documento.UsuarioCreacion,
-            UsuarioModificacion: documento.UsuarioModificacion,
-            UsuarioEliminacion: documento.UsuarioEliminacion);
+            Activo: auditoria.Activo,
+            FechaCreacion: auditoria.FechaCreacion,
+            FechaModificacion: auditoria.FechaModificacion,
+            FechaEliminacion: auditoria.FechaEliminacion,
+            UsuarioCreacion: auditoria.UsuarioCreacion ?? string.Empty,
+            UsuarioModificacion: auditoria.UsuarioModificacion,
+            UsuarioEliminacion: auditoria.UsuarioEliminacion);
     }
 
     /// <summary>

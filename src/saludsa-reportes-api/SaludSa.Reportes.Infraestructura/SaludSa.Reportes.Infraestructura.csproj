@@ -6,6 +6,11 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- System.Drawing y ExcelReporteBuilder son compatibles solo con Windows; evita warnings CA1416 -->
+  <ItemGroup>
+    <SupportedPlatform Include="windows" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
     <ProjectReference Include="..\SaludSa.Reportes.Core\SaludSa.Reportes.Core.csproj" />

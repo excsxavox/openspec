@@ -77,6 +77,12 @@ builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoSeguridad();
 builder.Services.AgregarInfraestructuraSeguridad(builder.Configuration);
 
+// Autenticación JWT (registra IServicioValidacionToken requerido por UseAutenticacionJwt)
+builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+
+// Autorización de permisos (registra AutenticacionGrpcClient requerido por UseAutorizacionPermisos)
+builder.Services.ConfigurarAutorizacionPermisos(builder.Configuration);
+
 // Servicio de cifrado RSA
 builder.Services.AgregarServicioCifradoRSA(builder.Configuration);
 
