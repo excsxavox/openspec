@@ -72,6 +72,39 @@ if (-not (Get-Command dotnet-sonarscanner -ErrorAction SilentlyContinue)) {
     }
 }
 
+# --- Limpiar archivos de cobertura antiguos ANTES de ejecutar pruebas o SonarQube ---
+Write-Host "🧹 Limpiando archivos de cobertura antiguos..."
+try {
+    $coveragePaths = @(
+        "**/coverage.opencover.xml",
+        "**/coverage.cobertura.xml",
+        "**/TestResults/**/coverage.*",
+        "**/TestResults/**/*.coverage",
+        "**/TestResults/**/*.coveragexml"
+    )
+    
+    foreach ($pattern in $coveragePaths) {
+        $files = Get-ChildItem -Path . -Filter $pattern -Recurse -ErrorAction SilentlyContinue
+        foreach ($file in $files) {
+            Write-Host "  Eliminando: $($file.FullName)"
+            Remove-Item -Path $file.FullName -Force -ErrorAction SilentlyContinue
+        }
+    }
+    
+    # Limpiar directorios TestResults vacíos
+    $testResultsDirs = Get-ChildItem -Path . -Directory -Filter "TestResults" -Recurse -ErrorAction SilentlyContinue
+    foreach ($dir in $testResultsDirs) {
+        if ((Get-ChildItem -Path $dir.FullName -Recurse -ErrorAction SilentlyContinue | Measure-Object).Count -eq 0) {
+            Write-Host "  Eliminando directorio vacío: $($dir.FullName)"
+            Remove-Item -Path $dir.FullName -Force -Recurse -ErrorAction SilentlyContinue
+        }
+    }
+    
+    Write-Host "✅ Limpieza de archivos de cobertura completada"
+} catch {
+    Write-Warning "⚠ Advertencia al limpiar archivos de cobertura: $($_.Exception.Message)"
+}
+
 # --- Ejecutar SonarQube Begin ---
 Write-Host "🔍 Ejecutando sonarscanner begin..."
 try {

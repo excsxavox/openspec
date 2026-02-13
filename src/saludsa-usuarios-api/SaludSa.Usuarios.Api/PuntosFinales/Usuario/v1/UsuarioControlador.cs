@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Dominio.Excepciones;
@@ -18,27 +19,27 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
 {
     private readonly ListarUsuariosCasoDeUso _listarUsuariosCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
-    private readonly ObtenerUsuariosPorJerarquiaCasoDeUso _obtenerUsuariosPorJerarquiaCasoDeUso;
+    private readonly IObtenerUsuariosPorLugaresCasoDeUso _obtenerUsuariosPorLugaresCasoDeUso;
 
     /// <summary>
     /// Constructor del controlador de consultas de usuario
     /// </summary>
     /// <param name="listarUsuariosCasoDeUso">Caso de uso para listar usuarios</param>
     /// <param name="obtenerUsuarioCasoDeUso">Caso de uso para obtener usuario por ID</param>
-    /// <param name="obtenerUsuariosPorJerarquiaCasoDeUso">Caso de uso para obtener usuarios por jerarquía</param>
+    /// <param name="obtenerUsuariosPorLugaresCasoDeUso">Caso de uso para obtener usuarios por lugares</param>
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
     /// <param name="auditoria">Servicio de auditoría</param>
     public UsuarioConsultaControlador(
         ListarUsuariosCasoDeUso listarUsuariosCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
-        ObtenerUsuariosPorJerarquiaCasoDeUso obtenerUsuariosPorJerarquiaCasoDeUso,
+        IObtenerUsuariosPorLugaresCasoDeUso obtenerUsuariosPorLugaresCasoDeUso,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria)
         : base(loggerEventGrid, auditoria)
     {
         _listarUsuariosCasoDeUso = listarUsuariosCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
-        _obtenerUsuariosPorJerarquiaCasoDeUso = obtenerUsuariosPorJerarquiaCasoDeUso;
+        _obtenerUsuariosPorLugaresCasoDeUso = obtenerUsuariosPorLugaresCasoDeUso;
     }
 
     /// <summary>
@@ -250,11 +251,10 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     }
 
     /// <summary>
-    /// Obtiene usuarios por jerarquía según el IdAffinity del lugar especificado
-    /// Solo retorna usuarios si el usuario autenticado tiene jerarquía superior
+    /// Obtiene usuarios por lugares especificados
     /// </summary>
     /// <param name="idCompania">ID de la compañía (opcional, si no viene se toma del token)</param>
-    /// <param name="idAffinity">IdAffinity del lugar para obtener su jerarquía</param>
+    /// <param name="idLugares">Lista de IDs de lugares para filtrar usuarios</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de usuarios con idUsuario, idAffinity, nombres y apellidos</returns>
     /// <response code="200">Usuarios obtenidos exitosamente</response>
@@ -266,64 +266,43 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> ObtenerPorJerarquia(
         [FromQuery] Guid? idCompania = null,
-        [FromQuery] int? idAffinity = null,
+        [FromQuery] List<Guid>? idLugares = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            // Log de parámetros recibidos en el controlador
-            _loggerEventGrid.Info("=== CONTROLADOR: Parámetros recibidos ===", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { ClaveIdCompaniaQueryParam, idCompania?.ToString() ?? ValorNull },
-                { ClaveIdAffinityQueryParam, idAffinity?.ToString() ?? ValorNull },
-                { ClaveIdAffinityHasValue, idAffinity.HasValue.ToString() }
-            });
-
             // Obtener usuario autenticado del token
             var idUsuarioAutenticado = User.ObtenerIdUsuario();
 
             // Crear solicitud
-            var solicitud = new ObtenerUsuariosPorJerarquiaSolicitud(
+            var solicitud = new ObtenerUsuariosPorLugaresSolicitud(
                 IdCompania: idCompania,
-                IdAffinity: idAffinity
+                IdLugares: idLugares ?? new List<Guid>()
             );
 
-            _loggerEventGrid.Info("Solicitud de usuarios por jerarquía", new Dictionary<string, string>
+            _loggerEventGrid.Info("Solicitud de usuarios por lugares", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
                 { ClaveIdUsuarioAutenticado, idUsuarioAutenticado.ToString() },
                 { ClaveIdCompania, idCompania?.ToString() ?? ValorDelToken },
-                { ClaveIdAffinity, idAffinity?.ToString() ?? ValorNoProporcionado },
-                { ClaveIdAffinityHasValue, idAffinity.HasValue.ToString() }
+                { "CantidadLugares", (idLugares?.Count ?? 0).ToString() }
             });
 
-            var resultado = await _obtenerUsuariosPorJerarquiaCasoDeUso.EjecutarAsync(
+            var resultado = await _obtenerUsuariosPorLugaresCasoDeUso.EjecutarAsync(
                 idUsuarioAutenticado,
                 solicitud,
                 cancellationToken);
 
-            _loggerEventGrid.Info("Usuarios obtenidos por jerarquía exitosamente", new Dictionary<string, string>
+            _loggerEventGrid.Info("Usuarios obtenidos por lugares exitosamente", new Dictionary<string, string>
             {
                 { ClaveCantidadUsuarios, resultado.Count.ToString() }
             });
 
             return this.Ok(resultado, "Usuarios obtenidos exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            _loggerEventGrid.Info("Error de autenticación al obtener usuarios por jerarquía", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { ClaveError, ErrorUnauthorizedAccess },
-                { ClaveMensaje, ex.Message }
-            });
-            var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { ex.Message });
-            return new ObjectResult(respuesta) { StatusCode = 401 };
-        }
         catch (InvalidOperationException ex)
         {
-            _loggerEventGrid.Info("Error de operación al obtener usuarios por jerarquía", new Dictionary<string, string>
+            _loggerEventGrid.Info("Error de operación al obtener usuarios por lugares", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
                 { ClaveError, ErrorInvalidOperation },
@@ -333,11 +312,11 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener usuarios por jerarquía", ex, new Dictionary<string, string>
+            _loggerEventGrid.Error("Error al obtener usuarios por lugares", ex, new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuariosPorJerarquia }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener usuarios por jerarquía");
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener usuarios por lugares");
         }
     }
 }

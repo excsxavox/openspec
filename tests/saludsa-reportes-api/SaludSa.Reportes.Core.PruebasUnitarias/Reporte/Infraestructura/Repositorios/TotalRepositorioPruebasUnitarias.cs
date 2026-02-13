@@ -1,10 +1,9 @@
 using Moq;
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
-using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Repositorios;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Infraestructura.Repositorios;
 
@@ -16,14 +15,13 @@ namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Infraestructura.Reposit
 public class TotalRepositorioPruebasUnitarias
 {
     private readonly Mock<IFabricDbContextFactory<ReportesDbContext>> _mockDbContextFactory;
-    private readonly Mock<ILogger<TotalRepositorio>> _mockLogger;
+    private readonly Mock<ILoggerPort> _mockLogger;
     private readonly TotalRepositorio _repositorio;
 
     public TotalRepositorioPruebasUnitarias()
     {
         _mockDbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        _mockLogger = new Mock<ILogger<TotalRepositorio>>();
-        _mockLogger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        _mockLogger = new Mock<ILoggerPort>();
         _repositorio = new TotalRepositorio(_mockDbContextFactory.Object, _mockLogger.Object);
     }
 
@@ -42,7 +40,7 @@ public class TotalRepositorioPruebasUnitarias
         // Act & Assert
         var ex = Assert.Throws<ArgumentNullException>(() => 
             new TotalRepositorio(_mockDbContextFactory.Object, null!));
-        Assert.Equal("logger", ex.ParamName);
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
@@ -56,7 +54,7 @@ public class TotalRepositorioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ConsultarTotalesAsync_ConFechaHastaInvalida_DeberiaLanzarArgumentException()
+    public async Task ConsultarTotalesAsync_ConFechaHastaInvalida_DeberiaLanzarInvalidOperationException()
     {
         // Arrange
         var request = new ReporteTotalConsultaRequest(
@@ -65,12 +63,17 @@ public class TotalRepositorioPruebasUnitarias
         );
 
         // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await _repositorio.ConsultarTotalesAsync(request, 1, 10));
+        
+        // Verificar que la excepción interna es ArgumentException
+        Assert.NotNull(ex.InnerException);
+        Assert.IsType<ArgumentException>(ex.InnerException);
+        Assert.Contains("fecha inválida", ex.InnerException.Message);
     }
 
     [Fact]
-    public async Task ConsultarTotalesAsync_ConFechaDesdeInvalida_DeberiaLanzarArgumentException()
+    public async Task ConsultarTotalesAsync_ConFechaDesdeInvalida_DeberiaLanzarInvalidOperationException()
     {
         // Arrange
         var request = new ReporteTotalConsultaRequest(
@@ -80,8 +83,13 @@ public class TotalRepositorioPruebasUnitarias
         );
 
         // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await _repositorio.ConsultarTotalesAsync(request, 1, 10));
+        
+        // Verificar que la excepción interna es ArgumentException
+        Assert.NotNull(ex.InnerException);
+        Assert.IsType<ArgumentException>(ex.InnerException);
+        Assert.Contains("fecha inválida", ex.InnerException.Message);
     }
 
     [Fact]
@@ -101,19 +109,19 @@ public class TotalRepositorioPruebasUnitarias
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await _repositorio.ConsultarTotalesAsync(request, 1, 10));
         
-        Assert.Contains("Error de conexión", ex.Message);
+        // Verificar que la excepción interna contiene el mensaje de error de conexión
+        Assert.NotNull(ex.InnerException);
+        Assert.Contains("Error de conexión", ex.InnerException.Message);
         _mockLogger.Verify(
-            l => l.Log(
-                LogLevel.Error,
-                It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => true),
+            l => l.Error(
+                It.Is<string>(m => m.Contains("Error al consultar totales")),
                 It.IsAny<Exception>(),
-                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+                It.IsAny<Dictionary<string, string>>()),
             Times.Once);
     }
 
     [Fact]
-    public async Task ConsultarTotalesParaExportarAsync_ConFechaHastaInvalida_DeberiaLanzarArgumentException()
+    public async Task ConsultarTotalesParaExportarAsync_ConFechaHastaInvalida_DeberiaLanzarInvalidOperationException()
     {
         // Arrange
         var request = new ReporteTotalExportarRequest(
@@ -122,12 +130,17 @@ public class TotalRepositorioPruebasUnitarias
         );
 
         // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await _repositorio.ConsultarTotalesParaExportarAsync(request));
+        
+        // Verificar que la excepción interna es ArgumentException
+        Assert.NotNull(ex.InnerException);
+        Assert.IsType<ArgumentException>(ex.InnerException);
+        Assert.Contains("fecha inválida", ex.InnerException.Message);
     }
 
     [Fact]
-    public async Task ConsultarTotalesParaExportarAsync_ConFechaDesdeInvalida_DeberiaLanzarArgumentException()
+    public async Task ConsultarTotalesParaExportarAsync_ConFechaDesdeInvalida_DeberiaLanzarInvalidOperationException()
     {
         // Arrange
         var request = new ReporteTotalExportarRequest(
@@ -137,8 +150,13 @@ public class TotalRepositorioPruebasUnitarias
         );
 
         // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await _repositorio.ConsultarTotalesParaExportarAsync(request));
+        
+        // Verificar que la excepción interna es ArgumentException
+        Assert.NotNull(ex.InnerException);
+        Assert.IsType<ArgumentException>(ex.InnerException);
+        Assert.Contains("fecha inválida", ex.InnerException.Message);
     }
 
     [Fact]
@@ -158,14 +176,15 @@ public class TotalRepositorioPruebasUnitarias
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await _repositorio.ConsultarTotalesParaExportarAsync(request));
         
-        Assert.Contains("Error de conexión", ex.Message);
+        // Verificar que la excepción interna contiene el mensaje de error de conexión
+        Assert.NotNull(ex.InnerException);
+        Assert.Contains("Error de conexión", ex.InnerException.Message);
         _mockLogger.Verify(
-            l => l.Log(
-                LogLevel.Error,
-                It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => true),
+            l => l.Error(
+                It.Is<string>(m => m.Contains("Error al consultar totales para exportar")),
                 It.IsAny<Exception>(),
-                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+                It.IsAny<Dictionary<string, string>>()),
             Times.Once);
     }
+
 }

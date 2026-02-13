@@ -657,8 +657,8 @@ public class ExportService : IExportService
     {
         var tiposConColumnasDinamicas = new[]
         {
-            TipoReporte.Cancelaciones,
             TipoReporte.VentasDesempeno,
+            TipoReporte.Cancelaciones,
             TipoReporte.Totales
         };
 

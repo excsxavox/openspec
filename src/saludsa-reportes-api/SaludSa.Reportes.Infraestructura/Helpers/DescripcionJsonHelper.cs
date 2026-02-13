@@ -42,7 +42,6 @@ public static class DescripcionJsonHelper
                 var nombreCampo = propiedad.Name;
                 var valor = propiedad.Value;
 
-                // Convertir el valor según su tipo
                 object? valorConvertido = valor.ValueKind switch
                 {
                     JsonValueKind.String => valor.GetString(),
@@ -50,7 +49,7 @@ public static class DescripcionJsonHelper
                     JsonValueKind.True => true,
                     JsonValueKind.False => false,
                     JsonValueKind.Null => null,
-                    _ => valor.GetRawText() // Para arrays u objetos anidados, mantener como string
+                    _ => valor.GetRawText()
                 };
 
                 if (valorConvertido != null)
