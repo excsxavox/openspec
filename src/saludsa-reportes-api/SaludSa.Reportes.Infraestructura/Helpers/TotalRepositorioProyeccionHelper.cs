@@ -102,7 +102,7 @@ internal static class TotalRepositorioProyeccionHelper
             IdGrupoProducto = x.pro != null ? x.pro.IdGrupoProducto : null,
             CmpNombreGrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
 
-            // Datos de devoluciones (dev) - ver MapearDatosDevoluciones para la lógica
+            // Datos de devoluciones (dev) 
             // IMPORTANTE: MetricaDevolucion es keyless, usar operador condicional ?. para evitar NullReferenceException
             ValoresDevueltos = x.dev?.ValoresDevueltos,
             UltimaFechaDevolucion = x.dev?.UltimaFechaDevolucion,
@@ -127,65 +127,6 @@ internal static class TotalRepositorioProyeccionHelper
             FechaDigitalizacion = x.hechos.FechaDigitalizacion,
             DescripcionJson = x.hechos.DescripcionJson
         };
-    }
-
-
-    /// <summary>
-    /// Mapea los datos de devoluciones desde MetricaDevolucion.
-    /// IMPORTANTE: Este método mantiene las expresiones inline para que EF Core pueda traducirlas a SQL.
-    /// </summary>
-    private static (decimal? ValoresDevueltos, DateTime? UltimaFechaDevolucion) MapearDatosDevoluciones(Reportes.Infraestructura.Entidades.MetricaDevolucion? dev)
-    {
-        return (
-            ValoresDevueltos: dev != null ? dev.ValoresDevueltos : null,
-            UltimaFechaDevolucion: dev != null ? dev.UltimaFechaDevolucion : null
-        );
-    }
-
-    /// <summary>
-    /// Mapea los datos de hechos desde HechoContratoProyectado.
-    /// IMPORTANTE: Este método mantiene las expresiones inline para que EF Core pueda traducirlas a SQL.
-    /// </summary>
-    private static (
-        string? NumeroCertificado,
-        string? FormaPago,
-        short? IdSucursal,
-        string? Sucursal,
-        DateTime? FechaCoberturaDesde,
-        string? Estado,
-        DateTime? FechaCoberturaHasta,
-        DateTime? FechaCancelacion,
-        string? MotivoCancelacion,
-        string? TipoVenta,
-        string? Sponsor,
-        DateTime? CmpFechaVenta,
-        short? IdSponsor,
-        int? IdProducto,
-        int? IdPlanProducto,
-        short? IdVendedor,
-        DateTime? FechaDigitalizacion,
-        string? DescripcionJson) MapearDatosHechos(TotalRepositorio.HechoContratoProyectado hechos)
-    {
-        return (
-            NumeroCertificado: hechos.NumeroCertificado,
-            FormaPago: hechos.FormaPago,
-            IdSucursal: hechos.IdSucursal,
-            Sucursal: hechos.Sucursal,
-            FechaCoberturaDesde: hechos.FechaCoberturaDesde,
-            Estado: hechos.Estado,
-            FechaCoberturaHasta: hechos.FechaCoberturaHasta,
-            FechaCancelacion: hechos.FechaCancelacion,
-            MotivoCancelacion: hechos.MotivoCancelacion,
-            TipoVenta: hechos.TipoVenta,
-            Sponsor: hechos.Sponsor,
-            CmpFechaVenta: hechos.CmpFechaVenta,
-            IdSponsor: hechos.IdSponsor,
-            IdProducto: hechos.IdProducto,
-            IdPlanProducto: hechos.IdPlanProducto,
-            IdVendedor: hechos.IdVendedor,
-            FechaDigitalizacion: hechos.FechaDigitalizacion,
-            DescripcionJson: hechos.DescripcionJson
-        );
     }
 
     /// <summary>
