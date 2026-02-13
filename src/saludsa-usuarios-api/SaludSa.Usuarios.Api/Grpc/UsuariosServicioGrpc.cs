@@ -8,6 +8,20 @@ using UsuariosGrpc = SaludSa.Compartido.Grpc.Usuarios;
 namespace SaludSa.Usuarios.Api.Grpc;
 
 /// <summary>
+/// Agrupa los casos de uso de Lugar y Zona para el servicio gRPC.
+/// Reduce parámetros del constructor para cumplir regla SonarQube (máximo 7).
+/// </summary>
+/// <param name="ObtenerLugarPorId">Caso de uso para obtener lugar por ID.</param>
+/// <param name="ObtenerLugarPorIdAffinity">Caso de uso para obtener lugar por IdAffinity.</param>
+/// <param name="ObtenerZonaPorId">Caso de uso para obtener zona por ID.</param>
+/// <param name="ObtenerZonaPorIdAffinity">Caso de uso para obtener zona por IdAffinity.</param>
+public record DependenciasLugarYZonaGrpc(
+    ObtenerLugarPorIdCasoDeUso ObtenerLugarPorId,
+    ObtenerLugarPorIdAffinityCasoDeUso ObtenerLugarPorIdAffinity,
+    ObtenerZonaPorIdCasoDeUso ObtenerZonaPorId,
+    ObtenerZonaPorIdAffinityCasoDeUso ObtenerZonaPorIdAffinity);
+
+/// <summary>
 /// Implementación del servicio gRPC de Usuarios
 /// </summary>
 public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
@@ -24,25 +38,25 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     private readonly ObtenerZonaPorIdAffinityCasoDeUso _obtenerZonaPorIdAffinityCasoDeUso;
     private readonly ILogger<UsuariosServicioGrpc> _logger;
 
+    /// <summary>
+    /// Inicializa el servicio gRPC con los casos de uso requeridos.
+    /// </summary>
     public UsuariosServicioGrpc(
         ObtenerPorCorreoCasoDeUso obtenerPorCorreoCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
         ObtenerIdAffinityPorCompaniaCasoDeUso obtenerIdAffinityPorCompaniaCasoDeUso,
         ObtenerLogoUrlPorIdAffinityCasoDeUso obtenerLogoUrlPorIdAffinityCasoDeUso,
-        ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
-        ObtenerLugarPorIdAffinityCasoDeUso obtenerLugarPorIdAffinityCasoDeUso,
-        ObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
-        ObtenerZonaPorIdAffinityCasoDeUso obtenerZonaPorIdAffinityCasoDeUso,
+        DependenciasLugarYZonaGrpc dependenciasLugarYZona,
         ILogger<UsuariosServicioGrpc> logger)
     {
         _obtenerPorCorreoCasoDeUso = obtenerPorCorreoCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
         _obtenerIdAffinityPorCompaniaCasoDeUso = obtenerIdAffinityPorCompaniaCasoDeUso;
         _obtenerLogoUrlPorIdAffinityCasoDeUso = obtenerLogoUrlPorIdAffinityCasoDeUso;
-        _obtenerLugarPorIdCasoDeUso = obtenerLugarPorIdCasoDeUso;
-        _obtenerLugarPorIdAffinityCasoDeUso = obtenerLugarPorIdAffinityCasoDeUso;
-        _obtenerZonaPorIdCasoDeUso = obtenerZonaPorIdCasoDeUso;
-        _obtenerZonaPorIdAffinityCasoDeUso = obtenerZonaPorIdAffinityCasoDeUso;
+        _obtenerLugarPorIdCasoDeUso = dependenciasLugarYZona.ObtenerLugarPorId;
+        _obtenerLugarPorIdAffinityCasoDeUso = dependenciasLugarYZona.ObtenerLugarPorIdAffinity;
+        _obtenerZonaPorIdCasoDeUso = dependenciasLugarYZona.ObtenerZonaPorId;
+        _obtenerZonaPorIdAffinityCasoDeUso = dependenciasLugarYZona.ObtenerZonaPorIdAffinity;
         _logger = logger;
     }
 
