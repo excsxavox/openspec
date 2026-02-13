@@ -22,13 +22,13 @@ public class RegistradorAuditoriaExportacionServicioPruebasUnitarias
         IHttpContextAccessor? httpContextAccessor = null,
         IObtenerNombrePerfilPorUsuario? obtenerNombrePerfil = null)
     {
+        var opciones = new OpcionesRegistradorAuditoria(HttpContextAccessor: httpContextAccessor, ObtenerNombrePerfil: obtenerNombrePerfil);
         return new RegistradorAuditoriaExportacionServicio(
             auditoria,
             logger,
             ServicioOrigenEsperado,
             obtenerContextoHttp,
-            httpContextAccessor,
-            obtenerNombrePerfil);
+            opciones);
     }
 
     private static (Mock<IAuditoriaPort>, Mock<ILoggerPort>, Mock<IObtenerContextoHttpParaAuditoria>) CrearMocksMinimos()
@@ -311,93 +311,6 @@ public class RegistradorAuditoriaExportacionServicioPruebasUnitarias
                 It.IsAny<InvalidOperationException>(),
                 It.IsAny<Dictionary<string, string>>()),
             Times.Once);
-    }
-
-    [Fact]
-    public void GenerarNombreArchivo_SinHttpContext_DeberiaUsarAnonEnUsuario()
-    {
-        var httpAccessor = new Mock<IHttpContextAccessor>();
-        httpAccessor.Setup(h => h.HttpContext).Returns((HttpContext?)null);
-
-        var mockObtenerContexto = new Mock<IObtenerContextoHttpParaAuditoria>();
-        mockObtenerContexto.Setup(c => c.ObtenerUsuarioAuditoria(null)).Returns((string?)null);
-
-        var (mockAuditoria, mockLogger, _) = CrearMocksMinimos();
-
-        var servicio = CrearServicio(
-            mockAuditoria.Object,
-            mockLogger.Object,
-            mockObtenerContexto.Object,
-            httpAccessor.Object);
-
-        var nombre = servicio.GenerarNombreArchivo("Ventas");
-
-        Assert.StartsWith("RptVentas_anon_", nombre);
-        Assert.EndsWith(".xlsx", nombre);
-        mockObtenerContexto.Verify(c => c.ObtenerUsuarioAuditoria(It.IsAny<ClaimsPrincipal?>()), Times.Once);
-    }
-
-    [Fact]
-    public void GenerarNombreArchivo_ConUsuarioValido_DeberiaIncluirUsuarioEnNombre()
-    {
-        var identity = new ClaimsIdentity();
-        identity.AddClaim(new Claim(ClaimTypes.Name, "usuario.prueba"));
-        var user = new ClaimsPrincipal(identity);
-        var httpContext = new DefaultHttpContext();
-        httpContext.User = user;
-
-        var httpAccessor = new Mock<IHttpContextAccessor>();
-        httpAccessor.Setup(h => h.HttpContext).Returns(httpContext);
-
-        var mockObtenerContexto = new Mock<IObtenerContextoHttpParaAuditoria>();
-        mockObtenerContexto.Setup(c => c.ObtenerUsuarioAuditoria(It.IsAny<ClaimsPrincipal?>())).Returns("usuario.prueba");
-
-        var (mockAuditoria, mockLogger, _) = CrearMocksMinimos();
-
-        var servicio = CrearServicio(
-            mockAuditoria.Object,
-            mockLogger.Object,
-            mockObtenerContexto.Object,
-            httpAccessor.Object);
-
-        var nombre = servicio.GenerarNombreArchivo("Alertas");
-
-        Assert.StartsWith("RptAlertas_usuario.prueba_", nombre);
-        Assert.EndsWith(".xlsx", nombre);
-    }
-
-    [Fact]
-    public void GenerarNombreArchivo_ConUsuarioConCaracteresInvalidos_DeberiaReemplazarConGuionesBajos()
-    {
-        var httpContext = new DefaultHttpContext();
-        var identity = new ClaimsIdentity();
-        identity.AddClaim(new Claim(ClaimTypes.Name, "user/\\:file*?.txt"));
-        httpContext.User = new ClaimsPrincipal(identity);
-
-        var httpAccessor = new Mock<IHttpContextAccessor>();
-        httpAccessor.Setup(h => h.HttpContext).Returns(httpContext);
-
-        var mockObtenerContexto = new Mock<IObtenerContextoHttpParaAuditoria>();
-        mockObtenerContexto.Setup(c => c.ObtenerUsuarioAuditoria(It.IsAny<ClaimsPrincipal?>()))
-            .Returns("user/\\:file*?.txt");
-
-        var (mockAuditoria, mockLogger, _) = CrearMocksMinimos();
-
-        var servicio = CrearServicio(
-            mockAuditoria.Object,
-            mockLogger.Object,
-            mockObtenerContexto.Object,
-            httpAccessor.Object);
-
-        var nombre = servicio.GenerarNombreArchivo("Reporte");
-
-        Assert.StartsWith("RptReporte_", nombre);
-        Assert.DoesNotContain("/", nombre);
-        Assert.DoesNotContain("\\", nombre);
-        Assert.DoesNotContain(":", nombre);
-        Assert.DoesNotContain("*", nombre);
-        Assert.DoesNotContain("?", nombre);
-        Assert.EndsWith(".xlsx", nombre);
     }
 
     [Fact]

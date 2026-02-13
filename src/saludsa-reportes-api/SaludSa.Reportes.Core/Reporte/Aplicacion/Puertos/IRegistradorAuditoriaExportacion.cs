@@ -24,13 +24,6 @@ public interface IRegistradorAuditoriaExportacion
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Genera el nombre del archivo con estructura: Rpt{TipoReporte}_{usuario}_{fecha}_{num}.xlsx.
-    /// Obsoleto. Usar GenerarNombreArchivoAsync para secuencial desde BD. Este método lanza excepción.
-    /// </summary>
-    [Obsolete("Usar GenerarNombreArchivoAsync para obtener secuencial desde base de datos")]
-    string GenerarNombreArchivo(string nombreTipoReporte);
-
-    /// <summary>
     /// Registra un evento de auditoría de consulta de reporte.
     /// </summary>
     Task RegistrarConsultaAsync(

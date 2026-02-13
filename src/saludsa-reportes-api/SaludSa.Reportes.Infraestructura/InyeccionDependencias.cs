@@ -73,7 +73,8 @@ public static class InyeccionDependencias
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
             var obtenerNombrePerfil = sp.GetService<IObtenerNombrePerfilPorUsuario>();
             var asignadorSecuencial = sp.GetService<IAsignadorSecuencialDescargaServicio>();
-            return new RegistradorAuditoriaExportacionServicio(auditoria, logger, servicioOrigen, obtenerContextoHttp, config, httpContextAccessor, obtenerNombrePerfil, asignadorSecuencial);
+            var opciones = new OpcionesRegistradorAuditoria(config, httpContextAccessor, obtenerNombrePerfil, asignadorSecuencial);
+            return new RegistradorAuditoriaExportacionServicio(auditoria, logger, servicioOrigen, obtenerContextoHttp, opciones);
         });
         services.AddScoped<IOrquestadorExportacionReporteServicio, OrquestadorExportacionReporteServicio>();
 

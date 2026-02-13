@@ -10,6 +10,20 @@ using SaludSa.Compartido.Logging.Abstractions;
 namespace Reportes.Infraestructura.Servicios;
 
 /// <summary>
+/// Opciones opcionales para RegistradorAuditoriaExportacionServicio.
+/// Agrupa parámetros para cumplir regla SonarQube de máximo 7 parámetros por constructor.
+/// </summary>
+/// <param name="Configuration">Configuración para SecuencialDescargaDigitos.</param>
+/// <param name="HttpContextAccessor">Acceso al contexto HTTP.</param>
+/// <param name="ObtenerNombrePerfil">Servicio para obtener nombre de perfil.</param>
+/// <param name="AsignadorSecuencial">Asignador de secuencial de descargas.</param>
+public record OpcionesRegistradorAuditoria(
+    Microsoft.Extensions.Configuration.IConfiguration? Configuration = null,
+    Microsoft.AspNetCore.Http.IHttpContextAccessor? HttpContextAccessor = null,
+    IObtenerNombrePerfilPorUsuario? ObtenerNombrePerfil = null,
+    IAsignadorSecuencialDescargaServicio? AsignadorSecuencial = null);
+
+/// <summary>
 /// Implementación que registra eventos de auditoría de exportación,
 /// enriqueciendo con contexto HTTP (usuario, perfil, IP).
 /// Genera nombres de archivo con secuencial desde base de datos.
@@ -44,28 +58,22 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
     /// <param name="logger">Logger.</param>
     /// <param name="servicioOrigen">Nombre del servicio origen.</param>
     /// <param name="obtenerContextoHttp">Servicio para obtener contexto HTTP.</param>
-    /// <param name="configuration">Configuración (opcional) para SecuencialDescargaDigitos.</param>
-    /// <param name="httpContextAccessor">Acceso al contexto HTTP.</param>
-    /// <param name="obtenerNombrePerfil">Servicio para obtener nombre de perfil.</param>
-    /// <param name="asignadorSecuencial">Asignador de secuencial de descargas.</param>
+    /// <param name="opciones">Opciones opcionales (configuración, contexto HTTP, perfil, asignador secuencial).</param>
     public RegistradorAuditoriaExportacionServicio(
         IAuditoriaPort auditoria,
         ILoggerPort logger,
         string servicioOrigen,
         IObtenerContextoHttpParaAuditoria obtenerContextoHttp,
-        IConfiguration? configuration = null,
-        IHttpContextAccessor? httpContextAccessor = null,
-        IObtenerNombrePerfilPorUsuario? obtenerNombrePerfil = null,
-        IAsignadorSecuencialDescargaServicio? asignadorSecuencial = null)
+        OpcionesRegistradorAuditoria? opciones = null)
     {
         _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _servicioOrigen = servicioOrigen ?? throw new ArgumentNullException(nameof(servicioOrigen));
         _obtenerContextoHttp = obtenerContextoHttp ?? throw new ArgumentNullException(nameof(obtenerContextoHttp));
-        _httpContextAccessor = httpContextAccessor;
-        _obtenerNombrePerfil = obtenerNombrePerfil;
-        _asignadorSecuencial = asignadorSecuencial;
-        _secuencialDigitos = ObtenerSecuencialDigitos(configuration);
+        _httpContextAccessor = opciones?.HttpContextAccessor;
+        _obtenerNombrePerfil = opciones?.ObtenerNombrePerfil;
+        _asignadorSecuencial = opciones?.AsignadorSecuencial;
+        _secuencialDigitos = ObtenerSecuencialDigitos(opciones?.Configuration);
     }
 
     private static int ObtenerSecuencialDigitos(IConfiguration? configuration)
@@ -169,14 +177,6 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
 
         var formatoSecuencial = "D" + _secuencialDigitos;
         return $"Rpt{nombreTipoReporte}_{usuario}_{fecha}_{secuencial.ToString(formatoSecuencial)}{ExtensionXlsx}";
-    }
-
-    /// <inheritdoc />
-    [Obsolete("Usar GenerarNombreArchivoAsync para obtener secuencial desde base de datos")]
-    public string GenerarNombreArchivo(string nombreTipoReporte)
-    {
-        throw new InvalidOperationException(
-            "GenerarNombreArchivo está obsoleto y no debe usarse. Use GenerarNombreArchivoAsync para obtener el secuencial desde base de datos.");
     }
 
     private string ObtenerUsuarioSanitizado()

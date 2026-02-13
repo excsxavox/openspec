@@ -15,11 +15,42 @@ using SaludSa.Compartido.Utilities;
 namespace Reportes.Aplicacion.CasosDeUso;
 
 /// <summary>
+/// Contexto de metadatos para la construcción del reporte (sponsor, logo, fechas).
+/// Agrupa parámetros para cumplir regla SonarQube de máximo 7 parámetros por método.
+/// </summary>
+internal record ContextoConstruccionReporte(
+    string? NombreSponsor,
+    byte[]? Logo,
+    DateTime? FechaDesde,
+    DateTime? FechaHasta);
+
+/// <summary>
 /// Servicio principal para exportar reportes
 /// Coordina la obtención de datos, creación del reporte y exportación al formato solicitado
 /// </summary>
 public class ExportService : IExportService
 {
+    /// <summary>
+    /// Claves de filtros JSON para grupo de productos, productos y plan (evita literales repetidos S1192).
+    /// </summary>
+    private static class ClavesFiltros
+    {
+        public const string GRUPO_PRODUCTO = "grupoProducto";
+        public const string GRUPO_PRODUCTO_PASCAL = "GrupoProducto";
+        public const string GRUPOS_PRODUCTO = "gruposProducto";
+        public const string GRUPOS_PRODUCTO_PASCAL = "GruposProducto";
+        public const string GRUPO_PRODUCTOS = "grupoProductos";
+        public const string GRUPO_PRODUCTOS_PASCAL = "GrupoProductos";
+        public const string GRUPO_RECURSOS = "grupoRecursos";
+        public const string GRUPO_RECURSOS_PASCAL = "GrupoRecursos";
+        public const string PRODUCTOS = "productos";
+        public const string PRODUCTOS_PASCAL = "Productos";
+        public const string PLAN = "plan";
+        public const string PLAN_PASCAL = "Plan";
+        public const string PLANES = "planes";
+        public const string PLANES_PASCAL = "Planes";
+    }
+
     private readonly IServiceProvider _serviceProvider;
     private readonly IConfiguration _configuration;
     private readonly ILoggerPort? _logger;
@@ -91,14 +122,12 @@ public class ExportService : IExportService
             var fechaDesde = ExtraerFechaDesde(filtros);
             var fechaHasta = ExtraerFechaHasta(filtros);
 
+            var contexto = new ContextoConstruccionReporte(nombreSponsor, logo, fechaDesde, fechaHasta);
             var archivoBytes = await ConstruirReporteConBuilderAsync(
                 tipoReporte,
                 request,
                 datos,
-                nombreSponsor,
-                logo,
-                fechaDesde,
-                fechaHasta,
+                contexto,
                 cancellationToken);
 
             return (archivoBytes, datos.Count);
@@ -156,27 +185,24 @@ public class ExportService : IExportService
         TipoReporte tipoReporte,
         ExportarReporteRequest request,
         List<TItem> datos,
-        string? nombreSponsor,
-        byte[]? logo,
-        DateTime? fechaDesde,
-        DateTime? fechaHasta,
+        ContextoConstruccionReporte contexto,
         CancellationToken cancellationToken)
     {
-        var reporte = CrearReporte(tipoReporte, request.NombreReporte, datos, logo, fechaDesde, fechaHasta);
+        var reporte = CrearReporte(tipoReporte, request.NombreReporte, datos, contexto.Logo, contexto.FechaDesde, contexto.FechaHasta);
         var strategyFactory = _serviceProvider.GetRequiredService<ExportStrategyFactory>();
         var strategy = strategyFactory.Create(request.TipoExportacion);
         var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
 
-        builder.AddHeader(reporte.Titulo, fechaDesde, fechaHasta);
+        builder.AddHeader(reporte.Titulo, contexto.FechaDesde, contexto.FechaHasta);
 
-        if (logo != null)
+        if (contexto.Logo != null)
         {
-            builder.AddLogo(logo);
+            builder.AddLogo(contexto.Logo);
         }
 
-        if (!string.IsNullOrEmpty(nombreSponsor))
+        if (!string.IsNullOrEmpty(contexto.NombreSponsor))
         {
-            builder.AddSponsorNombre(nombreSponsor);
+            builder.AddSponsorNombre(contexto.NombreSponsor);
         }
 
         // Extraer y establecer filtros de productos, grupo de productos, plan y zonificación para la fila 5
@@ -339,9 +365,9 @@ public class ExportService : IExportService
     /// </summary>
     private static (string? grupoProductos, string? productos, string? plan) ExtraerGrupoProductosProductosPlanDesdeFiltrosNombres(System.Text.Json.JsonElement filtrosNombres)
     {
-        var grupoProductos = BuscarNombreEnFiltrosNombres(filtrosNombres, "grupoProducto", "GrupoProducto", "gruposProducto", "GruposProducto");
-        var productos = BuscarNombreEnFiltrosNombres(filtrosNombres, "productos", "Productos");
-        var plan = BuscarNombreEnFiltrosNombres(filtrosNombres, "plan", "Plan", "planes", "Planes");
+        var grupoProductos = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTO_PASCAL, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO_PASCAL);
+        var productos = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.PRODUCTOS, ClavesFiltros.PRODUCTOS_PASCAL);
+        var plan = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.PLAN, ClavesFiltros.PLAN_PASCAL, ClavesFiltros.PLANES, ClavesFiltros.PLANES_PASCAL);
         return (grupoProductos, productos, plan);
     }
 
@@ -363,9 +389,9 @@ public class ExportService : IExportService
     /// </summary>
     private static (string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion) ExtraerFiltrosDesdeFiltrosNombres(System.Text.Json.JsonElement filtros, System.Text.Json.JsonElement filtrosNombres)
     {
-        var grupoProductos = BuscarNombreEnFiltrosNombres(filtrosNombres, "grupoProducto", "GrupoProducto", "gruposProducto", "GruposProducto");
-        var productos = BuscarNombreEnFiltrosNombres(filtrosNombres, "productos", "Productos");
-        var plan = BuscarNombreEnFiltrosNombres(filtrosNombres, "plan", "Plan", "planes", "Planes");
+        var grupoProductos = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTO_PASCAL, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO_PASCAL);
+        var productos = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.PRODUCTOS, ClavesFiltros.PRODUCTOS_PASCAL);
+        var plan = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.PLAN, ClavesFiltros.PLAN_PASCAL, ClavesFiltros.PLANES, ClavesFiltros.PLANES_PASCAL);
 
         // Zonificación: puede venir en filtrosNombres.filtrosDinamicos
         var filtrosZonificacion = new List<(string Etiqueta, string Valor)>();
@@ -418,7 +444,7 @@ public class ExportService : IExportService
     /// </summary>
     private static string? ExtraerGrupoProductos(System.Text.Json.JsonElement filtros)
     {
-        var nombresPosibles = new[] { "grupoProducto", "GrupoProducto", "grupoProductos", "GrupoProductos", "gruposProducto", "GruposProducto", "grupoRecursos", "GrupoRecursos" };
+        var nombresPosibles = new[] { ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTO_PASCAL, ClavesFiltros.GRUPO_PRODUCTOS, ClavesFiltros.GRUPO_PRODUCTOS_PASCAL, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO_PASCAL, ClavesFiltros.GRUPO_RECURSOS, ClavesFiltros.GRUPO_RECURSOS_PASCAL };
         return BuscarYNormalizarValor(filtros, nombresPosibles);
     }
 
@@ -427,7 +453,7 @@ public class ExportService : IExportService
     /// </summary>
     private static string? ExtraerProductos(System.Text.Json.JsonElement filtros)
     {
-        var nombresPosibles = new[] { "productos", "Productos" };
+        var nombresPosibles = new[] { ClavesFiltros.PRODUCTOS, ClavesFiltros.PRODUCTOS_PASCAL };
         return BuscarYNormalizarValor(filtros, nombresPosibles);
     }
 
@@ -436,7 +462,7 @@ public class ExportService : IExportService
     /// </summary>
     private static string? ExtraerPlan(System.Text.Json.JsonElement filtros)
     {
-        var nombresPosibles = new[] { "plan", "Plan", "planes", "Planes" };
+        var nombresPosibles = new[] { ClavesFiltros.PLAN, ClavesFiltros.PLAN_PASCAL, ClavesFiltros.PLANES, ClavesFiltros.PLANES_PASCAL };
         return BuscarYNormalizarValor(filtros, nombresPosibles);
     }
 
@@ -534,8 +560,8 @@ public class ExportService : IExportService
     {
         var filtrosExcluidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "fechaDesde", "fechaHasta", "tipoFecha", "grupoProducto", "gruposProducto", "grupoProductos",
-            "productos", "plan", "planes", "sponsors", "vendedores", "tipoReporte", "tipoCancelacion",
+            "fechaDesde", "fechaHasta", "tipoFecha", ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS,
+            ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", "vendedores", "tipoReporte", "tipoCancelacion",
             "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres"
         };
 
