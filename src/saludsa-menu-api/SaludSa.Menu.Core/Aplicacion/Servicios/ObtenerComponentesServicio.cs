@@ -86,5 +86,36 @@ public class ObtenerComponentesServicio : IObtenerComponentesServicio
             IdPadre = c.IdComponentePadre
         });
     }
+
+    /// <summary>
+    /// Obtiene un componente de UI por su código
+    /// </summary>
+    /// <param name="codigoComponente">Código del componente a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Componente UI encontrado, o null si no existe</returns>
+    public async Task<ComponenteUIDto?> ObtenerPorCodigoAsync(
+        string codigoComponente,
+        CancellationToken cancellationToken = default)
+    {
+        var componente = await _repositorio.ObtenerPorCodigoAsync(codigoComponente, cancellationToken);
+        
+        if (componente == null)
+        {
+            return null;
+        }
+
+        return new ComponenteUIDto
+        {
+            Id = componente.IdComponenteUI,
+            Codigo = componente.CodigoComponente,
+            Nombre = componente.NombreComponente,
+            Icono = componente.Icono ?? string.Empty,
+            Ruta = componente.Ruta ?? string.Empty,
+            Orden = componente.Orden,
+            EsVisible = componente.EsVisible,
+            Activo = componente.Activo,
+            IdPadre = componente.IdComponentePadre
+        };
+    }
 }
 

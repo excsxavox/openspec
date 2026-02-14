@@ -7,6 +7,7 @@ package menu;
 // Servicio gRPC para obtener componentes de UI y permisos
 service MenuGrpc {
   rpc ObtenerComponentes (ObtenerComponentesSolicitud) returns (ObtenerComponentesRespuesta);
+  rpc ObtenerComponentePorCodigo (ObtenerComponentePorCodigoSolicitud) returns (ObtenerComponentePorCodigoRespuesta);
   rpc ObtenerPermisosPorIds (ObtenerPermisosPorIdsSolicitud) returns (ObtenerPermisosPorIdsRespuesta);
   rpc ObtenerPermisosPorComponente (ObtenerPermisosPorComponenteSolicitud) returns (ObtenerPermisosPorComponenteRespuesta);
 }
@@ -17,6 +18,14 @@ message ObtenerComponentesSolicitud {
 
 message ObtenerComponentesRespuesta {
   repeated ComponenteUIGrpc componentes = 1;
+}
+
+message ObtenerComponentePorCodigoSolicitud {
+  string codigo = 1;  // Código del componente
+}
+
+message ObtenerComponentePorCodigoRespuesta {
+  ComponenteUIGrpc componente = 1;  // Componente encontrado, vacío si no existe
 }
 
 message ComponenteUIGrpc {
