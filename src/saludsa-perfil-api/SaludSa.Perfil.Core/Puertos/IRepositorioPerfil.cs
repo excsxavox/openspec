@@ -13,12 +13,14 @@ public interface IRepositorioPerfil
     /// Consulta perfiles con paginación opcional y filtro por compañía
     /// </summary>
     /// <param name="idCompania">Filtro opcional por ID de compañía (si es null, retorna todos)</param>
+    /// <param name="idComponenteUI">Filtro opcional por ID de componente UI. Si se proporciona, solo retorna perfiles que tengan este componente habilitado (activo)</param>
     /// <param name="pagina">Número de página (opcional, null si no hay paginación)</param>
     /// <param name="tamanoPagina">Tamaño de página (opcional, null si no hay paginación)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Tupla con lista de perfiles y total de registros</returns>
     Task<(List<PerfilItemDto> datos, int totalRegistros)> ConsultarPerfilesAsync(
         Guid? idCompania = null,
+        Guid? idComponenteUI = null,
         int? pagina = null,
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default);
@@ -27,10 +29,12 @@ public interface IRepositorioPerfil
     /// Consulta todos los perfiles sin paginación (para exportación)
     /// </summary>
     /// <param name="idCompania">Filtro opcional por ID de compañía (si es null, retorna todos)</param>
+    /// <param name="idComponenteUI">Filtro opcional por ID de componente UI. Si se proporciona, solo retorna perfiles que tengan este componente habilitado (activo)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista completa de perfiles</returns>
     Task<List<PerfilItemDto>> ConsultarTodosLosPerfilesAsync(
         Guid? idCompania = null,
+        Guid? idComponenteUI = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

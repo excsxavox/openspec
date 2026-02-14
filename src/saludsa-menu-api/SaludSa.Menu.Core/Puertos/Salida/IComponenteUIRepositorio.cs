@@ -24,5 +24,15 @@ public interface IComponenteUIRepositorio
     /// <returns>Lista de componentes ordenados por Orden</returns>
     Task<IEnumerable<ComponenteUI>> ObtenerTodosActivosYVisiblesAsync(
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un componente UI por su código
+    /// </summary>
+    /// <param name="codigoComponente">Código del componente a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Componente UI encontrado, o null si no existe</returns>
+    Task<ComponenteUI?> ObtenerPorCodigoAsync(
+        string codigoComponente,
+        CancellationToken cancellationToken = default);
 }
 

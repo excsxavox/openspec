@@ -113,3 +113,17 @@ public class AutenticacionFallidaException : DominioException
     }
 }
 
+/// <summary>
+/// Excepción cuando ocurre un error durante una operación (errores de infraestructura, comunicación con servicios externos, etc.)
+/// </summary>
+public class ErrorOperacionException : DominioException
+{
+    public ErrorOperacionException(string mensaje) : base(mensaje)
+    {
+    }
+
+    public ErrorOperacionException(string mensaje, Exception innerException) : base(mensaje, innerException)
+    {
+    }
+}
+

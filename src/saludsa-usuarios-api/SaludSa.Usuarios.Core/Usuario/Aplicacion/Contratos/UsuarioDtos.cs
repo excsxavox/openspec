@@ -224,3 +224,12 @@ public record ObtenerUsuariosPorLugaresSolicitud(
     Guid? IdCompania, // Opcional, si no viene se toma del token
     List<Guid> IdLugares // Lista de IDs de lugares para filtrar usuarios
 );
+
+/// <summary>
+/// DTO para obtener usuarios por perfil y lugares
+/// </summary>
+public record ObtenerUsuariosPorPerfilYLugaresSolicitud(
+    Guid IdPerfil, // ID del perfil para filtrar usuarios
+    Guid? IdCompania, // Opcional, si no viene se toma del token
+    List<Guid> IdLugares // Lista de IDs de lugares para filtrar usuarios
+) : ObtenerUsuariosPorLugaresSolicitud(IdCompania, IdLugares);
