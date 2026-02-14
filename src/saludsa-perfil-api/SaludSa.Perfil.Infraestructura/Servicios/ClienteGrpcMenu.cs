@@ -23,8 +23,8 @@ public class ClienteGrpcMenu : IServicioMenuExterno
         MenuGrpc.MenuGrpcClient cliente,
         ILoggerPort loggerEventGrid)
     {
-        _cliente = cliente;
-        _loggerEventGrid = loggerEventGrid;
+        _cliente = cliente ?? throw new ArgumentNullException(nameof(cliente));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>

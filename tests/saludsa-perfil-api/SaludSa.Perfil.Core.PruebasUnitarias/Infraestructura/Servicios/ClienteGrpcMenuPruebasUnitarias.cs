@@ -1,6 +1,6 @@
 using Moq;
-using Microsoft.Extensions.Logging;
-using SaludSa.Perfil.Core.Constantes;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Menu.Api.Grpc;
 using SaludSa.Perfil.Infraestructura.Servicios;
 
 namespace SaludSa.Perfil.Core.PruebasUnitarias.Infraestructura.Servicios;
@@ -10,61 +10,43 @@ namespace SaludSa.Perfil.Core.PruebasUnitarias.Infraestructura.Servicios;
 /// </summary>
 public class ClienteGrpcMenuPruebasUnitarias
 {
-    private readonly Mock<MenuGrpc.MenuGrpcClient> _mockClienteGrpc;
-    private readonly Mock<ILogger<ClienteGrpcMenu>> _mockLogger;
-    private readonly ClienteGrpcMenu _clienteGrpcMenu;
-
-    public ClienteGrpcMenuPruebasUnitarias()
+    [Fact]
+    public void Constructor_ConClienteNull_DeberiaLanzarArgumentNullException()
     {
-        _mockClienteGrpc = new Mock<MenuGrpc.MenuGrpcClient>();
-        _mockLogger = new Mock<ILogger<ClienteGrpcMenu>>();
-        _clienteGrpcMenu = new ClienteGrpcMenu(
-            _mockClienteGrpc.Object,
-            _mockLogger.Object);
+        // Arrange
+        var mockLogger = new Mock<ILoggerPort>();
+
+        // Act & Assert
+        var excepcion = Assert.Throws<ArgumentNullException>(() =>
+            new ClienteGrpcMenu(null!, mockLogger.Object));
+
+        Assert.Equal("cliente", excepcion.ParamName);
     }
 
     [Fact]
-    public async Task ObtenerComponentePorCodigoAsync_ConCodigoValido_DeberiaLanzarNotImplementedException()
+    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
         // Arrange
-        var codigoComponente = CodigosComponenteUI.VENTAS;
+        var mockCliente = new Mock<MenuGrpc.MenuGrpcClient>();
 
         // Act & Assert
-        var excepcion = await Assert.ThrowsAsync<NotImplementedException>(
-            () => _clienteGrpcMenu.ObtenerComponentePorCodigoAsync(codigoComponente));
+        var excepcion = Assert.Throws<ArgumentNullException>(() =>
+            new ClienteGrpcMenu(mockCliente.Object, null!));
 
-        Assert.NotNull(excepcion);
-        Assert.Contains("ObtenerComponentePorCodigoAsync", excepcion.Message);
-        Assert.Contains("servicio de menú", excepcion.Message);
-        Assert.Contains(codigoComponente, excepcion.Message);
+        Assert.Equal("loggerEventGrid", excepcion.ParamName);
     }
 
     [Fact]
-    public async Task ObtenerComponentePorCodigoAsync_ConCodigoVacio_DeberiaLanzarNotImplementedException()
+    public void Constructor_ConParametrosValidos_DeberiaInstanciarseCorrectamente()
     {
         // Arrange
-        var codigoComponente = string.Empty;
+        var mockCliente = new Mock<MenuGrpc.MenuGrpcClient>();
+        var mockLogger = new Mock<ILoggerPort>();
 
-        // Act & Assert
-        var excepcion = await Assert.ThrowsAsync<NotImplementedException>(
-            () => _clienteGrpcMenu.ObtenerComponentePorCodigoAsync(codigoComponente));
+        // Act
+        var cliente = new ClienteGrpcMenu(mockCliente.Object, mockLogger.Object);
 
-        Assert.NotNull(excepcion);
-        Assert.Contains("ObtenerComponentePorCodigoAsync", excepcion.Message);
-        Assert.Contains(codigoComponente, excepcion.Message);
-    }
-
-    [Fact]
-    public async Task ObtenerComponentePorCodigoAsync_ConCodigoNull_DeberiaLanzarNotImplementedException()
-    {
-        // Arrange
-        string? codigoComponente = null;
-
-        // Act & Assert
-        var excepcion = await Assert.ThrowsAsync<NotImplementedException>(
-            () => _clienteGrpcMenu.ObtenerComponentePorCodigoAsync(codigoComponente!));
-
-        Assert.NotNull(excepcion);
-        Assert.Contains("ObtenerComponentePorCodigoAsync", excepcion.Message);
+        // Assert
+        Assert.NotNull(cliente);
     }
 }

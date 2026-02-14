@@ -103,7 +103,7 @@ public class ListarPerfilesCasoDeUsoPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.False(resultado.TienePaginacion);
+        Assert.False(resultado.EsPaginada);
         Assert.NotNull(resultado.Datos);
         Assert.Equal(2, resultado.Datos.Count);
         Assert.Equal(perfilesEsperados[0].IdPerfil, resultado.Datos[0].IdPerfil);
@@ -145,7 +145,7 @@ public class ListarPerfilesCasoDeUsoPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.True(resultado.TienePaginacion);
+        Assert.True(resultado.EsPaginada);
         Assert.Equal(pagina, resultado.Pagina);
         Assert.Equal(tamanoPagina, resultado.TamanoPagina);
         Assert.Equal(totalRegistros, resultado.TotalRegistros);
@@ -182,7 +182,7 @@ public class ListarPerfilesCasoDeUsoPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.False(resultado.TienePaginacion);
+        Assert.False(resultado.EsPaginada);
         Assert.NotNull(resultado.Datos);
         Assert.Single(resultado.Datos);
         Assert.Equal(idCompania, resultado.Datos[0].IdCompania);
@@ -240,7 +240,7 @@ public class ListarPerfilesCasoDeUsoPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.False(resultado.TienePaginacion);
+        Assert.False(resultado.EsPaginada);
         Assert.NotNull(resultado.Datos);
         Assert.Single(resultado.Datos);
         _mockServicioMenu.Verify(
@@ -290,7 +290,7 @@ public class ListarPerfilesCasoDeUsoPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.False(resultado.TienePaginacion);
+        Assert.False(resultado.EsPaginada);
         Assert.NotNull(resultado.Datos);
         Assert.Single(resultado.Datos);
         _mockServicioMenu.Verify(
@@ -334,7 +334,7 @@ public class ListarPerfilesCasoDeUsoPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.False(resultado.TienePaginacion);
+        Assert.False(resultado.EsPaginada);
         Assert.NotNull(resultado.Datos);
         Assert.Single(resultado.Datos);
         _mockServicioMenu.Verify(
@@ -378,7 +378,7 @@ public class ListarPerfilesCasoDeUsoPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.False(resultado.TienePaginacion);
+        Assert.False(resultado.EsPaginada);
         Assert.NotNull(resultado.Datos);
         Assert.Single(resultado.Datos);
         _mockServicioMenu.Verify(
@@ -451,7 +451,7 @@ public class ListarPerfilesCasoDeUsoPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.True(resultado.TienePaginacion);
+        Assert.True(resultado.EsPaginada);
         Assert.Equal(pagina, resultado.Pagina);
         Assert.Equal(tamanoPagina, resultado.TamanoPagina);
         Assert.Equal(totalRegistros, resultado.TotalRegistros);
