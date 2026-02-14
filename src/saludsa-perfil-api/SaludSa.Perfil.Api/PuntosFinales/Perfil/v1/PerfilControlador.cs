@@ -24,6 +24,7 @@ public class PerfilControlador : ControllerBase
 
     // Constantes para literales repetidos (S1192)
     private const string MensajeErrorValidacion = "Error de validación";
+    private const string MensajePerfilNoEncontrado = "Perfil no encontrado";
 
     public PerfilControlador(
         CasosDeUsoPerfilOpciones casosDeUso,
@@ -386,8 +387,8 @@ public class PerfilControlador : ControllerBase
         }
         catch (EntidadNoEncontradaException ex)
         {
-            _loggerEventGrid.Error("Perfil no encontrado", ex);
-            return this.NotFound("Perfil no encontrado", new List<string> { ex.Message });
+            _loggerEventGrid.Error(MensajePerfilNoEncontrado, ex);
+            return this.NotFound(MensajePerfilNoEncontrado, new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
@@ -599,8 +600,8 @@ public class PerfilControlador : ControllerBase
         }
         catch (EntidadNoEncontradaException ex)
         {
-            _loggerEventGrid.Error("Perfil no encontrado", ex);
-            return this.NotFound("Perfil no encontrado", new List<string> { ex.Message });
+            _loggerEventGrid.Error(MensajePerfilNoEncontrado, ex);
+            return this.NotFound(MensajePerfilNoEncontrado, new List<string> { ex.Message });
         }
         catch (EntidadYaExisteException ex)
         {
@@ -701,7 +702,7 @@ public class PerfilControlador : ControllerBase
         catch (EntidadNoEncontradaException ex)
         {
             _loggerEventGrid.Error("Perfil no encontrado para cambiar estado", ex);
-            return this.NotFound("Perfil no encontrado", new List<string> { ex.Message });
+            return this.NotFound(MensajePerfilNoEncontrado, new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
