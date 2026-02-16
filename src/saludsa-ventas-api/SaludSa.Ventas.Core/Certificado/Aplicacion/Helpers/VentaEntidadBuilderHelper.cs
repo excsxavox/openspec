@@ -19,6 +19,13 @@ public static class VentaEntidadBuilderHelper
     {
         var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) ? "PENDIENTE" : request.IdCatEstado;
 
+        // Cuando la venta se crea como COMPLETADO, registrar FechaVenta si no se envió en el request
+        var fechaVenta = request.FechaVenta;
+        if (estadoVenta == "COMPLETADO" && !fechaVenta.HasValue)
+        {
+            fechaVenta = DateTime.UtcNow;
+        }
+
         var venta = new Venta
         {
             IdVentas = Guid.NewGuid(),
@@ -42,7 +49,7 @@ public static class VentaEntidadBuilderHelper
             IdVendedor = request.IdVendedor,
             IdJerarquiaZona = request.IdJerarquiaZona,
             IdLugar = request.IdLugar,
-            FechaVenta = request.FechaVenta
+            FechaVenta = fechaVenta
         };
         venta.MarcarCreacion(usuarioAuditoria);
         return venta;
@@ -80,6 +87,11 @@ public static class VentaEntidadBuilderHelper
         if (request.FechaVenta.HasValue)
         {
             venta.FechaVenta = request.FechaVenta.Value;
+        }
+        else if (estadoVenta == "COMPLETADO" && !venta.FechaVenta.HasValue)
+        {
+            // Cuando se actualiza a COMPLETADO y no se envió FechaVenta, registrar la fecha actual
+            venta.FechaVenta = DateTime.UtcNow;
         }
 
         venta.MarcarModificacion(usuarioAuditoria);
