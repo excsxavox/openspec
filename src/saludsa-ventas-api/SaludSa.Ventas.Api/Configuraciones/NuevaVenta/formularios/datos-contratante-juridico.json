@@ -156,7 +156,7 @@
           "className": "bg-[var(--color-white)]",
           "validators": {
             "minLength": 10,
-            "maxLength": 13,
+            "maxLength": 10,
             "pattern": "^[0-9]+$"
           }
         },
