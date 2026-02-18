@@ -363,7 +363,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                 idCompania = idCompaniaParsed;
             }
 
-            var perfiles = await _repositorioPerfil.ConsultarTodosLosPerfilesAsync(idCompania, context.CancellationToken);
+            var perfiles = await _repositorioPerfil.ConsultarTodosLosPerfilesAsync(idCompania, idComponenteUI: null, context.CancellationToken);
 
             // Filtrar solo los activos y convertir a respuesta gRPC
             var perfilesActivos = perfiles

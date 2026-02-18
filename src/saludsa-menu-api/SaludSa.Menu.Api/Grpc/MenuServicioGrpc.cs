@@ -1,5 +1,5 @@
 using Grpc.Core;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Menu.Api.Grpc;
 using SaludSa.Menu.Core.Puertos.Entrada;
 
@@ -13,7 +13,7 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
     private readonly IObtenerComponentesServicio _obtenerComponentesServicio;
     private readonly IPermisoServicio _permisoServicio;
     private readonly IComponenteUiPermisoServicio _componenteUiPermisoServicio;
-    private readonly ILogger<MenuServicioGrpc> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del servicio gRPC
@@ -21,17 +21,17 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
     /// <param name="obtenerComponentesServicio">Servicio para obtener componentes</param>
     /// <param name="permisoServicio">Servicio para operaciones con permisos</param>
     /// <param name="componenteUiPermisoServicio">Servicio para operaciones con permisos de componentes</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public MenuServicioGrpc(
         IObtenerComponentesServicio obtenerComponentesServicio,
         IPermisoServicio permisoServicio,
         IComponenteUiPermisoServicio componenteUiPermisoServicio,
-        ILogger<MenuServicioGrpc> logger)
+        ILoggerPort loggerEventGrid)
     {
         _obtenerComponentesServicio = obtenerComponentesServicio;
         _permisoServicio = permisoServicio;
         _componenteUiPermisoServicio = componenteUiPermisoServicio;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -79,11 +79,53 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener componentes");
-            }
+            _loggerEventGrid.Error("Error al obtener componentes", ex);
             throw new RpcException(new Status(StatusCode.Internal, "Error al obtener componentes"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene un componente de UI por su código
+    /// </summary>
+    /// <param name="request">Solicitud con el código del componente</param>
+    /// <param name="context">Contexto de la llamada gRPC</param>
+    /// <returns>Respuesta con el componente encontrado (vacío si no existe)</returns>
+    /// <exception cref="RpcException">Si hay un error al obtener el componente</exception>
+    public override async Task<ObtenerComponentePorCodigoRespuesta> ObtenerComponentePorCodigo(
+        ObtenerComponentePorCodigoSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            // Delegar al servicio de aplicación
+            var componente = await _obtenerComponentesServicio.ObtenerPorCodigoAsync(
+                request.Codigo,
+                context.CancellationToken);
+
+            // Mapear a gRPC
+            var response = new ObtenerComponentePorCodigoRespuesta();
+            if (componente != null)
+            {
+                response.Componente = new ComponenteUIGrpc
+                {
+                    Id = componente.Id.ToString(),
+                    Codigo = componente.Codigo,
+                    Nombre = componente.Nombre,
+                    Icono = componente.Icono,
+                    Ruta = componente.Ruta,
+                    Orden = componente.Orden,
+                    EsVisible = componente.EsVisible,
+                    Activo = componente.Activo,
+                    IdPadre = componente.IdPadre?.ToString() ?? string.Empty
+                };
+            }
+
+            return response;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener componente por código", ex);
+            throw new RpcException(new Status(StatusCode.Internal, "Error al obtener componente por código"));
         }
     }
 
@@ -129,10 +171,7 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener permisos");
-            }
+            _loggerEventGrid.Error("Error al obtener permisos", ex);
             throw new RpcException(new Status(StatusCode.Internal, "Error al obtener permisos"));
         }
     }
@@ -192,10 +231,7 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener permisos del componente");
-            }
+            _loggerEventGrid.Error("Error al obtener permisos del componente", ex);
             throw new RpcException(new Status(StatusCode.Internal, "Error al obtener permisos del componente"));
         }
     }

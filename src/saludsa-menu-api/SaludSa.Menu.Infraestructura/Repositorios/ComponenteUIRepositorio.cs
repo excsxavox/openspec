@@ -50,5 +50,19 @@ public class ComponenteUIRepositorio : IComponenteUIRepositorio
             .OrderBy(c => c.Orden)
             .ToListAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// Obtiene un componente UI por su código
+    /// </summary>
+    /// <param name="codigoComponente">Código del componente a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Componente UI encontrado, o null si no existe</returns>
+    public async Task<ComponenteUI?> ObtenerPorCodigoAsync(
+        string codigoComponente,
+        CancellationToken cancellationToken = default)
+    {
+        return await _contexto.ComponentesUI
+            .FirstOrDefaultAsync(c => c.CodigoComponente == codigoComponente, cancellationToken);
+    }
 }
 
