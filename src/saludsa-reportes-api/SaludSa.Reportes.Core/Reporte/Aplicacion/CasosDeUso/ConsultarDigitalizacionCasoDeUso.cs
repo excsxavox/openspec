@@ -65,12 +65,13 @@ public class ConsultarDigitalizacionCasoDeUso
             else
             {
                 var requestExportar = new ReporteDigitalizacionExportarRequest(
-                    FechaHasta: request.FechaHasta,
-                    FechaDesde: request.FechaDesde,
-                    Productos: request.Productos,
-                    Planes: request.Planes,
-                    Sponsors: request.Sponsors,
-                    Estado: request.Estado
+                    request.FechaHasta,
+                    request.FechaDesde,
+                    request.Productos,
+                    request.Planes,
+                    request.Sponsors,
+                    request.Estado,
+                    request.IdentificacionTitular
                 )
                 {
                     FiltrosDinamicos = request.FiltrosDinamicos
