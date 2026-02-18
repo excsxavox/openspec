@@ -194,7 +194,19 @@ public class AffinityClienteAdapter : IAffinityClientePort
     /// </summary>
     private sealed class TokenResponse
     {
-        public string? Token { get; init; }
+        /// <summary>
+        /// Token JWT de autenticación
+        /// </summary>
+        public string? Token { get; }
+
+        /// <summary>
+        /// Constructor para deserialización JSON
+        /// </summary>
+        /// <param name="token">Token JWT de autenticación</param>
+        public TokenResponse(string? token)
+        {
+            Token = token;
+        }
     }
 
     /// <summary>
@@ -202,8 +214,32 @@ public class AffinityClienteAdapter : IAffinityClientePort
     /// </summary>
     private sealed class AffinityRespuestaDinamica
     {
-        public bool Status { get; init; }
-        public string? Message { get; init; }
-        public JsonElement Data { get; init; }
+        /// <summary>
+        /// Indica si la operación fue exitosa
+        /// </summary>
+        public bool Status { get; }
+
+        /// <summary>
+        /// Mensaje de respuesta o error
+        /// </summary>
+        public string? Message { get; }
+
+        /// <summary>
+        /// Datos de la respuesta en formato JSON
+        /// </summary>
+        public JsonElement Data { get; }
+
+        /// <summary>
+        /// Constructor para deserialización JSON
+        /// </summary>
+        /// <param name="status">Indica si la operación fue exitosa</param>
+        /// <param name="message">Mensaje de respuesta o error</param>
+        /// <param name="data">Datos de la respuesta en formato JSON</param>
+        public AffinityRespuestaDinamica(bool status, string? message, JsonElement data)
+        {
+            Status = status;
+            Message = message;
+            Data = data;
+        }
     }
 }
