@@ -499,13 +499,13 @@ public class ReporteCancelacionesItemDto
     // Los nombres de columnas siguen el formato "NOMBRE EN REPORTES ACTUALES (Referencia)" del requerimiento
     // IMPORTANTE: Order = 0 para propiedades que van ANTES de columnas dinámicas, Order > 0 para propiedades que van DESPUÉS
     
-    [property: ExcelColumn(Name = "EJECUTIVO CALL CENTER", Order = 0)]
+    [property: ExcelColumn(Name = "RESPONSABLE CANCELACIÓN", Order = 0)]
     public string? ResponsableCancelacion { get; set; }      // 1. RESPONSABLE CANCELACIÓN
 
-    [property: ExcelColumn(Name = "EMPRESA", Order = 0)]
+    [property: ExcelColumn(Name = "SPONSOR", Order = 0)]
     public string? Sponsor { get; set; }                      // 2. SPONSOR
 
-    [property: ExcelColumn(Name = "PRODUCTO", Order = 0)]
+    [property: ExcelColumn(Name = "GRUPO PRODUCTO", Order = 0)]
     public string? CmpNombreGrupoProducto { get; set; }      // 3. GRUPO PRODUCTO
 
     [property: ExcelColumn(Name = "PRODUCTO", Order = 0)]
@@ -514,13 +514,13 @@ public class ReporteCancelacionesItemDto
     [property: ExcelColumn(Name = "PLAN", Order = 0)]
     public string? CmpPlanProducto { get; set; }              // 5. PLAN
 
-    [property: ExcelColumn(Name = "CERTIFICADO", Order = 0)]
+    [property: ExcelColumn(Name = "NUM. CERTIFICADO", Order = 0)]
     public string? NumeroCertificado { get; set; }            // 6. NUM. CERTIFICADO
 
-    [property: ExcelColumn(Name = "CÉDULA CLIENTE", Order = 0)]
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN TITULAR", Order = 0)]
     public string? IdentificacionTitular { get; set; }        // 7. IDENTIFICACIÓN TITULAR
 
-    [property: ExcelColumn(Name = "NOMBRE CLIENTE", Order = 0)]
+    [property: ExcelColumn(Name = "NOMBRE TITULAR", Order = 0)]
     public string? NombreTitular { get; set; }                // 8. NOMBRE TITULAR
 
     [property: ExcelColumn(Name = "FECHA VENTA", Order = 0)]
@@ -529,10 +529,10 @@ public class ReporteCancelacionesItemDto
     [property: ExcelColumn(Name = "CUOTAS COBRADAS", Order = 0)]
     public long? CuotasCobradas { get; set; }                  // 10. CUOTAS COBRADAS
 
-    [property: ExcelColumn(Name = "CÉDULA EJECUTIVO SPONSOR", Order = 0)]
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN VENDEDOR", Order = 0)]
     public string? IdentificacionVendedor { get; set; }       // 11. IDENTIFICACIÓN VENDEDOR
 
-    [property: ExcelColumn(Name = "EJECUTIVO SPONSOR", Order = 0)]
+    [property: ExcelColumn(Name = "NOMBRE VENDEDOR", Order = 0)]
     public string? NombreVendedor { get; set; }               // 12. NOMBRE VENDEDOR
 
     // Nota: Las columnas de zonificación (REGION, ZONA, AGENCIA, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
@@ -548,7 +548,7 @@ public class ReporteCancelacionesItemDto
     [property: ExcelColumn(Name = "MOTIVO CANCELACIÓN", Order = 3)]
     public string? MotivoCancelacion { get; set; }             // 16. MOTIVO CANCELACIÓN
 
-    [property: ExcelColumn(Name = "OBSERVACIÓN", Order = 4)]
+    [property: ExcelColumn(Name = "OBSERVACIONES", Order = 4)]
     public string? Observaciones { get; set; }                 // 17. OBSERVACIONES
 
     [property: ExcelColumn(Name = "CANAL", Order = 5)]
@@ -1394,8 +1394,8 @@ public record ReporteDigitalizacionExportarRequest(
 public record ReporteRequerimientosConsultaRequest(
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_NOTIFICACION_REQUERIMIENTO
     string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Estados = null,      // Filtro opcional: lista de estados (filtra por ID_ESTADO)
-    List<string>? TiposSolicitud = null,         // Filtro opcional: lista de tipos de solicitud (filtra por TIPO_SOLICITUD)
+    List<string>? Estados = null,      // Filtro opcional: lista de IDs de estados (filtra por ID_ESTADO)
+    List<string>? TiposSolicitud = null,         // Filtro opcional: lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)
     List<string>? Sponsors = null       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
 )
 {
@@ -1470,8 +1470,8 @@ public record ReporteRequerimientosItemDto(
 public record ReporteRequerimientosExportarRequest(
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_NOTIFICACION_REQUERIMIENTO
     string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Estados = null,      // Filtro opcional: lista de estados (filtra por ID_ESTADO)
-    List<string>? TiposSolicitud = null,         // Filtro opcional: lista de tipos de solicitud (filtra por TIPO_SOLICITUD)
+    List<string>? Estados = null,      // Filtro opcional: lista de IDs de estados (filtra por ID_ESTADO)
+    List<string>? TiposSolicitud = null,         // Filtro opcional: lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)
     List<string>? Sponsors = null       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
 )
 {

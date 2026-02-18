@@ -158,7 +158,7 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
     }
 
     /// <summary>
-    /// Filtra por estados; si la lista es null o vacía no aplica filtro.
+    /// Filtra por estados (IDs); si la lista es null o vacía no aplica filtro.
     /// </summary>
     private static IQueryable<DetalleRequerimiento> AplicarFiltroEstadosRequerimientos(
         IQueryable<DetalleRequerimiento> query,
@@ -167,15 +167,15 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         if (estados == null || estados.Count == 0)
             return query;
         
-        var estadosValidos = estados.Where(e => !string.IsNullOrWhiteSpace(e)).ToList();
-        if (estadosValidos.Count == 0)
+        var idsValidos = ParsearIdsShort(estados);
+        if (idsValidos.Count == 0)
             return query;
             
-        return query.Where(r => r.IdEstado != null && estadosValidos.Contains(r.IdEstado));
+        return query.Where(r => r.IdEstado != null && idsValidos.Contains(r.IdEstado.Value));
     }
 
     /// <summary>
-    /// Filtra por tipos de solicitud; si la lista es null o vacía no aplica filtro.
+    /// Filtra por tipos de solicitud (IDs); si la lista es null o vacía no aplica filtro.
     /// </summary>
     private static IQueryable<DetalleRequerimiento> AplicarFiltroTiposSolicitudRequerimientos(
         IQueryable<DetalleRequerimiento> query,
@@ -184,11 +184,11 @@ public class RequerimientosRepositorio : IRequerimientosRepositorio
         if (tiposSolicitud == null || tiposSolicitud.Count == 0)
             return query;
         
-        var tiposValidos = tiposSolicitud.Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
-        if (tiposValidos.Count == 0)
+        var idsValidos = ParsearIdsShort(tiposSolicitud);
+        if (idsValidos.Count == 0)
             return query;
             
-        return query.Where(r => r.TipoSolicitud != null && tiposValidos.Contains(r.TipoSolicitud));
+        return query.Where(r => r.IdTipoEvento != null && idsValidos.Contains(r.IdTipoEvento.Value));
     }
 
     /// <summary>

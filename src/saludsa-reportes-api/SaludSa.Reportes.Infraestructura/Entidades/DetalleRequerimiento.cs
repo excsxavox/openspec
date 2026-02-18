@@ -9,7 +9,7 @@ namespace Reportes.Infraestructura.Entidades;
 public class DetalleRequerimiento
 {
     [Column("SOLICITUD")]
-    public Guid? Solicitud { get; set; }
+    public int? Solicitud { get; set; }
 
     [Column("TIPO_SOLICITUD")]
     public string? TipoSolicitud { get; set; }
@@ -18,13 +18,13 @@ public class DetalleRequerimiento
     public string? Estado { get; set; }
 
     [Column("ID_ESTADO")]
-    public string? IdEstado { get; set; }
+    public short? IdEstado { get; set; }
 
     [Column("ID_TIPO_EVENTO")]
-    public string? IdTipoEvento { get; set; }
+    public short? IdTipoEvento { get; set; }
 
     [Column("ID_SOLICITANTE")]
-    public string? IdSolicitante { get; set; }
+    public int? IdSolicitante { get; set; }
 
     [Column("IDENTIFICACION_SOLICITANTE")]
     public string? IdentificacionSolicitante { get; set; }
@@ -48,7 +48,7 @@ public class DetalleRequerimiento
     public DateTime? FechaNotificacionRequerimiento { get; set; }
 
     [Column("ID_GESTOR_SOLICITUD")]
-    public Guid? IdGestorSolicitud { get; set; }
+    public short? IdGestorSolicitud { get; set; }
 
     [Column("GESTOR_SOLICITUD")]
     public string? GestorSolicitud { get; set; }

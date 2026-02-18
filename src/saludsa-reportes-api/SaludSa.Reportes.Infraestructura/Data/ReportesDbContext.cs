@@ -676,6 +676,32 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_rp_requerimientos");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
 
+            // Configuración explícita de tipos numéricos según estructura real de la tabla
+            entity.Property(e => e.Solicitud)
+                .HasColumnName("SOLICITUD")
+                .HasColumnType(TipoInt);
+
+            entity.Property(e => e.IdEstado)
+                .HasColumnName("ID_ESTADO")
+                .HasColumnType(TipoSmallint);
+
+            entity.Property(e => e.IdTipoEvento)
+                .HasColumnName("ID_TIPO_EVENTO")
+                .HasColumnType(TipoSmallint);
+
+            entity.Property(e => e.IdSolicitante)
+                .HasColumnName("ID_SOLICITANTE")
+                .HasColumnType(TipoInt);
+
+            // Configuración explícita del tipo de columna ID_SPONSOR como smallint
+            entity.Property(e => e.IdSponsor)
+                .HasColumnName("ID_SPONSOR")
+                .HasColumnType(TipoSmallint);
+
+            entity.Property(e => e.IdGestorSolicitud)
+                .HasColumnName("ID_GESTOR_SOLICITUD")
+                .HasColumnType(TipoSmallint);
+
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
                 .HasColumnName(ColumnaIdJson)
@@ -685,11 +711,6 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.DescripcionJson)
                 .HasColumnName(ColumnaDescripcionJson)
                 .HasColumnType(TipoNvarcharMax);
-
-            // Configuración explícita del tipo de columna ID_SPONSOR como smallint
-            entity.Property(e => e.IdSponsor)
-                .HasColumnName("ID_SPONSOR")
-                .HasColumnType(TipoSmallint);
 
             // Configuración explícita de campos datetime2
             entity.Property(e => e.FechaNotificacionRequerimiento)
