@@ -2145,51 +2145,27 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         };
     }
 
+
     /// <summary>
-    /// Envía la petición para registrar persona en Affinity y procesa la respuesta
+    /// Envía la petición para registrar persona en Affinity y procesa la respuesta usando gRPC
     /// </summary>
     private async Task<(string? numeroCertificado, long? contractId)> EnviarRegistroPersonaAsync(
         object registrarPersonaRequest,
         CancellationToken cancellationToken)
     {
-        var httpClient = CrearHttpClientCatalogos();
         var jsonBody = JsonSerializer.Serialize(registrarPersonaRequest);
-        var content = new StringContent(jsonBody, Encoding.UTF8, ValoresConstantes.ApplicationJson);
         
-        var response = await httpClient.PostAsync("/api/catalogos/v1/registrar-persona", content, cancellationToken);
-        
-        if (!response.IsSuccessStatusCode)
+        var respuestaGrpc = await _grpcClientes.CatalogosGrpcClient.RegistrarPersonaAsync(jsonBody, cancellationToken);
+
+        if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
         {
-            var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
             throw new InvalidOperationException(
-                $"Error al registrar persona en Affinity: HTTP {(int)response.StatusCode} - {errorContent}");
+                $"Error al registrar persona en Affinity: {respuestaGrpc.Mensaje}");
         }
 
-        var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-        var respuesta = JsonSerializer.Deserialize<JsonElement>(responseContent);
+        var respuesta = JsonSerializer.Deserialize<JsonElement>(respuestaGrpc.DatosJson);
 
-        string? numeroCertificado = null;
-        long? contractId = null;
-
-        if (respuesta.TryGetProperty("data", out var dataElement))
-        {
-            if (dataElement.TryGetProperty("certificate_number", out var certElement))
-            {
-                numeroCertificado = certElement.GetString();
-            }
-            else if (dataElement.TryGetProperty("numeroCertificado", out var certElementCamel))
-            {
-                numeroCertificado = certElementCamel.GetString();
-            }
-            
-            if (dataElement.TryGetProperty("contract_id", out var contractIdElement) && contractIdElement.ValueKind == JsonValueKind.Number)
-            {
-                contractId = contractIdElement.GetInt64();
-            }
-        }
-    
-
-        return (numeroCertificado, contractId);
+        return RespuestaAffinityHelper.ExtraerDatosRespuesta(respuesta);
     }
 
     /// <summary>
@@ -2203,7 +2179,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         MetodoPagoCliente? metodoPagoActivo,
         CancellationToken cancellationToken)
     {
-        ValidarConfiguracionCatalogos();
         var intervinienteTitular = await ObtenerIntervinienteTitularAsync(
             intervinienteFacturacion, clienteTitular, cancellationToken);
         var inmueble = await ObtenerInmuebleDeVentaAsync(venta.IdVentas, cancellationToken);
@@ -2255,7 +2230,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             FechaNacimiento = datosTitular.FechaNacimiento
         };
         
-        var catalogosBaseUrl = _configuracionAffinity.Configuration[ValoresConstantes.CatalogosApiBaseUrl]!;
         var datosRequest = new DatosRequestRegistrarPropiedad(
             datosTitularCore, venta, provinciaIdAffinity, ciudadIdAffinity, vendedorIdAffinity,
             tipoCuentaIdAffinity, tieneCoberturaContenido, tieneCoberturaEstructura,
@@ -2265,7 +2239,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             datosRequest, cancellationToken);
 
         return await EnviarRegistroPropiedadAsync(
-            registrarPropiedadRequest, catalogosBaseUrl, cancellationToken);
+            registrarPropiedadRequest, cancellationToken);
     }
 
     /// <summary>
@@ -2811,62 +2785,26 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
     /// <summary>
     /// Envía el request para registrar propiedad y procesa la respuesta
+    /// <summary>
+    /// Envía la petición para registrar propiedad en Affinity y procesa la respuesta usando gRPC
     /// </summary>
     private async Task<(string? numeroCertificado, long? contractId)> EnviarRegistroPropiedadAsync(
         object registrarPropiedadRequest,
-        string catalogosBaseUrl,
         CancellationToken cancellationToken)
     {
         var jsonBody = JsonSerializer.Serialize(registrarPropiedadRequest);
-        // Intentar usar el HttpClient con nombre "CatalogosApi" si está configurado
-        HttpClient httpClient;
-        try
-        {
-            httpClient = _configuracionAffinity.HttpClientFactory.CreateClient("CatalogosApi");
-            // Si el cliente con nombre existe, ya tiene BaseAddress y Timeout configurados
-        }
-        catch (InvalidOperationException)
-        {
-            // Si no existe el cliente con nombre, crear uno genérico como fallback
-            httpClient = _configuracionAffinity.HttpClientFactory.CreateClient();
-            httpClient.BaseAddress = new Uri(catalogosBaseUrl);
-            httpClient.Timeout = TimeSpan.FromSeconds(90); // Aumentado a 90 segundos para dar más tiempo a operaciones que incluyen descarga de imágenes
-        }
+        
+        var respuestaGrpc = await _grpcClientes.CatalogosGrpcClient.RegistrarPropiedadAsync(jsonBody, cancellationToken);
 
-        var content = new StringContent(jsonBody, Encoding.UTF8, ValoresConstantes.ApplicationJson);
-        var response = await httpClient.PostAsync("/api/catalogos/v1/registrar-propiedad", content, cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
+        if (!respuestaGrpc.Exito || string.IsNullOrWhiteSpace(respuestaGrpc.DatosJson))
         {
-            var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
             throw new InvalidOperationException(
-                $"Error al registrar propiedad en Affinity: HTTP {(int)response.StatusCode} - {errorContent}");
+                $"Error al registrar propiedad en Affinity: {respuestaGrpc.Mensaje}");
         }
 
-        var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-        var respuesta = JsonSerializer.Deserialize<JsonElement>(responseContent);
+        var respuesta = JsonSerializer.Deserialize<JsonElement>(respuestaGrpc.DatosJson);
 
-        string? numeroCertificado = null;
-        long? contractId = null;
-
-        if (respuesta.TryGetProperty("data", out var dataElement))
-        {
-            if (dataElement.TryGetProperty("certificate_number", out var certElement))
-            {
-                numeroCertificado = certElement.GetString();
-            }
-            else if (dataElement.TryGetProperty("numeroCertificado", out var certElementCamel))
-            {
-                numeroCertificado = certElementCamel.GetString();
-            }
-            
-            if (dataElement.TryGetProperty("contract_id", out var contractIdElement) && contractIdElement.ValueKind == JsonValueKind.Number)
-            {
-                contractId = contractIdElement.GetInt64();
-            }
-        }
-
-        return (numeroCertificado, contractId);
+        return RespuestaAffinityHelper.ExtraerDatosRespuesta(respuesta);
     }
 
 }

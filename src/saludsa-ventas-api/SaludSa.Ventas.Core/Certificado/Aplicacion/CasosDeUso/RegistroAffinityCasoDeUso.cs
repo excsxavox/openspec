@@ -354,6 +354,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         return (numeroCertificado, contractId);
     }
 
+
     private async Task<(string? numeroCertificado, long? contractId)> EnviarRegistroAffinityAsync(
         object request,
         Func<string, CancellationToken, Task<CatalogoRespuestaDto>> llamadaGrpc,
@@ -374,30 +375,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
 
             var respuesta = JsonSerializer.Deserialize<JsonElement>(respuestaGrpc.DatosJson);
 
-            string? numeroCertificado = null;
-            long? contractId = null;
-
-            // Buscar dentro de "data" si existe, sino buscar directamente en la raíz
-            JsonElement dataElement = respuesta;
-            if (respuesta.TryGetProperty("data", out var dataProperty))
-            {
-                dataElement = dataProperty;
-            }
-
-            if (dataElement.TryGetProperty("certificate_number", out var certElement) ||
-                dataElement.TryGetProperty("numeroCertificado", out certElement))
-            {
-                numeroCertificado = certElement.GetString();
-            }
-
-            // Buscar contract_id en el JSON (snake_case)
-            if (dataElement.TryGetProperty("contract_id", out var contractIdElement) &&
-                contractIdElement.ValueKind == JsonValueKind.Number)
-            {
-                contractId = contractIdElement.GetInt64();
-            }
-
-            return (numeroCertificado, contractId);
+            return RespuestaAffinityHelper.ExtraerDatosRespuesta(respuesta);
         }
         catch (Exception ex)
         {

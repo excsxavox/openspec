@@ -65,7 +65,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await _repositorio.ConsultarRequerimientosAsync(request, 1, 10));
         
-        Assert.Contains("FechaHasta", ex.Message);
+        Assert.Contains("El formato de fecha enviado es incorrecto", ex.Message);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await _repositorio.ConsultarRequerimientosAsync(request, 1, 10));
         
-        Assert.Contains("FechaDesde", ex.Message);
+        Assert.Contains("El formato de fecha enviado es incorrecto", ex.Message);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await _repositorio.ConsultarRequerimientosParaExportarAsync(request));
         
-        Assert.Contains("FechaHasta", ex.Message);
+        Assert.Contains("El formato de fecha enviado es incorrecto", ex.Message);
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public class RequerimientosRepositorioPruebasUnitarias
         var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await _repositorio.ConsultarRequerimientosParaExportarAsync(request));
         
-        Assert.Contains("FechaDesde", ex.Message);
+        Assert.Contains("El formato de fecha enviado es incorrecto", ex.Message);
     }
 
     [Fact]
