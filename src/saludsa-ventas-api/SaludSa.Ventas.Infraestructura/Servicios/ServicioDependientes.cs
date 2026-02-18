@@ -1,7 +1,6 @@
+using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.Extensions.Options;
-using SaludSa.Compartido.Aplicacion.Abstracciones;
-using SaludSa.Compartido.Infraestructura.Clientes;
+using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dtos;
@@ -17,13 +16,11 @@ public class ServicioDependientes : IServicioDependientes
     private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
     private const string CLAVE_LOG_MENSAJE = "Mensaje";
     private const string CLAVE_LOG_STATUS_CODE = "StatusCode";
-    private const string CLAVE_LOG_STATUS = "Status";
-    
-    private readonly IServicioConexionExterna _servicioConexionExterna;
-    private readonly IOptions<AffinityClienteOptions> _opcionesAffinity;
-    private readonly IAffinityClientePort _affinityCliente;
+
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IConfiguration _configuration;
     private readonly ILoggerPort _loggerEventGrid;
-    
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -34,19 +31,17 @@ public class ServicioDependientes : IServicioDependientes
     /// Inicializa una nueva instancia del servicio de dependientes
     /// </summary>
     public ServicioDependientes(
-        IServicioConexionExterna servicioConexionExterna,
-        IOptions<AffinityClienteOptions> opcionesAffinity,
-        IAffinityClientePort affinityCliente,
+        IHttpClientFactory httpClientFactory,
+        IConfiguration configuration,
         ILoggerPort loggerEventGrid)
     {
-        _servicioConexionExterna = servicioConexionExterna ?? throw new ArgumentNullException(nameof(servicioConexionExterna));
-        _opcionesAffinity = opcionesAffinity ?? throw new ArgumentNullException(nameof(opcionesAffinity));
-        _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
+        _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
-    /// Obtiene los dependientes de un contrato desde Affinity API
+    /// Obtiene los dependientes de un contrato desde Affinity API mediante la API de conexión externa
     /// </summary>
     public async Task<List<DependienteExternoDto>> ObtenerDependientesAsync(
         string numeroCertificado,
@@ -65,119 +60,59 @@ public class ServicioDependientes : IServicioDependientes
 
         try
         {
-            // Obtener el token de Affinity antes de hacer la petición
-            string token;
-            try
+            var httpClient = CrearHttpClient();
+            var conexionExternaBaseUrl = ObtenerBaseUrlConexionExterna();
+            var endpoint = $"{conexionExternaBaseUrl}api/conexion-externa/v1/affinity/dependientes/{numeroCertificado}";
+
+            var response = await httpClient.GetAsync(endpoint, cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
             {
-                token = await _affinityCliente.AutenticarAsync(cancellationToken);
-            }
-            catch (Exception authEx)
-            {
-                _loggerEventGrid.Error(
-                    "Error al autenticar con Affinity para obtener dependientes",
-                    authEx,
+                var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                _loggerEventGrid.Warning(
+                    "Error al consultar dependientes desde API de conexión externa",
                     new Dictionary<string, string>
                     {
                         { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
-                        { CLAVE_LOG_MENSAJE, authEx.Message }
+                        { CLAVE_LOG_STATUS_CODE, ((int)response.StatusCode).ToString() },
+                        { CLAVE_LOG_MENSAJE, errorContent }
                     });
                 return new List<DependienteExternoDto>();
             }
 
-            // Construir la URL completa de Affinity
-            var baseUrl = _opcionesAffinity.Value.BaseUrl;
-            if (string.IsNullOrWhiteSpace(baseUrl))
-            {
-                throw new InvalidOperationException(
-                    "AffinityClienteOptions.BaseUrl no está configurado. " +
-                    "Debe venir de Key Vault: Affinity--BaseUrl");
-            }
-
-            var normalizedUrl = baseUrl.TrimEnd();
-            if (!normalizedUrl.EndsWith('/'))
-            {
-                normalizedUrl += '/';
-            }
-
-            var urlCompleta = $"{normalizedUrl}api/dependents/{numeroCertificado}";
-
-            // Preparar encabezados con el token Bearer
-            var encabezados = new Dictionary<string, string>
-            {
-                { "Authorization", $"Bearer {token}" }
-            };
-
-            // Ejecutar la llamada mediante la API de conexión externa
-            var respuesta = await _servicioConexionExterna.EjecutarGetAsync(
-                urlCompleta,
-                encabezados,
-                30,
+            var dependientes = await response.Content.ReadFromJsonAsync<List<DependienteExternoDto>>(
+                JsonOptions,
                 cancellationToken);
 
-            // Validar código de estado
-            if (respuesta.CodigoEstado == 404)
-            {
-                _loggerEventGrid.Info(
-                    "No se encontraron dependientes para el certificado",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado }
-                    });
-                return new List<DependienteExternoDto>();
-            }
-
-            if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
-            {
-                _loggerEventGrid.Warning(
-                    "Error al consultar dependientes desde Affinity mediante conexión externa",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
-                        { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
-                        { CLAVE_LOG_MENSAJE, respuesta.Contenido }
-                    });
-                return new List<DependienteExternoDto>();
-            }
-
-            // Deserializar la respuesta con el wrapper
-            var respuestaWrapper = JsonSerializer.Deserialize<DependientesApiResponse>(
-                respuesta.Contenido,
-                JsonOptions);
-
-            // Validar que la respuesta sea exitosa
-            if (respuestaWrapper == null)
-            {
-                _loggerEventGrid.Warning(
-                    "Respuesta nula al consultar dependientes desde Affinity",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado }
-                    });
-                return new List<DependienteExternoDto>();
-            }
-
-            // Si status es false, loguear el error y retornar lista vacía
-            if (!respuestaWrapper.Status)
-            {
-                var errorMessage = respuestaWrapper.Error?.Message ?? respuestaWrapper.Message ?? "Error desconocido";
-                _loggerEventGrid.Warning(
-                    "Affinity retornó status false al consultar dependientes",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
-                        { CLAVE_LOG_STATUS, respuestaWrapper.Status.ToString() },
-                        { CLAVE_LOG_MENSAJE, errorMessage }
-                    });
-                return new List<DependienteExternoDto>();
-            }
-
-            // Retornar los dependientes del campo data
-            return respuestaWrapper.Data ?? new List<DependienteExternoDto>();
+            return dependientes ?? new List<DependienteExternoDto>();
+        }
+        catch (HttpRequestException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error de red al consultar dependientes desde API de conexión externa",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
+                    { CLAVE_LOG_MENSAJE, ex.Message }
+                });
+            return new List<DependienteExternoDto>();
+        }
+        catch (TaskCanceledException ex)
+        {
+            _loggerEventGrid.Warning(
+                "Timeout al consultar dependientes desde API de conexión externa",
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
+                    { CLAVE_LOG_MENSAJE, ex.Message }
+                });
+            return new List<DependienteExternoDto>();
         }
         catch (JsonException ex)
         {
             _loggerEventGrid.Error(
-                "Error al deserializar respuesta de dependientes desde Affinity",
+                "Error al deserializar respuesta de dependientes desde API de conexión externa",
                 ex,
                 new Dictionary<string, string>
                 {
@@ -189,7 +124,7 @@ public class ServicioDependientes : IServicioDependientes
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error inesperado al consultar dependientes desde Affinity mediante conexión externa",
+                "Error inesperado al consultar dependientes desde API de conexión externa",
                 ex,
                 new Dictionary<string, string>
                 {
@@ -199,30 +134,38 @@ public class ServicioDependientes : IServicioDependientes
             return new List<DependienteExternoDto>();
         }
     }
-}
-
-/// <summary>
-/// DTO que representa la respuesta completa de la API de dependientes
-/// </summary>
-internal record DependientesApiResponse
-{
-    /// <summary>
-    /// Indica si la operación fue exitosa
-    /// </summary>
-    public bool Status { get; init; }
 
     /// <summary>
-    /// Lista de dependientes
+    /// Crea y configura un HttpClient para consultar la API de conexión externa
     /// </summary>
-    public List<DependienteExternoDto>? Data { get; init; }
+    private HttpClient CrearHttpClient()
+    {
+        var httpClient = _httpClientFactory.CreateClient("ConexionExternaApi");
+        httpClient.Timeout = TimeSpan.FromSeconds(60);
+        httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
+        return httpClient;
+    }
 
     /// <summary>
-    /// Información de error si existe
+    /// Obtiene la URL base de la API de conexión externa desde la configuración
     /// </summary>
-    public ErrorInfoDto? Error { get; init; }
+    private string ObtenerBaseUrlConexionExterna()
+    {
+        var baseUrl = _configuration["ConexionExternaApi:BaseUrl"];
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            throw new InvalidOperationException(
+                "La configuración 'ConexionExternaApi:BaseUrl' no está definida. " +
+                "Debe venir de Key Vault: ConexionExternaApi--BaseUrl o configurarse en appsettings.json");
+        }
 
-    /// <summary>
-    /// Mensaje de la respuesta
-    /// </summary>
-    public string? Message { get; init; }
+        // Normalizar la URL base asegurando que termine con '/'
+        var normalizedUrl = baseUrl.TrimEnd();
+        if (!normalizedUrl.EndsWith('/'))
+        {
+            normalizedUrl += '/';
+        }
+
+        return normalizedUrl;
+    }
 }
