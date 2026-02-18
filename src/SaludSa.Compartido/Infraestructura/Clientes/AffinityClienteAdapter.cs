@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Constantes;
@@ -203,6 +204,7 @@ public class AffinityClienteAdapter : IAffinityClientePort
         /// Constructor para deserialización JSON
         /// </summary>
         /// <param name="token">Token JWT de autenticación</param>
+        [JsonConstructor]
         public TokenResponse(string? token)
         {
             Token = token;
@@ -235,6 +237,7 @@ public class AffinityClienteAdapter : IAffinityClientePort
         /// <param name="status">Indica si la operación fue exitosa</param>
         /// <param name="message">Mensaje de respuesta o error</param>
         /// <param name="data">Datos de la respuesta en formato JSON</param>
+        [JsonConstructor]
         public AffinityRespuestaDinamica(bool status, string? message, JsonElement data)
         {
             Status = status;
