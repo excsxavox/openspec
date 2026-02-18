@@ -43,17 +43,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     {
         await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        var filtros = new FiltrosDigitalizacionConfig
-        {
-            FechaDesdeStr = request.FechaDesde,
-            FechaHastaStr = request.FechaHasta,
-            Productos = request.Productos,
-            Planes = request.Planes,
-            Sponsors = request.Sponsors,
-            Estado = request.Estado,
-            IdentificacionTitular = request.IdentificacionTitular,
-            FiltrosDinamicos = request.FiltrosDinamicos
-        };
+        var filtros = CrearFiltrosConfig(request);
         var query = AplicarFiltrosDigitalizacion(context, filtros);
 
         // Optimización: Usar helper centralizado para COUNT optimizado
@@ -79,17 +69,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     {
         await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        var filtros = new FiltrosDigitalizacionConfig
-        {
-            FechaDesdeStr = request.FechaDesde,
-            FechaHastaStr = request.FechaHasta,
-            Productos = request.Productos,
-            Planes = request.Planes,
-            Sponsors = request.Sponsors,
-            Estado = request.Estado,
-            IdentificacionTitular = request.IdentificacionTitular,
-            FiltrosDinamicos = request.FiltrosDinamicos
-        };
+        var filtros = CrearFiltrosConfig(request);
         var query = AplicarFiltrosDigitalizacion(context, filtros);
 
         var resultados = await query
@@ -114,6 +94,42 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         public string? Estado { get; set; }
         public string? IdentificacionTitular { get; set; }
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+    }
+
+    /// <summary>
+    /// Crea la configuración de filtros desde un request de consulta
+    /// </summary>
+    private static FiltrosDigitalizacionConfig CrearFiltrosConfig(ReporteDigitalizacionConsultaRequest request)
+    {
+        return new FiltrosDigitalizacionConfig
+        {
+            FechaDesdeStr = request.FechaDesde,
+            FechaHastaStr = request.FechaHasta,
+            Productos = request.Productos,
+            Planes = request.Planes,
+            Sponsors = request.Sponsors,
+            Estado = request.Estado,
+            IdentificacionTitular = request.IdentificacionTitular,
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+    }
+
+    /// <summary>
+    /// Crea la configuración de filtros desde un request de exportación
+    /// </summary>
+    private static FiltrosDigitalizacionConfig CrearFiltrosConfig(ReporteDigitalizacionExportarRequest request)
+    {
+        return new FiltrosDigitalizacionConfig
+        {
+            FechaDesdeStr = request.FechaDesde,
+            FechaHastaStr = request.FechaHasta,
+            Productos = request.Productos,
+            Planes = request.Planes,
+            Sponsors = request.Sponsors,
+            Estado = request.Estado,
+            IdentificacionTitular = request.IdentificacionTitular,
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
     }
 
     /// <summary>
@@ -233,12 +249,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     /// </summary>
     private static List<int> ParsearIdsInt(List<string>? valores)
     {
-        if (valores == null || valores.Count == 0)
-            return new List<int>();
-        return valores
-            .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
-            .Select(int.Parse)
-            .ToList();
+        return ParsearIds(valores, int.TryParse);
     }
 
     /// <summary>
@@ -246,13 +257,29 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     /// </summary>
     private static List<short> ParsearIdsShort(List<string>? valores)
     {
+        return ParsearIds(valores, short.TryParse);
+    }
+
+    /// <summary>
+    /// Método genérico para parsear una lista de strings a un tipo numérico usando un TryParse específico
+    /// </summary>
+    private static List<T> ParsearIds<T>(List<string>? valores, TryParseDelegate<T> tryParse) where T : struct
+    {
         if (valores == null || valores.Count == 0)
-            return new List<short>();
+            return new List<T>();
+
         return valores
-            .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
-            .Select(short.Parse)
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => tryParse(v, out var result) ? result : (T?)null)
+            .Where(v => v.HasValue)
+            .Select(v => v!.Value)
             .ToList();
     }
+
+    /// <summary>
+    /// Delegate para métodos TryParse
+    /// </summary>
+    private delegate bool TryParseDelegate<T>(string value, out T result) where T : struct;
 
     /// <summary>
     /// Aplica filtros dinámicos de zonificación sobre ID_JSON (patrón LIKE por cada clave del diccionario).

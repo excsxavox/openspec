@@ -10,6 +10,20 @@ namespace Reportes.Aplicacion.Helpers;
 public static class ReporteDigitalizacionMapeoHelper
 {
     /// <summary>
+    /// Datos comunes extraídos de un request nuevo para mapeo
+    /// </summary>
+    private sealed class DatosMapeoComunes
+    {
+        public string? FechaDesdeStr { get; init; }
+        public string FechaHastaStr { get; init; } = string.Empty;
+        public List<string>? Productos { get; init; }
+        public List<string>? Planes { get; init; }
+        public List<string>? Sponsors { get; init; }
+        public string? Estado { get; init; }
+        public string? IdentificacionTitular { get; init; }
+        public Dictionary<string, JsonElement>? FiltrosDinamicos { get; init; }
+    }
+    /// <summary>
     /// Convierte un ReporteDigitalizacionConsultaNuevoRequest a ReporteDigitalizacionConsultaRequest
     /// </summary>
     /// <param name="requestNuevo">Request con estructura de busqueda y filtro</param>
@@ -19,102 +33,20 @@ public static class ReporteDigitalizacionMapeoHelper
         ReporteDigitalizacionConsultaNuevoRequest requestNuevo)
     {
         ArgumentNullException.ThrowIfNull(requestNuevo);
+        var datosComunes = ExtraerDatosComunes(requestNuevo);
 
-        // Convertir fechas ISO a formato dd/MM/yyyy HH:mm:ss
-        string? fechaDesdeStr = null;
-        string fechaHastaStr;
-
-        if (requestNuevo.Filtro?.FechaDesde.HasValue == true)
-        {
-            fechaDesdeStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaDesde.Value);
-        }
-
-        if (requestNuevo.Filtro != null && requestNuevo.Filtro.FechaHasta.HasValue)
-        {
-            fechaHastaStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaHasta.Value) 
-                ?? throw new ArgumentException("La fecha hasta no pudo ser convertida a formato válido", nameof(requestNuevo));
-        }
-        else
-        {
-            throw new ArgumentException("El campo 'filtro.fechaHasta' es obligatorio", nameof(requestNuevo));
-        }
-
-        // Mapear productos (puede venir como string único o lista)
-        List<string>? productos = null;
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro.Productos))
-        {
-            productos = new List<string> { requestNuevo.Filtro.Productos };
-        }
-
-        // Mapear planes (puede venir como string único o lista)
-        List<string>? planes = null;
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro.Plan))
-        {
-            planes = new List<string> { requestNuevo.Filtro.Plan };
-        }
-
-        // Mapear sponsors (puede venir como GUID desde busqueda.sponsor)
-        List<string>? sponsors = null;
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Busqueda?.Sponsor))
-        {
-            sponsors = new List<string> { requestNuevo.Busqueda.Sponsor };
-        }
-
-        // Mapear estado desde busqueda.estado
-        string? estado = requestNuevo.Busqueda?.Estado;
-
-        // Mapear identificacionTitular desde busqueda.identificacionTitular
-        string? identificacionTitular = requestNuevo.Busqueda?.IdentificacionTitular;
-
-        // Construir filtros dinámicos desde filtro (region, zona, agencia, asesor)
-        var filtrosDinamicos = new Dictionary<string, JsonElement>();
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Region))
-        {
-            filtrosDinamicos["region"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Region);
-        }
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Zona))
-        {
-            filtrosDinamicos["zona"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Zona);
-        }
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Agencia))
-        {
-            filtrosDinamicos["agencia"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Agencia);
-        }
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Asesor))
-        {
-            filtrosDinamicos["asesor"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Asesor);
-        }
-
-        // Agregar documentos a filtros dinámicos si viene en busqueda
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Busqueda?.Documentos))
-        {
-            filtrosDinamicos["documentos"] = JsonSerializer.SerializeToElement(requestNuevo.Busqueda.Documentos);
-        }
-
-        // Agregar gProducto a filtros dinámicos si viene en filtro
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.GProducto))
-        {
-            filtrosDinamicos["gProducto"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.GProducto);
-        }
-
-        var request = new ReporteDigitalizacionConsultaRequest(
-            fechaHastaStr,
-            fechaDesdeStr,
-            productos,
-            planes,
-            sponsors,
-            estado,
-            identificacionTitular
+        return new ReporteDigitalizacionConsultaRequest(
+            datosComunes.FechaHastaStr,
+            datosComunes.FechaDesdeStr,
+            datosComunes.Productos,
+            datosComunes.Planes,
+            datosComunes.Sponsors,
+            datosComunes.Estado,
+            datosComunes.IdentificacionTitular
         )
         {
-            FiltrosDinamicos = filtrosDinamicos.Count > 0 ? filtrosDinamicos : null
+            FiltrosDinamicos = datosComunes.FiltrosDinamicos
         };
-
-        return request;
     }
 
     /// <summary>
@@ -127,102 +59,20 @@ public static class ReporteDigitalizacionMapeoHelper
         ReporteDigitalizacionConsultaNuevoRequest requestNuevo)
     {
         ArgumentNullException.ThrowIfNull(requestNuevo);
+        var datosComunes = ExtraerDatosComunes(requestNuevo);
 
-        // Convertir fechas ISO a formato dd/MM/yyyy HH:mm:ss
-        string? fechaDesdeStr = null;
-        string fechaHastaStr;
-
-        if (requestNuevo.Filtro?.FechaDesde.HasValue == true)
-        {
-            fechaDesdeStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaDesde.Value);
-        }
-
-        if (requestNuevo.Filtro != null && requestNuevo.Filtro.FechaHasta.HasValue)
-        {
-            fechaHastaStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaHasta.Value) 
-                ?? throw new ArgumentException("La fecha hasta no pudo ser convertida a formato válido", nameof(requestNuevo));
-        }
-        else
-        {
-            throw new ArgumentException("El campo 'filtro.fechaHasta' es obligatorio", nameof(requestNuevo));
-        }
-
-        // Mapear productos (puede venir como string único o lista)
-        List<string>? productos = null;
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro.Productos))
-        {
-            productos = new List<string> { requestNuevo.Filtro.Productos };
-        }
-
-        // Mapear planes (puede venir como string único o lista)
-        List<string>? planes = null;
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro.Plan))
-        {
-            planes = new List<string> { requestNuevo.Filtro.Plan };
-        }
-
-        // Mapear sponsors (puede venir como GUID desde busqueda.sponsor)
-        List<string>? sponsors = null;
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Busqueda?.Sponsor))
-        {
-            sponsors = new List<string> { requestNuevo.Busqueda.Sponsor };
-        }
-
-        // Mapear estado desde busqueda.estado
-        string? estado = requestNuevo.Busqueda?.Estado;
-
-        // Mapear identificacionTitular desde busqueda.identificacionTitular
-        string? identificacionTitular = requestNuevo.Busqueda?.IdentificacionTitular;
-
-        // Construir filtros dinámicos desde filtro (region, zona, agencia, asesor)
-        var filtrosDinamicos = new Dictionary<string, JsonElement>();
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Region))
-        {
-            filtrosDinamicos["region"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Region);
-        }
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Zona))
-        {
-            filtrosDinamicos["zona"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Zona);
-        }
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Agencia))
-        {
-            filtrosDinamicos["agencia"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Agencia);
-        }
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Asesor))
-        {
-            filtrosDinamicos["asesor"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Asesor);
-        }
-
-        // Agregar documentos a filtros dinámicos si viene en busqueda
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Busqueda?.Documentos))
-        {
-            filtrosDinamicos["documentos"] = JsonSerializer.SerializeToElement(requestNuevo.Busqueda.Documentos);
-        }
-
-        // Agregar gProducto a filtros dinámicos si viene en filtro
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.GProducto))
-        {
-            filtrosDinamicos["gProducto"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.GProducto);
-        }
-
-        var request = new ReporteDigitalizacionExportarRequest(
-            fechaHastaStr,
-            fechaDesdeStr,
-            productos,
-            planes,
-            sponsors,
-            estado,
-            identificacionTitular
+        return new ReporteDigitalizacionExportarRequest(
+            datosComunes.FechaHastaStr,
+            datosComunes.FechaDesdeStr,
+            datosComunes.Productos,
+            datosComunes.Planes,
+            datosComunes.Sponsors,
+            datosComunes.Estado,
+            datosComunes.IdentificacionTitular
         )
         {
-            FiltrosDinamicos = filtrosDinamicos.Count > 0 ? filtrosDinamicos : null
+            FiltrosDinamicos = datosComunes.FiltrosDinamicos
         };
-
-        return request;
     }
 
     /// <summary>
@@ -235,101 +85,168 @@ public static class ReporteDigitalizacionMapeoHelper
         ReporteDigitalizacionExportarNuevoRequest requestNuevo)
     {
         ArgumentNullException.ThrowIfNull(requestNuevo);
+        var datosComunes = ExtraerDatosComunes(requestNuevo);
 
-        // Convertir fechas ISO a formato dd/MM/yyyy HH:mm:ss
-        string? fechaDesdeStr = null;
-        string fechaHastaStr;
-
-        if (requestNuevo.Filtro?.FechaDesde.HasValue == true)
+        return new ReporteDigitalizacionExportarRequest(
+            datosComunes.FechaHastaStr,
+            datosComunes.FechaDesdeStr,
+            datosComunes.Productos,
+            datosComunes.Planes,
+            datosComunes.Sponsors,
+            datosComunes.Estado,
+            datosComunes.IdentificacionTitular
+        )
         {
-            fechaDesdeStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaDesde.Value);
+            FiltrosDinamicos = datosComunes.FiltrosDinamicos
+        };
+    }
+
+    /// <summary>
+    /// Extrae los datos comunes de un request nuevo (sobrecarga para ReporteDigitalizacionConsultaNuevoRequest)
+    /// </summary>
+    private static DatosMapeoComunes ExtraerDatosComunes(ReporteDigitalizacionConsultaNuevoRequest requestNuevo)
+    {
+        var fechas = ExtraerFechas(requestNuevo.Filtro);
+        var productos = ExtraerProductos(requestNuevo.Filtro);
+        var planes = ExtraerPlanes(requestNuevo.Filtro);
+        var sponsors = ExtraerSponsors(requestNuevo.Busqueda);
+        var estado = requestNuevo.Busqueda?.Estado;
+        var identificacionTitular = requestNuevo.Busqueda?.IdentificacionTitular;
+        var filtrosDinamicos = ConstruirFiltrosDinamicos(requestNuevo.Busqueda, requestNuevo.Filtro);
+
+        return new DatosMapeoComunes
+        {
+            FechaDesdeStr = fechas.FechaDesdeStr,
+            FechaHastaStr = fechas.FechaHastaStr,
+            Productos = productos,
+            Planes = planes,
+            Sponsors = sponsors,
+            Estado = estado,
+            IdentificacionTitular = identificacionTitular,
+            FiltrosDinamicos = filtrosDinamicos.Count > 0 ? filtrosDinamicos : null
+        };
+    }
+
+    /// <summary>
+    /// Extrae los datos comunes de un request nuevo (sobrecarga para ReporteDigitalizacionExportarNuevoRequest)
+    /// </summary>
+    private static DatosMapeoComunes ExtraerDatosComunes(ReporteDigitalizacionExportarNuevoRequest requestNuevo)
+    {
+        var fechas = ExtraerFechas(requestNuevo.Filtro);
+        var productos = ExtraerProductos(requestNuevo.Filtro);
+        var planes = ExtraerPlanes(requestNuevo.Filtro);
+        var sponsors = ExtraerSponsors(requestNuevo.Busqueda);
+        var estado = requestNuevo.Busqueda?.Estado;
+        var identificacionTitular = requestNuevo.Busqueda?.IdentificacionTitular;
+        var filtrosDinamicos = ConstruirFiltrosDinamicos(requestNuevo.Busqueda, requestNuevo.Filtro);
+
+        return new DatosMapeoComunes
+        {
+            FechaDesdeStr = fechas.FechaDesdeStr,
+            FechaHastaStr = fechas.FechaHastaStr,
+            Productos = productos,
+            Planes = planes,
+            Sponsors = sponsors,
+            Estado = estado,
+            IdentificacionTitular = identificacionTitular,
+            FiltrosDinamicos = filtrosDinamicos.Count > 0 ? filtrosDinamicos : null
+        };
+    }
+
+    /// <summary>
+    /// Extrae y convierte las fechas del filtro
+    /// </summary>
+    private static (string? FechaDesdeStr, string FechaHastaStr) ExtraerFechas(FiltroDigitalizacionDto? filtro)
+    {
+        string? fechaDesdeStr = null;
+        if (filtro?.FechaDesde.HasValue == true)
+        {
+            fechaDesdeStr = Formato.DateTimeToString(filtro.FechaDesde.Value);
         }
 
-        if (requestNuevo.Filtro != null && requestNuevo.Filtro.FechaHasta.HasValue)
+        string fechaHastaStr;
+        if (filtro != null && filtro.FechaHasta.HasValue)
         {
-            fechaHastaStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaHasta.Value) 
-                ?? throw new ArgumentException("La fecha hasta no pudo ser convertida a formato válido", nameof(requestNuevo));
+            fechaHastaStr = Formato.DateTimeToString(filtro.FechaHasta.Value) 
+                ?? throw new ArgumentException("La fecha hasta no pudo ser convertida a formato válido");
         }
         else
         {
-            throw new ArgumentException("El campo 'filtro.fechaHasta' es obligatorio", nameof(requestNuevo));
+            throw new ArgumentException("El campo 'filtro.fechaHasta' es obligatorio");
         }
 
-        // Mapear productos (puede venir como string único o lista)
-        List<string>? productos = null;
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro.Productos))
-        {
-            productos = new List<string> { requestNuevo.Filtro.Productos };
-        }
+        return (fechaDesdeStr, fechaHastaStr);
+    }
 
-        // Mapear planes (puede venir como string único o lista)
-        List<string>? planes = null;
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro.Plan))
-        {
-            planes = new List<string> { requestNuevo.Filtro.Plan };
-        }
+    /// <summary>
+    /// Extrae los productos del filtro
+    /// </summary>
+    private static List<string>? ExtraerProductos(FiltroDigitalizacionDto? filtro)
+    {
+        if (string.IsNullOrWhiteSpace(filtro?.Productos))
+            return null;
+        return new List<string> { filtro.Productos };
+    }
 
-        // Mapear sponsors (puede venir como GUID desde busqueda.sponsor)
-        List<string>? sponsors = null;
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Busqueda?.Sponsor))
-        {
-            sponsors = new List<string> { requestNuevo.Busqueda.Sponsor };
-        }
+    /// <summary>
+    /// Extrae los planes del filtro
+    /// </summary>
+    private static List<string>? ExtraerPlanes(FiltroDigitalizacionDto? filtro)
+    {
+        if (string.IsNullOrWhiteSpace(filtro?.Plan))
+            return null;
+        return new List<string> { filtro.Plan };
+    }
 
-        // Mapear estado desde busqueda.estado
-        string? estado = requestNuevo.Busqueda?.Estado;
+    /// <summary>
+    /// Extrae los sponsors de la búsqueda
+    /// </summary>
+    private static List<string>? ExtraerSponsors(BusquedaDigitalizacionDto? busqueda)
+    {
+        if (string.IsNullOrWhiteSpace(busqueda?.Sponsor))
+            return null;
+        return new List<string> { busqueda.Sponsor };
+    }
 
-        // Mapear identificacionTitular desde busqueda.identificacionTitular
-        string? identificacionTitular = requestNuevo.Busqueda?.IdentificacionTitular;
-
-        // Construir filtros dinámicos desde filtro (region, zona, agencia, asesor)
+    /// <summary>
+    /// Construye los filtros dinámicos desde busqueda y filtro
+    /// </summary>
+    private static Dictionary<string, JsonElement> ConstruirFiltrosDinamicos(
+        BusquedaDigitalizacionDto? busqueda,
+        FiltroDigitalizacionDto? filtro)
+    {
         var filtrosDinamicos = new Dictionary<string, JsonElement>();
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Region))
+
+        if (!string.IsNullOrWhiteSpace(filtro?.Region))
         {
-            filtrosDinamicos["region"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Region);
-        }
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Zona))
-        {
-            filtrosDinamicos["zona"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Zona);
-        }
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Agencia))
-        {
-            filtrosDinamicos["agencia"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Agencia);
-        }
-        
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.Asesor))
-        {
-            filtrosDinamicos["asesor"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.Asesor);
+            filtrosDinamicos["region"] = JsonSerializer.SerializeToElement(filtro.Region);
         }
 
-        // Agregar documentos a filtros dinámicos si viene en busqueda
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Busqueda?.Documentos))
+        if (!string.IsNullOrWhiteSpace(filtro?.Zona))
         {
-            filtrosDinamicos["documentos"] = JsonSerializer.SerializeToElement(requestNuevo.Busqueda.Documentos);
+            filtrosDinamicos["zona"] = JsonSerializer.SerializeToElement(filtro.Zona);
         }
 
-        // Agregar gProducto a filtros dinámicos si viene en filtro
-        if (!string.IsNullOrWhiteSpace(requestNuevo.Filtro?.GProducto))
+        if (!string.IsNullOrWhiteSpace(filtro?.Agencia))
         {
-            filtrosDinamicos["gProducto"] = JsonSerializer.SerializeToElement(requestNuevo.Filtro.GProducto);
+            filtrosDinamicos["agencia"] = JsonSerializer.SerializeToElement(filtro.Agencia);
         }
 
-        var request = new ReporteDigitalizacionExportarRequest(
-            fechaHastaStr,
-            fechaDesdeStr,
-            productos,
-            planes,
-            sponsors,
-            estado,
-            identificacionTitular
-        )
+        if (!string.IsNullOrWhiteSpace(filtro?.Asesor))
         {
-            FiltrosDinamicos = filtrosDinamicos.Count > 0 ? filtrosDinamicos : null
-        };
+            filtrosDinamicos["asesor"] = JsonSerializer.SerializeToElement(filtro.Asesor);
+        }
 
-        return request;
+        if (!string.IsNullOrWhiteSpace(busqueda?.Documentos))
+        {
+            filtrosDinamicos["documentos"] = JsonSerializer.SerializeToElement(busqueda.Documentos);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtro?.GProducto))
+        {
+            filtrosDinamicos["gProducto"] = JsonSerializer.SerializeToElement(filtro.GProducto);
+        }
+
+        return filtrosDinamicos;
     }
 }
