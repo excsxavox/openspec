@@ -220,8 +220,7 @@ public class UsuarioControladorPruebasUnitarias
         Assert.True(respuesta.Resultado.Codigo >= 400);
         _mockLogger.Verify(l => l.Error(
             It.Is<string>(s => s.Contains("Error de operación al obtener usuarios por perfil y lugares")),
-            It.IsAny<InvalidOperationException>(),
-            It.IsAny<Dictionary<string, string>>()), Times.Once);
+            It.IsAny<InvalidOperationException>()), Times.Once);
     }
 
     [Fact]
@@ -252,7 +251,6 @@ public class UsuarioControladorPruebasUnitarias
         Assert.True(objectResult.StatusCode >= 400);
         _mockLogger.Verify(l => l.Error(
             "Error al obtener usuarios por perfil y lugares",
-            It.IsAny<Exception>(),
-            It.IsAny<Dictionary<string, string>>()), Times.Once);
+            It.IsAny<Exception>()), Times.Once);
     }
 }
