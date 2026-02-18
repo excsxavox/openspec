@@ -14,15 +14,22 @@ Write-Host "Ejecutando tests de todos los microservicios..." -ForegroundColor Cy
 Write-Host ""
 
 # Usar proyectos de prueba directamente en lugar de soluciones
+# Incluye Core, Infraestructura y Api para cobertura completa en SonarQube
+# Omitido: SaludSa.Perfil.Api (ListarPerfilesCasoDeUso es clase concreta, no mockeable)
 $testProjects = @(
     "tests/saludsa-reportes-api/SaludSa.Reportes.Core.PruebasUnitarias/SaludSa.Reportes.Core.PruebasUnitarias.csproj",
     "tests/saludsa-reportes-api/SaludSa.Reportes.Infraestructura.PruebasUnitarias/SaludSa.Reportes.Infraestructura.PruebasUnitarias.csproj",
+    "tests/saludsa-reportes-api/SaludSa.Reportes.Api.PruebasUnitarias/SaludSa.Reportes.Api.PruebasUnitarias.csproj",
     "tests/saludsa-autenticacion-api/SaludSa.Autenticacion.Core.PruebasUnitarias/SaludSa.Autenticacion.Core.PruebasUnitarias.csproj",
     "tests/saludsa-catalogos-api/SaludSa.Catalogos.Core.PruebasUnitarias/SaludSa.Catalogos.Core.PruebasUnitarias.csproj",
     "tests/saludsa-digitalizacion-api/SaludSa.Digitalizacion.Core.PruebasUnitarias/SaludSa.Digitalizacion.Core.PruebasUnitarias.csproj",
     "tests/saludsa-menu-api/SaludSa.Menu.Core.PruebasUnitarias/SaludSa.Menu.Core.PruebasUnitarias.csproj",
     "tests/saludsa-perfil-api/SaludSa.Perfil.Core.PruebasUnitarias/SaludSa.Perfil.Core.PruebasUnitarias.csproj",
-    "tests/saludsa-usuarios-api/SaludSa.Usuarios.Core.PruebasUnitarias/SaludSa.Usuarios.Core.PruebasUnitarias.csproj"
+    "tests/saludsa-perfil-api/SaludSa.Perfil.Api.PruebasUnitarias/SaludSa.Perfil.Api.PruebasUnitarias.csproj",
+    "tests/saludsa-usuarios-api/SaludSa.Usuarios.Core.PruebasUnitarias/SaludSa.Usuarios.Core.PruebasUnitarias.csproj",
+    "tests/saludsa-usuarios-api/SaludSa.Usuarios.Infraestructura.PruebasUnitarias/SaludSa.Usuarios.Infraestructura.PruebasUnitarias.csproj",
+    "tests/saludsa-usuarios-api/SaludSa.Usuarios.Api.PruebasUnitarias/SaludSa.Usuarios.Api.PruebasUnitarias.csproj",
+    "tests/saludsa-ventas-api/SaludSa.Ventas.Core.PruebasUnitarias/SaludSa.Ventas.Core.PruebasUnitarias.csproj"
 )
 
 if ($Limpiar -and (Test-Path $ResultsDirectory)) {

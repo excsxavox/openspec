@@ -23,8 +23,8 @@ public class OrquestadorExportacionReporteServicioPruebasUnitarias
         _mockLogger = new Mock<ILoggerPort>();
         _mockRegistradorAuditoria = new Mock<IRegistradorAuditoriaExportacion>();
         _mockRegistradorAuditoria
-            .Setup(r => r.GenerarNombreArchivo(It.IsAny<string>()))
-            .Returns("RptVentas_usuario_20240204_1234.xlsx");
+            .Setup(r => r.GenerarNombreArchivoAsync(It.IsAny<string>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("RptVentas_usuario_20240204_1234.xlsx");
 
         _orquestador = new OrquestadorExportacionReporteServicio(
             _mockExportService.Object,
@@ -85,7 +85,7 @@ public class OrquestadorExportacionReporteServicioPruebasUnitarias
             CancellationToken.None);
 
         Assert.True(resultado.EsExitoso);
-        _mockRegistradorAuditoria.Verify(r => r.GenerarNombreArchivo(It.IsAny<string>()), Times.Once);
+        _mockRegistradorAuditoria.Verify(r => r.GenerarNombreArchivoAsync(It.IsAny<string>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public class OrquestadorExportacionReporteServicioPruebasUnitarias
         Assert.Equal("RptVentas_usuario_20240204_1234.xlsx", resultado.NombreArchivo);
         Assert.Equal(cantidadRegistros, resultado.CantidadRegistros);
         Assert.Null(resultado.ErrorMensaje);
-        _mockRegistradorAuditoria.Verify(r => r.GenerarNombreArchivo(It.IsAny<string>()), Times.Once);
+        _mockRegistradorAuditoria.Verify(r => r.GenerarNombreArchivoAsync(It.IsAny<string>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
