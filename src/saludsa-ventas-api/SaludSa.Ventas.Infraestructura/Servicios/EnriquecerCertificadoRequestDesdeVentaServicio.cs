@@ -468,6 +468,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         string? aseguradoEmail = null;
         string? aseguradoTelefono = null;
         string? aseguradoCiudad = null;
+        string? solicitanteDireccion = null;
+        string? solicitanteEmail = null;
         
         if (!esPersona)
         {
@@ -485,42 +487,106 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                     TipoIdentificacion2 = datosContratanteCore.TipoIdentificacion2,
                     FechaNacimiento = datosContratanteCore.FechaNacimiento
                 };
+                
+                // Obtener interviniente del contratante para dirección y email
+                var clienteContratante = await _repositorios.ClienteRepositorio.ObtenerPorIdAsync(venta.IdClienteTipoContratante, cancellationToken);
+                if (clienteContratante != null && clienteContratante.IdIntervinientes != Guid.Empty)
+                {
+                    var intervinienteContratante = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(clienteContratante.IdIntervinientes, cancellationToken);
+                    if (intervinienteContratante != null)
+                    {
+                        solicitanteDireccion = intervinienteContratante.Direccion;
+                        solicitanteEmail = intervinienteContratante.CorreoElectronico;
+                        
+                        // Logging para debugging
+                        _loggerEventGrid.Info(
+                            "Datos del solicitante obtenidos para certificado de bienes",
+                            new Dictionary<string, string>
+                            {
+                                { "IdVentas", venta.IdVentas.ToString() },
+                                { "SolicitanteNombresCompletos", datosContratanteParaCertificado.NombresCompletos ?? "null" },
+                                { "SolicitanteDireccion", solicitanteDireccion ?? "null" },
+                                { "SolicitanteEmail", solicitanteEmail ?? "null" },
+                                { "SolicitanteNumeroIdentificacion", datosContratanteParaCertificado.NumeroIdentificacion ?? "null" }
+                            });
+                    }
+                }
             }
             
-            // Obtener datos del asegurado (representante legal) desde intervinienteFacturacion
-            if (datosRegistro.IntervinienteFacturacion != null)
+            // Obtener datos del asegurado (representante legal) desde contactos del cliente contratante
+            // Buscar contacto con tipo "REPRESENTANTE_LEGAL" en el catálogo TIPO_CONTACTO
+            if (venta.IdClienteTipoContratante != Guid.Empty)
             {
-                var interviniente = datosRegistro.IntervinienteFacturacion;
-                
-                // Construir nombre completo del asegurado
-                if (!string.IsNullOrWhiteSpace(interviniente.RazonSocial))
+                var guidRepresentanteLegal = await ObtenerGuidTipoContactoDesdeCatalogoAsync("REPRESENTANTE_LEGAL", cancellationToken);
+                if (guidRepresentanteLegal.HasValue)
                 {
-                    aseguradoNombresCompletos = interviniente.RazonSocial;
+                    // Obtener contactos del cliente contratante
+                    var contactosContratante = await _repositorios.ContactoRepositorio.ConsultarTodosAsync(
+                        venta.IdClienteTipoContratante,
+                        new ConsultarContactosFiltros(),
+                        cancellationToken);
+                    
+                    // Buscar el contacto con tipo REPRESENTANTE_LEGAL
+                    var contactoRepresentanteLegal = contactosContratante
+                        .FirstOrDefault(c => c.Activo && 
+                            Guid.TryParse(c.IdCatTipoContacto, out var guidTipoContacto) && 
+                            guidTipoContacto == guidRepresentanteLegal.Value);
+                    
+                    if (contactoRepresentanteLegal != null)
+                    {
+                        // Construir nombre completo del asegurado desde el contacto
+                        var partesNombre = new List<string>();
+                        if (!string.IsNullOrWhiteSpace(contactoRepresentanteLegal.Nombres))
+                        {
+                            partesNombre.Add(contactoRepresentanteLegal.Nombres);
+                        }
+                        if (!string.IsNullOrWhiteSpace(contactoRepresentanteLegal.Apellidos))
+                        {
+                            partesNombre.Add(contactoRepresentanteLegal.Apellidos);
+                        }
+                        aseguradoNombresCompletos = partesNombre.Count > 0 ? string.Join(" ", partesNombre) : null;
+                        
+                        // Obtener email y teléfono desde el contacto
+                        aseguradoEmail = contactoRepresentanteLegal.Correo;
+                        aseguradoTelefono = contactoRepresentanteLegal.Telefonos;
+                        
+                        // Para la ciudad, necesitamos obtenerla del interviniente del contacto si está disponible
+                        // Por ahora dejamos null, se puede obtener después si es necesario
+                        
+                        // Logging para debugging
+                        _loggerEventGrid.Info(
+                            "Datos del asegurado obtenidos desde contacto REPRESENTANTE_LEGAL para certificado de bienes",
+                            new Dictionary<string, string>
+                            {
+                                { "IdVentas", venta.IdVentas.ToString() },
+                                { "AseguradoNombresCompletos", aseguradoNombresCompletos ?? "null" },
+                                { "AseguradoEmail", aseguradoEmail ?? "null" },
+                                { "AseguradoTelefono", aseguradoTelefono ?? "null" },
+                                { "ContactoId", contactoRepresentanteLegal.IdContactos.ToString() },
+                                { "ContactoIdentificacion", contactoRepresentanteLegal.Identificacion ?? "null" }
+                            });
+                    }
+                    else
+                    {
+                        _loggerEventGrid.Warning(
+                            "No se encontró contacto REPRESENTANTE_LEGAL para el cliente contratante",
+                            new Dictionary<string, string>
+                            {
+                                { "IdVentas", venta.IdVentas.ToString() },
+                                { "IdClienteTipoContratante", venta.IdClienteTipoContratante.ToString() },
+                                { "GuidRepresentanteLegal", guidRepresentanteLegal.Value.ToString() },
+                                { "TotalContactos", contactosContratante.Count.ToString() }
+                            });
+                    }
                 }
                 else
                 {
-                    var partesNombre = new List<string>();
-                    if (!string.IsNullOrWhiteSpace(interviniente.Nombres))
-                    {
-                        partesNombre.Add(interviniente.Nombres);
-                    }
-                    if (!string.IsNullOrWhiteSpace(interviniente.Apellidos))
-                    {
-                        partesNombre.Add(interviniente.Apellidos);
-                    }
-                    aseguradoNombresCompletos = partesNombre.Count > 0 ? string.Join(" ", partesNombre) : null;
-                }
-                
-                // Obtener email y teléfono
-                aseguradoEmail = interviniente.CorreoElectronico;
-                aseguradoTelefono = !string.IsNullOrWhiteSpace(interviniente.Celular) 
-                    ? interviniente.Celular 
-                    : interviniente.Telefono;
-                
-                // Obtener nombre de la ciudad desde el catálogo
-                if (!string.IsNullOrWhiteSpace(interviniente.IdCatCiudad))
-                {
-                    aseguradoCiudad = await ObtenerNombreCiudadDesdeCatalogoAsync(interviniente.IdCatCiudad, cancellationToken);
+                    _loggerEventGrid.Warning(
+                        "No se pudo obtener GUID de REPRESENTANTE_LEGAL desde catálogo TIPO_CONTACTO",
+                        new Dictionary<string, string>
+                        {
+                            { "IdVentas", venta.IdVentas.ToString() }
+                        });
                 }
             }
         }
@@ -552,7 +618,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var datosRequest = new DatosRequestEnriquecidoConRegistro(
             request, venta, idEmpresa, datosRegistroCore, numeroCertificado, 
             idContratoAffinity, nombrePlan, idUsuario, datosContratanteParaCertificado,
-            aseguradoNombresCompletos, aseguradoEmail, aseguradoTelefono, aseguradoCiudad);
+            aseguradoNombresCompletos, aseguradoEmail, aseguradoTelefono, aseguradoCiudad,
+            solicitanteDireccion, solicitanteEmail);
         return ConstruirRequestEnriquecidoConRegistro(datosRequest);
     }
 
@@ -884,8 +951,54 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             AseguradoNombresCompletos: datos.AseguradoNombresCompletos,
             AseguradoEmail: datos.AseguradoEmail,
             AseguradoTelefono: datos.AseguradoTelefono,
-            AseguradoCiudad: datos.AseguradoCiudad
+            AseguradoCiudad: datos.AseguradoCiudad,
+            SolicitanteDireccion: datos.SolicitanteDireccion,
+            SolicitanteEmail: datos.SolicitanteEmail
         );
+    }
+
+    /// <summary>
+    /// Obtiene el GUID del tipo de contacto desde el catálogo TIPO_CONTACTO usando el código
+    /// </summary>
+    private async Task<Guid?> ObtenerGuidTipoContactoDesdeCatalogoAsync(
+        string codigoTipoContacto,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoTipoContacto))
+        {
+            return null;
+        }
+
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("TIPO_CONTACTO", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+            {
+                return null;
+            }
+
+            var codigoNormalizado = codigoTipoContacto.Trim().ToUpperInvariant();
+            
+            // Buscar la variable que coincida con el código
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva && 
+                    (v.CodigoVariable.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     v.CodigoVariable.Replace("_", "").Equals(codigoNormalizado.Replace("_", ""), StringComparison.OrdinalIgnoreCase) ||
+                     v.Descripcion?.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) == true));
+
+            return variable?.IdCatalogoDetalles;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener GUID de tipo de contacto desde catálogo",
+                new Dictionary<string, string>
+                {
+                    { "CodigoTipoContacto", codigoTipoContacto },
+                    { "Mensaje", ex.Message }
+                });
+            return null;
+        }
     }
 
     /// <summary>

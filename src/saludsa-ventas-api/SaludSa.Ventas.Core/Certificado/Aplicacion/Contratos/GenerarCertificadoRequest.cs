@@ -37,6 +37,10 @@ public record GenerarCertificadoRequest(
     string? AseguradoEmail = null,
     string? AseguradoTelefono = null,
     string? AseguradoCiudad = null,
+    
+    // Datos adicionales del solicitante (contratante) para bienes
+    string? SolicitanteDireccion = null,
+    string? SolicitanteEmail = null,
     string? NombrePlan = null,
     string? NumeroPoliza = null,
     decimal? PrecioMensual = null,

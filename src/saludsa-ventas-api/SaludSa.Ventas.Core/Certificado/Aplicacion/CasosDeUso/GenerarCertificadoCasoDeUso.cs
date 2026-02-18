@@ -314,6 +314,34 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (EsVariablePlan(codigoVariable))
             return datos.NombrePlan ?? string.Empty;
 
+        // Variables comunes del solicitante (contratante) - deben mapearse primero para evitar confusión
+        // [@prmNombres] o [@prmNombresCompletos] → Nombre completo del solicitante (contratante para bienes)
+        // NOTA: Estas variables se mapean al solicitante, NO al asegurado
+        if (codigoLimpio == "prmnombres" || codigoLimpio == "prmnombrescompletos" || codigoLimpio == "prmnombre")
+            return datos.NombresCompletos ?? string.Empty;
+        
+        // Variables del solicitante (contratante) para bienes
+        // [@prmDireccion] o [@prmDireccion1] → Dirección del solicitante
+        if (codigoLimpio == "prmdireccion" || codigoLimpio == "prmdireccion1" || codigoLimpio == "prmdireccionempresa")
+            return datos.SolicitanteDireccion ?? string.Empty;
+        
+        // Variables del asegurado (representante legal) para bienes
+        // [@prmAsegurado] → Nombre completo del asegurado (sin fallback al solicitante)
+        if (codigoLimpio == "prmasegurado")
+            return datos.AseguradoNombresCompletos ?? string.Empty;
+        
+        // [@prmEmail] → Email del asegurado
+        if (codigoLimpio == "prmemail")
+            return datos.AseguradoEmail ?? string.Empty;
+        
+        // [@prmTelefono] o [@prmTelContacto] → Teléfono del asegurado
+        if (codigoLimpio == "prmtelefono" || codigoLimpio == "prmtelcontacto")
+            return datos.AseguradoTelefono ?? string.Empty;
+        
+        // [@prmCiudad] → Ciudad del asegurado
+        if (codigoLimpio == "prmciudad")
+            return datos.AseguradoCiudad ?? string.Empty;
+
         return null; // No es una variable especial, usar reflexión
     }
 

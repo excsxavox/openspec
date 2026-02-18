@@ -18,4 +18,6 @@ public sealed record DatosRequestEnriquecidoConRegistro(
     string? AseguradoNombresCompletos = null, // Nombre completo del asegurado (representante legal) para bienes
     string? AseguradoEmail = null, // Email del asegurado para bienes
     string? AseguradoTelefono = null, // Teléfono del asegurado para bienes
-    string? AseguradoCiudad = null); // Ciudad del asegurado para bienes
+    string? AseguradoCiudad = null, // Ciudad del asegurado para bienes
+    string? SolicitanteDireccion = null, // Dirección del solicitante (contratante) para bienes
+    string? SolicitanteEmail = null); // Email del solicitante (contratante) para bienes
