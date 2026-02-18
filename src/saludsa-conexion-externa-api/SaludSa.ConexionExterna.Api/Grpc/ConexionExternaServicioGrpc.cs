@@ -1,14 +1,20 @@
 using Grpc.Core;
-using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
+// No importar el namespace SaludSa.Compartido.Grpc.ConexionExterna para evitar conflictos
+// El compilador usará automáticamente los tipos generados localmente (servidor) cuando se compila el .proto con GrpcServices="Server"
+// Los tipos generados localmente tienen el mismo namespace pero están en el ensamblado local
 
 namespace SaludSa.ConexionExterna.Api.Grpc;
 
 /// <summary>
 /// Implementación del servicio gRPC de Conexión Externa
+/// Nota: Usa los tipos generados localmente (servidor) para evitar conflictos con los tipos del cliente en SaludSa.Compartido.
+/// El compilador resuelve automáticamente el conflicto usando el tipo local cuando hay ambigüedad.
+/// Se suprime la advertencia CS0436 porque el comportamiento es correcto (usa el tipo local).
 /// </summary>
-public class ConexionExternaServicioGrpc : ConexionExternaGrpc.ConexionExternaGrpcBase
+#pragma warning disable CS0436 // El tipo en conflicto se resuelve usando el generado localmente (comportamiento correcto)
+public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExterna.ConexionExternaGrpc.ConexionExternaGrpcBase
 {
     private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
     private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
@@ -35,15 +41,15 @@ public class ConexionExternaServicioGrpc : ConexionExternaGrpc.ConexionExternaGr
     /// <summary>
     /// Obtiene los dependientes de un contrato desde Affinity API
     /// </summary>
-    public override async Task<ObtenerDependientesResponse> ObtenerDependientes(
-        ObtenerDependientesRequest request,
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerDependientesResponse> ObtenerDependientes(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerDependientesRequest request,
         ServerCallContext context)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(request.NumeroCertificado))
             {
-                return new ObtenerDependientesResponse
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerDependientesResponse
                 {
                     Exito = false,
                     Mensaje = "El número de certificado es requerido"
@@ -54,13 +60,13 @@ public class ConexionExternaServicioGrpc : ConexionExternaGrpc.ConexionExternaGr
                 request.NumeroCertificado,
                 context.CancellationToken);
 
-            var response = new ObtenerDependientesResponse
+            var response = new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerDependientesResponse
             {
                 Exito = true,
                 Mensaje = "Dependientes obtenidos exitosamente"
             };
 
-            response.Dependientes.AddRange(dependientes.Select(d => new DependienteDto
+            response.Dependientes.AddRange(dependientes.Select(d => new SaludSa.Compartido.Grpc.ConexionExterna.DependienteDto
             {
                 DependentId = d.Dependent_id,
                 Identification = d.Identification,
@@ -91,15 +97,15 @@ public class ConexionExternaServicioGrpc : ConexionExternaGrpc.ConexionExternaGr
     /// <summary>
     /// Obtiene los pagos e instalmentos de un contrato desde Affinity API
     /// </summary>
-    public override async Task<ObtenerPagosInstalmentosResponse> ObtenerPagosInstalmentos(
-        ObtenerPagosInstalmentosRequest request,
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerPagosInstalmentosResponse> ObtenerPagosInstalmentos(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerPagosInstalmentosRequest request,
         ServerCallContext context)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(request.IdContrato))
             {
-                return new ObtenerPagosInstalmentosResponse
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerPagosInstalmentosResponse
                 {
                     Exito = false,
                     Mensaje = "El ID de contrato es requerido"
@@ -112,18 +118,18 @@ public class ConexionExternaServicioGrpc : ConexionExternaGrpc.ConexionExternaGr
 
             if (pagos == null)
             {
-                return new ObtenerPagosInstalmentosResponse
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerPagosInstalmentosResponse
                 {
                     Exito = false,
                     Mensaje = "No se encontraron pagos para el contrato"
                 };
             }
 
-            var response = new ObtenerPagosInstalmentosResponse
+            var response = new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerPagosInstalmentosResponse
             {
                 Exito = true,
                 Mensaje = "Pagos obtenidos exitosamente",
-                Pagos = new PagosInstalmentosDto
+                Pagos = new SaludSa.Compartido.Grpc.ConexionExterna.PagosInstalmentosDto
                 {
                     Total = (double)pagos.Total,
                     TotalPaid = (double)pagos.TotalPaid,
@@ -131,7 +137,7 @@ public class ConexionExternaServicioGrpc : ConexionExternaGrpc.ConexionExternaGr
                 }
             };
 
-            response.Pagos.Installments.AddRange(pagos.Installments.Select(i => new InstalmentoDto
+            response.Pagos.Installments.AddRange(pagos.Installments.Select(i => new SaludSa.Compartido.Grpc.ConexionExterna.InstalmentoDto
             {
                 PaymentInstallmentId = i.PaymentInstallmentId,
                 ContractId = i.ContractId,
@@ -157,4 +163,5 @@ public class ConexionExternaServicioGrpc : ConexionExternaGrpc.ConexionExternaGr
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener pagos: {ex.Message}"));
         }
     }
+#pragma warning restore CS0436
 }

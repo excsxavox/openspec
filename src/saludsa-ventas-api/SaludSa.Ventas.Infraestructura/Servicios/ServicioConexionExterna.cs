@@ -17,6 +17,7 @@ public class ServicioConexionExterna : IServicioConexionExterna
     private const string CLAVE_LOG_MENSAJE = "Mensaje";
     private const string CLAVE_LOG_STATUS_CODE = "StatusCode";
     private const string CLAVE_LOG_METODO = "Metodo";
+    private const string CONTENT_TYPE_JSON = "application/json";
     
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
@@ -110,13 +111,13 @@ public class ServicioConexionExterna : IServicioConexionExterna
                 url = url,
                 metodo = metodo,
                 cuerpo = cuerpo,
-                contentType = contentType ?? (cuerpo != null ? "application/json" : null),
+                contentType = contentType ?? (cuerpo != null ? CONTENT_TYPE_JSON : null),
                 encabezados = encabezados,
                 timeoutSegundos = timeoutSegundos
             };
 
             var jsonRequest = JsonSerializer.Serialize(request, JsonOptions);
-            var content = new StringContent(jsonRequest, Encoding.UTF8, "application/json");
+            var content = new StringContent(jsonRequest, Encoding.UTF8, CONTENT_TYPE_JSON);
 
             var response = await httpClient.PostAsync(endpointConexionExterna, content, cancellationToken);
 
@@ -150,7 +151,7 @@ public class ServicioConexionExterna : IServicioConexionExterna
             {
                 CodigoEstado = codigoEstadoExterno,
                 Contenido = contenidoString,
-                TipoContenido = response.Content.Headers.ContentType?.MediaType ?? "application/json",
+                TipoContenido = response.Content.Headers.ContentType?.MediaType ?? CONTENT_TYPE_JSON,
                 Encabezados = response.Headers
                     .Where(h => !EsEncabezadoHopByHop(h.Key))
                     .ToDictionary(
@@ -206,7 +207,7 @@ public class ServicioConexionExterna : IServicioConexionExterna
     {
         var httpClient = _httpClientFactory.CreateClient("ConexionExternaApi");
         httpClient.Timeout = TimeSpan.FromSeconds(60);
-        httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
+        httpClient.DefaultRequestHeaders.Add("Accept", CONTENT_TYPE_JSON);
         return httpClient;
     }
 

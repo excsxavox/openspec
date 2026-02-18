@@ -194,7 +194,7 @@ public class AffinityClienteAdapter : IAffinityClientePort
     /// </summary>
     private sealed class TokenResponse
     {
-        public string? Token { get; set; }
+        public string? Token { get; init; }
     }
 
     /// <summary>
@@ -202,8 +202,8 @@ public class AffinityClienteAdapter : IAffinityClientePort
     /// </summary>
     private sealed class AffinityRespuestaDinamica
     {
-        public bool Status { get; set; }
-        public string? Message { get; set; }
-        public JsonElement Data { get; set; }
+        public bool Status { get; init; }
+        public string? Message { get; init; }
+        public JsonElement Data { get; init; }
     }
 }
