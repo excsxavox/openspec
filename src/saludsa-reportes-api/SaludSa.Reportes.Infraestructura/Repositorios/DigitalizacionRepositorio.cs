@@ -51,6 +51,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
             Planes = request.Planes,
             Sponsors = request.Sponsors,
             Estado = request.Estado,
+            IdentificacionTitular = request.IdentificacionTitular,
             FiltrosDinamicos = request.FiltrosDinamicos
         };
         var query = AplicarFiltrosDigitalizacion(context, filtros);
@@ -86,6 +87,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
             Planes = request.Planes,
             Sponsors = request.Sponsors,
             Estado = request.Estado,
+            IdentificacionTitular = request.IdentificacionTitular,
             FiltrosDinamicos = request.FiltrosDinamicos
         };
         var query = AplicarFiltrosDigitalizacion(context, filtros);
@@ -110,6 +112,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         public List<string>? Planes { get; set; }
         public List<string>? Sponsors { get; set; }
         public string? Estado { get; set; }
+        public string? IdentificacionTitular { get; set; }
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
     }
 
@@ -136,6 +139,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         query = AplicarFiltroPlanesDigitalizacion(query, filtros.Planes);
         query = AplicarFiltroSponsorsDigitalizacion(query, filtros.Sponsors);
         query = AplicarFiltroEstadoDigitalizacion(query, filtros.Estado);
+        query = AplicarFiltroIdentificacionTitularDigitalizacion(query, filtros.IdentificacionTitular);
         query = AplicarFiltrosDinamicosDigitalizacion(query, filtros.FiltrosDinamicos);
 
         return query;
@@ -210,6 +214,18 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         if (string.IsNullOrWhiteSpace(estado))
             return query;
         return query.Where(dd => dd.Estado != null && dd.Estado == estado);
+    }
+
+    /// <summary>
+    /// Filtra por identificación del titular; si es null o vacío no aplica filtro (búsqueda exacta).
+    /// </summary>
+    private static IQueryable<DetalleDigitalizacion> AplicarFiltroIdentificacionTitularDigitalizacion(
+        IQueryable<DetalleDigitalizacion> query,
+        string? identificacionTitular)
+    {
+        if (string.IsNullOrWhiteSpace(identificacionTitular))
+            return query;
+        return query.Where(dd => dd.IdentificacionTitular != null && dd.IdentificacionTitular == identificacionTitular);
     }
 
     /// <summary>
