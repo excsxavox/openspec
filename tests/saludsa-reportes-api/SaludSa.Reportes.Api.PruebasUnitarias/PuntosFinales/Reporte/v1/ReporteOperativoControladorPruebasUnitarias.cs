@@ -14,7 +14,6 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Aplicacion.Servicios;
 using Reportes.Dominio.Repositorios;
-using Reportes.Aplicacion.CasosUso;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -435,7 +434,9 @@ public class ReporteOperativoControladorPruebasUnitarias
         var mockEjecutorExport = new Mock<IEjecutorExportacionReporteServicio>();
         var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
         var respuestaEsperada = new OkObjectResult(new RespuestaApi<DatosPaginados<ReporteRequerimientosItemDto>>(
-            new DatosPaginados<ReporteRequerimientosItemDto>(new List<ReporteRequerimientosItemDto>(), 0, 1, 25, 0),
+            new DatosPaginados<ReporteRequerimientosItemDto>(
+                new List<ReporteRequerimientosItemDto>(), 
+                new InformacionPaginacion(0, 1, 25, 0)),
             200,
             "Consulta exitosa"));
         mockEjecutorConsulta.Setup(e => e.EjecutarAsync(
