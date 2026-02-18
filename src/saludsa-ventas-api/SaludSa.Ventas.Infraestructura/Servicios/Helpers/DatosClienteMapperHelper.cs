@@ -14,10 +14,7 @@ internal static class DatosClienteMapperHelper
     /// </summary>
     public static DatosClienteInfraestructura MapearAClienteInfraestructura(DatosCliente datosClienteCore)
     {
-        if (datosClienteCore == null)
-        {
-            throw new ArgumentNullException(nameof(datosClienteCore));
-        }
+        ArgumentNullException.ThrowIfNull(datosClienteCore);
 
         return new DatosClienteInfraestructura
         {
@@ -36,10 +33,7 @@ internal static class DatosClienteMapperHelper
     /// </summary>
     public static DatosCliente MapearAClienteCore(DatosClienteInfraestructura datosClienteInfraestructura)
     {
-        if (datosClienteInfraestructura == null)
-        {
-            throw new ArgumentNullException(nameof(datosClienteInfraestructura));
-        }
+        ArgumentNullException.ThrowIfNull(datosClienteInfraestructura);
 
         return new DatosCliente
         {

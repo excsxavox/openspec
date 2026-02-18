@@ -8,6 +8,7 @@ using SaludSa.Compartido.Utilities;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using ContactoHelper = SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers.ContactoHelper;
+using MaterialesEstructuraHelper = SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers.MaterialesEstructuraHelper;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
@@ -47,6 +48,15 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private const string CodigoCatalogoProvincias = "PROVINCIAS";
     private const string CodigoCatalogoCiudades = "CIUDADES";
     private const string ClaveLoggingIdVentas = "IdVentas";
+    private const string ClaveLoggingIdClienteTipoContratante = "IdClienteTipoContratante";
+    private const string ClaveLoggingEsPersona = "EsPersona";
+    private const string ClaveLoggingSolicitanteDireccion = "SolicitanteDireccion";
+    private const string ClaveLoggingSolicitanteEmail = "SolicitanteEmail";
+    private const string ClaveLoggingAseguradoNombresCompletos = "AseguradoNombresCompletos";
+    private const string ClaveLoggingAseguradoEmail = "AseguradoEmail";
+    private const string ClaveLoggingAseguradoTelefono = "AseguradoTelefono";
+    private const string ClaveLoggingCodigoTipoContacto = "CodigoTipoContacto";
+    private const string ClaveLoggingMensaje = "Mensaje";
     
     private static readonly JsonSerializerOptions JsonOptionsCaseInsensitive = new()
     {
@@ -160,7 +170,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 { "IdEmpresa", idEmpresa?.ToString() ?? "null" },
                 { "IdGrupoProducto", venta.IdGrupoProducto.ToString() },
                 { "IdPlan", venta.IdPlan.ToString() },
-                { "IdClienteTipoContratante", venta.IdClienteTipoContratante.ToString() },
+                { ClaveLoggingIdClienteTipoContratante, venta.IdClienteTipoContratante.ToString() },
                 { "IdClienteTipoTitular", venta.IdClienteTipoTitular.ToString() }
             });
         
@@ -178,7 +188,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 new Dictionary<string, string>
                 {
                     { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
-                    { "EsPersona", esPersona.ToString() },
+                    { ClaveLoggingEsPersona, esPersona.ToString() },
                     { "IdEmpresa", idEmpresa.Value.ToString() }
                 });
         }
@@ -232,11 +242,11 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 { "UsandoContratante", (datosContratanteParaCertificado != null).ToString() },
                 { "NombresCompletos", datosSolicitante.NombresCompletos ?? "null" },
                 { "NumeroIdentificacion", datosSolicitante.NumeroIdentificacion ?? "null" },
-                { "SolicitanteDireccion", solicitanteDireccion ?? "null" },
-                { "SolicitanteEmail", solicitanteEmail ?? "null" },
-                { "AseguradoNombresCompletos", aseguradoNombresCompletos ?? "null" },
-                { "AseguradoEmail", aseguradoEmail ?? "null" },
-                { "AseguradoTelefono", aseguradoTelefono ?? "null" },
+                { ClaveLoggingSolicitanteDireccion, solicitanteDireccion ?? "null" },
+                { ClaveLoggingSolicitanteEmail, solicitanteEmail ?? "null" },
+                { ClaveLoggingAseguradoNombresCompletos, aseguradoNombresCompletos ?? "null" },
+                { ClaveLoggingAseguradoEmail, aseguradoEmail ?? "null" },
+                { ClaveLoggingAseguradoTelefono, aseguradoTelefono ?? "null" },
                 { "AseguradoCiudad", aseguradoCiudad ?? "null" }
             });
         
@@ -298,7 +308,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             new Dictionary<string, string>
             {
                 { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
-                { "IdClienteTipoContratante", venta.IdClienteTipoContratante.ToString() }
+                { ClaveLoggingIdClienteTipoContratante, venta.IdClienteTipoContratante.ToString() }
             });
 
         if (venta.IdClienteTipoContratante == Guid.Empty)
@@ -335,7 +345,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             new Dictionary<string, string>
             {
                 { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
-                { "IdClienteTipoContratante", venta.IdClienteTipoContratante.ToString() }
+                { ClaveLoggingIdClienteTipoContratante, venta.IdClienteTipoContratante.ToString() }
             });
 
         var datosContratanteCore = await _obtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
@@ -487,7 +497,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             {
                 { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
                 { "GuidRepresentanteLegal", guidRepresentanteLegal.ToString() },
-                { "IdClienteTipoContratante", venta.IdClienteTipoContratante.ToString() }
+                { ClaveLoggingIdClienteTipoContratante, venta.IdClienteTipoContratante.ToString() }
             });
     }
 
@@ -531,7 +541,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             });
     }
 
-    private record DatosBienesResult
+    private sealed record DatosBienesResult
     {
         public DatosClienteCore? DatosContratante { get; init; }
         public string? AseguradoNombresCompletos { get; init; }
@@ -823,7 +833,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 { "IdEmpresa", idEmpresa.ToString() },
                 { "IdGrupoProducto", venta.IdGrupoProducto.ToString() },
                 { "IdPlan", venta.IdPlan.ToString() },
-                { "IdClienteTipoContratante", venta.IdClienteTipoContratante.ToString() },
+                { ClaveLoggingIdClienteTipoContratante, venta.IdClienteTipoContratante.ToString() },
                 { "IdClienteTipoTitular", venta.IdClienteTipoTitular.ToString() }
             });
         
@@ -1271,9 +1281,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                     "Error al obtener maestro-detalles de TIPO_CONTACTO por gRPC",
                     new Dictionary<string, string>
                     {
-                        { "CodigoTipoContacto", codigoTipoContacto },
+                        { ClaveLoggingCodigoTipoContacto, codigoTipoContacto },
                         { "Exito", respuesta.Exito.ToString() },
-                        { "Mensaje", respuesta.Mensaje ?? "null" }
+                        { ClaveLoggingMensaje, respuesta.Mensaje ?? "null" }
                     });
                 return null;
             }
@@ -1315,7 +1325,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                     "GUID de tipo de contacto encontrado en maestro-detalles por gRPC",
                     new Dictionary<string, string>
                     {
-                        { "CodigoTipoContacto", codigoTipoContacto },
+                        { ClaveLoggingCodigoTipoContacto, codigoTipoContacto },
                         { "GuidEncontrado", detalleEncontrado.IdCatalogoDetalles.ToString() },
                         { "Codigo", detalleEncontrado.Codigo ?? "null" },
                         { "Valor", detalleEncontrado.Valor ?? "null" }
@@ -1341,7 +1351,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 new Dictionary<string, string>
                 {
                     { "CodigoTipoContacto", codigoTipoContacto },
-                    { "Mensaje", jsonEx.Message }
+                    { ClaveLoggingMensaje, jsonEx.Message }
                 });
             return null;
         }
@@ -1354,7 +1364,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 {
                     { "CodigoTipoContacto", codigoTipoContacto },
                     { "StatusCode", rpcEx.StatusCode.ToString() },
-                    { "Mensaje", rpcEx.Message }
+                    { ClaveLoggingMensaje, rpcEx.Message }
                 });
             return null;
         }
@@ -1366,7 +1376,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 new Dictionary<string, string>
                 {
                     { "CodigoTipoContacto", codigoTipoContacto },
-                    { "Mensaje", ex.Message }
+                    { ClaveLoggingMensaje, ex.Message }
                 });
             return null;
         }
@@ -2958,7 +2968,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         string? detalleEstructuraJson,
         CancellationToken cancellationToken)
     {
-        // Si no hay DetalleEstructura, retornar lista vacía
         if (string.IsNullOrWhiteSpace(detalleEstructuraJson))
         {
             _loggerEventGrid.Info(
@@ -2967,7 +2976,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             return new List<int>();
         }
 
-        // Deserializar DetalleEstructura
         var detalleEstructura = DetalleEstructuraHelper.Deserializar(detalleEstructuraJson);
         if (detalleEstructura == null || detalleEstructura.Count == 0)
         {
@@ -2982,177 +2990,17 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
         try
         {
-            // Obtener catálogo de materiales desde Affinity vía gRPC
-            // Primero intentar obtener como lista directa (formato esperado)
-            var respuestaCatalogo = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoAsync<List<MaterialCatalogoDto>>(
-                "materialesPyme",
-                null,
-                cancellationToken);
-
-            List<MaterialCatalogoDto>? materialesCatalogo = null;
-
-            // Si la respuesta tiene datos, usarlos directamente
-            if (respuestaCatalogo.Exito && respuestaCatalogo.Datos != null && respuestaCatalogo.Datos.Count > 0)
-            {
-                materialesCatalogo = respuestaCatalogo.Datos;
-            }
-            else
-            {
-                // Si falla, intentar obtener el JSON raw y deserializar manualmente
-                var respuestaRaw = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoAsync(
-                    "materialesPyme",
-                    null,
-                    cancellationToken);
-
-                if (respuestaRaw.Exito && !string.IsNullOrWhiteSpace(respuestaRaw.DatosJson))
-                {
-                    try
-                    {
-                        // Intentar deserializar como array directo
-                        materialesCatalogo = JsonSerializer.Deserialize<List<MaterialCatalogoDto>>(
-                            respuestaRaw.DatosJson,
-                            JsonOptionsCaseInsensitive);
-
-                        // Si falla, intentar con wrapper
-                        if (materialesCatalogo == null || materialesCatalogo.Count == 0)
-                        {
-                            var respuestaWrapper = JsonSerializer.Deserialize<MaterialCatalogoRespuestaDto>(
-                                respuestaRaw.DatosJson,
-                                JsonOptionsCaseInsensitive);
-                            materialesCatalogo = respuestaWrapper?.Data;
-                        }
-                    }
-                    catch (JsonException ex)
-                    {
-                        var datosJsonPreview = respuestaRaw.DatosJson != null && respuestaRaw.DatosJson.Length > 500
-                            ? respuestaRaw.DatosJson.Substring(0, 500)
-                            : respuestaRaw.DatosJson ?? "null";
-                        
-                        _loggerEventGrid.Warning(
-                            "Error al deserializar respuesta de materiales desde gRPC",
-                            new Dictionary<string, string>
-                            {
-                                { "DatosJson", datosJsonPreview },
-                                { "Error", ex.Message }
-                            });
-                    }
-                }
-            }
-
+            var materialesCatalogo = await ObtenerCatalogoMaterialesAsync(cancellationToken);
             if (materialesCatalogo == null || materialesCatalogo.Count == 0)
             {
-                _loggerEventGrid.Error(
-                    "No se pudo obtener el catálogo de materiales desde Affinity, retornando lista vacía",
-                    null,
-                    new Dictionary<string, string>
-                    {
-                        { "Mensaje", respuestaCatalogo.Mensaje ?? "Sin mensaje" },
-                        { "Exito", respuestaCatalogo.Exito.ToString() }
-                    });
                 return new List<int>();
             }
-            var materialesIds = new HashSet<int>();
 
-            _loggerEventGrid.Info(
-                "Procesando DetalleEstructura para mapear materiales",
-                new Dictionary<string, string>
-                {
-                    { "TotalPartes", detalleEstructura.Count.ToString() },
-                    { "TotalMaterialesCatalogo", materialesCatalogo.Count.ToString() },
-                    { "MaterialesCatalogo", string.Join(", ", materialesCatalogo.Select(m => $"{m.Name}({m.Id})")) }
-                });
-
-            // Mapear cada parte del DetalleEstructura a IDs de materiales
-            foreach (var parte in detalleEstructura)
-            {
-                _loggerEventGrid.Info(
-                    "Procesando parte del DetalleEstructura",
-                    new Dictionary<string, string>
-                    {
-                        { "Parte", parte.Parte },
-                        { "Hormigon", parte.Hormigon.ToString() },
-                        { "Metalica", parte.Metalica.ToString() },
-                        { "Madera", parte.Madera.ToString() },
-                        { "LadrilloBloque", parte.LadrilloBloque.ToString() },
-                        { "Eternit", parte.Eternit.ToString() }
-                    });
-
-                // Mapear cada material booleano a su ID correspondiente
-                if (parte.Hormigon)
-                {
-                    var material = BuscarMaterialPorNombre(materialesCatalogo, "HORMIGON");
-                    if (material != null)
-                    {
-                        materialesIds.Add(material.Id);
-                        _loggerEventGrid.Info("Material HORMIGON encontrado", new Dictionary<string, string> { { "Id", material.Id.ToString() } });
-                    }
-                    else
-                    {
-                        _loggerEventGrid.Warning("Material HORMIGON no encontrado en catálogo", new Dictionary<string, string>());
-                    }
-                }
-
-                if (parte.Metalica)
-                {
-                    var material = BuscarMaterialPorNombre(materialesCatalogo, "METALICA");
-                    if (material != null)
-                    {
-                        materialesIds.Add(material.Id);
-                        _loggerEventGrid.Info("Material METALICA encontrado", new Dictionary<string, string> { { "Id", material.Id.ToString() } });
-                    }
-                    else
-                    {
-                        _loggerEventGrid.Warning("Material METALICA no encontrado en catálogo", new Dictionary<string, string>());
-                    }
-                }
-
-                if (parte.Madera)
-                {
-                    var material = BuscarMaterialPorNombre(materialesCatalogo, "MADERA");
-                    if (material != null)
-                    {
-                        materialesIds.Add(material.Id);
-                        _loggerEventGrid.Info("Material MADERA encontrado", new Dictionary<string, string> { { "Id", material.Id.ToString() } });
-                    }
-                    else
-                    {
-                        _loggerEventGrid.Warning("Material MADERA no encontrado en catálogo", new Dictionary<string, string>());
-                    }
-                }
-
-                if (parte.LadrilloBloque)
-                {
-                    // Buscar por "LADRILLO" o "BLOQUE" o "LADRILLO / BLOQUE"
-                    var material = BuscarMaterialPorNombre(materialesCatalogo, "LADRILLO / BLOQUE") ??
-                                   BuscarMaterialPorNombre(materialesCatalogo, "LADRILLO") ??
-                                   BuscarMaterialPorNombre(materialesCatalogo, "BLOQUE");
-                    if (material != null)
-                    {
-                        materialesIds.Add(material.Id);
-                        _loggerEventGrid.Info("Material LADRILLO/BLOQUE encontrado", new Dictionary<string, string> { { "Id", material.Id.ToString() }, { "Nombre", material.Name } });
-                    }
-                    else
-                    {
-                        _loggerEventGrid.Warning("Material LADRILLO/BLOQUE no encontrado en catálogo", new Dictionary<string, string>());
-                    }
-                }
-
-                if (parte.Eternit)
-                {
-                    var material = BuscarMaterialPorNombre(materialesCatalogo, "ETERNIT");
-                    if (material != null)
-                    {
-                        materialesIds.Add(material.Id);
-                        _loggerEventGrid.Info("Material ETERNIT encontrado", new Dictionary<string, string> { { "Id", material.Id.ToString() } });
-                    }
-                    else
-                    {
-                        _loggerEventGrid.Warning("Material ETERNIT no encontrado en catálogo", new Dictionary<string, string>());
-                    }
-                }
-            }
-
-            // Si no se encontraron materiales, retornar lista vacía
+            var materialesIds = MaterialesEstructuraHelper.MapearMaterialesDesdeDetalleEstructura(
+                detalleEstructura, 
+                materialesCatalogo, 
+                _loggerEventGrid);
+            
             if (materialesIds.Count == 0)
             {
                 _loggerEventGrid.Warning(
@@ -3184,27 +3032,60 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 {
                     { "DetalleEstructura", detalleEstructuraJson ?? "null" }
                 });
-            // En caso de error, retornar lista vacía
             return new List<int>();
         }
     }
 
     /// <summary>
-    /// Busca un material en el catálogo por nombre (comparación case-insensitive)
+    /// Obtiene el catálogo de materiales desde Affinity vía gRPC
     /// </summary>
-    private static MaterialCatalogoDto? BuscarMaterialPorNombre(
-        List<MaterialCatalogoDto> materiales,
-        string nombreBuscado)
+    private async Task<List<MaterialCatalogoDto>?> ObtenerCatalogoMaterialesAsync(CancellationToken cancellationToken)
     {
-        if (materiales == null || materiales.Count == 0 || string.IsNullOrWhiteSpace(nombreBuscado))
+        var respuestaCatalogo = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoAsync<List<MaterialCatalogoDto>>(
+            "materialesPyme",
+            null,
+            cancellationToken);
+
+        if (respuestaCatalogo.Exito && respuestaCatalogo.Datos != null && respuestaCatalogo.Datos.Count > 0)
+        {
+            return respuestaCatalogo.Datos;
+        }
+
+        var materialesCatalogo = await ObtenerCatalogoMaterialesDesdeJsonAsync(cancellationToken);
+        
+        if (materialesCatalogo == null || materialesCatalogo.Count == 0)
+        {
+            _loggerEventGrid.Error(
+                "No se pudo obtener el catálogo de materiales desde Affinity, retornando lista vacía",
+                null,
+                new Dictionary<string, string>
+                {
+                    { ClaveLoggingMensaje, respuestaCatalogo.Mensaje ?? "Sin mensaje" },
+                    { "Exito", respuestaCatalogo.Exito.ToString() }
+                });
+        }
+
+        return materialesCatalogo;
+    }
+
+    /// <summary>
+    /// Intenta obtener el catálogo de materiales desde JSON raw cuando la respuesta directa falla
+    /// </summary>
+    private async Task<List<MaterialCatalogoDto>?> ObtenerCatalogoMaterialesDesdeJsonAsync(CancellationToken cancellationToken)
+    {
+        var respuestaRaw = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoAsync(
+            "materialesPyme",
+            null,
+            cancellationToken);
+
+        if (!respuestaRaw.Exito || string.IsNullOrWhiteSpace(respuestaRaw.DatosJson))
         {
             return null;
         }
 
-        return materiales.FirstOrDefault(m =>
-            string.Equals(m.Name, nombreBuscado, StringComparison.OrdinalIgnoreCase) ||
-            (!string.IsNullOrWhiteSpace(m.Code) && 
-             string.Equals(m.Code, nombreBuscado, StringComparison.OrdinalIgnoreCase)));
+        return MaterialesEstructuraHelper.DeserializarCatalogoMaterialesDesdeJson(
+            respuestaRaw.DatosJson,
+            _loggerEventGrid);
     }
 
     /// <summary>
@@ -3354,3 +3235,4 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
 }
+
