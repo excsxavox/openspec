@@ -115,4 +115,18 @@ public interface IUsuarioRepositorio
         Guid idCompania,
         List<Guid> idsLugares,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene usuarios de una compañía que están asignados a los lugares especificados y tienen alguno de los IDs de usuarios especificados
+    /// </summary>
+    /// <param name="idCompania">ID de la compañía</param>
+    /// <param name="idsUsuarios">Lista de IDs de usuarios para filtrar (típicamente obtenidos por perfil)</param>
+    /// <param name="idsLugares">Lista de IDs de lugares para filtrar usuarios</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de usuarios que tienen alguno de los IDs especificados Y están asignados a alguno de los lugares especificados</returns>
+    Task<List<Entidades.Usuario>> ObtenerPorUsuariosYLugaresAsync(
+        Guid idCompania,
+        List<Guid> idsUsuarios,
+        List<Guid> idsLugares,
+        CancellationToken cancellationToken = default);
 }

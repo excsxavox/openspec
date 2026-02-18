@@ -97,7 +97,8 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
     }
 
     /// <summary>
-    /// Escribe una fila de venta completada en el worksheet
+    /// Escribe una fila de venta completada en el worksheet.
+    /// La columna Fecha muestra la fecha de venta (FechaVenta), coherente con la tabla Ventas Realizadas.
     /// </summary>
     private static void EscribirFilaVentaCompletada(IXLWorksheet worksheet, int fila, VentaConClienteDto venta)
     {
@@ -108,7 +109,8 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
         worksheet.Cell(fila, 1).Value = sucursal;
         worksheet.Cell(fila, 2).Value = venta.NombreProducto ?? string.Empty;
         worksheet.Cell(fila, 3).Value = venta.NombrePlan ?? string.Empty;
-        EscribirFecha(worksheet, fila, 4, venta.FechaCreacion);
+        var fechaParaColumna = venta.FechaVenta ?? venta.FechaCreacion;
+        EscribirFecha(worksheet, fila, 4, fechaParaColumna);
         worksheet.Cell(fila, 5).Value = venta.Vendedor?.NumeroIdentificacion ?? string.Empty;
         worksheet.Cell(fila, 6).Value = venta.NombreVendedor ?? string.Empty;
         worksheet.Cell(fila, 7).Value = venta.Cliente?.NumeroIdentificacion ?? string.Empty;
@@ -116,14 +118,16 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
     }
 
     /// <summary>
-    /// Escribe una fila de venta estándar en el worksheet
+    /// Escribe una fila de venta estándar en el worksheet.
+    /// La columna Fecha muestra la fecha de venta (FechaVenta) cuando existe, coherente con la tabla Ventas.
     /// </summary>
     private static void EscribirFilaVentaEstandar(IXLWorksheet worksheet, int fila, VentaConClienteDto venta)
     {
         worksheet.Cell(fila, 1).Value = venta.NombreGrupoProducto ?? string.Empty;
         worksheet.Cell(fila, 2).Value = venta.NombreProducto ?? string.Empty;
         worksheet.Cell(fila, 3).Value = venta.NombrePlan ?? string.Empty;
-        EscribirFecha(worksheet, fila, 4, venta.FechaCreacion);
+        var fechaParaColumna = venta.FechaVenta ?? venta.FechaCreacion;
+        EscribirFecha(worksheet, fila, 4, fechaParaColumna);
         worksheet.Cell(fila, 5).Value = venta.Sucursal ?? string.Empty;
         worksheet.Cell(fila, 6).Value = venta.Vendedor?.NumeroIdentificacion ?? string.Empty;
         worksheet.Cell(fila, 7).Value = venta.NombreVendedor ?? string.Empty;
