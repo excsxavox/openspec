@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
@@ -69,6 +70,10 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:BlobStorageUrl
         services.AgregarClienteGrpcBlobStorage(configuration);
 
+        // Cliente HTTP compartido para Affinity (arquitectura hexagonal)
+        // Maneja automáticamente la autenticación y obtención del token
+        services.AgregarAffinityCliente(configuration);
+
         // Registrar IVentasUnidadTrabajo para abstraer el acceso a DbContext en casos de uso
         // VentasDbContext ya está registrado en Program.cs, aquí solo registramos la interfaz
         services.AddScoped<IVentasUnidadTrabajo>(sp => sp.GetRequiredService<VentasDbContext>());
@@ -134,15 +139,24 @@ public static class InyeccionDependencias
             });
         }
 
-        // Cliente HTTP para consumir la API de dependientes externa
-        // Usa la configuración: DependientesApi:BaseUrl
-        var dependientesBaseUrl = configuration["DependientesApi:BaseUrl"];
-        if (!string.IsNullOrEmpty(dependientesBaseUrl))
+        // Cliente HTTP para consumir la API de conexión externa
+        // Usa la configuración: ConexionExternaApi:BaseUrl
+        var conexionExternaBaseUrl = configuration["ConexionExternaApi:BaseUrl"];
+        if (!string.IsNullOrEmpty(conexionExternaBaseUrl))
         {
-            services.AddHttpClient("DependientesApi", client =>
+            services.AddHttpClient("ConexionExternaApi", client =>
             {
-                client.BaseAddress = NormalizarBaseUri(dependientesBaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(30);
+                client.BaseAddress = NormalizarBaseUri(conexionExternaBaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+        else
+        {
+            // En desarrollo, si ConexionExternaApi no está configurado, registrar sin BaseAddress
+            services.AddHttpClient("ConexionExternaApi", client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(60);
                 client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
             });
         }
@@ -150,6 +164,7 @@ public static class InyeccionDependencias
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+        services.AddScoped<IServicioConexionExterna, ServicioConexionExterna>();
         services.AddScoped<IServicioDependientes, ServicioDependientes>();
         services.AddScoped<IServicioPagosInstalmentos, ServicioPagosInstalmentos>();
         services.AddScoped<IServicioUsuarios>(sp =>

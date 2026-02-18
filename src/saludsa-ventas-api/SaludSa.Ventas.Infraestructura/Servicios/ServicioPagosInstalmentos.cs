@@ -1,14 +1,17 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
+using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dtos;
-using Microsoft.Extensions.Configuration;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
 /// <summary>
-/// Servicio que implementa IServicioPagosInstalmentos para consultar pagos e instalmentos desde una API externa
+/// Servicio que implementa IServicioPagosInstalmentos para consultar pagos e instalmentos desde Affinity API
 /// </summary>
 public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
 {
@@ -18,7 +21,8 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
     private const string ClaveLogStatus = "Status";
     
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IConfiguration _configuration;
+    private readonly IOptions<AffinityClienteOptions> _opcionesAffinity;
+    private readonly IAffinityClientePort _affinityCliente;
     private readonly ILoggerPort _loggerEventGrid;
     
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -27,18 +31,23 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
         // No usar PropertyNamingPolicy porque la API usa nombres mixtos (Total_paid, total_credit_note, etc.)
     };
 
+    /// <summary>
+    /// Inicializa una nueva instancia del servicio de pagos e instalmentos
+    /// </summary>
     public ServicioPagosInstalmentos(
         IHttpClientFactory httpClientFactory,
-        IConfiguration configuration,
+        IOptions<AffinityClienteOptions> opcionesAffinity,
+        IAffinityClientePort affinityCliente,
         ILoggerPort loggerEventGrid)
     {
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
-        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _opcionesAffinity = opcionesAffinity ?? throw new ArgumentNullException(nameof(opcionesAffinity));
+        _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
-    /// Obtiene los pagos e instalmentos de un contrato desde la API externa
+    /// Obtiene los pagos e instalmentos de un contrato desde Affinity API
     /// </summary>
     public async Task<PagosInstalmentosExternoDto?> ObtenerPagosInstalmentosAsync(
         string idContrato,
@@ -57,8 +66,31 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
 
         try
         {
+            // Obtener el token de Affinity antes de hacer la petición
+            string token;
+            try
+            {
+                token = await _affinityCliente.AutenticarAsync(cancellationToken);
+            }
+            catch (Exception authEx)
+            {
+                _loggerEventGrid.Error(
+                    "Error al autenticar con Affinity para obtener pagos",
+                    authEx,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLogIdContrato, idContrato },
+                        { ClaveLogMensaje, authEx.Message }
+                    });
+                return null;
+            }
+            
             var httpClient = CrearHttpClient();
             var url = $"/api/sales/PaymentInstallments/{idContrato}";
+            
+            // Agregar el token Bearer al header de autorización
+            httpClient.DefaultRequestHeaders.Authorization = 
+                new AuthenticationHeaderValue("Bearer", token);
             
             var response = await httpClient.GetAsync(url, cancellationToken);
             
@@ -79,7 +111,7 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
                 // Para otros errores HTTP, loguear y retornar null
                 var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
                 _loggerEventGrid.Warning(
-                    "Error al consultar pagos desde API externa",
+                    "Error al consultar pagos desde Affinity",
                     new Dictionary<string, string>
                     {
                         { ClaveLogIdContrato, idContrato },
@@ -98,7 +130,7 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
             if (respuestaWrapper == null)
             {
                 _loggerEventGrid.Warning(
-                    "Respuesta nula al consultar pagos desde API externa",
+                    "Respuesta nula al consultar pagos desde Affinity",
                     new Dictionary<string, string>
                     {
                         { ClaveLogIdContrato, idContrato }
@@ -111,7 +143,7 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
             {
                 var errorMessage = respuestaWrapper.Error?.Message ?? respuestaWrapper.Message ?? "Error desconocido";
                 _loggerEventGrid.Warning(
-                    "La API de pagos retornó status false",
+                    "Affinity retornó status false al consultar pagos",
                     new Dictionary<string, string>
                     {
                         { ClaveLogIdContrato, idContrato },
@@ -127,7 +159,7 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
         catch (HttpRequestException ex)
         {
             _loggerEventGrid.Error(
-                "Error de red al consultar pagos desde API externa",
+                "Error de red al consultar pagos desde Affinity",
                 ex,
                 new Dictionary<string, string>
                 {
@@ -139,7 +171,7 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
         catch (TaskCanceledException ex)
         {
             _loggerEventGrid.Warning(
-                "Timeout al consultar pagos desde API externa",
+                "Timeout al consultar pagos desde Affinity",
                 new Dictionary<string, string>
                 {
                     { ClaveLogIdContrato, idContrato },
@@ -150,7 +182,7 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
         catch (JsonException ex)
         {
             _loggerEventGrid.Error(
-                "Error al deserializar respuesta de pagos desde API externa",
+                "Error al deserializar respuesta de pagos desde Affinity",
                 ex,
                 new Dictionary<string, string>
                 {
@@ -162,7 +194,7 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error inesperado al consultar pagos desde API externa",
+                "Error inesperado al consultar pagos desde Affinity",
                 ex,
                 new Dictionary<string, string>
                 {
@@ -174,31 +206,33 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
     }
 
     /// <summary>
-    /// Crea y configura un HttpClient para consultar la API de pagos
+    /// Crea y configura un HttpClient para consultar la API de pagos de Affinity
     /// </summary>
     private HttpClient CrearHttpClient()
     {
-        // Intentar usar el HttpClient con nombre "DependientesApi" si está configurado (misma base URL)
-        try
+        // Obtener la BaseUrl de Affinity desde las opciones configuradas (que vienen de Key Vault)
+        var baseUrl = _opcionesAffinity.Value.BaseUrl;
+        if (string.IsNullOrWhiteSpace(baseUrl))
         {
-            var httpClient = _httpClientFactory.CreateClient("DependientesApi");
-            return httpClient;
+            throw new InvalidOperationException(
+                "AffinityClienteOptions.BaseUrl no está configurado. " +
+                "Debe venir de Key Vault: Affinity--BaseUrl");
         }
-        catch (InvalidOperationException)
-        {
-            // Si no existe el cliente con nombre, crear uno genérico como fallback
-            var baseUrl = _configuration["DependientesApi:BaseUrl"];
-            if (string.IsNullOrWhiteSpace(baseUrl))
-            {
-                throw new InvalidOperationException(
-                    "La configuración 'DependientesApi:BaseUrl' no está definida en appsettings.json");
-            }
 
-            var httpClient = _httpClientFactory.CreateClient();
-            httpClient.BaseAddress = new Uri(baseUrl);
-            httpClient.Timeout = TimeSpan.FromSeconds(30);
-            return httpClient;
+        var httpClient = _httpClientFactory.CreateClient();
+        
+        // Normalizar la URL base asegurando que termine con '/'
+        var normalizedUrl = baseUrl.TrimEnd();
+        if (!normalizedUrl.EndsWith('/'))
+        {
+            normalizedUrl += '/';
         }
+        
+        httpClient.BaseAddress = new Uri(normalizedUrl, UriKind.Absolute);
+        httpClient.Timeout = TimeSpan.FromSeconds(30);
+        httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
+        
+        return httpClient;
     }
 }
 
