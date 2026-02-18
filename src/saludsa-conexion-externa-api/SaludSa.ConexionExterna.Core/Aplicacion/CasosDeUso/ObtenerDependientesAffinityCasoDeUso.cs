@@ -1,0 +1,206 @@
+using System.Text.Json;
+using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
+using SaludSa.Compartido.Infraestructura.Clientes;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
+using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
+
+namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
+
+/// <summary>
+/// Caso de uso que obtiene dependientes desde Affinity API
+/// </summary>
+public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinityCasoDeUso
+{
+    private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
+    private const string CLAVE_LOG_MENSAJE = "Mensaje";
+    private const string CLAVE_LOG_STATUS_CODE = "StatusCode";
+    private const string CLAVE_LOG_STATUS = "Status";
+
+    private readonly IClienteHttpExterno _clienteHttpExterno;
+    private readonly IOptions<AffinityClienteOptions> _opcionesAffinity;
+    private readonly IAffinityClientePort _affinityCliente;
+    private readonly ILoggerPort _logger;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    /// <summary>
+    /// Inicializa el caso de uso con las dependencias necesarias
+    /// </summary>
+    public ObtenerDependientesAffinityCasoDeUso(
+        IClienteHttpExterno clienteHttpExterno,
+        IOptions<AffinityClienteOptions> opcionesAffinity,
+        IAffinityClientePort affinityCliente,
+        ILoggerPort logger)
+    {
+        _clienteHttpExterno = clienteHttpExterno ?? throw new ArgumentNullException(nameof(clienteHttpExterno));
+        _opcionesAffinity = opcionesAffinity ?? throw new ArgumentNullException(nameof(opcionesAffinity));
+        _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    /// <summary>
+    /// Ejecuta la obtención de dependientes desde Affinity API
+    /// </summary>
+    public async Task<List<DependienteAffinityDto>> EjecutarAsync(
+        string numeroCertificado,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(numeroCertificado))
+        {
+            _logger.Warning(
+                "Se intentó consultar dependientes con número de certificado vacío",
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_NUMERO_CERTIFICADO, "null o vacío" }
+                });
+            return new List<DependienteAffinityDto>();
+        }
+
+        try
+        {
+            // Obtener el token de Affinity antes de hacer la petición
+            string token;
+            try
+            {
+                token = await _affinityCliente.AutenticarAsync(cancellationToken);
+            }
+            catch (Exception authEx)
+            {
+                _logger.Error(
+                    "Error al autenticar con Affinity para obtener dependientes",
+                    authEx,
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
+                        { CLAVE_LOG_MENSAJE, authEx.Message }
+                    });
+                return new List<DependienteAffinityDto>();
+            }
+
+            // Construir la URL completa de Affinity
+            var baseUrl = _opcionesAffinity.Value.BaseUrl;
+            if (string.IsNullOrWhiteSpace(baseUrl))
+            {
+                throw new InvalidOperationException(
+                    "AffinityClienteOptions.BaseUrl no está configurado. " +
+                    "Debe venir de Key Vault: Affinity--BaseUrl");
+            }
+
+            var normalizedUrl = baseUrl.TrimEnd();
+            if (!normalizedUrl.EndsWith('/'))
+            {
+                normalizedUrl += '/';
+            }
+
+            var urlCompleta = $"{normalizedUrl}api/dependents/{numeroCertificado}";
+
+            // Preparar encabezados con el token Bearer
+            var encabezados = new Dictionary<string, string>
+            {
+                { "Authorization", $"Bearer {token}" }
+            };
+
+            // Ejecutar la llamada mediante el cliente HTTP externo
+            var request = new LlamadaExternaRequest
+            {
+                Url = urlCompleta,
+                Metodo = "GET",
+                Encabezados = encabezados,
+                TimeoutSegundos = 30
+            };
+
+            var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);
+
+            // Validar código de estado
+            if (respuesta.CodigoEstado == 404)
+            {
+                _logger.Info(
+                    "No se encontraron dependientes para el certificado",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado }
+                    });
+                return new List<DependienteAffinityDto>();
+            }
+
+            // Deserializar la respuesta con el wrapper
+            var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido);
+
+            if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
+            {
+                _logger.Warning(
+                    "Error al consultar dependientes desde Affinity",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
+                        { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
+                        { CLAVE_LOG_MENSAJE, contenidoString }
+                    });
+                return new List<DependienteAffinityDto>();
+            }
+            var respuestaWrapper = JsonSerializer.Deserialize<DependientesAffinityRespuesta>(
+                contenidoString,
+                JsonOptions);
+
+            // Validar que la respuesta sea exitosa
+            if (respuestaWrapper == null)
+            {
+                _logger.Warning(
+                    "Respuesta nula al consultar dependientes desde Affinity",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado }
+                    });
+                return new List<DependienteAffinityDto>();
+            }
+
+            // Si status es false, loguear el error y retornar lista vacía
+            if (!respuestaWrapper.Status)
+            {
+                var errorMessage = respuestaWrapper.Error?.Message ?? respuestaWrapper.Message ?? "Error desconocido";
+                _logger.Warning(
+                    "Affinity retornó status false al consultar dependientes",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
+                        { CLAVE_LOG_STATUS, respuestaWrapper.Status.ToString() },
+                        { CLAVE_LOG_MENSAJE, errorMessage }
+                    });
+                return new List<DependienteAffinityDto>();
+            }
+
+            // Retornar los dependientes del campo data
+            return respuestaWrapper.Data ?? new List<DependienteAffinityDto>();
+        }
+        catch (JsonException ex)
+        {
+            _logger.Error(
+                "Error al deserializar respuesta de dependientes desde Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
+                    { CLAVE_LOG_MENSAJE, ex.Message }
+                });
+            return new List<DependienteAffinityDto>();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error inesperado al consultar dependientes desde Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
+                    { CLAVE_LOG_MENSAJE, ex.Message }
+                });
+            return new List<DependienteAffinityDto>();
+        }
+    }
+}
