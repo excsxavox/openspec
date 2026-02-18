@@ -34,7 +34,25 @@ public interface IUsuariosGrpcClient
     Task<LugarRespuestaDto> ObtenerLugarPorIdAsync(Guid idLugar, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene un lugar por su IdAffinity (tabla Lugares).
+    /// El IdAffinity coincide con el valor que envía el frontend en filtros de zonificación.
+    /// </summary>
+    /// <param name="idAffinity">IdAffinity del lugar.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Nombre del lugar o null si no se encuentra.</returns>
+    Task<string?> ObtenerNombreLugarPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene una zona por su ID
     /// </summary>
     Task<ZonaRespuestaDto> ObtenerZonaPorIdAsync(Guid idZona, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene una zona por su IdAffinity (tabla JerarquiaZonas).
+    /// El IdAffinity coincide con el valor que envía el frontend en filtros de zonificación (region, zona).
+    /// </summary>
+    /// <param name="idAffinity">IdAffinity de la zona.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Nombre de la zona o null si no se encuentra.</returns>
+    Task<string?> ObtenerNombreZonaPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
 }

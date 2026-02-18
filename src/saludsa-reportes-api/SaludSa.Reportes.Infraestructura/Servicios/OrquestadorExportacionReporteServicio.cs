@@ -59,8 +59,9 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
             return ExportacionReporteResultado.ErrorValidacion(errorValidacion);
         }
 
-        // Siempre usar formato Rpt{Tipo}_{usuario}_{fecha}_{num}.xlsx para el archivo de salida
-        request = request with { NombreArchivo = _registradorAuditoria.GenerarNombreArchivo(tipoReporte.ToString()) };
+        // Siempre usar formato Rpt{Tipo}_{usuario}_{fecha}_{secuencial}.xlsx para el archivo de salida
+        var nombreArchivo = await _registradorAuditoria.GenerarNombreArchivoAsync(tipoReporte.ToString(), cancellationToken: cancellationToken);
+        request = request with { NombreArchivo = nombreArchivo };
 
         LogInicioExportacion(nombreReporte, request);
 

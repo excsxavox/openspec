@@ -8,6 +8,20 @@ using UsuariosGrpc = SaludSa.Compartido.Grpc.Usuarios;
 namespace SaludSa.Usuarios.Api.Grpc;
 
 /// <summary>
+/// Agrupa los casos de uso de Lugar y Zona para el servicio gRPC.
+/// Reduce parámetros del constructor para cumplir regla SonarQube (máximo 7).
+/// </summary>
+/// <param name="ObtenerLugarPorId">Caso de uso para obtener lugar por ID.</param>
+/// <param name="ObtenerLugarPorIdAffinity">Caso de uso para obtener lugar por IdAffinity.</param>
+/// <param name="ObtenerZonaPorId">Caso de uso para obtener zona por ID.</param>
+/// <param name="ObtenerZonaPorIdAffinity">Caso de uso para obtener zona por IdAffinity.</param>
+public record DependenciasLugarYZonaGrpc(
+    ObtenerLugarPorIdCasoDeUso ObtenerLugarPorId,
+    ObtenerLugarPorIdAffinityCasoDeUso ObtenerLugarPorIdAffinity,
+    ObtenerZonaPorIdCasoDeUso ObtenerZonaPorId,
+    ObtenerZonaPorIdAffinityCasoDeUso ObtenerZonaPorIdAffinity);
+
+/// <summary>
 /// Implementación del servicio gRPC de Usuarios
 /// </summary>
 public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
@@ -19,24 +33,30 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     private readonly ObtenerIdAffinityPorCompaniaCasoDeUso _obtenerIdAffinityPorCompaniaCasoDeUso;
     private readonly ObtenerLogoUrlPorIdAffinityCasoDeUso _obtenerLogoUrlPorIdAffinityCasoDeUso;
     private readonly ObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
+    private readonly ObtenerLugarPorIdAffinityCasoDeUso _obtenerLugarPorIdAffinityCasoDeUso;
     private readonly ObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
+    private readonly ObtenerZonaPorIdAffinityCasoDeUso _obtenerZonaPorIdAffinityCasoDeUso;
     private readonly ILogger<UsuariosServicioGrpc> _logger;
 
+    /// <summary>
+    /// Inicializa el servicio gRPC con los casos de uso requeridos.
+    /// </summary>
     public UsuariosServicioGrpc(
         ObtenerPorCorreoCasoDeUso obtenerPorCorreoCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
         ObtenerIdAffinityPorCompaniaCasoDeUso obtenerIdAffinityPorCompaniaCasoDeUso,
         ObtenerLogoUrlPorIdAffinityCasoDeUso obtenerLogoUrlPorIdAffinityCasoDeUso,
-        ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
-        ObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
+        DependenciasLugarYZonaGrpc dependenciasLugarYZona,
         ILogger<UsuariosServicioGrpc> logger)
     {
         _obtenerPorCorreoCasoDeUso = obtenerPorCorreoCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
         _obtenerIdAffinityPorCompaniaCasoDeUso = obtenerIdAffinityPorCompaniaCasoDeUso;
         _obtenerLogoUrlPorIdAffinityCasoDeUso = obtenerLogoUrlPorIdAffinityCasoDeUso;
-        _obtenerLugarPorIdCasoDeUso = obtenerLugarPorIdCasoDeUso;
-        _obtenerZonaPorIdCasoDeUso = obtenerZonaPorIdCasoDeUso;
+        _obtenerLugarPorIdCasoDeUso = dependenciasLugarYZona.ObtenerLugarPorId;
+        _obtenerLugarPorIdAffinityCasoDeUso = dependenciasLugarYZona.ObtenerLugarPorIdAffinity;
+        _obtenerZonaPorIdCasoDeUso = dependenciasLugarYZona.ObtenerZonaPorId;
+        _obtenerZonaPorIdAffinityCasoDeUso = dependenciasLugarYZona.ObtenerZonaPorIdAffinity;
         _logger = logger;
     }
 
@@ -295,6 +315,36 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             }
             throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }
+    }
+
+    /// <inheritdoc />
+    public override async Task<UsuariosGrpc.LugarRespuestaGrpc> ObtenerLugarPorIdAffinity(
+        UsuariosGrpc.ObtenerLugarPorIdAffinitySolicitud request,
+        ServerCallContext context)
+    {
+        var lugar = await _obtenerLugarPorIdAffinityCasoDeUso.EjecutarAsync(request.IdAffinity, context.CancellationToken);
+
+        if (lugar == null)
+        {
+            throw new RpcException(new Status(StatusCode.NotFound, $"No se encontró el lugar con IdAffinity: {request.IdAffinity}"));
+        }
+
+        return MapearLugarAGrpc(lugar);
+    }
+
+    /// <inheritdoc />
+    public override async Task<UsuariosGrpc.ZonaRespuestaGrpc> ObtenerZonaPorIdAffinity(
+        UsuariosGrpc.ObtenerZonaPorIdAffinitySolicitud request,
+        ServerCallContext context)
+    {
+        var zona = await _obtenerZonaPorIdAffinityCasoDeUso.EjecutarAsync(request.IdAffinity, context.CancellationToken);
+
+        if (zona == null)
+        {
+            throw new RpcException(new Status(StatusCode.NotFound, $"No se encontró la zona con IdAffinity: {request.IdAffinity}"));
+        }
+
+        return MapearZonaAGrpc(zona);
     }
 
     /// <summary>

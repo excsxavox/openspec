@@ -87,6 +87,42 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         }
     }
 
+    /// <inheritdoc />
+    public async Task<string?> ObtenerNombreLugarPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
+    {
+        if (idAffinity <= 0)
+            return null;
+
+        try
+        {
+            var solicitud = new ObtenerLugarPorIdAffinitySolicitud { IdAffinity = idAffinity };
+            var respuesta = await _cliente.ObtenerLugarPorIdAffinityAsync(solicitud, cancellationToken: cancellationToken);
+            return string.IsNullOrWhiteSpace(respuesta.NombreLugar) ? null : respuesta.NombreLugar;
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> ObtenerNombreZonaPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
+    {
+        if (idAffinity <= 0)
+            return null;
+
+        try
+        {
+            var solicitud = new ObtenerZonaPorIdAffinitySolicitud { IdAffinity = idAffinity };
+            var respuesta = await _cliente.ObtenerZonaPorIdAffinityAsync(solicitud, cancellationToken: cancellationToken);
+            return string.IsNullOrWhiteSpace(respuesta.NombreZona) ? null : respuesta.NombreZona;
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
     public async Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)

@@ -92,7 +92,7 @@ public class PerfilControladorPruebasUnitarias
         Assert.NotNull(respuesta);
         Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
-        Assert.Equal(2, respuesta.Data.Count);
+        Assert.Equal(2, respuesta.Data!.Count);
         Assert.Equal(perfilesEsperados[0].IdPerfil, respuesta.Data[0].IdPerfil);
         Assert.Equal(perfilesEsperados[1].IdPerfil, respuesta.Data[1].IdPerfil);
     }
@@ -142,7 +142,7 @@ public class PerfilControladorPruebasUnitarias
         Assert.NotNull(respuesta);
         Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
-        Assert.Equal(pagina, respuesta.Data.Paginado.PaginaActual);
+        Assert.Equal(pagina, respuesta.Data!.Paginado.PaginaActual);
         Assert.Equal(tamanoPagina, respuesta.Data.Paginado.TamanoPagina);
         Assert.Equal(totalRegistros, respuesta.Data.Paginado.TotalRegistros);
         Assert.NotNull(respuesta.Data.Datos);
@@ -186,7 +186,7 @@ public class PerfilControladorPruebasUnitarias
         Assert.NotNull(respuesta);
         Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
-        Assert.Single(respuesta.Data);
+        Assert.Single(respuesta.Data!);
         Assert.Equal(idCompania, respuesta.Data[0].IdCompania);
         _mockListarPerfilesCasoDeUso.Verify(
             c => c.EjecutarAsync(
@@ -234,7 +234,7 @@ public class PerfilControladorPruebasUnitarias
         Assert.NotNull(respuesta);
         Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
-        Assert.Single(respuesta.Data);
+        Assert.Single(respuesta.Data!);
         _mockListarPerfilesCasoDeUso.Verify(
             c => c.EjecutarAsync(
                 null,
@@ -281,7 +281,7 @@ public class PerfilControladorPruebasUnitarias
         Assert.NotNull(respuesta);
         Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
-        Assert.Single(respuesta.Data);
+        Assert.Single(respuesta.Data!);
         _mockListarPerfilesCasoDeUso.Verify(
             c => c.EjecutarAsync(
                 null,
@@ -340,7 +340,7 @@ public class PerfilControladorPruebasUnitarias
         Assert.NotNull(respuesta);
         Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
-        Assert.Equal(pagina, respuesta.Data.Paginado.PaginaActual);
+        Assert.Equal(pagina, respuesta.Data!.Paginado.PaginaActual);
         Assert.Equal(tamanoPagina, respuesta.Data.Paginado.TamanoPagina);
         Assert.Equal(totalRegistros, respuesta.Data.Paginado.TotalRegistros);
         Assert.NotNull(respuesta.Data.Datos);
