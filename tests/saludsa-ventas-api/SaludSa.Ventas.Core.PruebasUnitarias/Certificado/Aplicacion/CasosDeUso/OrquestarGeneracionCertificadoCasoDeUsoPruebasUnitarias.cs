@@ -254,13 +254,14 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConExcepcion_DeberiaRetornarError()
     {
-        var request = CrearRequestValido();
+        var idVentas = Guid.NewGuid();
+        var request = CrearRequestValido() with { NumeroCertificado = "CERT-123", IdVentas = idVentas };
         const string mensajeExcepcion = "Error de conexión";
 
         _mockObtenerCertificadoExistenteCasoDeUso
             .Setup(x => x.ObtenerAsync(
-                It.IsAny<Guid>(),
-                It.IsAny<string>(),
+                idVentas,
+                "CERT-123",
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException(mensajeExcepcion));
 
