@@ -1014,7 +1014,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
     }
 
-    private JsonElement? ExtraerArrayDeEmpresas(JsonElement empresasArray)
+    private static JsonElement? ExtraerArrayDeEmpresas(JsonElement empresasArray)
     {
         if (empresasArray.ValueKind == JsonValueKind.Array)
         {

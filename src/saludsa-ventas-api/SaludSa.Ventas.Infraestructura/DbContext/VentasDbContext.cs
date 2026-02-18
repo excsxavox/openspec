@@ -77,6 +77,7 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         public DbSet<Inmueble> Inmuebles { get; set; }
         public DbSet<ZonificacionVenta> ZonificacionesVenta { get; set; }
         public DbSet<TempHisCubPrimerCuota> TempHisCubPrimerCuotas { get; set; }
+        public DbSet<TempHisCubPrimerCuotaInt> TempHisCubPrimerCuotaInts { get; set; }
 
         // Entidades del esquema Clientes
         public DbSet<Cliente> Clientes { get; set; }

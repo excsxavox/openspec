@@ -94,25 +94,4 @@ public static class ConstructorEntidadesHelper
         
         return new ClienteEntity(idIntervinientes, configuracion, usuarioAuditoria);
     }
-
-    /// <summary>
-    /// Determina si un request corresponde a un cliente jur├¡dico (empresa)
-    /// </summary>
-    private static bool EsClienteJuridico(GuardarIntervinienteCompletaRequest request)
-    {
-        // Es cliente jur├¡dico si el tipo de identificaci├│n es RUC
-        if (!string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion) &&
-            request.IdCatTipoIdentificacion.Equals("RUC", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        // Tambi├®n es cliente jur├¡dico si tiene raz├│n social (aunque tenga otro tipo de identificaci├│n)
-        if (!string.IsNullOrWhiteSpace(request.RazonSocial))
-        {
-            return true;
-        }
-
-        return false;
-    }
 }
