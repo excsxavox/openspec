@@ -24,15 +24,46 @@ public sealed class ObtenerContextoHttpParaAuditoriaServicio : IObtenerContextoH
             return null;
 
         // Prioridad: nombre completo (para mostrar en archivos/auditoría), luego email, identificadores
-        var value = user.FindFirst("name")?.Value
-            ?? user.FindFirst(ClaimTypes.Name)?.Value
-            ?? user.Identity?.Name
-            ?? user.FindFirst(ClaimTypes.Email)?.Value
-            ?? user.FindFirst("preferred_username")?.Value
-            ?? user.FindFirst("unique_name")?.Value
-            ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value
-            ?? user.FindFirst("sub")?.Value;
+        // Incluye claims adicionales para compatibilidad con diferentes proveedores de identidad.
+        // Se rechazan placeholders genéricos como "usuario" o "user" que no identifican al usuario real.
+        var value = ObtenerValorValido(user.FindFirst("name")?.Value)
+            ?? ObtenerValorValido(user.FindFirst(ClaimTypes.Name)?.Value)
+            ?? ObtenerValorValido(user.FindFirst("display_name")?.Value)
+            ?? ObtenerValorValido(CombinarNombreYApellido(user))
+            ?? ObtenerValorValido(user.Identity?.Name)
+            ?? ObtenerValorValido(user.FindFirst(ClaimTypes.Email)?.Value)
+            ?? ObtenerValorValido(user.FindFirst("preferred_username")?.Value)
+            ?? ObtenerValorValido(user.FindFirst("unique_name")?.Value)
+            ?? ObtenerValorValido(user.FindFirst(ClaimTypes.NameIdentifier)?.Value)
+            ?? ObtenerValorValido(user.FindFirst("sub")?.Value);
 
         return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    private static readonly HashSet<string> PlaceholdersRechazados = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "usuario", "user", "anon", "anonymous", "default", "system", "unknown", "n/a", "na"
+    };
+
+    /// <summary>
+    /// Rechaza placeholders genéricos que no identifican al usuario (ej. "usuario", "user", "anon").
+    /// </summary>
+    private static string? ObtenerValorValido(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+        var normalizado = value.Trim();
+        if (PlaceholdersRechazados.Contains(normalizado))
+            return null;
+        return value;
+    }
+
+    private static string? CombinarNombreYApellido(ClaimsPrincipal user)
+    {
+        var nombre = user.FindFirst("given_name")?.Value ?? user.FindFirst(ClaimTypes.GivenName)?.Value;
+        var apellido = user.FindFirst("family_name")?.Value ?? user.FindFirst(ClaimTypes.Surname)?.Value;
+        if (string.IsNullOrWhiteSpace(nombre) && string.IsNullOrWhiteSpace(apellido))
+            return null;
+        return string.Join(" ", new[] { nombre, apellido }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
     }
 }

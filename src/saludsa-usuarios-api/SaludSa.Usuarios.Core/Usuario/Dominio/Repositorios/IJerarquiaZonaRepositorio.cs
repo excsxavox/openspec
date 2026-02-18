@@ -33,5 +33,10 @@ public interface IJerarquiaZonaRepositorio
     /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
     /// </summary>
     Task<List<JerarquiaZona>> ObtenerRaicesPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene una zona por su IdAffinity.
+    /// </summary>
+    Task<JerarquiaZona?> ObtenerPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
 }
 
