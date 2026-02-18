@@ -204,7 +204,7 @@ public class ReporteOperativoControladorPruebasUnitarias
 
         var objectResult = Assert.IsType<ObjectResult>(resultado);
         Assert.Equal(500, objectResult.StatusCode);
-        mockLogger.Verify(l => l.Error(It.IsAny<string>(), It.IsAny<InvalidOperationException>(), It.IsAny<Dictionary<string, string>>()), Times.Once);
+        mockLogger.Verify(l => l.Error(It.IsAny<string>(), It.IsAny<Exception>(), It.IsAny<Dictionary<string, string>>()), Times.Once);
     }
 
     #endregion
@@ -498,7 +498,7 @@ public class ReporteOperativoControladorPruebasUnitarias
 
         var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
         var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
-        mockRegistrador.Setup(r => r.GenerarNombreArchivo(It.IsAny<string>())).Returns("reporte.xlsx");
+        mockRegistrador.Setup(r => r.GenerarNombreArchivoAsync(It.IsAny<string>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>())).ReturnsAsync("reporte.xlsx");
         var exportService = CrearExportServiceMinimo();
 
         var controlador = CrearControlador(
