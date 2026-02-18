@@ -70,6 +70,10 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:BlobStorageUrl
         services.AgregarClienteGrpcBlobStorage(configuration);
 
+        // Cliente gRPC para consumir el microservicio de Conexión Externa
+        // Usa la configuración compartida: gRPC:ConexionExternaUrl
+        services.AgregarClienteGrpcConexionExterna(configuration);
+
         // Cliente HTTP compartido para Affinity (arquitectura hexagonal)
         // Maneja automáticamente la autenticación y obtención del token
         services.AgregarAffinityCliente(configuration);
@@ -139,27 +143,8 @@ public static class InyeccionDependencias
             });
         }
 
-        // Cliente HTTP para consumir la API de conexión externa
-        // Usa la configuración: ConexionExternaApi:BaseUrl
-        var conexionExternaBaseUrl = configuration["ConexionExternaApi:BaseUrl"];
-        if (!string.IsNullOrEmpty(conexionExternaBaseUrl))
-        {
-            services.AddHttpClient("ConexionExternaApi", client =>
-            {
-                client.BaseAddress = NormalizarBaseUri(conexionExternaBaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
-        else
-        {
-            // En desarrollo, si ConexionExternaApi no está configurado, registrar sin BaseAddress
-            services.AddHttpClient("ConexionExternaApi", client =>
-            {
-                client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
+        // NOTA: Ya no se usa HTTP REST para Conexión Externa, ahora se usa gRPC
+        // El cliente gRPC se configura arriba con AgregarClienteGrpcConexionExterna
 
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();

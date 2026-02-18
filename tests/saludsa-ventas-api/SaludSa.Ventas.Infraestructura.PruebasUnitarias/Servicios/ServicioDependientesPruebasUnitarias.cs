@@ -1,8 +1,5 @@
-using System.Text.Json;
-using Microsoft.Extensions.Options;
 using Moq;
-using SaludSa.Compartido.Aplicacion.Abstracciones;
-using SaludSa.Compartido.Infraestructura.Clientes;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios;
@@ -14,76 +11,36 @@ namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Servicios;
 /// </summary>
 public class ServicioDependientesPruebasUnitarias
 {
-    private readonly Mock<IServicioConexionExterna> _mockServicioConexionExterna;
-    private readonly Mock<IOptions<AffinityClienteOptions>> _mockOpcionesAffinity;
-    private readonly Mock<IAffinityClientePort> _mockAffinityCliente;
+    private readonly Mock<IConexionExternaGrpcClient> _mockConexionExternaGrpcClient;
     private readonly Mock<ILoggerPort> _mockLogger;
 
     public ServicioDependientesPruebasUnitarias()
     {
-        _mockServicioConexionExterna = new Mock<IServicioConexionExterna>();
-        _mockOpcionesAffinity = new Mock<IOptions<AffinityClienteOptions>>();
-        _mockAffinityCliente = new Mock<IAffinityClientePort>();
+        _mockConexionExternaGrpcClient = new Mock<IConexionExternaGrpcClient>();
         _mockLogger = new Mock<ILoggerPort>();
     }
 
     private static ServicioDependientes CrearServicio(
-        IServicioConexionExterna servicioConexionExterna,
-        IOptions<AffinityClienteOptions> opcionesAffinity,
-        IAffinityClientePort affinityCliente,
+        IConexionExternaGrpcClient conexionExternaGrpcClient,
         ILoggerPort logger)
     {
-        return new ServicioDependientes(servicioConexionExterna, opcionesAffinity, affinityCliente, logger);
-    }
-
-    private void ConfigurarOpcionesAffinity(string baseUrl = "https://api-affinity.test/")
-    {
-        var opciones = new AffinityClienteOptions { BaseUrl = baseUrl };
-        _mockOpcionesAffinity.Setup(o => o.Value).Returns(opciones);
-    }
-
-    private void ConfigurarTokenAffinity(string token = "token-test-123")
-    {
-        _mockAffinityCliente
-            .Setup(a => a.AutenticarAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(token);
+        return new ServicioDependientes(conexionExternaGrpcClient, logger);
     }
 
     [Fact]
-    public void Constructor_ConServicioConexionExternaNull_DeberiaLanzarArgumentNullException()
-    {
-        ConfigurarOpcionesAffinity();
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            CrearServicio(null!, _mockOpcionesAffinity.Object, _mockAffinityCliente.Object, _mockLogger.Object));
-
-        Assert.Equal("servicioConexionExterna", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConOpcionesAffinityNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConConexionExternaGrpcClientNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            CrearServicio(_mockServicioConexionExterna.Object, null!, _mockAffinityCliente.Object, _mockLogger.Object));
+            CrearServicio(null!, _mockLogger.Object));
 
-        Assert.Equal("opcionesAffinity", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConAffinityClienteNull_DeberiaLanzarArgumentNullException()
-    {
-        ConfigurarOpcionesAffinity();
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            CrearServicio(_mockServicioConexionExterna.Object, _mockOpcionesAffinity.Object, null!, _mockLogger.Object));
-
-        Assert.Equal("affinityCliente", ex.ParamName);
+        Assert.Equal("conexionExternaGrpcClient", ex.ParamName);
     }
 
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
-        ConfigurarOpcionesAffinity();
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            CrearServicio(_mockServicioConexionExterna.Object, _mockOpcionesAffinity.Object, _mockAffinityCliente.Object, null!));
+            CrearServicio(_mockConexionExternaGrpcClient.Object, null!));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
@@ -91,12 +48,8 @@ public class ServicioDependientesPruebasUnitarias
     [Fact]
     public async Task ObtenerDependientesAsync_ConNumeroCertificadoVacio_DeberiaRetornarListaVaciaYLoguearWarning()
     {
-        ConfigurarOpcionesAffinity();
-        ConfigurarTokenAffinity();
         var servicio = CrearServicio(
-            _mockServicioConexionExterna.Object,
-            _mockOpcionesAffinity.Object,
-            _mockAffinityCliente.Object,
+            _mockConexionExternaGrpcClient.Object,
             _mockLogger.Object);
 
         var resultado = await servicio.ObtenerDependientesAsync("   ");
@@ -110,56 +63,9 @@ public class ServicioDependientesPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerDependientesAsync_ConErrorDeAutenticacion_DeberiaRetornarListaVaciaYLoguearError()
-    {
-        ConfigurarOpcionesAffinity();
-        _mockAffinityCliente
-            .Setup(a => a.AutenticarAsync(It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("Error de autenticación"));
-
-        var servicio = CrearServicio(
-            _mockServicioConexionExterna.Object,
-            _mockOpcionesAffinity.Object,
-            _mockAffinityCliente.Object,
-            _mockLogger.Object);
-
-        var resultado = await servicio.ObtenerDependientesAsync("CERT123");
-
-        Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Error(
-                It.Is<string>(s => s.Contains("Error al autenticar con Affinity")),
-                It.IsAny<InvalidOperationException>(),
-                It.Is<Dictionary<string, string>>(d => d.ContainsKey("NumeroCertificado"))),
-            Times.Once);
-        _mockServicioConexionExterna.Verify(s => s.EjecutarGetAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task ObtenerDependientesAsync_ConBaseUrlVacia_DeberiaLanzarInvalidOperationException()
-    {
-        var opciones = new AffinityClienteOptions { BaseUrl = string.Empty };
-        _mockOpcionesAffinity.Setup(o => o.Value).Returns(opciones);
-        ConfigurarTokenAffinity();
-
-        var servicio = CrearServicio(
-            _mockServicioConexionExterna.Object,
-            _mockOpcionesAffinity.Object,
-            _mockAffinityCliente.Object,
-            _mockLogger.Object);
-
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            servicio.ObtenerDependientesAsync("CERT123"));
-
-        Assert.Contains("AffinityClienteOptions.BaseUrl", ex.Message);
-    }
-
-    [Fact]
     public async Task ObtenerDependientesAsync_ConRespuestaExitosa_DeberiaRetornarDependientes()
     {
-        ConfigurarOpcionesAffinity();
-        ConfigurarTokenAffinity();
-
+        const string numeroCertificado = "CERT-123";
         var dependientesEsperados = new List<DependienteExternoDto>
         {
             new()
@@ -175,249 +81,61 @@ public class ServicioDependientesPruebasUnitarias
             }
         };
 
-        var respuestaJson = JsonSerializer.Serialize(new
-        {
-            status = true,
-            data = dependientesEsperados
-        }, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
-
-        var respuesta = new LlamadaExternaRespuesta
-        {
-            CodigoEstado = 200,
-            Contenido = respuestaJson,
-            TipoContenido = "application/json"
-        };
-
-        _mockServicioConexionExterna
-            .Setup(s => s.EjecutarGetAsync(
-                It.Is<string>(url => url.Contains("api/dependents/CERT123")),
-                It.Is<Dictionary<string, string>>(h => h.ContainsKey("Authorization") && h["Authorization"].Contains("Bearer token-test-123")),
-                It.IsAny<int>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(respuesta);
+        _mockConexionExternaGrpcClient
+            .Setup(c => c.ObtenerDependientesAsync(numeroCertificado, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dependientesEsperados);
 
         var servicio = CrearServicio(
-            _mockServicioConexionExterna.Object,
-            _mockOpcionesAffinity.Object,
-            _mockAffinityCliente.Object,
+            _mockConexionExternaGrpcClient.Object,
             _mockLogger.Object);
 
-        var resultado = await servicio.ObtenerDependientesAsync("CERT123");
+        var resultado = await servicio.ObtenerDependientesAsync(numeroCertificado);
 
         Assert.Single(resultado);
         Assert.Equal(1, resultado[0].Dependent_id);
         Assert.Equal("Juan", resultado[0].Names);
-        _mockAffinityCliente.Verify(a => a.AutenticarAsync(It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task ObtenerDependientesAsync_ConRespuesta404_DeberiaRetornarListaVaciaYLoguearInfo()
-    {
-        ConfigurarOpcionesAffinity();
-        ConfigurarTokenAffinity();
-
-        var respuesta = new LlamadaExternaRespuesta
-        {
-            CodigoEstado = 404,
-            Contenido = "Not Found",
-            TipoContenido = "text/plain"
-        };
-
-        _mockServicioConexionExterna
-            .Setup(s => s.EjecutarGetAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(respuesta);
-
-        var servicio = CrearServicio(
-            _mockServicioConexionExterna.Object,
-            _mockOpcionesAffinity.Object,
-            _mockAffinityCliente.Object,
-            _mockLogger.Object);
-
-        var resultado = await servicio.ObtenerDependientesAsync("CERT123");
-
-        Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Info(
-                It.Is<string>(s => s.Contains("No se encontraron dependientes")),
-                It.Is<Dictionary<string, string>>(d => d.ContainsKey("NumeroCertificado"))),
+        _mockConexionExternaGrpcClient.Verify(
+            c => c.ObtenerDependientesAsync(numeroCertificado, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Fact]
-    public async Task ObtenerDependientesAsync_ConRespuesta500_DeberiaRetornarListaVaciaYLoguearWarning()
+    public async Task ObtenerDependientesAsync_ConListaVacia_DeberiaRetornarListaVacia()
     {
-        ConfigurarOpcionesAffinity();
-        ConfigurarTokenAffinity();
-
-        var respuesta = new LlamadaExternaRespuesta
-        {
-            CodigoEstado = 500,
-            Contenido = "Internal Server Error",
-            TipoContenido = "text/plain"
-        };
-
-        _mockServicioConexionExterna
-            .Setup(s => s.EjecutarGetAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(respuesta);
+        const string numeroCertificado = "CERT-123";
+        _mockConexionExternaGrpcClient
+            .Setup(c => c.ObtenerDependientesAsync(numeroCertificado, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<DependienteExternoDto>());
 
         var servicio = CrearServicio(
-            _mockServicioConexionExterna.Object,
-            _mockOpcionesAffinity.Object,
-            _mockAffinityCliente.Object,
+            _mockConexionExternaGrpcClient.Object,
             _mockLogger.Object);
 
-        var resultado = await servicio.ObtenerDependientesAsync("CERT123");
+        var resultado = await servicio.ObtenerDependientesAsync(numeroCertificado);
 
         Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(s => s.Contains("Error al consultar dependientes")),
-                It.Is<Dictionary<string, string>>(d => d.ContainsKey("StatusCode"))),
-            Times.Once);
     }
 
     [Fact]
-    public async Task ObtenerDependientesAsync_ConRespuestaStatusFalse_DeberiaRetornarListaVaciaYLoguearWarning()
+    public async Task ObtenerDependientesAsync_ConExcepcion_DeberiaRetornarListaVaciaYLoguearError()
     {
-        ConfigurarOpcionesAffinity();
-        ConfigurarTokenAffinity();
-
-        var respuestaJson = JsonSerializer.Serialize(new
-        {
-            status = false,
-            message = "Error al procesar",
-            error = new { message = "Error específico" }
-        }, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
-
-        var respuesta = new LlamadaExternaRespuesta
-        {
-            CodigoEstado = 200,
-            Contenido = respuestaJson,
-            TipoContenido = "application/json"
-        };
-
-        _mockServicioConexionExterna
-            .Setup(s => s.EjecutarGetAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(respuesta);
+        const string numeroCertificado = "CERT-123";
+        _mockConexionExternaGrpcClient
+            .Setup(c => c.ObtenerDependientesAsync(numeroCertificado, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de conexión"));
 
         var servicio = CrearServicio(
-            _mockServicioConexionExterna.Object,
-            _mockOpcionesAffinity.Object,
-            _mockAffinityCliente.Object,
+            _mockConexionExternaGrpcClient.Object,
             _mockLogger.Object);
 
-        var resultado = await servicio.ObtenerDependientesAsync("CERT123");
-
-        Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(s => s.Contains("status false")),
-                It.Is<Dictionary<string, string>>(d => d.ContainsKey("Status"))),
-            Times.Once);
-    }
-
-    [Fact]
-    public async Task ObtenerDependientesAsync_ConRespuestaNula_DeberiaRetornarListaVaciaYLoguearWarning()
-    {
-        ConfigurarOpcionesAffinity();
-        ConfigurarTokenAffinity();
-
-        var respuesta = new LlamadaExternaRespuesta
-        {
-            CodigoEstado = 200,
-            Contenido = "null",
-            TipoContenido = "application/json"
-        };
-
-        _mockServicioConexionExterna
-            .Setup(s => s.EjecutarGetAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(respuesta);
-
-        var servicio = CrearServicio(
-            _mockServicioConexionExterna.Object,
-            _mockOpcionesAffinity.Object,
-            _mockAffinityCliente.Object,
-            _mockLogger.Object);
-
-        var resultado = await servicio.ObtenerDependientesAsync("CERT123");
-
-        Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(s => s.Contains("Respuesta nula")),
-                It.Is<Dictionary<string, string>>(d => d.ContainsKey("NumeroCertificado"))),
-            Times.Once);
-    }
-
-    [Fact]
-    public async Task ObtenerDependientesAsync_ConErrorDeDeserializacion_DeberiaRetornarListaVaciaYLoguearError()
-    {
-        ConfigurarOpcionesAffinity();
-        ConfigurarTokenAffinity();
-
-        var respuesta = new LlamadaExternaRespuesta
-        {
-            CodigoEstado = 200,
-            Contenido = "{json inválido}",
-            TipoContenido = "application/json"
-        };
-
-        _mockServicioConexionExterna
-            .Setup(s => s.EjecutarGetAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(respuesta);
-
-        var servicio = CrearServicio(
-            _mockServicioConexionExterna.Object,
-            _mockOpcionesAffinity.Object,
-            _mockAffinityCliente.Object,
-            _mockLogger.Object);
-
-        var resultado = await servicio.ObtenerDependientesAsync("CERT123");
+        var resultado = await servicio.ObtenerDependientesAsync(numeroCertificado);
 
         Assert.Empty(resultado);
         _mockLogger.Verify(
             l => l.Error(
-                It.Is<string>(s => s.Contains("Error al deserializar respuesta")),
-                It.IsAny<JsonException>(),
-                It.Is<Dictionary<string, string>>(d => d.ContainsKey("NumeroCertificado"))),
-            Times.Once);
-    }
-
-    [Fact]
-    public async Task ObtenerDependientesAsync_ConBaseUrlSinBarraFinal_DeberiaAgregarla()
-    {
-        ConfigurarOpcionesAffinity("https://api-affinity.test"); // Sin barra final
-        ConfigurarTokenAffinity();
-
-        var respuesta = new LlamadaExternaRespuesta
-        {
-            CodigoEstado = 200,
-            Contenido = JsonSerializer.Serialize(new { status = true, data = new List<DependienteExternoDto>() }),
-            TipoContenido = "application/json"
-        };
-
-        _mockServicioConexionExterna
-            .Setup(s => s.EjecutarGetAsync(
-                It.Is<string>(url => url == "https://api-affinity.test/api/dependents/CERT123"),
-                It.IsAny<Dictionary<string, string>>(),
-                It.IsAny<int>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(respuesta);
-
-        var servicio = CrearServicio(
-            _mockServicioConexionExterna.Object,
-            _mockOpcionesAffinity.Object,
-            _mockAffinityCliente.Object,
-            _mockLogger.Object);
-
-        await servicio.ObtenerDependientesAsync("CERT123");
-
-        _mockServicioConexionExterna.Verify(
-            s => s.EjecutarGetAsync(
-                It.Is<string>(url => url == "https://api-affinity.test/api/dependents/CERT123"),
-                It.IsAny<Dictionary<string, string>>(),
-                It.IsAny<int>(),
-                It.IsAny<CancellationToken>()),
+                It.Is<string>(s => s.Contains("Error inesperado al consultar dependientes desde API de conexión externa vía gRPC")),
+                It.IsAny<Exception>(),
+                It.IsAny<Dictionary<string, string>>()),
             Times.Once);
     }
 }

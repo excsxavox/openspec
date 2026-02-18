@@ -53,6 +53,10 @@ builder.Services.AddCors(options =>
 builder.Services.AgregarNucleoConexionExterna();
 builder.Services.AgregarInfraestructuraConexionExterna();
 
+// gRPC
+builder.Services.AddGrpc();
+builder.Services.AddGrpcReflection();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -67,6 +71,15 @@ if (app.Environment.IsDevelopment())
 
 app.UseRouting();
 app.UseCors("PermitirTodo");
+
+// Mapear servicios gRPC (antes de MapControllers)
+app.MapGrpcService<SaludSa.ConexionExterna.Api.Grpc.ConexionExternaServicioGrpc>();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapGrpcReflectionService();
+}
+
 app.MapControllers();
 
 app.MapGet("/", () => Results.Ok(new
