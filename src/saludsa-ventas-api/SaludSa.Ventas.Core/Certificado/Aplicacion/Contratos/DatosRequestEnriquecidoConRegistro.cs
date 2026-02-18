@@ -13,4 +13,9 @@ public sealed record DatosRequestEnriquecidoConRegistro(
     string? NumeroCertificado,
     long? IdContratoAffinity,
     string? PlanNombre,
-    Guid? IdUsuario);
+    Guid? IdUsuario,
+    DatosCliente? DatosContratante = null, // Datos del contratante para usar como solicitante en el certificado
+    string? AseguradoNombresCompletos = null, // Nombre completo del asegurado (representante legal) para bienes
+    string? AseguradoEmail = null, // Email del asegurado para bienes
+    string? AseguradoTelefono = null, // Teléfono del asegurado para bienes
+    string? AseguradoCiudad = null); // Ciudad del asegurado para bienes

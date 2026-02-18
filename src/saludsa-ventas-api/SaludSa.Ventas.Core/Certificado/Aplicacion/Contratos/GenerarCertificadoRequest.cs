@@ -31,6 +31,12 @@ public record GenerarCertificadoRequest(
     string? TipoIdentificacion2 = null, // Versión corta del tipo (ej: "CEDULA")
     string? NumeroIdentificacion2 = null, // Número de identificación para segunda instancia
     DateTime? FechaNacimiento = null,
+    
+    // Datos del asegurado (representante legal) para bienes
+    string? AseguradoNombresCompletos = null,
+    string? AseguradoEmail = null,
+    string? AseguradoTelefono = null,
+    string? AseguradoCiudad = null,
     string? NombrePlan = null,
     string? NumeroPoliza = null,
     decimal? PrecioMensual = null,

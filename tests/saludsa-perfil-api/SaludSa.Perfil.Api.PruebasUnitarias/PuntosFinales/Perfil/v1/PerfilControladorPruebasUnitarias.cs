@@ -23,10 +23,14 @@ public class PerfilControladorPruebasUnitarias
 
     public PerfilControladorPruebasUnitarias()
     {
+        var mockRepositorio = new Mock<IRepositorioPerfil>();
+        var mockServicioMenu = new Mock<IServicioMenuExterno>();
+        var mockLoggerCasoDeUso = new Mock<ILoggerPort>();
+        
         _mockListarPerfilesCasoDeUso = new Mock<ListarPerfilesCasoDeUso>(
-            Mock.Of<IRepositorioPerfil>(),
-            Mock.Of<IServicioMenuExterno>(),
-            Mock.Of<ILoggerPort>());
+            mockRepositorio.Object,
+            mockServicioMenu.Object,
+            mockLoggerCasoDeUso.Object);
         
         _mockCasosDeUso = new Mock<CasosDeUsoPerfilOpciones>();
         _mockCasosDeUso.Object.ListarPerfiles = _mockListarPerfilesCasoDeUso.Object;
@@ -86,8 +90,7 @@ public class PerfilControladorPruebasUnitarias
         var okResult = Assert.IsType<OkObjectResult>(resultado);
         var respuesta = Assert.IsType<RespuestaApi<List<PerfilItemDto>>>(okResult.Value);
         Assert.NotNull(respuesta);
-        Assert.True(respuesta.Success);
-        Assert.Equal(200, respuesta.StatusCode);
+        Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
         Assert.Equal(2, respuesta.Data.Count);
         Assert.Equal(perfilesEsperados[0].IdPerfil, respuesta.Data[0].IdPerfil);
@@ -137,12 +140,11 @@ public class PerfilControladorPruebasUnitarias
         var okResult = Assert.IsType<OkObjectResult>(resultado);
         var respuesta = Assert.IsType<RespuestaApi<DatosPaginados<PerfilItemDto>>>(okResult.Value);
         Assert.NotNull(respuesta);
-        Assert.True(respuesta.Success);
-        Assert.Equal(200, respuesta.StatusCode);
+        Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
-        Assert.Equal(pagina, respuesta.Data.Pagina);
-        Assert.Equal(tamanoPagina, respuesta.Data.TamanoPagina);
-        Assert.Equal(totalRegistros, respuesta.Data.TotalRegistros);
+        Assert.Equal(pagina, respuesta.Data.Paginado.PaginaActual);
+        Assert.Equal(tamanoPagina, respuesta.Data.Paginado.TamanoPagina);
+        Assert.Equal(totalRegistros, respuesta.Data.Paginado.TotalRegistros);
         Assert.NotNull(respuesta.Data.Datos);
         Assert.Single(respuesta.Data.Datos);
     }
@@ -182,8 +184,7 @@ public class PerfilControladorPruebasUnitarias
         var okResult = Assert.IsType<OkObjectResult>(resultado);
         var respuesta = Assert.IsType<RespuestaApi<List<PerfilItemDto>>>(okResult.Value);
         Assert.NotNull(respuesta);
-        Assert.True(respuesta.Success);
-        Assert.Equal(200, respuesta.StatusCode);
+        Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
         Assert.Single(respuesta.Data);
         Assert.Equal(idCompania, respuesta.Data[0].IdCompania);
@@ -231,8 +232,7 @@ public class PerfilControladorPruebasUnitarias
         var okResult = Assert.IsType<OkObjectResult>(resultado);
         var respuesta = Assert.IsType<RespuestaApi<List<PerfilItemDto>>>(okResult.Value);
         Assert.NotNull(respuesta);
-        Assert.True(respuesta.Success);
-        Assert.Equal(200, respuesta.StatusCode);
+        Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
         Assert.Single(respuesta.Data);
         _mockListarPerfilesCasoDeUso.Verify(
@@ -279,8 +279,7 @@ public class PerfilControladorPruebasUnitarias
         var okResult = Assert.IsType<OkObjectResult>(resultado);
         var respuesta = Assert.IsType<RespuestaApi<List<PerfilItemDto>>>(okResult.Value);
         Assert.NotNull(respuesta);
-        Assert.True(respuesta.Success);
-        Assert.Equal(200, respuesta.StatusCode);
+        Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
         Assert.Single(respuesta.Data);
         _mockListarPerfilesCasoDeUso.Verify(
@@ -339,12 +338,11 @@ public class PerfilControladorPruebasUnitarias
         var okResult = Assert.IsType<OkObjectResult>(resultado);
         var respuesta = Assert.IsType<RespuestaApi<DatosPaginados<PerfilItemDto>>>(okResult.Value);
         Assert.NotNull(respuesta);
-        Assert.True(respuesta.Success);
-        Assert.Equal(200, respuesta.StatusCode);
+        Assert.Equal(200, respuesta.Resultado.Codigo);
         Assert.NotNull(respuesta.Data);
-        Assert.Equal(pagina, respuesta.Data.Pagina);
-        Assert.Equal(tamanoPagina, respuesta.Data.TamanoPagina);
-        Assert.Equal(totalRegistros, respuesta.Data.TotalRegistros);
+        Assert.Equal(pagina, respuesta.Data.Paginado.PaginaActual);
+        Assert.Equal(tamanoPagina, respuesta.Data.Paginado.TamanoPagina);
+        Assert.Equal(totalRegistros, respuesta.Data.Paginado.TotalRegistros);
         Assert.NotNull(respuesta.Data.Datos);
         Assert.Single(respuesta.Data.Datos);
         Assert.Equal(idCompania, respuesta.Data.Datos[0].IdCompania);
@@ -380,9 +378,8 @@ public class PerfilControladorPruebasUnitarias
         var badRequestResult = Assert.IsType<BadRequestObjectResult>(resultado);
         var respuesta = Assert.IsType<RespuestaApi>(badRequestResult.Value);
         Assert.NotNull(respuesta);
-        Assert.False(respuesta.Success);
-        Assert.Equal(400, respuesta.StatusCode);
-        Assert.Equal("Error de validación", respuesta.Message);
+        Assert.Equal(400, respuesta.Resultado.Codigo);
+        Assert.Equal("Error de validación", respuesta.Resultado.Mensaje);
         _mockLoggerEventGrid.Verify(
             l => l.Error(
                 "Error de validación en listado de perfiles",
@@ -413,8 +410,7 @@ public class PerfilControladorPruebasUnitarias
         Assert.Equal(500, objectResult.StatusCode);
         var respuesta = Assert.IsType<RespuestaApi>(objectResult.Value);
         Assert.NotNull(respuesta);
-        Assert.False(respuesta.Success);
-        Assert.Equal(500, respuesta.StatusCode);
+        Assert.Equal(500, respuesta.Resultado.Codigo);
         _mockLoggerEventGrid.Verify(
             l => l.Error(
                 "Error al listar perfiles",
@@ -445,8 +441,7 @@ public class PerfilControladorPruebasUnitarias
         Assert.Equal(500, objectResult.StatusCode);
         var respuesta = Assert.IsType<RespuestaApi>(objectResult.Value);
         Assert.NotNull(respuesta);
-        Assert.False(respuesta.Success);
-        Assert.Equal(500, respuesta.StatusCode);
+        Assert.Equal(500, respuesta.Resultado.Codigo);
         _mockLoggerEventGrid.Verify(
             l => l.Error(
                 "Error al listar perfiles",
