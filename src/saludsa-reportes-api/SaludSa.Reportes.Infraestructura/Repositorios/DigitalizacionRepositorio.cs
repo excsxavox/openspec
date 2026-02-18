@@ -249,7 +249,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     /// </summary>
     private static List<int> ParsearIdsInt(List<string>? valores)
     {
-        return ParsearIds(valores, int.TryParse);
+        return ParsearIds<int>(valores, int.TryParse);
     }
 
     /// <summary>
@@ -257,7 +257,7 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
     /// </summary>
     private static List<short> ParsearIdsShort(List<string>? valores)
     {
-        return ParsearIds(valores, short.TryParse);
+        return ParsearIds<short>(valores, short.TryParse);
     }
 
     /// <summary>
