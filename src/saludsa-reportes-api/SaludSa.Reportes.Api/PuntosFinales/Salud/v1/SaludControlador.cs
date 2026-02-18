@@ -19,18 +19,15 @@ public class SaludControlador : ControllerBase
 {
     private readonly ILogger<SaludControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
     private readonly FabricConnectionOptions _fabricOptions;
 
     public SaludControlador(
         ILogger<SaludControlador> logger,
         ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria,
         FabricConnectionOptions fabricOptions)
     {
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
-        _auditoria = auditoria;
         _fabricOptions = fabricOptions;
     }
 

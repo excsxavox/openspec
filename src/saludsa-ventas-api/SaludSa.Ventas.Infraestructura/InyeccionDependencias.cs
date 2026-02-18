@@ -199,6 +199,7 @@ public static class InyeccionDependencias
         
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasRepositoriosCertificado, DependenciasRepositoriosCertificado>(sp =>
             new DependenciasRepositoriosCertificado(
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IVentaRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>()));
         

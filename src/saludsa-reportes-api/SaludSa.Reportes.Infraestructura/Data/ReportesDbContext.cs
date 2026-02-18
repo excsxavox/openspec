@@ -51,6 +51,9 @@ public class ReportesDbContext : DbContext
     // Entidades para Reporte de Digitalización
     public DbSet<DetalleDigitalizacion> DetalleDigitalizaciones { get; set; }
 
+    // Entidades para Reporte de Requerimientos
+    public DbSet<DetalleRequerimiento> DetalleRequerimientos { get; set; }
+
     private const string ColumnaIdJson = "ID_JSON";
     private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
     private const string ColumnaCuotasCobradas = "CUOTAS_COBRADAS";
@@ -660,6 +663,37 @@ public class ReportesDbContext : DbContext
 
             entity.Property(e => e.FechaVenta)
                 .HasColumnName("FECHA_VENTA")
+                .HasColumnType(TipoDatetime2);
+
+            entity.Property(e => e.FechaCarga)
+                .HasColumnName(ColumnaFechaCarga)
+                .HasColumnType(TipoDatetime2);
+        });
+
+        // Configurar la entidad DetalleRequerimiento (Reporte de Requerimientos)
+        modelBuilder.Entity<DetalleRequerimiento>(entity =>
+        {
+            entity.ToTable("sl_rp_requerimientos");
+            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+
+            // Configuración del campo JSON dinámico (códigos para filtrado)
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración explícita del tipo de columna ID_SPONSOR como smallint
+            entity.Property(e => e.IdSponsor)
+                .HasColumnName("ID_SPONSOR")
+                .HasColumnType(TipoSmallint);
+
+            // Configuración explícita de campos datetime2
+            entity.Property(e => e.FechaNotificacionRequerimiento)
+                .HasColumnName("FECHA_NOTIFICACION_REQUERIMIENTO")
                 .HasColumnType(TipoDatetime2);
 
             entity.Property(e => e.FechaCarga)

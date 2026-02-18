@@ -9,13 +9,16 @@ namespace SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 /// </summary>
 public class DependenciasRepositoriosCertificado : IDependenciasRepositoriosCertificado
 {
+    public IVentaRepositorio VentaRepositorio { get; }
     public IIntervinienteRepositorio IntervinienteRepositorio { get; }
     public IDocumentoRepositorio DocumentoRepositorio { get; }
 
     public DependenciasRepositoriosCertificado(
+        IVentaRepositorio ventaRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IDocumentoRepositorio documentoRepositorio)
     {
+        VentaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         IntervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         DocumentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
     }

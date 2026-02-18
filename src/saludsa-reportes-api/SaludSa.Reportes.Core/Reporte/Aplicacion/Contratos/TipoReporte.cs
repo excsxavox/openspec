@@ -67,7 +67,12 @@ public enum TipoReporte
     /// <summary>
     /// Reporte de Digitalización
     /// </summary>
-    Digitalizacion
+    Digitalizacion,
+
+    /// <summary>
+    /// Reporte de Requerimientos
+    /// </summary>
+    Requerimientos
 }
 
 /// <summary>

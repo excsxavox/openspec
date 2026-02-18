@@ -79,7 +79,8 @@ public class VentaRepositorio : IVentaRepositorio
         string nuevoEstado,
         int usuarioId,
         string? observacion,
-        CancellationToken cancellationToken)
+        long? idContratoAffinity = null,
+        CancellationToken cancellationToken = default)
     {
         try
         {
@@ -101,6 +102,13 @@ public class VentaRepositorio : IVentaRepositorio
             {
                 venta.IdCatEstado = nuevoEstado;
             }
+            
+            // Actualizar IdContratoAffinity si se proporciona
+            if (idContratoAffinity.HasValue)
+            {
+                venta.IdContratoAffinity = idContratoAffinity.Value;
+            }
+            
             // Si está vacío, mantener el estado actual
             venta.MarcarModificacion(usuarioId.ToString());
 
@@ -528,6 +536,18 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
+            var entry = _context.Entry(venta);
+            
+            if (entry.State == EntityState.Detached)
+            {
+                _context.Ventas.Attach(venta);
+                entry.State = EntityState.Modified;
+            }
+            else if (entry.State == EntityState.Unchanged)
+            {
+                entry.State = EntityState.Modified;
+            }
+            
             await _context.SaveChangesAsync(cancellationToken);
             return venta;
         }

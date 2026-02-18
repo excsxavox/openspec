@@ -54,11 +54,11 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 return CrearResultadoError($"No se encontraron planes disponibles para el sponsor {request.IdSponsor}");
 
             var resultadoProcesamiento = await ProcesarPlanesYValidar(request, jsonPlanes, validacionSponsor, cancellationToken);
-            return resultadoProcesamiento ?? ManejarError(new InvalidOperationException("Error al procesar planes"), request.IdSponsor);
+            return resultadoProcesamiento ?? ManejarError(new InvalidOperationException("Error al procesar planes"));
         }
         catch (Exception ex)
         {
-            return ManejarError(ex, request.IdSponsor);
+            return ManejarError(ex);
         }
     }
 
@@ -106,7 +106,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return CrearResultadoExitoso(request, validacionSponsor, gruposProducto, planesAgrupados, idGruposProducto, periodicidadesDisponibles);
     }
 
-    private ObtenerPlanesConPreciosResultado ManejarError(Exception ex, long sponsorId)
+    private static ObtenerPlanesConPreciosResultado ManejarError(Exception ex)
     {
         return new ObtenerPlanesConPreciosResultado(
             Exitoso: false,
@@ -229,7 +229,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         );
     }
 
-    private ObtenerPlanesConPreciosResultado CrearResultadoExitoso(
+    private static ObtenerPlanesConPreciosResultado CrearResultadoExitoso(
         ObtenerPlanesConPreciosRequest request,
         (bool esValido, string mensaje, string? nombreSponsor) validacionSponsor,
         List<GrupoProductoConPlanesDto> gruposProducto,

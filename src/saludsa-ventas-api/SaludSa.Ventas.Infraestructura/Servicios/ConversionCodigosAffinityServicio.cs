@@ -474,12 +474,18 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         string codigoCatalogo,
         CancellationToken cancellationToken = default)
     {
+        const int timeoutSegundos = 15; // Timeout de 15 segundos para búsquedas de catálogo
+        
         try
         {
+            // Crear un CancellationToken con timeout explícito para evitar esperas indefinidas
+            using var ctsConTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            ctsConTimeout.CancelAfter(TimeSpan.FromSeconds(timeoutSegundos));
+            
             var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
                 codigoCatalogo,
                 idEmpresa: null,
-                cancellationToken);
+                ctsConTimeout.Token);
 
             if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
             {
@@ -542,6 +548,47 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
             }
 
             return detalle.CodigoAffinity;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested == false)
+        {
+            // Timeout específico - el CancellationTokenSource fue cancelado por timeout
+            _loggerEventGrid.Warning(
+                $"Timeout al obtener catálogo '{codigoCatalogo}' después de {timeoutSegundos} segundos",
+                new Dictionary<string, string>
+                {
+                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                    { "TimeoutSegundos", timeoutSegundos.ToString() }
+                });
+            return null;
+        }
+        catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
+        {
+            // Timeout específico de gRPC
+            _loggerEventGrid.Warning(
+                $"Timeout gRPC al obtener catálogo '{codigoCatalogo}' (DeadlineExceeded)",
+                new Dictionary<string, string>
+                {
+                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
+                });
+            return null;
+        }
+        catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable)
+        {
+            // Servicio no disponible temporalmente
+            _loggerEventGrid.Warning(
+                $"Servicio de catálogos no disponible temporalmente para '{codigoCatalogo}'",
+                new Dictionary<string, string>
+                {
+                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
+                });
+            return null;
         }
         catch (JsonException jsonEx)
         {

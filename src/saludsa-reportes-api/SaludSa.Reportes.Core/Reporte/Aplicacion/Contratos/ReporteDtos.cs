@@ -1385,6 +1385,105 @@ public record ReporteDigitalizacionExportarRequest(
 
 #endregion
 
+#region Reporte de Requerimientos - DTOs
+
+/// <summary>
+/// Request para consultar Reporte de Requerimientos (solo filtros, sin paginación)
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteRequerimientosConsultaRequest(
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_NOTIFICACION_REQUERIMIENTO
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
+    List<string>? Estados = null,      // Filtro opcional: lista de estados (filtra por ID_ESTADO)
+    List<string>? TiposSolicitud = null,         // Filtro opcional: lista de tipos de solicitud (filtra por TIPO_SOLICITUD)
+    List<string>? Sponsors = null       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item individual de resultado de Reporte de Requerimientos
+/// Contiene solo los campos necesarios para el reporte
+/// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+/// </summary>
+public record ReporteRequerimientosItemDto(
+    [property: ExcelColumn(Name = "Solicitud", Order = 1)]
+    string? Solicitud,                           // 1. SOLICITUD
+    
+    [property: ExcelColumn(Name = "Tipo Solicitud", Order = 2)]
+    string? TipoSolicitud,                      // 2. TIPO_SOLICITUD
+    
+    [property: ExcelColumn(Name = "Estado", Order = 3)]
+    string? Estado,                             // 3. ESTADO
+    
+    [property: ExcelColumn(Name = "ID Estado", Order = 4)]
+    string? IdEstado,                           // 4. ID_ESTADO
+    
+    [property: ExcelColumn(Name = "ID Tipo Evento", Order = 5)]
+    string? IdTipoEvento,                      // 5. ID_TIPO_EVENTO
+    
+    [property: ExcelColumn(Name = "ID Solicitante", Order = 6)]
+    string? IdSolicitante,                      // 6. ID_SOLICITANTE
+    
+    [property: ExcelColumn(Name = "Identificación Solicitante", Order = 7)]
+    string? IdentificacionSolicitante,         // 7. IDENTIFICACION_SOLICITANTE
+    
+    [property: ExcelColumn(Name = "Nombre Solicitante", Order = 8)]
+    string? NombreSolicitante,                  // 8. NOMBRE_SOLICITANTE
+    
+    [property: ExcelColumn(Name = "Teléfono Solicitante", Order = 9)]
+    string? TelefonoSolicitante,               // 9. TELEFONO_SOLICITANTE
+    
+    [property: ExcelColumn(Name = "Relación Titular", Order = 10)]
+    string? RelacionTitular,                    // 10. RELACION_TITULAR
+    
+    [property: ExcelColumn(Name = "ID Sponsor", Order = 11)]
+    string? IdSponsor,                         // 11. ID_SPONSOR
+    
+    [property: ExcelColumn(Name = "Sponsor", Order = 12)]
+    string? Sponsor,                            // 12. SPONSOR
+    
+    [property: ExcelColumn(Name = "Fecha Notificación Requerimiento", Order = 13)]
+    string? FechaNotificacionRequerimiento,     // 13. FECHA_NOTIFICACION_REQUERIMIENTO (Formato: dd/MM/yyyy HH:mm:ss)
+    
+    [property: ExcelColumn(Name = "ID Gestor Solicitud", Order = 14)]
+    string? IdGestorSolicitud,                  // 14. ID_GESTOR_SOLICITUD
+    
+    [property: ExcelColumn(Name = "Gestor Solicitud", Order = 15)]
+    string? GestorSolicitud,                    // 15. GESTOR_SOLICITUD
+    
+    [property: ExcelColumn(Name = "Observación", Order = 16)]
+    string? Observacion,                        // 16. OBSERVACION
+    
+    [property: ExcelColumn(Name = "Observación Fecha Usuario", Order = 17)]
+    string? ObservacionFechaUsuario             // 17. OBSERVACION_FECHA_USUARIO
+);
+
+/// <summary>
+/// Request para exportar Reporte de Requerimientos
+/// </summary>
+public record ReporteRequerimientosExportarRequest(
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_NOTIFICACION_REQUERIMIENTO
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
+    List<string>? Estados = null,      // Filtro opcional: lista de estados (filtra por ID_ESTADO)
+    List<string>? TiposSolicitud = null,         // Filtro opcional: lista de tipos de solicitud (filtra por TIPO_SOLICITUD)
+    List<string>? Sponsors = null       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+#endregion
+
 #endregion
 
 #region DTOs de Respuesta Común

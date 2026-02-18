@@ -16,6 +16,7 @@ public class ReporteCasosDeUsoAgrupados
     public ReporteCasosDeUsoMovimientoAgencias MovimientoAgencias { get; }
     public ReporteCasosDeUsoSiniestros Siniestros { get; }
     public ReporteCasosDeUsoDigitalizacion Digitalizacion { get; }
+    public ReporteCasosDeUsoRequerimientos Requerimientos { get; }
 
     public ReporteCasosDeUsoAgrupados(
         ReporteCasosDeUsoVentas ventas,
@@ -24,7 +25,8 @@ public class ReporteCasosDeUsoAgrupados
         ReporteCasosDeUsoAlertas alertas,
         ReporteCasosDeUsoMovimientoAgencias movimientoAgencias,
         ReporteCasosDeUsoSiniestros siniestros,
-        ReporteCasosDeUsoDigitalizacion digitalizacion)
+        ReporteCasosDeUsoDigitalizacion digitalizacion,
+        ReporteCasosDeUsoRequerimientos requerimientos)
     {
         Ventas = ventas ?? throw new ArgumentNullException(nameof(ventas));
         Desempeno = desempeno ?? throw new ArgumentNullException(nameof(desempeno));
@@ -33,6 +35,7 @@ public class ReporteCasosDeUsoAgrupados
         MovimientoAgencias = movimientoAgencias ?? throw new ArgumentNullException(nameof(movimientoAgencias));
         Siniestros = siniestros ?? throw new ArgumentNullException(nameof(siniestros));
         Digitalizacion = digitalizacion ?? throw new ArgumentNullException(nameof(digitalizacion));
+        Requerimientos = requerimientos ?? throw new ArgumentNullException(nameof(requerimientos));
     }
 }
 
@@ -153,6 +156,20 @@ public class ReporteCasosDeUsoDigitalizacion
 
     public ReporteCasosDeUsoDigitalizacion(
         ConsultarDigitalizacionCasoDeUso consultar)
+    {
+        Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
+    }
+}
+
+/// <summary>
+/// Agrupa los casos de uso de reportes de requerimientos
+/// </summary>
+public class ReporteCasosDeUsoRequerimientos
+{
+    public ConsultarRequerimientosCasoDeUso Consultar { get; }
+
+    public ReporteCasosDeUsoRequerimientos(
+        ConsultarRequerimientosCasoDeUso consultar)
     {
         Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
     }

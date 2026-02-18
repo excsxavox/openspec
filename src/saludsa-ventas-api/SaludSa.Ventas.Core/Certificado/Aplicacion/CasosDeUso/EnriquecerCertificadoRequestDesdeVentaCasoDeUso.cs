@@ -147,6 +147,12 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         (string? numeroCertificado, long? idContratoAffinity) = await _registroAffinityServicio.RegistrarEnAffinitySegunTipoAsync(
             esPersona, venta, datosRegistro, cancellationToken);
 
+        // 10.1. Guardar IdContratoAffinity directamente en la venta cuando se obtiene de Affinity
+        if (idContratoAffinity.HasValue)
+        {
+            await GuardarIdContratoAffinityEnVentaAsync(request.IdVentas, idContratoAffinity.Value, cancellationToken);
+        }
+
         // 11. Obtener nombre del plan (usar el del catálogo o fallback)
         var nombrePlan = nombrePlanDesdeCatalogo ?? await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerNombrePlanAsync(venta.IdPlan, (int?)idEmpresa, cancellationToken);
 
@@ -162,6 +168,41 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             IdUsuario: idUsuario);
         
         return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
+    }
+
+    /// <summary>
+    /// Guarda el IdContratoAffinity directamente en la venta cuando se obtiene de Affinity
+    /// </summary>
+    private async Task GuardarIdContratoAffinityEnVentaAsync(
+        Guid idVentas,
+        long idContratoAffinity,
+        CancellationToken cancellationToken)
+    {
+        var venta = await _repositorios.VentaRepositorio.ObtenerPorIdConTrackingAsync(idVentas, cancellationToken);
+        if (venta == null || !venta.Activo)
+        {
+            _loggerEventGrid.Warning(
+                "No se pudo guardar IdContratoAffinity: la venta no existe o está inactiva",
+                new Dictionary<string, string>
+                {
+                    { "IdVentas", idVentas.ToString() },
+                    { "IdContratoAffinity", idContratoAffinity.ToString() },
+                    { "VentaExiste", (venta != null).ToString() },
+                    { "VentaActiva", venta?.Activo.ToString() ?? "N/A" }
+                });
+            return;
+        }
+        
+        venta.IdContratoAffinity = idContratoAffinity;
+        await _repositorios.VentaRepositorio.ActualizarAsync(venta, cancellationToken);
+        
+        _loggerEventGrid.Info(
+            "IdContratoAffinity guardado exitosamente en la tabla Ventas",
+            new Dictionary<string, string>
+            {
+                { "IdVentas", idVentas.ToString() },
+                { "IdContratoAffinity", idContratoAffinity.ToString() }
+            });
     }
 
     /// <summary>
