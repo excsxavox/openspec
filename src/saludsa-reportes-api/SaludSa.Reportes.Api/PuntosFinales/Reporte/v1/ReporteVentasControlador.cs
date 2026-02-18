@@ -30,6 +30,14 @@ public class ReporteVentasControlador : ReporteBaseControlador
     private const string ReporteCuotasCobradas = "CuotasCobradas";
 
     /// <summary>
+    /// Opciones de serialización JSON para deserialización case-insensitive
+    /// </summary>
+    private static readonly JsonSerializerOptions JsonSerializerOptionsCaseInsensitive = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
+    /// <summary>
     /// Inicializa el controlador con dependencias compartidas.
     /// </summary>
     public ReporteVentasControlador(
@@ -619,7 +627,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
                 {
                     var requestNuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
                         request.Filtros.GetRawText(), 
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                        JsonSerializerOptionsCaseInsensitive);
                     
                     if (requestNuevo == null)
                     {

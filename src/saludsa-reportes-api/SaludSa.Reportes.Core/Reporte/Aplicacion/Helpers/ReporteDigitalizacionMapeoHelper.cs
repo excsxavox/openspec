@@ -18,8 +18,7 @@ public static class ReporteDigitalizacionMapeoHelper
     public static ReporteDigitalizacionConsultaRequest MapearARequestEstándar(
         ReporteDigitalizacionConsultaNuevoRequest requestNuevo)
     {
-        if (requestNuevo == null)
-            throw new ArgumentNullException(nameof(requestNuevo));
+        ArgumentNullException.ThrowIfNull(requestNuevo);
 
         // Convertir fechas ISO a formato dd/MM/yyyy HH:mm:ss
         string? fechaDesdeStr = null;
@@ -127,8 +126,7 @@ public static class ReporteDigitalizacionMapeoHelper
     public static ReporteDigitalizacionExportarRequest MapearARequestExportacion(
         ReporteDigitalizacionConsultaNuevoRequest requestNuevo)
     {
-        if (requestNuevo == null)
-            throw new ArgumentNullException(nameof(requestNuevo));
+        ArgumentNullException.ThrowIfNull(requestNuevo);
 
         // Convertir fechas ISO a formato dd/MM/yyyy HH:mm:ss
         string? fechaDesdeStr = null;
@@ -236,8 +234,7 @@ public static class ReporteDigitalizacionMapeoHelper
     public static ReporteDigitalizacionExportarRequest MapearARequestExportacion(
         ReporteDigitalizacionExportarNuevoRequest requestNuevo)
     {
-        if (requestNuevo == null)
-            throw new ArgumentNullException(nameof(requestNuevo));
+        ArgumentNullException.ThrowIfNull(requestNuevo);
 
         // Convertir fechas ISO a formato dd/MM/yyyy HH:mm:ss
         string? fechaDesdeStr = null;
