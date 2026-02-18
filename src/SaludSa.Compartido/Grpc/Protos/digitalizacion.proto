@@ -59,8 +59,8 @@ message ConsultarDocumentosPorVentaRespuesta {
 // Solicitud para crear documento
 message CrearDocumentoSolicitud {
   string id_venta = 1;                   // ID de la venta (GUID)
-  string id_cat_tipo_documento = 2;      // ID del catálogo de tipo de documento
-  string id_cat_estado_documento = 3;     // ID del catálogo de estado de documento
+  string id_cat_tipo_documento = 2;      // ID del catálogo de tipo de documento (opcional, usa "DIGITALIZACION" por defecto)
+  string id_cat_estado_documento = 3;     // ID del catálogo de estado de documento (opcional, usa "CARGADO" por defecto)
   string numero_certificado = 4;          // Número de certificado (opcional)
   string referencia_externa = 5;          // Referencia externa (opcional)
   int32 id_contrato_affinity = 6;         // ID de contrato Affinity (opcional)

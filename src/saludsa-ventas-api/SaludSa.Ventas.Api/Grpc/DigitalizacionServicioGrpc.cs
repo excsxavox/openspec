@@ -7,6 +7,7 @@ using SaludSa.Ventas.Api.Grpc;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -147,15 +148,23 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             // Obtener ID del usuario desde el contexto gRPC (metadata)
             var usuarioAuditoria = ObtenerUsuarioDesdeContexto(context);
 
+            // Valores por defecto si tipo y estado no se proporcionan
+            var idCatTipoDocumento = string.IsNullOrWhiteSpace(request.IdCatTipoDocumento)
+                ? ValoresConstantes.IdCatTipoDocumentoDigitalizacion
+                : request.IdCatTipoDocumento;
+            var idCatEstadoDocumento = string.IsNullOrWhiteSpace(request.IdCatEstadoDocumento)
+                ? ValoresConstantes.IdCatEstadoDocumentoCargado
+                : request.IdCatEstadoDocumento;
+
             var crearRequest = new CrearDocumentoRequest(
                 IdVentas: idVenta,
-                IdCatTipoDocumento: request.IdCatTipoDocumento,
+                IdCatTipoDocumento: idCatTipoDocumento,
                 NumeroCertificado: string.IsNullOrWhiteSpace(request.NumeroCertificado) ? null : request.NumeroCertificado,
                 Repositorio: null, // Se generará al subir a blob storage
                 NombreArchivo: request.NombreArchivo,
                 Extension: request.Extension,
                 Tamanio: request.Tamanio,
-                IdCatEstadoDocumento: request.IdCatEstadoDocumento,
+                IdCatEstadoDocumento: idCatEstadoDocumento,
                 IdGeneradoPorUsuario: Guid.Parse(usuarioAuditoria),
                 FechaGeneracion: DateTime.UtcNow,
                 ReferenciaExterna: string.IsNullOrWhiteSpace(request.ReferenciaExterna) ? null : request.ReferenciaExterna,

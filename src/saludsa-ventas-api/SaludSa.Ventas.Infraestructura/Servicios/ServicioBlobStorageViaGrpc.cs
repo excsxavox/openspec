@@ -1,0 +1,186 @@
+using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+
+namespace SaludSa.Ventas.Infraestructura.Servicios;
+
+/// <summary>
+/// Implementación de IServicioBlobStorage que sube archivos mediante la API de Digitalización vía gRPC.
+/// </summary>
+public class ServicioBlobStorageViaGrpc : IServicioBlobStorage
+{
+    private const string NombreContenedor = "certificados";
+    private const string RutaCertificados = "CERTIFICADOS/DESTINO";
+    private const string ExtensionPdf = ".pdf";
+    private const string ContentTypePdf = "application/pdf";
+
+    private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    /// <summary>
+    /// Constructor del servicio
+    /// </summary>
+    /// <param name="blobStorageGrpcClient">Cliente gRPC para la API de Digitalización</param>
+    /// <param name="loggerEventGrid">Logger para registro de eventos</param>
+    public ServicioBlobStorageViaGrpc(
+        IBlobStorageGrpcClient blobStorageGrpcClient,
+        ILoggerPort loggerEventGrid)
+    {
+        _blobStorageGrpcClient = blobStorageGrpcClient ?? throw new ArgumentNullException(nameof(blobStorageGrpcClient));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    /// <inheritdoc />
+    public async Task<string> SubirCertificadoPdfAsync(
+        byte[] pdfBytes,
+        string nombreArchivo,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pdfBytes);
+
+        if (string.IsNullOrWhiteSpace(nombreArchivo))
+        {
+            throw new ArgumentException("El nombre del archivo es requerido", nameof(nombreArchivo));
+        }
+
+        try
+        {
+            // Usar GUID para evitar conflictos (la API de Digitalización no permite sobrescribir blobs existentes)
+            var nombreBase = $"{Guid.NewGuid():N}_{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
+            var nombreBlobCompleto = $"{RutaCertificados}/{nombreBase}";
+
+            var metadatos = new Dictionary<string, string>
+            {
+                { "nombreArchivo", nombreArchivo },
+                { "tipo", "certificado" }
+            };
+
+            var uri = await _blobStorageGrpcClient.CrearBlobAsync(
+                NombreContenedor,
+                nombreBlobCompleto,
+                pdfBytes,
+                ContentTypePdf,
+                metadatos,
+                nombreConexion: null,
+                cancellationToken);
+
+            return uri ?? throw new InvalidOperationException("La API de Digitalización no retornó la URI del blob");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al subir certificado PDF a Digitalización API vía gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "NombreArchivo", nombreArchivo },
+                    { "TamanioBytes", pdfBytes.Length.ToString() }
+                });
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ExisteCertificadoAsync(
+        string nombreArchivo,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(nombreArchivo))
+        {
+            return false;
+        }
+
+        try
+        {
+            var nombreBlobCompleto = $"{RutaCertificados}/{LimpiarNombreArchivo(nombreArchivo)}{ExtensionPdf}";
+            var contenido = await _blobStorageGrpcClient.ObtenerBlobAsync(
+                NombreContenedor,
+                nombreBlobCompleto,
+                nombreConexion: null,
+                cancellationToken);
+            return contenido != null;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al verificar existencia de certificado en Digitalización API",
+                ex,
+                new Dictionary<string, string> { { "NombreArchivo", nombreArchivo } });
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<byte[]?> DescargarCertificadoPdfAsync(
+        string urlRepositorio,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(urlRepositorio))
+        {
+            return null;
+        }
+
+        try
+        {
+            var nombreBlob = ExtraerNombreBlobDeUrl(urlRepositorio);
+            if (string.IsNullOrEmpty(nombreBlob))
+            {
+                return null;
+            }
+
+            return await _blobStorageGrpcClient.ObtenerBlobAsync(
+                NombreContenedor,
+                nombreBlob,
+                nombreConexion: null,
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al descargar certificado PDF desde Digitalización API",
+                ex,
+                new Dictionary<string, string> { { "UrlRepositorio", urlRepositorio } });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Extrae el nombre del blob de una URL completa.
+    /// Ejemplo: https://xxx.blob.core.windows.net/certificados/CERTIFICADOS/DESTINO/CERT-001.pdf
+    /// Retorna: CERTIFICADOS/DESTINO/CERT-001.pdf
+    /// </summary>
+    private static string? ExtraerNombreBlobDeUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return null;
+        }
+
+        var segments = uri.Segments;
+        if (segments.Length < 3)
+        {
+            return null;
+        }
+
+        var blobPath = string.Join("", segments.Skip(2));
+        return Uri.UnescapeDataString(blobPath);
+    }
+
+    /// <summary>
+    /// Limpia el nombre del archivo removiendo caracteres inválidos
+    /// </summary>
+    private static string LimpiarNombreArchivo(string nombreArchivo)
+    {
+        var nombreSinExtension = nombreArchivo.EndsWith(ExtensionPdf, StringComparison.OrdinalIgnoreCase)
+            ? nombreArchivo[..^ExtensionPdf.Length]
+            : nombreArchivo;
+
+        var caracteresInvalidos = new[] { '\\', '/', ':', '*', '?', '"', '<', '>', '|' };
+        foreach (var caracter in caracteresInvalidos)
+        {
+            nombreSinExtension = nombreSinExtension.Replace(caracter, '_');
+        }
+
+        return nombreSinExtension.Trim();
+    }
+}

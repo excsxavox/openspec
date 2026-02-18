@@ -12,6 +12,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 
@@ -21,7 +22,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 /// </summary>
 [ApiController]
 [ValidarPaginacion]
-[Route("api/digitalizacion/v1")]
+[Route("api/ventas/v1/digitalizacion")]
 [Produces("application/json")]
 public class DigitalizacionControlador : VentasControladorBase
 {
@@ -227,16 +228,23 @@ public class DigitalizacionControlador : VentasControladorBase
             // Obtener extensión del archivo
             var extension = Path.GetExtension(formRequest.Archivo.FileName).TrimStart('.');
 
-            // Crear request con el contenido del archivo
+            // Crear request con el contenido del archivo (valores por defecto si tipo y estado no se proporcionan)
+            var idCatTipoDocumento = string.IsNullOrWhiteSpace(formRequest.IdCatTipoDocumento)
+                ? ValoresConstantes.IdCatTipoDocumentoDigitalizacion
+                : formRequest.IdCatTipoDocumento;
+            var idCatEstadoDocumento = string.IsNullOrWhiteSpace(formRequest.IdCatEstadoDocumento)
+                ? ValoresConstantes.IdCatEstadoDocumentoCargado
+                : formRequest.IdCatEstadoDocumento;
+
             var request = new CrearDocumentoRequest(
                 IdVentas: idVenta,
-                IdCatTipoDocumento: formRequest.IdCatTipoDocumento,
+                IdCatTipoDocumento: idCatTipoDocumento,
                 NumeroCertificado: formRequest.NumeroCertificado,
                 Repositorio: null, // Se generará al subir a blob storage
                 NombreArchivo: formRequest.Archivo.FileName,
                 Extension: extension,
                 Tamanio: (int)formRequest.Archivo.Length,
-                IdCatEstadoDocumento: formRequest.IdCatEstadoDocumento,
+                IdCatEstadoDocumento: idCatEstadoDocumento,
                 IdGeneradoPorUsuario: idUsuario,
                 FechaGeneracion: DateTime.UtcNow,
                 ReferenciaExterna: formRequest.ReferenciaExterna,
