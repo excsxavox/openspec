@@ -30,7 +30,7 @@ public static class ReporteDigitalizacionMapeoHelper
             fechaDesdeStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaDesde.Value);
         }
 
-        if (requestNuevo.Filtro?.FechaHasta.HasValue == true)
+        if (requestNuevo.Filtro != null && requestNuevo.Filtro.FechaHasta.HasValue)
         {
             fechaHastaStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaHasta.Value) 
                 ?? throw new ArgumentException("La fecha hasta no pudo ser convertida a formato válido", nameof(requestNuevo));
@@ -139,7 +139,7 @@ public static class ReporteDigitalizacionMapeoHelper
             fechaDesdeStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaDesde.Value);
         }
 
-        if (requestNuevo.Filtro?.FechaHasta.HasValue == true)
+        if (requestNuevo.Filtro != null && requestNuevo.Filtro.FechaHasta.HasValue)
         {
             fechaHastaStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaHasta.Value) 
                 ?? throw new ArgumentException("La fecha hasta no pudo ser convertida a formato válido", nameof(requestNuevo));
@@ -248,7 +248,7 @@ public static class ReporteDigitalizacionMapeoHelper
             fechaDesdeStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaDesde.Value);
         }
 
-        if (requestNuevo.Filtro?.FechaHasta.HasValue == true)
+        if (requestNuevo.Filtro != null && requestNuevo.Filtro.FechaHasta.HasValue)
         {
             fechaHastaStr = Formato.DateTimeToString(requestNuevo.Filtro.FechaHasta.Value) 
                 ?? throw new ArgumentException("La fecha hasta no pudo ser convertida a formato válido", nameof(requestNuevo));
