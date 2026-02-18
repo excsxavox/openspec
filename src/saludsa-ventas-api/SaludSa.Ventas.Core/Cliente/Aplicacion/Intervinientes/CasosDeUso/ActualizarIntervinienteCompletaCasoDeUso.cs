@@ -468,8 +468,8 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             IdCatCiudadResidencia: !string.IsNullOrWhiteSpace(request.IdCatCiudadResidencia) ? request.IdCatCiudadResidencia : (cliente.IdCatCiudadResidencia ?? string.Empty),
             IdCatOcupacion: !string.IsNullOrWhiteSpace(request.IdCatOcupacion) ? request.IdCatOcupacion : (cliente.IdCatOcupacion ?? string.Empty),
             NombreEmpresaTrabajo: request.NombreEmpresaTrabajo ?? cliente.NombreEmpresaTrabajo,
-            IdCatProvinciaTrabajo: !string.IsNullOrWhiteSpace(request.IdCatProvinciaTrabajo) ? request.IdCatProvinciaTrabajo : cliente.IdCatProvinciaTrabajo,
-            IdCatCiudadTrabajo: !string.IsNullOrWhiteSpace(request.IdCatCiudadTrabajo) ? request.IdCatCiudadTrabajo : cliente.IdCatCiudadTrabajo,
+            IdCatProvinciaTrabajo: request.IdCatProvinciaTrabajo ?? cliente.IdCatProvinciaTrabajo ?? string.Empty,
+            IdCatCiudadTrabajo: request.IdCatCiudadTrabajo ?? cliente.IdCatCiudadTrabajo ?? string.Empty,
             TelefonoTrabajo: request.TelefonoTrabajo ?? cliente.TelefonoTrabajo
         );
     }

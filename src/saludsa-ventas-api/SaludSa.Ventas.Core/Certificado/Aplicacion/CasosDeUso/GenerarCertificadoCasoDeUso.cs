@@ -273,76 +273,78 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         var codigoLimpio = codigoVariable.Trim('[', ']', '@').ToLowerInvariant();
         
         // MAPEOS EXPLÍCITOS CRÍTICOS (evitar confusión por reflexión)
-        
-        // [@prmIdentificacion] → NÚMERO de identificación (cédula)
+        return ObtenerValorIdentificacion(codigoLimpio, datos)
+            ?? ObtenerValorVariableSistema(codigoVariable, datos)
+            ?? ObtenerValorSolicitante(codigoLimpio, datos)
+            ?? ObtenerValorAsegurado(codigoLimpio, datos);
+    }
+
+    private static string? ObtenerValorIdentificacion(string codigoLimpio, GenerarCertificadoRequest datos)
+    {
         if (codigoLimpio == "prmidentificacion" || codigoLimpio == "prmnumeroidentificacion")
             return datos.NumeroIdentificacion ?? string.Empty;
         
-        // [@prmTipoIdentificacion] → Texto descriptivo del tipo (ej: "de la CEDULA")
         if (codigoLimpio == "prmtipoidentificacion")
             return datos.TipoIdentificacion ?? string.Empty;
         
-        // [@prmTipoIdentificacion2] → Solo el tipo (ej: "CEDULA")
         if (codigoLimpio == "prmtipoidentificacion2")
             return datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
         
-        // [@prmNumeroIdentificacion2] o similar → Número de identificación 2
         if (codigoLimpio == "prmnumeroidentificacion2" || codigoLimpio == "prmidentificacion2")
             return datos.NumeroIdentificacion2 ?? datos.NumeroIdentificacion ?? string.Empty;
 
-        // [@directorio] → URL base del CDN
+        return null;
+    }
+
+    private string? ObtenerValorVariableSistema(string codigoVariable, GenerarCertificadoRequest datos)
+    {
         if (EsVariableDirectorio(codigoVariable))
             return _servicioImagenes.ObtenerUrlBaseCdn();
 
-        // [@prmCoberturas] → HtmlCoberturas
         if (EsVariableCoberturas(codigoVariable))
             return datos.HtmlCoberturas ?? string.Empty;
 
-        // [@prmTipoCuenta] → TipoCuenta (limpio, sin números)
         if (EsVariableTipoCuenta(codigoVariable))
             return LimpiarTipoCuenta(datos.TipoCuenta ?? string.Empty);
 
-        // [@prmNCuenta] → NumeroCuenta
         if (EsVariableNumeroCuenta(codigoVariable))
             return datos.NumeroCuenta ?? string.Empty;
 
-        // [@prmFecha] → Fecha actual automática
         if (EsVariableFecha(codigoVariable))
             return DateTime.Now.ToString("dd/MM/yyyy");
 
-        // [@prmPlan] → Nombre del plan (NO el ID)
         if (EsVariablePlan(codigoVariable))
             return datos.NombrePlan ?? string.Empty;
 
-        // Variables comunes del solicitante (contratante) - deben mapearse primero para evitar confusión
-        // [@prmNombres] o [@prmNombresCompletos] → Nombre completo del solicitante (contratante para bienes)
-        // NOTA: Estas variables se mapean al solicitante, NO al asegurado
+        return null;
+    }
+
+    private static string? ObtenerValorSolicitante(string codigoLimpio, GenerarCertificadoRequest datos)
+    {
         if (codigoLimpio == "prmnombres" || codigoLimpio == "prmnombrescompletos" || codigoLimpio == "prmnombre")
             return datos.NombresCompletos ?? string.Empty;
         
-        // Variables del solicitante (contratante) para bienes
-        // [@prmDireccion] o [@prmDireccion1] → Dirección del solicitante
         if (codigoLimpio == "prmdireccion" || codigoLimpio == "prmdireccion1" || codigoLimpio == "prmdireccionempresa")
             return datos.SolicitanteDireccion ?? string.Empty;
-        
-        // Variables del asegurado (representante legal) para bienes
-        // [@prmAsegurado] → Nombre completo del asegurado (sin fallback al solicitante)
+
+        return null;
+    }
+
+    private static string? ObtenerValorAsegurado(string codigoLimpio, GenerarCertificadoRequest datos)
+    {
         if (codigoLimpio == "prmasegurado")
             return datos.AseguradoNombresCompletos ?? string.Empty;
         
-        // [@prmEmail] → Email del asegurado
         if (codigoLimpio == "prmemail")
             return datos.AseguradoEmail ?? string.Empty;
         
-        // [@prmTelefono] o [@prmTelContacto] → Teléfono del asegurado
         if (codigoLimpio == "prmtelefono" || codigoLimpio == "prmtelcontacto")
             return datos.AseguradoTelefono ?? string.Empty;
         
-        // [@prmCiudad] → Ciudad del asegurado
         if (codigoLimpio == "prmciudad")
             return datos.AseguradoCiudad ?? string.Empty;
 
-        return null; // No es una variable especial, usar reflexión
+        return null;
     }
 
     private static bool EsVariableDirectorio(string codigo)
@@ -384,15 +386,21 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (string.IsNullOrWhiteSpace(tipoCuenta))
             return string.Empty;
 
-        // Remover números y espacios múltiples
-        var tipoLimpio = System.Text.RegularExpressions.Regex.Replace(tipoCuenta, @"\d+", "")
+        // Remover números usando el regex generado en tiempo de compilación
+        var tipoLimpio = PatronNumeros().Replace(tipoCuenta, "")
             .Trim();
 
-        // Remover espacios múltiples
-        tipoLimpio = System.Text.RegularExpressions.Regex.Replace(tipoLimpio, @"\s+", " ");
+        // Remover espacios múltiples usando el regex generado en tiempo de compilación
+        tipoLimpio = PatronEspaciosMultiples().Replace(tipoLimpio, " ");
 
         return tipoLimpio;
     }
+
+    [GeneratedRegex(@"\d+", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex PatronNumeros();
+
+    [GeneratedRegex(@"\s+", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex PatronEspaciosMultiples();
 
 
     private static string ObtenerValorPorReflexion(string codigoVariable, GenerarCertificadoRequest datos)
@@ -678,31 +686,31 @@ body {{
         return htmlLimpio.Trim();
     }
 
-    [GeneratedRegex(@"\n{3,}", RegexOptions.Multiline)]
+    [GeneratedRegex(@"\n{3,}", RegexOptions.Multiline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex LimpiarSaltosLineaRegex();
 
-    [GeneratedRegex(@"<thead[^>]*>.*?</thead>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"<thead[^>]*>.*?</thead>", RegexOptions.Singleline | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex EliminarTheadRegex();
 
-    [GeneratedRegex(@"width:\s*15px", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"width:\s*15px", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Width15PxRegex();
 
-    [GeneratedRegex(@"width:\s*25px", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"width:\s*25px", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Width25PxRegex();
 
-    [GeneratedRegex(@"width:\s*24px", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"width:\s*24px", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Width24PxRegex();
 
-    [GeneratedRegex(@"width:\s*13px", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"width:\s*13px", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Width13PxRegex();
 
-    [GeneratedRegex(@"<tbody[^>]*>(.*?)</tbody>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"<tbody[^>]*>(.*?)</tbody>", RegexOptions.Singleline | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex TbodyRegex();
 
-    [GeneratedRegex(@"<tr[^>]*>.*?</tr>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"<tr[^>]*>.*?</tr>", RegexOptions.Singleline | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex TrRegex();
 
-    [GeneratedRegex(@"(<table[^>]*>[\s\S]*?Seguros\s+Atlántida[\s\S]*?Asegurado[\s\S]*?</table>)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(<table[^>]*>[\s\S]*?Seguros\s+Atlántida[\s\S]*?Asegurado[\s\S]*?</table>)", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex TablaFirmasRegex();
 
     private static string AplicarReemplazoBidireccional(string html, string codigoVariable, string valorFinal)

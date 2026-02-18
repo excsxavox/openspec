@@ -474,169 +474,223 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         string codigoCatalogo,
         CancellationToken cancellationToken = default)
     {
-        const int timeoutSegundos = 15; // Timeout de 15 segundos para búsquedas de catálogo
+        const int timeoutSegundos = 15;
         
         try
         {
-            // Crear un CancellationToken con timeout explícito para evitar esperas indefinidas
-            using var ctsConTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            ctsConTimeout.CancelAfter(TimeSpan.FromSeconds(timeoutSegundos));
-            
-            var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
-                codigoCatalogo,
-                idEmpresa: null,
-                ctsConTimeout.Token);
-
-            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
+            var catalogoCompleto = await ObtenerCatalogoCompletoConTimeoutAsync(codigoCatalogo, timeoutSegundos, cancellationToken);
+            if (catalogoCompleto == null)
             {
                 return null;
             }
 
-            // Deserializar el catálogo completo
-            var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(
-                respuesta.DatosJson,
-                JsonSerializerOptionsHelper.CaseInsensitive);
-
-            if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
-            {
-                return null;
-            }
-
-            // Buscar el detalle que coincida con el GUID
-            var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
-                d.IdCatalogoDetalles == idCatalogoDetalles);
-
-            if (detalle == null)
-            {
-                _loggerEventGrid.Warning(
-                    $"No se encontró el registro en el catálogo '{codigoCatalogo}' con el GUID especificado",
-                    new Dictionary<string, string>
-                    {
-                        { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
-                        { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
-                        { "TotalDetallesEnCatalogo", catalogoCompleto.Detalles.Count.ToString() }
-                    });
-                return null;
-            }
-
-            // Si el registro está inactivo, aún así retornamos el CodigoAffinity si existe
-            if (!detalle.Activo)
-            {
-                _loggerEventGrid.Warning(
-                    $"El registro en el catálogo '{codigoCatalogo}' con el GUID especificado está inactivo, pero se retornará el CodigoAffinity si existe",
-                    new Dictionary<string, string>
-                    {
-                        { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
-                        { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
-                        { "NombreDetalle", detalle.Valor ?? "N/A" },
-                        { "Activo", detalle.Activo.ToString() }
-                    });
-            }
-
-            if (string.IsNullOrWhiteSpace(detalle.CodigoAffinity))
-            {
-                _loggerEventGrid.Warning(
-                    $"El registro en el catálogo '{codigoCatalogo}' con el GUID especificado no tiene CodigoAffinity configurado",
-                    new Dictionary<string, string>
-                    {
-                        { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
-                        { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
-                        { "NombreDetalle", detalle.Valor ?? "N/A" },
-                        { "Activo", detalle.Activo.ToString() }
-                    });
-                return null;
-            }
-
-            return detalle.CodigoAffinity;
+            return ObtenerCodigoAffinityDesdeDetalle(catalogoCompleto, idCatalogoDetalles, codigoCatalogo);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested == false)
+        catch (OperationCanceledException)
         {
-            // Timeout específico - el CancellationTokenSource fue cancelado por timeout
-            _loggerEventGrid.Warning(
-                $"Timeout al obtener catálogo '{codigoCatalogo}' después de {timeoutSegundos} segundos",
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
-                    { "TimeoutSegundos", timeoutSegundos.ToString() }
-                });
-            return null;
+            return ManejarTimeout(codigoCatalogo, idCatalogoDetalles, timeoutSegundos);
         }
         catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.DeadlineExceeded)
         {
-            // Timeout específico de gRPC
-            _loggerEventGrid.Warning(
-                $"Timeout gRPC al obtener catálogo '{codigoCatalogo}' (DeadlineExceeded)",
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
-                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
-                });
-            return null;
+            return ManejarTimeoutGrpc(codigoCatalogo, idCatalogoDetalles, rpcEx);
         }
         catch (RpcException rpcEx) when (rpcEx.StatusCode == Grpc.Core.StatusCode.Unavailable)
         {
-            // Servicio no disponible temporalmente
-            _loggerEventGrid.Warning(
-                $"Servicio de catálogos no disponible temporalmente para '{codigoCatalogo}'",
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
-                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
-                });
-            return null;
+            return ManejarServicioNoDisponible(codigoCatalogo, idCatalogoDetalles, rpcEx);
         }
         catch (JsonException jsonEx)
         {
-            _loggerEventGrid.Error(
-                $"Error al deserializar respuesta del catálogo '{codigoCatalogo}'",
-                jsonEx,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() }
-                });
-            return null;
+            return ManejarErrorDeserializacion(codigoCatalogo, idCatalogoDetalles, jsonEx);
         }
         catch (RpcException rpcEx)
         {
-            // Detectar errores SSL específicos
-            if (rpcEx.StatusCode == Grpc.Core.StatusCode.Internal && 
-                rpcEx.Status.Detail?.Contains("SSL", StringComparison.OrdinalIgnoreCase) == true)
-            {
-                // Log adicional para errores SSL
-            }
-            
-            _loggerEventGrid.Error(
-                $"Error gRPC al obtener catálogo '{codigoCatalogo}'",
-                rpcEx,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
-                    { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
-                    { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null },
-                    { "InnerExceptionType", rpcEx.InnerException?.GetType().Name ?? "N/A" },
-                    { "InnerExceptionMessage", rpcEx.InnerException?.Message ?? "N/A" }
-                });
-            return null;
+            return ManejarErrorGrpcGenerico(codigoCatalogo, idCatalogoDetalles, rpcEx);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                $"Error inesperado al obtener CodigoAffinity desde GUID",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
-                    { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() }
-                });
+            return ManejarErrorInesperado(codigoCatalogo, idCatalogoDetalles, ex);
+        }
+    }
+
+    private async Task<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto?> ObtenerCatalogoCompletoConTimeoutAsync(
+        string codigoCatalogo,
+        int timeoutSegundos,
+        CancellationToken cancellationToken)
+    {
+        using var ctsConTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        ctsConTimeout.CancelAfter(TimeSpan.FromSeconds(timeoutSegundos));
+        
+        var respuesta = await _grpcClientes.CatalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
+            codigoCatalogo,
+            idEmpresa: null,
+            ctsConTimeout.Token);
+
+        if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
+        {
             return null;
         }
+
+        var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(
+            respuesta.DatosJson,
+            JsonSerializerOptionsHelper.CaseInsensitive);
+
+        return catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0 ? null : catalogoCompleto;
+    }
+
+    private string? ObtenerCodigoAffinityDesdeDetalle(
+        SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto catalogoCompleto,
+        Guid idCatalogoDetalles,
+        string codigoCatalogo)
+    {
+        var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
+            d.IdCatalogoDetalles == idCatalogoDetalles);
+
+        if (detalle == null)
+        {
+            LogDetalleNoEncontrado(codigoCatalogo, idCatalogoDetalles, catalogoCompleto.Detalles.Count);
+            return null;
+        }
+
+        if (!detalle.Activo)
+        {
+            LogDetalleInactivo(codigoCatalogo, idCatalogoDetalles, detalle.Valor);
+        }
+
+        if (string.IsNullOrWhiteSpace(detalle.CodigoAffinity))
+        {
+            LogCodigoAffinityNoConfigurado(codigoCatalogo, idCatalogoDetalles, detalle.Valor, detalle.Activo);
+            return null;
+        }
+
+        return detalle.CodigoAffinity;
+    }
+
+    private void LogDetalleNoEncontrado(string codigoCatalogo, Guid idCatalogoDetalles, int totalDetalles)
+    {
+        _loggerEventGrid.Warning(
+            $"No se encontró el registro en el catálogo '{codigoCatalogo}' con el GUID especificado",
+            new Dictionary<string, string>
+            {
+                { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                { "TotalDetallesEnCatalogo", totalDetalles.ToString() }
+            });
+    }
+
+    private void LogDetalleInactivo(string codigoCatalogo, Guid idCatalogoDetalles, string? nombreDetalle)
+    {
+        _loggerEventGrid.Warning(
+            $"El registro en el catálogo '{codigoCatalogo}' con el GUID especificado está inactivo, pero se retornará el CodigoAffinity si existe",
+            new Dictionary<string, string>
+            {
+                { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                { "NombreDetalle", nombreDetalle ?? "N/A" },
+                { "Activo", "False" }
+            });
+    }
+
+    private void LogCodigoAffinityNoConfigurado(string codigoCatalogo, Guid idCatalogoDetalles, string? nombreDetalle, bool activo)
+    {
+        _loggerEventGrid.Warning(
+            $"El registro en el catálogo '{codigoCatalogo}' con el GUID especificado no tiene CodigoAffinity configurado",
+            new Dictionary<string, string>
+            {
+                { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                { "NombreDetalle", nombreDetalle ?? "N/A" },
+                { "Activo", activo.ToString() }
+            });
+    }
+
+    private string? ManejarTimeout(string codigoCatalogo, Guid idCatalogoDetalles, int timeoutSegundos)
+    {
+        _loggerEventGrid.Warning(
+            $"Timeout al obtener catálogo '{codigoCatalogo}' después de {timeoutSegundos} segundos",
+            new Dictionary<string, string>
+            {
+                { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                { "TimeoutSegundos", timeoutSegundos.ToString() }
+            });
+        return null;
+    }
+
+    private string? ManejarTimeoutGrpc(string codigoCatalogo, Guid idCatalogoDetalles, RpcException rpcEx)
+    {
+        _loggerEventGrid.Warning(
+            $"Timeout gRPC al obtener catálogo '{codigoCatalogo}' (DeadlineExceeded)",
+            new Dictionary<string, string>
+            {
+                { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
+            });
+        return null;
+    }
+
+    private string? ManejarServicioNoDisponible(string codigoCatalogo, Guid idCatalogoDetalles, RpcException rpcEx)
+    {
+        _loggerEventGrid.Warning(
+            $"Servicio de catálogos no disponible temporalmente para '{codigoCatalogo}'",
+            new Dictionary<string, string>
+            {
+                { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null }
+            });
+        return null;
+    }
+
+    private string? ManejarErrorDeserializacion(string codigoCatalogo, Guid idCatalogoDetalles, JsonException jsonEx)
+    {
+        _loggerEventGrid.Error(
+            $"Error al deserializar respuesta del catálogo '{codigoCatalogo}'",
+            jsonEx,
+            new Dictionary<string, string>
+            {
+                { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() }
+            });
+        return null;
+    }
+
+    private string? ManejarErrorGrpcGenerico(string codigoCatalogo, Guid idCatalogoDetalles, RpcException rpcEx)
+    {
+        if (rpcEx.StatusCode == Grpc.Core.StatusCode.Internal && 
+            rpcEx.Status.Detail?.Contains("SSL", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            // Log adicional para errores SSL
+        }
+        
+        _loggerEventGrid.Error(
+            $"Error gRPC al obtener catálogo '{codigoCatalogo}'",
+            rpcEx,
+            new Dictionary<string, string>
+            {
+                { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() },
+                { ClavesLoggingInfra.StatusCode, rpcEx.StatusCode.ToString() },
+                { ClavesLoggingInfra.StatusDetail, rpcEx.Status.Detail ?? ValoresAdicionales.Null },
+                { "InnerExceptionType", rpcEx.InnerException?.GetType().Name ?? "N/A" },
+                { "InnerExceptionMessage", rpcEx.InnerException?.Message ?? "N/A" }
+            });
+        return null;
+    }
+
+    private string? ManejarErrorInesperado(string codigoCatalogo, Guid idCatalogoDetalles, Exception ex)
+    {
+        _loggerEventGrid.Error(
+            $"Error inesperado al obtener CodigoAffinity desde GUID",
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClavesLoggingInfra.CodigoCatalogo, codigoCatalogo },
+                { ClavesLoggingInfra.IdCatalogoDetalles, idCatalogoDetalles.ToString() }
+            });
+        return null;
     }
 
     private async Task<List<JsonElement>?> ObtenerTiposIdentificacionDesdeCatalogoAsync(CancellationToken cancellationToken)

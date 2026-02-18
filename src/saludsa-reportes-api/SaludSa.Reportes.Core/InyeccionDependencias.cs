@@ -38,6 +38,10 @@ public static class InyeccionDependencias
         services.AddScoped<ReporteCasosDeUsoSiniestros>();
         services.AddScoped<ReporteCasosDeUsoDigitalizacion>();
         services.AddScoped<ReporteCasosDeUsoRequerimientos>();
+        
+        // Registrar grupos de casos de uso (reduce parámetros del constructor principal)
+        services.AddScoped<ReporteCasosDeUsoOperativos>();
+        services.AddScoped<ReporteCasosDeUsoAdministrativos>();
         services.AddScoped<ReporteCasosDeUsoAgrupados>();
         
         // Registrar servicios de exportación

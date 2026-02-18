@@ -48,20 +48,35 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
     {
         var numeroPoliza = datos.IdContratoAffinity?.ToString();
 
+        // Para bienes: usar datos del contratante si están disponibles (solicitante = contratante, asegurado = representante legal)
+        // Para personas: usar datos del titular (comportamiento original)
+        var datosSolicitante = datos.DatosContratante ?? datos.DatosRegistro.DatosTitular;
+        
+        System.Console.WriteLine($"[DEBUG] ConstruccionRequestServicio.ConstruirRequestConRegistro - DatosContratanteEsNull: {datos.DatosContratante == null}, UsandoDatosContratante: {datos.DatosContratante != null}");
+        System.Console.WriteLine($"[DEBUG] DatosSolicitante - NombresCompletos: {datosSolicitante.NombresCompletos ?? "null"}, NumeroIdentificacion: {datosSolicitante.NumeroIdentificacion ?? "null"}");
+        System.Console.WriteLine($"[DEBUG] DatosAsegurado - AseguradoNombresCompletos: {datos.AseguradoNombresCompletos ?? "null"}, AseguradoEmail: {datos.AseguradoEmail ?? "null"}, AseguradoTelefono: {datos.AseguradoTelefono ?? "null"}");
+        System.Console.WriteLine($"[DEBUG] DatosSolicitanteAdicionales - SolicitanteDireccion: {datos.SolicitanteDireccion ?? "null"}, SolicitanteEmail: {datos.SolicitanteEmail ?? "null"}");
+
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa,
             idTipoCliente: datos.DatosRegistro.IdTipoCliente,
             idPlan: datos.Venta.IdPlan,
             idTipoPago: datos.DatosRegistro.IdTipoPago,
             IdGrupoProducto: datos.Venta.IdGrupoProducto,
-            NombresCompletos: datos.DatosRegistro.DatosTitular.NombresCompletos,
-            SoloNombres: datos.DatosRegistro.DatosTitular.Nombres,
-            SoloApellidos: datos.DatosRegistro.DatosTitular.Apellidos,
-            NumeroIdentificacion: datos.DatosRegistro.DatosTitular.NumeroIdentificacion,
-            TipoIdentificacion: datos.DatosRegistro.DatosTitular.TipoIdentificacion,
-            TipoIdentificacion2: datos.DatosRegistro.DatosTitular.TipoIdentificacion2,
+            NombresCompletos: datosSolicitante.NombresCompletos,
+            SoloNombres: datosSolicitante.Nombres,
+            SoloApellidos: datosSolicitante.Apellidos,
+            NumeroIdentificacion: datosSolicitante.NumeroIdentificacion,
+            TipoIdentificacion: datosSolicitante.TipoIdentificacion,
+            TipoIdentificacion2: datosSolicitante.TipoIdentificacion2,
             NumeroIdentificacion2: datos.DatosRegistro.IntervinienteFacturacion?.NumeroIdentificacion,
-            FechaNacimiento: datos.DatosRegistro.DatosTitular.FechaNacimiento,
+            FechaNacimiento: datosSolicitante.FechaNacimiento,
+            AseguradoNombresCompletos: datos.AseguradoNombresCompletos,
+            AseguradoEmail: datos.AseguradoEmail,
+            AseguradoTelefono: datos.AseguradoTelefono,
+            AseguradoCiudad: datos.AseguradoCiudad,
+            SolicitanteDireccion: datos.SolicitanteDireccion,
+            SolicitanteEmail: datos.SolicitanteEmail,
             NombrePlan: datos.PlanNombre,
             NumeroPoliza: numeroPoliza,
             PrecioMensual: datos.Venta.Monto,
