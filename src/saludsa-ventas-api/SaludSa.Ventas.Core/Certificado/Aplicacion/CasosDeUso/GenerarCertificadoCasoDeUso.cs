@@ -298,9 +298,9 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (EsVariableCoberturas(codigoVariable))
             return datos.HtmlCoberturas ?? string.Empty;
 
-        // [@prmTipoCuenta] → TipoCuenta
+        // [@prmTipoCuenta] → TipoCuenta (limpio, sin números)
         if (EsVariableTipoCuenta(codigoVariable))
-            return datos.TipoCuenta ?? string.Empty;
+            return LimpiarTipoCuenta(datos.TipoCuenta ?? string.Empty);
 
         // [@prmNCuenta] → NumeroCuenta
         if (EsVariableNumeroCuenta(codigoVariable))
@@ -309,6 +309,10 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         // [@prmFecha] → Fecha actual automática
         if (EsVariableFecha(codigoVariable))
             return DateTime.Now.ToString("dd/MM/yyyy");
+
+        // [@prmPlan] → Nombre del plan (NO el ID)
+        if (EsVariablePlan(codigoVariable))
+            return datos.NombrePlan ?? string.Empty;
 
         return null; // No es una variable especial, usar reflexión
     }
@@ -335,6 +339,31 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         var codigoLimpio = codigo.Trim('[', ']');
         return codigoLimpio.Equals("@prmFecha", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool EsVariablePlan(string codigo)
+    {
+        var codigoLimpio = codigo.Trim('[', ']');
+        return codigoLimpio.Equals("@prmPlan", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Limpia el valor de TipoCuenta removiendo números y espacios adicionales
+    /// Ejemplos: "CUENTA 14" → "CUENTA", "TRANSFERENCIA 2" → "TRANSFERENCIA", "TARJETA 5" → "TARJETA"
+    /// </summary>
+    private static string LimpiarTipoCuenta(string tipoCuenta)
+    {
+        if (string.IsNullOrWhiteSpace(tipoCuenta))
+            return string.Empty;
+
+        // Remover números y espacios múltiples
+        var tipoLimpio = System.Text.RegularExpressions.Regex.Replace(tipoCuenta, @"\d+", "")
+            .Trim();
+
+        // Remover espacios múltiples
+        tipoLimpio = System.Text.RegularExpressions.Regex.Replace(tipoLimpio, @"\s+", " ");
+
+        return tipoLimpio;
     }
 
 
