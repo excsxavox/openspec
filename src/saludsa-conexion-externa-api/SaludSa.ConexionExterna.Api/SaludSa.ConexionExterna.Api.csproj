@@ -19,7 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
     <ProjectReference Include="..\SaludSa.ConexionExterna.Core\SaludSa.ConexionExterna.Core.csproj" />
-    <ProjectReference Include="..\SaludSa.ConexionExterna.Infraestructura\SaludSa.ConexionExterna.Infraestructura\SaludSa.ConexionExterna.Infraestructura.csproj" />
+    <ProjectReference Include="..\SaludSa.ConexionExterna.Infraestructura\SaludSa.ConexionExterna.Infraestructura.csproj" />
   </ItemGroup>
 
   <!-- Archivo Proto para gRPC -->

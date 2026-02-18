@@ -1,5 +1,6 @@
 using Moq;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios;
@@ -66,24 +67,27 @@ public class ServicioDependientesPruebasUnitarias
     public async Task ObtenerDependientesAsync_ConRespuestaExitosa_DeberiaRetornarDependientes()
     {
         const string numeroCertificado = "CERT-123";
-        var dependientesEsperados = new List<DependienteExternoDto>
+        var respuestaGrpc = new ObtenerDependientesResponse
         {
-            new()
-            {
-                Dependent_id = 1,
-                Identification = "1234567890",
-                Identification_type = "Cédula",
-                Names = "Juan",
-                Surnames = "Pérez",
-                Relationship = "Hijo",
-                Gender = "M",
-                Age = 10
-            }
+            Exito = true,
+            Mensaje = "Dependientes obtenidos exitosamente"
         };
+        respuestaGrpc.Dependientes.Add(new DependienteDto
+        {
+            DependentId = 1,
+            Identification = "1234567890",
+            IdentificationType = "Cédula",
+            Names = "Juan",
+            Surnames = "Pérez",
+            Birthdate = "01-01-2000",
+            Relationship = "Hijo",
+            Gender = "M",
+            Age = 10
+        });
 
         _mockConexionExternaGrpcClient
             .Setup(c => c.ObtenerDependientesAsync(numeroCertificado, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(dependientesEsperados);
+            .ReturnsAsync(respuestaGrpc);
 
         var servicio = CrearServicio(
             _mockConexionExternaGrpcClient.Object,
@@ -94,6 +98,7 @@ public class ServicioDependientesPruebasUnitarias
         Assert.Single(resultado);
         Assert.Equal(1, resultado[0].Dependent_id);
         Assert.Equal("Juan", resultado[0].Names);
+        Assert.Equal("1234567890", resultado[0].Identification);
         _mockConexionExternaGrpcClient.Verify(
             c => c.ObtenerDependientesAsync(numeroCertificado, It.IsAny<CancellationToken>()),
             Times.Once);
@@ -103,9 +108,15 @@ public class ServicioDependientesPruebasUnitarias
     public async Task ObtenerDependientesAsync_ConListaVacia_DeberiaRetornarListaVacia()
     {
         const string numeroCertificado = "CERT-123";
+        var respuestaGrpc = new ObtenerDependientesResponse
+        {
+            Exito = true,
+            Mensaje = "Dependientes obtenidos exitosamente"
+        };
+
         _mockConexionExternaGrpcClient
             .Setup(c => c.ObtenerDependientesAsync(numeroCertificado, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<DependienteExternoDto>());
+            .ReturnsAsync(respuestaGrpc);
 
         var servicio = CrearServicio(
             _mockConexionExternaGrpcClient.Object,
@@ -114,6 +125,34 @@ public class ServicioDependientesPruebasUnitarias
         var resultado = await servicio.ObtenerDependientesAsync(numeroCertificado);
 
         Assert.Empty(resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerDependientesAsync_ConRespuestaExitoFalse_DeberiaRetornarListaVaciaYLoguearWarning()
+    {
+        const string numeroCertificado = "CERT-123";
+        var respuestaGrpc = new ObtenerDependientesResponse
+        {
+            Exito = false,
+            Mensaje = "Error al obtener dependientes"
+        };
+
+        _mockConexionExternaGrpcClient
+            .Setup(c => c.ObtenerDependientesAsync(numeroCertificado, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuestaGrpc);
+
+        var servicio = CrearServicio(
+            _mockConexionExternaGrpcClient.Object,
+            _mockLogger.Object);
+
+        var resultado = await servicio.ObtenerDependientesAsync(numeroCertificado);
+
+        Assert.Empty(resultado);
+        _mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(s => s.Contains("Error al obtener dependientes desde gRPC")),
+                It.Is<Dictionary<string, string>>(d => d.ContainsKey("NumeroCertificado"))),
+            Times.Once);
     }
 
     [Fact]

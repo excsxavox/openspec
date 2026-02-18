@@ -1,4 +1,4 @@
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Compartido.Grpc.ConexionExterna;
 
 namespace SaludSa.Compartido.Grpc.Clientes;
 
@@ -12,8 +12,8 @@ public interface IConexionExternaGrpcClient
     /// </summary>
     /// <param name="numeroCertificado">Número de certificado del documento</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de dependientes o lista vacía si no hay dependientes o hay error</returns>
-    Task<List<DependienteExternoDto>> ObtenerDependientesAsync(
+    /// <returns>Respuesta gRPC con lista de dependientes</returns>
+    Task<ObtenerDependientesResponse> ObtenerDependientesAsync(
         string numeroCertificado,
         CancellationToken cancellationToken = default);
 
@@ -22,8 +22,8 @@ public interface IConexionExternaGrpcClient
     /// </summary>
     /// <param name="idContrato">ID del contrato (número de contrato)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Datos de pagos e instalmentos o null si hay error</returns>
-    Task<PagosInstalmentosExternoDto?> ObtenerPagosInstalmentosAsync(
+    /// <returns>Respuesta gRPC con datos de pagos e instalmentos</returns>
+    Task<ObtenerPagosInstalmentosResponse> ObtenerPagosInstalmentosAsync(
         string idContrato,
         CancellationToken cancellationToken = default);
 }

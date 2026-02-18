@@ -1,7 +1,6 @@
 using Grpc.Core;
 using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Compartido.Grpc.Clientes;
 
@@ -13,7 +12,6 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
     private const string CLAVE_LOG_STATUS = "Status";
     private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
     private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
-    private const string CLAVE_LOG_MENSAJE = "Mensaje";
 
     private readonly ConexionExternaGrpc.ConexionExternaGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
@@ -30,7 +28,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
     }
 
     /// <inheritdoc />
-    public async Task<List<DependienteExternoDto>> ObtenerDependientesAsync(
+    public async Task<ObtenerDependientesResponse> ObtenerDependientesAsync(
         string numeroCertificado,
         CancellationToken cancellationToken = default)
     {
@@ -41,32 +39,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                 NumeroCertificado = numeroCertificado
             };
 
-            var response = await _cliente.ObtenerDependientesAsync(request, cancellationToken: cancellationToken);
-
-            if (!response.Exito)
-            {
-                _loggerEventGrid.Warning(
-                    "Error al obtener dependientes desde gRPC",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
-                        { CLAVE_LOG_MENSAJE, response.Mensaje }
-                    });
-                return new List<DependienteExternoDto>();
-            }
-
-            return response.Dependientes.Select(d => new DependienteExternoDto
-            {
-                Dependent_id = d.DependentId,
-                Identification = d.Identification,
-                Identification_type = d.IdentificationType,
-                Names = d.Names,
-                Surnames = d.Surnames,
-                Birthdate = string.IsNullOrEmpty(d.Birthdate) ? null : d.Birthdate,
-                Relationship = d.Relationship,
-                Gender = d.Gender,
-                Age = d.Age
-            }).ToList();
+            return await _cliente.ObtenerDependientesAsync(request, cancellationToken: cancellationToken);
         }
         catch (RpcException ex)
         {
@@ -78,7 +51,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
                     { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
                 });
-            return new List<DependienteExternoDto>();
+            throw;
         }
         catch (Exception ex)
         {
@@ -89,12 +62,12 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                 {
                     { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado }
                 });
-            return new List<DependienteExternoDto>();
+            throw;
         }
     }
 
     /// <inheritdoc />
-    public async Task<PagosInstalmentosExternoDto?> ObtenerPagosInstalmentosAsync(
+    public async Task<ObtenerPagosInstalmentosResponse> ObtenerPagosInstalmentosAsync(
         string idContrato,
         CancellationToken cancellationToken = default)
     {
@@ -105,37 +78,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                 IdContrato = idContrato
             };
 
-            var response = await _cliente.ObtenerPagosInstalmentosAsync(request, cancellationToken: cancellationToken);
-
-            if (!response.Exito || response.Pagos == null)
-            {
-                _loggerEventGrid.Warning(
-                    "Error al obtener pagos desde gRPC",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_ID_CONTRATO, idContrato },
-                        { CLAVE_LOG_MENSAJE, response.Mensaje }
-                    });
-                return null;
-            }
-
-            return new PagosInstalmentosExternoDto
-            {
-                Total = (decimal)response.Pagos.Total,
-                TotalPaid = (decimal)response.Pagos.TotalPaid,
-                TotalCreditNote = (decimal)response.Pagos.TotalCreditNote,
-                Installments = response.Pagos.Installments.Select(i => new InstalmentoExternoDto
-                {
-                    PaymentInstallmentId = i.PaymentInstallmentId,
-                    ContractId = i.ContractId,
-                    PaymentInstallmentNumber = i.PaymentInstallmentNumber,
-                    DateToPay = string.IsNullOrEmpty(i.DateToPay) ? null : i.DateToPay,
-                    CreatedDate = string.IsNullOrEmpty(i.CreatedDate) ? null : i.CreatedDate,
-                    DatePaid = string.IsNullOrEmpty(i.DatePaid) ? null : i.DatePaid,
-                    InstallmentAmount = (decimal)i.InstallmentAmount,
-                    InstallmentStatusName = i.InstallmentStatusName
-                }).ToList()
-            };
+            return await _cliente.ObtenerPagosInstalmentosAsync(request, cancellationToken: cancellationToken);
         }
         catch (RpcException ex)
         {
@@ -147,7 +90,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { CLAVE_LOG_ID_CONTRATO, idContrato },
                     { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
                 });
-            return null;
+            throw;
         }
         catch (Exception ex)
         {
@@ -158,7 +101,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                 {
                     { CLAVE_LOG_ID_CONTRATO, idContrato }
                 });
-            return null;
+            throw;
         }
     }
 }

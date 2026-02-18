@@ -1,4 +1,5 @@
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
@@ -11,6 +12,7 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioDependientes : IServicioDependientes
 {
     private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
+    private const string CLAVE_LOG_MENSAJE = "Mensaje";
 
     private readonly IConexionExternaGrpcClient _conexionExternaGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
@@ -46,11 +48,34 @@ public class ServicioDependientes : IServicioDependientes
 
         try
         {
-            var dependientes = await _conexionExternaGrpcClient.ObtenerDependientesAsync(
+            var response = await _conexionExternaGrpcClient.ObtenerDependientesAsync(
                 numeroCertificado,
                 cancellationToken);
 
-            return dependientes;
+            if (!response.Exito)
+            {
+                _loggerEventGrid.Warning(
+                    "Error al obtener dependientes desde gRPC",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_NUMERO_CERTIFICADO, numeroCertificado },
+                        { CLAVE_LOG_MENSAJE, response.Mensaje }
+                    });
+                return new List<DependienteExternoDto>();
+            }
+
+            return response.Dependientes.Select(d => new DependienteExternoDto
+            {
+                Dependent_id = d.DependentId,
+                Identification = d.Identification,
+                Identification_type = d.IdentificationType,
+                Names = d.Names,
+                Surnames = d.Surnames,
+                Birthdate = string.IsNullOrEmpty(d.Birthdate) ? null : d.Birthdate,
+                Relationship = d.Relationship,
+                Gender = d.Gender,
+                Age = d.Age
+            }).ToList();
         }
         catch (Exception ex)
         {

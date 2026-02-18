@@ -1,4 +1,5 @@
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
@@ -11,6 +12,7 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
 {
     private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
+    private const string CLAVE_LOG_MENSAJE = "Mensaje";
 
     private readonly IConexionExternaGrpcClient _conexionExternaGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
@@ -46,11 +48,39 @@ public class ServicioPagosInstalmentos : IServicioPagosInstalmentos
 
         try
         {
-            var pagos = await _conexionExternaGrpcClient.ObtenerPagosInstalmentosAsync(
+            var response = await _conexionExternaGrpcClient.ObtenerPagosInstalmentosAsync(
                 idContrato,
                 cancellationToken);
 
-            return pagos;
+            if (!response.Exito || response.Pagos == null)
+            {
+                _loggerEventGrid.Warning(
+                    "Error al obtener pagos desde gRPC",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_ID_CONTRATO, idContrato },
+                        { CLAVE_LOG_MENSAJE, response.Mensaje }
+                    });
+                return null;
+            }
+
+            return new PagosInstalmentosExternoDto
+            {
+                Total = (decimal)response.Pagos.Total,
+                TotalPaid = (decimal)response.Pagos.TotalPaid,
+                TotalCreditNote = (decimal)response.Pagos.TotalCreditNote,
+                Installments = response.Pagos.Installments.Select(i => new InstalmentoExternoDto
+                {
+                    PaymentInstallmentId = i.PaymentInstallmentId,
+                    ContractId = i.ContractId,
+                    PaymentInstallmentNumber = i.PaymentInstallmentNumber,
+                    DateToPay = string.IsNullOrEmpty(i.DateToPay) ? null : i.DateToPay,
+                    CreatedDate = string.IsNullOrEmpty(i.CreatedDate) ? null : i.CreatedDate,
+                    DatePaid = string.IsNullOrEmpty(i.DatePaid) ? null : i.DatePaid,
+                    InstallmentAmount = (decimal)i.InstallmentAmount,
+                    InstallmentStatusName = i.InstallmentStatusName
+                }).ToList()
+            };
         }
         catch (Exception ex)
         {
