@@ -4,6 +4,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Helpers;
 
@@ -48,25 +49,63 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
         };
     }
 
-    private static Cliente CrearCliente(Guid idCliente, Guid? idIntervinientes = null)
+    private static ClienteEntity CrearCliente(Guid idCliente, Guid? idIntervinientes = null)
     {
-        return new Cliente
+        // Si idIntervinientes es null o Guid.Empty, usar un Guid válido para crear el cliente
+        // Luego usar reflection para establecer el valor real si es necesario
+        var idIntervinientesParaCrear = (idIntervinientes.HasValue && idIntervinientes.Value != Guid.Empty) 
+            ? idIntervinientes.Value 
+            : Guid.NewGuid();
+        
+        var configuracion = new ClienteEntity.ClienteConfiguracion();
+        var cliente = new ClienteEntity(idIntervinientesParaCrear, configuracion, "test-user");
+        
+        // Usar reflection para establecer IdClientes ya que es privado
+        var idClientesProperty = typeof(ClienteEntity).GetProperty("IdClientes", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+        if (idClientesProperty != null)
         {
-            IdClientes = idCliente,
-            IdIntervinientes = idIntervinientes ?? Guid.Empty,
-            Activo = true
-        };
+            var setter = idClientesProperty.GetSetMethod(nonPublic: true);
+            setter?.Invoke(cliente, new object[] { idCliente });
+        }
+        
+        // Si se necesita IdIntervinientes como Guid.Empty, establecerlo usando reflection
+        if (idIntervinientes.HasValue && idIntervinientes.Value == Guid.Empty)
+        {
+            var idIntervinientesProperty = typeof(ClienteEntity).GetProperty("IdIntervinientes", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            if (idIntervinientesProperty != null)
+            {
+                var setter = idIntervinientesProperty.GetSetMethod(nonPublic: true);
+                setter?.Invoke(cliente, new object[] { Guid.Empty });
+            }
+        }
+        
+        return cliente;
     }
 
     private static Interviniente CrearInterviniente(Guid idInterviniente, string? direccion = null, string? correo = null)
     {
-        return new Interviniente
+        var datosInterviniente = new DatosInterviniente(
+            IdCompania: Guid.NewGuid(),
+            IdCatTipoIdentificacion: "CED",
+            NumeroIdentificacion: "1234567890",
+            Nombres: "Juan",
+            Apellidos: "Pérez",
+            IdCatProvincia: "PICHINCHA",
+            IdCatCiudad: "QUITO",
+            Direccion: direccion ?? "Calle Principal 123",
+            CorreoElectronico: correo ?? "test@test.com");
+        
+        var interviniente = new Interviniente(datosInterviniente, "test-user");
+        
+        // Usar reflection para establecer IdIntervinientes ya que es privado
+        var idIntervinientesProperty = typeof(Interviniente).GetProperty("IdIntervinientes", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+        if (idIntervinientesProperty != null)
         {
-            IdIntervinientes = idInterviniente,
-            Direccion = direccion ?? "Calle Principal 123",
-            CorreoElectronico = correo ?? "test@test.com",
-            Activo = true
-        };
+            var setter = idIntervinientesProperty.GetSetMethod(nonPublic: true);
+            setter?.Invoke(interviniente, new object[] { idInterviniente });
+        }
+        
+        return interviniente;
     }
 
     private static Contacto CrearContacto(Guid idContacto, Guid idCliente, string? idCatTipoContacto = null, bool activo = true)
@@ -202,7 +241,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         _mockClienteRepositorio
             .Setup(x => x.ObtenerPorIdAsync(idClienteContratante, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Cliente?)null);
+            .ReturnsAsync((ClienteEntity?)null);
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
@@ -568,17 +607,34 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
         var clienteContratante = CrearCliente(idClienteContratante, idInterviniente);
         var interviniente = CrearInterviniente(idInterviniente);
         
+        // Crear contacto con valores válidos primero (la entidad requiere nombres y apellidos)
         var configuracion = new Contacto.ContactoConfiguracion
         {
             IdCatTipoContacto = idTipoContactoRepresentanteLegal.ToString(),
             Identificacion = "1234567890",
-            Nombres = "",
-            Apellidos = "",
+            Nombres = "ValorTemporal",
+            Apellidos = "ValorTemporal",
             Correo = "test@test.com",
             Telefonos = "0987654321",
             IdAffinity = null
         };
         var contactoSinNombres = new Contacto(idClienteContratante, configuracion, "test-user");
+        
+        // Usar reflection para establecer nombres y apellidos vacíos después de la creación
+        var nombresProperty = typeof(Contacto).GetProperty("Nombres", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+        var apellidosProperty = typeof(Contacto).GetProperty("Apellidos", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+        
+        if (nombresProperty != null)
+        {
+            var setter = nombresProperty.GetSetMethod(nonPublic: true);
+            setter?.Invoke(contactoSinNombres, new object[] { "" });
+        }
+        
+        if (apellidosProperty != null)
+        {
+            var setter = apellidosProperty.GetSetMethod(nonPublic: true);
+            setter?.Invoke(contactoSinNombres, new object[] { "" });
+        }
 
         _mockClienteRepositorio
             .Setup(x => x.ObtenerPorIdAsync(idClienteContratante, It.IsAny<CancellationToken>()))

@@ -346,14 +346,31 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
 
         try
         {
-            
             // Usar gRPC para obtener el catálogo maestro con detalles por código
-            var respuesta = await _dependenciasAdicionales.CatalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
-                "TIPO_CONTACTO",
-                idEmpresa: null,
-                cancellationToken);
+            // Envolver en try-catch adicional para asegurar que cualquier RpcException sea capturada
+            CatalogoRespuestaDto? respuesta = null;
+            try
+            {
+                respuesta = await _dependenciasAdicionales.CatalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
+                    "TIPO_CONTACTO",
+                    idEmpresa: null,
+                    cancellationToken);
+            }
+            catch (RpcException rpcExInner)
+            {
+                // Capturar RpcException específicamente aquí para evitar propagación
+                _loggerEventGrid.Warning(
+                    "Error gRPC al obtener catálogo TIPO_CONTACTO (capturado en nivel interno)",
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLoggingCodigoTipoContacto, codigoTipoContacto },
+                        { "StatusCode", rpcExInner.StatusCode.ToString() },
+                        { ClaveLoggingMensaje, rpcExInner.Message }
+                    });
+                return null;
+            }
             
-            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
+            if (respuesta == null || !respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
             {
                 
                 _loggerEventGrid.Warning(

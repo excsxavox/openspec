@@ -154,6 +154,18 @@ public static class DatosBienesEnriquecerHelper
             new ConsultarContactosFiltros(),
             cancellationToken);
         
+        if (contactosContratante == null || contactosContratante.Count == 0)
+        {
+            loggerEventGrid.Info(
+                "No se encontraron contactos para el cliente contratante",
+                new Dictionary<string, string>
+                {
+                    { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                    { "TotalContactos", "0" }
+                });
+            return (null, null, null);
+        }
+        
         var contactoRepresentanteLegal = contactosContratante
             .FirstOrDefault(c => c.Activo && 
                 Guid.TryParse(c.IdCatTipoContacto, out var guidTipoContacto) && 
