@@ -109,7 +109,10 @@ public class ReporteOperativoControladorPruebasUnitarias
         var requerimientos = new ReporteCasosDeUsoRequerimientos(
             new ConsultarRequerimientosCasoDeUso(mockRequerimientosRepo.Object));
 
-        return new ReporteCasosDeUsoAgrupados(ventas, desempeno, cuotasCobradas, alertas, movimientoAgencias, siniestros, digitalizacion, requerimientos);
+        var operativos = new ReporteCasosDeUsoOperativos(ventas, desempeno, cuotasCobradas, alertas);
+        var administrativos = new ReporteCasosDeUsoAdministrativos(movimientoAgencias, siniestros, digitalizacion, requerimientos);
+
+        return new ReporteCasosDeUsoAgrupados(operativos, administrativos);
     }
 
     #region ObtenerFiltrosAlertas
@@ -188,7 +191,10 @@ public class ReporteOperativoControladorPruebasUnitarias
         var requerimientos = new ReporteCasosDeUsoRequerimientos(
             new ConsultarRequerimientosCasoDeUso(mockRequerimientosRepo.Object));
 
-        var casosDeUso = new ReporteCasosDeUsoAgrupados(ventas, desempeno, cuotasCobradas, alertas, movimientoAgencias, siniestros, digitalizacion, requerimientos);
+        var operativos = new ReporteCasosDeUsoOperativos(ventas, desempeno, cuotasCobradas, alertas);
+        var administrativos = new ReporteCasosDeUsoAdministrativos(movimientoAgencias, siniestros, digitalizacion, requerimientos);
+
+        var casosDeUso = new ReporteCasosDeUsoAgrupados(operativos, administrativos);
 
         var exportService = CrearExportServiceMinimo();
 
