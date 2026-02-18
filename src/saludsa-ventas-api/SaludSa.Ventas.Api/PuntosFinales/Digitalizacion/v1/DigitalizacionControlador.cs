@@ -56,18 +56,23 @@ public class DigitalizacionControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Consulta una lista de ventas para digitalización con información de clientes y filtros opcionales
-    /// Reutiliza la misma lógica de consulta de ventas
+    /// Consulta una lista de ventas para digitalización con información de clientes y filtros opcionales.
+    /// Igual que Reportes: POST con body, soporta FiltrosDinamicos para zonificación dinámica (region, zona, agencia, sucursal, lugar).
+    /// Paginación en query params: ?pagina=1&amp;tamanoPagina=25
     /// </summary>
-    /// <param name="request">Parámetros de consulta con filtros opcionales</param>
+    /// <param name="request">Filtros de consulta en body (sponsor, estado, fechas, FiltrosDinamicos para zonificación)</param>
+    /// <param name="pagina">Número de página (query param)</param>
+    /// <param name="tamanoPagina">Tamaño de página (query param)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de ventas con información de clientes que coinciden con los filtros</returns>
-    [HttpGet("buscar")]
+    [HttpPost("buscar")]
     [ProducesResponseType(typeof(RespuestaApi<RespuestaConsultaRepositorio<VentaConClienteDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarDigitalizacion(
-        [FromQuery] ConsultarDigitalizacionRequest? request = null,
+        [FromBody] ConsultarDigitalizacionRequest? request = null,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -84,10 +89,9 @@ public class DigitalizacionControlador : VentasControladorBase
                     cancellationToken);
             }
 
-            // Parsear Zona (GUID como string) a Guid? para el filtro
-            Guid? idJerarquiaZona = null;
-            if (!string.IsNullOrWhiteSpace(request.Zona) && Guid.TryParse(request.Zona, out var zonaGuid) && zonaGuid != Guid.Empty)
-                idJerarquiaZona = zonaGuid;
+            // Extraer zonificación dinámica (zona, agencia, lugar) desde request y FiltrosDinamicos
+            var idJerarquiaZona = FiltrosZonificacionDigitalizacionHelper.ExtraerIdJerarquiaZona(request);
+            var idLugar = FiltrosZonificacionDigitalizacionHelper.ExtraerIdLugar(request);
 
             // Construir el request con los filtros disponibles
             var parametros = new ParametrosConsultaDigitalizacion(
@@ -96,6 +100,7 @@ public class DigitalizacionControlador : VentasControladorBase
                 IdProducto: request.Producto,
                 IdPlan: request.Plan,
                 IdJerarquiaZona: idJerarquiaZona,
+                IdLugar: idLugar,
                 FechaVentaDesde: request.FechaDesde,
                 FechaVentaHasta: request.FechaHasta,
                 IdsClientes: idsClientes);
@@ -116,8 +121,8 @@ public class DigitalizacionControlador : VentasControladorBase
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
                 consultarVentasRequest,
                 idCompania,
-                request.Pagina,
-                request.TamanoPagina,
+                pagina,
+                tamanoPagina,
                 cancellationToken);
 
             return this.RespuestaDesdeRepositorio(resultado, "Digitalización consultada exitosamente");

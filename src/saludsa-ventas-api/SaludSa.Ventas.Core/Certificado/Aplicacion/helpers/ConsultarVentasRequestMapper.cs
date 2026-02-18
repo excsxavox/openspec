@@ -13,6 +13,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// <param name="IdProducto">ID del producto (opcional)</param>
 /// <param name="IdPlan">ID del plan (opcional)</param>
 /// <param name="IdJerarquiaZona">ID de jerarquía zona (opcional)</param>
+/// <param name="IdLugar">ID de lugar/agencia (opcional)</param>
 /// <param name="FechaVentaDesde">Fecha de venta desde (opcional)</param>
 /// <param name="FechaVentaHasta">Fecha de venta hasta (opcional)</param>
 /// <param name="IdsClientes">Lista de IDs de clientes (opcional)</param>
@@ -22,6 +23,7 @@ public record ParametrosConsultaDigitalizacion(
     int? IdProducto = null,
     int? IdPlan = null,
     Guid? IdJerarquiaZona = null,
+    Guid? IdLugar = null,
     DateTime? FechaVentaDesde = null,
     DateTime? FechaVentaHasta = null,
     List<Guid>? IdsClientes = null);
@@ -47,6 +49,7 @@ public static class ConsultarVentasRequestMapper
             IdProducto: parametros.IdProducto,
             IdPlan: parametros.IdPlan,
             IdJerarquiaZona: parametros.IdJerarquiaZona,
+            IdLugar: parametros.IdLugar,
             FechaVentaDesde: parametros.FechaVentaDesde,
             FechaVentaHasta: parametros.FechaVentaHasta,
             IdsClientes: parametros.IdsClientes);

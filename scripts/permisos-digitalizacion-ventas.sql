@@ -5,7 +5,7 @@
 -- Ejecutar en: SSMS o similar, conectado a la BD del Menu API
 --
 -- Rutas cubiertas:
---   GET  /api/ventas/v1/digitalizacion/buscar
+--   POST /api/ventas/v1/digitalizacion/buscar (con body y FiltrosDinamicos de zonificación)
 --   GET  /api/ventas/v1/digitalizacion/ventas/{id}/documentos
 --   POST /api/ventas/v1/digitalizacion/ventas/{id}/documentos
 --   DELETE /api/ventas/v1/digitalizacion/documentos/{id}

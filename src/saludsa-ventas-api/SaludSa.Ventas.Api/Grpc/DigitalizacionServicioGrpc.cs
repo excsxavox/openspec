@@ -332,7 +332,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
     }
 
     /// <summary>
-    /// Construye el request de consulta de ventas desde los parámetros de digitalización
+    /// Construye el request de consulta de ventas desde los parámetros de digitalización (zonificación dinámica como Reportes)
     /// </summary>
     private static ConsultarVentasRequest ConstruirRequestConsulta(
         ConsultarDigitalizacionSolicitud request,
@@ -340,13 +340,27 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         DateTime? fechaDesde,
         DateTime? fechaHasta)
     {
+        var idJerarquiaZona = ExtraerGuid(request.Zona) ?? ExtraerGuid(request.Region);
+        var idLugar = ExtraerGuid(request.Lugar);
+
         var parametros = new ParametrosConsultaDigitalizacion(
             IdCatEstado: string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
             IdGrupoProducto: request.GrupoProducto > 0 ? request.GrupoProducto : null,
+            IdProducto: request.Producto > 0 ? request.Producto : null,
+            IdPlan: request.Plan > 0 ? request.Plan : null,
+            IdJerarquiaZona: idJerarquiaZona,
+            IdLugar: idLugar,
             FechaVentaDesde: fechaDesde,
             FechaVentaHasta: fechaHasta,
             IdsClientes: idsClientes);
         return ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
+    }
+
+    private static Guid? ExtraerGuid(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor) || !Guid.TryParse(valor, out var guid) || guid == Guid.Empty)
+            return null;
+        return guid;
     }
 
     /// <summary>

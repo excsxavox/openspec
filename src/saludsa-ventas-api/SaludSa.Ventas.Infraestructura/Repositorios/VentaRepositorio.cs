@@ -347,6 +347,9 @@ public class VentaRepositorio : IVentaRepositorio
         if (filtros.IdJerarquiaZona.HasValue && filtros.IdJerarquiaZona.Value != Guid.Empty)
             query = query.Where(v => v.IdJerarquiaZona == filtros.IdJerarquiaZona.Value);
 
+        if (filtros.IdLugar.HasValue && filtros.IdLugar.Value != Guid.Empty)
+            query = query.Where(v => v.IdLugar == filtros.IdLugar.Value);
+
         return query;
     }
 
