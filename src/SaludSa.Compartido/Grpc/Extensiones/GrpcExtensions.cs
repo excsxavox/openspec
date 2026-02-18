@@ -14,6 +14,7 @@ using SaludSa.Compartido.Grpc.Perfil;
 using SaludSa.Compartido.Grpc.Seguridad;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Grpc.Permisos;
+using SaludSa.Compartido.Grpc.ConexionExterna;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -446,6 +447,56 @@ public static class GrpcExtensions
     {
         var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcBlobStorage(grpcUrl);
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Conexión Externa en el contenedor de DI
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Conexión Externa (ej: http://localhost:7012)</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcConexionExterna(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new ArgumentNullException(nameof(grpcUrl),
+                "La URL del servicio gRPC de Conexión Externa es requerida");
+        }
+
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+
+        // Registrar el cliente gRPC generado por protobuf
+        services.AddGrpcClient<ConexionExternaGrpc.ConexionExternaGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            ConfigurarCanalGrpc(options, grpcUrl);
+        });
+
+        // Registrar el wrapper/cliente amigable
+        services.AddScoped<IConexionExternaGrpcClient, ConexionExternaGrpcClient>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Conexión Externa con configuración desde IConfiguration
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:ConexionExternaUrl")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcConexionExterna(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:ConexionExternaUrl")
+    {
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
+        return services.AgregarClienteGrpcConexionExterna(grpcUrl);
     }
 
     /// <summary>

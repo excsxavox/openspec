@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Compartido.Grpc.ConexionExterna";
+
+package conexionexterna;
+
+// Servicio gRPC de Conexión Externa
+service ConexionExternaGrpc {
+  // Obtiene los dependientes de un contrato desde Affinity API
+  rpc ObtenerDependientes (ObtenerDependientesRequest) returns (ObtenerDependientesResponse);
+  
+  // Obtiene los pagos e instalmentos de un contrato desde Affinity API
+  rpc ObtenerPagosInstalmentos (ObtenerPagosInstalmentosRequest) returns (ObtenerPagosInstalmentosResponse);
+}
+
+// Solicitud para obtener dependientes
+message ObtenerDependientesRequest {
+  string numero_certificado = 1;
+}
+
+// Respuesta con lista de dependientes
+message ObtenerDependientesResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated DependienteDto dependientes = 3;
+}
+
+// Solicitud para obtener pagos e instalmentos
+message ObtenerPagosInstalmentosRequest {
+  string id_contrato = 1;
+}
+
+// Respuesta con datos de pagos e instalmentos
+message ObtenerPagosInstalmentosResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  PagosInstalmentosDto pagos = 3;
+}
+
+// DTO que representa un dependiente
+message DependienteDto {
+  int32 dependent_id = 1;
+  string identification = 2;
+  string identification_type = 3;
+  string names = 4;
+  string surnames = 5;
+  string birthdate = 6;
+  string relationship = 7;
+  string gender = 8;
+  int32 age = 9;
+}
+
+// DTO que representa los datos de pagos e instalmentos
+message PagosInstalmentosDto {
+  double total = 1;
+  double total_paid = 2;
+  double total_credit_note = 3;
+  repeated InstalmentoDto installments = 4;
+}
+
+// DTO que representa un instalmento (cuota de pago)
+message InstalmentoDto {
+  int32 payment_installment_id = 1;
+  int32 contract_id = 2;
+  int32 payment_installment_number = 3;
+  string date_to_pay = 4;
+  string created_date = 5;
+  string date_paid = 6;
+  double installment_amount = 7;
+  string installment_status_name = 8;
+}

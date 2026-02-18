@@ -1,0 +1,167 @@
+using Grpc.Core;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
+// No importar el namespace SaludSa.Compartido.Grpc.ConexionExterna para evitar conflictos
+// El compilador usará automáticamente los tipos generados localmente (servidor) cuando se compila el .proto con GrpcServices="Server"
+// Los tipos generados localmente tienen el mismo namespace pero están en el ensamblado local
+
+namespace SaludSa.ConexionExterna.Api.Grpc;
+
+/// <summary>
+/// Implementación del servicio gRPC de Conexión Externa
+/// Nota: Usa los tipos generados localmente (servidor) para evitar conflictos con los tipos del cliente en SaludSa.Compartido.
+/// El compilador resuelve automáticamente el conflicto usando el tipo local cuando hay ambigüedad.
+/// Se suprime la advertencia CS0436 porque el comportamiento es correcto (usa el tipo local).
+/// </summary>
+#pragma warning disable CS0436 // El tipo en conflicto se resuelve usando el generado localmente (comportamiento correcto)
+public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExterna.ConexionExternaGrpc.ConexionExternaGrpcBase
+{
+    private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
+    private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
+
+    private readonly IObtenerDependientesAffinityCasoDeUso _obtenerDependientesCasoDeUso;
+    private readonly IObtenerPagosInstalmentosAffinityCasoDeUso _obtenerPagosInstalmentosCasoDeUso;
+    private readonly ILoggerPort _logger;
+
+    /// <summary>
+    /// Inicializa el servicio gRPC con los casos de uso necesarios
+    /// </summary>
+    public ConexionExternaServicioGrpc(
+        IObtenerDependientesAffinityCasoDeUso obtenerDependientesCasoDeUso,
+        IObtenerPagosInstalmentosAffinityCasoDeUso obtenerPagosInstalmentosCasoDeUso,
+        ILoggerPort logger)
+    {
+        _obtenerDependientesCasoDeUso = obtenerDependientesCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerDependientesCasoDeUso));
+        _obtenerPagosInstalmentosCasoDeUso = obtenerPagosInstalmentosCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerPagosInstalmentosCasoDeUso));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    /// <summary>
+    /// Obtiene los dependientes de un contrato desde Affinity API
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerDependientesResponse> ObtenerDependientes(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerDependientesRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.NumeroCertificado))
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerDependientesResponse
+                {
+                    Exito = false,
+                    Mensaje = "El número de certificado es requerido"
+                };
+            }
+
+            var dependientes = await _obtenerDependientesCasoDeUso.EjecutarAsync(
+                request.NumeroCertificado,
+                context.CancellationToken);
+
+            var response = new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerDependientesResponse
+            {
+                Exito = true,
+                Mensaje = "Dependientes obtenidos exitosamente"
+            };
+
+            response.Dependientes.AddRange(dependientes.Select(d => new SaludSa.Compartido.Grpc.ConexionExterna.DependienteDto
+            {
+                DependentId = d.Dependent_id,
+                Identification = d.Identification,
+                IdentificationType = d.Identification_type,
+                Names = d.Names,
+                Surnames = d.Surnames,
+                Birthdate = d.Birthdate ?? string.Empty,
+                Relationship = d.Relationship,
+                Gender = d.Gender,
+                Age = d.Age
+            }));
+
+            return response;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC ObtenerDependientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_NUMERO_CERTIFICADO, request.NumeroCertificado }
+                });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener dependientes: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene los pagos e instalmentos de un contrato desde Affinity API
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerPagosInstalmentosResponse> ObtenerPagosInstalmentos(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerPagosInstalmentosRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.IdContrato))
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerPagosInstalmentosResponse
+                {
+                    Exito = false,
+                    Mensaje = "El ID de contrato es requerido"
+                };
+            }
+
+            var pagos = await _obtenerPagosInstalmentosCasoDeUso.EjecutarAsync(
+                request.IdContrato,
+                context.CancellationToken);
+
+            if (pagos == null)
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerPagosInstalmentosResponse
+                {
+                    Exito = false,
+                    Mensaje = "No se encontraron pagos para el contrato"
+                };
+            }
+
+            var response = new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerPagosInstalmentosResponse
+            {
+                Exito = true,
+                Mensaje = "Pagos obtenidos exitosamente",
+                Pagos = new SaludSa.Compartido.Grpc.ConexionExterna.PagosInstalmentosDto
+                {
+                    Total = (double)pagos.Total,
+                    TotalPaid = (double)pagos.TotalPaid,
+                    TotalCreditNote = (double)pagos.TotalCreditNote
+                }
+            };
+
+            response.Pagos.Installments.AddRange(pagos.Installments.Select(i => new SaludSa.Compartido.Grpc.ConexionExterna.InstalmentoDto
+            {
+                PaymentInstallmentId = i.PaymentInstallmentId,
+                ContractId = i.ContractId,
+                PaymentInstallmentNumber = i.PaymentInstallmentNumber,
+                DateToPay = i.DateToPay ?? string.Empty,
+                CreatedDate = i.CreatedDate ?? string.Empty,
+                DatePaid = i.DatePaid ?? string.Empty,
+                InstallmentAmount = (double)i.InstallmentAmount,
+                InstallmentStatusName = i.InstallmentStatusName
+            }));
+
+            return response;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC ObtenerPagosInstalmentos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_CONTRATO, request.IdContrato }
+                });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener pagos: {ex.Message}"));
+        }
+    }
+#pragma warning restore CS0436
+}
