@@ -42,7 +42,6 @@ public static class InyeccionDependencias
         services.AddScoped<ExportService>();
         services.AddScoped<IExportService>(sp => sp.GetRequiredService<ExportService>());
         services.AddScoped<ExportStrategyFactory>();
-        services.AddScoped<ExportJobService>();
         
         // Registrar servicio para procesar columnas dinámicas desde JSON
         services.AddScoped<ProcesarColumnasDinamicasService>();

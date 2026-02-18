@@ -10,6 +10,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Usuarios.Infraestru
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Compartido", "..\SaludSa.Compartido\SaludSa.Compartido.csproj", "{622D3219-01ED-FD99-08F3-A15972D6C123}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Usuarios.Core.PruebasUnitarias", "..\..\tests\saludsa-usuarios-api\SaludSa.Usuarios.Core.PruebasUnitarias\SaludSa.Usuarios.Core.PruebasUnitarias.csproj", "{E1F2A3B4-C5D6-7890-ABCD-111111111111}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Usuarios.Infraestructura.PruebasUnitarias", "..\..\tests\saludsa-usuarios-api\SaludSa.Usuarios.Infraestructura.PruebasUnitarias\SaludSa.Usuarios.Infraestructura.PruebasUnitarias.csproj", "{E2F3B4C5-D6E7-8901-BCDE-222222222222}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -32,6 +36,14 @@ Global
 		{622D3219-01ED-FD99-08F3-A15972D6C123}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{622D3219-01ED-FD99-08F3-A15972D6C123}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{622D3219-01ED-FD99-08F3-A15972D6C123}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E1F2A3B4-C5D6-7890-ABCD-111111111111}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E1F2A3B4-C5D6-7890-ABCD-111111111111}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E1F2A3B4-C5D6-7890-ABCD-111111111111}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E1F2A3B4-C5D6-7890-ABCD-111111111111}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E2F3B4C5-D6E7-8901-BCDE-222222222222}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E2F3B4C5-D6E7-8901-BCDE-222222222222}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E2F3B4C5-D6E7-8901-BCDE-222222222222}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E2F3B4C5-D6E7-8901-BCDE-222222222222}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

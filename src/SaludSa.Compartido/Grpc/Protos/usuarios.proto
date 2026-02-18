@@ -19,9 +19,13 @@ service UsuariosGrpc {
   rpc ObtenerLogoUrlPorIdAffinity (ObtenerLogoUrlPorIdAffinitySolicitud) returns (ObtenerLogoUrlPorIdAffinityRespuesta);
   // Obtiene un lugar por su ID
   rpc ObtenerLugarPorId (ObtenerLugarPorIdSolicitud) returns (LugarRespuestaGrpc);
+  // Obtiene un lugar por su IdAffinity (tabla Lugares)
+  rpc ObtenerLugarPorIdAffinity (ObtenerLugarPorIdAffinitySolicitud) returns (LugarRespuestaGrpc);
   
   // Obtiene una zona por su ID
   rpc ObtenerZonaPorId (ObtenerZonaPorIdSolicitud) returns (ZonaRespuestaGrpc);
+  // Obtiene una zona por su IdAffinity (tabla JerarquiaZonas)
+  rpc ObtenerZonaPorIdAffinity (ObtenerZonaPorIdAffinitySolicitud) returns (ZonaRespuestaGrpc);
 }
 
 // Solicitud para obtener usuario por correo
@@ -81,6 +85,11 @@ message ObtenerLugarPorIdSolicitud {
   string id_lugar = 1;
 }
 
+// Solicitud para obtener lugar por IdAffinity
+message ObtenerLugarPorIdAffinitySolicitud {
+  int32 id_affinity = 1;
+}
+
 // Respuesta con datos de lugar
 message LugarRespuestaGrpc {
   string id_lugar = 1;
@@ -96,6 +105,11 @@ message LugarRespuestaGrpc {
 // Solicitud para obtener zona por ID
 message ObtenerZonaPorIdSolicitud {
   string id_zona = 1;
+}
+
+// Solicitud para obtener zona por IdAffinity
+message ObtenerZonaPorIdAffinitySolicitud {
+  int32 id_affinity = 1;
 }
 
 // Respuesta con datos de zona
