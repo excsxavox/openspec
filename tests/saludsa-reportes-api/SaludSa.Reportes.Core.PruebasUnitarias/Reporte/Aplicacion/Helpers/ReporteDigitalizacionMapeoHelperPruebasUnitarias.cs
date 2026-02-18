@@ -149,7 +149,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
     public void MapearARequestExportacion_ConRequestNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            ReporteDigitalizacionMapeoHelper.MapearARequestExportacion(null!));
+            ReporteDigitalizacionMapeoHelper.MapearARequestExportacion((ReporteDigitalizacionConsultaNuevoRequest)null!));
 
         Assert.Equal("requestNuevo", ex.ParamName);
     }
@@ -167,7 +167,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
         };
 
         var ex = Assert.Throws<ArgumentException>(() =>
-            ReporteDigitalizacionMapeoHelper.MapearARequestExportacion(request));
+            ReporteDigitalizacionMapeoHelper.MapearARequestExportacion((ReporteDigitalizacionConsultaNuevoRequest)request));
 
         Assert.Contains("filtro.fechaHasta", ex.Message);
     }
@@ -201,7 +201,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
             }
         };
 
-        var resultado = ReporteDigitalizacionMapeoHelper.MapearARequestExportacion(request);
+        var resultado = ReporteDigitalizacionMapeoHelper.MapearARequestExportacion((ReporteDigitalizacionConsultaNuevoRequest)request);
 
         Assert.NotNull(resultado);
         Assert.Equal("12/02/2026 15:41:08", resultado.FechaHasta);
@@ -232,7 +232,7 @@ public class ReporteDigitalizacionMapeoHelperPruebasUnitarias
             }
         };
 
-        var resultado = ReporteDigitalizacionMapeoHelper.MapearARequestExportacion(request);
+        var resultado = ReporteDigitalizacionMapeoHelper.MapearARequestExportacion((ReporteDigitalizacionConsultaNuevoRequest)request);
 
         Assert.NotNull(resultado);
         Assert.Equal("12/02/2026 15:41:08", resultado.FechaHasta);
