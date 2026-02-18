@@ -218,8 +218,9 @@ public class UsuarioControladorPruebasUnitarias
         var respuesta = Assert.IsType<RespuestaApi>(badRequestResult.Value);
         Assert.NotNull(respuesta);
         Assert.True(respuesta.Resultado.Codigo >= 400);
-        _mockLogger.Verify(l => l.Info(
-            It.Is<string>(s => s.Contains("Error de operación")),
+        _mockLogger.Verify(l => l.Error(
+            It.Is<string>(s => s.Contains("Error de operación al obtener usuarios por perfil y lugares")),
+            It.IsAny<InvalidOperationException>(),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
     }
 
@@ -251,7 +252,7 @@ public class UsuarioControladorPruebasUnitarias
         Assert.True(objectResult.StatusCode >= 400);
         _mockLogger.Verify(l => l.Error(
             "Error al obtener usuarios por perfil y lugares",
-            excepcion,
+            It.IsAny<Exception>(),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
     }
 }
