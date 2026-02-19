@@ -74,6 +74,45 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, string>> ObtenerIdCatTipoMetodoPagoPorIdsAsync(
+        IEnumerable<Guid> idsMetodosPago,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsMetodosPago == null)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        var idsLista = idsMetodosPago.Distinct().ToList();
+        if (idsLista.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        try
+        {
+            var registros = await _context.MetodosPagoClientes
+                .AsNoTracking()
+                .Where(mp => idsLista.Contains(mp.IdMetodosPago) && mp.Activo && !string.IsNullOrWhiteSpace(mp.IdCatTipoMetodoPago))
+                .Select(mp => new { mp.IdMetodosPago, mp.IdCatTipoMetodoPago })
+                .ToListAsync(cancellationToken);
+
+            return registros.ToDictionary(r => r.IdMetodosPago, r => r.IdCatTipoMetodoPago!);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener IdCatTipoMetodoPago por IDs",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
     public async Task<MetodoPagoCliente?> ObtenerPorIdAsync(
         Guid idMetodosPago,
         CancellationToken cancellationToken = default)
