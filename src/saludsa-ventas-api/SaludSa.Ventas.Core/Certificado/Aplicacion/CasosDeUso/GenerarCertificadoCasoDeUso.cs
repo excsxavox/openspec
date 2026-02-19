@@ -1032,21 +1032,57 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     }
 
     /// <summary>
-    /// Limpia el valor de TipoCuenta removiendo números y espacios adicionales
-    /// Ejemplos: "CUENTA 14" → "CUENTA", "TRANSFERENCIA 2" → "TRANSFERENCIA", "TARJETA 5" → "TARJETA"
+    /// Convierte el valor de TipoCuenta a descripción completa
+    /// Ejemplos: "CUENTA 1" → "CUENTA AHORROS", "CUENTA 2" → "CUENTA CORRIENTE", 
+    /// "TARJETA 13" → "TARJETA MASTER CARD", "TARJETA 14" → "TARJETA VISA"
     /// </summary>
     private static string LimpiarTipoCuenta(string tipoCuenta)
     {
         if (string.IsNullOrWhiteSpace(tipoCuenta))
             return string.Empty;
 
-        // Remover números usando el regex generado en tiempo de compilación
-        var tipoLimpio = PatronNumeros().Replace(tipoCuenta, "")
-            .Trim();
+        var tipoNormalizado = tipoCuenta.Trim().ToUpperInvariant();
 
-        // Remover espacios múltiples usando el regex generado en tiempo de compilación
+        // Mapeo de account_type_id a nombres según catálogo de Affinity
+        var mapeoTiposCuenta = new Dictionary<string, string>
+        {
+            // CUENTA (account_type_category_id = 1)
+            { "CUENTA 1", "CUENTA AHORROS" },
+            { "CUENTA 2", "CUENTA CORRIENTE" },
+            { "CUENTA 17", "CUENTA DIGITAL" },
+            // TARJETA (account_type_category_id = 2)
+            { "TARJETA 13", "TARJETA MASTER CARD" },
+            { "TARJETA 14", "TARJETA VISA" }
+        };
+
+        // Buscar coincidencia exacta primero
+        if (mapeoTiposCuenta.TryGetValue(tipoNormalizado, out var descripcionCompleta))
+        {
+            return descripcionCompleta;
+        }
+
+        // Si no hay coincidencia exacta, intentar extraer categoría y número
+        var match = PatronTipoCuentaConNumero().Match(tipoNormalizado);
+        if (match.Success)
+        {
+            var categoria = match.Groups["categoria"].Value;
+            var numeroStr = match.Groups["numero"].Value;
+
+            // Mapeo por categoría y número
+            var clave = $"{categoria} {numeroStr}";
+            if (mapeoTiposCuenta.TryGetValue(clave, out descripcionCompleta))
+            {
+                return descripcionCompleta;
+            }
+
+            // Si no está en el mapeo pero tiene formato válido, mantener la categoría
+            // y agregar el número como descripción genérica
+            return tipoNormalizado;
+        }
+
+        // Si no coincide con ningún patrón conocido, limpiar números y espacios múltiples
+        var tipoLimpio = PatronNumeros().Replace(tipoCuenta, "").Trim();
         tipoLimpio = PatronEspaciosMultiples().Replace(tipoLimpio, " ");
-
         return tipoLimpio;
     }
 
@@ -1055,6 +1091,9 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
     [GeneratedRegex(@"\s+", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex PatronEspaciosMultiples();
+
+    [GeneratedRegex(@"^(?<categoria>CUENTA|TARJETA)\s+(?<numero>\d+)$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex PatronTipoCuentaConNumero();
 
 
     private static string ObtenerValorPorReflexion(string codigoVariable, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado = false)

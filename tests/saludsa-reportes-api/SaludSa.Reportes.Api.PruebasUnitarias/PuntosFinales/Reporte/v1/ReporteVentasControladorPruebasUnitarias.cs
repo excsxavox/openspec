@@ -365,12 +365,14 @@ public class ReporteVentasControladorPruebasUnitarias
         var resultado = await controlador.ExportarReporteDigitalizacion(request, CancellationToken.None);
 
         Assert.Same(respuestaEsperada, resultado);
-        mockEjecutorExport.Verify(e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
-            It.IsAny<ExportarReporteRequest>(),
-            TipoReporte.Digitalizacion,
-            "Digitalización",
-            "Digitalización",
-            It.IsAny<CancellationToken>()), Times.Once);
+        mockEjecutorExport.Verify(
+            e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
+                It.IsAny<ExportarReporteRequest>(),
+                TipoReporte.Digitalizacion,
+                "Digitalización",
+                "Digitalización",
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
@@ -409,12 +411,14 @@ public class ReporteVentasControladorPruebasUnitarias
         var resultado = await controlador.ExportarReporteDigitalizacion(request, CancellationToken.None);
 
         Assert.Same(respuestaEsperada, resultado);
-        mockEjecutorExport.Verify(e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
-            It.IsAny<ExportarReporteRequest>(),
-            TipoReporte.Digitalizacion,
-            "Digitalización",
-            "Digitalización",
-            It.IsAny<CancellationToken>()), Times.Once);
+        mockEjecutorExport.Verify(
+            e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
+                It.IsAny<ExportarReporteRequest>(),
+                TipoReporte.Digitalizacion,
+                "Digitalización",
+                "Digitalización",
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
