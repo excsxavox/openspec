@@ -1,5 +1,5 @@
 -- Tabla para registrar descargas de reportes y asignar secuencial en el nombre del archivo.
--- Ejemplo de nombre: RptVentas_usuario_20250212_0001.xlsx
+-- Ejemplo de nombre: RptVentas_NombreSponsor_usuario_20250212_0001.xlsx
 
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'DescargasReportes' AND schema_id = SCHEMA_ID('dbo'))
 BEGIN

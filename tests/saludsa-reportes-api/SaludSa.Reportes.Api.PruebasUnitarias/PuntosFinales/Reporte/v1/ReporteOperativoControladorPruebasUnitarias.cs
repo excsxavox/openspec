@@ -330,7 +330,7 @@ public class ReporteOperativoControladorPruebasUnitarias
 
         var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
         var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
-        mockRegistrador.Setup(r => r.GenerarNombreArchivoAsync(It.IsAny<string>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>())).ReturnsAsync("reporte.xlsx");
+        mockRegistrador.Setup(r => r.GenerarNombreArchivoAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>())).ReturnsAsync("reporte.xlsx");
         var exportService = CrearExportServiceMinimo();
 
         var controlador = CrearControlador(
@@ -375,7 +375,7 @@ public class ReporteOperativoControladorPruebasUnitarias
 
         var mockEjecutorConsulta = new Mock<IEjecutorConsultaReporteServicio>();
         var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
-        mockRegistrador.Setup(r => r.GenerarNombreArchivoAsync(It.IsAny<string>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>())).ReturnsAsync("reporte.xlsx");
+        mockRegistrador.Setup(r => r.GenerarNombreArchivoAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>())).ReturnsAsync("reporte.xlsx");
         var exportService = CrearExportServiceMinimo();
 
         var controlador = CrearControlador(

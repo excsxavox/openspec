@@ -188,6 +188,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IdProducto: request.IdProducto,
             IdPlan: request.IdPlan,
             IdJerarquiaZona: request.IdJerarquiaZona,
+            IdLugar: request.IdLugar,
             MontoMinimo: request.MontoMinimo,
             MontoMaximo: request.MontoMaximo,
             FechaCreacionDesde: request.FechaCreacionDesde,

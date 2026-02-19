@@ -9,16 +9,18 @@ namespace Reportes.Aplicacion.Puertos;
 public interface IRegistradorAuditoriaExportacion
 {
     /// <summary>
-    /// Genera el nombre del archivo con estructura: Rpt{TipoReporte}_{usuario}_{fecha}_{secuencial}.xlsx.
+    /// Genera el nombre del archivo con estructura: Rpt{TipoReporte}_{nombreSponsor}_{usuario}_{fecha}_{secuencial}.xlsx.
     /// Usa secuencial de base de datos (recomendado).
     /// </summary>
     /// <param name="nombreTipoReporte">Tipo o nombre del reporte.</param>
+    /// <param name="nombreSponsor">Nombre del sponsor (opcional). Si es null, se usa "General".</param>
     /// <param name="fechaDesdeFiltro">Fecha desde del filtro (opcional).</param>
     /// <param name="fechaHastaFiltro">Fecha hasta del filtro (opcional).</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Nombre del archivo con secuencial único.</returns>
     Task<string> GenerarNombreArchivoAsync(
         string nombreTipoReporte,
+        string? nombreSponsor = null,
         DateTime? fechaDesdeFiltro = null,
         DateTime? fechaHastaFiltro = null,
         CancellationToken cancellationToken = default);

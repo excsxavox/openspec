@@ -7,6 +7,7 @@ using SaludSa.Ventas.Api.Grpc;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -147,15 +148,23 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             // Obtener ID del usuario desde el contexto gRPC (metadata)
             var usuarioAuditoria = ObtenerUsuarioDesdeContexto(context);
 
+            // Valores por defecto si tipo y estado no se proporcionan
+            var idCatTipoDocumento = string.IsNullOrWhiteSpace(request.IdCatTipoDocumento)
+                ? ValoresConstantes.IdCatTipoDocumentoDigitalizacion
+                : request.IdCatTipoDocumento;
+            var idCatEstadoDocumento = string.IsNullOrWhiteSpace(request.IdCatEstadoDocumento)
+                ? ValoresConstantes.IdCatEstadoDocumentoCargado
+                : request.IdCatEstadoDocumento;
+
             var crearRequest = new CrearDocumentoRequest(
                 IdVentas: idVenta,
-                IdCatTipoDocumento: request.IdCatTipoDocumento,
+                IdCatTipoDocumento: idCatTipoDocumento,
                 NumeroCertificado: string.IsNullOrWhiteSpace(request.NumeroCertificado) ? null : request.NumeroCertificado,
                 Repositorio: null, // Se generará al subir a blob storage
                 NombreArchivo: request.NombreArchivo,
                 Extension: request.Extension,
                 Tamanio: request.Tamanio,
-                IdCatEstadoDocumento: request.IdCatEstadoDocumento,
+                IdCatEstadoDocumento: idCatEstadoDocumento,
                 IdGeneradoPorUsuario: Guid.Parse(usuarioAuditoria),
                 FechaGeneracion: DateTime.UtcNow,
                 ReferenciaExterna: string.IsNullOrWhiteSpace(request.ReferenciaExterna) ? null : request.ReferenciaExterna,
@@ -323,7 +332,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
     }
 
     /// <summary>
-    /// Construye el request de consulta de ventas desde los parámetros de digitalización
+    /// Construye el request de consulta de ventas desde los parámetros de digitalización (zonificación dinámica como Reportes)
     /// </summary>
     private static ConsultarVentasRequest ConstruirRequestConsulta(
         ConsultarDigitalizacionSolicitud request,
@@ -331,13 +340,27 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         DateTime? fechaDesde,
         DateTime? fechaHasta)
     {
+        var idJerarquiaZona = ExtraerGuid(request.Zona) ?? ExtraerGuid(request.Region);
+        var idLugar = ExtraerGuid(request.Lugar);
+
         var parametros = new ParametrosConsultaDigitalizacion(
             IdCatEstado: string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
             IdGrupoProducto: request.GrupoProducto > 0 ? request.GrupoProducto : null,
+            IdProducto: request.Producto > 0 ? request.Producto : null,
+            IdPlan: request.Plan > 0 ? request.Plan : null,
+            IdJerarquiaZona: idJerarquiaZona,
+            IdLugar: idLugar,
             FechaVentaDesde: fechaDesde,
             FechaVentaHasta: fechaHasta,
             IdsClientes: idsClientes);
         return ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
+    }
+
+    private static Guid? ExtraerGuid(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor) || !Guid.TryParse(valor, out var guid) || guid == Guid.Empty)
+            return null;
+        return guid;
     }
 
     /// <summary>

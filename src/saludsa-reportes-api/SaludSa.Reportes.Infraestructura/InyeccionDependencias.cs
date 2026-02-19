@@ -53,6 +53,7 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerDatosSponsorParaReporteServicio, ObtenerDatosSponsorParaReporteServicio>();
         services.AddScoped<IResolverNombresFiltrosServicio, ResolverNombresFiltrosServicio>();
         services.AddScoped<IResolverNombresGruposProductoServicio, ResolverNombresGruposProductoServicio>();
+        services.AddScoped<IResolverNombresProductosServicio, ResolverNombresProductosServicio>();
 
         services.AddScoped<IVentasDesempenoRepositorio, VentasDesempenoRepositorio>();
 
