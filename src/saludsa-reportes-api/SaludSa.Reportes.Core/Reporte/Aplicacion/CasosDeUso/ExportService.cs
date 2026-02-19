@@ -628,7 +628,7 @@ public class ExportService : IExportService
         }
     }
 
-    private IReporte CrearReporte<TItem>(
+    private static IReporte CrearReporte<TItem>(
         TipoReporte tipoReporte,
         string titulo,
         List<TItem> datos,
