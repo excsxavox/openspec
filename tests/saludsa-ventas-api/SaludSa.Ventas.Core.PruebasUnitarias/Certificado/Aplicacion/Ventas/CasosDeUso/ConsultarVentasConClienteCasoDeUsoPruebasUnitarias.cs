@@ -18,6 +18,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IVentaRepositorio> _mockVentaRepositorio;
     private readonly Mock<IClienteRepositorio> _mockClienteRepositorio;
+    private readonly Mock<IMetodoPagoClienteRepositorio> _mockMetodoPagoClienteRepositorio;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<ILoggerPort> _mockLogger;
@@ -26,6 +27,10 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
     {
         _mockVentaRepositorio = new Mock<IVentaRepositorio>();
         _mockClienteRepositorio = new Mock<IClienteRepositorio>();
+        _mockMetodoPagoClienteRepositorio = new Mock<IMetodoPagoClienteRepositorio>();
+        _mockMetodoPagoClienteRepositorio
+            .Setup(r => r.ObtenerIdCatTipoMetodoPagoPorIdsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string>());
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
         _mockLogger = new Mock<ILoggerPort>();
@@ -34,6 +39,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
     private static ConsultarVentasConClienteCasoDeUso CrearCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IClienteRepositorio clienteRepositorio,
+        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
         IServicioCatalogos servicioCatalogos,
         IServicioUsuarios servicioUsuarios,
         ILoggerPort logger)
@@ -41,6 +47,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         return new ConsultarVentasConClienteCasoDeUso(
             ventaRepositorio,
             clienteRepositorio,
+            metodoPagoClienteRepositorio,
             servicioCatalogos,
             servicioUsuarios,
             logger);
@@ -53,6 +60,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             CrearCasoDeUso(
                 null!,
                 _mockClienteRepositorio.Object,
+                _mockMetodoPagoClienteRepositorio.Object,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockLogger.Object));
@@ -67,11 +75,27 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             CrearCasoDeUso(
                 _mockVentaRepositorio.Object,
                 null!,
+                _mockMetodoPagoClienteRepositorio.Object,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockLogger.Object));
 
         Assert.Equal("clienteRepositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConMetodoPagoClienteRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            CrearCasoDeUso(
+                _mockVentaRepositorio.Object,
+                _mockClienteRepositorio.Object,
+                null!,
+                _mockServicioCatalogos.Object,
+                _mockServicioUsuarios.Object,
+                _mockLogger.Object));
+
+        Assert.Equal("metodoPagoClienteRepositorio", ex.ParamName);
     }
 
     [Fact]
@@ -81,6 +105,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             CrearCasoDeUso(
                 _mockVentaRepositorio.Object,
                 _mockClienteRepositorio.Object,
+                _mockMetodoPagoClienteRepositorio.Object,
                 null!,
                 _mockServicioUsuarios.Object,
                 _mockLogger.Object));
@@ -95,6 +120,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             CrearCasoDeUso(
                 _mockVentaRepositorio.Object,
                 _mockClienteRepositorio.Object,
+                _mockMetodoPagoClienteRepositorio.Object,
                 _mockServicioCatalogos.Object,
                 null!,
                 _mockLogger.Object));
@@ -109,6 +135,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
             CrearCasoDeUso(
                 _mockVentaRepositorio.Object,
                 _mockClienteRepositorio.Object,
+                _mockMetodoPagoClienteRepositorio.Object,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 null!));
@@ -136,6 +163,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockClienteRepositorio.Object,
+            _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockLogger.Object);
@@ -169,6 +197,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockClienteRepositorio.Object,
+            _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockLogger.Object);
@@ -200,6 +229,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockClienteRepositorio.Object,
+            _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockLogger.Object);
@@ -227,6 +257,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockClienteRepositorio.Object,
+            _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockLogger.Object);
@@ -257,6 +288,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockClienteRepositorio.Object,
+            _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockLogger.Object);
@@ -343,6 +375,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockClienteRepositorio.Object,
+            _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockLogger.Object);
@@ -394,6 +427,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockClienteRepositorio.Object,
+            _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockLogger.Object);
@@ -447,6 +481,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockClienteRepositorio.Object,
+            _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockLogger.Object);
@@ -488,6 +523,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockClienteRepositorio.Object,
+            _mockMetodoPagoClienteRepositorio.Object,
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockLogger.Object);
