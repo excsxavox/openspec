@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
@@ -69,6 +70,14 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:BlobStorageUrl
         services.AgregarClienteGrpcBlobStorage(configuration);
 
+        // Cliente gRPC para consumir el microservicio de Conexión Externa
+        // Usa la configuración compartida: gRPC:ConexionExternaUrl
+        services.AgregarClienteGrpcConexionExterna(configuration);
+
+        // Cliente HTTP compartido para Affinity (arquitectura hexagonal)
+        // Maneja automáticamente la autenticación y obtención del token
+        services.AgregarAffinityCliente(configuration);
+
         // Registrar IVentasUnidadTrabajo para abstraer el acceso a DbContext en casos de uso
         // VentasDbContext ya está registrado en Program.cs, aquí solo registramos la interfaz
         services.AddScoped<IVentasUnidadTrabajo>(sp => sp.GetRequiredService<VentasDbContext>());
@@ -134,22 +143,13 @@ public static class InyeccionDependencias
             });
         }
 
-        // Cliente HTTP para consumir la API de dependientes externa
-        // Usa la configuración: DependientesApi:BaseUrl
-        var dependientesBaseUrl = configuration["DependientesApi:BaseUrl"];
-        if (!string.IsNullOrEmpty(dependientesBaseUrl))
-        {
-            services.AddHttpClient("DependientesApi", client =>
-            {
-                client.BaseAddress = NormalizarBaseUri(dependientesBaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(30);
-                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
-            });
-        }
+        // NOTA: Ya no se usa HTTP REST para Conexión Externa, ahora se usa gRPC
+        // El cliente gRPC se configura arriba con AgregarClienteGrpcConexionExterna
 
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+        services.AddScoped<IServicioConexionExterna, ServicioConexionExterna>();
         services.AddScoped<IServicioDependientes, ServicioDependientes>();
         services.AddScoped<IServicioPagosInstalmentos, ServicioPagosInstalmentos>();
         services.AddScoped<IServicioUsuarios>(sp =>
@@ -162,7 +162,7 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
                 sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
-        services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
+        services.AddScoped<IServicioBlobStorage, ServicioBlobStorageViaGrpc>();
         services.AddScoped<ICatalogoCertificadosServicio, CertificadoAdaptador>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         

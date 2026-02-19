@@ -45,6 +45,10 @@ public class ExcelReporteBuilder : IReporteBuilder
     private const string FuenteCalibri = "Calibri";
     private const string FormatoFecha = "dd/MM/yyyy";
     private const string FormatoDecimal = "#,##0.00";
+    /// <summary>Ancho fijo de la columna donde se ubica el logo derecho (27,11 unidades ≈ 251 px).</summary>
+    private const double AnchoColumnaLogoDerecho = 27.11;
+    /// <summary>Ancho mínimo de la columna C (valores de filtros) para que se vea lo que quepa; el resto visible al hacer clic.</summary>
+    private const double AnchoMinimoColumnaValoresFiltros = 45;
     private DateTime? _fechaDesde;
     private DateTime? _fechaHasta;
     private string? _nombreSponsor;
@@ -205,6 +209,20 @@ public class ExcelReporteBuilder : IReporteBuilder
         }
         
         _worksheet.Columns().AdjustToContents();
+
+        // Columna C (valores de filtros): ancho mínimo para que se vea lo que quepa; el resto al hacer clic en la celda
+        var columnaValoresFiltros = ColumnaInicioContenido + 1;
+        if (_worksheet.Column(columnaValoresFiltros).Width < AnchoMinimoColumnaValoresFiltros)
+        {
+            _worksheet.Column(columnaValoresFiltros).Width = AnchoMinimoColumnaValoresFiltros;
+        }
+
+        // Fijar ancho de la columna del logo derecho (penúltima columna) para que mantenga 27,11 por defecto
+        if (_numeroColumnasTabla >= 2)
+        {
+            var columnaLogoDerecho = ColumnaInicioContenido + _numeroColumnasTabla - 2;
+            _worksheet.Column(columnaLogoDerecho).Width = AnchoColumnaLogoDerecho;
+        }
     }
 
     /// <summary>
@@ -510,10 +528,11 @@ public class ExcelReporteBuilder : IReporteBuilder
         // Fila 3: Logo izquierdo, Nombre del sponsor (centrado), Logo derecho
         var filaLogo = FilaCabeceraInicio + 1;
         
-        // Agregar logo derecho en la última columna
+        // Agregar logo derecho una celda antes de la última (para que no se sobresalga del borde del header)
         if (_logoBytes != null && _logoBytes.Length > 0)
         {
-            AgregarLogoEnCeldaDerecha(filaLogo, ultimaColumna);
+            var columnaLogoDerecho = Math.Max(ColumnaInicioContenido, ultimaColumna - 1);
+            AgregarLogoEnCeldaDerecha(filaLogo, columnaLogoDerecho);
         }
         
         // Nombre del sponsor (fila 3) - Combinar desde la columna B hasta el final (entre los logos)
@@ -539,6 +558,16 @@ public class ExcelReporteBuilder : IReporteBuilder
         // Asegurar centrado después del merge
         rangoPeriodo.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         rangoPeriodo.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+
+        // Merge de las celdas de valores de filtros (col C) hasta el final del header para que no se expanda ni se corte
+        const int columnaInicioValorFiltros = ColumnaInicioContenido + 1;
+        if (ultimaColumna > columnaInicioValorFiltros)
+        {
+            for (int fila = FilaCabeceraInicio + 3; fila <= _filaCabeceraFin; fila++)
+            {
+                _worksheet.Range(fila, columnaInicioValorFiltros, fila, ultimaColumna).Merge();
+            }
+        }
     }
 
     /// <summary>
@@ -716,6 +745,20 @@ public class ExcelReporteBuilder : IReporteBuilder
         }
         
         _worksheet.Columns().AdjustToContents();
+
+        // Columna C (valores de filtros): ancho mínimo para que se vea lo que quepa; el resto al hacer clic
+        var columnaValoresFiltros = ColumnaInicioContenido + 1;
+        if (_worksheet.Column(columnaValoresFiltros).Width < AnchoMinimoColumnaValoresFiltros)
+        {
+            _worksheet.Column(columnaValoresFiltros).Width = AnchoMinimoColumnaValoresFiltros;
+        }
+
+        // Fijar ancho de la columna del logo derecho (penúltima columna) para que mantenga 27,11 por defecto
+        if (_numeroColumnasTabla >= 2)
+        {
+            var columnaLogoDerecho = ColumnaInicioContenido + _numeroColumnasTabla - 2;
+            _worksheet.Column(columnaLogoDerecho).Width = AnchoColumnaLogoDerecho;
+        }
     }
 
     /// <summary>
@@ -876,10 +919,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Agrega los filtros de grupo de productos, productos, plan y zonificación en la fila 5 del reporte.
-    /// Los filtros se muestran en dos columnas verticales:
-    /// - Columna izquierda (B): Grupo de Producto, Producto, Plan (hacia abajo)
-    /// - Columna derecha (D): Filtros de zonificación con nombre real (Agencia, Región, Zona, etc.). Si vacío, no se muestra.
+    /// Agrega los filtros en una sola columna vertical: Grupo de Producto, Producto, Plan y zonificación (Región, Zona, etc.) hacia abajo.
     /// Respeta la jerarquía: si grupoProductos es "Todos", no se muestran productos ni plan.
     /// Si no vienen valores en los filtros, muestra "Todos".
     /// </summary>
@@ -887,44 +927,37 @@ public class ExcelReporteBuilder : IReporteBuilder
     private int AgregarFiltrosEnFila5()
     {
         const int filaInicio = 5;
-        const int columnaProductos = ColumnaInicioContenido; // Columna B
-        const int columnaZonificacion = ColumnaInicioContenido + 2; // Columna D
+        const int columnaFiltros = ColumnaInicioContenido; // Columna B
 
-        int filaActualProductos = filaInicio;
-        int filaActualZonificacion = filaInicio;
+        int filaActual = filaInicio;
 
         // Verificar si grupoProductos es "Todos" para aplicar jerarquía
         bool esGrupoProductosTodos = !string.IsNullOrWhiteSpace(_filtroGrupoProductos) &&
                                      _filtroGrupoProductos.Equals("Todos", StringComparison.OrdinalIgnoreCase);
 
-        // COLUMNA IZQUIERDA: Filtros de Productos (vertical, hacia abajo)
-        // Grupo de Productos (siempre se muestra)
-        AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Grupo de Producto:", _filtroGrupoProductos);
+        // UNA SOLA COLUMNA: Todos los filtros hacia abajo
+        AgregarFiltroVertical(filaActual++, columnaFiltros, "Grupo de Producto:", _filtroGrupoProductos);
 
-        // Productos (solo si grupoProductos NO es "Todos")
         if (!esGrupoProductosTodos)
         {
-            AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Producto:", _filtroProductos);
-
-            // Plan (solo si grupoProductos NO es "Todos")
-            AgregarFiltroVertical(filaActualProductos++, columnaProductos, "Plan:", _filtroPlan);
+            AgregarFiltroVertical(filaActual++, columnaFiltros, "Producto:", _filtroProductos);
+            AgregarFiltroVertical(filaActual++, columnaFiltros, "Plan:", _filtroPlan);
         }
 
-        // COLUMNA DERECHA: Filtros de zonificación con nombre real (Agencia, Región, Zona, etc.)
-        // Si hay filtros, mostrar cada uno con su etiqueta. Si vacío, no mostrar nada.
         if (_filtrosZonificacion != null && _filtrosZonificacion.Count > 0)
         {
             foreach (var (etiqueta, valor) in _filtrosZonificacion)
             {
-                AgregarFiltroVertical(filaActualZonificacion++, columnaZonificacion, $"{etiqueta}:", valor);
+                AgregarFiltroVertical(filaActual++, columnaFiltros, $"{etiqueta}:", valor);
             }
         }
 
-        // Ajustar altura de las filas utilizadas
-        int ultimaFilaUsada = Math.Max(filaActualProductos - 1, filaActualZonificacion - 1);
+        // Altura estándar de filas de filtros
+        int ultimaFilaUsada = filaActual - 1;
+        const int alturaFilaFiltros = 20;
         for (int fila = filaInicio; fila <= ultimaFilaUsada; fila++)
         {
-            _worksheet.Row(fila).Height = 20;
+            _worksheet.Row(fila).Height = alturaFilaFiltros;
         }
 
         return ultimaFilaUsada;
@@ -948,9 +981,10 @@ public class ExcelReporteBuilder : IReporteBuilder
         labelCell.Style.Font.FontColor = _colorCabeceraReporte;
         labelCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
         
-        // Valor del filtro (11px Roboto)
+        // Valor del filtro (11px Roboto). Sin WrapText: se ve lo que quepa, el resto visible al hacer clic (barra de fórmulas)
+        var valorMostrar = string.IsNullOrWhiteSpace(valor) ? "Todos" : valor;
         var valueCell = _worksheet.Cell(fila, columna + 1);
-        valueCell.Value = string.IsNullOrWhiteSpace(valor) ? "Todos" : valor;
+        valueCell.Value = valorMostrar;
         valueCell.Style.Font.FontName = FuenteRoboto;
         valueCell.Style.Font.FontSize = 11;
         valueCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
