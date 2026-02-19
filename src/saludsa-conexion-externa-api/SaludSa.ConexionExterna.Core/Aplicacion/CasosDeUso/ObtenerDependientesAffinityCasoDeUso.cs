@@ -178,10 +178,6 @@ public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinity
             // Retornar los dependientes del campo data
             return respuestaWrapper.Data ?? new List<DependienteAffinityDto>();
         }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("BaseUrl no está configurado"))
-        {
-            throw;
-        }
         catch (JsonException ex)
         {
             _logger.Error(
