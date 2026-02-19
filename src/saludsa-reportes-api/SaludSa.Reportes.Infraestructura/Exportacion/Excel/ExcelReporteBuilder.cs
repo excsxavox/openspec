@@ -21,6 +21,8 @@ public class ExcelReporteBuilder : IReporteBuilder
 {
     /// <summary>Columna desde la que empieza el contenido del reporte (B = primera columna de tabla).</summary>
     private const int ColumnaInicioContenido = 2;
+    /// <summary>Columna donde siempre se ubica el logo izquierdo (C).</summary>
+    private const int ColumnaLogoIzquierdo = 3;
 
     /// <summary>Fila donde empieza la cabecera (título).</summary>
     private const int FilaCabeceraInicio = 2;
@@ -284,7 +286,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Agrega el logo izquierdo en la fila especificada, columna B (izquierda).
+    /// Agrega el logo izquierdo en la fila especificada, columna C (izquierda).
     /// Obtiene la imagen desde Azure Blob Storage usando gRPC (digitalizacion-api).
     /// </summary>
     /// <param name="fila">Fila donde se insertará el logo</param>
@@ -341,7 +343,7 @@ public class ExcelReporteBuilder : IReporteBuilder
             using var logoStream = new MemoryStream(pngBytes);
 
             var picture = _worksheet.AddPicture(logoStream)
-                .MoveTo(_worksheet.Cell(fila, ColumnaInicioContenido))
+                .MoveTo(_worksheet.Cell(fila, ColumnaLogoIzquierdo))
                 .WithSize(anchoLogo, altoLogo);
 
             const int pixelsToEmu = 9525;
