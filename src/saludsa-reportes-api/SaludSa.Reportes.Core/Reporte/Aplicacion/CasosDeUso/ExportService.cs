@@ -295,6 +295,7 @@ public class ExportService : IExportService
     /// Si existe "filtrosNombres", lo usa para mostrar nombres en lugar de códigos/IDs.
     /// Si no, resuelve IDs de zonificación a nombres vía tabla Lugares/JerarquiaZonas (IdAffinity) en Usuarios.
     /// Si no vienen valores, retorna null para que se muestre "Todos".
+    /// Si el filtro está en seleccionadoTodos, muestra "Todos" en lugar del detalle.
     /// Los filtros de zonificación retornan (NombreFiltro, Valor) para mostrar ej. "Agencia: Sucursal Centro" en lugar de "650".
     /// Respeta la jerarquía: si grupoProductos es "Todos", no retorna productos ni plan.
     /// </summary>
@@ -304,6 +305,8 @@ public class ExportService : IExportService
         {
             return (null, null, null, Array.Empty<(string, string)>());
         }
+
+        var seleccionadoTodos = ExtraerSeleccionadoTodos(filtros);
 
         // Prioridad: si existe filtrosNombres, usarlo para grupo/productos/plan (nombres legibles)
         string? grupoProductos;
@@ -320,12 +323,37 @@ public class ExportService : IExportService
             plan = ExtraerPlan(filtros);
         }
 
+        // Aplicar seleccionadoTodos: si el filtro está en el contenedor, mostrar "Todos" en lugar del detalle
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS, ClavesFiltros.GRUPOS_PRODUCTO))
+        {
+            grupoProductos = "Todos";
+        }
+
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.PRODUCTOS))
+        {
+            productos = "Todos";
+        }
+
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.PLAN, ClavesFiltros.PLANES))
+        {
+            plan = "Todos";
+        }
+
         // Zonificación: SIEMPRE resolver desde IDs (filtros) vía Usuarios gRPC para mostrar Región, Zona, Agencia, etc. con nombres
         var filtrosConClaves = ExtraerFiltrosZonificacionConClaves(filtros);
-        var filtrosZonificacion = await ResolverFiltrosZonificacionAsync(filtrosConClaves, cancellationToken);
+        var filtrosZonificacion = await ResolverFiltrosZonificacionAsync(filtrosConClaves, seleccionadoTodos, cancellationToken);
 
-        // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres
-        grupoProductos = await ResolverGrupoProductosSiCodigosAsync(grupoProductos, cancellationToken);
+        // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres (solo si no es "Todos")
+        if (!EsTodos(grupoProductos))
+        {
+            grupoProductos = await ResolverGrupoProductosSiCodigosAsync(grupoProductos, cancellationToken);
+        }
+
+        // Productos: si viene como IDs (ej. "3, 56, 16, 69"), resolver a nombres (solo si no es "Todos")
+        if (!EsTodos(productos))
+        {
+            productos = await ResolverProductosSiIdsAsync(productos, cancellationToken);
+        }
 
         // Jerarquía: si grupoProductos es "Todos", no mostrar productos ni plan
         if (EsTodos(grupoProductos))
@@ -339,25 +367,73 @@ public class ExportService : IExportService
 
     /// <summary>
     /// Resuelve IDs de zonificación a nombres usando la tabla Lugares y JerarquiaZonas (IdAffinity) vía Usuarios gRPC.
+    /// Si la clave está en seleccionadoTodos, retorna "Todos" en lugar del detalle.
     /// </summary>
     private async Task<IReadOnlyList<(string Etiqueta, string Valor)>> ResolverFiltrosZonificacionAsync(
         List<(string Clave, string Etiqueta, string Valor)> filtrosConClaves,
+        HashSet<string> seleccionadoTodos,
         CancellationToken cancellationToken)
     {
         if (filtrosConClaves.Count == 0)
             return Array.Empty<(string, string)>();
 
-        var dictParaResolver = filtrosConClaves.ToDictionary(x => x.Clave, x => x.Valor, StringComparer.OrdinalIgnoreCase);
+        var paraResolver = filtrosConClaves.Where(x => !seleccionadoTodos.Contains(x.Clave)).ToList();
+        var dictParaResolver = paraResolver.ToDictionary(x => x.Clave, x => x.Valor, StringComparer.OrdinalIgnoreCase);
         var resolver = _serviceProvider.GetService<IResolverNombresFiltrosServicio>();
-        if (resolver == null)
+
+        IReadOnlyDictionary<string, string> nombresResueltos;
+        if (resolver != null && dictParaResolver.Count > 0)
         {
-            return filtrosConClaves.Select(x => (x.Etiqueta, x.Valor)).ToList();
+            nombresResueltos = await resolver.ResolverNombresZonificacionAsync(dictParaResolver, cancellationToken);
+        }
+        else
+        {
+            nombresResueltos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         }
 
-        var nombresResueltos = await resolver.ResolverNombresZonificacionAsync(dictParaResolver, cancellationToken);
         return filtrosConClaves
-            .Select(x => (x.Etiqueta, nombresResueltos.TryGetValue(x.Clave, out var n) ? n : x.Valor))
+            .Select(x =>
+            {
+                if (seleccionadoTodos.Contains(x.Clave))
+                {
+                    return (x.Etiqueta, "Todos");
+                }
+
+                var valor = nombresResueltos.TryGetValue(x.Clave, out var n) ? n : x.Valor;
+                return (x.Etiqueta, valor);
+            })
             .ToList();
+    }
+
+    /// <summary>
+    /// Extrae el array seleccionadoTodos del JSON (filtros con "Todos" seleccionado).
+    /// </summary>
+    private static HashSet<string> ExtraerSeleccionadoTodos(System.Text.Json.JsonElement filtros)
+    {
+        var resultado = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!filtros.TryGetProperty("seleccionadoTodos", out var arr) || arr.ValueKind != System.Text.Json.JsonValueKind.Array)
+        {
+            return resultado;
+        }
+
+        foreach (var item in arr.EnumerateArray())
+        {
+            var clave = item.ValueKind == System.Text.Json.JsonValueKind.String ? item.GetString() : null;
+            if (!string.IsNullOrWhiteSpace(clave))
+            {
+                resultado.Add(clave.Trim());
+            }
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Verifica si alguna de las claves está en seleccionadoTodos.
+    /// </summary>
+    private static bool EstaEnSeleccionadoTodos(HashSet<string> seleccionadoTodos, params string[] claves)
+    {
+        return claves.Any(c => seleccionadoTodos.Contains(c));
     }
 
     /// <summary>
@@ -382,6 +458,19 @@ public class ExportService : IExportService
             return grupoProductos;
         }
         return await resolver.ResolverNombresGruposProductoAsync(grupoProductos, cancellationToken);
+    }
+
+    /// <summary>
+    /// Resuelve IDs de productos (ej. "3, 56, 16, 69") a nombres legibles.
+    /// </summary>
+    private async Task<string?> ResolverProductosSiIdsAsync(string? productos, CancellationToken cancellationToken)
+    {
+        var resolver = _serviceProvider.GetService<IResolverNombresProductosServicio>();
+        if (resolver == null || string.IsNullOrWhiteSpace(productos))
+        {
+            return productos;
+        }
+        return await resolver.ResolverNombresProductosAsync(productos, cancellationToken);
     }
 
     /// <summary>
