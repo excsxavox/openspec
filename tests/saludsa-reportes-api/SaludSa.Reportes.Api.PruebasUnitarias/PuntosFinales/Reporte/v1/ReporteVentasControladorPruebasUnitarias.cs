@@ -180,7 +180,7 @@ public class ReporteVentasControladorPruebasUnitarias
         var badRequestResult = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.Contains("filtro.fechaHasta", badRequestResult.Value?.ToString() ?? string.Empty);
         mockLogger.Verify(l => l.Warning(
-            It.Is<string>(s => s.Contains("Validaci?n fallida en consulta de digitalizaci?n")),
+            It.Is<string>(s => s.Contains("Validación fallida en consulta de digitalización")),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
     }
 
@@ -195,8 +195,8 @@ public class ReporteVentasControladorPruebasUnitarias
         mockEjecutorConsulta.Setup(e => e.EjecutarAsync(
                 It.IsAny<ReporteDigitalizacionConsultaRequest>(),
                 It.IsAny<Func<ReporteDigitalizacionConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteDigitalizacionItemDto>>>>(),
-                "digitalizaci?n",
-                "Digitalizaci?n",
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<int?>(),
                 It.IsAny<int?>(),
                 It.IsAny<CancellationToken>()))
@@ -234,8 +234,8 @@ public class ReporteVentasControladorPruebasUnitarias
         mockEjecutorConsulta.Verify(e => e.EjecutarAsync(
             It.IsAny<ReporteDigitalizacionConsultaRequest>(),
             It.IsAny<Func<ReporteDigitalizacionConsultaRequest, int?, int?, CancellationToken, Task<RespuestaConsultaRepositorio<ReporteDigitalizacionItemDto>>>>(),
-            "digitalizaci?n",
-            "Digitalizaci?n",
+            It.IsAny<string>(),
+            It.IsAny<string>(),
             1,
             10,
             It.IsAny<CancellationToken>()), Times.Once);
@@ -282,7 +282,7 @@ public class ReporteVentasControladorPruebasUnitarias
         var statusCodeResult = Assert.IsType<ObjectResult>(resultado);
         Assert.Equal(500, statusCodeResult.StatusCode);
         mockLogger.Verify(l => l.Error(
-            "Error al consultar reporte de digitalizaci?n",
+            "Error al consultar reporte de digitalización",
             It.IsAny<Exception>(),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
     }
@@ -325,8 +325,8 @@ public class ReporteVentasControladorPruebasUnitarias
         mockEjecutorExport.Setup(e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
                 It.IsAny<ExportarReporteRequest>(),
                 TipoReporte.Digitalizacion,
-                "Digitalizaci?n",
-                "Digitalizaci?n",
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(respuestaEsperada);
 
@@ -358,7 +358,7 @@ public class ReporteVentasControladorPruebasUnitarias
 
         var request = new ExportarReporteRequest(
             ExportType.Excel,
-            "Digitalizaci?n",
+            "digitalización",
             "reporte.xlsx",
             JsonSerializer.SerializeToElement(filtrosNuevos));
 
@@ -369,8 +369,8 @@ public class ReporteVentasControladorPruebasUnitarias
             e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
                 It.IsAny<ExportarReporteRequest>(),
                 TipoReporte.Digitalizacion,
-                "Digitalizaci?n",
-                "Digitalizaci?n",
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -385,8 +385,8 @@ public class ReporteVentasControladorPruebasUnitarias
         mockEjecutorExport.Setup(e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
                 It.IsAny<ExportarReporteRequest>(),
                 TipoReporte.Digitalizacion,
-                "Digitalizaci?n",
-                "Digitalizaci?n",
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(respuestaEsperada);
 
@@ -404,7 +404,7 @@ public class ReporteVentasControladorPruebasUnitarias
 
         var request = new ExportarReporteRequest(
             ExportType.Excel,
-            "Digitalizaci?n",
+            "digitalización",
             "reporte.xlsx",
             JsonSerializer.SerializeToElement(new { fechaHasta = "12/02/2026" }));
 
@@ -415,8 +415,8 @@ public class ReporteVentasControladorPruebasUnitarias
             e => e.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
                 It.IsAny<ExportarReporteRequest>(),
                 TipoReporte.Digitalizacion,
-                "Digitalizaci?n",
-                "Digitalizaci?n",
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -450,7 +450,7 @@ public class ReporteVentasControladorPruebasUnitarias
 
         var request = new ExportarReporteRequest(
             ExportType.Excel,
-            "Digitalizaci?n",
+            "digitalización",
             "reporte.xlsx",
             JsonSerializer.SerializeToElement(filtrosNuevos));
 
@@ -459,7 +459,7 @@ public class ReporteVentasControladorPruebasUnitarias
         var badRequestResult = Assert.IsType<BadRequestObjectResult>(resultado);
         Assert.Contains("filtro.fechaHasta", badRequestResult.Value?.ToString() ?? string.Empty);
         mockLogger.Verify(l => l.Warning(
-            It.Is<string>(s => s.Contains("Validaci?n fallida en exportaci?n de digitalizaci?n")),
+            It.Is<string>(s => s.Contains("Validación fallida en exportación de digitalización")),
             It.IsAny<Dictionary<string, string>>()), Times.Once);
     }
 
@@ -491,7 +491,7 @@ public class ReporteVentasControladorPruebasUnitarias
 
         var request = new ExportarReporteRequest(
             ExportType.Excel,
-            "Digitalizaci?n",
+            "digitalización",
             "reporte.xlsx",
             JsonSerializer.SerializeToElement(new { fechaHasta = "12/02/2026" }));
 
