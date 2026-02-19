@@ -19,16 +19,13 @@ public class ServicioBlobStorage : IServicioBlobStorage
     private const string ContentTypePdf = "application/pdf";
 
     private readonly IServicioKeyVault _servicioKeyVault;
-    private readonly IConfiguration _configuration;
     private readonly ILoggerPort _loggerEventGrid;
 
     public ServicioBlobStorage(
         IServicioKeyVault servicioKeyVault,
-        IConfiguration configuration,
         ILoggerPort loggerEventGrid)
     {
         _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
-        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 

@@ -7,6 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>SaludSa.Ventas.Core.PruebasUnitarias</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SaludSa.Ventas.Core\SaludSa.Ventas.Core.csproj" />
     <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
   </ItemGroup>

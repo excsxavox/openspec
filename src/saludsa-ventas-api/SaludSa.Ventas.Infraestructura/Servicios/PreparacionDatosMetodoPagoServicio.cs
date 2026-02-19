@@ -39,7 +39,7 @@ public class PreparacionDatosMetodoPagoServicio : IPreparacionDatosMetodoPagoSer
             metodoPagoInfo = "null";
         }
         
-        (long _, string? tipoCuenta, string? numeroCuenta, int? idAffinityDelJson) = _obtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
+        (long _, string? tipoCuenta, string? numeroCuenta, int? idAffinityDelJson) = await _obtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodoPagoActivo, cancellationToken);
         
         // Logging de los datos extraídos
         var datosExtraidos = $"TipoCuenta: {tipoCuenta ?? "null"}, NumeroCuenta: {(string.IsNullOrWhiteSpace(numeroCuenta) ? "null/vacío" : numeroCuenta)}, IdAffinity: {idAffinityDelJson?.ToString() ?? "null"}";
@@ -75,7 +75,7 @@ public class PreparacionDatosMetodoPagoServicio : IPreparacionDatosMetodoPagoSer
         MetodoPagoCliente? metodoPagoActivo,
         CancellationToken cancellationToken = default)
     {
-        (long _, string? tipoCuenta, string? numeroCuenta, int? _) = _obtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
+        (long _, string? tipoCuenta, string? numeroCuenta, int? _) = await _obtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodoPagoActivo, cancellationToken);
         
         if (string.IsNullOrWhiteSpace(numeroCuenta))
         {

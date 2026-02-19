@@ -20,7 +20,6 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
     private readonly IServicioCompania _servicioCompania;
-    private const string KeyMensaje = "Mensaje";
 
     public ConsultarDatosClientePorSponsorCasoDeUso(
         IVentaRepositorio ventaRepositorio,
@@ -235,7 +234,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
     /// <summary>
     /// Expande un contacto en múltiples contactos si tiene varios teléfonos
     /// </summary>
-    private List<ContactoClienteDominio> ExpandirContactosPorTelefono(Contacto contacto)
+    private static List<ContactoClienteDominio> ExpandirContactosPorTelefono(Contacto contacto)
     {
         var contactos = new List<ContactoClienteDominio>();
         

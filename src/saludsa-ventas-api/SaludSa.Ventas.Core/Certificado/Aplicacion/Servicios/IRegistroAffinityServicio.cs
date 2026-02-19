@@ -23,7 +23,7 @@ public interface IRegistroAffinityServicio
     /// <summary>
     /// Registra una persona en Affinity
     /// </summary>
-    Task<(string? NumeroCertificado, long? VentaId)> RegistrarPersonaEnAffinityAsync(
+    Task<(string? NumeroCertificado, long? ContractId)> RegistrarPersonaEnAffinityAsync(
         Venta venta,
         DatosCliente datosTitular,
         Interviniente? intervinienteFacturacion,
