@@ -17,23 +17,25 @@
       "campos": {
         "anioConstruccion": {
           "tipo": "input",
-          "inputType": "number",
+          "inputType": "text",
           "show": true,
           "label": "Año de construcción",
           "labelColor": "primary",
           "required": false,
           "readonly": false,
-          "validators": {}
+          "allowedChars": "0-9",
+          "validators": { "maxLength": 4 }
         },
         "numeroPisos": {
           "tipo": "input",
-          "inputType": "number",
+          "inputType": "text",
           "show": true,
           "label": "Número de pisos",
           "labelColor": "primary",
           "required": false,
           "readonly": false,
-          "validators": {}
+          "allowedChars": "0-9",
+          "validators": { "maxLength": 2 }
         },
         "cercaniaMar": {
           "tipo": "checkbox",
@@ -146,7 +148,7 @@
           "labelColor": "primary",
           "required": false,
           "readonly": false,
-          "validators": {}
+          "validators": { "maxLength": 10 }
         },
         "calleSecundaria": {
           "tipo": "input",
@@ -186,7 +188,7 @@
           "labelColor": "primary",
           "required": false,
           "readonly": false,
-          "validators": {}
+          "validators": { "maxLength": 10 }
         },
         "numeroCasa": {
           "tipo": "input",
@@ -196,7 +198,7 @@
           "labelColor": "primary",
           "required": false,
           "readonly": false,
-          "validators": {},
+          "validators": { "maxLength": 10 },
           "colSpan": 2
         },
         "tipoEstructura": {
