@@ -42,7 +42,7 @@ public class ListarPerfilesCasoDeUso
     /// <param name="tamanoPagina">Tamaño de página (opcional, null si no hay paginación)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>RespuestaConsultaRepositorio que encapsula todos los datos necesarios para construir la respuesta API</returns>
-    public async Task<RespuestaConsultaRepositorio<PerfilItemDto>> EjecutarAsync(
+    public virtual async Task<RespuestaConsultaRepositorio<PerfilItemDto>> EjecutarAsync(
         Guid? idCompania = null,
         bool? ventas = null,
         int? pagina = null,
