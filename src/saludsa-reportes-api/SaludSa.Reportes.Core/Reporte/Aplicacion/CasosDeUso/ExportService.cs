@@ -52,7 +52,6 @@ public class ExportService : IExportService
     }
 
     private readonly IServiceProvider _serviceProvider;
-    private readonly IConfiguration _configuration;
     private readonly ILoggerPort? _logger;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly Dictionary<TipoReporte, Type> _providerTypes;
@@ -66,7 +65,7 @@ public class ExportService : IExportService
         ILoggerPort? logger = null)
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
-        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _ = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _logger = logger;
 
         // Configurar opciones de JSON para coincidir con la configuración del API
@@ -116,12 +115,12 @@ public class ExportService : IExportService
         try
         {
             var provider = ObtenerProveedorDatos<TRequest, TItem>(tipoReporte);
-            var filtros = DeserializarFiltros<TRequest>(request.Filtros, tipoReporte);
+            var filtros = DeserializarFiltros<TRequest>(request.Filtros);
             var datos = await provider.ObtenerDatosAsync(filtros, cancellationToken);
 
             var (nombreSponsor, logo) = await ObtenerDatosSponsor(request, filtros, cancellationToken);
-            var fechaDesde = ExtraerFechaDesde(filtros);
-            var fechaHasta = ExtraerFechaHasta(filtros);
+            var fechaDesde = ExtraerFechaDesde<TRequest>(filtros);
+            var fechaHasta = ExtraerFechaHasta<TRequest>(filtros);
 
             var contexto = new ContextoConstruccionReporte(nombreSponsor, logo, fechaDesde, fechaHasta);
             var archivoBytes = await ConstruirReporteConBuilderAsync(
@@ -191,7 +190,7 @@ public class ExportService : IExportService
     {
         var reporte = CrearReporte(tipoReporte, request.NombreReporte, datos, contexto.Logo, contexto.FechaDesde, contexto.FechaHasta);
         var strategyFactory = _serviceProvider.GetRequiredService<ExportStrategyFactory>();
-        var strategy = strategyFactory.Create(request.TipoExportacion);
+        _ = strategyFactory.Create(request.TipoExportacion);
         var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
 
         builder.AddHeader(reporte.Titulo, contexto.FechaDesde, contexto.FechaHasta);
@@ -385,46 +384,6 @@ public class ExportService : IExportService
         return await resolver.ResolverNombresGruposProductoAsync(grupoProductos, cancellationToken);
     }
 
-    /// <summary>
-    /// Extrae valores para Excel desde filtrosNombres (nombres legibles en lugar de códigos).
-    /// </summary>
-    private static (string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion) ExtraerFiltrosDesdeFiltrosNombres(System.Text.Json.JsonElement filtros, System.Text.Json.JsonElement filtrosNombres)
-    {
-        var grupoProductos = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTO_PASCAL, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO_PASCAL);
-        var productos = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.PRODUCTOS, ClavesFiltros.PRODUCTOS_PASCAL);
-        var plan = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.PLAN, ClavesFiltros.PLAN_PASCAL, ClavesFiltros.PLANES, ClavesFiltros.PLANES_PASCAL);
-
-        // Zonificación: puede venir en filtrosNombres.filtrosDinamicos
-        var filtrosZonificacion = new List<(string Etiqueta, string Valor)>();
-        if (filtrosNombres.TryGetProperty("filtrosDinamicos", out var fdNombres) && fdNombres.ValueKind == System.Text.Json.JsonValueKind.Object)
-        {
-            foreach (var prop in fdNombres.EnumerateObject())
-            {
-                if (prop.Value.ValueKind == System.Text.Json.JsonValueKind.Null) continue;
-                if (!ClavesZonificacion.Contains(prop.Name)) continue;
-
-                var valor = NormalizarValorFiltro(prop.Value);
-                if (!string.IsNullOrWhiteSpace(valor))
-                {
-                    filtrosZonificacion.Add((ObtenerNombreFiltroParaMostrar(prop.Name), valor));
-                }
-            }
-        }
-
-        // Si no hay filtrosNombres para zonificación, usar los originales de filtros (que pueden tener objetos id+nombre)
-        if (filtrosZonificacion.Count == 0)
-        {
-            filtrosZonificacion = ExtraerFiltrosZonificacionConNombres(filtros);
-        }
-
-        if (EsTodos(grupoProductos))
-        {
-            productos = null;
-            plan = null;
-        }
-
-        return (grupoProductos, productos, plan, filtrosZonificacion);
-    }
 
     private static string? BuscarNombreEnFiltrosNombres(System.Text.Json.JsonElement filtrosNombres, params string[] nombresPosibles)
     {
@@ -538,18 +497,6 @@ public class ExportService : IExportService
         "region", "zona", "sucursal", "agencia", "provincia", "ciudad"
     };
 
-    private static void AgregarFiltrosZonificacionDesdeJson(
-        System.Text.Json.JsonElement elemento,
-        List<(string Etiqueta, string Valor)> resultado,
-        bool excluirEstándar = false)
-    {
-        var conClaves = new List<(string Clave, string Etiqueta, string Valor)>();
-        AgregarFiltrosZonificacionDesdeJsonConClaves(elemento, conClaves, excluirEstándar);
-        foreach (var (_, etiqueta, valor) in conClaves)
-        {
-            resultado.Add((etiqueta, valor));
-        }
-    }
 
     /// <summary>
     /// Extrae filtros de zonificación preservando la clave técnica para resolución de nombres.
@@ -609,13 +556,13 @@ public class ExportService : IExportService
         return string.IsNullOrWhiteSpace(valor) ? null : valor;
     }
 
-    private TRequest DeserializarFiltros<TRequest>(System.Text.Json.JsonElement filtros, TipoReporte tipoReporte)
+    private TRequest DeserializarFiltros<TRequest>(System.Text.Json.JsonElement filtros) where TRequest : class
     {
         try
         {
             var request = JsonSerializer.Deserialize<TRequest>(filtros.GetRawText(), _jsonOptions);
 
-            if (request == null)
+            if (request == default(TRequest))
             {
                 throw new ArgumentException("Los filtros proporcionados no son válidos para el tipo de reporte solicitado");
             }
@@ -708,7 +655,7 @@ public class ExportService : IExportService
         };
     }
 
-    private DateTime? ExtraerFechaDesde<TRequest>(TRequest filtros)
+    private static DateTime? ExtraerFechaDesde<TRequest>(TRequest filtros)
     {
         var propiedad = typeof(TRequest).GetProperty("FechaDesde");
         if (propiedad != null)
@@ -725,7 +672,7 @@ public class ExportService : IExportService
         return null;
     }
 
-    private DateTime? ExtraerFechaHasta<TRequest>(TRequest filtros)
+    private static DateTime? ExtraerFechaHasta<TRequest>(TRequest filtros)
     {
         var propiedad = typeof(TRequest).GetProperty("FechaHasta");
         if (propiedad != null)
