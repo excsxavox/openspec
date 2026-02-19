@@ -29,7 +29,10 @@ $testProjects = @(
     "tests/saludsa-usuarios-api/SaludSa.Usuarios.Core.PruebasUnitarias/SaludSa.Usuarios.Core.PruebasUnitarias.csproj",
     "tests/saludsa-usuarios-api/SaludSa.Usuarios.Infraestructura.PruebasUnitarias/SaludSa.Usuarios.Infraestructura.PruebasUnitarias.csproj",
     "tests/saludsa-usuarios-api/SaludSa.Usuarios.Api.PruebasUnitarias/SaludSa.Usuarios.Api.PruebasUnitarias.csproj",
-    "tests/saludsa-ventas-api/SaludSa.Ventas.Core.PruebasUnitarias/SaludSa.Ventas.Core.PruebasUnitarias.csproj"
+    "tests/saludsa-ventas-api/SaludSa.Ventas.Core.PruebasUnitarias/SaludSa.Ventas.Core.PruebasUnitarias.csproj",
+    "tests/saludsa-conexion-externa-api/SaludSa.ConexionExterna.Core.PruebasUnitarias/SaludSa.ConexionExterna.Core.PruebasUnitarias.csproj",
+    "tests/saludsa-conexion-externa-api/SaludSa.ConexionExterna.Infraestructura.PruebasUnitarias/SaludSa.ConexionExterna.Infraestructura.PruebasUnitarias.csproj",
+    "tests/saludsa-conexion-externa-api/SaludSa.ConexionExterna.Api.PruebasUnitarias/SaludSa.ConexionExterna.Api.PruebasUnitarias.csproj"
 )
 
 if ($Limpiar -and (Test-Path $ResultsDirectory)) {
@@ -149,7 +152,8 @@ if ($coverageFiles.Count -gt 0) {
     }
 
     Write-Host "Consolidando reportes de cobertura..." -ForegroundColor Yellow
-    $coveragePaths = ($coverageFiles | ForEach-Object { $_.FullName }) -join ";"
+    # Usar patrón glob para evitar "nombre de archivo demasiado largo" con muchos archivos
+    $coveragePattern = Join-Path $ResultsDirectory "**\coverage.cobertura.xml"
     $consolidatedCoverageDir = Join-Path $ResultsDirectory "consolidated"
 
     if (Test-Path $consolidatedCoverageDir) {
@@ -158,7 +162,7 @@ if ($coverageFiles.Count -gt 0) {
     New-Item -Path $consolidatedCoverageDir -ItemType Directory | Out-Null
 
     reportgenerator `
-        "-reports:$coveragePaths" `
+        "-reports:$coveragePattern" `
         "-targetdir:$consolidatedCoverageDir" `
         "-reporttypes:Cobertura" `
         "-verbosity:Warning"

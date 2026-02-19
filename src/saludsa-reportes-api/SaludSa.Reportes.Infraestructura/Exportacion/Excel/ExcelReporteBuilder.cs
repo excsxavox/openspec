@@ -21,6 +21,8 @@ public class ExcelReporteBuilder : IReporteBuilder
 {
     /// <summary>Columna desde la que empieza el contenido del reporte (B = primera columna de tabla).</summary>
     private const int ColumnaInicioContenido = 2;
+    /// <summary>Columna donde siempre se ubica el logo izquierdo (C).</summary>
+    private const int ColumnaLogoIzquierdo = 3;
 
     /// <summary>Fila donde empieza la cabecera (título).</summary>
     private const int FilaCabeceraInicio = 2;
@@ -49,6 +51,8 @@ public class ExcelReporteBuilder : IReporteBuilder
     private const double AnchoColumnaLogoDerecho = 27.11;
     /// <summary>Ancho mínimo de la columna C (valores de filtros) para que se vea lo que quepa; el resto visible al hacer clic.</summary>
     private const double AnchoMinimoColumnaValoresFiltros = 45;
+    /// <summary>Ancho fijo del logo en píxeles (5 cm ≈ 190 px a 96 DPI). La altura se ajusta automáticamente para mantener proporción.</summary>
+    private const int LogoAnchoPx = 190;
     private DateTime? _fechaDesde;
     private DateTime? _fechaHasta;
     private string? _nombreSponsor;
@@ -114,10 +118,11 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <summary>
     /// Establece los filtros de grupo de productos, productos, plan y zonificación para mostrar en la fila 5 del reporte.
     /// Respeta la jerarquía: si grupoProductos es "Todos", no se mostrarán productos ni plan.
+    /// Solo se muestran filas cuyo valor no sea null (filtros no enviados en la solicitud se omiten).
     /// </summary>
-    /// <param name="grupoProductos">Valor del filtro de grupo de productos (si es null o vacío, se mostrará "Todos")</param>
-    /// <param name="productos">Valor del filtro de productos (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
-    /// <param name="plan">Valor del filtro de plan (si es null o vacío o si grupoProductos es "Todos", se mostrará "Todos")</param>
+    /// <param name="grupoProductos">Valor del filtro de grupo de productos (null = no mostrar fila)</param>
+    /// <param name="productos">Valor del filtro de productos (null = no mostrar fila)</param>
+    /// <param name="plan">Valor del filtro de plan (null = no mostrar fila)</param>
     /// <param name="filtrosZonificacion">Lista de (Etiqueta, Valor) para zonificación. Si vacía, no se muestra.</param>
     public void SetFiltrosProductosYZonificacion(string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)>? filtrosZonificacion)
     {
@@ -145,20 +150,23 @@ public class ExcelReporteBuilder : IReporteBuilder
     private byte[]? _logoBytes;
 
     /// <summary>
-    /// Redimensiona la imagen manteniendo la proporción para que quepa en el ancho y alto máximos.
-    /// Usa ImageSharp (compatible con Linux).
+    /// Redimensiona el logo con ancho fijo (5 cm = 190 px) y altura automática para mantener la proporción.
+    /// No fuerza ancho y alto a la vez para evitar deformación.
     /// </summary>
-    private static byte[] RedimensionarImagen(byte[] imageBytes, int anchoMaximo, int altoMaximo)
+    /// <returns>Tupla (bytes PNG, ancho en px, alto en px)</returns>
+    private static (byte[] Bytes, int Ancho, int Alto) RedimensionarLogoPorAnchoFijo(byte[] imageBytes, int anchoFijoPx)
     {
         using var image = Image.Load(imageBytes);
         image.Mutate(x => x.Resize(new ResizeOptions
         {
-            Size = new Size(anchoMaximo, altoMaximo),
+            Size = new Size(anchoFijoPx, 10000),
             Mode = ResizeMode.Max
         }));
+        var ancho = image.Width;
+        var alto = image.Height;
         using var stream = new MemoryStream();
         image.SaveAsPng(stream);
-        return stream.ToArray();
+        return (stream.ToArray(), ancho, alto);
     }
 
     /// <summary>
@@ -236,11 +244,16 @@ public class ExcelReporteBuilder : IReporteBuilder
         
         // Fila 3: Logo izquierdo y nombre del sponsor (el logo derecho se agregará en AplicarMergeCeldas)
         var filaLogo = FilaCabeceraInicio + 1;
-        // La imagen se sobrepondrá sin necesidad de aumentar la altura de la fila
-        _worksheet.Row(filaLogo).Height = 25; // Altura estándar, el logo se sobrepondrá
-        
+        const double alturaMinimaPt = 30; // ~40 px para legibilidad
+        _worksheet.Row(filaLogo).Height = alturaMinimaPt;
+
         // Logo izquierdo: siempre se descarga desde URL fija
-        AgregarLogoEnCelda(filaLogo);
+        var alturaLogoIzqPx = AgregarLogoEnCelda(filaLogo);
+        if (alturaLogoIzqPx > 0)
+        {
+            var alturaPt = alturaLogoIzqPx * 72.0 / 96.0;
+            _worksheet.Row(filaLogo).Height = Math.Max(alturaMinimaPt, alturaPt);
+        }
 
         // El nombre del sponsor se agregará en AplicarMergeCeldas en la fila 3 (misma fila del logo)
 
@@ -273,29 +286,27 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Agrega el logo izquierdo en la fila especificada, columna B (izquierda).
+    /// Agrega el logo izquierdo en la fila especificada, columna C (izquierda).
     /// Obtiene la imagen desde Azure Blob Storage usando gRPC (digitalizacion-api).
     /// </summary>
     /// <param name="fila">Fila donde se insertará el logo</param>
-    private void AgregarLogoEnCelda(int fila)
+    /// <returns>Altura del logo en píxeles (0 si no se pudo agregar)</returns>
+    private int AgregarLogoEnCelda(int fila)
     {
-        // Obtener la URL del logo desde configuración (obligatorio)
         var logoUrlIzquierdo = _configuration["Exportacion:LogoUrlIzquierdo"];
-        
         if (string.IsNullOrWhiteSpace(logoUrlIzquierdo))
         {
             _loggerEventGrid?.Error("La configuración 'Exportacion:LogoUrlIzquierdo' no está definida. No se puede agregar el logo izquierdo.", null);
-            return;
+            return 0;
         }
 
         try
         {
             var (contenedor, nombreBlob) = ExtraerContenedorYNombreBlob(logoUrlIzquierdo);
-
             if (string.IsNullOrWhiteSpace(contenedor) || string.IsNullOrWhiteSpace(nombreBlob))
             {
                 _loggerEventGrid?.Error($"No se pudo extraer contenedor y nombre del blob desde la URL. LogoUrl: {logoUrlIzquierdo}", null);
-                return;
+                return 0;
             }
 
             byte[]? logoBytes;
@@ -314,43 +325,47 @@ public class ExcelReporteBuilder : IReporteBuilder
                 {
                     _loggerEventGrid?.Warning($"Blob no encontrado en gRPC. Se continuará sin logo izquierdo.");
                 }
-                return;
+                return 0;
             }
             catch (Exception grpcEx)
             {
                 _loggerEventGrid?.Error($"Error al llamar gRPC para obtener blob: {grpcEx.Message}", grpcEx);
-                return;
+                return 0;
             }
 
             if (logoBytes == null || logoBytes.Length == 0)
             {
                 _loggerEventGrid?.Warning("Logo izquierdo obtenido desde gRPC está vacío. Se continuará sin logo.");
-                return;
+                return 0;
             }
 
-            var pngBytes = RedimensionarImagen(logoBytes, 150, 75);
+            var (pngBytes, anchoLogo, altoLogo) = RedimensionarLogoPorAnchoFijo(logoBytes, LogoAnchoPx);
             using var logoStream = new MemoryStream(pngBytes);
 
             var picture = _worksheet.AddPicture(logoStream)
-                .MoveTo(_worksheet.Cell(fila, ColumnaInicioContenido))
-                .WithSize(150, 75);
+                .MoveTo(_worksheet.Cell(fila, ColumnaLogoIzquierdo))
+                .WithSize(anchoLogo, altoLogo);
 
             const int pixelsToEmu = 9525;
             picture.Left = picture.Left + (3 * pixelsToEmu);
             picture.Top = picture.Top + (3 * pixelsToEmu);
+            return altoLogo;
         }
         catch (System.OutOfMemoryException outOfMemEx)
         {
             _loggerEventGrid?.Error($"Error de memoria al procesar el logo izquierdo. Posible archivo muy grande.", outOfMemEx);
+            return 0;
         }
         catch (Exception ex)
         {
             _loggerEventGrid?.Error($"Error al agregar el logo izquierdo al reporte Excel: {ex.Message}", ex);
+            return 0;
         }
     }
 
     /// <summary>
     /// Agrega el logo en la fila especificada, en la columna derecha (última columna).
+    /// Ajusta la altura de la fila si el logo es más alto que el valor actual.
     /// </summary>
     /// <param name="fila">Fila donde se insertará el logo</param>
     /// <param name="ultimaColumna">Última columna donde se posicionará el logo</param>
@@ -363,20 +378,24 @@ public class ExcelReporteBuilder : IReporteBuilder
                 return;
             }
 
-            var pngBytes = RedimensionarImagen(_logoBytes!, 150, 75);
+            var (pngBytes, anchoLogo, altoLogo) = RedimensionarLogoPorAnchoFijo(_logoBytes!, LogoAnchoPx);
             using var logoStream = new MemoryStream(pngBytes);
-            
+
             // Logo en la última columna (derecha), posicionado casi al final
             var picture = _worksheet.AddPicture(logoStream)
                 .MoveTo(_worksheet.Cell(fila, ultimaColumna))
-                .WithSize(150, 75);
-            
+                .WithSize(anchoLogo, altoLogo);
+
+            // Asegurar que la fila tenga altura suficiente (px a puntos: 72/96)
+            var alturaRequeridaPt = altoLogo * 72.0 / 96.0;
+            if (_worksheet.Row(fila).Height < alturaRequeridaPt)
+            {
+                _worksheet.Row(fila).Height = alturaRequeridaPt;
+            }
+
             // Ajustar posición para que esté casi al final: mover más a la derecha
-            // Los valores están en píxeles (1 píxel = 9525 EMU en Excel)
             const int pixelsToEmu = 9525;
-            // Mover el logo más a la derecha para que quede casi al final
-            // Usar un offset grande para posicionarlo cerca del borde derecho
-            picture.Left = picture.Left + (50 * pixelsToEmu); // Mover 50 píxeles a la derecha para que quede casi al final
+            picture.Left = picture.Left + (50 * pixelsToEmu);
         }
         catch (Exception ex)
         {
@@ -921,7 +940,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// <summary>
     /// Agrega los filtros en una sola columna vertical: Grupo de Producto, Producto, Plan y zonificación (Región, Zona, etc.) hacia abajo.
     /// Respeta la jerarquía: si grupoProductos es "Todos", no se muestran productos ni plan.
-    /// Si no vienen valores en los filtros, muestra "Todos".
+    /// Solo se muestran filas de filtros que vengan en la solicitud (valor no null); si no viene, se omite la fila.
     /// </summary>
     /// <returns>La última fila utilizada para los filtros</returns>
     private int AgregarFiltrosEnFila5()
@@ -935,13 +954,23 @@ public class ExcelReporteBuilder : IReporteBuilder
         bool esGrupoProductosTodos = !string.IsNullOrWhiteSpace(_filtroGrupoProductos) &&
                                      _filtroGrupoProductos.Equals("Todos", StringComparison.OrdinalIgnoreCase);
 
-        // UNA SOLA COLUMNA: Todos los filtros hacia abajo
-        AgregarFiltroVertical(filaActual++, columnaFiltros, "Grupo de Producto:", _filtroGrupoProductos);
+        // UNA SOLA COLUMNA: Solo agregar filtros que vengan en la solicitud (valor no null)
+        if (_filtroGrupoProductos != null)
+        {
+            AgregarFiltroVertical(filaActual++, columnaFiltros, "Grupo de Producto:", _filtroGrupoProductos);
+        }
 
         if (!esGrupoProductosTodos)
         {
-            AgregarFiltroVertical(filaActual++, columnaFiltros, "Producto:", _filtroProductos);
-            AgregarFiltroVertical(filaActual++, columnaFiltros, "Plan:", _filtroPlan);
+            if (_filtroProductos != null)
+            {
+                AgregarFiltroVertical(filaActual++, columnaFiltros, "Producto:", _filtroProductos);
+            }
+
+            if (_filtroPlan != null)
+            {
+                AgregarFiltroVertical(filaActual++, columnaFiltros, "Plan:", _filtroPlan);
+            }
         }
 
         if (_filtrosZonificacion != null && _filtrosZonificacion.Count > 0)

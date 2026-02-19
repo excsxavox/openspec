@@ -8,13 +8,44 @@ namespace SaludSa.Menu.Core.Dominio.Composite;
 /// </summary>
 public class ComponenteCompuesto : IComponenteUI
 {
+    /// <summary>
+    /// Identificador unico del componente.
+    /// </summary>
     public Guid Id { get; }
+
+    /// <summary>
+    /// Codigo funcional del componente.
+    /// </summary>
     public string Codigo { get; }
+
+    /// <summary>
+    /// Nombre visible del componente.
+    /// </summary>
     public string Nombre { get; }
+
+    /// <summary>
+    /// Icono asociado al componente.
+    /// </summary>
     public string? Icono { get; }
+
+    /// <summary>
+    /// Ruta de navegacion del componente compuesto.
+    /// </summary>
     public string? Ruta => null; // Compuesto no tiene ruta propia
+
+    /// <summary>
+    /// Orden de presentacion del componente.
+    /// </summary>
     public int Orden { get; }
+
+    /// <summary>
+    /// Indica si el componente es visible.
+    /// </summary>
     public bool EsVisible { get; }
+
+    /// <summary>
+    /// Indica que este componente no es una hoja.
+    /// </summary>
     public bool EsHoja => false;
 
     private readonly List<IComponenteUI> _hijos;

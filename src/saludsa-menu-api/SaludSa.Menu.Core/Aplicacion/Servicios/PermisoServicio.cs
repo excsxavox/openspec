@@ -20,7 +20,7 @@ public class PermisoServicio : IPermisoServicio
     public PermisoServicio(
         IPermisoRepositorio repositorio)
     {
-        _repositorio = repositorio;
+        _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
     }
 
     /// <summary>
@@ -138,6 +138,13 @@ public class PermisoServicio : IPermisoServicio
         return MapearADto(permiso);
     }
 
+    /// <summary>
+    /// Elimina un permiso de forma logica (soft delete)
+    /// </summary>
+    /// <param name="idPermiso">Identificador unico del permiso</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la operacion</param>
+    /// <param name="cancellationToken">Token de cancelacion</param>
+    /// <exception cref="EntidadNoEncontradaException">Cuando el permiso no existe</exception>
     public async Task EliminarAsync(Guid idPermiso, string usuarioAuditoria, CancellationToken cancellationToken = default)
     {
         var permiso = await _repositorio.ObtenerPorIdAsync(idPermiso, cancellationToken);

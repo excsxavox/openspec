@@ -134,15 +134,22 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConBaseUrlVacia_DeberiaLanzarInvalidOperationException()
+    public async Task EjecutarAsync_ConBaseUrlVacia_DeberiaRetornarNullYLoguearError()
     {
         const string idContrato = "CONTRACT-123";
         var opciones = new AffinityClienteOptions { BaseUrl = "" };
         _mockOpcionesAffinity.Setup(o => o.Value).Returns(opciones);
         ConfigurarTokenAffinity();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            _casoDeUso.EjecutarAsync(idContrato));
+        var resultado = await _casoDeUso.EjecutarAsync(idContrato);
+
+        Assert.Null(resultado);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("Error inesperado")),
+                It.Is<InvalidOperationException>(ex => ex.Message.Contains("BaseUrl no está configurado")),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
     }
 
     [Fact]

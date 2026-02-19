@@ -54,6 +54,7 @@ public static class InyeccionDependencias
         services.AddScoped<IResolverNombresFiltrosServicio, ResolverNombresFiltrosServicio>();
         services.AddScoped<IResolverNombresGruposProductoServicio, ResolverNombresGruposProductoServicio>();
         services.AddScoped<IResolverNombresProductosServicio, ResolverNombresProductosServicio>();
+        services.AddScoped<IResolverNombresPlanesServicio, ResolverNombresPlanesServicio>();
 
         services.AddScoped<IVentasDesempenoRepositorio, VentasDesempenoRepositorio>();
 
