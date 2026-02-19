@@ -46,6 +46,7 @@ public class ExportService : IExportService
         public const string GRUPO_PRODUCTOS_PASCAL = "GrupoProductos";
         public const string GRUPO_RECURSOS = "grupoRecursos";
         public const string GRUPO_RECURSOS_PASCAL = "GrupoRecursos";
+        public const string PRODUCTO = "producto";
         public const string PRODUCTOS = "productos";
         public const string PRODUCTOS_PASCAL = "Productos";
         public const string PLAN = "plan";
@@ -332,7 +333,7 @@ public class ExportService : IExportService
             grupoProductos = ValorFiltroTodos;
         }
 
-        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.PRODUCTOS))
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.PRODUCTO, ClavesFiltros.PRODUCTOS))
         {
             productos = ValorFiltroTodos;
         }

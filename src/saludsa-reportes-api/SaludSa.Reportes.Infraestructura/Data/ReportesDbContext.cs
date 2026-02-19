@@ -153,7 +153,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<DimProducto>(entity =>
         {
             entity.ToTable("sl_rp_dim_productos");
-            entity.HasNoKey();
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>("_testKey").ValueGeneratedOnAdd();
+                entity.HasKey("_testKey");
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
         });
 
         modelBuilder.Entity<DimTitular>(entity =>
@@ -184,7 +192,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<CuotaCobrada>(entity =>
         {
             entity.ToTable("sl_rp_cuotas_cobradas");
-            entity.HasNoKey();
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>("_testKey").ValueGeneratedOnAdd();
+                entity.HasKey("_testKey");
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
 
             // Configuración explícita del tipo de columna ID_SPONSOR como smallint
             entity.Property(e => e.IdSponsor)
@@ -295,7 +311,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<MetricaVentaEjecutivo>(entity =>
         {
             entity.ToTable("sl_rp_metricas_ventas_ejecutivo");
-            entity.HasNoKey(); // La tabla/vista no tiene clave primaria definida
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>("_testKey").ValueGeneratedOnAdd();
+                entity.HasKey("_testKey");
+            }
+            else
+            {
+                entity.HasNoKey(); // La tabla/vista no tiene clave primaria definida
+            }
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
