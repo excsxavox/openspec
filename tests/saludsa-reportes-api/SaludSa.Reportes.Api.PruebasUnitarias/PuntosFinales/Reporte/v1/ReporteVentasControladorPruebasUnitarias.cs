@@ -82,6 +82,8 @@ public class ReporteVentasControladorPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<ReporteDigitalizacionItemDto>());
 
+        var mockRequerimientosRepo = new Mock<IRequerimientosRepositorio>();
+
         var ventas = new ReporteCasosDeUsoVentas(
             new ConsultarVentasCasoDeUso(mockVentaRepo.Object, NullLogger<ConsultarVentasCasoDeUso>.Instance),
             new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
@@ -111,7 +113,13 @@ public class ReporteVentasControladorPruebasUnitarias
         var digitalizacion = new ReporteCasosDeUsoDigitalizacion(
             new ConsultarDigitalizacionCasoDeUso(mockDigitalizacionRepo.Object));
 
-        return new ReporteCasosDeUsoAgrupados(ventas, desempeno, cuotasCobradas, alertas, movimientoAgencias, siniestros, digitalizacion);
+        var requerimientos = new ReporteCasosDeUsoRequerimientos(
+            new ConsultarRequerimientosCasoDeUso(mockRequerimientosRepo.Object));
+
+        var operativos = new ReporteCasosDeUsoOperativos(ventas, desempeno, cuotasCobradas, alertas);
+        var administrativos = new ReporteCasosDeUsoAdministrativos(movimientoAgencias, siniestros, digitalizacion, requerimientos);
+
+        return new ReporteCasosDeUsoAgrupados(operativos, administrativos);
     }
 
     #region ConsultarReporteDigitalizacion

@@ -12,6 +12,7 @@ public sealed record DatosRequestEnriquecidoDesdeVenta(
     int? IdEmpresa,
     long IdTipoCliente,
     DatosCliente DatosTitular,
+    DatosCliente? DatosContratante,
     Interviniente? IntervinienteFacturacion,
     long IdTipoPago,
     string? TipoCuenta,
@@ -19,4 +20,13 @@ public sealed record DatosRequestEnriquecidoDesdeVenta(
     string? NombrePlan,
     string? NumeroPoliza,
     string? NumeroCertificado,
-    Guid? IdGeneradoPorUsuario);
+    Guid? IdGeneradoPorUsuario,
+    // Datos adicionales del asegurado (titular para personas, representante legal para bienes)
+    string? AseguradoNombresCompletos = null,
+    string? AseguradoEmail = null,
+    string? AseguradoTelefono = null,
+    string? AseguradoCiudad = null,
+    string? AseguradoIdentificacion = null,
+    // Datos adicionales del solicitante (contratante)
+    string? SolicitanteDireccion = null,
+    string? SolicitanteEmail = null);

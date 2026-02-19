@@ -24,6 +24,7 @@ public static class DatosBienesEnriquecerHelper
         string? AseguradoEmail,
         string? AseguradoTelefono,
         string? AseguradoCiudad,
+        string? AseguradoIdentificacion,
         string? SolicitanteDireccion,
         string? SolicitanteEmail);
 
@@ -36,6 +37,7 @@ public static class DatosBienesEnriquecerHelper
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         Func<string, CancellationToken, Task<Guid?>> obtenerGuidTipoContactoAsync,
+        Func<string?, CancellationToken, Task<string?>>? obtenerNombreCiudadAsync,
         ILoggerPort loggerEventGrid,
         CancellationToken cancellationToken)
     {
@@ -48,12 +50,12 @@ public static class DatosBienesEnriquecerHelper
 
         if (venta.IdClienteTipoContratante == Guid.Empty)
         {
-            return new DatosBienesResult(null, null, null, null, null, null, null);
+            return new DatosBienesResult(null, null, null, null, null, null, null, null);
         }
 
-        var (solicitanteDireccion, solicitanteEmail) = await ObtenerDatosIntervinienteContratanteAsync(
-            venta, clienteRepositorio, intervinienteRepositorio, loggerEventGrid, cancellationToken);
-        var (aseguradoNombresCompletos, aseguradoEmail, aseguradoTelefono) = await ObtenerDatosRepresentanteLegalAsync(
+        var (solicitanteDireccion, solicitanteEmail, aseguradoCiudad) = await ObtenerDatosIntervinienteContratanteAsync(
+            venta, clienteRepositorio, intervinienteRepositorio, obtenerNombreCiudadAsync, loggerEventGrid, cancellationToken);
+        var (aseguradoNombresCompletos, aseguradoEmail, aseguradoTelefono, aseguradoIdentificacion) = await ObtenerDatosRepresentanteLegalAsync(
             venta, contactoRepositorio, obtenerGuidTipoContactoAsync, loggerEventGrid, cancellationToken);
 
         return new DatosBienesResult(
@@ -61,18 +63,20 @@ public static class DatosBienesEnriquecerHelper
             aseguradoNombresCompletos,
             aseguradoEmail,
             aseguradoTelefono,
-            null, // aseguradoCiudad - no se obtiene actualmente
+            aseguradoCiudad,
+            aseguradoIdentificacion,
             solicitanteDireccion,
             solicitanteEmail);
     }
 
     /// <summary>
-    /// Obtiene la dirección y email del interviniente del contratante
+    /// Obtiene la dirección, email y ciudad del interviniente del contratante
     /// </summary>
-    private static async Task<(string? direccion, string? email)> ObtenerDatosIntervinienteContratanteAsync(
+    private static async Task<(string? direccion, string? email, string? ciudad)> ObtenerDatosIntervinienteContratanteAsync(
         Venta venta,
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
+        Func<string?, CancellationToken, Task<string?>>? obtenerNombreCiudadAsync,
         ILoggerPort loggerEventGrid,
         CancellationToken cancellationToken)
     {
@@ -89,14 +93,35 @@ public static class DatosBienesEnriquecerHelper
                     { "ClienteContratanteEsNull", (clienteContratante == null).ToString() },
                     { "IdIntervinientes", clienteContratante?.IdIntervinientes.ToString() ?? "null" }
                 });
-            return (null, null);
+            return (null, null, null);
         }
 
         var intervinienteContratante = await intervinienteRepositorio.ObtenerPorIdAsync(clienteContratante.IdIntervinientes, cancellationToken);
         
         if (intervinienteContratante == null)
         {
-            return (null, null);
+            return (null, null, null);
+        }
+
+        // Obtener nombre de ciudad desde catálogo si está disponible
+        string? nombreCiudad = null;
+        if (obtenerNombreCiudadAsync != null && !string.IsNullOrWhiteSpace(intervinienteContratante.IdCatCiudad))
+        {
+            try
+            {
+                nombreCiudad = await obtenerNombreCiudadAsync(intervinienteContratante.IdCatCiudad, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                loggerEventGrid.Warning(
+                    "Error al obtener nombre de ciudad desde catálogo",
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                        { "IdCatCiudad", intervinienteContratante.IdCatCiudad ?? "null" },
+                        { ClaveLoggingMensaje, ex.Message }
+                    });
+            }
         }
 
         loggerEventGrid.Info(
@@ -105,33 +130,29 @@ public static class DatosBienesEnriquecerHelper
             {
                 { "SolicitanteDireccion", intervinienteContratante.Direccion ?? "null" },
                 { "SolicitanteEmail", intervinienteContratante.CorreoElectronico ?? "null" },
+                { "AseguradoCiudad", nombreCiudad ?? "null" },
                 { ClaveLoggingIdVentas, venta.IdVentas.ToString() }
             });
-        return (intervinienteContratante.Direccion, intervinienteContratante.CorreoElectronico);
+        return (intervinienteContratante.Direccion, intervinienteContratante.CorreoElectronico, nombreCiudad);
     }
 
     /// <summary>
     /// Obtiene los datos del representante legal desde los contactos del cliente contratante
     /// </summary>
-    private static async Task<(string? nombresCompletos, string? email, string? telefono)> ObtenerDatosRepresentanteLegalAsync(
+    private static async Task<(string? nombresCompletos, string? email, string? telefono, string? identificacion)> ObtenerDatosRepresentanteLegalAsync(
         Venta venta,
         IContactoRepositorio contactoRepositorio,
         Func<string, CancellationToken, Task<Guid?>> obtenerGuidTipoContactoAsync,
         ILoggerPort loggerEventGrid,
         CancellationToken cancellationToken)
     {
-        Console.WriteLine($"[DEBUG] ObtenerDatosRepresentanteLegalAsync - Iniciando para IdVentas: {venta.IdVentas}");
         Guid? guidRepresentanteLegal = null;
         try
         {
-            Console.WriteLine($"[DEBUG] Obteniendo GUID de REPRESENTANTE_LEGAL...");
             guidRepresentanteLegal = await obtenerGuidTipoContactoAsync("REPRESENTANTE_LEGAL", cancellationToken);
-            Console.WriteLine($"[DEBUG] GUID obtenido: {guidRepresentanteLegal?.ToString() ?? "null"}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[DEBUG] ERROR al obtener GUID de REPRESENTANTE_LEGAL: {ex.GetType().Name} - {ex.Message}");
-            Console.WriteLine($"[DEBUG] StackTrace: {ex.StackTrace}");
             loggerEventGrid.Warning(
                 "Error al obtener GUID de REPRESENTANTE_LEGAL, continuando sin datos del representante legal",
                 new Dictionary<string, string>
@@ -140,7 +161,7 @@ public static class DatosBienesEnriquecerHelper
                     { "TipoExcepcion", ex.GetType().Name },
                     { ClaveLoggingMensaje, ex.Message }
                 });
-            return (null, null, null);
+            return (null, null, null, null);
         }
 
         if (!guidRepresentanteLegal.HasValue)
@@ -151,7 +172,7 @@ public static class DatosBienesEnriquecerHelper
                 {
                     { ClaveLoggingIdVentas, venta.IdVentas.ToString() }
                 });
-            return (null, null, null);
+            return (null, null, null, null);
         }
 
         var contactosContratante = await contactoRepositorio.ConsultarTodosAsync(
@@ -168,7 +189,7 @@ public static class DatosBienesEnriquecerHelper
                     { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
                     { "TotalContactos", "0" }
                 });
-            return (null, null, null);
+            return (null, null, null, null);
         }
         
         var contactoRepresentanteLegal = contactosContratante
@@ -185,7 +206,7 @@ public static class DatosBienesEnriquecerHelper
                     { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
                     { "TotalContactos", contactosContratante.Count.ToString() }
                 });
-            return (null, null, null);
+            return (null, null, null, null);
         }
 
         var nombresCompletos = ContactoHelper.ConstruirNombreCompletoDesdeContacto(contactoRepresentanteLegal);
@@ -196,9 +217,10 @@ public static class DatosBienesEnriquecerHelper
                 { "AseguradoNombresCompletos", nombresCompletos ?? "null" },
                 { "AseguradoEmail", contactoRepresentanteLegal.Correo ?? "null" },
                 { "AseguradoTelefono", contactoRepresentanteLegal.Telefonos ?? "null" },
+                { "AseguradoIdentificacion", contactoRepresentanteLegal.Identificacion ?? "null" },
                 { ClaveLoggingIdVentas, venta.IdVentas.ToString() }
             });
         
-        return (nombresCompletos, contactoRepresentanteLegal.Correo, contactoRepresentanteLegal.Telefonos);
+        return (nombresCompletos, contactoRepresentanteLegal.Correo, contactoRepresentanteLegal.Telefonos, contactoRepresentanteLegal.Identificacion);
     }
 }

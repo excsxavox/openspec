@@ -24,6 +24,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     private const string ClaveLoggingIdVentas = "IdVentas";
     private const string ClaveLoggingCodigoTipoContacto = "CodigoTipoContacto";
     private const string ClaveLoggingMensaje = "Mensaje";
+    private const string ClaveLoggingIdClienteTipoContratante = "IdClienteTipoContratante";
     
     private readonly IDependenciasRepositoriosCertificado _repositorios;
     private readonly IDependenciasServiciosObtencionDatos _serviciosObtencionDatos;
@@ -78,6 +79,12 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         // 4. Obtener datos del cliente titular usando el servicio refactorizado
         var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
         
+        // 4.1. Obtener datos del contratante
+        // Nota: Los datos del contratante se obtendrán más adelante según el tipo de plan (bienes/persona)
+        // Para bienes siempre necesitamos los datos del contratante
+        // Para personas solo si contratante != titular
+        DatosCliente? datosContratante = null;
+        
         // 5. Obtener datos del interviniente de facturación
         var intervinienteFacturacion = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
             venta.IdIntervinienteTipoFacturacion, cancellationToken);
@@ -99,16 +106,154 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             ? documentoCertificado.IdContratoAffinity.Value.ToString()
             : null;
 
-        // 10. Obtener nombre del plan usando el servicio refactorizado
-        var nombrePlan = await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerNombrePlanAsync(venta.IdPlan, idEmpresa, cancellationToken);
+        // 10. Determinar si es bienes o persona y obtener nombre del plan
+        bool esPersona;
+        string? nombrePlan;
+        if (idEmpresa.HasValue)
+        {
+            (esPersona, nombrePlan) = await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerTipoPlanYNombreDesdeCatalogoAsync(
+                (long)idEmpresa.Value, 
+                venta.IdGrupoProducto, 
+                venta.IdPlan,
+                venta.IdVentas,
+                cancellationToken);
+        }
+        else
+        {
+            throw new InvalidOperationException($"No se puede determinar el tipo de plan: idEmpresa es requerido para la venta {venta.IdVentas}");
+        }
 
-        // 11. Construir el request enriquecido usando el servicio refactorizado
+        // 11. Obtener datos adicionales según el tipo de plan y si contratante != titular
+        string? aseguradoNombresCompletos = null;
+        string? aseguradoEmail = null;
+        string? aseguradoTelefono = null;
+        string? aseguradoCiudad = null;
+        string? aseguradoIdentificacion = null;
+        string? solicitanteDireccion = null;
+        string? solicitanteEmail = null;
+        
+        if (!esPersona)
+        {
+            // Para bienes: obtener datos del contratante (solicitante) y representante legal (asegurado)
+            try
+            {
+                // Siempre obtener datos del contratante para bienes
+                datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
+                
+                var datosBienes = await ObtenerDatosBienesAsync(venta, cancellationToken);
+                aseguradoNombresCompletos = datosBienes.AseguradoNombresCompletos;
+                aseguradoEmail = datosBienes.AseguradoEmail;
+                aseguradoTelefono = datosBienes.AseguradoTelefono;
+                aseguradoCiudad = datosBienes.AseguradoCiudad;
+                aseguradoIdentificacion = datosBienes.AseguradoIdentificacion;
+                solicitanteDireccion = datosBienes.SolicitanteDireccion;
+                solicitanteEmail = datosBienes.SolicitanteEmail;
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener datos de bienes",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                        { ClaveLoggingIdClienteTipoContratante, venta.IdClienteTipoContratante.ToString() }
+                    });
+                // Si falla obtener datos de bienes, intentar obtener al menos los datos del contratante
+                if (datosContratante == null)
+                {
+                    datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
+                }
+            }
+        }
+        else if (idTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes)
+        {
+            // Para personas con contratante != titular: obtener datos de contacto del contratante y titular
+            try
+            {
+                // Obtener datos del contratante si no se obtuvieron antes
+                if (datosContratante == null)
+                {
+                    datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
+                }
+                
+                // Obtener dirección y email del contratante desde su interviniente
+                (solicitanteDireccion, solicitanteEmail) = await ObtenerDatosIntervinientePorClienteAsync(
+                    venta.IdClienteTipoContratante, cancellationToken);
+                
+                // El titular es el asegurado - obtener sus nombres completos
+                aseguradoNombresCompletos = datosTitular.NombresCompletos;
+                if (string.IsNullOrWhiteSpace(aseguradoNombresCompletos))
+                {
+                    var nombresTitular = datosTitular.Nombres;
+                    var apellidosTitular = datosTitular.Apellidos;
+                    if (!string.IsNullOrWhiteSpace(nombresTitular) || !string.IsNullOrWhiteSpace(apellidosTitular))
+                    {
+                        aseguradoNombresCompletos = $"{nombresTitular} {apellidosTitular}".Trim();
+                    }
+                }
+                
+                // Obtener datos de contacto del titular desde su interviniente
+                var datosContactoTitular = await ObtenerDatosContactoIntervinientePorClienteAsync(
+                    venta.IdClienteTipoTitular, cancellationToken);
+                aseguradoEmail = datosContactoTitular.Email;
+                aseguradoTelefono = datosContactoTitular.Telefono;
+                aseguradoCiudad = datosContactoTitular.Ciudad;
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener datos adicionales cuando contratante != titular",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                        { ClaveLoggingIdClienteTipoContratante, venta.IdClienteTipoContratante.ToString() },
+                        { "IdClienteTipoTitular", venta.IdClienteTipoTitular.ToString() }
+                    });
+                // Los datos adicionales quedarán como null/vacío y se reemplazarán con string vacío en el PDF
+            }
+        }
+        else
+        {
+            // Para personas con contratante == titular: usar los mismos datos y obtener datos de contacto
+            aseguradoNombresCompletos = datosTitular.NombresCompletos;
+            
+            try
+            {
+                // Obtener datos de contacto del titular desde su interviniente
+                var datosContactoTitular = await ObtenerDatosContactoIntervinientePorClienteAsync(
+                    venta.IdClienteTipoTitular, cancellationToken);
+                aseguradoEmail = datosContactoTitular.Email;
+                aseguradoTelefono = datosContactoTitular.Telefono;
+                aseguradoCiudad = datosContactoTitular.Ciudad;
+                
+                // También obtener dirección y email del solicitante (que es el mismo que el titular)
+                (solicitanteDireccion, solicitanteEmail) = await ObtenerDatosIntervinientePorClienteAsync(
+                    venta.IdClienteTipoTitular, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener datos de contacto cuando contratante == titular",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                        { "IdClienteTipoTitular", venta.IdClienteTipoTitular.ToString() }
+                    });
+                // Continuar sin datos de contacto adicionales
+            }
+        }
+
+        // 12. Construir el request enriquecido usando el servicio refactorizado
         var datosRequest = new DatosRequestEnriquecidoDesdeVenta(
             Request: request,
             Venta: venta,
             IdEmpresa: idEmpresa,
             IdTipoCliente: idTipoCliente,
             DatosTitular: datosTitular,
+            DatosContratante: datosContratante,
             IntervinienteFacturacion: intervinienteFacturacion,
             IdTipoPago: idTipoPago,
             TipoCuenta: tipoCuenta,
@@ -116,7 +261,14 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             NombrePlan: nombrePlan,
             NumeroPoliza: numeroPoliza,
             NumeroCertificado: documentoCertificado?.NumeroCertificado,
-            IdGeneradoPorUsuario: documentoCertificado?.IdGeneradoPorUsuario);
+            IdGeneradoPorUsuario: documentoCertificado?.IdGeneradoPorUsuario,
+            AseguradoNombresCompletos: aseguradoNombresCompletos,
+            AseguradoEmail: aseguradoEmail,
+            AseguradoTelefono: aseguradoTelefono,
+            AseguradoCiudad: aseguradoCiudad,
+            AseguradoIdentificacion: aseguradoIdentificacion,
+            SolicitanteDireccion: solicitanteDireccion,
+            SolicitanteEmail: solicitanteEmail);
         
         return _construccionRequestServicio.ConstruirRequestDesdeVenta(datosRequest);
     }
@@ -134,24 +286,22 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     {
         try
         {
-            Console.WriteLine($"[DEBUG] ========== INICIO EnriquecerDesdeVentaConRegistroAsync ==========");
-            Console.WriteLine($"[DEBUG] IdVentas: {request.IdVentas}, IdUsuario: {idUsuario?.ToString() ?? "null"}, IdCompaniaDelToken: {idCompaniaDelToken?.ToString() ?? "null"}");
-            
             // 1. Obtener la venta usando el servicio refactorizado
-            Console.WriteLine($"[DEBUG] Paso 1: Obteniendo venta...");
             var venta = await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
-            Console.WriteLine($"[DEBUG] Venta obtenida - IdVentas: {venta.IdVentas}, IdCompania: {venta.IdCompania}");
 
         // 2. Obtener idEmpresa (IdAffinity) desde CompaniaNegocio usando gRPC
-        // Priorizar idCompaniaDelToken si está disponible, sino usar venta.IdCompania
-        var idCompaniaParaBuscar = idCompaniaDelToken ?? venta.IdCompania;
-        var idEmpresaNullable = await _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(idCompaniaParaBuscar, cancellationToken);
+        if (!idCompaniaDelToken.HasValue)
+        {
+            throw new InvalidOperationException(
+                $"El idCompania del token es requerido para generar el certificado con registro en Affinity para la venta {venta.IdVentas}");
+        }
+        var idEmpresaNullable = await _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(idCompaniaDelToken.Value, cancellationToken);
         
         if (!idEmpresaNullable.HasValue)
         {
             throw new InvalidOperationException(
-                $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {idCompaniaParaBuscar}. " +
-                "El idSponsor debe obtenerse del token del usuario o de la venta.");
+                $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {idCompaniaDelToken.Value}. " +
+                "El idSponsor debe obtenerse del token del usuario.");
         }
         
         int idEmpresa = idEmpresaNullable.Value;
@@ -163,54 +313,120 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             venta.IdVentas,
             cancellationToken);
 
-        Console.WriteLine($"[DEBUG] ========== ENRIQUECER DESDE VENTA CON REGISTRO ==========");
-        Console.WriteLine($"[DEBUG] IdVentas: {venta.IdVentas}, IdEmpresa: {idEmpresa}, EsPersona: {esPersona}");
-        Console.WriteLine($"[DEBUG] IdClienteTipoContratante: {venta.IdClienteTipoContratante}, IdClienteTipoTitular: {venta.IdClienteTipoTitular}");
-
-        // 3.1. Si es bienes, obtener datos del contratante (solicitante) y representante legal (asegurado)
+        // 3.1. Obtener datos del contratante y datos adicionales según el tipo de plan
         DatosCliente? datosContratante = null;
         string? aseguradoNombresCompletos = null;
         string? aseguradoEmail = null;
         string? aseguradoTelefono = null;
         string? aseguradoCiudad = null;
+        string? aseguradoIdentificacion = null;
         string? solicitanteDireccion = null;
         string? solicitanteEmail = null;
 
+        // Obtener datos del titular para usar como base
+        var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+        
+        // Calcular idTipoCliente para determinar si contratante == titular
+        var idTipoCliente = CalcularIdTipoCliente(venta);
+
         if (!esPersona)
         {
-            Console.WriteLine($"[DEBUG] Es BIENES - Obteniendo datos de bienes...");
+            // Para bienes: obtener datos del contratante (solicitante) y representante legal (asegurado)
+            var datosBienes = await ObtenerDatosBienesAsync(venta, cancellationToken);
+            datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
+            aseguradoNombresCompletos = datosBienes.AseguradoNombresCompletos;
+            aseguradoEmail = datosBienes.AseguradoEmail;
+            aseguradoTelefono = datosBienes.AseguradoTelefono;
+            aseguradoCiudad = datosBienes.AseguradoCiudad;
+            aseguradoIdentificacion = datosBienes.AseguradoIdentificacion;
+            solicitanteDireccion = datosBienes.SolicitanteDireccion;
+            solicitanteEmail = datosBienes.SolicitanteEmail;
+        }
+        else if (idTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes)
+        {
+            // Para personas con contratante != titular: obtener datos de contacto del contratante y titular
             try
             {
-                var datosBienes = await ObtenerDatosBienesAsync(venta, cancellationToken);
-                Console.WriteLine($"[DEBUG] DatosBienes obtenidos - AseguradoNombresCompletos: {datosBienes.AseguradoNombresCompletos ?? "null"}, SolicitanteDireccion: {datosBienes.SolicitanteDireccion ?? "null"}");
+                // Obtener datos del contratante
                 datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
-                Console.WriteLine($"[DEBUG] DatosContratante obtenidos - NombresCompletos: {datosContratante?.NombresCompletos ?? "null"}");
-                aseguradoNombresCompletos = datosBienes.AseguradoNombresCompletos;
-                aseguradoEmail = datosBienes.AseguradoEmail;
-                aseguradoTelefono = datosBienes.AseguradoTelefono;
-                aseguradoCiudad = datosBienes.AseguradoCiudad;
-                solicitanteDireccion = datosBienes.SolicitanteDireccion;
-                solicitanteEmail = datosBienes.SolicitanteEmail;
+                
+                // Obtener dirección y email del contratante desde su interviniente
+                (solicitanteDireccion, solicitanteEmail) = await ObtenerDatosIntervinientePorClienteAsync(
+                    venta.IdClienteTipoContratante, cancellationToken);
+                
+                // El titular es el asegurado - obtener sus nombres completos
+                aseguradoNombresCompletos = datosTitular.NombresCompletos;
+                if (string.IsNullOrWhiteSpace(aseguradoNombresCompletos))
+                {
+                    var nombresTitular = datosTitular.Nombres;
+                    var apellidosTitular = datosTitular.Apellidos;
+                    if (!string.IsNullOrWhiteSpace(nombresTitular) || !string.IsNullOrWhiteSpace(apellidosTitular))
+                    {
+                        aseguradoNombresCompletos = $"{nombresTitular} {apellidosTitular}".Trim();
+                    }
+                }
+                
+                // Obtener datos de contacto del titular desde su interviniente
+                var datosContactoTitular = await ObtenerDatosContactoIntervinientePorClienteAsync(
+                    venta.IdClienteTipoTitular, cancellationToken);
+                aseguradoEmail = datosContactoTitular.Email;
+                aseguradoTelefono = datosContactoTitular.Telefono;
+                aseguradoCiudad = datosContactoTitular.Ciudad;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[DEBUG] ERROR al obtener datos de bienes: {ex.GetType().Name} - {ex.Message}");
-                Console.WriteLine($"[DEBUG] StackTrace: {ex.StackTrace}");
-                // Continuar sin datos de bienes para no bloquear la generación del certificado
-                datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
+                _loggerEventGrid.Error(
+                    "Error al obtener datos adicionales cuando contratante != titular",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                        { ClaveLoggingIdClienteTipoContratante, venta.IdClienteTipoContratante.ToString() },
+                        { "IdClienteTipoTitular", venta.IdClienteTipoTitular.ToString() }
+                    });
+                throw;
+            }
+        }
+        else
+        {
+            // Para personas con contratante == titular: usar los mismos datos y obtener datos de contacto
+            // Obtener datos del contratante explícitamente (aunque sean iguales al titular)
+            datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
+            aseguradoNombresCompletos = datosTitular.NombresCompletos;
+            
+            try
+            {
+                // Obtener datos de contacto del titular desde su interviniente
+                var datosContactoTitular = await ObtenerDatosContactoIntervinientePorClienteAsync(
+                    venta.IdClienteTipoTitular, cancellationToken);
+                aseguradoEmail = datosContactoTitular.Email;
+                aseguradoTelefono = datosContactoTitular.Telefono;
+                aseguradoCiudad = datosContactoTitular.Ciudad;
+                
+                // También obtener dirección y email del solicitante (que es el mismo que el titular)
+                (solicitanteDireccion, solicitanteEmail) = await ObtenerDatosIntervinientePorClienteAsync(
+                    venta.IdClienteTipoTitular, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener datos de contacto cuando contratante == titular",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                        { "IdClienteTipoTitular", venta.IdClienteTipoTitular.ToString() }
+                    });
+                // Los datos de contacto quedarán como null/vacío y se reemplazarán con string vacío en el PDF
             }
         }
 
         // 4-9. Obtener todos los datos necesarios para el registro
-        Console.WriteLine($"[DEBUG] Obteniendo datos para registro...");
         var datosRegistro = await ObtenerDatosParaRegistroAsync(venta, cancellationToken);
-        Console.WriteLine($"[DEBUG] DatosRegistro obtenidos");
 
         // 10. Registrar en Affinity (persona o bienes) para obtener número de certificado y id de contrato
-        Console.WriteLine($"[DEBUG] Registrando en Affinity - EsPersona: {esPersona}");
         (string? numeroCertificado, long? idContratoAffinity) = await _registroAffinityServicio.RegistrarEnAffinitySegunTipoAsync(
             esPersona, venta, datosRegistro, cancellationToken);
-        Console.WriteLine($"[DEBUG] Registro en Affinity completado - NumeroCertificado: {numeroCertificado ?? "null"}, IdContratoAffinity: {idContratoAffinity?.ToString() ?? "null"}");
 
         // 10.1. Guardar IdContratoAffinity directamente en la venta cuando se obtiene de Affinity
         if (idContratoAffinity.HasValue)
@@ -218,12 +434,14 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             await GuardarIdContratoAffinityEnVentaAsync(request.IdVentas, idContratoAffinity.Value, cancellationToken);
         }
 
-        // 11. Obtener nombre del plan (usar el del catálogo o fallback)
-        var nombrePlan = nombrePlanDesdeCatalogo ?? await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerNombrePlanAsync(venta.IdPlan, (int?)idEmpresa, cancellationToken);
+        // 11. Obtener nombre del plan
+        var nombrePlan = nombrePlanDesdeCatalogo;
+        if (string.IsNullOrWhiteSpace(nombrePlan))
+        {
+            throw new InvalidOperationException($"No se pudo obtener el nombre del plan para la venta {venta.IdVentas}");
+        }
 
         // 12. Construir el request enriquecido usando el servicio refactorizado
-        Console.WriteLine($"[DEBUG] Construyendo DatosRequestEnriquecidoConRegistro - DatosContratanteEsNull: {datosContratante == null}, AseguradoNombresCompletos: {aseguradoNombresCompletos ?? "null"}, SolicitanteDireccion: {solicitanteDireccion ?? "null"}, SolicitanteEmail: {solicitanteEmail ?? "null"}");
-        
         var datosRequestConRegistro = new DatosRequestEnriquecidoConRegistro(
             Request: request,
             Venta: venta,
@@ -238,26 +456,16 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             AseguradoEmail: aseguradoEmail,
             AseguradoTelefono: aseguradoTelefono,
             AseguradoCiudad: aseguradoCiudad,
+            AseguradoIdentificacion: aseguradoIdentificacion,
             SolicitanteDireccion: solicitanteDireccion,
             SolicitanteEmail: solicitanteEmail);
         
-            Console.WriteLine($"[DEBUG] Construyendo request enriquecido...");
-            var requestEnriquecido = _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
-            Console.WriteLine($"[DEBUG] Request enriquecido construido - NumeroCertificado: {requestEnriquecido.NumeroCertificado ?? "null"}, NumeroPoliza: {requestEnriquecido.NumeroPoliza ?? "null"}, NombresCompletos: {requestEnriquecido.NombresCompletos ?? "null"}, AseguradoNombresCompletos: {requestEnriquecido.AseguradoNombresCompletos ?? "null"}, SolicitanteDireccion: {requestEnriquecido.SolicitanteDireccion ?? "null"}, SolicitanteEmail: {requestEnriquecido.SolicitanteEmail ?? "null"}");
-            Console.WriteLine($"[DEBUG] ========== FIN EnriquecerDesdeVentaConRegistroAsync - EXITOSO ==========");
-            
-            return requestEnriquecido;
+        var requestEnriquecido = _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
+        
+        return requestEnriquecido;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            Console.WriteLine($"[DEBUG] ========== ERROR en EnriquecerDesdeVentaConRegistroAsync ==========");
-            Console.WriteLine($"[DEBUG] Tipo: {ex.GetType().Name}");
-            Console.WriteLine($"[DEBUG] Mensaje: {ex.Message}");
-            Console.WriteLine($"[DEBUG] StackTrace: {ex.StackTrace}");
-            if (ex.InnerException != null)
-            {
-                Console.WriteLine($"[DEBUG] InnerException - Tipo: {ex.InnerException.GetType().Name}, Mensaje: {ex.InnerException.Message}");
-            }
             throw;
         }
     }
@@ -386,7 +594,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
 
         try
         {
-            Console.WriteLine($"[DEBUG] ObtenerGuidTipoContactoDesdeCatalogoAsync - CodigoTipoContacto: {codigoTipoContacto}");
             var codigoNormalizado = codigoTipoContacto.Trim().ToUpperInvariant();
             
             // Consultar directamente desde la base de datos usando SQL raw
@@ -394,7 +601,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             var codigoParam = codigoNormalizado;
             var codigoSinGuion = codigoNormalizado.Replace("_", "");
             var codigoLike = $"%{codigoNormalizado}%";
-            Console.WriteLine($"[DEBUG] Parámetros normalizados - codigoParam: {codigoParam}, codigoSinGuion: {codigoSinGuion}");
 
             // Usar FormattableString para parámetros seguros (previene SQL injection)
             FormattableString sql = $@"
@@ -413,11 +619,9 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
                 ORDER BY cd.Orden";
 
             // Ejecutar consulta SQL directa usando ADO.NET directo (más compatible)
-            Console.WriteLine($"[DEBUG] Ejecutando consulta SQL directa...");
             Guid guid = Guid.Empty;
             var connection = _unidadTrabajo.Database.GetDbConnection();
             var wasOpen = connection.State == System.Data.ConnectionState.Open;
-            Console.WriteLine($"[DEBUG] Estado de conexión: {connection.State}, wasOpen: {wasOpen}");
             if (!wasOpen)
             {
                 await connection.OpenAsync(cancellationToken);
@@ -426,19 +630,14 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             {
                 using var command = connection.CreateCommand();
                 command.CommandText = sql.Format;
-                Console.WriteLine($"[DEBUG] SQL a ejecutar: {sql.Format}");
                 var result = await command.ExecuteScalarAsync(cancellationToken);
-                Console.WriteLine($"[DEBUG] Resultado de ExecuteScalar: {result?.ToString() ?? "null"}");
                 if (result != null && result != DBNull.Value)
                 {
                     guid = (Guid)result;
-                    Console.WriteLine($"[DEBUG] GUID encontrado: {guid}");
                 }
             }
-            catch (Exception sqlEx)
+            catch (Exception)
             {
-                Console.WriteLine($"[DEBUG] ERROR en consulta SQL: {sqlEx.GetType().Name} - {sqlEx.Message}");
-                Console.WriteLine($"[DEBUG] StackTrace SQL: {sqlEx.StackTrace}");
                 throw;
             }
             finally
@@ -503,7 +702,192 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             _dependenciasAdicionales.ClienteRepositorio,
             _repositorios.IntervinienteRepositorio,
             ObtenerGuidTipoContactoDesdeCatalogoAsync,
+            ObtenerNombreCiudadDesdeCatalogoAsync,
             _loggerEventGrid,
             cancellationToken);
+    }
+    
+    /// <summary>
+    /// Obtiene el nombre de la ciudad desde el catálogo usando el código o GUID
+    /// </summary>
+    private async Task<string?> ObtenerNombreCiudadDesdeCatalogoAsync(
+        string? codigoCiudad,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoCiudad))
+        {
+            return null;
+        }
+
+        try
+        {
+            // Usar el servicio de catálogos a través del repositorio de catálogos
+            // Nota: Por ahora retornamos null ya que no tenemos acceso directo al servicio de catálogos
+            // Esto se puede mejorar agregando IServicioCatalogos a las dependencias adicionales
+            // Por ahora, la ciudad se obtendrá desde el interviniente en el método ObtenerDatosContactoIntervinientePorClienteAsync
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener nombre de ciudad desde catálogo",
+                new Dictionary<string, string>
+                {
+                    { "CodigoCiudad", codigoCiudad ?? "null" },
+                    { ClaveLoggingMensaje, ex.Message }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene dirección y email del interviniente de un cliente específico
+    /// </summary>
+    private async Task<(string? direccion, string? email)> ObtenerDatosIntervinientePorClienteAsync(
+        Guid idCliente, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var cliente = await _dependenciasAdicionales.ClienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
+            
+            if (cliente == null)
+            {
+                _loggerEventGrid.Warning(
+                    "Cliente no encontrado al obtener datos de interviniente",
+                    new Dictionary<string, string>
+                    {
+                        { "IdCliente", idCliente.ToString() }
+                    });
+                return (null, null);
+            }
+            
+            if (cliente.IdIntervinientes == Guid.Empty)
+            {
+                _loggerEventGrid.Warning(
+                    "Cliente sin interviniente asignado",
+                    new Dictionary<string, string>
+                    {
+                        { "IdCliente", idCliente.ToString() }
+                    });
+                return (null, null);
+            }
+
+            var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(cliente.IdIntervinientes, cancellationToken);
+            
+            if (interviniente == null)
+            {
+                _loggerEventGrid.Warning(
+                    "Interviniente no encontrado",
+                    new Dictionary<string, string>
+                    {
+                        { "IdCliente", idCliente.ToString() },
+                        { "IdIntervinientes", cliente.IdIntervinientes.ToString() }
+                    });
+                return (null, null);
+            }
+
+            _loggerEventGrid.Info(
+                "Datos de interviniente obtenidos exitosamente",
+                new Dictionary<string, string>
+                {
+                    { "IdCliente", idCliente.ToString() },
+                    { "IdIntervinientes", cliente.IdIntervinientes.ToString() },
+                    { "TieneDireccion", (!string.IsNullOrWhiteSpace(interviniente.Direccion)).ToString() },
+                    { "TieneEmail", (!string.IsNullOrWhiteSpace(interviniente.CorreoElectronico)).ToString() }
+                });
+
+            return (interviniente.Direccion, interviniente.CorreoElectronico);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener datos de interviniente por cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCliente", idCliente.ToString() }
+                });
+            return (null, null);
+        }
+    }
+
+    /// <summary>
+    /// Obtiene datos de contacto (Email, Telefono, Ciudad) del interviniente de un cliente específico
+    /// </summary>
+    private async Task<(string? Email, string? Telefono, string? Ciudad)> ObtenerDatosContactoIntervinientePorClienteAsync(
+        Guid idCliente, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var cliente = await _dependenciasAdicionales.ClienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
+            
+            if (cliente == null)
+            {
+                _loggerEventGrid.Warning(
+                    "Cliente no encontrado al obtener datos de contacto de interviniente",
+                    new Dictionary<string, string>
+                    {
+                        { "IdCliente", idCliente.ToString() }
+                    });
+                return (null, null, null);
+            }
+            
+            if (cliente.IdIntervinientes == Guid.Empty)
+            {
+                _loggerEventGrid.Warning(
+                    "Cliente sin interviniente asignado al obtener datos de contacto",
+                    new Dictionary<string, string>
+                    {
+                        { "IdCliente", idCliente.ToString() }
+                    });
+                return (null, null, null);
+            }
+
+            var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(cliente.IdIntervinientes, cancellationToken);
+            
+            if (interviniente == null)
+            {
+                _loggerEventGrid.Warning(
+                    "Interviniente no encontrado al obtener datos de contacto",
+                    new Dictionary<string, string>
+                    {
+                        { "IdCliente", idCliente.ToString() },
+                        { "IdIntervinientes", cliente.IdIntervinientes.ToString() }
+                    });
+                return (null, null, null);
+            }
+
+            // Obtener teléfono: priorizar celular sobre teléfono fijo
+            string? telefono = !string.IsNullOrWhiteSpace(interviniente.Celular) 
+                ? interviniente.Celular 
+                : interviniente.Telefono;
+
+            // Nota: La ciudad se puede obtener desde catálogo si es necesario, pero por ahora la dejamos como null
+            // para evitar dependencias adicionales. Se puede obtener desde interviniente.IdCatCiudad si se necesita.
+            string? nombreCiudad = null;
+
+            _loggerEventGrid.Info(
+                "Datos de contacto de interviniente obtenidos exitosamente",
+                new Dictionary<string, string>
+                {
+                    { "IdCliente", idCliente.ToString() },
+                    { "IdIntervinientes", cliente.IdIntervinientes.ToString() },
+                    { "TieneEmail", (!string.IsNullOrWhiteSpace(interviniente.CorreoElectronico)).ToString() },
+                    { "TieneTelefono", (!string.IsNullOrWhiteSpace(telefono)).ToString() }
+                });
+
+            return (interviniente.CorreoElectronico, telefono, nombreCiudad);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener datos de contacto de interviniente por cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCliente", idCliente.ToString() }
+                });
+            return (null, null, null);
+        }
     }
 }

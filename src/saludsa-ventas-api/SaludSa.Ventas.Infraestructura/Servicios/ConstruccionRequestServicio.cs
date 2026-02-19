@@ -17,20 +17,52 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
 {
     public GenerarCertificadoRequest ConstruirRequestDesdeVenta(DatosRequestEnriquecidoDesdeVenta datos)
     {
+        // Determinar qué datos usar para el solicitante (contratante)
+        // Si contratante != titular, usar datos del contratante; si no, usar datos del titular
+        bool contratanteDiferenteTitular = datos.IdTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes;
+        var datosSolicitante = datos.DatosContratante ?? datos.DatosTitular;
+        
+        // Determinar si es bienes (cuando DatosContratante está presente y es diferente del titular)
+        // Para bienes: solicitante = contratante, asegurado = representante legal
+        bool esBienes = datos.DatosContratante != null && datos.DatosContratante != datos.DatosTitular;
+        
+        // Usar datos adicionales del asegurado y solicitante tal como vienen desde el caso de uso
+        // No usar fallbacks - los datos deben obtenerse correctamente desde intervinientes
+        string? aseguradoNombresCompletos = datos.AseguradoNombresCompletos;
+        string? aseguradoEmail = datos.AseguradoEmail;
+        string? aseguradoTelefono = datos.AseguradoTelefono;
+        string? aseguradoCiudad = datos.AseguradoCiudad;
+        string? solicitanteDireccion = datos.SolicitanteDireccion;
+        string? solicitanteEmail = datos.SolicitanteEmail;
+        
+        // Para bienes: usar la identificación del asegurado (representante legal) en NumeroIdentificacion2
+        // Para personas: usar la lógica existente (titular cuando contratante != titular, o interviniente facturación)
+        string? numeroIdentificacion2 = esBienes && !string.IsNullOrWhiteSpace(datos.AseguradoIdentificacion)
+            ? datos.AseguradoIdentificacion
+            : (contratanteDiferenteTitular 
+                ? datos.DatosTitular.NumeroIdentificacion 
+                : datos.IntervinienteFacturacion?.NumeroIdentificacion);
+        
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa.HasValue ? (long?)datos.IdEmpresa.Value : null,
             idTipoCliente: datos.IdTipoCliente,
             idPlan: datos.Venta.IdPlan,
             idTipoPago: datos.IdTipoPago,
             IdGrupoProducto: datos.Venta.IdGrupoProducto,
-            NombresCompletos: datos.DatosTitular.NombresCompletos,
-            SoloNombres: datos.DatosTitular.Nombres,
-            SoloApellidos: datos.DatosTitular.Apellidos,
-            NumeroIdentificacion: datos.DatosTitular.NumeroIdentificacion,
-            TipoIdentificacion: datos.DatosTitular.TipoIdentificacion,
-            TipoIdentificacion2: datos.DatosTitular.TipoIdentificacion2,
-            NumeroIdentificacion2: datos.IntervinienteFacturacion?.NumeroIdentificacion,
-            FechaNacimiento: datos.DatosTitular.FechaNacimiento,
+            NombresCompletos: datosSolicitante.NombresCompletos,
+            SoloNombres: datosSolicitante.Nombres,
+            SoloApellidos: datosSolicitante.Apellidos,
+            NumeroIdentificacion: datosSolicitante.NumeroIdentificacion,
+            TipoIdentificacion: datosSolicitante.TipoIdentificacion,
+            TipoIdentificacion2: datosSolicitante.TipoIdentificacion2,
+            NumeroIdentificacion2: numeroIdentificacion2,
+            FechaNacimiento: datosSolicitante.FechaNacimiento,
+            AseguradoNombresCompletos: aseguradoNombresCompletos,
+            AseguradoEmail: aseguradoEmail,
+            AseguradoTelefono: aseguradoTelefono,
+            AseguradoCiudad: aseguradoCiudad,
+            SolicitanteDireccion: solicitanteDireccion,
+            SolicitanteEmail: solicitanteEmail,
             NombrePlan: datos.NombrePlan,
             NumeroPoliza: datos.NumeroPoliza,
             PrecioMensual: datos.Venta.Monto,
@@ -52,10 +84,34 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         // Para personas: usar datos del titular (comportamiento original)
         var datosSolicitante = datos.DatosContratante ?? datos.DatosRegistro.DatosTitular;
         
-        System.Console.WriteLine($"[DEBUG] ConstruccionRequestServicio.ConstruirRequestConRegistro - DatosContratanteEsNull: {datos.DatosContratante == null}, UsandoDatosContratante: {datos.DatosContratante != null}");
-        System.Console.WriteLine($"[DEBUG] DatosSolicitante - NombresCompletos: {datosSolicitante.NombresCompletos ?? "null"}, NumeroIdentificacion: {datosSolicitante.NumeroIdentificacion ?? "null"}");
-        System.Console.WriteLine($"[DEBUG] DatosAsegurado - AseguradoNombresCompletos: {datos.AseguradoNombresCompletos ?? "null"}, AseguradoEmail: {datos.AseguradoEmail ?? "null"}, AseguradoTelefono: {datos.AseguradoTelefono ?? "null"}");
-        System.Console.WriteLine($"[DEBUG] DatosSolicitanteAdicionales - SolicitanteDireccion: {datos.SolicitanteDireccion ?? "null"}, SolicitanteEmail: {datos.SolicitanteEmail ?? "null"}");
+        // Determinar si es bienes (cuando DatosContratante está presente y es diferente del titular)
+        bool esBienes = datos.DatosContratante != null && datos.DatosContratante != datos.DatosRegistro.DatosTitular;
+        
+        // Si contratante == titular (idTipoCliente != 2), usar los mismos datos para el asegurado
+        bool contratanteDiferenteTitular = datos.DatosRegistro.IdTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes;
+        string? aseguradoNombresCompletos = datos.AseguradoNombresCompletos;
+        string? aseguradoEmail = datos.AseguradoEmail;
+        string? aseguradoTelefono = datos.AseguradoTelefono;
+        string? aseguradoCiudad = datos.AseguradoCiudad;
+        
+        // Cuando contratante == titular, poblar datos del asegurado con los mismos datos del titular si están vacíos
+        if (!contratanteDiferenteTitular)
+        {
+            if (string.IsNullOrWhiteSpace(aseguradoNombresCompletos))
+                aseguradoNombresCompletos = datosSolicitante.NombresCompletos;
+            
+            if (string.IsNullOrWhiteSpace(aseguradoEmail))
+                aseguradoEmail = datos.SolicitanteEmail;
+            
+            // Teléfono y ciudad se pueden obtener del interviniente si está disponible
+            // Por ahora usamos los valores que vienen en datos, si están vacíos se poblarán en EnriquecerCertificadoRequestDesdeVentaServicio
+        }
+        
+        // Para bienes: usar la identificación del asegurado (representante legal) en NumeroIdentificacion2
+        // Para personas: usar la lógica existente (interviniente facturación)
+        string? numeroIdentificacion2 = esBienes && !string.IsNullOrWhiteSpace(datos.AseguradoIdentificacion)
+            ? datos.AseguradoIdentificacion
+            : datos.DatosRegistro.IntervinienteFacturacion?.NumeroIdentificacion;
 
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa,
@@ -69,12 +125,12 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             NumeroIdentificacion: datosSolicitante.NumeroIdentificacion,
             TipoIdentificacion: datosSolicitante.TipoIdentificacion,
             TipoIdentificacion2: datosSolicitante.TipoIdentificacion2,
-            NumeroIdentificacion2: datos.DatosRegistro.IntervinienteFacturacion?.NumeroIdentificacion,
+            NumeroIdentificacion2: numeroIdentificacion2,
             FechaNacimiento: datosSolicitante.FechaNacimiento,
-            AseguradoNombresCompletos: datos.AseguradoNombresCompletos,
-            AseguradoEmail: datos.AseguradoEmail,
-            AseguradoTelefono: datos.AseguradoTelefono,
-            AseguradoCiudad: datos.AseguradoCiudad,
+            AseguradoNombresCompletos: aseguradoNombresCompletos,
+            AseguradoEmail: aseguradoEmail,
+            AseguradoTelefono: aseguradoTelefono,
+            AseguradoCiudad: aseguradoCiudad,
             SolicitanteDireccion: datos.SolicitanteDireccion,
             SolicitanteEmail: datos.SolicitanteEmail,
             NombrePlan: datos.PlanNombre,

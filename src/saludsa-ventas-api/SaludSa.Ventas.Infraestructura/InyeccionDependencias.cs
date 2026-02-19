@@ -114,7 +114,7 @@ public static class InyeccionDependencias
             services.AddHttpClient("CatalogosApi", client =>
             {
                 client.BaseAddress = NormalizarBaseUri(catalogosBaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(90); // Timeout aumentado para operaciones que incluyen descarga de imágenes
+                client.Timeout = TimeSpan.FromSeconds(180); // Timeout aumentado a 180 segundos (3 minutos) para consultas lentas cuando contratante ≠ titular
                 client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
             });
         }
