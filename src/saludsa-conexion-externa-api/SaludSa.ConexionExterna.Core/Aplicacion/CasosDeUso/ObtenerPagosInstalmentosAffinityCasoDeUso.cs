@@ -178,7 +178,7 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUso : IObtenerPagosInstalment
             // Retornar los datos del campo data
             return respuestaWrapper.Data;
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex) when (ex.Message.Contains("BaseUrl no está configurado"))
         {
             throw;
         }
