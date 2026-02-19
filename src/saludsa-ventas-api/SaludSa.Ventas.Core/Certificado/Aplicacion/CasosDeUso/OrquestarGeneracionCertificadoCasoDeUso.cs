@@ -19,6 +19,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     private readonly IObtenerCertificadoExistenteCasoDeUso _obtenerCertificadoExistenteCasoDeUso;
     private readonly IProcesarSalidaPdfCasoDeUso _procesarSalidaPdfCasoDeUso;
     private readonly IEnriquecerCertificadoRequestDesdeVentaServicio _enriquecerRequestServicio;
+    private readonly IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio _enriquecerRequestConRegistroServicio;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoVentaCasoDeUso;
     private readonly IConfiguration _configuration;
     private readonly ILogger<OrquestarGeneracionCertificadoCasoDeUso> _logger;
@@ -28,6 +29,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         IObtenerCertificadoExistenteCasoDeUso obtenerCertificadoExistenteCasoDeUso,
         IProcesarSalidaPdfCasoDeUso procesarSalidaPdfCasoDeUso,
         IEnriquecerCertificadoRequestDesdeVentaServicio enriquecerRequestServicio,
+        IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio enriquecerRequestConRegistroServicio,
         ICambiarEstadoVentaCasoDeUso cambiarEstadoVentaCasoDeUso,
         IConfiguration configuration,
         ILogger<OrquestarGeneracionCertificadoCasoDeUso> logger)
@@ -36,6 +38,8 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         _obtenerCertificadoExistenteCasoDeUso = obtenerCertificadoExistenteCasoDeUso;
         _procesarSalidaPdfCasoDeUso = procesarSalidaPdfCasoDeUso;
         _enriquecerRequestServicio = enriquecerRequestServicio ?? throw new ArgumentNullException(nameof(enriquecerRequestServicio));
+        _enriquecerRequestConRegistroServicio = enriquecerRequestConRegistroServicio
+            ?? throw new ArgumentNullException(nameof(enriquecerRequestConRegistroServicio));
         _cambiarEstadoVentaCasoDeUso = cambiarEstadoVentaCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoVentaCasoDeUso));
         _configuration = configuration;
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -262,7 +266,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         {
             // 1. Enriquecer el request desde la venta con registro en Affinity
             // Nota: El IdContratoAffinity ya se guarda automáticamente durante el enriquecimiento
-            var requestEnriquecido = await _enriquecerRequestServicio.EnriquecerDesdeVentaConRegistroAsync(
+            var requestEnriquecido = await _enriquecerRequestConRegistroServicio.EnriquecerDesdeVentaConRegistroAsync(
                 request,
                 idUsuario,
                 idCompaniaDelToken,
