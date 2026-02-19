@@ -443,19 +443,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         IQueryable<MetricaVentaEjecutivo> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return query;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                query = query.Where(mv => mv.IdJson != null && EF.Functions.Like(mv.IdJson, pattern));
-            }
-        }
-
-        return query;
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, mv => mv.IdJson, null);
     }
 }
 

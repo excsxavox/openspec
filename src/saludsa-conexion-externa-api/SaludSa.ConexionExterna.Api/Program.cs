@@ -1,5 +1,6 @@
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.ConexionExterna.Core;
 using SaludSa.ConexionExterna.Infraestructura;
 
@@ -11,6 +12,9 @@ builder.ConfigurarConfiguracionCompartida();
 // Logging con Event Grid (registra ILoggerPort requerido por KeyVault)
 builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.ConexionExterna.Api");
 builder.Services.ConfigurarKeyVault(builder.Configuration);
+
+// Configurar cliente de Affinity (requerido para endpoints específicos de Affinity)
+builder.Services.AgregarAffinityCliente(builder.Configuration);
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -49,6 +53,10 @@ builder.Services.AddCors(options =>
 builder.Services.AgregarNucleoConexionExterna();
 builder.Services.AgregarInfraestructuraConexionExterna();
 
+// gRPC
+builder.Services.AddGrpc();
+builder.Services.AddGrpcReflection();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -63,6 +71,15 @@ if (app.Environment.IsDevelopment())
 
 app.UseRouting();
 app.UseCors("PermitirTodo");
+
+// Mapear servicios gRPC (antes de MapControllers)
+app.MapGrpcService<SaludSa.ConexionExterna.Api.Grpc.ConexionExternaServicioGrpc>();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapGrpcReflectionService();
+}
+
 app.MapControllers();
 
 app.MapGet("/", () => Results.Ok(new

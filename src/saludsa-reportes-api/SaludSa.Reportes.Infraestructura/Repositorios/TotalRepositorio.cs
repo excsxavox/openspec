@@ -481,18 +481,7 @@ public class TotalRepositorio : ITotalRepositorio
         IQueryable<JoinResult> queryBase,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return queryBase;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, pattern));
-            }
-        }
-        return queryBase;
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.hechos.IdJson, null);
     }
 
     /// <summary>
@@ -635,18 +624,7 @@ public class TotalRepositorio : ITotalRepositorio
         IQueryable<HechoContrato> queryBase,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return queryBase;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                queryBase = queryBase.Where(x => x.IdJson != null && EF.Functions.Like(x.IdJson, pattern));
-            }
-        }
-        return queryBase;
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.IdJson, null);
     }
 
     /// <summary>

@@ -1,6 +1,4 @@
 using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using System.Linq;
 using Microsoft.AspNetCore.Http;
@@ -9,6 +7,7 @@ using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 using ClavesLogging = SaludSa.Catalogos.Infraestructura.Constantes.ClavesLogging;
@@ -20,41 +19,34 @@ namespace SaludSa.Catalogos.Infraestructura.Servicios;
 /// </summary>
 public class ServicioAffinityCliente : IServicioAffinityCliente
 {
-    private readonly HttpClient _httpClient;
+    private readonly IAffinityClientePort _affinityCliente;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort? _auditoria;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
-    private readonly AffinityCredencialesOptions _credenciales;
     private readonly JsonSerializerOptions _opcionesJson;
-    private string? _token;
     private const string NombreApiExterna = "Affinity";
     private const string KeyUsername = "Username";
 
     public ServicioAffinityCliente(
-        HttpClient httpClient,
+        IAffinityClientePort affinityCliente,
         ILoggerPort loggerEventGrid,
         IOptions<AffinityEndpointsOptions> catalogosOptions,
-        IOptions<AffinityCredencialesOptions> credencialesOptions,
         IOptions<JsonSerializerOptions>? opcionesJson = null,
         IAuditoriaPort? auditoria = null,
         IHttpContextAccessor? httpContextAccessor = null)
     {
-        _httpClient = httpClient;
+        _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _auditoria = auditoria;
         _httpContextAccessor = httpContextAccessor;
         _catalogosConfig = catalogosOptions.Value.Catalogos;
-        _credenciales = credencialesOptions.Value;
         _opcionesJson = opcionesJson?.Value ?? new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true
             // No usar PropertyNamingPolicy.CamelCase porque Affinity devuelve propiedades en camelCase
             // pero nuestras clases usan PascalCase, y PropertyNameCaseInsensitive ya maneja esto
         };
-
-        // BaseUrl es validado en Program.cs al inicio de la aplicación
-        _httpClient.BaseAddress = new Uri(_credenciales.BaseUrl);
     }
 
     /// <summary>
@@ -83,103 +75,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     {
         try
         {
-            var credenciales = new
-            {
-                username = _credenciales.Username,  // Lowercase como requiere Affinity
-                password = _credenciales.Password   // Lowercase como requiere Affinity
-            };
-
-            var content = new StringContent(
-                JsonSerializer.Serialize(credenciales),
-                Encoding.UTF8,
-                "application/json");
-
-            // Endpoint de autenticación
-            var authenticateEndpoint = Constantes.Affinity.AuthenticateEndpoint;
-            var url = $"{_httpClient.BaseAddress}{authenticateEndpoint}";
-            var respuesta = await _httpClient.PostAsync(url, content, cancellationToken);
-            
-            var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
-
-            if (!respuesta.IsSuccessStatusCode)
-            {
-                var mensajeError = $"Error al autenticar en Affinity. Status: {respuesta.StatusCode}";
-                if (!string.IsNullOrEmpty(contenidoRespuesta))
-                {
-                    mensajeError += $", Respuesta: {contenidoRespuesta}";
-                }
-                else
-                {
-                    mensajeError += ", Respuesta: (vacía)";
-                }
-                
-                _loggerEventGrid.Error(
-                    "Error HTTP al autenticar en Affinity",
-                    new InvalidOperationException(mensajeError),
-                    new Dictionary<string, string>
-                    {
-                        { ClavesLogging.StatusCode, respuesta.StatusCode.ToString() },
-                        { ClavesLogging.Url, url },
-                        { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
-                        { ClavesLogging.Respuesta, contenidoRespuesta ?? "(vacía)" },
-                        { KeyUsername, _credenciales.Username ?? string.Empty },
-                        { ClavesLogging.IsBadGateway, (respuesta.StatusCode == System.Net.HttpStatusCode.BadGateway).ToString() }
-                    });
-                throw new InvalidOperationException(mensajeError);
-            }
-
-            // Affinity devuelve directamente: {"token":"...", "expiration":3600}
-            var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(contenidoRespuesta, _opcionesJson);
-
-            if (!string.IsNullOrEmpty(tokenResponse?.Token))
-            {
-                _token = tokenResponse.Token;
-                _httpClient.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Bearer", _token);
-
-                return _token;
-            }
-
-            // Si llegamos aquí, la respuesta fue exitosa pero no contiene token
-            _loggerEventGrid.Error(
-                "No se pudo obtener el token de autenticación",
-                new InvalidOperationException($"Respuesta vacía o sin token. Contenido: {contenidoRespuesta}"),
-                new Dictionary<string, string>
-                {
-                    { "Url", url },
-                    { "Respuesta", contenidoRespuesta },
-                    { KeyUsername, _credenciales.Username ?? string.Empty }
-                });
-            throw new InvalidOperationException(
-                $"No se pudo obtener el token de autenticación. Respuesta recibida: {contenidoRespuesta}");
-        }
-        catch (HttpRequestException ex)
-        {
-            var url = $"{_httpClient.BaseAddress}{Constantes.Affinity.AuthenticateEndpoint}";
-            _loggerEventGrid.Error(
-                "Error de conexión al autenticar en Affinity",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { KeyUsername, _credenciales.Username ?? string.Empty },
-                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
-                    { ClavesLogging.Url, url },
-                    { ClavesLogging.ExceptionMessage, ex.Message },
-                    { ClavesLogging.InnerException, ex.InnerException?.Message ?? "N/A" }
-                });
-            throw new InvalidOperationException(
-                $"Error de conexión al autenticar en Affinity. URL: {url}, Error: {ex.Message}", ex);
-        }
-        catch (JsonException ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al deserializar respuesta de autenticación de Affinity",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { KeyUsername, _credenciales.Username ?? string.Empty }
-                });
-            throw new InvalidOperationException("Error al procesar la respuesta de autenticación de Affinity", ex);
+            return await _affinityCliente.AutenticarAsync(cancellationToken);
         }
         catch (Exception ex)
         {
@@ -188,7 +84,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 ex,
                 new Dictionary<string, string>
                 {
-                    { KeyUsername, _credenciales.Username ?? string.Empty }
+                    { KeyUsername, "N/A" }
                 });
             throw;
         }
@@ -228,7 +124,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     }
 
     /// <summary>
-    /// Ejecuta la petición HTTP al endpoint de Affinity
+    /// Ejecuta la petición HTTP al endpoint de Affinity usando el cliente compartido
     /// Retorna el JSON string directamente para máxima eficiencia
     /// </summary>
     private async Task<string> EjecutarPeticionCatalogoAsync(
@@ -237,63 +133,33 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         CancellationToken cancellationToken)
     {
         var fechaHoraRequest = DateTime.UtcNow;
-        var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
         string? contenidoRespuesta = null;
         System.Net.HttpStatusCode statusCode = System.Net.HttpStatusCode.InternalServerError;
 
         try
         {
-            // Asegurar autenticación
-            if (_token == null)
-            {
-                await AutenticarAsync(cancellationToken);
-            }
-
-            var respuesta = await _httpClient.GetAsync(fullUrl, cancellationToken);
-            statusCode = respuesta.StatusCode;
-
-            // Si falla por autenticación, reintentar
-            if (respuesta.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-            {
-                await AutenticarAsync(cancellationToken);
-                respuesta = await _httpClient.GetAsync(fullUrl, cancellationToken);
-                statusCode = respuesta.StatusCode;
-            }
-
-            respuesta.EnsureSuccessStatusCode();
-
-            contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
+            contenidoRespuesta = await _affinityCliente.GetAsync(endpoint, cancellationToken);
             var fechaHoraResponse = DateTime.UtcNow;
+            statusCode = System.Net.HttpStatusCode.OK;
 
-            // Deserializar solo para validar y extraer el Data
-            var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta, _opcionesJson);
-
-            if (resultado?.Status == true && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Null)
-            {
-                var jsonData = resultado.Data.GetRawText();
-                RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "GET", null, jsonData, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true));
-                // Retornar el JSON raw del Data (más eficiente, evita doble serialización)
-                return jsonData;
-            }
-
-            // Retornar array vacío como JSON
-            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "GET", null, "[]", (int)statusCode, fechaHoraRequest, DateTime.UtcNow, true));
-            return "[]";
+            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(
+                $"Affinity{endpoint}", "GET", null, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true));
+            
+            return contenidoRespuesta;
         }
-        catch (HttpRequestException httpEx) when (statusCode == System.Net.HttpStatusCode.NotFound)
+        catch (HttpRequestException httpEx)
         {
             var fechaHoraResponse = DateTime.UtcNow;
-            var mensajeError = $"Error HTTP 404: NotFound. URL: {fullUrl}";
-            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "GET", null, contenidoRespuesta ?? mensajeError, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
+            var mensajeError = $"Error HTTP al obtener catálogo desde Affinity. Endpoint: {endpoint}";
+            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(
+                $"Affinity{endpoint}", "GET", null, contenidoRespuesta ?? mensajeError, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
             _loggerEventGrid.Error(
-                "Error 404 al obtener catálogo desde Affinity",
+                "Error al obtener catálogo desde Affinity",
                 httpEx,
                 new Dictionary<string, string>
                 {
                     { "NombreCatalogo", nombreCatalogo },
                     { ClavesLogging.Endpoint, endpoint },
-                    { ClavesLogging.FullUrl, fullUrl },
-                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
                     { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
                     { ClavesLogging.ContenidoRespuesta, contenidoRespuesta ?? "N/A" }
                 });
@@ -302,7 +168,8 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         catch (Exception ex)
         {
             var fechaHoraResponse = DateTime.UtcNow;
-            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "GET", null, contenidoRespuesta ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
+            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(
+                $"Affinity{endpoint}", "GET", null, contenidoRespuesta ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
             _loggerEventGrid.Error(
                 "Error al obtener catálogo desde Affinity",
                 ex,
@@ -310,8 +177,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 {
                     { ClavesLogging.NombreCatalogo, nombreCatalogo },
                     { ClavesLogging.Endpoint, endpoint },
-                    { ClavesLogging.FullUrl, fullUrl },
-                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
                     { ClavesLogging.StatusCode, ((int)statusCode).ToString() }
                 });
             throw;
@@ -319,7 +184,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     }
 
     /// <summary>
-    /// Envía una petición POST a un endpoint de Affinity
+    /// Envía una petición POST a un endpoint de Affinity usando el cliente compartido
     /// </summary>
     public async Task<(bool Exitoso, string? JsonRespuesta, string? MensajeError)> EnviarPostAsync(
         string endpoint,
@@ -327,7 +192,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         CancellationToken cancellationToken = default)
     {
         var fechaHoraRequest = DateTime.UtcNow;
-        var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
         string? contenidoRespuesta = null;
         System.Net.HttpStatusCode statusCode = System.Net.HttpStatusCode.InternalServerError;
 
@@ -339,33 +203,13 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 new Dictionary<string, string>
                 {
                     { ClavesLogging.Endpoint, endpoint },
-                    { ClavesLogging.FullUrl, fullUrl },
-                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
                     { ClavesLogging.JsonBodyPreview, jsonBody.Length > 500 ? string.Concat(jsonBody.AsSpan(0, 500), "...") : jsonBody }
                 });
 
-            // Asegurar autenticación
-            if (_token == null)
-            {
-                await AutenticarAsync(cancellationToken);
-            }
-
-            var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
-
-            var respuesta = await _httpClient.PostAsync(fullUrl, content, cancellationToken);
-            statusCode = respuesta.StatusCode;
-
-            // Si falla por autenticación, reintentar
-            if (respuesta.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-            {
-                _loggerEventGrid.Warning("Autenticación fallida, reintentando...");
-                await AutenticarAsync(cancellationToken);
-                respuesta = await _httpClient.PostAsync(fullUrl, content, cancellationToken);
-                statusCode = respuesta.StatusCode;
-            }
-
-            contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
+            var (exitoso, jsonRespuesta, mensajeError) = await _affinityCliente.PostAsync(endpoint, jsonBody, cancellationToken);
             var fechaHoraResponse = DateTime.UtcNow;
+            contenidoRespuesta = jsonRespuesta;
+            statusCode = exitoso ? System.Net.HttpStatusCode.OK : System.Net.HttpStatusCode.BadRequest;
 
             // Logging detallado de la respuesta
             _loggerEventGrid.Info(
@@ -374,94 +218,46 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 {
                     { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
                     { ClavesLogging.Status, statusCode.ToString() },
-                    { ClavesLogging.FullUrl, fullUrl },
+                    { ClavesLogging.Endpoint, endpoint },
                     { "ResponsePreview", contenidoRespuesta?.Length > 500 ? string.Concat(contenidoRespuesta.AsSpan(0, 500), "...") : contenidoRespuesta ?? "N/A" }
                 });
 
-            if (!respuesta.IsSuccessStatusCode)
+            if (!exitoso)
             {
-                var mensajeError = AffinityErrorHelper.ObtenerMensajeErrorAffinity(
-                    contenidoRespuesta,
-                    $"Error HTTP {(int)respuesta.StatusCode}: {respuesta.StatusCode}",
-                    _opcionesJson);
-                
+                var mensajeErrorFinal = mensajeError ?? $"Error HTTP al enviar POST a Affinity. Endpoint: {endpoint}";
                 _loggerEventGrid.Error(
                     "Error HTTP al enviar POST a Affinity",
                     null,
                     new Dictionary<string, string>
                     {
                         { ClavesLogging.Endpoint, endpoint },
-                        { ClavesLogging.FullUrl, fullUrl },
-                        { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
                         { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
                         { ClavesLogging.Status, statusCode.ToString() },
-                        { "MensajeError", mensajeError },
+                        { "MensajeError", mensajeErrorFinal },
                         { ClavesLogging.ContenidoRespuesta, contenidoRespuesta ?? "N/A" },
                         { ClavesLogging.JsonBodyPreview, jsonBody.Length > 500 ? string.Concat(jsonBody.AsSpan(0, 500), "...") : jsonBody }
                     });
                 
-                RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "POST", jsonBody, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
-                return (false, contenidoRespuesta, mensajeError);
+                RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(
+                    $"Affinity{endpoint}", "POST", jsonBody, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
+                return (false, contenidoRespuesta, mensajeErrorFinal);
             }
 
-            // Deserializar para verificar status de Affinity
-            if (string.IsNullOrWhiteSpace(contenidoRespuesta))
-            {
-                throw new InvalidOperationException("La respuesta de Affinity está vacía o es null");
-            }
-            
-            var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta, _opcionesJson);
-
-            if (resultado?.Status != true)
-            {
-                var errorMessage = resultado?.Message ?? "Error desconocido de Affinity";
-                RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "POST", jsonBody, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
-                return (false, contenidoRespuesta, errorMessage);
-            }
-
-            // Retornar el JSON del Data
-            var jsonData = resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined
-                && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Null
-                ? resultado.Data.GetRawText()
-                : contenidoRespuesta;
-
-            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "POST", jsonBody, jsonData, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true));
-            return (true, jsonData, null);
-        }
-        catch (HttpRequestException httpEx)
-        {
-            var fechaHoraResponse = DateTime.UtcNow;
-            var mensajeError = $"Error HTTP al enviar POST a Affinity. URL: {fullUrl}, Status: {statusCode}, Error: {httpEx.Message}";
-            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "POST", jsonBody, contenidoRespuesta ?? httpEx.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
-            _loggerEventGrid.Error(
-                "Error HTTP al enviar POST a Affinity",
-                httpEx,
-                new Dictionary<string, string>
-                {
-                    { ClavesLogging.Endpoint, endpoint },
-                    { ClavesLogging.FullUrl, fullUrl },
-                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
-                    { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
-                    { ClavesLogging.Status, statusCode.ToString() },
-                    { "ExceptionMessage", httpEx.Message },
-                    { "InnerException", httpEx.InnerException?.Message ?? "N/A" },
-                    { "ContenidoRespuesta", contenidoRespuesta ?? "N/A" },
-                    { "JsonBodyPreview", jsonBody?.Length > 500 ? string.Concat(jsonBody.AsSpan(0, 500), "...") : jsonBody ?? "N/A" }
-                });
-            return (false, contenidoRespuesta, mensajeError);
+            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(
+                $"Affinity{endpoint}", "POST", jsonBody, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true));
+            return (true, contenidoRespuesta, null);
         }
         catch (Exception ex)
         {
             var fechaHoraResponse = DateTime.UtcNow;
-            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "POST", jsonBody, contenidoRespuesta ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
+            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(
+                $"Affinity{endpoint}", "POST", jsonBody, contenidoRespuesta ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
             _loggerEventGrid.Error(
                 "Error inesperado al enviar POST a Affinity",
                 ex,
                 new Dictionary<string, string>
                 {
                     { ClavesLogging.Endpoint, endpoint },
-                    { ClavesLogging.FullUrl, fullUrl },
-                    { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" },
                     { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
                     { "ExceptionMessage", ex.Message },
                     { "InnerException", ex.InnerException?.Message ?? "N/A" },
@@ -493,7 +289,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         
         // Nota: El BaseAddress ya incluye /api, por lo que el endpoint debe ser /sales/certificate (sin /api)
         var endpoint = $"/sales/certificate?{queryString}";
-        var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
         string? contenidoRespuesta = null;
         System.Net.HttpStatusCode statusCode = System.Net.HttpStatusCode.InternalServerError;
 
@@ -506,32 +301,14 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 { ClavesLogging.PlanId, planId.ToString() },
                 { ClavesLogging.PaymentTypeId, paymentTypeId.ToString() },
                 { ClavesLogging.QueryString, queryString },
-                { ClavesLogging.Endpoint, endpoint },
-                { ClavesLogging.FullUrl, fullUrl },
-                { ClavesLogging.BaseAddress, _httpClient.BaseAddress?.ToString() ?? "N/A" }
+                { ClavesLogging.Endpoint, endpoint }
             });
 
         try
         {
-            // Asegurar autenticación
-            if (_token == null)
-            {
-                await AutenticarAsync(cancellationToken);
-            }
-
-            var respuesta = await _httpClient.GetAsync(fullUrl, cancellationToken);
-            statusCode = respuesta.StatusCode;
-
-            // Si falla por autenticación, reintentar
-            if (respuesta.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-            {
-                await AutenticarAsync(cancellationToken);
-                respuesta = await _httpClient.GetAsync(fullUrl, cancellationToken);
-                statusCode = respuesta.StatusCode;
-            }
-
-            contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
+            contenidoRespuesta = await _affinityCliente.GetAsync(endpoint, cancellationToken);
             var fechaHoraResponse = DateTime.UtcNow;
+            statusCode = System.Net.HttpStatusCode.OK;
 
             // Log de la respuesta HTTP recibida
             _loggerEventGrid.Info(
@@ -540,32 +317,11 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 {
                     { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
                     { ClavesLogging.Status, statusCode.ToString() },
-                    { "IsSuccessStatusCode", respuesta.IsSuccessStatusCode.ToString() },
                     { "ResponseContentLength", contenidoRespuesta?.Length.ToString() ?? "0" },
                     { "ResponsePreview", contenidoRespuesta?.Length > 500 
                         ? string.Concat(contenidoRespuesta.AsSpan(0, 500), "...") 
                         : contenidoRespuesta ?? "N/A" }
                 });
-
-            if (!respuesta.IsSuccessStatusCode)
-            {
-                RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "GET", null, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
-                _loggerEventGrid.Error(
-                    "Error HTTP al obtener plantillas de certificado desde Affinity",
-                    null,
-                    new Dictionary<string, string>
-                    {
-                        { "ClientTypeId", clientTypeId.ToString() },
-                        { "PlanId", planId.ToString() },
-                        { "PaymentTypeId", paymentTypeId.ToString() },
-                        { "Endpoint", endpoint },
-                        { ClavesLogging.FullUrl, fullUrl },
-                        { ClavesLogging.StatusCode, ((int)statusCode).ToString() },
-                        { ClavesLogging.Status, statusCode.ToString() },
-                        { "ContenidoRespuesta", contenidoRespuesta ?? "N/A" }
-                    });
-                return null;
-            }
 
             // Deserializar respuesta de Affinity
             if (string.IsNullOrWhiteSpace(contenidoRespuesta))
@@ -590,7 +346,8 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             if (resultado?.Status != true || resultado.Data?.HtmlContent == null || resultado.Data.HtmlContent.Count == 0)
             {
-                RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "GET", null, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
+                RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(
+                    $"Affinity{endpoint}", "GET", null, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
                 _loggerEventGrid.Error(
                     "Respuesta de Affinity no contiene plantillas válidas",
                     null,
@@ -599,7 +356,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                         { "ClientTypeId", clientTypeId.ToString() },
                         { "PlanId", planId.ToString() },
                         { "PaymentTypeId", paymentTypeId.ToString() },
-                        { ClavesLogging.FullUrl, fullUrl },
+                        { ClavesLogging.Endpoint, endpoint },
                         { "Status", resultado?.Status.ToString() ?? "null" },
                         { "DataNull", (resultado?.Data == null).ToString() },
                         { "HtmlContentNull", (resultado?.Data?.HtmlContent == null).ToString() },
@@ -611,7 +368,8 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 return null;
             }
 
-            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "GET", null, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true));
+            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(
+                $"Affinity{endpoint}", "GET", null, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true));
             _loggerEventGrid.Info(
                 "Plantillas de certificado obtenidas exitosamente",
                 new Dictionary<string, string>
@@ -624,7 +382,8 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         catch (Exception ex)
         {
             var fechaHoraResponse = DateTime.UtcNow;
-            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(fullUrl, "GET", null, contenidoRespuesta ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
+            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(
+                $"Affinity{endpoint}", "GET", null, contenidoRespuesta ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
             _loggerEventGrid.Error(
                 "Error al obtener plantillas de certificado desde Affinity",
                 ex,
@@ -633,8 +392,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                     { "ClientTypeId", clientTypeId.ToString() },
                     { "PlanId", planId.ToString() },
                     { "PaymentTypeId", paymentTypeId.ToString() },
-                    { "Endpoint", endpoint },
-                    { ClavesLogging.FullUrl, fullUrl },
+                    { ClavesLogging.Endpoint, endpoint },
                     { ClavesLogging.StatusCode, ((int)statusCode).ToString() }
                 });
             return null;

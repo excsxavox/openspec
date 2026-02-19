@@ -484,20 +484,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         IQueryable<CuotaCobrada> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-        {
-            return query;
-        }
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                query = query.Where(c => c.IdJson != null && EF.Functions.Like(c.IdJson, pattern));
-            }
-        }
-
-        return query;
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, c => c.IdJson, null);
     }
 }
