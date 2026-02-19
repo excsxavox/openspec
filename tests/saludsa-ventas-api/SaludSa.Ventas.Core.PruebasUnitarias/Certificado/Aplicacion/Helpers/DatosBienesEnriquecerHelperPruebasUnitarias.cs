@@ -141,6 +141,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
+                null,
                 _mockLoggerEventGrid.Object,
                 CancellationToken.None));
     }
@@ -538,6 +539,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
+                null,
                 _mockLoggerEventGrid.Object,
                 CancellationToken.None));
     }
@@ -554,6 +556,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
                 null!,
                 _mockIntervinienteRepositorio.Object,
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
+                null,
                 _mockLoggerEventGrid.Object,
                 CancellationToken.None));
     }
@@ -570,6 +573,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 null!,
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
+                null,
                 _mockLoggerEventGrid.Object,
                 CancellationToken.None));
     }
@@ -586,6 +590,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 null!,
+                null,
                 _mockLoggerEventGrid.Object,
                 CancellationToken.None));
     }
@@ -602,6 +607,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
+                null,
                 null!,
                 CancellationToken.None));
     }
