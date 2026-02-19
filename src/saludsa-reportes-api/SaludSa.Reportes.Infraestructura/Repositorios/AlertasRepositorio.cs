@@ -407,35 +407,15 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
-    /// Aplica filtros dinámicos de zonificación a una query
+    /// Aplica filtros dinámicos de zonificación a una query.
+    /// Soporta múltiples valores en arrays aplicando condiciones OR.
     /// </summary>
     private static IQueryable<T> AplicarFiltrosDinamicos<T>(
         IQueryable<T> query,
         Dictionary<string, JsonElement>? filtrosDinamicos,
         System.Linq.Expressions.Expression<Func<T, string?>> idJsonSelector) where T : class
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return query;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                // Construir la expresión dinámicamente para EF
-                var param = idJsonSelector.Parameters[0];
-                var body = idJsonSelector.Body;
-                var notNullCheck = System.Linq.Expressions.Expression.NotEqual(body, System.Linq.Expressions.Expression.Constant(null, typeof(string)));
-                var likeMethod = typeof(DbFunctionsExtensions).GetMethod("Like", new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
-                var efFunctions = System.Linq.Expressions.Expression.Property(null, typeof(EF), "Functions");
-                var likeCall = System.Linq.Expressions.Expression.Call(likeMethod, efFunctions, body, System.Linq.Expressions.Expression.Constant(pattern));
-                var combined = System.Linq.Expressions.Expression.AndAlso(notNullCheck, likeCall);
-                var lambda = System.Linq.Expressions.Expression.Lambda<Func<T, bool>>(combined, param);
-                query = query.Where(lambda);
-            }
-        }
-
-        return query;
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, idJsonSelector, null);
     }
 
     /// <summary>
@@ -1230,20 +1210,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         IQueryable<AlertaDevolucion> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return query;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                var patternValue = pattern; // Capturar en variable local
-                query = query.Where(x => x.IdJson != null && EF.Functions.Like(x.IdJson, patternValue));
-            }
-        }
-
-        return query;
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, x => x.IdJson, null);
     }
 
     private static async Task<List<DevolucionProyeccion>> ProyectarQueryDevoluciones(
@@ -1366,20 +1333,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         IQueryable<JoinResultCancelacionesCuota01> queryBase,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return queryBase;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                var patternValue = pattern; // Capturar en variable local
-                queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, patternValue));
-            }
-        }
-
-        return queryBase;
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.hecho.IdJson, null);
     }
 
     /// <summary>
@@ -1410,20 +1364,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         IQueryable<JoinResultCancelacionesVendedor> queryBase,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return queryBase;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                var patternValue = pattern; // Capturar en variable local
-                queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, patternValue));
-            }
-        }
-
-        return queryBase;
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.hecho.IdJson, null);
     }
 
 

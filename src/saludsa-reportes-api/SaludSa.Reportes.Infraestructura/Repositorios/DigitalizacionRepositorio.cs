@@ -288,18 +288,6 @@ public class DigitalizacionRepositorio : IDigitalizacionRepositorio
         IQueryable<DetalleDigitalizacion> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return query;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                query = query.Where(dd => dd.IdJson != null && EF.Functions.Like(dd.IdJson, pattern));
-            }
-        }
-
-        return query;
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, dd => dd.IdJson, null);
     }
 }
