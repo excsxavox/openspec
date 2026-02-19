@@ -886,8 +886,7 @@ public class BulkLoadWorker : BackgroundService
     /// </summary>
     /// <returns>Tupla: (tieneErrores, lista de errores). Si no hay errores, lista vacía.</returns>
     private static Task<(bool TieneErrores, List<ErrorValidacionDto> Errores)> ValidarHeadersZonificacionAsync(
-        ValidarHeadersZonificacionContext context,
-        CancellationToken cancellationToken)
+        ValidarHeadersZonificacionContext context)
     {
         if (DebeOmitirValidacionHeadersZonificacion(context.TiposZonaPorNivel))
         {
@@ -1228,7 +1227,7 @@ public class BulkLoadWorker : BackgroundService
             var (filas, headersZonificacion) = await DescargarYLeerExcelAsync(contextDescargar, cancellationToken);
 
             var contextHeaders = new ValidarHeadersZonificacionContext(job, context.JobRepositorio, context.ServiceBusService, context.Logger, headersZonificacion, tiposZonaPorNivel);
-            var (tieneErroresHeaders, erroresHeaders) = await ValidarHeadersZonificacionAsync(contextHeaders, cancellationToken);
+            var (tieneErroresHeaders, erroresHeaders) = await ValidarHeadersZonificacionAsync(contextHeaders);
 
             var allErrors = new List<ErrorValidacionDto>();
             if (tieneErroresHeaders)

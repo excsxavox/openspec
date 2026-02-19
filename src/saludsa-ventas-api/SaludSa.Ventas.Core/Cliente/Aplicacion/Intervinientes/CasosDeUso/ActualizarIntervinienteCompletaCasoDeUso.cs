@@ -451,8 +451,8 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         return MapearClienteADto(cliente);
     }
 
-    private static (string IdCatGenero, string IdCatEstadoCivil, string IdCatNacionalidad, string IdCatProvinciaNacimiento,
-        DateTime FechaNacimiento, string IdCatProvinciaResidencia, string IdCatCiudadResidencia, string IdCatOcupacion,
+    private static (string? IdCatGenero, string? IdCatEstadoCivil, string? IdCatNacionalidad, string? IdCatProvinciaNacimiento,
+        DateTime? FechaNacimiento, string? IdCatProvinciaResidencia, string? IdCatCiudadResidencia, string? IdCatOcupacion,
         string? NombreEmpresaTrabajo, string? IdCatProvinciaTrabajo, string? IdCatCiudadTrabajo, string? TelefonoTrabajo)
         CombinarValoresCliente(ActualizarClienteRequest request, ClienteEntity cliente)
     {
