@@ -29,7 +29,10 @@ $testProjects = @(
     "tests/saludsa-usuarios-api/SaludSa.Usuarios.Core.PruebasUnitarias/SaludSa.Usuarios.Core.PruebasUnitarias.csproj",
     "tests/saludsa-usuarios-api/SaludSa.Usuarios.Infraestructura.PruebasUnitarias/SaludSa.Usuarios.Infraestructura.PruebasUnitarias.csproj",
     "tests/saludsa-usuarios-api/SaludSa.Usuarios.Api.PruebasUnitarias/SaludSa.Usuarios.Api.PruebasUnitarias.csproj",
-    "tests/saludsa-ventas-api/SaludSa.Ventas.Core.PruebasUnitarias/SaludSa.Ventas.Core.PruebasUnitarias.csproj"
+    "tests/saludsa-ventas-api/SaludSa.Ventas.Core.PruebasUnitarias/SaludSa.Ventas.Core.PruebasUnitarias.csproj",
+    "tests/saludsa-conexion-externa-api/SaludSa.ConexionExterna.Core.PruebasUnitarias/SaludSa.ConexionExterna.Core.PruebasUnitarias.csproj",
+    "tests/saludsa-conexion-externa-api/SaludSa.ConexionExterna.Infraestructura.PruebasUnitarias/SaludSa.ConexionExterna.Infraestructura.PruebasUnitarias.csproj",
+    "tests/saludsa-conexion-externa-api/SaludSa.ConexionExterna.Api.PruebasUnitarias/SaludSa.ConexionExterna.Api.PruebasUnitarias.csproj"
 )
 
 if ($Limpiar -and (Test-Path $ResultsDirectory)) {

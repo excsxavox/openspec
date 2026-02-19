@@ -37,6 +37,22 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         return mockContext.Object;
     }
 
+    private static object CrearSolicitudGrpc(string nombreTipo, string nombrePropiedad, string? valor)
+    {
+        var nombreCompletoTipo = $"SaludSa.Compartido.Grpc.ConexionExterna.{nombreTipo}";
+        var tipoSolicitud = typeof(ConexionExternaServicioGrpc).Assembly.GetType(nombreCompletoTipo);
+        Assert.NotNull(tipoSolicitud);
+
+        var solicitud = Activator.CreateInstance(tipoSolicitud);
+        Assert.NotNull(solicitud);
+
+        var propiedad = tipoSolicitud.GetProperty(nombrePropiedad);
+        Assert.NotNull(propiedad);
+        propiedad.SetValue(solicitud, valor);
+
+        return solicitud;
+    }
+
     [Fact]
     public void Constructor_ConObtenerDependientesCasoDeUsoNull_DeberiaLanzarArgumentNullException()
     {
@@ -76,13 +92,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     [Fact]
     public async Task ObtenerDependientes_ConNumeroCertificadoVacio_DeberiaRetornarRespuestaConExitoFalse()
     {
-        var request = new ObtenerDependientesRequest
-        {
-            NumeroCertificado = ""
-        };
+        var request = CrearSolicitudGrpc("ObtenerDependientesRequest", "NumeroCertificado", "");
         var context = CrearServerCallContext();
 
-        var resultado = await _servicioGrpc.ObtenerDependientes(request, context);
+        dynamic resultado = await _servicioGrpc.ObtenerDependientes((dynamic)request, context);
 
         Assert.False(resultado.Exito);
         Assert.Contains("requerido", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
@@ -92,13 +105,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     [Fact]
     public async Task ObtenerDependientes_ConNumeroCertificadoNull_DeberiaRetornarRespuestaConExitoFalse()
     {
-        var request = new ObtenerDependientesRequest
-        {
-            NumeroCertificado = null!
-        };
+        var request = CrearSolicitudGrpc("ObtenerDependientesRequest", "NumeroCertificado", null);
         var context = CrearServerCallContext();
 
-        var resultado = await _servicioGrpc.ObtenerDependientes(request, context);
+        dynamic resultado = await _servicioGrpc.ObtenerDependientes((dynamic)request, context);
 
         Assert.False(resultado.Exito);
         Assert.Contains("requerido", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
@@ -128,13 +138,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             .Setup(c => c.EjecutarAsync(numeroCertificado, It.IsAny<CancellationToken>()))
             .ReturnsAsync(dependientesEsperados);
 
-        var request = new ObtenerDependientesRequest
-        {
-            NumeroCertificado = numeroCertificado
-        };
+        var request = CrearSolicitudGrpc("ObtenerDependientesRequest", "NumeroCertificado", numeroCertificado);
         var context = CrearServerCallContext();
 
-        var resultado = await _servicioGrpc.ObtenerDependientes(request, context);
+        dynamic resultado = await _servicioGrpc.ObtenerDependientes((dynamic)request, context);
 
         Assert.True(resultado.Exito);
         Assert.Single(resultado.Dependientes);
@@ -150,13 +157,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             .Setup(c => c.EjecutarAsync(numeroCertificado, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DependienteAffinityDto>());
 
-        var request = new ObtenerDependientesRequest
-        {
-            NumeroCertificado = numeroCertificado
-        };
+        var request = CrearSolicitudGrpc("ObtenerDependientesRequest", "NumeroCertificado", numeroCertificado);
         var context = CrearServerCallContext();
 
-        var resultado = await _servicioGrpc.ObtenerDependientes(request, context);
+        dynamic resultado = await _servicioGrpc.ObtenerDependientes((dynamic)request, context);
 
         Assert.True(resultado.Exito);
         Assert.Empty(resultado.Dependientes);
@@ -170,14 +174,11 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             .Setup(c => c.EjecutarAsync(numeroCertificado, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error interno"));
 
-        var request = new ObtenerDependientesRequest
-        {
-            NumeroCertificado = numeroCertificado
-        };
+        var request = CrearSolicitudGrpc("ObtenerDependientesRequest", "NumeroCertificado", numeroCertificado);
         var context = CrearServerCallContext();
 
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
-            _servicioGrpc.ObtenerDependientes(request, context));
+            _servicioGrpc.ObtenerDependientes((dynamic)request, context));
 
         Assert.Equal(StatusCode.Internal, ex.StatusCode);
         Assert.Contains("Error al obtener dependientes", ex.Status.Detail);
@@ -192,13 +193,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     [Fact]
     public async Task ObtenerPagosInstalmentos_ConIdContratoVacio_DeberiaRetornarRespuestaConExitoFalse()
     {
-        var request = new ObtenerPagosInstalmentosRequest
-        {
-            IdContrato = ""
-        };
+        var request = CrearSolicitudGrpc("ObtenerPagosInstalmentosRequest", "IdContrato", "");
         var context = CrearServerCallContext();
 
-        var resultado = await _servicioGrpc.ObtenerPagosInstalmentos(request, context);
+        dynamic resultado = await _servicioGrpc.ObtenerPagosInstalmentos((dynamic)request, context);
 
         Assert.False(resultado.Exito);
         Assert.Contains("requerido", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
@@ -208,13 +206,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     [Fact]
     public async Task ObtenerPagosInstalmentos_ConIdContratoNull_DeberiaRetornarRespuestaConExitoFalse()
     {
-        var request = new ObtenerPagosInstalmentosRequest
-        {
-            IdContrato = null!
-        };
+        var request = CrearSolicitudGrpc("ObtenerPagosInstalmentosRequest", "IdContrato", null);
         var context = CrearServerCallContext();
 
-        var resultado = await _servicioGrpc.ObtenerPagosInstalmentos(request, context);
+        dynamic resultado = await _servicioGrpc.ObtenerPagosInstalmentos((dynamic)request, context);
 
         Assert.False(resultado.Exito);
         Assert.Contains("requerido", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
@@ -249,13 +244,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             .Setup(c => c.EjecutarAsync(idContrato, It.IsAny<CancellationToken>()))
             .ReturnsAsync(pagosEsperados);
 
-        var request = new ObtenerPagosInstalmentosRequest
-        {
-            IdContrato = idContrato
-        };
+        var request = CrearSolicitudGrpc("ObtenerPagosInstalmentosRequest", "IdContrato", idContrato);
         var context = CrearServerCallContext();
 
-        var resultado = await _servicioGrpc.ObtenerPagosInstalmentos(request, context);
+        dynamic resultado = await _servicioGrpc.ObtenerPagosInstalmentos((dynamic)request, context);
 
         Assert.True(resultado.Exito);
         Assert.NotNull(resultado.Pagos);
@@ -272,13 +264,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             .Setup(c => c.EjecutarAsync(idContrato, It.IsAny<CancellationToken>()))
             .ReturnsAsync((PagosInstalmentosAffinityDto?)null);
 
-        var request = new ObtenerPagosInstalmentosRequest
-        {
-            IdContrato = idContrato
-        };
+        var request = CrearSolicitudGrpc("ObtenerPagosInstalmentosRequest", "IdContrato", idContrato);
         var context = CrearServerCallContext();
 
-        var resultado = await _servicioGrpc.ObtenerPagosInstalmentos(request, context);
+        dynamic resultado = await _servicioGrpc.ObtenerPagosInstalmentos((dynamic)request, context);
 
         Assert.False(resultado.Exito);
         Assert.Contains("No se encontraron pagos", resultado.Mensaje);
@@ -293,14 +282,11 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             .Setup(c => c.EjecutarAsync(idContrato, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error interno"));
 
-        var request = new ObtenerPagosInstalmentosRequest
-        {
-            IdContrato = idContrato
-        };
+        var request = CrearSolicitudGrpc("ObtenerPagosInstalmentosRequest", "IdContrato", idContrato);
         var context = CrearServerCallContext();
 
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
-            _servicioGrpc.ObtenerPagosInstalmentos(request, context));
+            _servicioGrpc.ObtenerPagosInstalmentos((dynamic)request, context));
 
         Assert.Equal(StatusCode.Internal, ex.StatusCode);
         Assert.Contains("Error al obtener pagos", ex.Status.Detail);
