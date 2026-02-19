@@ -510,10 +510,11 @@ public class ExcelReporteBuilder : IReporteBuilder
         // Fila 3: Logo izquierdo, Nombre del sponsor (centrado), Logo derecho
         var filaLogo = FilaCabeceraInicio + 1;
         
-        // Agregar logo derecho en la última columna
+        // Agregar logo derecho una celda antes de la última (para que no se sobresalga del borde del header)
         if (_logoBytes != null && _logoBytes.Length > 0)
         {
-            AgregarLogoEnCeldaDerecha(filaLogo, ultimaColumna);
+            var columnaLogoDerecho = Math.Max(ColumnaInicioContenido, ultimaColumna - 1);
+            AgregarLogoEnCeldaDerecha(filaLogo, columnaLogoDerecho);
         }
         
         // Nombre del sponsor (fila 3) - Combinar desde la columna B hasta el final (entre los logos)
