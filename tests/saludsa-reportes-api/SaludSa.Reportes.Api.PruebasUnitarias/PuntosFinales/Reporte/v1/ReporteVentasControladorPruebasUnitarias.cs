@@ -366,7 +366,7 @@ public class ReporteVentasControladorPruebasUnitarias
     }
 
     [Fact]
-    public async Task ExportarReporteDigitalizacion_ConEstructuraEstándar_DeberiaDelegarDirectamente()
+    public async Task ExportarReporteDigitalizacion_ConEstructuraEstandar_DeberiaDelegarDirectamente()
     {
         var mockLogger = new Mock<ILoggerPort>();
         var casosDeUso = CrearCasosDeUsoConMocks();
