@@ -210,11 +210,4 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
         }
     }
 
-    /// <summary>
-    /// Verifica si un plan está disponible para formularios (activo)
-    /// </summary>
-    private static bool EsPlanActivo(JsonElement plan)
-    {
-        return ValidacionSponsorHelper.EsPlanActivo(plan);
-    }
 }

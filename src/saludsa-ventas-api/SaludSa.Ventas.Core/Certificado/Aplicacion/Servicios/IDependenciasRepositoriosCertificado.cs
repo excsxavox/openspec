@@ -8,6 +8,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 /// </summary>
 public interface IDependenciasRepositoriosCertificado
 {
+    IVentaRepositorio VentaRepositorio { get; }
     IIntervinienteRepositorio IntervinienteRepositorio { get; }
     IDocumentoRepositorio DocumentoRepositorio { get; }
 }

@@ -130,7 +130,7 @@ public class CatalogoDetalle : EntidadAuditable
     /// <summary>
     /// Desactiva el detalle
     /// </summary>
-    public void Desactivar(string usuarioAuditoria)
+    public new void Desactivar(string usuarioAuditoria)
     {
         MarcarEliminacion(usuarioAuditoria);
     }

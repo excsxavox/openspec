@@ -32,6 +32,7 @@ public interface IOrquestarGeneracionCertificadoCasoDeUso
         GenerarCertificadoDesdeVentaRequest request,
         Guid? idUsuario,
         Guid? idCompaniaDelToken,
+        long? idAffinityUsuario = null,
         CancellationToken cancellationToken = default);
 }
 

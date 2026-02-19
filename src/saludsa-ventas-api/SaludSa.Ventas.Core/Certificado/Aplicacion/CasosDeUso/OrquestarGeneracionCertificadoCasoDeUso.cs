@@ -255,11 +255,13 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         GenerarCertificadoDesdeVentaRequest request,
         Guid? idUsuario,
         Guid? idCompaniaDelToken,
+        long? idAffinityUsuario = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
             // 1. Enriquecer el request desde la venta con registro en Affinity
+            // Nota: El IdContratoAffinity ya se guarda automáticamente durante el enriquecimiento
             var requestEnriquecido = await _enriquecerRequestServicio.EnriquecerDesdeVentaConRegistroAsync(
                 request,
                 idUsuario,
@@ -272,7 +274,18 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
             // 3. Si el certificado se generó correctamente, marcar la venta como COMPLETADO (venta en oficina)
             if (resultado.EsExitoso)
             {
-                await MarcarVentaComoCompletadoAsync(request.IdVentas, 0, "Venta en oficina - certificado generado", cancellationToken);
+                // Usar IdAffinity del usuario del token, o 0 si no está disponible
+                int usuarioIdAffinity = idAffinityUsuario.HasValue 
+                    ? (int)idAffinityUsuario.Value 
+                    : 0;
+                
+                // El IdContratoAffinity ya está guardado, solo pasamos null para que no se sobrescriba
+                await MarcarVentaComoCompletadoAsync(
+                    request.IdVentas, 
+                    usuarioIdAffinity, 
+                    "Venta en oficina - certificado generado", 
+                    idContratoAffinity: null,
+                    cancellationToken);
             }
 
             return resultado;
@@ -296,6 +309,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         Guid ventaId,
         int usuarioId,
         string? observacion,
+        long? idContratoAffinity,
         CancellationToken cancellationToken)
     {
         try
@@ -305,7 +319,8 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
                 VentaId = ventaId,
                 NuevoEstado = EstadoCompletado,
                 UsuarioId = usuarioId,
-                Observacion = observacion
+                Observacion = observacion,
+                IdContratoAffinity = idContratoAffinity
             };
 
             var resultado = await _cambiarEstadoVentaCasoDeUso.EjecutarAsync(cambioEstadoRequest, cancellationToken);

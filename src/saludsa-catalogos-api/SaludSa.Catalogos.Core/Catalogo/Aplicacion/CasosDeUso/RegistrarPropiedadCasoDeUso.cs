@@ -82,7 +82,7 @@ public class RegistrarPropiedadCasoDeUso : IRegistrarPropiedadCasoDeUso
                 "Propiedad registrada exitosamente",
                 new Dictionary<string, string>
                 {
-                    { "ContratoId", response?.ContratoId?.ToString() ?? "N/A" },
+                    { "ContractId", response?.ContractId?.ToString() ?? "N/A" },
                     { "Certificado", response?.NumeroCertificado ?? "N/A" }
                 });
 
