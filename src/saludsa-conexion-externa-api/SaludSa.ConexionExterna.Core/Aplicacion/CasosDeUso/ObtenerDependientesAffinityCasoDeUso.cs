@@ -178,6 +178,10 @@ public class ObtenerDependientesAffinityCasoDeUso : IObtenerDependientesAffinity
             // Retornar los dependientes del campo data
             return respuestaWrapper.Data ?? new List<DependienteAffinityDto>();
         }
+        catch (InvalidOperationException)
+        {
+            throw;
+        }
         catch (JsonException ex)
         {
             _logger.Error(

@@ -178,6 +178,10 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUso : IObtenerPagosInstalment
             // Retornar los datos del campo data
             return respuestaWrapper.Data;
         }
+        catch (InvalidOperationException)
+        {
+            throw;
+        }
         catch (JsonException ex)
         {
             _logger.Error(
