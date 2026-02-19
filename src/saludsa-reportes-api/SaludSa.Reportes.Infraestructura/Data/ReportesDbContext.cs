@@ -68,7 +68,12 @@ public class ReportesDbContext : DbContext
     private const string TipoDate = "date";
     private const string ColumnaFechaCarga = "FECHA_CARGA";
     private const string ColumnaIdPlan = "ID_PLAN";
-    
+
+    /// <summary>
+    /// Nombre de la propiedad shadow usada como clave cuando el DbContext está en modo InMemory para entidades keyless.
+    /// </summary>
+    private const string ClaveShadowParaInMemory = ClaveShadowParaInMemory;
+
     // Nombre de la tabla de siniestros
     private const string NombreTablaDetalleSiniestros = "sl_rp_siniestros";
 
@@ -155,8 +160,8 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_rp_dim_productos");
             if (Database.IsInMemory())
             {
-                entity.Property<int>("_testKey").ValueGeneratedOnAdd();
-                entity.HasKey("_testKey");
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
             }
             else
             {
@@ -194,8 +199,8 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_rp_cuotas_cobradas");
             if (Database.IsInMemory())
             {
-                entity.Property<int>("_testKey").ValueGeneratedOnAdd();
-                entity.HasKey("_testKey");
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
             }
             else
             {
@@ -313,8 +318,8 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_rp_metricas_ventas_ejecutivo");
             if (Database.IsInMemory())
             {
-                entity.Property<int>("_testKey").ValueGeneratedOnAdd();
-                entity.HasKey("_testKey");
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
             }
             else
             {
