@@ -120,13 +120,18 @@ public static class DatosBienesEnriquecerHelper
         ILoggerPort loggerEventGrid,
         CancellationToken cancellationToken)
     {
+        Console.WriteLine($"[DEBUG] ObtenerDatosRepresentanteLegalAsync - Iniciando para IdVentas: {venta.IdVentas}");
         Guid? guidRepresentanteLegal = null;
         try
         {
+            Console.WriteLine($"[DEBUG] Obteniendo GUID de REPRESENTANTE_LEGAL...");
             guidRepresentanteLegal = await obtenerGuidTipoContactoAsync("REPRESENTANTE_LEGAL", cancellationToken);
+            Console.WriteLine($"[DEBUG] GUID obtenido: {guidRepresentanteLegal?.ToString() ?? "null"}");
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[DEBUG] ERROR al obtener GUID de REPRESENTANTE_LEGAL: {ex.GetType().Name} - {ex.Message}");
+            Console.WriteLine($"[DEBUG] StackTrace: {ex.StackTrace}");
             loggerEventGrid.Warning(
                 "Error al obtener GUID de REPRESENTANTE_LEGAL, continuando sin datos del representante legal",
                 new Dictionary<string, string>

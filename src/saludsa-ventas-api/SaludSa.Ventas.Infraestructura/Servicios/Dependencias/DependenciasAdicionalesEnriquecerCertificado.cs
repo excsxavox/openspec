@@ -1,4 +1,3 @@
-using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
@@ -12,17 +11,14 @@ public class DependenciasAdicionalesEnriquecerCertificado : IDependenciasAdicion
     public IRepositorioFactory RepositorioFactory { get; }
     public IContactoRepositorio ContactoRepositorio { get; }
     public IClienteRepositorio ClienteRepositorio { get; }
-    public ICatalogosGrpcClient CatalogosGrpcClient { get; }
 
     public DependenciasAdicionalesEnriquecerCertificado(
         IRepositorioFactory repositorioFactory,
         IContactoRepositorio contactoRepositorio,
-        IClienteRepositorio clienteRepositorio,
-        ICatalogosGrpcClient catalogosGrpcClient)
+        IClienteRepositorio clienteRepositorio)
     {
         RepositorioFactory = repositorioFactory ?? throw new ArgumentNullException(nameof(repositorioFactory));
         ContactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
         ClienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        CatalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
     }
 }

@@ -321,27 +321,32 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
     private static string? ObtenerValorSolicitante(string codigoLimpio, GenerarCertificadoRequest datos)
     {
-        if (codigoLimpio == "prmnombres" || codigoLimpio == "prmnombrescompletos" || codigoLimpio == "prmnombre")
+        if (codigoLimpio == "prmnombres" || codigoLimpio == "prmnombrescompletos" || codigoLimpio == "prmnombre" || codigoLimpio == "prmsolicitante")
             return datos.NombresCompletos ?? string.Empty;
         
-        if (codigoLimpio == "prmdireccion" || codigoLimpio == "prmdireccion1" || codigoLimpio == "prmdireccionempresa")
+        if (codigoLimpio == "prmdireccion" || codigoLimpio == "prmdireccion1" || codigoLimpio == "prmdireccionempresa" || codigoLimpio == "prmdireccionsolicitante")
             return datos.SolicitanteDireccion ?? string.Empty;
+        
+        // Email del solicitante (contratante) - variables específicas
+        if (codigoLimpio == "prmemailsolicitante" || codigoLimpio == "prmcorreosolicitante" || codigoLimpio == "prmcorreoelectronicosolicitante")
+            return datos.SolicitanteEmail ?? string.Empty;
 
         return null;
     }
 
     private static string? ObtenerValorAsegurado(string codigoLimpio, GenerarCertificadoRequest datos)
     {
-        if (codigoLimpio == "prmasegurado")
+        if (codigoLimpio == "prmasegurado" || codigoLimpio == "prmaseguradonombres" || codigoLimpio == "prmaseguradonombrescompletos")
             return datos.AseguradoNombresCompletos ?? string.Empty;
         
-        if (codigoLimpio == "prmemail")
+        // Email del asegurado (representante legal) - prmemail sigue siendo para asegurado
+        if (codigoLimpio == "prmemail" || codigoLimpio == "prmemailasegurado" || codigoLimpio == "prmcorreoasegurado")
             return datos.AseguradoEmail ?? string.Empty;
         
-        if (codigoLimpio == "prmtelefono" || codigoLimpio == "prmtelcontacto")
+        if (codigoLimpio == "prmtelefono" || codigoLimpio == "prmtelcontacto" || codigoLimpio == "prmtelefonoasegurado")
             return datos.AseguradoTelefono ?? string.Empty;
         
-        if (codigoLimpio == "prmciudad")
+        if (codigoLimpio == "prmciudad" || codigoLimpio == "prmciudadasegurado")
             return datos.AseguradoCiudad ?? string.Empty;
 
         return null;

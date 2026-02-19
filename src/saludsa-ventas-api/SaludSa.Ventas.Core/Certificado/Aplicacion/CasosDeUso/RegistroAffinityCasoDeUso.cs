@@ -109,7 +109,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var (_, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
             
             // Obtener idTipoPago desde el método de pago
-            var (idTipoPago, _, _, _) = _dependencias.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
+            var (idTipoPago, _, _, _) = await _dependencias.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodoPagoActivo, cancellationToken);
             
             // OPTIMIZACIÓN: Paralelizar obtención de códigos de identificación para titular y contratante
             var codigoIdentificacionTitular = ValoresAdicionales.Cedula;

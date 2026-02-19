@@ -1,7 +1,4 @@
-using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Compartido.Utilities;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
@@ -9,10 +6,12 @@ using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
-using Grpc.Core;
+using Microsoft.EntityFrameworkCore;
+using System.Data.Common;
+using System.Data;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
@@ -32,6 +31,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     private readonly IConstruccionRequestServicio _construccionRequestServicio;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IDependenciasAdicionalesEnriquecerCertificado _dependenciasAdicionales;
+    private readonly IVentasUnidadTrabajo _unidadTrabajo;
 
     public EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
         IDependenciasRepositoriosCertificado repositorios,
@@ -39,7 +39,8 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         IRegistroAffinityServicio registroAffinityServicio,
         IConstruccionRequestServicio construccionRequestServicio,
         ILoggerPort loggerEventGrid,
-        IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales)
+        IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales,
+        IVentasUnidadTrabajo unidadTrabajo)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
@@ -47,6 +48,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         _construccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _dependenciasAdicionales = dependenciasAdicionales ?? throw new ArgumentNullException(nameof(dependenciasAdicionales));
+        _unidadTrabajo = unidadTrabajo ?? throw new ArgumentNullException(nameof(unidadTrabajo));
     }
 
     public async Task<GenerarCertificadoRequest> EnriquecerDesdeVentaAsync(
@@ -89,8 +91,8 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         var metodosPago = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
         var metodoPagoActivo = metodosPago.FirstOrDefault(mp => mp.Activo);
 
-        // 8. Extraer datos del método de pago usando el servicio refactorizado
-        var (idTipoPago, tipoCuenta, numeroCuenta, _) = _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
+        // 8. Extraer datos del método de pago usando el servicio refactorizado (desencripta el número de cuenta)
+        var (idTipoPago, tipoCuenta, numeroCuenta, _) = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodoPagoActivo, cancellationToken);
 
         // 9. Construir NumeroPoliza desde IdContratoAffinity (contract_id de Affinity)
         var numeroPoliza = documentoCertificado?.IdContratoAffinity.HasValue == true
@@ -130,8 +132,15 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         Guid? idCompaniaDelToken,
         CancellationToken cancellationToken = default)
     {
-        // 1. Obtener la venta usando el servicio refactorizado
-        var venta = await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
+        try
+        {
+            Console.WriteLine($"[DEBUG] ========== INICIO EnriquecerDesdeVentaConRegistroAsync ==========");
+            Console.WriteLine($"[DEBUG] IdVentas: {request.IdVentas}, IdUsuario: {idUsuario?.ToString() ?? "null"}, IdCompaniaDelToken: {idCompaniaDelToken?.ToString() ?? "null"}");
+            
+            // 1. Obtener la venta usando el servicio refactorizado
+            Console.WriteLine($"[DEBUG] Paso 1: Obteniendo venta...");
+            var venta = await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
+            Console.WriteLine($"[DEBUG] Venta obtenida - IdVentas: {venta.IdVentas}, IdCompania: {venta.IdCompania}");
 
         // 2. Obtener idEmpresa (IdAffinity) desde CompaniaNegocio usando gRPC
         // Priorizar idCompaniaDelToken si está disponible, sino usar venta.IdCompania
@@ -169,22 +178,39 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
 
         if (!esPersona)
         {
-            var datosBienes = await ObtenerDatosBienesAsync(venta, cancellationToken);
-            datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
-            aseguradoNombresCompletos = datosBienes.AseguradoNombresCompletos;
-            aseguradoEmail = datosBienes.AseguradoEmail;
-            aseguradoTelefono = datosBienes.AseguradoTelefono;
-            aseguradoCiudad = datosBienes.AseguradoCiudad;
-            solicitanteDireccion = datosBienes.SolicitanteDireccion;
-            solicitanteEmail = datosBienes.SolicitanteEmail;
+            Console.WriteLine($"[DEBUG] Es BIENES - Obteniendo datos de bienes...");
+            try
+            {
+                var datosBienes = await ObtenerDatosBienesAsync(venta, cancellationToken);
+                Console.WriteLine($"[DEBUG] DatosBienes obtenidos - AseguradoNombresCompletos: {datosBienes.AseguradoNombresCompletos ?? "null"}, SolicitanteDireccion: {datosBienes.SolicitanteDireccion ?? "null"}");
+                datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
+                Console.WriteLine($"[DEBUG] DatosContratante obtenidos - NombresCompletos: {datosContratante?.NombresCompletos ?? "null"}");
+                aseguradoNombresCompletos = datosBienes.AseguradoNombresCompletos;
+                aseguradoEmail = datosBienes.AseguradoEmail;
+                aseguradoTelefono = datosBienes.AseguradoTelefono;
+                aseguradoCiudad = datosBienes.AseguradoCiudad;
+                solicitanteDireccion = datosBienes.SolicitanteDireccion;
+                solicitanteEmail = datosBienes.SolicitanteEmail;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[DEBUG] ERROR al obtener datos de bienes: {ex.GetType().Name} - {ex.Message}");
+                Console.WriteLine($"[DEBUG] StackTrace: {ex.StackTrace}");
+                // Continuar sin datos de bienes para no bloquear la generación del certificado
+                datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
+            }
         }
 
         // 4-9. Obtener todos los datos necesarios para el registro
+        Console.WriteLine($"[DEBUG] Obteniendo datos para registro...");
         var datosRegistro = await ObtenerDatosParaRegistroAsync(venta, cancellationToken);
+        Console.WriteLine($"[DEBUG] DatosRegistro obtenidos");
 
         // 10. Registrar en Affinity (persona o bienes) para obtener número de certificado y id de contrato
+        Console.WriteLine($"[DEBUG] Registrando en Affinity - EsPersona: {esPersona}");
         (string? numeroCertificado, long? idContratoAffinity) = await _registroAffinityServicio.RegistrarEnAffinitySegunTipoAsync(
             esPersona, venta, datosRegistro, cancellationToken);
+        Console.WriteLine($"[DEBUG] Registro en Affinity completado - NumeroCertificado: {numeroCertificado ?? "null"}, IdContratoAffinity: {idContratoAffinity?.ToString() ?? "null"}");
 
         // 10.1. Guardar IdContratoAffinity directamente en la venta cuando se obtiene de Affinity
         if (idContratoAffinity.HasValue)
@@ -215,11 +241,25 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             SolicitanteDireccion: solicitanteDireccion,
             SolicitanteEmail: solicitanteEmail);
         
-        var requestEnriquecido = _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
-        
-        Console.WriteLine($"[DEBUG] Request enriquecido construido - NombresCompletos: {requestEnriquecido.NombresCompletos ?? "null"}, NumeroIdentificacion: {requestEnriquecido.NumeroIdentificacion ?? "null"}, AseguradoNombresCompletos: {requestEnriquecido.AseguradoNombresCompletos ?? "null"}, SolicitanteDireccion: {requestEnriquecido.SolicitanteDireccion ?? "null"}, SolicitanteEmail: {requestEnriquecido.SolicitanteEmail ?? "null"}");
-        
-        return requestEnriquecido;
+            Console.WriteLine($"[DEBUG] Construyendo request enriquecido...");
+            var requestEnriquecido = _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
+            Console.WriteLine($"[DEBUG] Request enriquecido construido - NumeroCertificado: {requestEnriquecido.NumeroCertificado ?? "null"}, NumeroPoliza: {requestEnriquecido.NumeroPoliza ?? "null"}, NombresCompletos: {requestEnriquecido.NombresCompletos ?? "null"}, AseguradoNombresCompletos: {requestEnriquecido.AseguradoNombresCompletos ?? "null"}, SolicitanteDireccion: {requestEnriquecido.SolicitanteDireccion ?? "null"}, SolicitanteEmail: {requestEnriquecido.SolicitanteEmail ?? "null"}");
+            Console.WriteLine($"[DEBUG] ========== FIN EnriquecerDesdeVentaConRegistroAsync - EXITOSO ==========");
+            
+            return requestEnriquecido;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[DEBUG] ========== ERROR en EnriquecerDesdeVentaConRegistroAsync ==========");
+            Console.WriteLine($"[DEBUG] Tipo: {ex.GetType().Name}");
+            Console.WriteLine($"[DEBUG] Mensaje: {ex.Message}");
+            Console.WriteLine($"[DEBUG] StackTrace: {ex.StackTrace}");
+            if (ex.InnerException != null)
+            {
+                Console.WriteLine($"[DEBUG] InnerException - Tipo: {ex.InnerException.GetType().Name}, Mensaje: {ex.InnerException.Message}");
+            }
+            throw;
+        }
     }
 
     /// <summary>
@@ -303,7 +343,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         }
         
         var metodoPagoActivo = metodosPago.FirstOrDefault(mp => mp.Activo);
-        var (idTipoPago, tipoCuenta, numeroCuenta, _) = _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
+        var (idTipoPago, tipoCuenta, numeroCuenta, _) = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodoPagoActivo, cancellationToken);
         var idTipoCliente = CalcularIdTipoCliente(venta);
 
         return new DatosRegistroAffinity
@@ -332,8 +372,8 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     }
 
     /// <summary>
-    /// Obtiene el GUID del tipo de contacto desde el catálogo maestro-detalles usando gRPC.
-    /// Usa gRPC: ObtenerCatalogoPorCodigoAsync con codigo="TIPO_CONTACTO"
+    /// Obtiene el GUID del tipo de contacto desde la base de datos directamente.
+    /// Consulta directamente las tablas Catalogos y CatalogoDetalles sin usar gRPC.
     /// </summary>
     private async Task<Guid?> ObtenerGuidTipoContactoDesdeCatalogoAsync(
         string codigoTipoContacto,
@@ -346,129 +386,93 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
 
         try
         {
-            // Usar gRPC para obtener el catálogo maestro con detalles por código
-            // Envolver en try-catch adicional para asegurar que cualquier RpcException sea capturada
-            CatalogoRespuestaDto? respuesta = null;
-            try
-            {
-                respuesta = await _dependenciasAdicionales.CatalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(
-                    "TIPO_CONTACTO",
-                    idEmpresa: null,
-                    cancellationToken);
-            }
-            catch (RpcException rpcExInner)
-            {
-                // Capturar RpcException específicamente aquí para evitar propagación
-                _loggerEventGrid.Warning(
-                    "Error gRPC al obtener catálogo TIPO_CONTACTO (capturado en nivel interno)",
-                    new Dictionary<string, string>
-                    {
-                        { ClaveLoggingCodigoTipoContacto, codigoTipoContacto },
-                        { "StatusCode", rpcExInner.StatusCode.ToString() },
-                        { ClaveLoggingMensaje, rpcExInner.Message }
-                    });
-                return null;
-            }
-            
-            if (respuesta == null || !respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
-            {
-                
-                _loggerEventGrid.Warning(
-                    "Error al obtener maestro-detalles de TIPO_CONTACTO por gRPC",
-                    new Dictionary<string, string>
-                    {
-                        { ClaveLoggingCodigoTipoContacto, codigoTipoContacto },
-                        { "Exito", respuesta.Exito.ToString() },
-                        { ClaveLoggingMensaje, respuesta.Mensaje ?? "null" }
-                    });
-                return null;
-            }
-
-            
-            // Deserializar el catálogo completo
-            var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(
-                respuesta.DatosJson,
-                JsonSerializerOptionsHelper.CaseInsensitive);
-            
-            if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
-            {
-                
-                _loggerEventGrid.Warning(
-                    "Catálogo TIPO_CONTACTO no tiene detalles",
-                    new Dictionary<string, string>
-                    {
-                        { "CodigoTipoContacto", codigoTipoContacto }
-                    });
-                return null;
-            }
-            
+            Console.WriteLine($"[DEBUG] ObtenerGuidTipoContactoDesdeCatalogoAsync - CodigoTipoContacto: {codigoTipoContacto}");
             var codigoNormalizado = codigoTipoContacto.Trim().ToUpperInvariant();
             
-            // Buscar el detalle que coincida con el código
-            // CatalogoDetalleDto tiene: Codigo, Valor, Activo, IdCatalogoDetalles
-            var detalleEncontrado = catalogoCompleto.Detalles.FirstOrDefault(d => 
-                d.Activo && (
-                    d.Codigo?.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) == true ||
-                    d.Codigo?.Replace("_", "").Equals(codigoNormalizado.Replace("_", ""), StringComparison.OrdinalIgnoreCase) == true ||
-                    d.Valor?.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) == true ||
-                    d.Valor?.Contains(codigoNormalizado, StringComparison.OrdinalIgnoreCase) == true
-                ));
-            
-            if (detalleEncontrado != null)
+            // Consultar directamente desde la base de datos usando SQL raw
+            // Buscar el detalle del catálogo TIPO_CONTACTO que coincida con el código
+            var codigoParam = codigoNormalizado;
+            var codigoSinGuion = codigoNormalizado.Replace("_", "");
+            var codigoLike = $"%{codigoNormalizado}%";
+            Console.WriteLine($"[DEBUG] Parámetros normalizados - codigoParam: {codigoParam}, codigoSinGuion: {codigoSinGuion}");
+
+            // Usar FormattableString para parámetros seguros (previene SQL injection)
+            FormattableString sql = $@"
+                SELECT TOP 1 cd.IdCatalogoDetalles
+                FROM Catalogos.Catalogos c
+                INNER JOIN Catalogos.CatalogoDetalles cd ON c.IdCatalogos = cd.IdCatalogos
+                WHERE c.Codigo = 'TIPO_CONTACTO'
+                    AND c.Activo = 1
+                    AND cd.Activo = 1
+                    AND (
+                        cd.Codigo = {codigoParam}
+                        OR REPLACE(cd.Codigo, '_', '') = {codigoSinGuion}
+                        OR cd.Valor = {codigoParam}
+                        OR cd.Valor LIKE {codigoLike}
+                    )
+                ORDER BY cd.Orden";
+
+            // Ejecutar consulta SQL directa usando ADO.NET directo (más compatible)
+            Console.WriteLine($"[DEBUG] Ejecutando consulta SQL directa...");
+            Guid guid = Guid.Empty;
+            var connection = _unidadTrabajo.Database.GetDbConnection();
+            var wasOpen = connection.State == System.Data.ConnectionState.Open;
+            Console.WriteLine($"[DEBUG] Estado de conexión: {connection.State}, wasOpen: {wasOpen}");
+            if (!wasOpen)
             {
-                
+                await connection.OpenAsync(cancellationToken);
+            }
+            try
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = sql.Format;
+                Console.WriteLine($"[DEBUG] SQL a ejecutar: {sql.Format}");
+                var result = await command.ExecuteScalarAsync(cancellationToken);
+                Console.WriteLine($"[DEBUG] Resultado de ExecuteScalar: {result?.ToString() ?? "null"}");
+                if (result != null && result != DBNull.Value)
+                {
+                    guid = (Guid)result;
+                    Console.WriteLine($"[DEBUG] GUID encontrado: {guid}");
+                }
+            }
+            catch (Exception sqlEx)
+            {
+                Console.WriteLine($"[DEBUG] ERROR en consulta SQL: {sqlEx.GetType().Name} - {sqlEx.Message}");
+                Console.WriteLine($"[DEBUG] StackTrace SQL: {sqlEx.StackTrace}");
+                throw;
+            }
+            finally
+            {
+                if (!wasOpen)
+                {
+                    await connection.CloseAsync();
+                }
+            }
+
+            if (guid != Guid.Empty)
+            {
                 _loggerEventGrid.Info(
-                    "GUID de tipo de contacto encontrado en maestro-detalles por gRPC",
+                    "GUID de tipo de contacto encontrado en base de datos",
                     new Dictionary<string, string>
                     {
                         { ClaveLoggingCodigoTipoContacto, codigoTipoContacto },
-                        { "GuidEncontrado", detalleEncontrado.IdCatalogoDetalles.ToString() },
-                        { "Codigo", detalleEncontrado.Codigo ?? "null" },
-                        { "Valor", detalleEncontrado.Valor ?? "null" }
+                        { "GuidEncontrado", guid.ToString() }
                     });
-                return detalleEncontrado.IdCatalogoDetalles;
+                return guid;
             }
-            
-            
+
             _loggerEventGrid.Warning(
-                "No se encontró tipo de contacto en maestro-detalles",
+                "No se encontró tipo de contacto en base de datos",
                 new Dictionary<string, string>
                 {
-                    { "CodigoTipoContacto", codigoTipoContacto },
-                    { "TotalDetalles", catalogoCompleto.Detalles.Count.ToString() }
-                });
-            return null;
-        }
-        catch (JsonException jsonEx)
-        {
-            
-            _loggerEventGrid.Warning(
-                "Error de deserialización JSON al obtener GUID de tipo de contacto",
-                new Dictionary<string, string>
-                {
-                    { "CodigoTipoContacto", codigoTipoContacto },
-                    { ClaveLoggingMensaje, jsonEx.Message }
-                });
-            return null;
-        }
-        catch (RpcException rpcEx)
-        {
-            
-            _loggerEventGrid.Warning(
-                "Error gRPC al obtener GUID de tipo de contacto",
-                new Dictionary<string, string>
-                {
-                    { "CodigoTipoContacto", codigoTipoContacto },
-                    { "StatusCode", rpcEx.StatusCode.ToString() },
-                    { ClaveLoggingMensaje, rpcEx.Message }
+                    { "CodigoTipoContacto", codigoTipoContacto }
                 });
             return null;
         }
         catch (Exception ex)
         {
-            
             _loggerEventGrid.Warning(
-                "Error al obtener GUID de tipo de contacto desde maestro-detalles",
+                "Error al obtener GUID de tipo de contacto desde base de datos",
                 new Dictionary<string, string>
                 {
                     { "CodigoTipoContacto", codigoTipoContacto },
@@ -476,6 +480,14 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
                 });
             return null;
         }
+    }
+
+    /// <summary>
+    /// Clase temporal para mapear el resultado del GUID desde SQL
+    /// </summary>
+    private class GuidResult
+    {
+        public Guid IdCatalogoDetalles { get; set; }
     }
 
     /// <summary>
