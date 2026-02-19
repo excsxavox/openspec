@@ -1,6 +1,7 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
+using SaludSa.Perfil.Core.Aplicacion.Puertos;
 using SaludSa.Perfil.Core.Aplicacion.Servicios;
 using SaludSa.Perfil.Core.Puertos;
 
@@ -9,12 +10,12 @@ namespace SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para obtener el menú completo del usuario autenticado
 /// </summary>
-public class ObtenerMenuUsuarioCasoDeUso
+public class ObtenerMenuUsuarioCasoDeUso : IObtenerMenuUsuarioCasoDeUso
 {
     private readonly IRepositorioUsuarioPerfil _repositorioPerfil;
     private readonly IServicioMenuExterno _servicioMenu;
     private readonly ServicioConstruccionMenu _constructorMenu;
-    private readonly ILogger<ObtenerMenuUsuarioCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso
@@ -22,17 +23,17 @@ public class ObtenerMenuUsuarioCasoDeUso
     /// <param name="repositorioPerfil">Repositorio para obtener perfiles de usuario</param>
     /// <param name="servicioMenu">Servicio externo para obtener componentes de menú</param>
     /// <param name="constructorMenu">Servicio para construir el árbol de menú</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public ObtenerMenuUsuarioCasoDeUso(
         IRepositorioUsuarioPerfil repositorioPerfil,
         IServicioMenuExterno servicioMenu,
         ServicioConstruccionMenu constructorMenu,
-        ILogger<ObtenerMenuUsuarioCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _repositorioPerfil = repositorioPerfil;
-        _servicioMenu = servicioMenu;
-        _constructorMenu = constructorMenu;
-        _logger = logger;
+        _repositorioPerfil = repositorioPerfil ?? throw new ArgumentNullException(nameof(repositorioPerfil));
+        _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
+        _constructorMenu = constructorMenu ?? throw new ArgumentNullException(nameof(constructorMenu));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -46,29 +47,14 @@ public class ObtenerMenuUsuarioCasoDeUso
         Guid idUsuario,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Obteniendo menú para usuario: {IdUsuario}", idUsuario);
-        }
-
         // 1. Obtener perfil activo del usuario con sus componentes asignados
         var usuarioPerfil = await _repositorioPerfil.ObtenerPerfilActivoPorUsuarioAsync(
-            idUsuario, 
+            idUsuario,
             cancellationToken);
 
         if (usuarioPerfil == null)
         {
             throw new EntidadNoEncontradaException("PerfilUsuario", idUsuario);
-        }
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var codigoPerfil = usuarioPerfil.Perfil.CodigoPerfil;
-            var count = usuarioPerfil.Perfil.PerfilComponentesUI.Count;
-            _logger.LogInformation(
-                "Perfil encontrado: {CodigoPerfil} con {Count} componentes asignados",
-                codigoPerfil,
-                count);
         }
 
         // 2. Extraer IDs de componentes autorizados
@@ -79,9 +65,6 @@ public class ObtenerMenuUsuarioCasoDeUso
 
         if (idsComponentes.Count == 0)
         {
-            _logger.LogWarning("El perfil {CodigoPerfil} no tiene componentes asignados", 
-                usuarioPerfil.Perfil.CodigoPerfil);
-
             return new MenuUsuarioRespuesta(
                 usuarioPerfil.Perfil.IdPerfil,
                 usuarioPerfil.Perfil.CodigoPerfil,
@@ -90,27 +73,15 @@ public class ObtenerMenuUsuarioCasoDeUso
             );
         }
 
-        // 3. Obtener datos completos de los componentes desde el microservicio de Menú
+        // 3. Obtener datos completos de los componentes desde el microservicio de Menu
         var componentes = await _servicioMenu.ObtenerComponentesPorIdsAsync(
-            idsComponentes, 
+            idsComponentes,
             cancellationToken);
 
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var count = componentes.Count;
-            _logger.LogInformation("Obtenidos {Count} componentes desde el servicio de menú", count);
-        }
-
-        // 4. Construir árbol recursivo con los componentes
+        // 4. Construir arbol recursivo con los componentes
         var menu = _constructorMenu.ConstruirArbolRecursivo(
-            componentes, 
+            componentes,
             usuarioPerfil.Perfil.PerfilComponentesUI.ToList());
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var count = menu.Count;
-            _logger.LogInformation("Menú construido con {Count} elementos raíz", count);
-        }
 
         return new MenuUsuarioRespuesta(
             usuarioPerfil.Perfil.IdPerfil,

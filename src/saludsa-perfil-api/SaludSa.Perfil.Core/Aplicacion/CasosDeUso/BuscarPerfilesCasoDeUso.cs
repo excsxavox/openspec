@@ -1,6 +1,8 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
+using SaludSa.Perfil.Core.Aplicacion.Puertos;
 using SaludSa.Perfil.Core.Puertos;
 
 namespace SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
@@ -8,22 +10,22 @@ namespace SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para buscar perfiles del sistema con filtros avanzados (nombre y estado activo) y paginación opcional
 /// </summary>
-public class BuscarPerfilesCasoDeUso
+public class BuscarPerfilesCasoDeUso : IBuscarPerfilesCasoDeUso
 {
     private readonly IRepositorioPerfil _repositorio;
-    private readonly ILogger<BuscarPerfilesCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     /// <param name="repositorio">Repositorio para operaciones de perfil</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public BuscarPerfilesCasoDeUso(
         IRepositorioPerfil repositorio,
-        ILogger<BuscarPerfilesCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -52,15 +54,6 @@ public class BuscarPerfilesCasoDeUso
             // Determinar si es consulta paginada o no
             if (pagina.HasValue && tamanoPagina.HasValue)
             {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var paginaVal = pagina.Value;
-                    var tamanoPaginaVal = tamanoPagina.Value;
-                    _logger.LogInformation(
-                        "Ejecutando búsqueda CON paginación - IdCompania: {IdCompania}, Nombre: {Nombre}, EsActivo: {EsActivo}, Página: {Pagina}, Tamaño: {TamanoPagina}",
-                        idCompania, nombre, esActivo, paginaVal, tamanoPaginaVal);
-                }
-
                 var (datos, totalRegistros) = await _repositorio.BuscarPerfilesAsync(
                     idCompania,
                     nombre,
@@ -75,34 +68,12 @@ public class BuscarPerfilesCasoDeUso
                     pagina: pagina.Value,
                     tamanoPagina: tamanoPagina.Value
                 );
-
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var paginaVal = pagina.Value;
-                    _logger.LogInformation(
-                        "Búsqueda completada CON paginación - Total registros: {Total}, Página: {Pagina}",
-                        totalRegistros, paginaVal);
-                }
             }
             else
             {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Ejecutando búsqueda SIN paginación - IdCompania: {IdCompania}, Nombre: {Nombre}, EsActivo: {EsActivo}",
-                        idCompania, nombre, esActivo);
-                }
-
                 var datos = await _repositorio.BuscarTodosLosPerfilesAsync(idCompania, nombre, esActivo, cancellationToken);
 
                 respuestaRepositorio = RespuestaConsultaRepositorio<PerfilItemDto>.SinPaginacion(datos);
-
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var total = datos.Count;
-                    _logger.LogInformation(
-                        "Búsqueda completada SIN paginación - Total registros: {Total}",
-                        total);
-                }
             }
 
             // Retornar la respuesta del repositorio encapsulada
@@ -111,12 +82,8 @@ public class BuscarPerfilesCasoDeUso
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al buscar perfiles: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error("Error al buscar perfiles", ex);
+            throw new ErrorOperacionException("Error al buscar perfiles del sistema", ex);
         }
     }
 }

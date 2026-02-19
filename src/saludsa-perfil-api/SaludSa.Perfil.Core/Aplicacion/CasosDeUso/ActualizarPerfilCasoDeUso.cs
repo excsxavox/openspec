@@ -1,5 +1,7 @@
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
+using SaludSa.Perfil.Core.Aplicacion.Puertos;
 using SaludSa.Perfil.Core.Aplicacion.Servicios;
 using SaludSa.Perfil.Core.Dominio.Entidades;
 using SaludSa.Perfil.Core.Dominio.ValueObjects;
@@ -11,24 +13,26 @@ namespace SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para actualizar un perfil existente con sus componentes UI relacionados
 /// </summary>
-public class ActualizarPerfilCasoDeUso
+public class ActualizarPerfilCasoDeUso : IActualizarPerfilCasoDeUso
 {
     private readonly IRepositorioPerfil _repositorio;
     private readonly IServicioMenuExterno _servicioMenu;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     /// <param name="repositorio">Repositorio para operaciones de perfil</param>
     /// <param name="servicioMenu">Servicio externo para validar componentes de menú</param>
-    /// <param name="repositorioUsuarioPerfil">Repositorio para obtener usuarios con un perfil</param>
+    /// <param name="loggerEventGrid">Logger para excepciones</param>
     public ActualizarPerfilCasoDeUso(
         IRepositorioPerfil repositorio,
         IServicioMenuExterno servicioMenu,
-        IRepositorioUsuarioPerfil repositorioUsuarioPerfil)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -48,19 +52,18 @@ public class ActualizarPerfilCasoDeUso
         CancellationToken cancellationToken = default)
     {
         var perfil = await ObtenerYValidarPerfilAsync(solicitud.IdPerfil, cancellationToken);
-        
+
         // Usar el IdCompania del perfil existente para validaciones
         await ValidarNombreDuplicadoAsync(solicitud, perfil.IdCompania, cancellationToken);
-        
         await ValidarComponentesAsync(solicitud, cancellationToken);
 
-        // Preparar componentes para sincronización
+        // Preparar componentes para sincronizacion
         var componentesParaSincronizar = solicitud.ComponentesUI
             .Select(c => (c.IdComponenteUI, c.EsVisible))
             .ToList();
 
-        // Actualizar perfil completo en el repositorio (datos básicos, estado y componentes)
-        var (perfilActualizado, componentesActivos, componentesCreados, componentesActualizados) = 
+        // Actualizar perfil completo en el repositorio (datos basicos, estado y componentes)
+        var (perfilActualizado, componentesActivos, componentesCreados, componentesActualizados) =
             await _repositorio.ActualizarPerfilCompletoAsync(
                 solicitud.IdPerfil,
                 solicitud.NombrePerfil,
@@ -69,9 +72,6 @@ public class ActualizarPerfilCasoDeUso
                 componentesParaSincronizar,
                 usuarioAuditoria,
                 cancellationToken);
-
-        // Nota: La invalidación de cache de permisos ahora la maneja Autenticacion API
-        // El cache se invalidará automáticamente cuando expire el TTL o cuando Autenticacion API lo gestione
 
         return CrearRespuesta(perfilActualizado, (componentesActivos, componentesCreados, componentesActualizados));
     }

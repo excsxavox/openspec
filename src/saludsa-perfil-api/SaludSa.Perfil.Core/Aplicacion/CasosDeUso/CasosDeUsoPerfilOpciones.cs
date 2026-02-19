@@ -1,4 +1,5 @@
 namespace SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
+using SaludSa.Perfil.Core.Aplicacion.Puertos;
 
 /// <summary>
 /// Opciones que agrupan todos los casos de uso del controlador de Perfil
@@ -6,11 +7,38 @@ namespace SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
 /// </summary>
 public class CasosDeUsoPerfilOpciones
 {
-    public ObtenerMenuUsuarioCasoDeUso ObtenerMenuUsuario { get; set; } = null!;
-    public ListarPerfilesCasoDeUso ListarPerfiles { get; set; } = null!;
-    public BuscarPerfilesCasoDeUso BuscarPerfiles { get; set; } = null!;
-    public ObtenerPerfilPorIdCasoDeUso ObtenerPerfilPorId { get; set; } = null!;
-    public CrearPerfilCasoDeUso CrearPerfil { get; set; } = null!;
-    public ActualizarPerfilCasoDeUso ActualizarPerfil { get; set; } = null!;
-    public CambiarEstadoPerfilCasoDeUso CambiarEstadoPerfil { get; set; } = null!;
+    /// <summary>
+    /// Caso de uso para obtener el menu del usuario.
+    /// </summary>
+    public IObtenerMenuUsuarioCasoDeUso ObtenerMenuUsuario { get; set; } = null!;
+
+    /// <summary>
+    /// Caso de uso para listar perfiles.
+    /// </summary>
+    public IListarPerfilesCasoDeUso ListarPerfiles { get; set; } = null!;
+
+    /// <summary>
+    /// Caso de uso para buscar perfiles.
+    /// </summary>
+    public IBuscarPerfilesCasoDeUso BuscarPerfiles { get; set; } = null!;
+
+    /// <summary>
+    /// Caso de uso para obtener un perfil por identificador.
+    /// </summary>
+    public IObtenerPerfilPorIdCasoDeUso ObtenerPerfilPorId { get; set; } = null!;
+
+    /// <summary>
+    /// Caso de uso para crear perfil.
+    /// </summary>
+    public ICrearPerfilCasoDeUso CrearPerfil { get; set; } = null!;
+
+    /// <summary>
+    /// Caso de uso para actualizar perfil.
+    /// </summary>
+    public IActualizarPerfilCasoDeUso ActualizarPerfil { get; set; } = null!;
+
+    /// <summary>
+    /// Caso de uso para cambiar estado de perfil.
+    /// </summary>
+    public ICambiarEstadoPerfilCasoDeUso CambiarEstadoPerfil { get; set; } = null!;
 }

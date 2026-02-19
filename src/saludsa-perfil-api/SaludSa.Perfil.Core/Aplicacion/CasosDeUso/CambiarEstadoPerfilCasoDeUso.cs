@@ -1,6 +1,7 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
+using SaludSa.Perfil.Core.Aplicacion.Puertos;
 using SaludSa.Perfil.Core.Puertos;
 using PerfilEntidad = SaludSa.Perfil.Core.Dominio.Entidades.Perfil;
 
@@ -9,22 +10,22 @@ namespace SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para cambiar el estado de un perfil (activar o inactivar)
 /// </summary>
-public class CambiarEstadoPerfilCasoDeUso
+public class CambiarEstadoPerfilCasoDeUso : ICambiarEstadoPerfilCasoDeUso
 {
     private readonly IRepositorioPerfil _repositorio;
-    private readonly ILogger<CambiarEstadoPerfilCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     /// <param name="repositorio">Repositorio para operaciones de perfil</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para excepciones</param>
     public CambiarEstadoPerfilCasoDeUso(
         IRepositorioPerfil repositorio,
-        ILogger<CambiarEstadoPerfilCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -47,11 +48,6 @@ public class CambiarEstadoPerfilCasoDeUso
 
         if (perfil == null)
         {
-            var idPerfilWarning = idPerfil;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Perfil no encontrado para cambiar estado: {IdPerfil}", idPerfilWarning);
-            }
             throw new EntidadNoEncontradaException("Perfil", idPerfil);
         }
 
