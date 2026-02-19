@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Menu.Core.Aplicacion.DTOs;
 using SaludSa.Menu.Core.Dominio.Composite;
 using SaludSa.Menu.Core.Puertos.Entrada;

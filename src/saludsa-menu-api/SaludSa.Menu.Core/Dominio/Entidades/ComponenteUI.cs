@@ -8,13 +8,44 @@ namespace SaludSa.Menu.Core.Dominio.Entidades;
 /// </summary>
 public class ComponenteUI : EntidadAuditable
 {
+    /// <summary>
+    /// Identificador unico del componente.
+    /// </summary>
     public Guid IdComponenteUI { get; private set; }
+
+    /// <summary>
+    /// Identificador del componente padre, cuando aplica.
+    /// </summary>
     public Guid? IdComponentePadre { get; private set; }
+
+    /// <summary>
+    /// Codigo funcional del componente.
+    /// </summary>
     public string CodigoComponente { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Nombre visible del componente.
+    /// </summary>
     public string NombreComponente { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Ruta de navegacion asociada al componente.
+    /// </summary>
     public string? Ruta { get; private set; }
+
+    /// <summary>
+    /// Icono asociado al componente.
+    /// </summary>
     public string? Icono { get; private set; }
+
+    /// <summary>
+    /// Orden de presentacion del componente.
+    /// </summary>
     public int Orden { get; private set; }
+
+    /// <summary>
+    /// Indica si el componente debe mostrarse.
+    /// </summary>
     public bool EsVisible { get; private set; }
 
     // Navegación
@@ -22,8 +53,19 @@ public class ComponenteUI : EntidadAuditable
         "Major Code Smell",
         "S1144:Unused private types or members should be removed",
         Justification = "Propiedad de navegación requerida por EF Core para materializar la jerarquía.")]
+    /// <summary>
+    /// Referencia de navegacion al componente padre.
+    /// </summary>
     public ComponenteUI? ComponentePadre { get; private set; }
+
+    /// <summary>
+    /// Coleccion de componentes hijos.
+    /// </summary>
     public ICollection<ComponenteUI> ComponentesHijos { get; private set; } = new List<ComponenteUI>();
+
+    /// <summary>
+    /// Coleccion de relaciones entre componente y permisos.
+    /// </summary>
     public ICollection<ComponenteUiPermiso> ComponenteUiPermisos { get; private set; } = new List<ComponenteUiPermiso>();
 
     // Constructor para EF Core
@@ -50,6 +92,16 @@ public class ComponenteUI : EntidadAuditable
         MarcarCreacion(datos.UsuarioAuditoria);
     }
 
+    /// <summary>
+    /// Actualiza los datos configurables del componente.
+    /// </summary>
+    /// <param name="nombreComponente">Nuevo nombre del componente</param>
+    /// <param name="ruta">Nueva ruta de navegacion</param>
+    /// <param name="icono">Nuevo icono</param>
+    /// <param name="orden">Nuevo orden de presentacion</param>
+    /// <param name="esVisible">Nuevo estado de visibilidad</param>
+    /// <param name="idComponentePadre">Nuevo identificador del componente padre</param>
+    /// <param name="usuarioAuditoria">Usuario que realiza la actualizacion</param>
     public void Actualizar(
         string nombreComponente,
         string? ruta,
@@ -99,6 +151,17 @@ public class ComponenteUI : EntidadAuditable
     }
 }
 
+/// <summary>
+/// Datos requeridos para crear un componente UI.
+/// </summary>
+/// <param name="CodigoComponente">Codigo funcional del componente</param>
+/// <param name="NombreComponente">Nombre visible del componente</param>
+/// <param name="Ruta">Ruta de navegacion</param>
+/// <param name="Icono">Icono del componente</param>
+/// <param name="Orden">Orden de presentacion</param>
+/// <param name="EsVisible">Estado de visibilidad</param>
+/// <param name="IdComponentePadre">Identificador del componente padre</param>
+/// <param name="UsuarioAuditoria">Usuario que registra la creacion</param>
 public sealed record DatosComponenteUI(
     string CodigoComponente,
     string NombreComponente,
