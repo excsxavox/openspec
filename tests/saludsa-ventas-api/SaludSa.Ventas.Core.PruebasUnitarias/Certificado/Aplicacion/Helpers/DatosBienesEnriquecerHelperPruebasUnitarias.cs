@@ -155,9 +155,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Null(resultado.DatosContratante);
         Assert.Null(resultado.AseguradoNombresCompletos);
@@ -194,9 +195,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Equal("Calle Test 456", resultado.SolicitanteDireccion);
         Assert.Equal("interviniente@test.com", resultado.SolicitanteEmail);
@@ -223,9 +225,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Null(resultado.SolicitanteDireccion);
         Assert.Null(resultado.SolicitanteEmail);
@@ -248,9 +251,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Null(resultado.SolicitanteDireccion);
         Assert.Null(resultado.SolicitanteEmail);
@@ -279,9 +283,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Null(resultado.SolicitanteDireccion);
         Assert.Null(resultado.SolicitanteEmail);
@@ -311,9 +316,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => throw new Exception("Error al obtener GUID"),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => throw new Exception("Error al obtener GUID"),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
         Assert.Null(resultado.AseguradoEmail);
@@ -350,9 +356,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => Task.FromResult<Guid?>(null),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => Task.FromResult<Guid?>(null),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
         Assert.Null(resultado.AseguradoEmail);
@@ -388,9 +395,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
         Assert.Null(resultado.AseguradoEmail);
@@ -427,9 +435,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
         Assert.Null(resultado.AseguradoEmail);
@@ -466,9 +475,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
         Assert.Null(resultado.AseguradoEmail);
@@ -506,9 +516,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
         Assert.Null(resultado.AseguradoEmail);
@@ -653,9 +664,10 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
-            (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
-            _mockLoggerEventGrid.Object,
-            CancellationToken.None);
+                (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
+                null,
+                _mockLoggerEventGrid.Object,
+                CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
         Assert.Equal("test@test.com", resultado.AseguradoEmail);

@@ -264,7 +264,8 @@ public static class InyeccionDependencias
             new DependenciasAdicionalesEnriquecerCertificado(
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IRepositorioFactory>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>()));
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IServicioCatalogos>()));
         
         // Casos de uso de Certificados (orquestadores) - implementaciones en Core/Certificado/Aplicacion/CasosDeUso
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.EnriquecerCertificadoRequestDesdeVentaCasoDeUso>(sp =>

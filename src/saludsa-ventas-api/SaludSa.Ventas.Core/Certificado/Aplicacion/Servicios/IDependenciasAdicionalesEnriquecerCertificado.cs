@@ -1,5 +1,5 @@
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 
@@ -23,4 +23,9 @@ public interface IDependenciasAdicionalesEnriquecerCertificado
     /// Repositorio de clientes para consultar datos del cliente
     /// </summary>
     IClienteRepositorio ClienteRepositorio { get; }
+    
+    /// <summary>
+    /// Servicio de catálogos para obtener información de planes (incluyendo propiedades de cobertura)
+    /// </summary>
+    IServicioCatalogos ServicioCatalogos { get; }
 }

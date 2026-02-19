@@ -104,6 +104,14 @@ public record PlanDetalle
     /// HTML de coberturas si viene directamente desde el catálogo (en lugar de lista de objetos)
     /// </summary>
     public string? HtmlCoberturas { get; init; }
+    /// <summary>
+    /// Indica si el plan cubre contenido (is_content_covered del catálogo)
+    /// </summary>
+    public bool? IsContentCovered { get; init; }
+    /// <summary>
+    /// Indica si el plan cubre estructura (is_structure_covered del catálogo)
+    /// </summary>
+    public bool? IsStructureCovered { get; init; }
 }
 
 /// <summary>

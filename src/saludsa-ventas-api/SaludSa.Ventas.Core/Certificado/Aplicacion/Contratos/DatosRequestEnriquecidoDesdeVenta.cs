@@ -29,4 +29,7 @@ public sealed record DatosRequestEnriquecidoDesdeVenta(
     string? AseguradoIdentificacion = null,
     // Datos adicionales del solicitante (contratante)
     string? SolicitanteDireccion = null,
-    string? SolicitanteEmail = null);
+    string? SolicitanteEmail = null,
+    // Propiedades de cobertura del plan (is_content_covered e is_structure_covered del catálogo)
+    bool? IsContentCovered = null,
+    bool? IsStructureCovered = null);

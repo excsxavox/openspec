@@ -42,6 +42,8 @@ public record GenerarCertificadoRequest(
     string? SolicitanteDireccion = null,
     string? SolicitanteEmail = null,
     string? NombrePlan = null,
+    bool? IsContentCovered = null,
+    bool? IsStructureCovered = null,
     string? NumeroPoliza = null,
     decimal? PrecioMensual = null,
     string? HtmlCoberturas = null,

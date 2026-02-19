@@ -21,4 +21,7 @@ public sealed record DatosRequestEnriquecidoConRegistro(
     string? AseguradoCiudad = null, // Ciudad del asegurado para bienes
     string? AseguradoIdentificacion = null, // Identificación del asegurado (representante legal) para bienes
     string? SolicitanteDireccion = null, // Dirección del solicitante (contratante) para bienes
-    string? SolicitanteEmail = null); // Email del solicitante (contratante) para bienes
+    string? SolicitanteEmail = null, // Email del solicitante (contratante) para bienes
+    // Propiedades de cobertura del plan (is_content_covered e is_structure_covered del catálogo)
+    bool? IsContentCovered = null,
+    bool? IsStructureCovered = null);

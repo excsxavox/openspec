@@ -109,6 +109,9 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         // 10. Determinar si es bienes o persona y obtener nombre del plan
         bool esPersona;
         string? nombrePlan;
+        bool? isContentCovered = null;
+        bool? isStructureCovered = null;
+        
         if (idEmpresa.HasValue)
         {
             (esPersona, nombrePlan) = await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerTipoPlanYNombreDesdeCatalogoAsync(
@@ -117,6 +120,43 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
                 venta.IdPlan,
                 venta.IdVentas,
                 cancellationToken);
+            
+            // Obtener propiedades de cobertura del plan desde el catálogo
+            try
+            {
+                var planDetalle = await _dependenciasAdicionales.ServicioCatalogos.ObtenerPlanPorIdAsync(
+                    (long)venta.IdPlan, 
+                    (long)idEmpresa.Value, 
+                    cancellationToken);
+                
+                if (planDetalle != null)
+                {
+                    isContentCovered = planDetalle.IsContentCovered;
+                    isStructureCovered = planDetalle.IsStructureCovered;
+                    
+                    _loggerEventGrid.Info(
+                        "Propiedades de cobertura del plan obtenidas",
+                        new Dictionary<string, string>
+                        {
+                            { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                            { "IdPlan", venta.IdPlan.ToString() },
+                            { "IsContentCovered", isContentCovered?.ToString() ?? "null" },
+                            { "IsStructureCovered", isStructureCovered?.ToString() ?? "null" },
+                            { "NombrePlan", nombrePlan ?? "null" }
+                        });
+                }
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener propiedades de cobertura del plan",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                        { "IdPlan", venta.IdPlan.ToString() }
+                    });
+            }
         }
         else
         {
@@ -259,6 +299,8 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             TipoCuenta: tipoCuenta,
             NumeroCuenta: numeroCuenta,
             NombrePlan: nombrePlan,
+            IsContentCovered: isContentCovered,
+            IsStructureCovered: isStructureCovered,
             NumeroPoliza: numeroPoliza,
             NumeroCertificado: documentoCertificado?.NumeroCertificado,
             IdGeneradoPorUsuario: documentoCertificado?.IdGeneradoPorUsuario,
@@ -312,6 +354,46 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             venta.IdPlan,
             venta.IdVentas,
             cancellationToken);
+        
+        // Obtener propiedades de cobertura del plan desde el catálogo
+        bool? isContentCovered = null;
+        bool? isStructureCovered = null;
+        
+        try
+        {
+            var planDetalle = await _dependenciasAdicionales.ServicioCatalogos.ObtenerPlanPorIdAsync(
+                (long)venta.IdPlan, 
+                (long)idEmpresa, 
+                cancellationToken);
+            
+            if (planDetalle != null)
+            {
+                isContentCovered = planDetalle.IsContentCovered;
+                isStructureCovered = planDetalle.IsStructureCovered;
+                
+                _loggerEventGrid.Info(
+                    "Propiedades de cobertura del plan obtenidas (con registro)",
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                        { "IdPlan", venta.IdPlan.ToString() },
+                        { "IsContentCovered", isContentCovered?.ToString() ?? "null" },
+                        { "IsStructureCovered", isStructureCovered?.ToString() ?? "null" },
+                        { "NombrePlan", nombrePlanDesdeCatalogo ?? "null" }
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener propiedades de cobertura del plan (con registro)",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                    { "IdPlan", venta.IdPlan.ToString() }
+                });
+        }
 
         // 3.1. Obtener datos del contratante y datos adicionales según el tipo de plan
         DatosCliente? datosContratante = null;
@@ -450,6 +532,8 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             NumeroCertificado: numeroCertificado,
             IdContratoAffinity: idContratoAffinity,
             PlanNombre: nombrePlan,
+            IsContentCovered: isContentCovered,
+            IsStructureCovered: isStructureCovered,
             IdUsuario: idUsuario,
             DatosContratante: datosContratante,
             AseguradoNombresCompletos: aseguradoNombresCompletos,

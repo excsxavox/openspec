@@ -149,9 +149,47 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             ? documentoCertificado.IdContratoAffinity.Value.ToString()
             : null;
 
-        // 10. Obtener nombre del plan desde servicio externo
+        // 10. Obtener nombre del plan y propiedades de cobertura desde servicio externo
         // Nota: En este método también necesitamos determinar el tipo de plan para obtener los datos correctos
         var nombrePlan = await ObtenerNombrePlanAsync(venta.IdPlan, idEmpresa, cancellationToken);
+        bool? isContentCovered = null;
+        bool? isStructureCovered = null;
+        
+        // Obtener propiedades de cobertura del plan si tenemos idEmpresa
+        if (idEmpresa.HasValue)
+        {
+            try
+            {
+                var planDetalle = await _servicioCatalogos.ObtenerPlanPorIdAsync((long)venta.IdPlan, (long)idEmpresa.Value, cancellationToken);
+                if (planDetalle != null)
+                {
+                    isContentCovered = planDetalle.IsContentCovered;
+                    isStructureCovered = planDetalle.IsStructureCovered;
+                    
+                    _loggerEventGrid.Info(
+                        "Propiedades de cobertura del plan obtenidas",
+                        new Dictionary<string, string>
+                        {
+                            { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                            { "IdPlan", venta.IdPlan.ToString() },
+                            { "IsContentCovered", isContentCovered?.ToString() ?? "null" },
+                            { "IsStructureCovered", isStructureCovered?.ToString() ?? "null" },
+                            { "NombrePlan", nombrePlan ?? "null" }
+                        });
+                }
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener propiedades de cobertura del plan",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                        { "IdPlan", venta.IdPlan.ToString() }
+                    });
+            }
+        }
         
         // 10.1. Determinar si es bienes o persona para obtener los datos correctos
         bool esPersona = true; // Por defecto asumimos persona
@@ -439,6 +477,22 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             tipoIdentificacion2 = datosSolicitante.TipoIdentificacion2;
         }
         
+        _loggerEventGrid.Info(
+            "Datos finales antes de crear GenerarCertificadoRequest",
+            new Dictionary<string, string>
+            {
+                { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                { "NombresCompletos", datosSolicitante.NombresCompletos ?? "null" },
+                { "AseguradoNombresCompletos", aseguradoNombresCompletos ?? "null" },
+                { "AseguradoCiudad", aseguradoCiudad ?? "null" },
+                { "AseguradoTelefono", aseguradoTelefono ?? "null" },
+                { "SolicitanteDireccion", solicitanteDireccion ?? "null" },
+                { "SolicitanteEmail", solicitanteEmail ?? "null" },
+                { "NombrePlan", nombrePlan ?? "null" },
+                { "IsContentCovered", isContentCovered?.ToString() ?? "null" },
+                { "IsStructureCovered", isStructureCovered?.ToString() ?? "null" }
+            });
+        
         var requestEnriquecido = new GenerarCertificadoRequest(
             idEmpresa: idEmpresa.HasValue ? (long?)idEmpresa.Value : null,
             idTipoCliente: idTipoCliente,
@@ -454,6 +508,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             NumeroIdentificacion2: numeroIdentificacion2,
             FechaNacimiento: fechaNacimiento,
             NombrePlan: nombrePlan,
+            IsContentCovered: isContentCovered,
+            IsStructureCovered: isStructureCovered,
             NumeroPoliza: numeroPoliza,
             PrecioMensual: venta.Monto,
             HtmlCoberturas: null, // Se obtiene automáticamente en GenerarCertificadoCasoDeUso
@@ -515,7 +571,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         DatosClienteCore? datosContratante = null;
         string? solicitanteDireccion = null;
         string? solicitanteEmail = null;
-        (string? NombresCompletos, string? Email, string? Telefono, string? Ciudad) datosAsegurado = (null, null, null, null);
+        (string? NombresCompletos, string? Email, string? Telefono, string? Identificacion) datosAsegurado = (null, null, null, null);
+        string? aseguradoCiudad = null;
 
         try
         {
@@ -538,6 +595,11 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         try
         {
             (solicitanteDireccion, solicitanteEmail) = await ObtenerDatosIntervinienteContratanteAsync(venta, cancellationToken);
+            
+            // Obtener ciudad del interviniente del contratante (solicitante)
+            var datosContactoContratante = await ObtenerDatosContactoIntervinientePorClienteAsync(
+                venta.IdClienteTipoContratante, cancellationToken);
+            aseguradoCiudad = datosContactoContratante.Ciudad;
         }
         catch (Exception ex)
         {
@@ -579,7 +641,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             AseguradoNombresCompletos = datosAsegurado.NombresCompletos,
             AseguradoEmail = datosAsegurado.Email,
             AseguradoTelefono = datosAsegurado.Telefono,
-            AseguradoCiudad = datosAsegurado.Ciudad
+            AseguradoCiudad = aseguradoCiudad,
+            AseguradoIdentificacion = datosAsegurado.Identificacion
         };
         
         return resultado;
@@ -876,7 +939,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             });
     }
 
-    private async Task<(string? NombresCompletos, string? Email, string? Telefono, string? Ciudad)> ObtenerDatosRepresentanteLegalAsync(
+    private async Task<(string? NombresCompletos, string? Email, string? Telefono, string? Identificacion)> ObtenerDatosRepresentanteLegalAsync(
         Venta venta, CancellationToken cancellationToken)
     {
         System.Console.WriteLine($"[DEBUG] ObtenerDatosRepresentanteLegalAsync - IdClienteTipoContratante: {venta.IdClienteTipoContratante}");
@@ -930,7 +993,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             Debug.WriteLine($"[DEBUG] Datos representante legal - NombresCompletos: {nombresCompletos ?? "null"}, Correo: {contactoRepresentanteLegal.Correo ?? "null"}, Telefonos: {contactoRepresentanteLegal.Telefonos ?? "null"}");
             LogDatosRepresentanteLegalObtenidos(venta, nombresCompletos, contactoRepresentanteLegal);
 
-            return (nombresCompletos, contactoRepresentanteLegal.Correo, contactoRepresentanteLegal.Telefonos, null);
+            return (nombresCompletos, contactoRepresentanteLegal.Correo, contactoRepresentanteLegal.Telefonos, contactoRepresentanteLegal.Identificacion);
         }
         catch (Microsoft.Data.SqlClient.SqlException sqlEx)
         {
@@ -1091,6 +1154,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 { "AseguradoNombresCompletos", nombresCompletos ?? "null" },
                 { "AseguradoEmail", contacto.Correo ?? "null" },
                 { "AseguradoTelefono", contacto.Telefonos ?? "null" },
+                { "AseguradoIdentificacion", contacto.Identificacion ?? "null" },
                 { "ContactoId", contacto.IdContactos.ToString() }
             });
     }
@@ -1102,6 +1166,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         public string? AseguradoEmail { get; init; }
         public string? AseguradoTelefono { get; init; }
         public string? AseguradoCiudad { get; init; }
+        public string? AseguradoIdentificacion { get; init; }
         public string? SolicitanteDireccion { get; init; }
         public string? SolicitanteEmail { get; init; }
     }
@@ -1434,8 +1499,46 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 });
         }
 
-        // 11. Obtener nombre del plan (usar el del catálogo o fallback)
+        // 11. Obtener nombre del plan y propiedades de cobertura (usar el del catálogo o fallback)
         var nombrePlan = nombrePlanDesdeCatalogo ?? await ObtenerNombrePlanAsync(venta.IdPlan, (int?)idEmpresa, cancellationToken);
+        bool? isContentCovered = null;
+        bool? isStructureCovered = null;
+        
+        // Obtener propiedades de cobertura del plan si tenemos idEmpresa
+        if (idEmpresa > 0)
+        {
+            try
+            {
+                var planDetalle = await _servicioCatalogos.ObtenerPlanPorIdAsync((long)venta.IdPlan, (long)idEmpresa, cancellationToken);
+                if (planDetalle != null)
+                {
+                    isContentCovered = planDetalle.IsContentCovered;
+                    isStructureCovered = planDetalle.IsStructureCovered;
+                    
+                    _loggerEventGrid.Info(
+                        "Propiedades de cobertura del plan obtenidas (con registro)",
+                        new Dictionary<string, string>
+                        {
+                            { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                            { "IdPlan", venta.IdPlan.ToString() },
+                            { "IsContentCovered", isContentCovered?.ToString() ?? "null" },
+                            { "IsStructureCovered", isStructureCovered?.ToString() ?? "null" },
+                            { "NombrePlan", nombrePlan ?? "null" }
+                        });
+                }
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener propiedades de cobertura del plan (con registro)",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                        { "IdPlan", venta.IdPlan.ToString() }
+                    });
+            }
+        }
 
         // 12. Obtener datos del contratante solo si es bienes (para usar como solicitante en el certificado)
         var datosBienesRegistro = !esPersona 
@@ -1461,10 +1564,13 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         
         var datosRequest = new DatosRequestEnriquecidoConRegistro(
             request, venta, idEmpresa, datosRegistroCore, numeroCertificado, 
-            idContratoAffinity, nombrePlan, idUsuario, datosBienesRegistro.DatosContratante,
+            idContratoAffinity, nombrePlan, idUsuario, 
+            datosBienesRegistro.DatosContratante,
             datosBienesRegistro.AseguradoNombresCompletos, datosBienesRegistro.AseguradoEmail, 
             datosBienesRegistro.AseguradoTelefono, datosBienesRegistro.AseguradoCiudad,
-            datosBienesRegistro.SolicitanteDireccion, datosBienesRegistro.SolicitanteEmail);
+            datosBienesRegistro.AseguradoIdentificacion,
+            datosBienesRegistro.SolicitanteDireccion, datosBienesRegistro.SolicitanteEmail,
+            isContentCovered, isStructureCovered);
         
         var requestFinal = ConstruirRequestEnriquecidoConRegistro(datosRequest);
         
@@ -1789,6 +1895,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             NumeroIdentificacion2: datos.DatosRegistro.IntervinienteFacturacion?.NumeroIdentificacion,
             FechaNacimiento: datosSolicitante.FechaNacimiento,
             NombrePlan: datos.PlanNombre,
+            IsContentCovered: datos.IsContentCovered,
+            IsStructureCovered: datos.IsStructureCovered,
             NumeroPoliza: numeroPoliza,
             PrecioMensual: datos.Venta.Monto,
             HtmlCoberturas: null,
