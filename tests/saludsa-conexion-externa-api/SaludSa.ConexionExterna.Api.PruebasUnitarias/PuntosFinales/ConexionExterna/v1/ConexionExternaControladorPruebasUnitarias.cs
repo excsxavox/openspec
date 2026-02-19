@@ -74,7 +74,7 @@ public class ConexionExternaControladorPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        var fileResult = Assert.IsType<FileResult>(resultado);
+        var fileResult = Assert.IsAssignableFrom<FileResult>(resultado);
         Assert.Equal("application/json", fileResult.ContentType);
         Assert.Equal(200, _httpContext.Response.StatusCode);
         Assert.True(_httpContext.Response.Headers.ContainsKey("X-Custom-Header"));
@@ -297,7 +297,7 @@ public class ConexionExternaControladorPruebasUnitarias
         var resultado = await _controlador.LlamarEndpointExterno(request, CancellationToken.None);
 
         // Assert
-        var fileResult = Assert.IsType<FileResult>(resultado);
+        var fileResult = Assert.IsAssignableFrom<FileResult>(resultado);
         Assert.Equal("application/octet-stream", fileResult.ContentType);
     }
 

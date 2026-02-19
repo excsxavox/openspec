@@ -32,9 +32,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
 
     private static ServerCallContext CrearServerCallContext()
     {
-        var mockContext = new Mock<ServerCallContext>();
-        mockContext.Setup(c => c.CancellationToken).Returns(CancellationToken.None);
-        return mockContext.Object;
+        return new ServerCallContextPruebas(CancellationToken.None);
     }
 
     private static object CrearSolicitudGrpc(string nombreTipo, string nombrePropiedad, string? valor)
@@ -48,9 +46,62 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
 
         var propiedad = tipoSolicitud.GetProperty(nombrePropiedad);
         Assert.NotNull(propiedad);
-        propiedad.SetValue(solicitud, valor);
+
+        // Los tipos generados por Protobuf no permiten asignar null en propiedades string.
+        // Para simular "null" en pruebas de validación, se deja el valor por defecto (cadena vacía).
+        if (valor is not null)
+        {
+            propiedad.SetValue(solicitud, valor);
+        }
 
         return solicitud;
+    }
+
+    /// <summary>
+    /// Contexto mínimo de gRPC para pruebas unitarias.
+    /// </summary>
+    private sealed class ServerCallContextPruebas : ServerCallContext
+    {
+        private readonly CancellationToken _cancellationToken;
+        private readonly Metadata _responseTrailers = new();
+        private Status _status;
+        private WriteOptions? _writeOptions;
+
+        public ServerCallContextPruebas(CancellationToken cancellationToken)
+        {
+            _cancellationToken = cancellationToken;
+        }
+
+        protected override string MethodCore => "test_method";
+        protected override string HostCore => "localhost";
+        protected override string PeerCore => "peer";
+        protected override DateTime DeadlineCore => DateTime.UtcNow.AddMinutes(1);
+        protected override Metadata RequestHeadersCore => new();
+        protected override CancellationToken CancellationTokenCore => _cancellationToken;
+        protected override Metadata ResponseTrailersCore => _responseTrailers;
+        protected override Status StatusCore
+        {
+            get => _status;
+            set => _status = value;
+        }
+
+        protected override WriteOptions? WriteOptionsCore
+        {
+            get => _writeOptions;
+            set => _writeOptions = value;
+        }
+
+        protected override AuthContext AuthContextCore => new("test", new Dictionary<string, List<AuthProperty>>());
+
+        protected override ContextPropagationToken CreatePropagationTokenCore(ContextPropagationOptions? options)
+        {
+            throw new NotSupportedException();
+        }
+
+        protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders)
+        {
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]
