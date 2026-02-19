@@ -312,6 +312,40 @@ public class ExcelReporteBuilderPruebasUnitarias
     }
 
     [Fact]
+    public void SetFiltrosProductosYZonificacion_ConValorTodosEnZonificacion_DeberiaIncluirEnExcel()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte");
+        builder.SetFiltrosProductosYZonificacion("Grupo1", "Producto1", "Plan1", new List<(string Etiqueta, string Valor)> { ("Zona", "Todos"), ("Región", "Región Norte") });
+        builder.AddTable(new List<DatoPruebaDto>());
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
+    public void SetFiltrosProductosYZonificacion_ConFiltrosEnUnaColumnaVertical_DeberiaGenerarExcelValido()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte");
+        builder.SetFiltrosProductosYZonificacion(
+            "EMPRESA PROTEGIDA",
+            "EMPRESA PROTEGIDA 1, EMPRESA PROTEGIDA 2",
+            "Plan A",
+            new List<(string Etiqueta, string Valor)> { ("Región", "GENÉRICO, REGION 01 QUITO") });
+        builder.AddTable(new List<DatoPruebaDto> { new() { Nombre = "Test", Valor = 1 } });
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
     public void AddLogo_ConBytesValidos_DeberiaIncluirLogoDerecho()
     {
         var (mockBlob, config) = CrearDependenciasMinimas();

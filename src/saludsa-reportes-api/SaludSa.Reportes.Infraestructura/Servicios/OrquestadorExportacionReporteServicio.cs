@@ -28,6 +28,7 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
     private readonly IExportService _exportService;
     private readonly ILoggerPort _logger;
     private readonly IRegistradorAuditoriaExportacion _registradorAuditoria;
+    private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
 
     /// <summary>
     /// Inicializa el orquestador.
@@ -35,11 +36,13 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
     public OrquestadorExportacionReporteServicio(
         IExportService exportService,
         ILoggerPort logger,
-        IRegistradorAuditoriaExportacion registradorAuditoria)
+        IRegistradorAuditoriaExportacion registradorAuditoria,
+        IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsor)
     {
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _registradorAuditoria = registradorAuditoria ?? throw new ArgumentNullException(nameof(registradorAuditoria));
+        _obtenerDatosSponsor = obtenerDatosSponsor ?? throw new ArgumentNullException(nameof(obtenerDatosSponsor));
     }
 
     /// <inheritdoc />
@@ -59,8 +62,13 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
             return ExportacionReporteResultado.ErrorValidacion(errorValidacion);
         }
 
-        // Siempre usar formato Rpt{Tipo}_{usuario}_{fecha}_{secuencial}.xlsx para el archivo de salida
-        var nombreArchivo = await _registradorAuditoria.GenerarNombreArchivoAsync(tipoReporte.ToString(), cancellationToken: cancellationToken);
+        // Siempre usar formato Rpt{Tipo}_{nombreSponsor}_{usuario}_{fecha}_{secuencial}.xlsx para el archivo de salida
+        var sponsorId = ExtraerSponsorIdDesdeRequest(request);
+        var (nombreSponsor, _) = await _obtenerDatosSponsor.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
+        var nombreArchivo = await _registradorAuditoria.GenerarNombreArchivoAsync(
+            tipoReporte.ToString(),
+            nombreSponsor,
+            cancellationToken: cancellationToken);
         request = request with { NombreArchivo = nombreArchivo };
 
         LogInicioExportacion(nombreReporte, request);
@@ -92,6 +100,32 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
             _logger.Error($"Error al exportar {nombreReporte}", ex);
             return ExportacionReporteResultado.Error(ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Extrae el ID del sponsor desde el request (SponsorId o desde Filtros: sponsors, sponsorId).
+    /// </summary>
+    private static string? ExtraerSponsorIdDesdeRequest(ExportarReporteRequest request)
+    {
+        if (!string.IsNullOrWhiteSpace(request.SponsorId))
+            return request.SponsorId;
+
+        if (request.Filtros.ValueKind != JsonValueKind.Object)
+            return null;
+
+        if (request.Filtros.TryGetProperty("sponsors", out var arr) && arr.ValueKind == JsonValueKind.Array && arr.GetArrayLength() > 0)
+        {
+            var first = arr[0];
+            return first.ValueKind == JsonValueKind.Number ? first.GetRawText() : first.GetString();
+        }
+
+        if (request.Filtros.TryGetProperty("sponsorId", out var sid))
+        {
+            var valor = sid.GetString();
+            return string.IsNullOrWhiteSpace(valor) ? null : valor;
+        }
+
+        return null;
     }
 
     private static object? ExtraerFiltrosParaAuditoria(ExportarReporteRequest request) =>

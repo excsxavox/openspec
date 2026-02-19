@@ -443,7 +443,7 @@ public class RegistradorAuditoriaExportacionServicioPruebasUnitarias
         var nombre = await servicio.GenerarNombreArchivoAsync("Ventas");
 
         Assert.NotNull(nombre);
-        Assert.StartsWith("RptVentas_anon_", nombre);
+        Assert.StartsWith("RptVentas_General_anon_", nombre);
         Assert.EndsWith(".xlsx", nombre);
         Assert.Contains("_0005", nombre);
     }
@@ -510,7 +510,7 @@ public class RegistradorAuditoriaExportacionServicioPruebasUnitarias
             mockObtenerContexto.Object,
             asignadorSecuencial: mockAsignador.Object);
 
-        await servicio.GenerarNombreArchivoAsync("Cancelaciones", fechaDesde, fechaHasta);
+        await servicio.GenerarNombreArchivoAsync("Cancelaciones", fechaDesdeFiltro: fechaDesde, fechaHastaFiltro: fechaHasta);
 
         mockAsignador.Verify(
             a => a.ObtenerSiguienteSecuencialAsync(

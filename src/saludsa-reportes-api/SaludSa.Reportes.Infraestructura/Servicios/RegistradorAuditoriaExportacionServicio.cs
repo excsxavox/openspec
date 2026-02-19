@@ -34,6 +34,7 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
     private const string ClaveTipoReporte = "TipoReporte";
     private const string ExtensionXlsx = ".xlsx";
     private const int SecuencialDigitosPorDefecto = 4;
+    private const string NombreSponsorPorDefecto = "General";
 
     private static readonly JsonSerializerOptions OpcionesJson = new()
     {
@@ -154,6 +155,7 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
     /// <inheritdoc />
     public async Task<string> GenerarNombreArchivoAsync(
         string nombreTipoReporte,
+        string? nombreSponsor = null,
         DateTime? fechaDesdeFiltro = null,
         DateTime? fechaHastaFiltro = null,
         CancellationToken cancellationToken = default)
@@ -165,6 +167,7 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
                 "Configure la conexión ReportesDescargasDatabase en appsettings.");
         }
 
+        var sponsor = SanitizarParaNombreArchivo(string.IsNullOrWhiteSpace(nombreSponsor) ? NombreSponsorPorDefecto : nombreSponsor);
         var usuario = ObtenerUsuarioSanitizado();
         var fecha = DateTime.UtcNow.ToString("yyyyMMdd");
 
@@ -176,7 +179,22 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
             cancellationToken);
 
         var formatoSecuencial = "D" + _secuencialDigitos;
-        return $"Rpt{nombreTipoReporte}_{usuario}_{fecha}_{secuencial.ToString(formatoSecuencial)}{ExtensionXlsx}";
+        return $"Rpt{nombreTipoReporte}_{sponsor}_{usuario}_{fecha}_{secuencial.ToString(formatoSecuencial)}{ExtensionXlsx}";
+    }
+
+    /// <summary>
+    /// Sanitiza un texto para usarlo en nombres de archivo (reemplaza caracteres inválidos por guion bajo).
+    /// </summary>
+    private static string SanitizarParaNombreArchivo(string texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+            return NombreSponsorPorDefecto;
+        var caracteresInvalidos = Path.GetInvalidFileNameChars();
+        var partes = texto.Trim().Split(caracteresInvalidos, StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length == 0)
+            return NombreSponsorPorDefecto;
+        var sanitizado = string.Join("_", partes).Replace(" ", "_");
+        return string.IsNullOrEmpty(sanitizado) ? NombreSponsorPorDefecto : sanitizado;
     }
 
     private string ObtenerUsuarioSanitizado()
