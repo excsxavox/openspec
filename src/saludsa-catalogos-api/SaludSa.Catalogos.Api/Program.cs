@@ -8,6 +8,7 @@ using SaludSa.Catalogos.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Infraestructura.Autorizacion;
+using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Catalogos.Api.Grpc;
 using SaludSa.Catalogos.Api.Grpc.Dependencias;
@@ -55,11 +56,11 @@ var app = builder.Build();
 // ============================================
 var cacheOptions = app.Services.GetRequiredService<IOptions<CacheOptions>>().Value;
 var precargaOptions = app.Services.GetRequiredService<IOptions<PrecargaOptions>>().Value;
-var affinityCredenciales = app.Services.GetRequiredService<IOptions<AffinityCredencialesOptions>>().Value;
+var affinityClienteOptions = app.Services.GetRequiredService<IOptions<SaludSa.Compartido.Infraestructura.Clientes.AffinityClienteOptions>>().Value;
 
 ValidarConfiguracionCache(cacheOptions);
 ValidarConfiguracionPrecarga(precargaOptions);
-ValidarCredencialesAffinity(affinityCredenciales);
+ValidarCredencialesAffinity(affinityClienteOptions);
 
 // Log de confirmacion
 var loggerEventGrid = app.Services.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>();
@@ -255,18 +256,17 @@ static void ConfigurarOpciones(WebApplicationBuilder builder)
             .Get<Dictionary<string, CatalogoConfig>>() ?? new Dictionary<string, CatalogoConfig>();
     });
 
-    // Configurar credenciales de Affinity desde Key Vault usando IServicioKeyVault
-    builder.Services.AddSingleton<IConfigureOptions<AffinityCredencialesOptions>>(sp =>
-    {
-        return new ConfigureAffinityCredencialesOptions(
-            sp.GetRequiredService<IServicioKeyVault>(),
-            builder.Configuration);
-    });
+    // Las credenciales de Affinity ahora se configuran en el cliente compartido
+    // No es necesario configurarlas aquí
 }
 
 static void ConfigurarCapasAplicacion(WebApplicationBuilder builder)
 {
     builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
+    
+    // Cliente HTTP compartido para Affinity (arquitectura hexagonal)
+    builder.Services.AgregarAffinityCliente(builder.Configuration);
+    
     builder.Services.AgregarNucleoCatalogos();
     builder.Services.AgregarInfraestructuraCatalogos(builder.Configuration);
     
@@ -379,7 +379,7 @@ static void LanzarExcepcionCorsProduccion()
         "AllowedOrigins, AllowedMethods y AllowedHeaders para entornos de producción.");
 }
 
-static void ValidarCredencialesAffinity(AffinityCredencialesOptions affinityCredenciales)
+static void ValidarCredencialesAffinity(SaludSa.Compartido.Infraestructura.Clientes.AffinityClienteOptions affinityCredenciales)
 {
     if (string.IsNullOrEmpty(affinityCredenciales.BaseUrl))
     {

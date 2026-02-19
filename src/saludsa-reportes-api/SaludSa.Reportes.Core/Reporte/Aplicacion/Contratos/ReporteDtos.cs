@@ -1572,7 +1572,8 @@ public record ReporteDigitalizacionConsultaRequest(
     List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos (filtra por ID_PRODUCTO)
     List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes (filtra por ID_PLAN)
     List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
-    string? Estado = null               // Filtro opcional: estado de digitalización (filtra por ESTADO)
+    string? Estado = null,               // Filtro opcional: estado de digitalización (filtra por ESTADO)
+    string? IdentificacionTitular = null // Filtro opcional: identificación del titular (búsqueda exacta en IDENTIFICACION_TITULAR)
 )
 {
     /// <summary>
@@ -1609,7 +1610,8 @@ public record ReporteDigitalizacionExportarRequest(
     List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos (filtra por ID_PRODUCTO)
     List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes (filtra por ID_PLAN)
     List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
-    string? Estado = null               // Filtro opcional: estado de digitalización (filtra por ESTADO)
+    string? Estado = null,               // Filtro opcional: estado de digitalización (filtra por ESTADO)
+    string? IdentificacionTitular = null // Filtro opcional: identificación del titular (búsqueda exacta en IDENTIFICACION_TITULAR)
 )
 {
     /// <summary>
@@ -1617,6 +1619,115 @@ public record ReporteDigitalizacionExportarRequest(
     /// </summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Request para exportar Reporte de Digitalización con estructura de busqueda y filtro
+/// </summary>
+public record ReporteDigitalizacionExportarNuevoRequest
+{
+    /// <summary>
+    /// Sección de búsqueda con filtros específicos
+    /// </summary>
+    public BusquedaDigitalizacionDto? Busqueda { get; init; }
+
+    /// <summary>
+    /// Sección de filtros generales
+    /// </summary>
+    public FiltroDigitalizacionDto? Filtro { get; init; }
+}
+
+/// <summary>
+/// Request para consultar Reporte de Digitalización con estructura de busqueda y filtro
+/// </summary>
+public record ReporteDigitalizacionConsultaNuevoRequest
+{
+    /// <summary>
+    /// Sección de búsqueda con filtros específicos
+    /// </summary>
+    public BusquedaDigitalizacionDto? Busqueda { get; init; }
+
+    /// <summary>
+    /// Sección de filtros generales
+    /// </summary>
+    public FiltroDigitalizacionDto? Filtro { get; init; }
+}
+
+/// <summary>
+/// DTO para la sección de búsqueda del reporte de digitalización
+/// </summary>
+public record BusquedaDigitalizacionDto
+{
+    /// <summary>
+    /// ID del estado de digitalización (GUID)
+    /// </summary>
+    public string? Estado { get; init; }
+
+    /// <summary>
+    /// ID del documento (GUID)
+    /// </summary>
+    public string? Documentos { get; init; }
+
+    /// <summary>
+    /// ID del sponsor/compañía (GUID)
+    /// </summary>
+    public string? Sponsor { get; init; }
+
+    /// <summary>
+    /// Identificación del titular (búsqueda por identificación)
+    /// </summary>
+    public string? IdentificacionTitular { get; init; }
+}
+
+/// <summary>
+/// DTO para la sección de filtros del reporte de digitalización
+/// </summary>
+public record FiltroDigitalizacionDto
+{
+    /// <summary>
+    /// Grupo de producto (ej: PLAN_VIDA)
+    /// </summary>
+    public string? GProducto { get; init; }
+
+    /// <summary>
+    /// Producto (ej: PLAN_BASICO)
+    /// </summary>
+    public string? Productos { get; init; }
+
+    /// <summary>
+    /// Plan (ej: PLATA)
+    /// </summary>
+    public string? Plan { get; init; }
+
+    /// <summary>
+    /// Región (ej: ORIENTE)
+    /// </summary>
+    public string? Region { get; init; }
+
+    /// <summary>
+    /// Zona (ej: CENTRO)
+    /// </summary>
+    public string? Zona { get; init; }
+
+    /// <summary>
+    /// Agencia (ej: MATRIZ)
+    /// </summary>
+    public string? Agencia { get; init; }
+
+    /// <summary>
+    /// Asesor (ej: CARLOS_SANCHEZ)
+    /// </summary>
+    public string? Asesor { get; init; }
+
+    /// <summary>
+    /// Fecha desde (formato ISO 8601: yyyy-MM-ddTHH:mm:ss.fffZ)
+    /// </summary>
+    public DateTime? FechaDesde { get; init; }
+
+    /// <summary>
+    /// Fecha hasta (formato ISO 8601: yyyy-MM-ddTHH:mm:ss.fffZ)
+    /// </summary>
+    public DateTime? FechaHasta { get; init; }
 }
 
 #endregion

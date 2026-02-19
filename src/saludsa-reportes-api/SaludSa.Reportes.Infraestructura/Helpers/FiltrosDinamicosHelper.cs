@@ -1,4 +1,7 @@
+using System.Linq;
+using System.Linq.Expressions;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Reportes.Infraestructura.Helpers;
@@ -46,8 +49,23 @@ public static class FiltrosDinamicosHelper
     /// <summary>
     /// Procesa un filtro dinámico y retorna el patrón LIKE para aplicar en la consulta.
     /// Retorna null si el filtro no debe aplicarse.
+    /// NOTA: Este método mantiene compatibilidad hacia atrás. Para soportar múltiples valores en arrays,
+    /// use ProcesarFiltroMultiplesValores().
     /// </summary>
     public static string? ProcesarFiltro(
+        KeyValuePair<string, JsonElement> filtro,
+        ILogger? logger = null)
+    {
+        var patrones = ProcesarFiltroMultiplesValores(filtro, logger);
+        return patrones?.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Procesa un filtro dinámico y retorna una lista de patrones LIKE para aplicar en la consulta.
+    /// Soporta múltiples valores cuando el filtro viene como array.
+    /// Retorna null o lista vacía si el filtro no debe aplicarse.
+    /// </summary>
+    public static List<string>? ProcesarFiltroMultiplesValores(
         KeyValuePair<string, JsonElement> filtro,
         ILogger? logger = null)
     {
@@ -55,8 +73,8 @@ public static class FiltrosDinamicosHelper
             return null;
 
         var key = filtro.Key.Trim();
-        var value = ExtraerValorFiltro(filtro.Value, key, logger);
-        if (string.IsNullOrWhiteSpace(value))
+        var valores = ExtraerValoresFiltro(filtro.Value, key, logger);
+        if (valores == null || valores.Count == 0)
             return null;
 
         var keyMapeado = MapearNombreFiltro(key);
@@ -66,7 +84,12 @@ public static class FiltrosDinamicosHelper
             return null;
         }
 
-        return ConstruirPatronLike(keyMapeado, value, logger, key);
+        var patrones = valores
+            .Select(valor => ConstruirPatronLike(keyMapeado, valor, logger, key))
+            .OfType<string>()
+            .ToList();
+
+        return patrones.Count > 0 ? patrones : null;
     }
 
     private static bool ValidarFiltroBasico(KeyValuePair<string, JsonElement> filtro)
@@ -76,13 +99,23 @@ public static class FiltrosDinamicosHelper
 
     private static string? ExtraerValorFiltro(JsonElement jsonElement, string key, ILogger? logger)
     {
+        var valores = ExtraerValoresFiltro(jsonElement, key, logger);
+        return valores?.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Extrae todos los valores válidos de un JsonElement.
+    /// Si es un array, retorna todos los valores. Si es un valor único, retorna una lista con un solo elemento.
+    /// </summary>
+    private static List<string>? ExtraerValoresFiltro(JsonElement jsonElement, string key, ILogger? logger)
+    {
         try
         {
             return jsonElement.ValueKind switch
             {
-                JsonValueKind.String => jsonElement.GetString(),
-                JsonValueKind.Number => jsonElement.GetInt32().ToString(),
-                JsonValueKind.Array => ExtraerValorDeArray(jsonElement),
+                JsonValueKind.String => new List<string> { jsonElement.GetString()! },
+                JsonValueKind.Number => new List<string> { jsonElement.GetInt32().ToString() },
+                JsonValueKind.Array => ExtraerValoresDeArray(jsonElement),
                 _ => null
             };
         }
@@ -97,23 +130,26 @@ public static class FiltrosDinamicosHelper
     }
 
     /// <summary>
-    /// Extrae el primer valor válido de un array JSON.
-    /// Si el array tiene múltiples valores, toma el primero.
+    /// Extrae todos los valores válidos de un array JSON.
+    /// Procesa todos los elementos del array, no solo el primero.
     /// </summary>
-    private static string? ExtraerValorDeArray(JsonElement arrayElement)
+    private static List<string>? ExtraerValoresDeArray(JsonElement arrayElement)
     {
         if (arrayElement.GetArrayLength() == 0)
             return null;
 
-        // Tomar el primer elemento del array
-        var firstElement = arrayElement[0];
-        
-        return firstElement.ValueKind switch
-        {
-            JsonValueKind.String => firstElement.GetString(),
-            JsonValueKind.Number => firstElement.GetInt32().ToString(),
-            _ => null
-        };
+        var valores = arrayElement.EnumerateArray()
+            .Select(element => element.ValueKind switch
+            {
+                JsonValueKind.String => element.GetString(),
+                JsonValueKind.Number => element.GetInt32().ToString(),
+                _ => null
+            })
+            .OfType<string>()
+            .Where(valor => !string.IsNullOrWhiteSpace(valor))
+            .ToList();
+
+        return valores.Count > 0 ? valores : null;
     }
 
     private static void LogWarningFiltroNoAplica(ILogger? logger, string key)
@@ -138,6 +174,90 @@ public static class FiltrosDinamicosHelper
         }
 
         return pattern;
+    }
+
+    /// <summary>
+    /// Aplica filtros dinámicos a una query IQueryable usando el campo IdJson.
+    /// Soporta múltiples valores en arrays aplicando condiciones OR.
+    /// </summary>
+    /// <typeparam name="T">Tipo de entidad de la query</typeparam>
+    /// <param name="query">Query a la que se aplicarán los filtros</param>
+    /// <param name="filtrosDinamicos">Diccionario con los filtros dinámicos a aplicar</param>
+    /// <param name="idJsonSelector">Expresión para acceder al campo IdJson de la entidad</param>
+    /// <param name="logger">Logger opcional para logging</param>
+    /// <returns>Query con los filtros aplicados</returns>
+    public static IQueryable<T> AplicarFiltrosDinamicos<T>(
+        IQueryable<T> query,
+        Dictionary<string, JsonElement>? filtrosDinamicos,
+        Expression<Func<T, string?>> idJsonSelector,
+        ILogger? logger = null) where T : class
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return query;
+
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var patrones = ProcesarFiltroMultiplesValores(filtro, logger);
+            if (patrones != null && patrones.Count > 0)
+            {
+                query = AplicarPatronesALaQuery(query, patrones, idJsonSelector);
+            }
+        }
+
+        return query;
+    }
+
+    /// <summary>
+    /// Aplica una lista de patrones LIKE a una query usando condiciones OR cuando hay múltiples patrones.
+    /// </summary>
+    private static IQueryable<T> AplicarPatronesALaQuery<T>(
+        IQueryable<T> query,
+        List<string> patrones,
+        Expression<Func<T, string?>> idJsonSelector) where T : class
+    {
+        var param = idJsonSelector.Parameters[0];
+        var body = idJsonSelector.Body;
+        var notNullCheck = Expression.NotEqual(body, Expression.Constant(null, typeof(string)));
+
+        if (patrones.Count == 1)
+        {
+            // Un solo patrón: aplicar directamente
+            var likeMethod = typeof(DbFunctionsExtensions).GetMethod("Like", new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
+            var efFunctions = Expression.Property(null, typeof(EF), "Functions");
+            var likeCall = Expression.Call(likeMethod, efFunctions, body, Expression.Constant(patrones[0]));
+            var combined = Expression.AndAlso(notNullCheck, likeCall);
+            var lambda = Expression.Lambda<Func<T, bool>>(combined, param);
+            return query.Where(lambda);
+        }
+        else
+        {
+            // Múltiples patrones: aplicar condición OR
+            var likeMethod = typeof(DbFunctionsExtensions).GetMethod("Like", new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
+            var efFunctions = Expression.Property(null, typeof(EF), "Functions");
+
+            Expression? orExpression = null;
+            foreach (var patron in patrones)
+            {
+                var likeCall = Expression.Call(likeMethod, efFunctions, body, Expression.Constant(patron));
+                if (orExpression == null)
+                {
+                    orExpression = likeCall;
+                }
+                else
+                {
+                    orExpression = Expression.OrElse(orExpression, likeCall);
+                }
+            }
+
+            if (orExpression != null)
+            {
+                var combined = Expression.AndAlso(notNullCheck, orExpression);
+                var lambda = Expression.Lambda<Func<T, bool>>(combined, param);
+                return query.Where(lambda);
+            }
+        }
+
+        return query;
     }
 }
 

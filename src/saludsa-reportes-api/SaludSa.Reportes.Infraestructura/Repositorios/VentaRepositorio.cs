@@ -317,24 +317,13 @@ public class VentaRepositorio : IVentaRepositorio
 
     /// <summary>
     /// Aplica filtros dinámicos de zonificación sobre ID_JSON (patrón LIKE por cada clave del diccionario).
+    /// Soporta múltiples valores en arrays aplicando condiciones OR.
     /// </summary>
     private static IQueryable<DetalleVenta> AplicarFiltrosDinamicosVentas(
         IQueryable<DetalleVenta> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return query;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                query = query.Where(dv => dv.IdJson != null && EF.Functions.Like(dv.IdJson, pattern));
-            }
-        }
-
-        return query;
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, dv => dv.IdJson, null);
     }
 
 }
