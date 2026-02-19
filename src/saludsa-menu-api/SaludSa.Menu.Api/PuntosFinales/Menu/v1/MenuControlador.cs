@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Menu.Core.Aplicacion.DTOs;
 using SaludSa.Menu.Core.Puertos.Entrada;
 
@@ -15,19 +16,19 @@ namespace SaludSa.Menu.Api.PuntosFinales.Menu.v1;
 public class MenuControlador : ControllerBase
 {
     private readonly IObtenerMenuCompletoServicio _obtenerMenuCompletoServicio;
-    private readonly ILogger<MenuControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del controlador
     /// </summary>
     /// <param name="obtenerMenuCompletoServicio">Servicio para obtener el menú completo</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public MenuControlador(
         IObtenerMenuCompletoServicio obtenerMenuCompletoServicio,
-        ILogger<MenuControlador> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _obtenerMenuCompletoServicio = obtenerMenuCompletoServicio;
-        _logger = logger;
+        _obtenerMenuCompletoServicio = obtenerMenuCompletoServicio ?? throw new ArgumentNullException(nameof(obtenerMenuCompletoServicio));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -69,8 +70,6 @@ public class MenuControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerMenuCompleto(CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Obteniendo menú completo vía REST");
-
         try
         {
             var menu = await _obtenerMenuCompletoServicio.ObtenerMenuCompletoAsync(cancellationToken);
@@ -79,7 +78,7 @@ public class MenuControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener menú completo");
+            _loggerEventGrid.Error("Error al obtener menu completo", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el menú completo");
         }
     }

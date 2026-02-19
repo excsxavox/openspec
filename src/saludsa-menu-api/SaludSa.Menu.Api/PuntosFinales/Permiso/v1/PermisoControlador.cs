@@ -1,8 +1,7 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Menu.Core.Aplicacion.DTOs;
 using SaludSa.Menu.Core.Puertos.Entrada;
 
@@ -17,19 +16,19 @@ namespace SaludSa.Menu.Api.PuntosFinales.Permiso.v1;
 public class PermisoControlador : ControllerBase
 {
     private readonly IPermisoServicio _permisoServicio;
-    private readonly ILogger<PermisoControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del controlador
     /// </summary>
     /// <param name="permisoServicio">Servicio para operaciones con permisos</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public PermisoControlador(
         IPermisoServicio permisoServicio,
-        ILogger<PermisoControlador> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _permisoServicio = permisoServicio;
-        _logger = logger;
+        _permisoServicio = permisoServicio ?? throw new ArgumentNullException(nameof(permisoServicio));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -76,10 +75,7 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener permisos");
-            }
+            _loggerEventGrid.Error("Error al obtener permisos", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener los permisos");
         }
     }
@@ -141,10 +137,7 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener permiso por ID: {IdPermiso}", idPermiso);
-            }
+            _loggerEventGrid.Error("Error al obtener permiso por identificador", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el permiso");
         }
     }
@@ -194,10 +187,7 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener permisos por código de recurso: {CodigoRecurso}", codigoRecurso);
-            }
+            _loggerEventGrid.Error("Error al obtener permisos por codigo de recurso", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener los permisos");
         }
     }
@@ -266,10 +256,7 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al crear permiso");
-            }
+            _loggerEventGrid.Error("Error al crear permiso", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al crear el permiso");
         }
     }
@@ -335,10 +322,7 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al actualizar permiso: {IdPermiso}", idPermiso);
-            }
+            _loggerEventGrid.Error("Error al actualizar permiso", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar el permiso");
         }
     }
@@ -390,10 +374,7 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al eliminar permiso: {IdPermiso}", idPermiso);
-            }
+            _loggerEventGrid.Error("Error al eliminar permiso", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al eliminar el permiso");
         }
     }

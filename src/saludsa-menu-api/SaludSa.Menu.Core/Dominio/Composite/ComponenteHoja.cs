@@ -8,13 +8,44 @@ namespace SaludSa.Menu.Core.Dominio.Composite;
 /// </summary>
 public class ComponenteHoja : IComponenteUI
 {
+    /// <summary>
+    /// Identificador unico del componente.
+    /// </summary>
     public Guid Id { get; }
+
+    /// <summary>
+    /// Codigo funcional del componente.
+    /// </summary>
     public string Codigo { get; }
+
+    /// <summary>
+    /// Nombre visible del componente.
+    /// </summary>
     public string Nombre { get; }
+
+    /// <summary>
+    /// Icono asociado al componente.
+    /// </summary>
     public string? Icono { get; }
+
+    /// <summary>
+    /// Ruta de navegacion asociada.
+    /// </summary>
     public string? Ruta { get; }
+
+    /// <summary>
+    /// Orden de presentacion del componente.
+    /// </summary>
     public int Orden { get; }
+
+    /// <summary>
+    /// Indica si el componente es visible.
+    /// </summary>
     public bool EsVisible { get; }
+
+    /// <summary>
+    /// Indica que este componente es una hoja del arbol.
+    /// </summary>
     public bool EsHoja => true;
 
     /// <summary>
