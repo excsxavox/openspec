@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <RootNamespace>SaludSa.ConexionExterna.Api.PruebasUnitarias</RootNamespace>
+    <NoWarn>$(NoWarn);CS0433;CS0436</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

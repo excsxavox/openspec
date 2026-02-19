@@ -311,6 +311,48 @@ public class ExportServicePruebasUnitarias
     }
 
     /// <summary>
+    /// Verifica que cuando seleccionadoTodos contiene "producto" (singular), el filtro se muestre como "Todos".
+    /// </summary>
+    [Fact]
+    public async Task ExportAsync_ConSeleccionadoTodosProducto_DeberiaPasarTodosAlBuilder()
+    {
+        string? productosRecibido = null;
+        var mockProvider = new Mock<IReporteDataProvider<ReporteVentasExportarRequest, ReporteVentasItemDto>>();
+        mockProvider.Setup(p => p.ObtenerDatosAsync(It.IsAny<ReporteVentasExportarRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ReporteVentasItemDto>());
+
+        var mockBuilder = new Mock<IReporteBuilder>();
+        mockBuilder.Setup(b => b.SetFiltrosProductosYZonificacion(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<IReadOnlyList<(string Etiqueta, string Valor)>?>()))
+            .Callback<string?, string?, string?, IReadOnlyList<(string Etiqueta, string Valor)>?>((g, p, _, _) => productosRecibido = p);
+        mockBuilder.Setup(b => b.Build()).Returns([1, 2, 3]);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(mockProvider.Object);
+        services.AddSingleton(Mock.Of<IObtenerDatosSponsorParaReporteServicio>());
+        services.AddSingleton(mockBuilder.Object);
+        services.AddSingleton(Mock.Of<IExportStrategy>());
+        services.AddSingleton(sp => new ExportStrategyFactory(sp));
+        var serviceProvider = services.BuildServiceProvider();
+
+        var mockConfiguration = new Mock<IConfiguration>();
+        var filtrosJson = """
+            {
+                "seleccionadoTodos": ["producto"],
+                "grupoProducto": ["13"],
+                "productos": ["3", "56", "16"],
+                "fechaHasta": "31/12/2024"
+            }
+            """;
+        using var doc = JsonDocument.Parse(filtrosJson);
+        var request = new ExportarReporteRequest(ExportType.Excel, "Reporte", "test.xlsx", doc.RootElement.Clone());
+
+        var servicio = new ExportService(serviceProvider, mockConfiguration.Object, null);
+        await servicio.ExportAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(TipoReporte.Ventas, request);
+
+        Assert.Equal("Todos", productosRecibido);
+    }
+
+    /// <summary>
     /// Verifica que cuando seleccionadoTodos contiene "plan", el filtro se muestre como "Todos".
     /// </summary>
     [Fact]

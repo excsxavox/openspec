@@ -46,6 +46,7 @@ public class ExportService : IExportService
         public const string GRUPO_PRODUCTOS_PASCAL = "GrupoProductos";
         public const string GRUPO_RECURSOS = "grupoRecursos";
         public const string GRUPO_RECURSOS_PASCAL = "GrupoRecursos";
+        public const string PRODUCTO = "producto";
         public const string PRODUCTOS = "productos";
         public const string PRODUCTOS_PASCAL = "Productos";
         public const string PLAN = "plan";
@@ -332,7 +333,7 @@ public class ExportService : IExportService
             grupoProductos = ValorFiltroTodos;
         }
 
-        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.PRODUCTOS))
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.PRODUCTO, ClavesFiltros.PRODUCTOS))
         {
             productos = ValorFiltroTodos;
         }
@@ -356,6 +357,12 @@ public class ExportService : IExportService
         if (!EsTodos(productos))
         {
             productos = await ResolverProductosSiIdsAsync(productos, cancellationToken);
+        }
+
+        // Plan: si viene como IDs (ej. "41, 42, 52, 51"), resolver a nombres (solo si no es "Todos")
+        if (!EsTodos(plan))
+        {
+            plan = await ResolverPlanesSiIdsAsync(plan, cancellationToken);
         }
 
         // Jerarquía: si grupoProductos es "Todos", no mostrar productos ni plan
@@ -474,6 +481,19 @@ public class ExportService : IExportService
             return productos;
         }
         return await resolver.ResolverNombresProductosAsync(productos, cancellationToken);
+    }
+
+    /// <summary>
+    /// Resuelve IDs de planes (ej. "41, 42, 52, 51") a nombres legibles.
+    /// </summary>
+    private async Task<string?> ResolverPlanesSiIdsAsync(string? plan, CancellationToken cancellationToken)
+    {
+        var resolver = _serviceProvider.GetService<IResolverNombresPlanesServicio>();
+        if (resolver == null || string.IsNullOrWhiteSpace(plan))
+        {
+            return plan;
+        }
+        return await resolver.ResolverNombresPlanesAsync(plan, cancellationToken);
     }
 
     /// <summary>
