@@ -72,7 +72,7 @@ public class ReportesDbContext : DbContext
     /// <summary>
     /// Nombre de la propiedad shadow usada como clave cuando el DbContext está en modo InMemory para entidades keyless.
     /// </summary>
-    private const string ClaveShadowParaInMemory = ClaveShadowParaInMemory;
+    private const string ClaveShadowParaInMemory = "_testKey";
 
     // Nombre de la tabla de siniestros
     private const string NombreTablaDetalleSiniestros = "sl_rp_siniestros";
