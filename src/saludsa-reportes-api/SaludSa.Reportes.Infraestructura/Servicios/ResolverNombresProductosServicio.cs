@@ -37,50 +37,78 @@ public sealed class ResolverNombresProductosServicio : IResolverNombresProductos
         }
 
         await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var nombresResueltos = await ResolverNombresDesdeFuentesAsync(context, ids, cancellationToken);
+        return nombresResueltos ?? productosValor;
+    }
 
-        // Prioridad 1: DimProductos (tabla de dimensiones)
-        var nombresDesdeDim = await context.DimProductos
+    /// <summary>
+    /// Intenta resolver los nombres desde DimProductos, CuotasCobradas o MetricaVentaEjecutivo (por prioridad).
+    /// </summary>
+    private static async Task<string?> ResolverNombresDesdeFuentesAsync(
+        ReportesDbContext context,
+        List<int> ids,
+        CancellationToken cancellationToken)
+    {
+        var desdeDim = await ObtenerNombresDesdeDimProductosAsync(context, ids, cancellationToken);
+        if (desdeDim != null) return desdeDim;
+
+        var desdeCuotas = await ObtenerNombresDesdeCuotasCobradasAsync(context, ids, cancellationToken);
+        if (desdeCuotas != null) return desdeCuotas;
+
+        return await ObtenerNombresDesdeMetricasVentasAsync(context, ids, cancellationToken);
+    }
+
+    private static async Task<string?> ObtenerNombresDesdeDimProductosAsync(
+        ReportesDbContext context,
+        List<int> ids,
+        CancellationToken cancellationToken)
+    {
+        var registros = await context.DimProductos
             .AsNoTracking()
             .Where(p => p.IdProducto != null && p.Producto != null && ids.Contains(p.IdProducto.Value))
             .Select(p => new { p.IdProducto, p.Producto })
             .Distinct()
             .ToListAsync(cancellationToken);
+        return FormatearNombresDesdeRegistros(registros, ids, x => x.IdProducto!.Value, x => x.Producto!);
+    }
 
-        if (nombresDesdeDim.Count > 0)
-        {
-            var dict = nombresDesdeDim.ToDictionary(x => x.IdProducto!.Value, x => x.Producto!);
-            return string.Join(", ", ids.Select(id => dict.TryGetValue(id, out var n) ? n : id.ToString()));
-        }
-
-        // Prioridad 2: CuotasCobradas (tiene CmpProducto)
-        var nombresDesdeCuotas = await context.CuotasCobradas
+    private static async Task<string?> ObtenerNombresDesdeCuotasCobradasAsync(
+        ReportesDbContext context,
+        List<int> ids,
+        CancellationToken cancellationToken)
+    {
+        var registros = await context.CuotasCobradas
             .AsNoTracking()
             .Where(c => c.IdProducto != null && c.CmpProducto != null && ids.Contains(c.IdProducto.Value))
             .Select(c => new { c.IdProducto, c.CmpProducto })
             .Distinct()
             .ToListAsync(cancellationToken);
+        return FormatearNombresDesdeRegistros(registros, ids, x => x.IdProducto!.Value, x => x.CmpProducto!);
+    }
 
-        if (nombresDesdeCuotas.Count > 0)
-        {
-            var dict = nombresDesdeCuotas.ToDictionary(x => x.IdProducto!.Value, x => x.CmpProducto!);
-            return string.Join(", ", ids.Select(id => dict.TryGetValue(id, out var n) ? n : id.ToString()));
-        }
-
-        // Prioridad 3: MetricaVentaEjecutivo (Ventas y Desempeño)
-        var nombresDesdeMetricas = await context.MetricasVentasEjecutivo
+    private static async Task<string?> ObtenerNombresDesdeMetricasVentasAsync(
+        ReportesDbContext context,
+        List<int> ids,
+        CancellationToken cancellationToken)
+    {
+        var registros = await context.MetricasVentasEjecutivo
             .AsNoTracking()
             .Where(m => m.IdProducto != null && m.NombreProducto != null && ids.Contains(m.IdProducto.Value))
             .Select(m => new { m.IdProducto, m.NombreProducto })
             .Distinct()
             .ToListAsync(cancellationToken);
+        return FormatearNombresDesdeRegistros(registros, ids, x => x.IdProducto!.Value, x => x.NombreProducto!);
+    }
 
-        if (nombresDesdeMetricas.Count > 0)
-        {
-            var dict = nombresDesdeMetricas.ToDictionary(x => x.IdProducto!.Value, x => x.NombreProducto!);
-            return string.Join(", ", ids.Select(id => dict.TryGetValue(id, out var n) ? n : id.ToString()));
-        }
-
-        return productosValor;
+    private static string? FormatearNombresDesdeRegistros<T>(
+        List<T> registros,
+        List<int> ids,
+        Func<T, int> selectorId,
+        Func<T, string> selectorNombre)
+    {
+        if (registros.Count == 0) return null;
+        var dict = registros.ToDictionary(selectorId, selectorNombre);
+        return string.Join(", ", ids.Select(id => dict.TryGetValue(id, out var n) ? n : id.ToString()));
     }
 
     private static bool EsTodos(string valor)

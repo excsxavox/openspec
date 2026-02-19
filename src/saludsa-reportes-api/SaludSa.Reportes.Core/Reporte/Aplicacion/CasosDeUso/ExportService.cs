@@ -30,6 +30,9 @@ internal record ContextoConstruccionReporte(
 /// </summary>
 public class ExportService : IExportService
 {
+    /// <summary>Valor mostrado cuando un filtro tiene "Todos" seleccionado.</summary>
+    private const string ValorFiltroTodos = "Todos";
+
     /// <summary>
     /// Claves de filtros JSON para grupo de productos, productos y plan (evita literales repetidos S1192).
     /// </summary>
@@ -326,17 +329,17 @@ public class ExportService : IExportService
         // Aplicar seleccionadoTodos: si el filtro está en el contenedor, mostrar "Todos" en lugar del detalle
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS, ClavesFiltros.GRUPOS_PRODUCTO))
         {
-            grupoProductos = "Todos";
+            grupoProductos = ValorFiltroTodos;
         }
 
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.PRODUCTOS))
         {
-            productos = "Todos";
+            productos = ValorFiltroTodos;
         }
 
         if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.PLAN, ClavesFiltros.PLANES))
         {
-            plan = "Todos";
+            plan = ValorFiltroTodos;
         }
 
         // Zonificación: SIEMPRE resolver desde IDs (filtros) vía Usuarios gRPC para mostrar Región, Zona, Agencia, etc. con nombres
@@ -396,7 +399,7 @@ public class ExportService : IExportService
             {
                 if (seleccionadoTodos.Contains(x.Clave))
                 {
-                    return (x.Etiqueta, "Todos");
+                    return (x.Etiqueta, ValorFiltroTodos);
                 }
 
                 var valor = nombresResueltos.TryGetValue(x.Clave, out var n) ? n : x.Valor;
@@ -561,7 +564,7 @@ public class ExportService : IExportService
     private static bool EsTodos(string? valor)
     {
         return !string.IsNullOrWhiteSpace(valor) && 
-               valor.Equals("Todos", StringComparison.OrdinalIgnoreCase);
+               valor.Equals(ValorFiltroTodos, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

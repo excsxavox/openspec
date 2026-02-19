@@ -305,52 +305,94 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
-        // Filtrar por IdCompania si viene del token (IdTenant de CompaniaNegocio)
-        // Esto asegura que solo se consulten las ventas de la compañía del usuario autenticado
-        if (filtros.IdCompania.HasValue)
-            query = query.Where(v => v.IdCompania == filtros.IdCompania.Value);
-
-        if (filtros.IdVentas.HasValue)
-            query = query.Where(v => v.IdVentas == filtros.IdVentas.Value);
-
-        if (filtros.IdCliente.HasValue)
-        {
-            var idCliente = filtros.IdCliente.Value;
-            query = query.Where(v => v.IdClienteTipoContratante == idCliente || v.IdClienteTipoTitular == idCliente);
-        }
-
-        // Filtro por múltiples clientes (busca donde contratante O titular esté en la lista)
-        // Optimizado: usar Contains que EF Core traduce eficientemente con índices apropiados
-        if (filtros.IdsClientes != null && filtros.IdsClientes.Any())
-        {
-            var idsClientesList = filtros.IdsClientes.ToList();
-            query = query.Where(v => 
-                idsClientesList.Contains(v.IdClienteTipoContratante) || 
-                idsClientesList.Contains(v.IdClienteTipoTitular));
-        }
-
-        if (filtros.IdInterviniente.HasValue)
-            query = query.Where(v => v.IdIntervinienteTipoFacturacion == filtros.IdInterviniente.Value);
-
-        if (filtros.IdVendedor.HasValue)
-            query = query.Where(v => v.IdVendedor == filtros.IdVendedor.Value);
-
-        if (filtros.IdGrupoProducto.HasValue)
-            query = query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto.Value);
-
-        if (filtros.IdProducto.HasValue)
-            query = query.Where(v => v.IdProducto == filtros.IdProducto.Value);
-
-        if (filtros.IdPlan.HasValue)
-            query = query.Where(v => v.IdPlan == filtros.IdPlan.Value);
-
-        if (filtros.IdJerarquiaZona.HasValue && filtros.IdJerarquiaZona.Value != Guid.Empty)
-            query = query.Where(v => v.IdJerarquiaZona == filtros.IdJerarquiaZona.Value);
-
-        if (filtros.IdLugar.HasValue && filtros.IdLugar.Value != Guid.Empty)
-            query = query.Where(v => v.IdLugar == filtros.IdLugar.Value);
-
+        query = AplicarFiltroIdCompania(query, filtros);
+        query = AplicarFiltroIdVentas(query, filtros);
+        query = AplicarFiltroIdCliente(query, filtros);
+        query = AplicarFiltroIdsClientes(query, filtros);
+        query = AplicarFiltroIdInterviniente(query, filtros);
+        query = AplicarFiltroIdVendedor(query, filtros);
+        query = AplicarFiltroIdGrupoProducto(query, filtros);
+        query = AplicarFiltroIdProducto(query, filtros);
+        query = AplicarFiltroIdPlan(query, filtros);
+        query = AplicarFiltroIdJerarquiaZona(query, filtros);
+        query = AplicarFiltroIdLugar(query, filtros);
         return query;
+    }
+
+    /// <summary>
+    /// Aplica filtro por IdCompania (IdTenant del token) para aislar ventas por compañía.
+    /// </summary>
+    private static IQueryable<Venta> AplicarFiltroIdCompania(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdCompania.HasValue) return query;
+        return query.Where(v => v.IdCompania == filtros.IdCompania!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdVentas(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdVentas.HasValue) return query;
+        return query.Where(v => v.IdVentas == filtros.IdVentas!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdCliente(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdCliente.HasValue) return query;
+        var idCliente = filtros.IdCliente.Value;
+        return query.Where(v => v.IdClienteTipoContratante == idCliente || v.IdClienteTipoTitular == idCliente);
+    }
+
+    /// <summary>
+    /// Aplica filtro por múltiples clientes (contratante O titular en la lista).
+    /// </summary>
+    private static IQueryable<Venta> AplicarFiltroIdsClientes(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (filtros.IdsClientes == null || !filtros.IdsClientes.Any()) return query;
+        var idsClientesList = filtros.IdsClientes.ToList();
+        return query.Where(v =>
+            idsClientesList.Contains(v.IdClienteTipoContratante) ||
+            idsClientesList.Contains(v.IdClienteTipoTitular));
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdInterviniente(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdInterviniente.HasValue) return query;
+        return query.Where(v => v.IdIntervinienteTipoFacturacion == filtros.IdInterviniente!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdVendedor(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdVendedor.HasValue) return query;
+        return query.Where(v => v.IdVendedor == filtros.IdVendedor!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdGrupoProducto(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdGrupoProducto.HasValue) return query;
+        return query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdProducto(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdProducto.HasValue) return query;
+        return query.Where(v => v.IdProducto == filtros.IdProducto!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdPlan(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdPlan.HasValue) return query;
+        return query.Where(v => v.IdPlan == filtros.IdPlan!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdJerarquiaZona(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdJerarquiaZona.HasValue || filtros.IdJerarquiaZona.Value == Guid.Empty) return query;
+        return query.Where(v => v.IdJerarquiaZona == filtros.IdJerarquiaZona!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdLugar(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdLugar.HasValue || filtros.IdLugar.Value == Guid.Empty) return query;
+        return query.Where(v => v.IdLugar == filtros.IdLugar!.Value);
     }
 
     private static IQueryable<Venta> AplicarFiltrosCatalogos(
