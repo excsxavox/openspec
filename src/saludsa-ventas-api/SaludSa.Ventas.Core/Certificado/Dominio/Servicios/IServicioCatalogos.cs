@@ -13,6 +13,15 @@ public interface IServicioCatalogos
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene el IdCatalogoDetalles (GUID) de una variable por su código dentro de un catálogo.
+    /// Resuelve ej. "COMPLETADO" en catálogo "estadoVenta" -> GUID correspondiente.
+    /// </summary>
+    Task<string?> ObtenerIdCatalogoDetallePorCodigoVariableAsync(
+        string codigoCatalogo,
+        string codigoVariable,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene un plan específico por su ID y el ID de la empresa desde el catálogo de planes.
     /// </summary>
     Task<PlanDetalle?> ObtenerPlanPorIdAsync(

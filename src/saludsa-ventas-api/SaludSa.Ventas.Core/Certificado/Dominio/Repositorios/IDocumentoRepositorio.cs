@@ -45,6 +45,14 @@ public interface IDocumentoRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene documentos por múltiples IDs de venta en una sola consulta.
+    /// Retorna diccionario IdVentas -> lista de documentos (ordenados por FechaCreacion desc).
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, List<Documento>>> ObtenerPorIdsVentasAsync(
+        IReadOnlyList<Guid> idsVentas,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Crea un nuevo documento
     /// </summary>
     Task<Documento> CrearAsync(

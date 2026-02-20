@@ -78,6 +78,27 @@ public class ServicioCatalogos : IServicioCatalogos
         }
     }
 
+    public async Task<string?> ObtenerIdCatalogoDetallePorCodigoVariableAsync(
+        string codigoCatalogo,
+        string codigoVariable,
+        CancellationToken cancellationToken = default)
+    {
+        var catalogo = await ObtenerCatalogoCompletoAsync(codigoCatalogo, cancellationToken);
+        if (catalogo?.Variables == null || string.IsNullOrWhiteSpace(codigoVariable))
+        {
+            return null;
+        }
+
+        var codigoBuscado = codigoVariable.Trim();
+        var variable = catalogo.Variables
+            .FirstOrDefault(v => v.EstaActiva
+                && v.IdCatalogoDetalles.HasValue
+                && (string.Equals(v.CodigoVariable?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(v.Descripcion?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)));
+
+        return variable?.IdCatalogoDetalles?.ToString();
+    }
+
     private void LogErrorRespuestaNoExitosa(string codigo, string mensaje)
     {
         _loggerEventGrid.Error(

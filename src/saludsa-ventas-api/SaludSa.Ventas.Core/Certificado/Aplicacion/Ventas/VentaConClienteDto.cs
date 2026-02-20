@@ -59,4 +59,6 @@ public record VentaConClienteDto(
     Guid IdLugar,                 // ID de lugar (mantenido para compatibilidad)
     string? NombreLugar,          // Nombre del lugar (mantenido para compatibilidad)
     LugarVentaDto? Lugar,         // Objeto completo del lugar
-    string? Sucursal);             // Nombre de la sucursal (alias de NombreLugar para compatibilidad con frontend)
+    string? Sucursal,              // Nombre de la sucursal (alias de NombreLugar para compatibilidad con frontend)
+    string? NumeroCertificado = null,   // Número de certificado del documento relacionado (para digitalización)
+    int CantidadDocumentos = 0);        // Cantidad de documentos asociados a la venta (para digitalización)

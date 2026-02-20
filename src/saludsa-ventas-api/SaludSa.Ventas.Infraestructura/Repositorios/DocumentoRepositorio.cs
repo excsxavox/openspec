@@ -168,6 +168,38 @@ public class DocumentoRepositorio : IDocumentoRepositorio
         }
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, List<Documento>>> ObtenerPorIdsVentasAsync(
+        IReadOnlyList<Guid> idsVentas,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsVentas == null || idsVentas.Count == 0)
+        {
+            return new Dictionary<Guid, List<Documento>>();
+        }
+
+        try
+        {
+            var documentos = await _contexto.Documentos
+                .AsNoTracking()
+                .Where(d => idsVentas.Contains(d.IdVentas) && d.Activo)
+                .OrderByDescending(d => d.FechaCreacion)
+                .ToListAsync(cancellationToken);
+
+            return documentos
+                .GroupBy(d => d.IdVentas)
+                .ToDictionary(g => g.Key, g => g.ToList());
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener documentos por IdsVentas",
+                ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            throw;
+        }
+    }
+
     public async Task<Documento> CrearAsync(
         Documento documento,
         CancellationToken cancellationToken = default)

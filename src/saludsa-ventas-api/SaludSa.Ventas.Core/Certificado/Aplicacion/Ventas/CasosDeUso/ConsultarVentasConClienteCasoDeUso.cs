@@ -25,11 +25,13 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
     /// <summary>
     /// Código del catálogo estado de venta para resolver IdCatEstado (GUID o código) a descripción.
+    /// Corresponde a [Sistema].[Catalogo].Codigo = 'ESTADO'.
     /// </summary>
-    private const string CodigoCatalogoEstadoVenta = "estadoVenta";
+    private const string CodigoCatalogoEstadoVenta = "ESTADO";
 
     /// <summary>
     /// Catálogo estático fallback para estados de venta cuando el catálogo no está disponible.
+    /// Solo códigos; los GUIDs se resuelven exclusivamente desde el catálogo.
     /// </summary>
     private static readonly Dictionary<string, string> CatalogoEstadoVentaFallback = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -214,7 +216,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     private static ConsultarVentasFiltros CrearFiltros(
         ConsultarVentasRequest request,
         Guid? idCompania,
-        string? idCatEstadoFiltro)
+        string? idCatEstadoFiltro,
+        IEnumerable<string>? idsCatEstadoFiltro = null)
     {
         return new ConsultarVentasFiltros(
             IdCompania: idCompania,
@@ -224,6 +227,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IdInterviniente: request.IdInterviniente,
             IdCatEtapa: request.IdCatEtapa,
             IdCatEstado: idCatEstadoFiltro,
+            IdsCatEstado: idsCatEstadoFiltro ?? request.IdsCatEstado,
             IdCatTipoVenta: request.IdCatTipoVenta,
             IdVendedor: request.IdVendedor,
             IdGrupoProducto: request.IdGrupoProducto,
@@ -916,7 +920,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IdLugar: venta.IdLugar,
             NombreLugar: nombreLugar,
             Lugar: lugarDto,
-            Sucursal: nombreLugar); // Alias de NombreLugar para compatibilidad con el frontend
+            Sucursal: nombreLugar, // Alias de NombreLugar para compatibilidad con el frontend
+            NumeroCertificado: null,
+            CantidadDocumentos: 0);
     }
 
 

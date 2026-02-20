@@ -115,6 +115,8 @@ message VentaConClienteDto {
   string id_lugar = 17;                  // ID de lugar (GUID)
   string nombre_lugar = 18;              // Nombre del lugar (opcional)
   string sucursal = 19;                  // Nombre de la sucursal (opcional, alias de nombre_lugar)
+  string numero_certificado = 20;        // Número de certificado del documento relacionado (opcional)
+  int32 cantidad_documentos = 21;        // Cantidad de documentos asociados a la venta
 }
 
 // DTO de documento

@@ -13,6 +13,7 @@ public record ConsultarVentasRequest(
     Guid? IdInterviniente = null,  // Renombrado de IdPersona para mejor entendimiento de negocio
     string? IdCatEtapa = null,
     string? IdCatEstado = null,
+    IEnumerable<string>? IdsCatEstado = null, // Para filtrar por múltiples estados (ej. Activo, Anulado, Cancelado)
     string? IdCatTipoVenta = null,
     Guid? IdVendedor = null,
     int? IdGrupoProducto = null,

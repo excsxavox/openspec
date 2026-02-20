@@ -8,7 +8,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// Parámetros de filtro para consulta de digitalización.
 /// Agrupa los criterios usados por el controlador y el servicio gRPC de digitalización.
 /// </summary>
-/// <param name="IdCatEstado">Estado de la venta (opcional)</param>
+/// <param name="IdCatEstado">Estado de la venta único (opcional)</param>
+/// <param name="IdsCatEstado">Lista de estados de la venta (opcional, para filtrar por varios)</param>
 /// <param name="IdGrupoProducto">ID del grupo de producto (opcional)</param>
 /// <param name="IdProducto">ID del producto (opcional)</param>
 /// <param name="IdPlan">ID del plan (opcional)</param>
@@ -19,6 +20,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// <param name="IdsClientes">Lista de IDs de clientes (opcional)</param>
 public record ParametrosConsultaDigitalizacion(
     string? IdCatEstado = null,
+    IEnumerable<string>? IdsCatEstado = null,
     int? IdGrupoProducto = null,
     int? IdProducto = null,
     int? IdPlan = null,
@@ -45,6 +47,7 @@ public static class ConsultarVentasRequestMapper
     {
         return new ConsultarVentasRequest(
             IdCatEstado: parametros.IdCatEstado,
+            IdsCatEstado: parametros.IdsCatEstado,
             IdGrupoProducto: parametros.IdGrupoProducto,
             IdProducto: parametros.IdProducto,
             IdPlan: parametros.IdPlan,
