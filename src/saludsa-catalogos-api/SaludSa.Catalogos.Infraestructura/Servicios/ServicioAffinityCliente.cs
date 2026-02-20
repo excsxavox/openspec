@@ -324,27 +324,38 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 });
 
             // Deserializar respuesta de Affinity
+            // AffinityClienteAdapter.GetAsync retorna solo el contenido de Data, no la estructura completa { status, data }
             if (string.IsNullOrWhiteSpace(contenidoRespuesta))
             {
                 throw new InvalidOperationException("La respuesta de Affinity para plantillas está vacía o es null");
             }
             
-            var resultado = JsonSerializer.Deserialize<AffinityRespuestaPlantillas>(contenidoRespuesta, _opcionesJson);
-
-            // Log detallado de la deserialización
-            _loggerEventGrid.Info(
-                "Respuesta de Affinity deserializada",
-                new Dictionary<string, string>
+            // Intentar deserializar primero como estructura completa { status, data }
+            var resultadoCompleto = JsonSerializer.Deserialize<AffinityRespuestaPlantillas>(contenidoRespuesta, _opcionesJson);
+            
+            List<string>? plantillas = null;
+            
+            // Si tiene estructura completa con status y data
+            if (resultadoCompleto != null && resultadoCompleto.Status && resultadoCompleto.Data?.HtmlContent != null)
+            {
+                plantillas = resultadoCompleto.Data.HtmlContent;
+            }
+            else
+            {
+                // Si no, intentar deserializar directamente como { html_content: [...] }
+                var resultadoData = JsonSerializer.Deserialize<AffinityDataPlantillas>(contenidoRespuesta, _opcionesJson);
+                if (resultadoData?.HtmlContent != null)
                 {
-                    { "ResultadoNull", (resultado == null).ToString() },
-                    { "Status", resultado?.Status.ToString() ?? "null" },
-                    { "Message", resultado?.Message ?? "N/A" },
-                    { "DataNull", (resultado?.Data == null).ToString() },
-                    { "HtmlContentNull", (resultado?.Data?.HtmlContent == null).ToString() },
-                    { "HtmlContentCount", resultado?.Data?.HtmlContent?.Count.ToString() ?? "0" }
-                });
+                    plantillas = resultadoData.HtmlContent;
+                }
+                else
+                {
+                    // Último intento: deserializar directamente como array de strings
+                    plantillas = JsonSerializer.Deserialize<List<string>>(contenidoRespuesta, _opcionesJson);
+                }
+            }
 
-            if (resultado?.Status != true || resultado.Data?.HtmlContent == null || resultado.Data.HtmlContent.Count == 0)
+            if (plantillas == null || plantillas.Count == 0)
             {
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(
                     $"Affinity{endpoint}", "GET", null, contenidoRespuesta, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
@@ -357,13 +368,10 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                         { "PlanId", planId.ToString() },
                         { "PaymentTypeId", paymentTypeId.ToString() },
                         { ClavesLogging.Endpoint, endpoint },
-                        { "Status", resultado?.Status.ToString() ?? "null" },
-                        { "DataNull", (resultado?.Data == null).ToString() },
-                        { "HtmlContentNull", (resultado?.Data?.HtmlContent == null).ToString() },
-                        { "HtmlContentCount", resultado?.Data?.HtmlContent?.Count.ToString() ?? "0" },
-                        { "Message", resultado?.Message ?? "N/A" },
                         { "ResponseContentLength", contenidoRespuesta?.Length.ToString() ?? "0" },
-                        { "ResponseContent", contenidoRespuesta ?? "N/A" }
+                        { "ResponseContent", contenidoRespuesta?.Length > 500 
+                            ? string.Concat(contenidoRespuesta.AsSpan(0, 500), "...") 
+                            : contenidoRespuesta ?? "N/A" }
                     });
                 return null;
             }
@@ -374,10 +382,10 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 "Plantillas de certificado obtenidas exitosamente",
                 new Dictionary<string, string>
                 {
-                    { "PlantillasCount", resultado.Data.HtmlContent.Count.ToString() }
+                    { "PlantillasCount", plantillas.Count.ToString() }
                 });
 
-            return resultado.Data.HtmlContent;
+            return plantillas;
         }
         catch (Exception ex)
         {

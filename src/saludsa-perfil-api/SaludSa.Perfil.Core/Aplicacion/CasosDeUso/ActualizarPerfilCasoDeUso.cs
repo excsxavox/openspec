@@ -152,7 +152,7 @@ public class ActualizarPerfilCasoDeUso : IActualizarPerfilCasoDeUso
     /// <param name="idsComponentes">Lista de IDs de componentes a validar</param>
     /// <param name="componentesMenu">Lista de componentes obtenidos del servicio de menú</param>
     /// <exception cref="ValidacionDominioException">Si algún componente no existe</exception>
-    private void ValidarComponentesExisten(
+    private static void ValidarComponentesExisten(
         List<Guid> idsComponentes,
         List<ComponenteMenuVO> componentesMenu)
     {
@@ -174,7 +174,7 @@ public class ActualizarPerfilCasoDeUso : IActualizarPerfilCasoDeUso
     /// <param name="componentesSolicitud">Componentes de la solicitud con su visibilidad</param>
     /// <param name="componentesMenu">Componentes obtenidos del servicio de menú</param>
     /// <exception cref="ValidacionDominioException">Si un componente no visible se marca como visible</exception>
-    private void ValidarVisibilidadComponentes(
+    private static void ValidarVisibilidadComponentes(
         List<ComponenteUICrearDto> componentesSolicitud,
         List<ComponenteMenuVO> componentesMenu)
     {

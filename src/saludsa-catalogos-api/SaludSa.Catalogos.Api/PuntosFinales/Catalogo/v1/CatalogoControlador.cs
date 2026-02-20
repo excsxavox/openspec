@@ -308,7 +308,7 @@ public class CatalogoControlador : ControllerBase
             return BadRequest(respuestaError);
         }
 
-        _loggerEventGrid.Info($"Persona registrada exitosamente - VentaId: {resultado.Data?.VentaId}");
+        _loggerEventGrid.Info($"Persona registrada exitosamente - ContractId: {resultado.Data?.ContractId}");
         return Ok(RespuestaApi<RegistrarPersonaResponse>.Exito(resultado.Data!, "Persona registrada exitosamente"));
     }
 
@@ -335,7 +335,7 @@ public class CatalogoControlador : ControllerBase
             return ManejarErrorRegistroPropiedad(resultado);
         }
 
-        _loggerEventGrid.Info($"Propiedad registrada exitosamente - ContratoId: {resultado.Data?.ContratoId}");
+        _loggerEventGrid.Info($"Propiedad registrada exitosamente - ContractId: {resultado.Data?.ContractId}");
         return Ok(RespuestaApi<RegistrarPropiedadResponse>.Exito(resultado.Data!, "Propiedad registrada exitosamente"));
     }
 

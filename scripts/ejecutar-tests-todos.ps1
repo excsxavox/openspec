@@ -152,7 +152,8 @@ if ($coverageFiles.Count -gt 0) {
     }
 
     Write-Host "Consolidando reportes de cobertura..." -ForegroundColor Yellow
-    $coveragePaths = ($coverageFiles | ForEach-Object { $_.FullName }) -join ";"
+    # Usar patrón glob para evitar "nombre de archivo demasiado largo" con muchos archivos
+    $coveragePattern = Join-Path $ResultsDirectory "**\coverage.cobertura.xml"
     $consolidatedCoverageDir = Join-Path $ResultsDirectory "consolidated"
 
     if (Test-Path $consolidatedCoverageDir) {
@@ -161,7 +162,7 @@ if ($coverageFiles.Count -gt 0) {
     New-Item -Path $consolidatedCoverageDir -ItemType Directory | Out-Null
 
     reportgenerator `
-        "-reports:$coveragePaths" `
+        "-reports:$coveragePattern" `
         "-targetdir:$consolidatedCoverageDir" `
         "-reporttypes:Cobertura" `
         "-verbosity:Warning"

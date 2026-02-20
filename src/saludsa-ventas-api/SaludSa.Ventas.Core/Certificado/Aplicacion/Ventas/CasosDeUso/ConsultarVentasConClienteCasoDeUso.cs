@@ -1,11 +1,11 @@
 using System.Linq;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using EntidadesVenta = SaludSa.Ventas.Core.Certificado.Entidades;
 using EntidadesCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
@@ -18,8 +18,48 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 {
     private const string LogKeyIdCompania = "IdCompania";
 
+    /// <summary>
+    /// Código del catálogo tipo de venta para resolver IdCatalogoDetalles (GUID) a descripción.
+    /// </summary>
+    private const string CodigoCatalogoTipoVenta = "tipoVenta";
+
+    /// <summary>
+    /// Código del catálogo estado de venta para resolver IdCatEstado (GUID o código) a descripción.
+    /// </summary>
+    private const string CodigoCatalogoEstadoVenta = "estadoVenta";
+
+    /// <summary>
+    /// Catálogo estático fallback para estados de venta cuando el catálogo no está disponible.
+    /// </summary>
+    private static readonly Dictionary<string, string> CatalogoEstadoVentaFallback = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        { "PENDIENTE", "Pendiente" },
+        { "COMPLETADO", "Completado" },
+        { "COMPLETADA", "Completada" },
+        { "CANCELADO", "Cancelado" },
+        { "ANULADO", "Anulado" },
+        { "EN_PROCESO", "En proceso" },
+        { "APROBADA", "Aprobada" },
+        { "RECHAZADA", "Rechazada" }
+    };
+
+    /// <summary>
+    /// Catálogo estático código IdCatTipoMetodoPago -> descripción (merge para Tipo de Cuenta).
+    /// </summary>
+    private static readonly Dictionary<string, string> CatalogoTipoMetodoPago = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        { "TARJETA_CREDITO", "Tarjeta de Crédito" },
+        { "TARJETA_DE_CREDITO", "Tarjeta de Crédito" },
+        { "TRANSFERENCIA_BANCARIA", "Transferencia Bancaria" },
+        { "TRANSFERENCIA", "Transferencia Bancaria" },
+        { "EFECTIVO", "Efectivo" },
+        { "CHEQUE", "Cheque" },
+        { "OTRO", "Otro" }
+    };
+
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly ILoggerPort _loggerEventGrid;
@@ -27,12 +67,14 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     public ConsultarVentasConClienteCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IClienteRepositorio clienteRepositorio,
+        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
         IServicioCatalogos servicioCatalogos,
         IServicioUsuarios servicioUsuarios,
         ILoggerPort loggerEventGrid)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
@@ -299,31 +341,55 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             return new List<VentaConClienteDto>();
         }
 
+        var idsCompaniasUnicos = ventas.Select(v => v.IdCompania).Distinct().ToList();
+        var companiaSponsorDict = await ObtenerCompaniaSponsorDictAsync(idsCompaniasUnicos, cancellationToken);
+        var sponsorIdsUnicos = companiaSponsorDict.Values.Distinct().ToList();
+
+        var clientesDict = await ObtenerClientesAsync(ventas, cancellationToken);
+        var idCompaniaParaUsuarios = ResolverIdCompaniaParaUsuarios(idCompaniaUsuario, idsCompaniasUnicos);
+        var vendedoresDict = await ObtenerVendedoresDictAsync(ventas, idCompaniaParaUsuarios, idCompaniaUsuario, cancellationToken);
+
+        var catalogosPorSponsor = await ObtenerCatalogosPorSponsorAsync(sponsorIdsUnicos, cancellationToken);
+        var sponsorIdCompaniaDict = companiaSponsorDict
+            .GroupBy(kvp => kvp.Value)
+            .ToDictionary(g => g.Key, g => g.First().Key);
+        var zonificacionPorSponsor = await ObtenerZonificacionPorSponsorAsync(
+            ventas, sponsorIdsUnicos, sponsorIdCompaniaDict, idsCompaniasUnicos, cancellationToken);
+
+        var tipoCuentaPorVenta = await ObtenerTipoCuentaPorVentaAsync(ventas, cancellationToken);
+        var tipoVentaPorIdCatalogo = await ObtenerDiccionarioTipoVentaAsync(cancellationToken);
+        var (estadoPorIdCatalogo, estadoPorCodigo) = await ObtenerDiccionariosEstadoVentaAsync(cancellationToken);
+
+        var resolucion = new DiccionariosResolucion(
+            tipoCuentaPorVenta, tipoVentaPorIdCatalogo, estadoPorIdCatalogo, estadoPorCodigo);
+
+        return MapearVentasIndividuales(
+            ventas,
+            companiaSponsorDict,
+            catalogosPorSponsor,
+            zonificacionPorSponsor,
+            clientesDict,
+            vendedoresDict,
+            resolucion);
+    }
+
+    /// <summary>
+    /// Obtiene el diccionario idCompania -> sponsorId (IdAffinity) mediante gRPC.
+    /// </summary>
+    private async Task<Dictionary<Guid, long>> ObtenerCompaniaSponsorDictAsync(
+        List<Guid> idsCompaniasUnicos,
+        CancellationToken cancellationToken)
+    {
         const long sponsorIdDefault = 9L;
-
-        // Obtener los idCompania únicos de las ventas consultadas (desde la tabla de ventas)
-        // NOTA: Estos idCompania son en realidad IdTenant de CompaniaNegocio
-        var idsCompaniasUnicos = ventas
-            .Select(v => v.IdCompania)
-            .Distinct()
-            .ToList();
-
-        // Obtener IdAffinity (idSponsor) para cada idCompania único mediante gRPC
-        // El método gRPC busca por IdTenant de CompaniaNegocio (que es el idCompania de las ventas)
-        var companiaSponsorDict = new Dictionary<Guid, long>();
         var tareasObtenerAffinity = idsCompaniasUnicos.Select(async idCompaniaVenta =>
         {
             try
             {
                 var (idAffinity, encontrado) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
-                    idCompaniaVenta,
-                    cancellationToken);
+                    idCompaniaVenta, cancellationToken);
 
-                var sponsorId = encontrado && idAffinity.HasValue 
-                    ? idAffinity.Value 
-                    : sponsorIdDefault;
+                var sponsorId = encontrado && idAffinity.HasValue ? idAffinity.Value : sponsorIdDefault;
 
-                // Solo loggear si hay problemas
                 if (!encontrado || !idAffinity.HasValue)
                 {
                     LoggingHelper.LogWarning(_loggerEventGrid, "Compañía sin IdAffinity, usando valor por defecto",
@@ -345,54 +411,53 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         });
 
         var resultadosAffinity = await Task.WhenAll(tareasObtenerAffinity);
-        foreach (var (idCompaniaVenta, sponsorId) in resultadosAffinity)
+        return resultadosAffinity.ToDictionary(r => r.Item1, r => r.Item2);
+    }
+
+    private static Guid? ResolverIdCompaniaParaUsuarios(Guid? idCompaniaUsuario, List<Guid> idsCompaniasUnicos)
+    {
+        if (idCompaniaUsuario.HasValue)
         {
-            companiaSponsorDict[idCompaniaVenta] = sponsorId;
+            return idCompaniaUsuario;
         }
 
-        // Obtener los sponsorId únicos para consultar catálogos
-        var sponsorIdsUnicos = companiaSponsorDict.Values.Distinct().ToList();
+        var idCompaniaFallback = idsCompaniasUnicos.FirstOrDefault();
+        return idCompaniaFallback != Guid.Empty ? idCompaniaFallback : null;
+    }
 
-        // Cargar datos necesarios en paralelo
-        var clientesDict = await ObtenerClientesAsync(ventas, cancellationToken);
-        
-        // Obtener información de vendedores únicos
+    private async Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)>> ObtenerVendedoresDictAsync(
+        List<EntidadesVenta.Venta> ventas,
+        Guid? idCompaniaParaUsuarios,
+        Guid? idCompaniaUsuario,
+        CancellationToken cancellationToken)
+    {
         var idsVendedores = ventas
             .Where(v => v.IdVendedor != Guid.Empty)
             .Select(v => v.IdVendedor)
             .Distinct()
             .ToList();
-        
-        // Usar el idCompania del usuario autenticado para obtener información de vendedores
-        // Si no está disponible, usar el primer idCompania de las ventas como fallback
-        Guid? idCompaniaParaUsuarios = idCompaniaUsuario;
-        if (!idCompaniaParaUsuarios.HasValue && idsCompaniasUnicos.Count > 0)
-        {
-            var idCompaniaFallback = idsCompaniasUnicos.FirstOrDefault();
-            if (idCompaniaFallback != Guid.Empty)
-            {
-                idCompaniaParaUsuarios = idCompaniaFallback;
-            }
-        }
-        
+
         LoggingHelper.LogInfo(_loggerEventGrid, "Obteniendo información de vendedores",
             ("TotalVendedores", idsVendedores.Count.ToString()),
             ("IdCompaniaUsuario", idCompaniaUsuario?.ToString() ?? "null"),
             ("IdCompaniaParaUsuarios", idCompaniaParaUsuarios?.ToString() ?? "null"),
             ("IdsVendedores", string.Join(", ", idsVendedores.Take(5).Select(id => id.ToString()))));
-        
+
         var vendedoresDict = await _servicioUsuarios.ObtenerInformacionUsuariosAsync(
-            idsVendedores,
-            idCompaniaParaUsuarios,
-            cancellationToken);
-        
+            idsVendedores, idCompaniaParaUsuarios, cancellationToken);
+
         LoggingHelper.LogInfo(_loggerEventGrid, "Información de vendedores obtenida",
             ("TotalVendedoresSolicitados", idsVendedores.Count.ToString()),
             ("TotalVendedoresObtenidos", vendedoresDict.Count.ToString()),
             ("VendedoresConNombre", vendedoresDict.Count(kvp => !string.IsNullOrWhiteSpace(kvp.Value.NombreCompleto)).ToString()));
-        
-        // Consultar catálogos para cada sponsorId único
-        var catalogosPorSponsor = new Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)>();
+
+        return vendedoresDict;
+    }
+
+    private async Task<Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)>> ObtenerCatalogosPorSponsorAsync(
+        List<long> sponsorIdsUnicos,
+        CancellationToken cancellationToken)
+    {
         var tareasCatalogos = sponsorIdsUnicos.Select(async sponsorId =>
         {
             var catalogos = await ObtenerInformacionCatalogosAsync(sponsorId, cancellationToken);
@@ -400,13 +465,12 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         });
 
         var resultadosCatalogos = await Task.WhenAll(tareasCatalogos);
+        var catalogosPorSponsor = new Dictionary<long, (Dictionary<int, string>, Dictionary<int, string>, Dictionary<int, PlanCompletoInfo>)>();
+
         foreach (var (sponsorId, catalogos) in resultadosCatalogos)
         {
             catalogosPorSponsor[sponsorId] = catalogos;
-            
-            // Logging para diagnosticar planes obtenidos
-            LoggingHelper.LogInfo(_loggerEventGrid, 
-                "Catálogos obtenidos para sponsor",
+            LoggingHelper.LogInfo(_loggerEventGrid, "Catálogos obtenidos para sponsor",
                 ("SponsorId", sponsorId.ToString()),
                 ("TotalPlanes", catalogos.PlanesCompletosDict.Count.ToString()),
                 ("TotalProductos", catalogos.ProductosDict.Count.ToString()),
@@ -414,16 +478,18 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 ("IdsPlanes", string.Join(", ", catalogos.PlanesCompletosDict.Keys.Take(20).Select(k => k.ToString()))));
         }
 
-        // Crear diccionario inverso: sponsorId -> primer idCompania (para fallback HTTP si es necesario)
-        var sponsorIdCompaniaDict = companiaSponsorDict
-            .GroupBy(kvp => kvp.Value)
-            .ToDictionary(g => g.Key, g => g.First().Key);
+        return catalogosPorSponsor;
+    }
 
-        // Consultar zonificación para cada sponsorId único
-        var zonificacionPorSponsor = new Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)>();
+    private async Task<Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)>> ObtenerZonificacionPorSponsorAsync(
+        List<EntidadesVenta.Venta> ventas,
+        List<long> sponsorIdsUnicos,
+        Dictionary<long, Guid> sponsorIdCompaniaDict,
+        List<Guid> idsCompaniasUnicos,
+        CancellationToken cancellationToken)
+    {
         var tareasZonificacion = sponsorIdsUnicos.Select(async sponsorId =>
         {
-            // Usar el idCompania correspondiente al sponsorId desde el diccionario inverso
             var idCompaniaParaZonificacion = sponsorIdCompaniaDict.TryGetValue(sponsorId, out var idCompania)
                 ? idCompania
                 : idsCompaniasUnicos.FirstOrDefault();
@@ -432,35 +498,178 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         });
 
         var resultadosZonificacion = await Task.WhenAll(tareasZonificacion);
-        foreach (var (sponsorId, zonificacion) in resultadosZonificacion)
-        {
-            zonificacionPorSponsor[sponsorId] = zonificacion;
-        }
+        return resultadosZonificacion.ToDictionary(r => r.Item1, r => r.Item2);
+    }
 
-        // Mapear cada venta usando los catálogos correspondientes a su sponsorId
-        var ventasMapeadas = ventas.Select(venta =>
+    private List<VentaConClienteDto> MapearVentasIndividuales(
+        List<EntidadesVenta.Venta> ventas,
+        Dictionary<Guid, long> companiaSponsorDict,
+        Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)> catalogosPorSponsor,
+        Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)> zonificacionPorSponsor,
+        Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)> vendedoresDict,
+        DiccionariosResolucion resolucion)
+    {
+        return ventas.Select(venta =>
         {
             var sponsorIdVenta = companiaSponsorDict[venta.IdCompania];
             var (productosDict, gruposProductoDict, planesCompletosDict) = catalogosPorSponsor[sponsorIdVenta];
             var (nombresZonasDict, nombresLugaresDict) = zonificacionPorSponsor[sponsorIdVenta];
 
-            var catalogosContext = new CatalogosContext(
-                productosDict,
-                gruposProductoDict,
-                planesCompletosDict);
-            var zonificacionContext = new ZonificacionContext(
-                nombresZonasDict,
-                nombresLugaresDict);
+            var catalogosContext = new CatalogosContext(productosDict, gruposProductoDict, planesCompletosDict);
+            var zonificacionContext = new ZonificacionContext(nombresZonasDict, nombresLugaresDict);
+
+            var (idCatTipoMetodoPago, tipoDeCuenta) = resolucion.TipoCuentaPorVenta.TryGetValue(venta.IdVentas, out var tc) ? tc : (null, null);
+            var (idCatTipoVenta, tipoDeVenta) = ResolverTipoVenta(venta.IdCatTipoVenta, resolucion.TipoVentaPorIdCatalogo);
+            var estado = ResolverEstado(venta.IdCatEstado, resolucion.EstadoPorIdCatalogo, resolucion.EstadoPorCodigo);
+
+            var datosCatalogo = new DatosCatalogoVenta(
+                idCatTipoMetodoPago, tipoDeCuenta, idCatTipoVenta, tipoDeVenta, estado);
 
             return MapearVentaIndividual(
-                venta,
-                clientesDict,
-                vendedoresDict,
-                catalogosContext,
-                zonificacionContext);
+                venta, clientesDict, vendedoresDict, catalogosContext, zonificacionContext, datosCatalogo);
         }).ToList();
+    }
 
-        return ventasMapeadas;
+    /// <summary>
+    /// Obtiene IdCatTipoMetodoPago y descripción (Tipo de Cuenta) por venta, usando IdMetodosPago para merge con MetodosPago.
+    /// </summary>
+    private async Task<Dictionary<Guid, (string? IdCatTipoMetodoPago, string? TipoDeCuenta)>> ObtenerTipoCuentaPorVentaAsync(
+        List<EntidadesVenta.Venta> ventas,
+        CancellationToken cancellationToken)
+    {
+        var idsMetodosPago = ventas
+            .Select(v => VentaMapperHelper.ParsearIdMetodosPago(v.IdMetodosPago))
+            .Where(x => x != null && x.Count > 0)
+            .SelectMany(x => x!)
+            .Distinct()
+            .ToList();
+
+        if (idsMetodosPago.Count == 0)
+        {
+            return new Dictionary<Guid, (string?, string?)>();
+        }
+
+        var idCatPorIdMetodoPago = await _metodoPagoClienteRepositorio.ObtenerIdCatTipoMetodoPagoPorIdsAsync(
+            idsMetodosPago,
+            cancellationToken);
+
+        var resultado = new Dictionary<Guid, (string? IdCatTipoMetodoPago, string? TipoDeCuenta)>();
+
+        foreach (var venta in ventas)
+        {
+            var ids = VentaMapperHelper.ParsearIdMetodosPago(venta.IdMetodosPago);
+            string? idCatTipoMetodoPago = null;
+            var idPrimero = ids?.FirstOrDefault(id => idCatPorIdMetodoPago.ContainsKey(id));
+            if (idPrimero is { } guidValor && idCatPorIdMetodoPago.TryGetValue(guidValor, out var idCat))
+            {
+                idCatTipoMetodoPago = idCat;
+            }
+
+            var tipoDeCuenta = !string.IsNullOrWhiteSpace(idCatTipoMetodoPago) && CatalogoTipoMetodoPago.TryGetValue(idCatTipoMetodoPago, out var desc)
+                ? desc
+                : null;
+
+            resultado[venta.IdVentas] = (idCatTipoMetodoPago, tipoDeCuenta);
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Obtiene el diccionario IdCatalogoDetalles (GUID) -> Descripción desde el catálogo tipo de venta.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> ObtenerDiccionarioTipoVentaAsync(
+        CancellationToken cancellationToken)
+    {
+        var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync(
+            CodigoCatalogoTipoVenta,
+            cancellationToken);
+
+        if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return catalogo.Variables
+            .Where(v => v.IdCatalogoDetalles.HasValue && v.EstaActiva)
+            .ToDictionary(v => v.IdCatalogoDetalles!.Value, v => v.Descripcion);
+    }
+
+    /// <summary>
+    /// Resuelve IdCatTipoVenta (GUID string) a (idCatTipoVenta, tipoDeVenta) usando el diccionario de catálogo.
+    /// </summary>
+    private static (string? IdCatTipoVenta, string? TipoDeVenta) ResolverTipoVenta(
+        string? idCatTipoVenta,
+        IReadOnlyDictionary<Guid, string> tipoVentaPorIdCatalogo)
+    {
+        if (string.IsNullOrWhiteSpace(idCatTipoVenta))
+        {
+            return (null, null);
+        }
+
+        if (!Guid.TryParse(idCatTipoVenta.Trim(), out var guid))
+        {
+            return (idCatTipoVenta.Trim(), null);
+        }
+
+        var descripcion = tipoVentaPorIdCatalogo.TryGetValue(guid, out var desc) ? desc : null;
+        return (idCatTipoVenta.Trim(), descripcion);
+    }
+
+    /// <summary>
+    /// Obtiene los diccionarios para resolver estado de venta desde el catálogo (por GUID y por código).
+    /// </summary>
+    private async Task<(IReadOnlyDictionary<Guid, string> PorIdCatalogo, IReadOnlyDictionary<string, string> PorCodigo)> ObtenerDiccionariosEstadoVentaAsync(
+        CancellationToken cancellationToken)
+    {
+        var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync(
+            CodigoCatalogoEstadoVenta,
+            cancellationToken);
+
+        if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+        {
+            return (new Dictionary<Guid, string>(), new Dictionary<string, string>());
+        }
+
+        var porId = catalogo.Variables
+            .Where(v => v.IdCatalogoDetalles.HasValue && v.EstaActiva)
+            .ToDictionary(v => v.IdCatalogoDetalles!.Value, v => v.Descripcion);
+
+        var porCodigo = catalogo.Variables
+            .Where(v => v.EstaActiva && !string.IsNullOrWhiteSpace(v.CodigoVariable))
+            .ToDictionary(v => v.CodigoVariable.Trim().ToUpperInvariant(), v => v.Descripcion, StringComparer.OrdinalIgnoreCase);
+
+        return (porId, porCodigo);
+    }
+
+    /// <summary>
+    /// Resuelve IdCatEstado (GUID o código) a descripción usando el catálogo o fallback estático.
+    /// </summary>
+    private static string? ResolverEstado(
+        string? idCatEstado,
+        IReadOnlyDictionary<Guid, string> estadoPorIdCatalogo,
+        IReadOnlyDictionary<string, string> estadoPorCodigo)
+    {
+        if (string.IsNullOrWhiteSpace(idCatEstado))
+        {
+            return null;
+        }
+
+        var valor = idCatEstado.Trim();
+
+        if (Guid.TryParse(valor, out var guid) && estadoPorIdCatalogo.TryGetValue(guid, out var descPorGuid))
+        {
+            return descPorGuid;
+        }
+
+        var codigoUpper = valor.ToUpperInvariant();
+        if (estadoPorCodigo.TryGetValue(codigoUpper, out var descPorCodigo))
+        {
+            return descPorCodigo;
+        }
+
+        return CatalogoEstadoVentaFallback.TryGetValue(valor, out var fallback) ? fallback : null;
     }
 
     /// <summary>
@@ -581,6 +790,25 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         Dictionary<Guid, string> NombresLugaresDict);
 
     /// <summary>
+    /// Datos de catálogos resueltos para una venta (tipo método pago, tipo venta, estado).
+    /// </summary>
+    private sealed record DatosCatalogoVenta(
+        string? IdCatTipoMetodoPago,
+        string? TipoDeCuenta,
+        string? IdCatTipoVenta,
+        string? TipoDeVenta,
+        string? Estado);
+
+    /// <summary>
+    /// Agrupa los diccionarios de resolución de catálogos usados durante el mapeo de ventas.
+    /// </summary>
+    private sealed record DiccionariosResolucion(
+        Dictionary<Guid, (string? IdCatTipoMetodoPago, string? TipoDeCuenta)> TipoCuentaPorVenta,
+        IReadOnlyDictionary<Guid, string> TipoVentaPorIdCatalogo,
+        IReadOnlyDictionary<Guid, string> EstadoPorIdCatalogo,
+        IReadOnlyDictionary<string, string> EstadoPorCodigo);
+
+    /// <summary>
     /// Mapea una venta individual agregando información de clientes, vendedores, catálogos, zonas y lugares
     /// </summary>
     private VentaConClienteDto MapearVentaIndividual(
@@ -588,7 +816,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
         Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)> vendedoresDict,
         CatalogosContext catalogosContext,
-        ZonificacionContext zonificacionContext)
+        ZonificacionContext zonificacionContext,
+        DatosCatalogoVenta datosCatalogo)
     {
         var cliente = clientesDict.GetValueOrDefault(venta.IdClienteTipoTitular);
         var nombreCliente = ObtenerNombreCliente(cliente);
@@ -676,6 +905,12 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             NombreCliente: nombreCliente,
             Cliente: clienteDto,
             IdCatEstado: venta.IdCatEstado,
+            Estado: datosCatalogo.Estado,
+            IdCatTipoMetodoPago: datosCatalogo.IdCatTipoMetodoPago,
+            TipoDeCuenta: datosCatalogo.TipoDeCuenta,
+            IdCatTipoVenta: datosCatalogo.IdCatTipoVenta,
+            TipoDeVenta: datosCatalogo.TipoDeVenta,
+            MontoPago: venta.Monto,
             IdJerarquiaZona: venta.IdJerarquiaZona,
             NombreJerarquiaZona: nombreZona,
             IdLugar: venta.IdLugar,

@@ -4,35 +4,75 @@ using Reportes.Aplicacion.CasosUso;
 namespace Reportes.Aplicacion.Servicios;
 
 /// <summary>
-/// Agrupa los casos de uso de reportes para reducir el número de parámetros en el constructor del controlador
-/// Esta clase sigue el patrón de agrupación de dependencias para cumplir con la regla S107 (máximo 7 parámetros)
+/// Agrupa los casos de uso de reportes operativos (ventas, desempeño, cuotas, alertas)
 /// </summary>
-public class ReporteCasosDeUsoAgrupados
+public class ReporteCasosDeUsoOperativos
 {
     public ReporteCasosDeUsoVentas Ventas { get; }
     public ReporteCasosDeUsoDesempeno Desempeno { get; }
     public ReporteCasosDeUsoCuotasCobradas CuotasCobradas { get; }
     public ReporteCasosDeUsoAlertas Alertas { get; }
-    public ReporteCasosDeUsoMovimientoAgencias MovimientoAgencias { get; }
-    public ReporteCasosDeUsoSiniestros Siniestros { get; }
-    public ReporteCasosDeUsoDigitalizacion Digitalizacion { get; }
 
-    public ReporteCasosDeUsoAgrupados(
+    public ReporteCasosDeUsoOperativos(
         ReporteCasosDeUsoVentas ventas,
         ReporteCasosDeUsoDesempeno desempeno,
         ReporteCasosDeUsoCuotasCobradas cuotasCobradas,
-        ReporteCasosDeUsoAlertas alertas,
-        ReporteCasosDeUsoMovimientoAgencias movimientoAgencias,
-        ReporteCasosDeUsoSiniestros siniestros,
-        ReporteCasosDeUsoDigitalizacion digitalizacion)
+        ReporteCasosDeUsoAlertas alertas)
     {
         Ventas = ventas ?? throw new ArgumentNullException(nameof(ventas));
         Desempeno = desempeno ?? throw new ArgumentNullException(nameof(desempeno));
         CuotasCobradas = cuotasCobradas ?? throw new ArgumentNullException(nameof(cuotasCobradas));
         Alertas = alertas ?? throw new ArgumentNullException(nameof(alertas));
+    }
+}
+
+/// <summary>
+/// Agrupa los casos de uso de reportes administrativos (movimiento agencias, siniestros, digitalización, requerimientos)
+/// </summary>
+public class ReporteCasosDeUsoAdministrativos
+{
+    public ReporteCasosDeUsoMovimientoAgencias MovimientoAgencias { get; }
+    public ReporteCasosDeUsoSiniestros Siniestros { get; }
+    public ReporteCasosDeUsoDigitalizacion Digitalizacion { get; }
+    public ReporteCasosDeUsoRequerimientos Requerimientos { get; }
+
+    public ReporteCasosDeUsoAdministrativos(
+        ReporteCasosDeUsoMovimientoAgencias movimientoAgencias,
+        ReporteCasosDeUsoSiniestros siniestros,
+        ReporteCasosDeUsoDigitalizacion digitalizacion,
+        ReporteCasosDeUsoRequerimientos requerimientos)
+    {
         MovimientoAgencias = movimientoAgencias ?? throw new ArgumentNullException(nameof(movimientoAgencias));
         Siniestros = siniestros ?? throw new ArgumentNullException(nameof(siniestros));
         Digitalizacion = digitalizacion ?? throw new ArgumentNullException(nameof(digitalizacion));
+        Requerimientos = requerimientos ?? throw new ArgumentNullException(nameof(requerimientos));
+    }
+}
+
+/// <summary>
+/// Agrupa los casos de uso de reportes para reducir el número de parámetros en el constructor del controlador
+/// Esta clase sigue el patrón de agrupación de dependencias para cumplir con la regla S107 (máximo 7 parámetros)
+/// </summary>
+public class ReporteCasosDeUsoAgrupados
+{
+    public ReporteCasosDeUsoVentas Ventas => Operativos.Ventas;
+    public ReporteCasosDeUsoDesempeno Desempeno => Operativos.Desempeno;
+    public ReporteCasosDeUsoCuotasCobradas CuotasCobradas => Operativos.CuotasCobradas;
+    public ReporteCasosDeUsoAlertas Alertas => Operativos.Alertas;
+    public ReporteCasosDeUsoMovimientoAgencias MovimientoAgencias => Administrativos.MovimientoAgencias;
+    public ReporteCasosDeUsoSiniestros Siniestros => Administrativos.Siniestros;
+    public ReporteCasosDeUsoDigitalizacion Digitalizacion => Administrativos.Digitalizacion;
+    public ReporteCasosDeUsoRequerimientos Requerimientos => Administrativos.Requerimientos;
+
+    private ReporteCasosDeUsoOperativos Operativos { get; }
+    private ReporteCasosDeUsoAdministrativos Administrativos { get; }
+
+    public ReporteCasosDeUsoAgrupados(
+        ReporteCasosDeUsoOperativos operativos,
+        ReporteCasosDeUsoAdministrativos administrativos)
+    {
+        Operativos = operativos ?? throw new ArgumentNullException(nameof(operativos));
+        Administrativos = administrativos ?? throw new ArgumentNullException(nameof(administrativos));
     }
 }
 
@@ -153,6 +193,20 @@ public class ReporteCasosDeUsoDigitalizacion
 
     public ReporteCasosDeUsoDigitalizacion(
         ConsultarDigitalizacionCasoDeUso consultar)
+    {
+        Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
+    }
+}
+
+/// <summary>
+/// Agrupa los casos de uso de reportes de requerimientos
+/// </summary>
+public class ReporteCasosDeUsoRequerimientos
+{
+    public ConsultarRequerimientosCasoDeUso Consultar { get; }
+
+    public ReporteCasosDeUsoRequerimientos(
+        ConsultarRequerimientosCasoDeUso consultar)
     {
         Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
     }

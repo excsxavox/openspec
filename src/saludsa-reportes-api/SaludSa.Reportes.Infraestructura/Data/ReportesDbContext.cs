@@ -51,6 +51,9 @@ public class ReportesDbContext : DbContext
     // Entidades para Reporte de Digitalización
     public DbSet<DetalleDigitalizacion> DetalleDigitalizaciones { get; set; }
 
+    // Entidades para Reporte de Requerimientos
+    public DbSet<DetalleRequerimiento> DetalleRequerimientos { get; set; }
+
     private const string ColumnaIdJson = "ID_JSON";
     private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
     private const string ColumnaCuotasCobradas = "CUOTAS_COBRADAS";
@@ -68,7 +71,12 @@ public class ReportesDbContext : DbContext
     private const string TipoDate = "date";
     private const string ColumnaFechaCarga = "FECHA_CARGA";
     private const string ColumnaIdPlan = "ID_PLAN";
-    
+
+    /// <summary>
+    /// Nombre de la propiedad shadow usada como clave cuando el DbContext está en modo InMemory para entidades keyless.
+    /// </summary>
+    private const string ClaveShadowParaInMemory = "_testKey";
+
     // Nombre de la tabla de siniestros
     private const string NombreTablaDetalleSiniestros = "sl_rp_siniestros";
 
@@ -153,7 +161,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<DimProducto>(entity =>
         {
             entity.ToTable("sl_rp_dim_productos");
-            entity.HasNoKey();
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
         });
 
         modelBuilder.Entity<DimTitular>(entity =>
@@ -184,7 +200,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<CuotaCobrada>(entity =>
         {
             entity.ToTable("sl_rp_cuotas_cobradas");
-            entity.HasNoKey();
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey();
+            }
 
             // Configuración explícita del tipo de columna ID_SPONSOR como smallint
             entity.Property(e => e.IdSponsor)
@@ -295,7 +319,15 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<MetricaVentaEjecutivo>(entity =>
         {
             entity.ToTable("sl_rp_metricas_ventas_ejecutivo");
-            entity.HasNoKey(); // La tabla/vista no tiene clave primaria definida
+            if (Database.IsInMemory())
+            {
+                entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
+                entity.HasKey(ClaveShadowParaInMemory);
+            }
+            else
+            {
+                entity.HasNoKey(); // La tabla/vista no tiene clave primaria definida
+            }
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
@@ -660,6 +692,58 @@ public class ReportesDbContext : DbContext
 
             entity.Property(e => e.FechaVenta)
                 .HasColumnName("FECHA_VENTA")
+                .HasColumnType(TipoDatetime2);
+
+            entity.Property(e => e.FechaCarga)
+                .HasColumnName(ColumnaFechaCarga)
+                .HasColumnType(TipoDatetime2);
+        });
+
+        // Configurar la entidad DetalleRequerimiento (Reporte de Requerimientos)
+        modelBuilder.Entity<DetalleRequerimiento>(entity =>
+        {
+            entity.ToTable("sl_rp_requerimientos");
+            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+
+            // Configuración explícita de tipos numéricos según estructura real de la tabla
+            entity.Property(e => e.Solicitud)
+                .HasColumnName("SOLICITUD")
+                .HasColumnType(TipoInt);
+
+            entity.Property(e => e.IdEstado)
+                .HasColumnName("ID_ESTADO")
+                .HasColumnType(TipoSmallint);
+
+            entity.Property(e => e.IdTipoEvento)
+                .HasColumnName("ID_TIPO_EVENTO")
+                .HasColumnType(TipoSmallint);
+
+            entity.Property(e => e.IdSolicitante)
+                .HasColumnName("ID_SOLICITANTE")
+                .HasColumnType(TipoInt);
+
+            // Configuración explícita del tipo de columna ID_SPONSOR como smallint
+            entity.Property(e => e.IdSponsor)
+                .HasColumnName("ID_SPONSOR")
+                .HasColumnType(TipoSmallint);
+
+            entity.Property(e => e.IdGestorSolicitud)
+                .HasColumnName("ID_GESTOR_SOLICITUD")
+                .HasColumnType(TipoSmallint);
+
+            // Configuración del campo JSON dinámico (códigos para filtrado)
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración explícita de campos datetime2
+            entity.Property(e => e.FechaNotificacionRequerimiento)
+                .HasColumnName("FECHA_NOTIFICACION_REQUERIMIENTO")
                 .HasColumnType(TipoDatetime2);
 
             entity.Property(e => e.FechaCarga)

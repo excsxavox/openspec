@@ -2687,6 +2687,220 @@
 				}
 			],
 			"description": "Endpoints relacionados con el Reporte de Digitalización.\n\n**Propósito:**\nProveer un listado consolidado de registros de digitalización que permita consultar el estado de los procesos de digitalización de documentos, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 10 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_DIGITALIZACION (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `productos`: Lista de IDs de productos (filtra por ID_PRODUCTO)\n- `planes`: Lista de IDs de planes (filtra por ID_PLAN)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `estado`: Estado de digitalización (filtra por ESTADO) - búsqueda exacta\n\n**Filtros dinámicos de zonificación:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON):\n- `zona`: Filtro por zona\n- `sucursal`: Filtro por sucursal\n- `agencia`: Filtro por agencia\n- `region`: Filtro por región\n- `provincia`: Filtro por provincia\n- `ciudad`: Filtro por ciudad\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
+		},
+		{
+			"name": "Reporte de Requerimientos",
+			"item": [
+				{
+					"name": "Consultar Requerimientos - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"estados\": null,\n  \"tiposSolicitud\": null,\n  \"sponsors\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/requerimientos/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"requerimientos",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Requerimientos con paginación.\n\n**Propósito:**\nProveer un listado de requerimientos que permita consultar el estado de los requerimientos notificados, realizar seguimiento administrativo y de control.\n\n**Filtros obligatorios:**\n- `fechaHasta`: Fecha final del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Filtra por FECHA_NOTIFICACION_REQUERIMIENTO\n\n**Filtros opcionales:**\n- `fechaDesde`: Fecha inicial del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Si no se envía o es null, no se aplica filtro de fecha desde. Filtra por FECHA_NOTIFICACION_REQUERIMIENTO\n- `estados`: Lista de IDs de estados (filtra por ID_ESTADO)\n- `tiposSolicitud`: Lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n\n**Filtros dinámicos:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON) mediante el campo `FiltrosDinamicos`.\n\n**17 Campos del reporte:**\n1. SOLICITUD\n2. TIPO_SOLICITUD\n3. ESTADO\n4. ID_ESTADO\n5. ID_TIPO_EVENTO\n6. ID_SOLICITANTE\n7. IDENTIFICACION_SOLICITANTE\n8. NOMBRE_SOLICITANTE\n9. TELEFONO_SOLICITANTE\n10. RELACION_TITULAR\n11. ID_SPONSOR\n12. SPONSOR\n13. FECHA_NOTIFICACION_REQUERIMIENTO\n14. ID_GESTOR_SOLICITUD\n15. GESTOR_SOLICITUD\n16. OBSERVACION\n17. OBSERVACION_FECHA_USUARIO\n\n**Reglas de negocio:**\n- El filtro de fechas se aplica SOLO sobre FECHA_NOTIFICACION_REQUERIMIENTO\n- Los filtros dinámicos se aplican sobre las columnas ID_JSON y DESCRIPCION_JSON"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Requerimientos - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"estados\": [\"1\", \"2\"],\n  \"tiposSolicitud\": [\"1\", \"2\"],\n  \"sponsors\": [\"1\", \"2\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/requerimientos/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"requerimientos",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Requerimientos sin paginación (retorna todos los registros).\n\n**Uso:**\nCuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que coincidan con los filtros aplicados.\n\n**Ejemplo de filtros:**\n- Filtro por estados específicos\n- Filtro por tipos de solicitud\n- Filtro por sponsors\n- Filtro por rango de fechas\n- Filtros dinámicos\n\n**Nota:**\nPara exportaciones grandes, es recomendable usar el endpoint de exportación directamente."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Requerimientos - Con Filtros Completos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"estados\": [\"1\", \"2\"],\n  \"tiposSolicitud\": [\"1\", \"2\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"zona\": \"1\",\n  \"sucursal\": \"10\",\n  \"provincia\": \"5\",\n  \"ciudad\": \"15\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/requerimientos/consultar?pagina=1&tamanoPagina=50",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"requerimientos",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "50"
+								}
+							]
+						},
+						"description": "Consulta con todos los filtros disponibles: estados, tiposSolicitud, sponsors y filtros dinámicos de zonificación."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Requerimientos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE REQUERIMIENTOS\",\n  \"nombreArchivo\": \"RptRequerimientos_BancoInternacional_aleon_19122025_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"estados\": [\"1\"],\n    \"tiposSolicitud\": [\"1\"],\n    \"sponsors\": [\"9\"],\n    \"zona\": \"1\",\n    \"provincia\": \"5\",\n    \"ciudad\": \"15\"\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/requerimientos/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"requerimientos",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Requerimientos a Excel.\n\n**Nomenclatura del archivo:**\n`RptRequerimientos_[NombreSponsor]_[usuario]_[fechadeconsulta]_[numsecuencial].xlsx`\n\nEjemplo: `RptRequerimientos_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Estructura del Excel exportado:**\n- Encabezado con logo Nexsa y logo Sponsor (si está configurado)\n- Título del reporte: \"REPORTE DE REQUERIMIENTOS\"\n- Texto de filtros aplicados:\n  - Periodo seleccionado: {FechaDesde} - {FechaHasta}\n  - Estados: {Estados}\n  - Tipos de Solicitud: {TiposSolicitud}\n  - Sponsors: {Sponsors}\n  - Filtros de zonificación aplicados\n- Tabla con las 17 columnas del reporte\n\n**Campos exportados:**\nLos 17 campos del reporte en el orden especificado:\n1. SOLICITUD\n2. TIPO_SOLICITUD\n3. ESTADO\n4. ID_ESTADO\n5. ID_TIPO_EVENTO\n6. ID_SOLICITANTE\n7. IDENTIFICACION_SOLICITANTE\n8. NOMBRE_SOLICITANTE\n9. TELEFONO_SOLICITANTE\n10. RELACION_TITULAR\n11. ID_SPONSOR\n12. SPONSOR\n13. FECHA_NOTIFICACION_REQUERIMIENTO\n14. ID_GESTOR_SOLICITUD\n15. GESTOR_SOLICITUD\n16. OBSERVACION\n17. OBSERVACION_FECHA_USUARIO\n\n**Nota:**\nEl nombre del archivo debe ser generado por el frontend y enviado en el campo `nombreArchivo`."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Requerimientos.\n\n**Propósito:**\nProveer un listado consolidado de requerimientos que permita consultar el estado de los requerimientos notificados, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 17 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_NOTIFICACION_REQUERIMIENTO (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `estados`: Lista de IDs de estados (filtra por ID_ESTADO)\n- `tiposSolicitud`: Lista de IDs de tipos de solicitud (filtra por ID_TIPO_EVENTO)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n\n**Filtros dinámicos de zonificación:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON):\n- `zona`: Filtro por zona\n- `sucursal`: Filtro por sucursal\n- `agencia`: Filtro por agencia\n- `region`: Filtro por región\n- `provincia`: Filtro por provincia\n- `ciudad`: Filtro por ciudad\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
 		}
 	],
 	"event": [

@@ -15,14 +15,6 @@ public class ServicioValidacionArchivo : IServicioValidacionArchivo
         ".pdf", ".jpg", ".jpeg", ".png"
     };
 
-    private static readonly HashSet<string> ContentTypesPermitidos = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "application/pdf",
-        "image/jpeg",
-        "image/jpg",
-        "image/png"
-    };
-
     public ServicioValidacionArchivo(
         IConfiguration configuration)
     {

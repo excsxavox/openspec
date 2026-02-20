@@ -63,7 +63,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         }
     }
 
-    public async Task<(string? NumeroCertificado, long? VentaId)> RegistrarPersonaEnAffinityAsync(
+    public async Task<(string? NumeroCertificado, long? ContractId)> RegistrarPersonaEnAffinityAsync(
         Venta venta,
         DatosCliente datosTitular,
         Interviniente? intervinienteFacturacion,
@@ -109,7 +109,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var (_, detailPlanIdAffinity) = await ObtenerIdsSponsorYPlanAffinityAsync(venta, cancellationToken);
             
             // Obtener idTipoPago desde el método de pago
-            var (idTipoPago, _, _, _) = _dependencias.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
+            var (idTipoPago, _, _, _) = await _dependencias.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodoPagoActivo, cancellationToken);
             
             // OPTIMIZACIÓN: Paralelizar obtención de códigos de identificación para titular y contratante
             var codigoIdentificacionTitular = ValoresAdicionales.Cedula;
@@ -132,10 +132,10 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 codigoIdentificacionTitular, datosContratanteCompletos.CodigoIdentificacion);
             var registrarPersonaRequest = _dependencias.ConstruccionRequestServicio.ConstruirRequestRegistrarPersona(datosRequest);
             
-            (string? numeroCertificado, long? ventaId) = await EnviarRegistroPersonaAsync(
+            (string? numeroCertificado, long? contractId) = await EnviarRegistroPersonaAsync(
                 registrarPersonaRequest, cancellationToken);
             
-            return (numeroCertificado, ventaId);
+            return (numeroCertificado, contractId);
         }
         catch (Exception ex)
         {
@@ -242,7 +242,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
     }
 
 
-    private async Task<(string? numeroCertificado, long? ventaId)> EnviarRegistroPersonaAsync(
+    private async Task<(string? numeroCertificado, long? contractId)> EnviarRegistroPersonaAsync(
         object registrarPersonaRequest,
         CancellationToken cancellationToken)
     {
@@ -345,16 +345,17 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 { "JsonBody", jsonBody.Length > 1000 ? string.Concat(jsonBody.AsSpan(0, 1000), "...") : jsonBody }
             });
         
-        var (numeroCertificado, ventaId) = await EnviarRegistroAffinityAsync(
+        var (numeroCertificado, contractId) = await EnviarRegistroAffinityAsync(
             registrarPropiedadRequest,
             async (json, ct) => await _dependencias.CatalogosGrpcClient.RegistrarPropiedadAsync(json, ct),
             "propiedad",
             cancellationToken);
         
-        return (numeroCertificado, ventaId);
+        return (numeroCertificado, contractId);
     }
 
-    private async Task<(string? numeroCertificado, long? ventaId)> EnviarRegistroAffinityAsync(
+
+    private async Task<(string? numeroCertificado, long? contractId)> EnviarRegistroAffinityAsync(
         object request,
         Func<string, CancellationToken, Task<CatalogoRespuestaDto>> llamadaGrpc,
         string tipoRegistro,
@@ -374,30 +375,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
 
             var respuesta = JsonSerializer.Deserialize<JsonElement>(respuestaGrpc.DatosJson);
 
-            string? numeroCertificado = null;
-            long? ventaId = null;
-
-            if (respuesta.TryGetProperty(ClavesJsonCore.NumeroCertificadoIngles, out var certElement) ||
-                respuesta.TryGetProperty(ClavesJsonCore.NumeroCertificado, out certElement) ||
-                respuesta.TryGetProperty(ClavesJsonCore.NumeroCertificadoSnakeCase, out certElement))
-            {
-                numeroCertificado = certElement.GetString();
-            }
-
-            if (respuesta.TryGetProperty(ClavesJsonCore.VentaId, out var ventaIdElement) &&
-                ventaIdElement.ValueKind == JsonValueKind.Number)
-            {
-                ventaId = ventaIdElement.GetInt64();
-            }
-            else if ((respuesta.TryGetProperty(ClavesJsonCore.ContratoId, out var contratoIdElement) ||
-                      respuesta.TryGetProperty(ClavesJsonCore.ContratoIdSnakeCase, out contratoIdElement) ||
-                      respuesta.TryGetProperty(ClavesJsonCore.ContratoIdPascalCase, out contratoIdElement)) &&
-                     contratoIdElement.ValueKind == JsonValueKind.Number)
-            {
-                ventaId = contratoIdElement.GetInt64();
-            }
-
-            return (numeroCertificado, ventaId);
+            return RespuestaAffinityHelper.ExtraerDatosRespuesta(respuesta);
         }
         catch (Exception ex)
         {

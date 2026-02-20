@@ -65,7 +65,7 @@ public record TitularAffinityRequest(
 public class RegistrarPersonaAffinityResponse
 {
     [JsonPropertyName("contract_id")]
-    public long? VentaId { get; set; }
+    public long? ContractId { get; set; }
 
     [JsonPropertyName("person_id")]
     public long? PersonaId { get; set; }
@@ -167,7 +167,7 @@ public record SucursalAffinityRequest(
 public class RegistrarPropiedadAffinityResponse
 {
     [JsonPropertyName("contract_id")]
-    public long? ContratoId { get; set; }
+    public long? ContractId { get; set; }
 
     [JsonPropertyName("certificate_number")]
     public string? NumeroCertificado { get; set; }

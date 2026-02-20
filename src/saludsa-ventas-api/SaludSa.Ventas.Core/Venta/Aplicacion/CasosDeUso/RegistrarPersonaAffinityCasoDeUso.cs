@@ -76,7 +76,7 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
                 "Persona registrada exitosamente en Affinity",
                 new Dictionary<string, string>
                 {
-                    { "VentaId", response?.VentaId?.ToString() ?? "N/A" },
+                    { "ContractId", response?.ContractId?.ToString() ?? "N/A" },
                     { "Certificado", response?.NumeroCertificado ?? "N/A" }
                 });
 

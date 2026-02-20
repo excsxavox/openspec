@@ -1,8 +1,17 @@
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
+using System.Data.Common;
+using System.Data;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
@@ -17,7 +26,8 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     private readonly IRegistroAffinityServicio _registroAffinityServicio;
     private readonly IConstruccionRequestServicio _construccionRequestServicio;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IRepositorioFactory _repositorioFactory;
+    private readonly IDependenciasAdicionalesEnriquecerCertificado _dependenciasAdicionales;
+    private readonly IObtenerDatosAdicionalesFactory _obtenerDatosAdicionalesFactory;
 
     public EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
         IDependenciasRepositoriosCertificado repositorios,
@@ -25,216 +35,163 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         IRegistroAffinityServicio registroAffinityServicio,
         IConstruccionRequestServicio construccionRequestServicio,
         ILoggerPort loggerEventGrid,
-        IRepositorioFactory repositorioFactory)
+        IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales,
+        IObtenerDatosAdicionalesFactory obtenerDatosAdicionalesFactory)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
         _registroAffinityServicio = registroAffinityServicio ?? throw new ArgumentNullException(nameof(registroAffinityServicio));
         _construccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _repositorioFactory = repositorioFactory ?? throw new ArgumentNullException(nameof(repositorioFactory));
+        _dependenciasAdicionales = dependenciasAdicionales ?? throw new ArgumentNullException(nameof(dependenciasAdicionales));
+        _obtenerDatosAdicionalesFactory = obtenerDatosAdicionalesFactory ?? throw new ArgumentNullException(nameof(obtenerDatosAdicionalesFactory));
     }
 
     public async Task<GenerarCertificadoRequest> EnriquecerDesdeVentaAsync(
         GenerarCertificadoDesdeVentaRequest request,
         CancellationToken cancellationToken = default)
     {
-        // 1. Obtener la venta usando el servicio refactorizado
-        var venta = await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
-
-        // 2. Obtener idEmpresa (IdAffinity) desde CompaniaNegocio usando gRPC
-        var idEmpresa = await _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(venta.IdCompania, cancellationToken);
-
-        // 3. Calcular idTipoCliente
-        var idTipoCliente = CalcularIdTipoCliente(venta);
+        // 1. Obtener datos básicos de la venta
+        var datosBasicos = await ObtenerDatosBasicosVentaAsync(request, cancellationToken);
         
-        _loggerEventGrid.Info(
-            "Cálculo de idTipoCliente para consulta de plantillas",
-            new Dictionary<string, string>
-            {
-                { "IdClienteTipoContratante", venta.IdClienteTipoContratante.ToString() },
-                { "IdClienteTipoTitular", venta.IdClienteTipoTitular.ToString() },
-                { "SonIguales", (venta.IdClienteTipoContratante == venta.IdClienteTipoTitular).ToString() },
-                { "IdTipoClienteCalculado", idTipoCliente.ToString() },
-                { "IdVentas", venta.IdVentas.ToString() }
-            });
-
-        // 4. Obtener datos del cliente titular usando el servicio refactorizado
-        var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+        // 2. Obtener datos de documento y método de pago
+        var datosDocumentoYPago = await ObtenerDatosDocumentoYPagoAsync(request.IdVentas, datosBasicos.Venta, cancellationToken);
         
-        // 5. Obtener datos del interviniente de facturación
-        var intervinienteFacturacion = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
-            venta.IdIntervinienteTipoFacturacion, cancellationToken);
-
-        // 6. Obtener documentos (buscar certificado)
-        var documentos = await _repositorios.DocumentoRepositorio.ObtenerPorIdVentasAsync(request.IdVentas, cancellationToken);
-        var documentoCertificado = documentos.FirstOrDefault(d => 
-            d.IdCatTipoDocumento == ValoresConstantes.IdCatTipoDocumentoCertificado && d.Activo);
-
-        // 7. Obtener métodos de pago usando el servicio refactorizado
-        var metodosPago = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
-        var metodoPagoActivo = metodosPago.FirstOrDefault(mp => mp.Activo);
-
-        // 8. Extraer datos del método de pago usando el servicio refactorizado
-        var (idTipoPago, tipoCuenta, numeroCuenta, _) = _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
-
-        // 9. Construir NumeroPoliza desde IdContratoAffinity (contract_id de Affinity)
-        var numeroPoliza = documentoCertificado?.IdContratoAffinity.HasValue == true
-            ? documentoCertificado.IdContratoAffinity.Value.ToString()
-            : null;
-
-        // 10. Obtener nombre del plan usando el servicio refactorizado
-        var nombrePlan = await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerNombrePlanAsync(venta.IdPlan, idEmpresa, cancellationToken);
-
-        // 11. Construir el request enriquecido usando el servicio refactorizado
+        // 3. Obtener información del plan
+        var informacionPlan = await ObtenerInformacionPlanAsync(datosBasicos.Venta, datosBasicos.IdEmpresa, cancellationToken);
+        
+        // 4. Obtener datos adicionales según el tipo de plan
+        var casoDeUsoAdicionales = _obtenerDatosAdicionalesFactory.ObtenerCasoDeUso(
+            informacionPlan.EsPersona,
+            datosBasicos.IdTipoCliente);
+        
+        var datosAdicionales = await casoDeUsoAdicionales.ObtenerDatosAdicionalesAsync(
+            datosBasicos.Venta,
+            datosBasicos.DatosTitular,
+            cancellationToken);
+        
+        // 5. Construir el request enriquecido
         var datosRequest = new DatosRequestEnriquecidoDesdeVenta(
             Request: request,
-            Venta: venta,
-            IdEmpresa: idEmpresa,
-            IdTipoCliente: idTipoCliente,
-            DatosTitular: datosTitular,
-            IntervinienteFacturacion: intervinienteFacturacion,
-            IdTipoPago: idTipoPago,
-            TipoCuenta: tipoCuenta,
-            NumeroCuenta: numeroCuenta,
-            NombrePlan: nombrePlan,
-            NumeroPoliza: numeroPoliza,
-            NumeroCertificado: documentoCertificado?.NumeroCertificado,
-            IdGeneradoPorUsuario: documentoCertificado?.IdGeneradoPorUsuario);
+            Venta: datosBasicos.Venta,
+            IdEmpresa: datosBasicos.IdEmpresa,
+            IdTipoCliente: datosBasicos.IdTipoCliente,
+            DatosTitular: datosBasicos.DatosTitular,
+            DatosContratante: datosAdicionales.DatosContratante,
+            IntervinienteFacturacion: datosBasicos.IntervinienteFacturacion,
+            IdTipoPago: datosDocumentoYPago.IdTipoPago,
+            TipoCuenta: datosDocumentoYPago.TipoCuenta,
+            NumeroCuenta: datosDocumentoYPago.NumeroCuenta,
+            NombrePlan: informacionPlan.NombrePlan,
+            IsContentCovered: informacionPlan.IsContentCovered,
+            IsStructureCovered: informacionPlan.IsStructureCovered,
+            NumeroPoliza: datosDocumentoYPago.NumeroPoliza,
+            NumeroCertificado: datosDocumentoYPago.NumeroCertificado,
+            IdGeneradoPorUsuario: datosDocumentoYPago.IdGeneradoPorUsuario,
+            AseguradoNombresCompletos: datosAdicionales.AseguradoNombresCompletos,
+            AseguradoEmail: datosAdicionales.AseguradoEmail,
+            AseguradoTelefono: datosAdicionales.AseguradoTelefono,
+            AseguradoCiudad: datosAdicionales.AseguradoCiudad,
+            AseguradoIdentificacion: datosAdicionales.AseguradoIdentificacion,
+            SolicitanteDireccion: datosAdicionales.SolicitanteDireccion,
+            SolicitanteEmail: datosAdicionales.SolicitanteEmail);
         
         return _construccionRequestServicio.ConstruirRequestDesdeVenta(datosRequest);
     }
 
     /// <summary>
-    /// Enriquece un GenerarCertificadoRequest desde una venta con registro en Affinity.
-    /// Consulta el catálogo de planes para determinar si usar registrar-persona o registrar-bienes.
-    /// Obtiene el número de certificado y el id de contrato desde Affinity.
+    /// Obtiene los datos básicos de la venta: venta, idEmpresa, datosTitular, intervinienteFacturacion e idTipoCliente
     /// </summary>
-    public async Task<GenerarCertificadoRequest> EnriquecerDesdeVentaConRegistroAsync(
+    private async Task<(Venta Venta, int? IdEmpresa, DatosCliente DatosTitular, Interviniente? IntervinienteFacturacion, long IdTipoCliente)> ObtenerDatosBasicosVentaAsync(
         GenerarCertificadoDesdeVentaRequest request,
-        Guid? idUsuario,
-        Guid? idCompaniaDelToken,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
-        // 1. Obtener la venta usando el servicio refactorizado
         var venta = await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
-
-        // 2. Obtener idEmpresa (IdAffinity) desde CompaniaNegocio usando gRPC
-        // Priorizar idCompaniaDelToken si está disponible, sino usar venta.IdCompania
-        var idCompaniaParaBuscar = idCompaniaDelToken ?? venta.IdCompania;
-        var idEmpresaNullable = await _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(idCompaniaParaBuscar, cancellationToken);
+        var idEmpresa = await _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(venta.IdCompania, cancellationToken);
+        var idTipoCliente = CalcularIdTipoCliente(venta);
+        var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+        var intervinienteFacturacion = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
+            venta.IdIntervinienteTipoFacturacion, cancellationToken);
         
-        if (!idEmpresaNullable.HasValue)
+        return (venta, idEmpresa, datosTitular, intervinienteFacturacion, idTipoCliente);
+    }
+
+    /// <summary>
+    /// Obtiene los datos del documento certificado y del método de pago
+    /// </summary>
+    private async Task<(long IdTipoPago, string? TipoCuenta, string? NumeroCuenta, string? NumeroPoliza, string? NumeroCertificado, Guid? IdGeneradoPorUsuario)> ObtenerDatosDocumentoYPagoAsync(
+        Guid idVentas,
+        Venta venta,
+        CancellationToken cancellationToken)
+    {
+        var documentos = await _repositorios.DocumentoRepositorio.ObtenerPorIdVentasAsync(idVentas, cancellationToken);
+        var documentoCertificado = documentos.FirstOrDefault(d => 
+            d.IdCatTipoDocumento == ValoresConstantes.IdCatTipoDocumentoCertificado && d.Activo);
+        
+        var metodosPago = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
+        var metodoPagoActivo = metodosPago.FirstOrDefault(mp => mp.Activo);
+        var (idTipoPago, tipoCuenta, numeroCuenta, _) = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodoPagoActivo, cancellationToken);
+        
+        var numeroPoliza = documentoCertificado?.IdContratoAffinity.HasValue == true
+            ? documentoCertificado.IdContratoAffinity.Value.ToString()
+            : null;
+        
+        return (idTipoPago, tipoCuenta, numeroCuenta, numeroPoliza, documentoCertificado?.NumeroCertificado, documentoCertificado?.IdGeneradoPorUsuario);
+    }
+
+    /// <summary>
+    /// Obtiene la información del plan: tipo (bienes/persona), nombre y propiedades de cobertura
+    /// </summary>
+    private async Task<(bool EsPersona, string? NombrePlan, bool? IsContentCovered, bool? IsStructureCovered)> ObtenerInformacionPlanAsync(
+        Venta venta,
+        int? idEmpresa,
+        CancellationToken cancellationToken)
+    {
+        if (!idEmpresa.HasValue)
         {
-            throw new InvalidOperationException(
-                $"No se pudo obtener el idSponsor (IdAffinity) para la compañía {idCompaniaParaBuscar}. " +
-                "El idSponsor debe obtenerse del token del usuario o de la venta.");
+            throw new InvalidOperationException($"No se puede determinar el tipo de plan: idEmpresa es requerido para la venta {venta.IdVentas}");
         }
         
-        int idEmpresa = idEmpresaNullable.Value;
-
-        (bool esPersona, string? nombrePlanDesdeCatalogo) = await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerTipoPlanYNombreDesdeCatalogoAsync(
-            (long)idEmpresa, 
+        var (esPersona, nombrePlan) = await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerTipoPlanYNombreDesdeCatalogoAsync(
+            (long)idEmpresa.Value, 
             venta.IdGrupoProducto, 
             venta.IdPlan,
             venta.IdVentas,
             cancellationToken);
-
-        // 4-9. Obtener todos los datos necesarios para el registro
-        var datosRegistro = await ObtenerDatosParaRegistroAsync(venta, cancellationToken);
-
-        // 10. Registrar en Affinity (persona o bienes) para obtener número de certificado y id de contrato
-        (string? numeroCertificado, long? idContratoAffinity) = await _registroAffinityServicio.RegistrarEnAffinitySegunTipoAsync(
-            esPersona, venta, datosRegistro, cancellationToken);
-
-        // 11. Obtener nombre del plan (usar el del catálogo o fallback)
-        var nombrePlan = nombrePlanDesdeCatalogo ?? await _serviciosObtencionDatos.ObtencionDatosPlanServicio.ObtenerNombrePlanAsync(venta.IdPlan, (int?)idEmpresa, cancellationToken);
-
-        // 12. Construir el request enriquecido usando el servicio refactorizado
-        var datosRequestConRegistro = new DatosRequestEnriquecidoConRegistro(
-            Request: request,
-            Venta: venta,
-            IdEmpresa: idEmpresa,
-            DatosRegistro: datosRegistro,
-            NumeroCertificado: numeroCertificado,
-            IdContratoAffinity: idContratoAffinity,
-            PlanNombre: nombrePlan,
-            IdUsuario: idUsuario);
         
-        return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
-    }
-
-    /// <summary>
-    /// Obtiene todos los datos necesarios para el registro en Affinity
-    /// OPTIMIZACIÓN: Usa instancias separadas de repositorios para paralelizar consultas independientes
-    /// IMPORTANTE: Los servicios inyectados (ObtencionDatosClienteServicio, ObtencionMetodosPagoServicio) 
-    /// usan repositorios con DbContext scoped compartido, por lo que deben ejecutarse secuencialmente
-    /// </summary>
-    private async Task<DatosRegistroAffinity> ObtenerDatosParaRegistroAsync(Venta venta, CancellationToken cancellationToken)
-    {
-        // Crear instancias separadas de repositorios para paralelizar consultas independientes
-        var intervinienteRepositorio1 = await _repositorioFactory.CrearIntervinienteRepositorioAsync(cancellationToken);
-        var clienteRepositorio2 = await _repositorioFactory.CrearClienteRepositorioAsync(cancellationToken);
+        bool? isContentCovered = null;
+        bool? isStructureCovered = null;
         
-        // IMPORTANTE: Los servicios inyectados usan repositorios con DbContext scoped compartido,
-        // por lo que deben ejecutarse secuencialmente para evitar errores de concurrencia
-        var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
-        var metodosPago = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
-        
-        // Paralelizar solo las consultas que usan repositorios separados
-        var intervinienteFacturacionTask = intervinienteRepositorio1.ObtenerPorIdAsync(
-            venta.IdIntervinienteTipoFacturacion, cancellationToken);
-        var clienteTitularTask = clienteRepositorio2.ObtenerPorIdAsync(
-            venta.IdClienteTipoTitular, cancellationToken);
-        
-        // Esperar las consultas paralelas que usan repositorios separados
-        await Task.WhenAll(intervinienteFacturacionTask, clienteTitularTask);
-        
-        var intervinienteFacturacion = await intervinienteFacturacionTask;
-        var clienteTitular = await clienteTitularTask;
-        
-        // Validar que el interviniente de facturación existe y está activo
-        if (intervinienteFacturacion == null)
+        try
+        {
+            var planDetalle = await _dependenciasAdicionales.ServicioCatalogos.ObtenerPlanPorIdAsync(
+                (long)venta.IdPlan, 
+                (long)idEmpresa.Value, 
+                cancellationToken);
+            
+            if (planDetalle != null)
+            {
+                isContentCovered = planDetalle.IsContentCovered;
+                isStructureCovered = planDetalle.IsStructureCovered;
+            }
+        }
+        catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Interviniente de facturación no encontrado o inactivo",
-                null,
-                new Dictionary<string, string>
-                {
-                    { "IdIntervinienteTipoFacturacion", venta.IdIntervinienteTipoFacturacion.ToString() },
-                    { "IdVentas", venta.IdVentas.ToString() }
-                });
-            throw new InvalidOperationException(
-                $"No se encontró el interviniente de facturación con ID {venta.IdIntervinienteTipoFacturacion}. " +
-                "El registro puede no existir o estar inactivo.");
+                "Error al obtener propiedades de cobertura del plan",
+                ex);
         }
         
-        var metodoPagoActivo = metodosPago.FirstOrDefault(mp => mp.Activo);
-        var (idTipoPago, tipoCuenta, numeroCuenta, _) = _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPago(metodoPagoActivo);
-        var idTipoCliente = CalcularIdTipoCliente(venta);
-
-        return new DatosRegistroAffinity
-        {
-            DatosTitular = datosTitular,
-            IntervinienteFacturacion = intervinienteFacturacion,
-            MetodoPagoActivo = metodoPagoActivo,
-            IdTipoPago = idTipoPago,
-            TipoCuentaValor = tipoCuenta,
-            NumeroCuentaValor = numeroCuenta,
-            IdTipoCliente = (int)idTipoCliente,
-            ClienteTitular = clienteTitular
-        };
+        return (esPersona, nombrePlan, isContentCovered, isStructureCovered);
     }
 
     /// <summary>
-    /// Calcula el idTipoCliente comparando los IDs de cliente contratante y titular
+    /// Calcula el idTipoCliente comparando los IDs de cliente contratante y titular.
     /// </summary>
     private static long CalcularIdTipoCliente(Venta venta)
     {
-        // Si IdClienteTipoContratante == IdClienteTipoTitular → idTipoCliente = 1
-        // Si IdClienteTipoContratante != IdClienteTipoTitular → idTipoCliente = 2
-        return venta.IdClienteTipoContratante == venta.IdClienteTipoTitular 
-            ? ValoresAdicionales.IdTipoClienteMismoContratanteTitular 
+        return venta.IdClienteTipoContratante == venta.IdClienteTipoTitular
+            ? ValoresAdicionales.IdTipoClienteMismoContratanteTitular
             : ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes;
     }
 }
