@@ -74,7 +74,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             TipoCuenta: datos.TipoCuenta,
             NumeroCuenta: datos.NumeroCuenta,
             DirectorioBase: null,
-            EstadoVentaCodigo: datos.Venta.IdCatEstado,
+            EsReimpresion: false,
             NumeroCertificado: datos.NumeroCertificado,
             IdVentas: datos.Request.IdVentas,
             IdGeneradoPorUsuario: datos.IdGeneradoPorUsuario);
@@ -145,7 +145,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             TipoCuenta: datos.DatosRegistro.TipoCuentaValor,
             NumeroCuenta: datos.DatosRegistro.NumeroCuentaValor,
             DirectorioBase: null,
-            EstadoVentaCodigo: datos.Venta.IdCatEstado,
+            EsReimpresion: false,
             NumeroCertificado: datos.NumeroCertificado,
             IdVentas: datos.Request.IdVentas,
             IdGeneradoPorUsuario: datos.IdUsuario,

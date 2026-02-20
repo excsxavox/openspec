@@ -129,7 +129,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         html = _servicioProcesamientoHtml.LimpiarVariablesNoReemplazadas(html);
 
         html = _servicioMarcaAgua.AplicarMarcaAguaSiCorresponde(
-            html, request.EstadoVentaCodigo, _servicioImagenes.ObtenerUrlMarcaAgua());
+            html, request.EsReimpresion, _servicioImagenes.ObtenerUrlMarcaAgua());
 
         html = await _servicioImagenes.ProcesarImagenesEnHtmlAsync(html, cancellationToken);
 

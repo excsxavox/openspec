@@ -52,10 +52,10 @@ public record GenerarCertificadoRequest(
     string? DirectorioBase = null,
     
     /// <summary>
-    /// Estado de la venta. Si es "PREVENTA", NO se agrega marca de agua.
-    /// Para cualquier otro valor (o si no se envía), se agrega marca de agua al certificado.
+    /// Indica si el certificado es una reimpresión (ya fue generado previamente con número de certificado).
+    /// Si es true, se aplica marca de agua. Si es false, el certificado se genera sin marca de agua.
     /// </summary>
-    string? EstadoVentaCodigo = null,
+    bool EsReimpresion = false,
     
     /// <summary>
     /// Número de certificado para reemplazar en las plantillas.

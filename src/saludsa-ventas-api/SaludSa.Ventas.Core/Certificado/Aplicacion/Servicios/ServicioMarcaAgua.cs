@@ -2,11 +2,10 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 
 /// <summary>
 /// Servicio para gestionar la marca de agua y el número de certificado en el HTML generado.
-/// La marca de agua se aplica a todos los certificados excepto los que están en estado PREVENTA.
+/// La marca de agua se aplica solo en reimpresiones (cuando el certificado ya fue generado previamente).
 /// </summary>
 public class ServicioMarcaAgua : IServicioMarcaAgua
 {
-    private const string ESTADO_PREVENTA = "PREVENTA";
 
     /// <summary>
     /// Patrones de texto que representan el placeholder del número de certificado en las plantillas HTML.
@@ -46,12 +45,12 @@ public class ServicioMarcaAgua : IServicioMarcaAgua
     }
 
     /// <inheritdoc />
-    public string AplicarMarcaAguaSiCorresponde(string html, string? estadoVentaCodigo, string urlMarcaAgua)
+    public string AplicarMarcaAguaSiCorresponde(string html, bool esReimpresion, string urlMarcaAgua)
     {
         if (string.IsNullOrEmpty(html))
             return html;
 
-        if (EsPreventa(estadoVentaCodigo))
+        if (!esReimpresion)
             return html;
 
         if (string.IsNullOrWhiteSpace(urlMarcaAgua))
@@ -59,15 +58,6 @@ public class ServicioMarcaAgua : IServicioMarcaAgua
 
         return InsertarMarcaAgua(html, urlMarcaAgua);
     }
-
-    /// <summary>
-    /// Determina si el estado de la venta corresponde a PREVENTA
-    /// </summary>
-    /// <param name="estadoVentaCodigo">Código del estado de la venta</param>
-    /// <returns>True si el estado es PREVENTA, false en caso contrario</returns>
-    private static bool EsPreventa(string? estadoVentaCodigo) =>
-        !string.IsNullOrWhiteSpace(estadoVentaCodigo) &&
-        estadoVentaCodigo.Equals(ESTADO_PREVENTA, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Inserta el CSS y la imagen de marca de agua en el HTML del certificado

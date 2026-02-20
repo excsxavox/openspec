@@ -23,6 +23,7 @@ public class ObtencionMetodosPagoServicioPruebasUnitarias
     private readonly Mock<IContactoRepositorio> _mockContactoRepositorio;
     private readonly Mock<IInmuebleRepositorio> _mockInmuebleRepositorio;
     private readonly Mock<ISeguridadGrpcClient> _mockSeguridadGrpcClient;
+    private readonly Mock<ICatalogosGrpcClient> _mockCatalogosGrpcClient;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly DependenciasRepositoriosVenta _repositorios;
 
@@ -36,6 +37,7 @@ public class ObtencionMetodosPagoServicioPruebasUnitarias
         _mockContactoRepositorio = new Mock<IContactoRepositorio>();
         _mockInmuebleRepositorio = new Mock<IInmuebleRepositorio>();
         _mockSeguridadGrpcClient = new Mock<ISeguridadGrpcClient>();
+        _mockCatalogosGrpcClient = new Mock<ICatalogosGrpcClient>();
         _mockLogger = new Mock<ILoggerPort>();
 
         _repositorios = new DependenciasRepositoriosVenta(
@@ -53,6 +55,7 @@ public class ObtencionMetodosPagoServicioPruebasUnitarias
         return new ObtencionMetodosPagoServicio(
             _repositorios,
             _mockSeguridadGrpcClient.Object,
+            _mockCatalogosGrpcClient.Object,
             _mockLogger.Object);
     }
 
@@ -62,7 +65,7 @@ public class ObtencionMetodosPagoServicioPruebasUnitarias
     public void Constructor_ConRepositoriosNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtencionMetodosPagoServicio(null!, _mockSeguridadGrpcClient.Object, _mockLogger.Object));
+            new ObtencionMetodosPagoServicio(null!, _mockSeguridadGrpcClient.Object, _mockCatalogosGrpcClient.Object, _mockLogger.Object));
 
         Assert.Equal("repositorios", ex.ParamName);
     }
@@ -71,16 +74,25 @@ public class ObtencionMetodosPagoServicioPruebasUnitarias
     public void Constructor_ConSeguridadGrpcClientNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtencionMetodosPagoServicio(_repositorios, null!, _mockLogger.Object));
+            new ObtencionMetodosPagoServicio(_repositorios, null!, _mockCatalogosGrpcClient.Object, _mockLogger.Object));
 
         Assert.Equal("seguridadGrpcClient", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConCatalogosGrpcClientNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtencionMetodosPagoServicio(_repositorios, _mockSeguridadGrpcClient.Object, null!, _mockLogger.Object));
+
+        Assert.Equal("catalogosGrpcClient", ex.ParamName);
     }
 
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtencionMetodosPagoServicio(_repositorios, _mockSeguridadGrpcClient.Object, null!));
+            new ObtencionMetodosPagoServicio(_repositorios, _mockSeguridadGrpcClient.Object, _mockCatalogosGrpcClient.Object, null!));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }

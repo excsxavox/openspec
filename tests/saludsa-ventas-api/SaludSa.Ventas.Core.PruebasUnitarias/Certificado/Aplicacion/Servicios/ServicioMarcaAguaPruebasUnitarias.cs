@@ -113,7 +113,7 @@ public class ServicioMarcaAguaPruebasUnitarias
     [Fact]
     public void AplicarMarcaAgua_HtmlNull_DeberiaRetornarNull()
     {
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(null!, "ACTIVA", URL_MARCA_AGUA);
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(null!, true, URL_MARCA_AGUA);
         Assert.Null(resultado);
     }
 
@@ -123,22 +123,22 @@ public class ServicioMarcaAguaPruebasUnitarias
     [Fact]
     public void AplicarMarcaAgua_HtmlVacio_DeberiaRetornarVacio()
     {
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(string.Empty, "ACTIVA", URL_MARCA_AGUA);
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(string.Empty, true, URL_MARCA_AGUA);
         Assert.Equal(string.Empty, resultado);
     }
 
     #endregion
 
-    #region AplicarMarcaAguaSiCorresponde - Lógica PREVENTA
+    #region AplicarMarcaAguaSiCorresponde - Lógica de reimpresión
 
     /// <summary>
-    /// Estado PREVENTA NO debería agregar marca de agua
+    /// Primera generación (no reimpresión) NO debería agregar marca de agua
     /// </summary>
     [Fact]
-    public void AplicarMarcaAgua_EstadoPreventa_NoDeberiaAgregarMarcaAgua()
+    public void AplicarMarcaAgua_NoEsReimpresion_NoDeberiaAgregarMarcaAgua()
     {
         var html = "<html><head></head><body><p>Contenido</p></body></html>";
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, "PREVENTA", URL_MARCA_AGUA);
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, false, URL_MARCA_AGUA);
 
         Assert.DoesNotContain("marca-agua-preventa", resultado);
         Assert.DoesNotContain(URL_MARCA_AGUA, resultado);
@@ -146,54 +146,55 @@ public class ServicioMarcaAguaPruebasUnitarias
     }
 
     /// <summary>
-    /// Estado PREVENTA en minúsculas NO debería agregar marca de agua (case insensitive)
+    /// Reimpresión SÍ debería agregar marca de agua
     /// </summary>
     [Fact]
-    public void AplicarMarcaAgua_EstadoPreventaMinusculas_NoDeberiaAgregarMarcaAgua()
+    public void AplicarMarcaAgua_EsReimpresion_DeberiaAgregarMarcaAgua()
     {
         var html = "<html><head></head><body><p>Contenido</p></body></html>";
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, "preventa", URL_MARCA_AGUA);
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, true, URL_MARCA_AGUA);
+
+        Assert.Contains("marca-agua-preventa", resultado);
+        Assert.Contains(URL_MARCA_AGUA, resultado);
+    }
+
+    /// <summary>
+    /// Endpoint /generar-desde-venta: siempre sin marca de agua (esReimpresion = false)
+    /// </summary>
+    [Fact]
+    public void AplicarMarcaAgua_FlujoGenerarDesdeVenta_SiempreSinMarcaAgua()
+    {
+        var html = "<html><head></head><body><p>Certificado desde venta</p></body></html>";
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, false, URL_MARCA_AGUA);
 
         Assert.DoesNotContain("marca-agua-preventa", resultado);
         Assert.Equal(html, resultado);
     }
 
     /// <summary>
-    /// Estado ACTIVA SÍ debería agregar marca de agua
+    /// Endpoint /generar primera vez: sin marca de agua (esReimpresion = false)
     /// </summary>
     [Fact]
-    public void AplicarMarcaAgua_EstadoActiva_DeberiaAgregarMarcaAgua()
+    public void AplicarMarcaAgua_FlujoGenerarPrimeraVez_SinMarcaAgua()
     {
-        var html = "<html><head></head><body><p>Contenido</p></body></html>";
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, "ACTIVA", URL_MARCA_AGUA);
+        var html = "<html><head></head><body><p>Certificado primera generación</p></body></html>";
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, false, URL_MARCA_AGUA);
 
-        Assert.Contains("marca-agua-preventa", resultado);
-        Assert.Contains(URL_MARCA_AGUA, resultado);
+        Assert.DoesNotContain("marca-agua-preventa", resultado);
+        Assert.Equal(html, resultado);
     }
 
     /// <summary>
-    /// Estado null SÍ debería agregar marca de agua (por defecto se agrega)
+    /// Endpoint /generar con certificado existente: con marca de agua (esReimpresion = true)
     /// </summary>
     [Fact]
-    public void AplicarMarcaAgua_EstadoNull_DeberiaAgregarMarcaAgua()
+    public void AplicarMarcaAgua_FlujoGenerarConCertificadoExistente_ConMarcaAgua()
     {
-        var html = "<html><head></head><body><p>Contenido</p></body></html>";
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, null, URL_MARCA_AGUA);
+        var html = "<html><head></head><body><p>Certificado reimpresión</p></body></html>";
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, true, URL_MARCA_AGUA);
 
         Assert.Contains("marca-agua-preventa", resultado);
         Assert.Contains(URL_MARCA_AGUA, resultado);
-    }
-
-    /// <summary>
-    /// Estado vacío SÍ debería agregar marca de agua
-    /// </summary>
-    [Fact]
-    public void AplicarMarcaAgua_EstadoVacio_DeberiaAgregarMarcaAgua()
-    {
-        var html = "<html><head></head><body><p>Contenido</p></body></html>";
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, "", URL_MARCA_AGUA);
-
-        Assert.Contains("marca-agua-preventa", resultado);
     }
 
     #endregion
@@ -201,13 +202,13 @@ public class ServicioMarcaAguaPruebasUnitarias
     #region AplicarMarcaAguaSiCorresponde - URL marca de agua vacía
 
     /// <summary>
-    /// URL de marca de agua vacía no debería agregar marca de agua
+    /// URL de marca de agua vacía no debería agregar marca de agua aunque sea reimpresión
     /// </summary>
     [Fact]
     public void AplicarMarcaAgua_UrlMarcaAguaVacia_NoDeberiaAgregar()
     {
         var html = "<html><head></head><body><p>Contenido</p></body></html>";
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, "ACTIVA", "");
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, true, "");
         Assert.Equal(html, resultado);
     }
 
@@ -216,13 +217,13 @@ public class ServicioMarcaAguaPruebasUnitarias
     #region AplicarMarcaAguaSiCorresponde - Inserción de CSS e imagen
 
     /// <summary>
-    /// Debería insertar el CSS en el head
+    /// Debería insertar el CSS en el head cuando es reimpresión
     /// </summary>
     [Fact]
     public void AplicarMarcaAgua_ConHead_DeberiaInsertarCssEnHead()
     {
         var html = "<html><head></head><body><p>Contenido</p></body></html>";
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, "ACTIVA", URL_MARCA_AGUA);
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, true, URL_MARCA_AGUA);
 
         Assert.Contains("<head>", resultado);
         Assert.Contains("<style>", resultado);
@@ -230,63 +231,42 @@ public class ServicioMarcaAguaPruebasUnitarias
     }
 
     /// <summary>
-    /// Debería insertar la imagen después del body
+    /// Debería insertar la imagen después del body cuando es reimpresión
     /// </summary>
     [Fact]
     public void AplicarMarcaAgua_ConBody_DeberiaInsertarImgDespuesDeBody()
     {
         var html = "<html><head></head><body><p>Contenido</p></body></html>";
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, "ACTIVA", URL_MARCA_AGUA);
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, true, URL_MARCA_AGUA);
 
         Assert.Contains($"<img src=\"{URL_MARCA_AGUA}\"", resultado);
         Assert.Contains("class=\"marca-agua-preventa\"", resultado);
     }
 
     /// <summary>
-    /// HTML sin head pero con html debería agregar un head con el CSS
+    /// HTML sin head pero con html debería agregar un head con el CSS cuando es reimpresión
     /// </summary>
     [Fact]
     public void AplicarMarcaAgua_SinHead_DeberiaCrearHeadConCss()
     {
         var html = "<html><body><p>Contenido</p></body></html>";
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, "ACTIVA", URL_MARCA_AGUA);
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, true, URL_MARCA_AGUA);
 
         Assert.Contains("<head>", resultado);
         Assert.Contains("<style>", resultado);
     }
 
     /// <summary>
-    /// HTML sin html ni head debería anteponer el CSS
+    /// HTML sin html ni head debería anteponer el CSS cuando es reimpresión
     /// </summary>
     [Fact]
     public void AplicarMarcaAgua_SinHtmlNiHead_DeberiaAnteponerCss()
     {
         var html = "<p>Contenido simple</p>";
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, "ACTIVA", URL_MARCA_AGUA);
+        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, true, URL_MARCA_AGUA);
 
         Assert.Contains("<style>", resultado);
         Assert.Contains("Contenido simple", resultado);
-    }
-
-    #endregion
-
-    #region AplicarMarcaAguaSiCorresponde - Otros estados de venta
-
-    /// <summary>
-    /// Cualquier estado que no sea PREVENTA debería agregar marca de agua
-    /// </summary>
-    [Theory]
-    [InlineData("ACTIVA")]
-    [InlineData("EN_PROCESO")]
-    [InlineData("COMPLETADA")]
-    [InlineData("PENDIENTE")]
-    [InlineData("ANULADA")]
-    public void AplicarMarcaAgua_EstadosNoPreventa_DeberiaAgregarMarcaAgua(string estado)
-    {
-        var html = "<html><head></head><body><p>Test</p></body></html>";
-        var resultado = _servicio.AplicarMarcaAguaSiCorresponde(html, estado, URL_MARCA_AGUA);
-
-        Assert.Contains("marca-agua-preventa", resultado);
     }
 
     #endregion

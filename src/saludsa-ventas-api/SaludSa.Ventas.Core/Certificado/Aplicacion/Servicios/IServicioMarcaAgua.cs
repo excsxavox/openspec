@@ -14,12 +14,13 @@ public interface IServicioMarcaAgua
     string ReemplazarNumeroCertificado(string html, string? numeroCertificado);
 
     /// <summary>
-    /// Agrega marca de agua al HTML si el estado de la venta NO es PREVENTA.
-    /// Solo los certificados en estado PREVENTA van sin marca de agua.
+    /// Aplica marca de agua al HTML solo si es una reimpresión del certificado.
+    /// La primera generación (tanto desde /generar como /generar-desde-venta) va sin marca de agua.
+    /// Las reimpresiones posteriores llevan marca de agua indicando que es copia.
     /// </summary>
     /// <param name="html">HTML del certificado</param>
-    /// <param name="estadoVentaCodigo">Código del estado de la venta</param>
+    /// <param name="esReimpresion">True si el certificado ya fue generado previamente</param>
     /// <param name="urlMarcaAgua">URL de la imagen de marca de agua</param>
-    /// <returns>HTML con marca de agua aplicada si corresponde</returns>
-    string AplicarMarcaAguaSiCorresponde(string html, string? estadoVentaCodigo, string urlMarcaAgua);
+    /// <returns>HTML con marca de agua aplicada si es reimpresión</returns>
+    string AplicarMarcaAguaSiCorresponde(string html, bool esReimpresion, string urlMarcaAgua);
 }

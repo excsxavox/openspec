@@ -54,8 +54,8 @@ public class GenerarCertificadoCasoDeUsoPruebasUnitarias
             .Setup(s => s.ReemplazarNumeroCertificado(It.IsAny<string>(), It.IsAny<string?>()))
             .Returns((string html, string? _) => html);
         _mockServicioMarcaAgua
-            .Setup(s => s.AplicarMarcaAguaSiCorresponde(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string>()))
-            .Returns((string html, string? _, string __) => html);
+            .Setup(s => s.AplicarMarcaAguaSiCorresponde(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>()))
+            .Returns((string html, bool _, string __) => html);
 
         _mockServicioReemplazoVariables
             .Setup(s => s.ReemplazarVariables(It.IsAny<string>(), It.IsAny<CatalogoCompleto>(), It.IsAny<GenerarCertificadoRequest>()))
@@ -410,11 +410,11 @@ public class GenerarCertificadoCasoDeUsoPruebasUnitarias
         ConfigurarPlantillas("<p>Test</p>");
         ConfigurarCatalogo(CrearCatalogoConVariables("[@prmNombresCompletos]"));
 
-        var request = CrearRequestBasico() with { EstadoVentaCodigo = "ACTIVA" };
+        var request = CrearRequestBasico() with { EsReimpresion = true };
         await casoDeUso.EjecutarAsync(request);
 
         _mockServicioMarcaAgua.Verify(
-            s => s.AplicarMarcaAguaSiCorresponde(It.IsAny<string>(), "ACTIVA", "https://cdn.example.com/marca.png"),
+            s => s.AplicarMarcaAguaSiCorresponde(It.IsAny<string>(), true, "https://cdn.example.com/marca.png"),
             Times.Once);
     }
 
