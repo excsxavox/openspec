@@ -496,47 +496,6 @@ public class ExportService : IExportService
         return await resolver.ResolverNombresPlanesAsync(plan, cancellationToken);
     }
 
-    /// <summary>
-    /// Extrae valores para Excel desde filtrosNombres (nombres legibles en lugar de códigos).
-    /// </summary>
-    private static (string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion) ExtraerFiltrosDesdeFiltrosNombres(System.Text.Json.JsonElement filtros, System.Text.Json.JsonElement filtrosNombres)
-    {
-        var grupoProductos = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTO_PASCAL, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO_PASCAL);
-        var productos = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.PRODUCTOS, ClavesFiltros.PRODUCTOS_PASCAL);
-        var plan = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.PLAN, ClavesFiltros.PLAN_PASCAL, ClavesFiltros.PLANES, ClavesFiltros.PLANES_PASCAL);
-
-        // Zonificación: puede venir en filtrosNombres.filtrosDinamicos
-        var filtrosZonificacion = new List<(string Etiqueta, string Valor)>();
-        if (filtrosNombres.TryGetProperty("filtrosDinamicos", out var fdNombres) && fdNombres.ValueKind == System.Text.Json.JsonValueKind.Object)
-        {
-            foreach (var prop in fdNombres.EnumerateObject())
-            {
-                if (prop.Value.ValueKind == System.Text.Json.JsonValueKind.Null) continue;
-                if (!ClavesZonificacion.Contains(prop.Name)) continue;
-
-                var valor = NormalizarValorFiltro(prop.Value);
-                if (!string.IsNullOrWhiteSpace(valor))
-                {
-                    filtrosZonificacion.Add((ObtenerNombreFiltroParaMostrar(prop.Name), valor));
-                }
-            }
-        }
-
-        // Si no hay filtrosNombres para zonificación, usar los originales de filtros (que pueden tener objetos id+nombre)
-        if (filtrosZonificacion.Count == 0)
-        {
-            filtrosZonificacion = ExtraerFiltrosZonificacionConNombres(filtros);
-        }
-
-        if (EsTodos(grupoProductos))
-        {
-            productos = null;
-            plan = null;
-        }
-
-        return (grupoProductos, productos, plan, filtrosZonificacion);
-    }
-
     private static string? BuscarNombreEnFiltrosNombres(System.Text.Json.JsonElement filtrosNombres, params string[] nombresPosibles)
     {
         foreach (var nombre in nombresPosibles)

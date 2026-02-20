@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Compartido.Grpc.Descargas";
+
+package descargas;
+
+// Servicio gRPC de Reportes para generar nombres de archivo y registrar descargas.
+// Usado por Ventas API para exportaciones de ventas realizadas y pendientes.
+service DescargasGrpc {
+  // Genera el nombre de archivo con formato Rpt{Tipo}_{sponsor}_{usuario}_{fecha}_{secuencial}.xlsx
+  // y registra la descarga en la tabla DescargasReportes.
+  rpc GenerarNombreArchivoYRegistrar (GenerarNombreDescargaSolicitud) returns (GenerarNombreDescargaRespuesta);
+}
+
+// Solicitud para generar nombre de archivo y registrar descarga
+message GenerarNombreDescargaSolicitud {
+  string tipo_reporte = 1;     // ej. "VentasRealizadas", "VentasPendientes"
+  string nombre_sponsor = 2;   // Nombre del sponsor (ej. "BancoInternacional")
+  string usuario = 3;          // Usuario que realiza la descarga
+  optional string fecha_desde_filtro = 4;  // Fecha desde del filtro (ISO 8601)
+  optional string fecha_hasta_filtro = 5;  // Fecha hasta del filtro (ISO 8601)
+}
+
+// Respuesta con el nombre del archivo generado
+message GenerarNombreDescargaRespuesta {
+  string nombre_archivo = 1;  // ej. "RptVentasRealizadas_BancoInternacional_aleon_20251219_001.xlsx"
+}
