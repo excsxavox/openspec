@@ -24,7 +24,7 @@ message ConsultarDigitalizacionSolicitud {
   string sponsor = 1;                    // Filtro opcional por sponsor (idCompania)
   string identificacion_titular = 2;     // Filtro opcional por número de identificación del titular
   string documentos = 3;                 // Filtro opcional por documentos
-  string estado = 4;                     // Filtro opcional por estado
+  repeated string estados = 4;          // Filtro opcional por estados (uno o varios)
   int32 grupo_producto = 5;              // Filtro opcional por grupo de producto
   int32 producto = 11;                   // Filtro opcional por producto
   int32 plan = 12;                       // Filtro opcional por plan
@@ -107,6 +107,7 @@ message VentaConClienteDto {
   string nombre_plan = 9;                // Nombre del plan (opcional)
   string id_vendedor = 10;               // ID del vendedor (GUID)
   string nombre_vendedor = 11;           // Nombre del vendedor (opcional)
+  string usuario_vendedor = 22;          // Usuario/correo del vendedor (resuelto vía gRPC Usuarios)
   string id_cliente = 12;                // ID del cliente (GUID)
   string nombre_cliente = 13;            // Nombre del cliente (opcional)
   string id_cat_estado = 14;             // Estado de la venta

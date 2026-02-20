@@ -69,11 +69,11 @@ public class DigitalizacionControlador : VentasControladorBase
 
     /// <summary>
     /// Consulta ventas para digitalización por query params (GET).
-    /// Soporta idTenant, region, grupoProducto, producto, plan (como int, CodigoAffinity o GUID), fechaDesde, fechaHasta, pagina y tamanoPagina.
+    /// El front debe enviar: idTenant, estados (array), fechaDesde, fechaHasta, pagina, tamanoPagina. Resto opcional.
     /// </summary>
     /// <param name="idTenant">ID del tenant/sponsor (idCompania)</param>
     /// <param name="region">Región/zona (IdJerarquiaZona como GUID)</param>
-    /// <param name="estado">Estado de la venta (codigo variable del catálogo)</param>
+    /// <param name="estados">Estados de la venta (array: estados=Activo&amp;estados=Anulado&amp;estados=Cancelado). Uno o varios.</param>
     /// <param name="grupoProducto">Grupo de producto (int, CodigoAffinity o GUID - se resuelve vía catálogo)</param>
     /// <param name="producto">Producto (int, CodigoAffinity o GUID)</param>
     /// <param name="plan">Plan (int, CodigoAffinity o GUID)</param>
@@ -90,7 +90,7 @@ public class DigitalizacionControlador : VentasControladorBase
     public Task<IActionResult> ConsultarDigitalizacionGet(
         [FromQuery] Guid? idTenant = null,
         [FromQuery] string? region = null,
-        [FromQuery] string? estado = null,
+        [FromQuery] string[]? estados = null,
         [FromQuery] string? grupoProducto = null,
         [FromQuery] string? producto = null,
         [FromQuery] string? plan = null,
@@ -102,7 +102,7 @@ public class DigitalizacionControlador : VentasControladorBase
     {
         var request = new ConsultarDigitalizacionRequest(
             Sponsor: idTenant?.ToString(),
-            Estado: estado,
+            Estados: estados?.Where(e => !string.IsNullOrWhiteSpace(e)).ToList(),
             GrupoProductoCodigoAffinity: string.IsNullOrWhiteSpace(grupoProducto) ? null : grupoProducto,
             ProductoCodigoAffinity: string.IsNullOrWhiteSpace(producto) ? null : producto,
             PlanCodigoAffinity: string.IsNullOrWhiteSpace(plan) ? null : plan,
@@ -117,7 +117,7 @@ public class DigitalizacionControlador : VentasControladorBase
     /// Igual que Reportes: POST con body, soporta FiltrosDinamicos para zonificación dinámica (region, zona, agencia, sucursal, lugar).
     /// Paginación en query params: ?pagina=1&amp;tamanoPagina=25
     /// </summary>
-    /// <param name="request">Filtros de consulta en body (sponsor, estado, fechas, FiltrosDinamicos para zonificación)</param>
+    /// <param name="request">Filtros de consulta en body (sponsor, estados, fechas, FiltrosDinamicos para zonificación)</param>
     /// <param name="pagina">Número de página (query param)</param>
     /// <param name="tamanoPagina">Tamaño de página (query param)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
@@ -174,27 +174,26 @@ public class DigitalizacionControlador : VentasControladorBase
                 _conversionCodigosAffinityServicio,
                 cancellationToken);
 
-            // Resolver filtro de estado: si el front envía Estado, filtrar solo por ese; si no, por defecto Activo, Anulado, Cancelado
+            // Resolver filtro de estado: solo los estados que envía el front (uno o varios). Sin envío = sin filtro.
+            // Se usa siempre IdsCatEstado con código y GUID para que coincida sin importar si Ventas.IdCatEstado guarda código o GUID.
             string? idCatEstado = null;
             List<string>? idsCatEstado = null;
-            var estadoFiltro = request.Estado?.Trim();
-            var sinFiltroEstado = string.IsNullOrEmpty(estadoFiltro) ||
-                string.Equals(estadoFiltro, "Todos", StringComparison.OrdinalIgnoreCase);
-
-            if (sinFiltroEstado)
+            var codigosEstado = ObtenerCodigosEstadoDesdeRequest(request);
+            if (codigosEstado.Count > 0)
             {
-                var ids = await ResolverIdsEstadoPorCodigosAsync(
-                    ["ACTIVO", "ANULADO", "CANCELADO"],
-                    cancellationToken);
-                idsCatEstado = ids;
-            }
-            else
-            {
-                var id = await _servicioCatalogos.ObtenerIdCatalogoDetallePorCodigoVariableAsync(
-                    "ESTADO", estadoFiltro!, cancellationToken)
-                    ?? throw new InvalidOperationException(
-                        $"No se pudo resolver el estado '{estadoFiltro}' desde el catálogo. Verifique que el catálogo con código 'ESTADO' exista.");
-                idCatEstado = id;
+                idsCatEstado = await _servicioCatalogos.ObtenerValoresEstadoParaFiltroAsync(
+                    "ESTADO", codigosEstado, cancellationToken);
+                if (idsCatEstado.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        $"No se pudo resolver ningún estado desde el catálogo. Códigos enviados: {string.Join(", ", codigosEstado)}");
+                }
+                LoggerEventGrid.Info("Estados resueltos para filtro digitalización",
+                    new Dictionary<string, string>
+                    {
+                        { "CodigosBuscados", string.Join(", ", codigosEstado) },
+                        { "CantidadValores", idsCatEstado.Count.ToString() }
+                    });
             }
 
             var parametros = new ParametrosConsultaDigitalizacion(
@@ -237,9 +236,17 @@ public class DigitalizacionControlador : VentasControladorBase
 
             return this.RespuestaDesdeRepositorio(resultado, "Digitalización consultada exitosamente");
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (UnauthorizedAccessException ex)
         {
             return ManejarErrorAutorizacion(ex, "consultar digitalización");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
         }
         catch (Exception ex)
         {
@@ -547,27 +554,19 @@ public class DigitalizacionControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Resuelve varios códigos de estado desde el catálogo ESTADO y retorna la lista de GUIDs.
+    /// Obtiene los códigos de estado desde el request (Estados o FiltrosDinamicos.estados).
     /// </summary>
-    private async Task<List<string>> ResolverIdsEstadoPorCodigosAsync(
-        string[] codigos,
-        CancellationToken cancellationToken)
+    private static List<string> ObtenerCodigosEstadoDesdeRequest(ConsultarDigitalizacionRequest request)
     {
-        var lista = new List<string>();
-        foreach (var codigo in codigos)
+        if (request.Estados != null && request.Estados.Any())
         {
-            var id = await _servicioCatalogos.ObtenerIdCatalogoDetallePorCodigoVariableAsync(
-                "ESTADO", codigo, cancellationToken);
-            if (!string.IsNullOrEmpty(id))
-            {
-                lista.Add(id);
-            }
+            return request.Estados
+                .Where(e => !string.IsNullOrWhiteSpace(e))
+                .Select(e => e!.Trim())
+                .Distinct()
+                .ToList();
         }
-        if (lista.Count == 0)
-        {
-            throw new InvalidOperationException(
-                "No se pudo resolver ningún estado (Activo, Anulado, Cancelado) desde el catálogo. Verifique que el catálogo con código 'ESTADO' exista.");
-        }
-        return lista;
+        return FiltrosZonificacionDigitalizacionHelper.ExtraerEstadosDesdeFiltrosDinamicos(request.FiltrosDinamicos);
     }
+
 }

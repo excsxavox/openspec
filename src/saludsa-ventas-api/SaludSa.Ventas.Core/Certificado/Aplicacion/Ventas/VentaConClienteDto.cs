@@ -10,12 +10,14 @@ public record ClienteVentaDto(
     string? NumeroIdentificacion);
 
 /// <summary>
-/// DTO simple para vendedor en ventas pendientes
+/// DTO simple para vendedor en ventas pendientes.
+/// Incluye Usuario (correo electrónico) resuelto vía gRPC de Usuarios para detalle en reportes.
 /// </summary>
 public record VendedorVentaDto(
     Guid IdVendedor,
     string? NombreVendedor,
-    string? NumeroIdentificacion);
+    string? NumeroIdentificacion,
+    string? Usuario = null);
 
 /// <summary>
 /// DTO simple para lugar en ventas pendientes

@@ -429,7 +429,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         return idCompaniaFallback != Guid.Empty ? idCompaniaFallback : null;
     }
 
-    private async Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)>> ObtenerVendedoresDictAsync(
+    private async Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>> ObtenerVendedoresDictAsync(
         List<EntidadesVenta.Venta> ventas,
         Guid? idCompaniaParaUsuarios,
         Guid? idCompaniaUsuario,
@@ -511,7 +511,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)> catalogosPorSponsor,
         Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)> zonificacionPorSponsor,
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
-        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)> vendedoresDict,
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> vendedoresDict,
         DiccionariosResolucion resolucion)
     {
         return ventas.Select(venta =>
@@ -818,7 +818,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     private VentaConClienteDto MapearVentaIndividual(
         EntidadesVenta.Venta venta,
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
-        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)> vendedoresDict,
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> vendedoresDict,
         CatalogosContext catalogosContext,
         ZonificacionContext zonificacionContext,
         DatosCatalogoVenta datosCatalogo)
@@ -851,12 +851,11 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         var nombreZona = MappingHelper.ObtenerNombreZona(venta.IdJerarquiaZona, zonificacionContext.NombresZonasDict);
         var nombreLugar = MappingHelper.ObtenerNombreLugar(venta.IdLugar, zonificacionContext.NombresLugaresDict);
 
-        // Obtener información del vendedor desde el diccionario
-        var (nombreVendedorCompleto, numeroIdentificacionVendedor) = vendedoresDict.GetValueOrDefault(venta.IdVendedor);
-        // Usar el nombre completo del servicio de usuarios si está disponible
-        // NOTA: Si nombreVendedorCompleto es null o vacío, significa que el servicio de usuarios no devolvió datos
-        // En ese caso, dejamos el nombre como null (no usamos UsuarioCreacion porque ese es el usuario que creó la venta, no el vendedor)
-        var nombreVendedorFinal = nombreVendedorCompleto; // Puede ser null si el vendedor no existe o no se pudo obtener
+        // Obtener información del vendedor desde el diccionario (resuelto vía gRPC de Usuarios)
+        var infoVendedor = vendedoresDict.GetValueOrDefault(venta.IdVendedor);
+        var nombreVendedorFinal = infoVendedor.Item1;
+        var numeroIdentificacionVendedor = infoVendedor.Item2;
+        var usuarioVendedor = infoVendedor.Item3;
 
         // Crear objeto completo del cliente (RazonSocial para persona jurídica / datos-contratante-juridico-persona)
         var razonSocialCliente = cliente?.Interviniente?.RazonSocial;
@@ -868,13 +867,13 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 NumeroIdentificacion: numeroIdentificacionCliente)
             : null;
 
-        // Crear objeto completo del vendedor con información del servicio de usuarios
-        // Siempre crear el objeto si IdVendedor no es Empty, incluso si no hay nombre disponible
+        // Crear objeto completo del vendedor con información del servicio de usuarios (nombre, identificación, usuario/correo)
         var vendedorDto = venta.IdVendedor != Guid.Empty
             ? new VendedorVentaDto(
                 IdVendedor: venta.IdVendedor,
-                NombreVendedor: nombreVendedorFinal, // Puede ser null si el servicio no devolvió datos
-                NumeroIdentificacion: numeroIdentificacionVendedor) // Puede ser null si el servicio no devolvió datos
+                NombreVendedor: nombreVendedorFinal,
+                NumeroIdentificacion: numeroIdentificacionVendedor,
+                Usuario: usuarioVendedor)
             : null;
 
         // Crear objeto completo del lugar con nombre obtenido del servicio

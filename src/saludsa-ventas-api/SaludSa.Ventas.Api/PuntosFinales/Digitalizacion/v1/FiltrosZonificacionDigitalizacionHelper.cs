@@ -102,6 +102,28 @@ public static class FiltrosZonificacionDigitalizacionHelper
     }
 
     /// <summary>
+    /// Extrae códigos de estado desde FiltrosDinamicos.estados (array).
+    /// </summary>
+    public static List<string> ExtraerEstadosDesdeFiltrosDinamicos(Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return [];
+
+        if (filtrosDinamicos.TryGetValue("estados", out var arr) && arr.ValueKind == JsonValueKind.Array)
+        {
+            var lista = new List<string>();
+            foreach (var item in arr.EnumerateArray())
+            {
+                var s = item.ValueKind == JsonValueKind.String ? item.GetString() : item.GetRawText()?.Trim('"');
+                if (!string.IsNullOrWhiteSpace(s))
+                    lista.Add(s.Trim());
+            }
+            return lista.Distinct().ToList();
+        }
+        return [];
+    }
+
+    /// <summary>
     /// Extrae el valor de plan desde el request.
     /// </summary>
     public static object? ExtraerValorPlan(ConsultarDigitalizacionRequest request)

@@ -60,25 +60,19 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             var idsClientes = await ObtenerIdsClientesSiExisteAsync(request, context.CancellationToken);
             var (fechaDesde, fechaHasta) = ParsearFechas(request);
 
-            // Resolver filtro de estado: si el request envía estado, filtrar solo por ese; si no, por defecto Activo, Anulado, Cancelado
+            // Resolver filtro de estado: solo los que envía el front. Se usa IdsCatEstado con código y GUID para cubrir ambos casos en Ventas.IdCatEstado.
             string? idCatEstado = null;
             List<string>? idsCatEstado = null;
-            var estadoFiltro = request.Estado?.Trim();
-            var sinFiltroEstado = string.IsNullOrEmpty(estadoFiltro) ||
-                string.Equals(estadoFiltro, "Todos", StringComparison.OrdinalIgnoreCase);
-
-            if (sinFiltroEstado)
+            var codigosEstado = ObtenerCodigosEstadoDesdeRequestGrpc(request);
+            if (codigosEstado.Count > 0)
             {
-                idsCatEstado = await ResolverIdsEstadoPorCodigosAsync(
-                    ["ACTIVO", "ANULADO", "CANCELADO"],
-                    context.CancellationToken);
-            }
-            else
-            {
-                idCatEstado = await _servicioCatalogos.ObtenerIdCatalogoDetallePorCodigoVariableAsync(
-                    "ESTADO", estadoFiltro!, context.CancellationToken)
-                    ?? throw new RpcException(new Status(StatusCode.FailedPrecondition,
-                        $"No se pudo resolver el estado '{estadoFiltro}' desde el catálogo."));
+                idsCatEstado = await _servicioCatalogos.ObtenerValoresEstadoParaFiltroAsync(
+                    "ESTADO", codigosEstado, context.CancellationToken);
+                if (idsCatEstado.Count == 0)
+                {
+                    throw new RpcException(new Status(StatusCode.FailedPrecondition,
+                        $"No se pudo resolver ningún estado desde el catálogo. Códigos enviados: {string.Join(", ", codigosEstado)}"));
+                }
             }
 
             var consultarVentasRequest = ConstruirRequestConsulta(request, idsClientes, fechaDesde, fechaHasta, idCatEstado, idsCatEstado);
@@ -414,28 +408,17 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
     }
 
     /// <summary>
-    /// Resuelve varios códigos de estado desde el catálogo ESTADO y retorna la lista de GUIDs.
+    /// Obtiene los códigos de estado desde el request gRPC (estados).
     /// </summary>
-    private async Task<List<string>> ResolverIdsEstadoPorCodigosAsync(
-        string[] codigos,
-        CancellationToken cancellationToken)
+    private static List<string> ObtenerCodigosEstadoDesdeRequestGrpc(ConsultarDigitalizacionSolicitud request)
     {
-        var lista = new List<string>();
-        foreach (var codigo in codigos)
-        {
-            var id = await _servicioCatalogos.ObtenerIdCatalogoDetallePorCodigoVariableAsync(
-                "ESTADO", codigo, cancellationToken);
-            if (!string.IsNullOrEmpty(id))
-            {
-                lista.Add(id);
-            }
-        }
-        if (lista.Count == 0)
-        {
-            throw new RpcException(new Status(StatusCode.FailedPrecondition,
-                "No se pudo resolver ningún estado (Activo, Anulado, Cancelado) desde el catálogo."));
-        }
-        return lista;
+        if (request.Estados == null || request.Estados.Count == 0)
+            return [];
+        return request.Estados
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e!.Trim())
+            .Distinct()
+            .ToList();
     }
 
     /// <summary>
@@ -508,6 +491,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             NombrePlan = venta.NombrePlan ?? string.Empty,
             IdVendedor = venta.IdVendedor.ToString(),
             NombreVendedor = venta.NombreVendedor ?? string.Empty,
+            UsuarioVendedor = venta.Vendedor?.Usuario ?? string.Empty,
             IdCliente = venta.IdCliente.ToString(),
             NombreCliente = venta.NombreCliente ?? string.Empty,
             IdCatEstado = venta.IdCatEstado,

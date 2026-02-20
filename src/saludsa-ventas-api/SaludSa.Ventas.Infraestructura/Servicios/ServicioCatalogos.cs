@@ -99,6 +99,78 @@ public class ServicioCatalogos : IServicioCatalogos
         return variable?.IdCatalogoDetalles?.ToString();
     }
 
+    /// <inheritdoc />
+    public async Task<string?> ObtenerCodigoVariableParaFiltroAsync(
+        string codigoCatalogo,
+        string codigoBuscado,
+        CancellationToken cancellationToken = default)
+    {
+        var catalogo = await ObtenerCatalogoCompletoAsync(codigoCatalogo, cancellationToken);
+        if (catalogo?.Variables == null || string.IsNullOrWhiteSpace(codigoBuscado))
+            return null;
+
+        var buscado = codigoBuscado.Trim();
+        var variable = catalogo.Variables
+            .FirstOrDefault(v => v.EstaActiva
+                && (string.Equals(v.CodigoVariable?.Trim(), buscado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(v.Descripcion?.Trim(), buscado, StringComparison.OrdinalIgnoreCase)));
+
+        return variable?.CodigoVariable?.Trim();
+    }
+
+    /// <inheritdoc />
+    public async Task<List<string>> ObtenerValoresEstadoParaFiltroAsync(
+        string codigoCatalogo,
+        IEnumerable<string> codigosBuscados,
+        CancellationToken cancellationToken = default)
+    {
+        var catalogo = await ObtenerCatalogoCompletoAsync(codigoCatalogo, cancellationToken);
+        if (catalogo?.Variables == null || codigosBuscados == null)
+        {
+            return new List<string>();
+        }
+
+        var resultado = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var codigosNormalizados = codigosBuscados
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var codigoBuscado in codigosNormalizados)
+        {
+            var variable = catalogo.Variables.FirstOrDefault(v => v.EstaActiva
+                && (string.Equals(v.CodigoVariable?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(v.Descripcion?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)));
+
+            if (variable == null)
+            {
+                var codigoUpper = codigoBuscado.ToUpperInvariant();
+                var alternativo = codigoUpper is "ACTIVO" or "ACTIVA" ? "VIGENTE" : null;
+                if (!string.IsNullOrEmpty(alternativo))
+                {
+                    variable = catalogo.Variables.FirstOrDefault(v => v.EstaActiva
+                        && string.Equals(v.CodigoVariable?.Trim(), alternativo, StringComparison.OrdinalIgnoreCase));
+                }
+            }
+
+            if (variable != null)
+            {
+                if (!string.IsNullOrEmpty(variable.CodigoVariable?.Trim()))
+                {
+                    resultado.Add(variable.CodigoVariable.Trim());
+                }
+
+                if (variable.IdCatalogoDetalles.HasValue)
+                {
+                    resultado.Add(variable.IdCatalogoDetalles.Value.ToString());
+                }
+            }
+        }
+
+        return resultado.ToList();
+    }
+
     private void LogErrorRespuestaNoExitosa(string codigo, string mensaje)
     {
         _loggerEventGrid.Error(

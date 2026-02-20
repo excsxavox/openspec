@@ -31,9 +31,9 @@ public record ConsultarDigitalizacionRequest(
     string? Documentos = null,
 
     /// <summary>
-    /// Filtro opcional por estado de la venta
+    /// Filtro opcional por estados de la venta (lista: uno o varios).
     /// </summary>
-    string? Estado = null,
+    IEnumerable<string>? Estados = null,
 
     /// <summary>
     /// Filtro opcional por grupo de producto (ID numérico).
