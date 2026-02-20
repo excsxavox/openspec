@@ -82,8 +82,8 @@ public class ConsultarClientesListadoCasoDeUso
             {
                 Clientes = clientesListado,
                 TotalRegistros = totalRegistros, // Usar el total real del repositorio después de aplicar filtros
-                Pagina = request.Pagina ?? 1,
-                TamanoPagina = request.TamanoPagina ?? 50
+                Pagina = request.Pagina,
+                TamanoPagina = request.TamanoPagina
             };
         }
         catch (Exception ex)
