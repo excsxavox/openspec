@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Moq;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
@@ -23,7 +23,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
     private readonly Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio> _mockEnriquecerRequestConRegistroServicio;
     private readonly Mock<ICambiarEstadoVentaCasoDeUso> _mockCambiarEstadoVentaCasoDeUso;
     private readonly Mock<IConfiguration> _mockConfiguration;
-    private readonly Mock<ILogger<OrquestarGeneracionCertificadoCasoDeUso>> _mockLogger;
+    private readonly Mock<ILoggerPort> _mockLogger;
 
     public OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias()
     {
@@ -34,8 +34,11 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
         _mockEnriquecerRequestConRegistroServicio = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
         _mockCambiarEstadoVentaCasoDeUso = new Mock<ICambiarEstadoVentaCasoDeUso>();
         _mockConfiguration = new Mock<IConfiguration>();
-        _mockLogger = new Mock<ILogger<OrquestarGeneracionCertificadoCasoDeUso>>();
+        _mockLogger = new Mock<ILoggerPort>();
     }
+
+    private ServiciosEnriquecimientoCertificado CrearServiciosEnriquecimiento() =>
+        new(_mockEnriquecerRequestServicio.Object, _mockEnriquecerRequestConRegistroServicio.Object);
 
     private OrquestarGeneracionCertificadoCasoDeUso CrearCasoDeUso()
     {
@@ -43,8 +46,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
             _mockGenerarCertificadoCasoDeUso.Object,
             _mockObtenerCertificadoExistenteCasoDeUso.Object,
             _mockProcesarSalidaPdfCasoDeUso.Object,
-            _mockEnriquecerRequestServicio.Object,
-            _mockEnriquecerRequestConRegistroServicio.Object,
+            CrearServiciosEnriquecimiento(),
             _mockCambiarEstadoVentaCasoDeUso.Object,
             _mockConfiguration.Object,
             _mockLogger.Object);
@@ -72,7 +74,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public void Constructor_ConEnriquecerRequestServicioNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConServiciosEnriquecimientoNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new OrquestarGeneracionCertificadoCasoDeUso(
@@ -80,12 +82,11 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockObtenerCertificadoExistenteCasoDeUso.Object,
                 _mockProcesarSalidaPdfCasoDeUso.Object,
                 null!,
-                _mockEnriquecerRequestConRegistroServicio.Object,
                 _mockCambiarEstadoVentaCasoDeUso.Object,
                 _mockConfiguration.Object,
                 _mockLogger.Object));
 
-        Assert.Equal("enriquecerRequestServicio", ex.ParamName);
+        Assert.Equal("serviciosEnriquecimiento", ex.ParamName);
     }
 
     [Fact]
@@ -96,8 +97,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockGenerarCertificadoCasoDeUso.Object,
                 _mockObtenerCertificadoExistenteCasoDeUso.Object,
                 _mockProcesarSalidaPdfCasoDeUso.Object,
-                _mockEnriquecerRequestServicio.Object,
-                _mockEnriquecerRequestConRegistroServicio.Object,
+                CrearServiciosEnriquecimiento(),
                 null!,
                 _mockConfiguration.Object,
                 _mockLogger.Object));
@@ -113,13 +113,12 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockGenerarCertificadoCasoDeUso.Object,
                 _mockObtenerCertificadoExistenteCasoDeUso.Object,
                 _mockProcesarSalidaPdfCasoDeUso.Object,
-                _mockEnriquecerRequestServicio.Object,
-                _mockEnriquecerRequestConRegistroServicio.Object,
+                CrearServiciosEnriquecimiento(),
                 _mockCambiarEstadoVentaCasoDeUso.Object,
                 _mockConfiguration.Object,
                 null!));
 
-        Assert.Equal("logger", ex.ParamName);
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]

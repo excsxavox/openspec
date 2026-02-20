@@ -10,7 +10,6 @@ using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
-using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.CasosDeUso;
 
@@ -26,7 +25,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
     private readonly Mock<IConstruccionRequestServicio> _mockConstruccionRequest;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly Mock<IDependenciasAdicionalesEnriquecerCertificado> _mockDependenciasAdicionales;
-    private readonly Mock<IVentasUnidadTrabajo> _mockUnidadTrabajo;
     private readonly Mock<IObtenerDatosAdicionalesFactory> _mockFactory;
 
     /// <summary>
@@ -40,7 +38,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
         _mockConstruccionRequest = new Mock<IConstruccionRequestServicio>();
         _mockLogger = new Mock<ILoggerPort>();
         _mockDependenciasAdicionales = new Mock<IDependenciasAdicionalesEnriquecerCertificado>();
-        _mockUnidadTrabajo = new Mock<IVentasUnidadTrabajo>();
         _mockFactory = new Mock<IObtenerDatosAdicionalesFactory>();
     }
 
@@ -56,7 +53,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
             _mockConstruccionRequest.Object,
             _mockLogger.Object,
             _mockDependenciasAdicionales.Object,
-            _mockUnidadTrabajo.Object,
             _mockFactory.Object);
     }
 
@@ -72,7 +68,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
                 null!, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
                 _mockConstruccionRequest.Object, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object, _mockUnidadTrabajo.Object, _mockFactory.Object));
+                _mockDependenciasAdicionales.Object, _mockFactory.Object));
         Assert.Equal("repositorios", ex.ParamName);
     }
 
@@ -86,7 +82,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
                 _mockRepositorios.Object, null!, _mockRegistroAffinity.Object,
                 _mockConstruccionRequest.Object, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object, _mockUnidadTrabajo.Object, _mockFactory.Object));
+                _mockDependenciasAdicionales.Object, _mockFactory.Object));
         Assert.Equal("serviciosObtencionDatos", ex.ParamName);
     }
 
@@ -100,7 +96,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
                 _mockRepositorios.Object, _mockServiciosObtencion.Object, null!,
                 _mockConstruccionRequest.Object, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object, _mockUnidadTrabajo.Object, _mockFactory.Object));
+                _mockDependenciasAdicionales.Object, _mockFactory.Object));
         Assert.Equal("registroAffinityServicio", ex.ParamName);
     }
 
@@ -114,7 +110,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
                 _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
                 null!, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object, _mockUnidadTrabajo.Object, _mockFactory.Object));
+                _mockDependenciasAdicionales.Object, _mockFactory.Object));
         Assert.Equal("construccionRequestServicio", ex.ParamName);
     }
 
@@ -128,7 +124,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
                 _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
                 _mockConstruccionRequest.Object, null!,
-                _mockDependenciasAdicionales.Object, _mockUnidadTrabajo.Object, _mockFactory.Object));
+                _mockDependenciasAdicionales.Object, _mockFactory.Object));
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
@@ -142,22 +138,8 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
                 _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
                 _mockConstruccionRequest.Object, _mockLogger.Object,
-                null!, _mockUnidadTrabajo.Object, _mockFactory.Object));
+                null!, _mockFactory.Object));
         Assert.Equal("dependenciasAdicionales", ex.ParamName);
-    }
-
-    /// <summary>
-    /// Verifica que lance excepción cuando unidadTrabajo es null
-    /// </summary>
-    [Fact]
-    public void Constructor_ConUnidadTrabajoNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
-                _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
-                _mockConstruccionRequest.Object, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object, null!, _mockFactory.Object));
-        Assert.Equal("unidadTrabajo", ex.ParamName);
     }
 
     /// <summary>
@@ -170,7 +152,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
                 _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
                 _mockConstruccionRequest.Object, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object, _mockUnidadTrabajo.Object, null!));
+                _mockDependenciasAdicionales.Object, null!));
         Assert.Equal("obtenerDatosAdicionalesFactory", ex.ParamName);
     }
 
