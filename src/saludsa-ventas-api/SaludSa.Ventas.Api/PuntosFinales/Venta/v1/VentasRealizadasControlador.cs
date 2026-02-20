@@ -170,7 +170,7 @@ public class VentasRealizadasControlador : VentasControladorBase
     /// Construye el diccionario de filtros aplicados para la sección del Excel (ventas realizadas).
     /// Solo incluye los filtros de la UI: fecha desde y fecha hasta.
     /// </summary>
-    private static IReadOnlyDictionary<string, string> ConstruirFiltrosAplicadosExportarRealizadas(
+    private static Dictionary<string, string> ConstruirFiltrosAplicadosExportarRealizadas(
         DateTime? fechaVentaDesde,
         DateTime? fechaVentaHasta)
     {

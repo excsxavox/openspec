@@ -1,3 +1,4 @@
+using System.Globalization;
 using Grpc.Core;
 using Reportes.Aplicacion.Puertos;
 using SaludSa.Compartido.Grpc.Descargas;
@@ -44,13 +45,13 @@ public class DescargasServicioGrpc : DescargasGrpc.DescargasGrpcBase
         DateTime? fechaHasta = null;
 
         if (!string.IsNullOrWhiteSpace(request.FechaDesdeFiltro) &&
-            DateTime.TryParse(request.FechaDesdeFiltro, out var fd))
+            DateTime.TryParse(request.FechaDesdeFiltro, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fd))
         {
             fechaDesde = fd;
         }
 
         if (!string.IsNullOrWhiteSpace(request.FechaHastaFiltro) &&
-            DateTime.TryParse(request.FechaHastaFiltro, out var fh))
+            DateTime.TryParse(request.FechaHastaFiltro, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fh))
         {
             fechaHasta = fh;
         }

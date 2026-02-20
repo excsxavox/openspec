@@ -224,7 +224,7 @@ public class VentasControlador : VentasControladorBase
     /// Construye el diccionario de filtros aplicados para la sección del Excel, siguiendo el diseño de reportes.
     /// Retorna null si no hay filtros aplicados.
     /// </summary>
-    private static IReadOnlyDictionary<string, string>? ConstruirFiltrosAplicadosExportar(ExportarVentasRequest request)
+    private static Dictionary<string, string>? ConstruirFiltrosAplicadosExportar(ExportarVentasRequest request)
     {
         var filtros = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 

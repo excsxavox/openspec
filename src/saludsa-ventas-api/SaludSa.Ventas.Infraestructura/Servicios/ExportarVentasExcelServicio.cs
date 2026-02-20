@@ -156,7 +156,7 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
 
         var ultimaFilaDatos = filaActual - 1;
 
-        // Borde que encierra todo el header (título + filtros) — usa lógica compartida de reportes
+        // Borde que encierra el header (título + filtros) — usa lógica compartida de reportes
         if (filaCabeceraFin >= FilaCabeceraInicio)
         {
             ExcelEstilosReportesHelper.AplicarBordeHeader(worksheet, FilaCabeceraInicio, filaCabeceraFin, ultimaColumna);
@@ -295,24 +295,23 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
     /// <summary>
     /// Agrega el logo en la celda especificada (columna C). Obtiene la imagen desde Azure Blob Storage vía gRPC.
     /// </summary>
-    /// <returns>Altura del logo en píxeles (0 si no se pudo agregar).</returns>
-    private int AgregarLogoEnCelda(IXLWorksheet worksheet, int fila)
+    private void AgregarLogoEnCelda(IXLWorksheet worksheet, int fila)
     {
         if (_configuration == null || _blobStorageGrpcClient == null)
         {
-            return 0;
+            return;
         }
 
         var logoUrlIzquierdo = _configuration["Exportacion:LogoUrlIzquierdo"];
         if (string.IsNullOrWhiteSpace(logoUrlIzquierdo))
         {
-            return 0;
+            return;
         }
 
         var (contenedor, nombreBlob) = ExtraerContenedorYNombreBlob(logoUrlIzquierdo);
         if (string.IsNullOrWhiteSpace(contenedor) || string.IsNullOrWhiteSpace(nombreBlob))
         {
-            return 0;
+            return;
         }
 
         try
@@ -324,7 +323,7 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
                 CancellationToken.None)).GetAwaiter().GetResult();
             if (logoBytes == null || logoBytes.Length == 0)
             {
-                return 0;
+                return;
             }
 
             var (pngBytes, anchoLogo, altoLogo) = RedimensionarLogoPorAnchoFijo(logoBytes, LogoAnchoPx);
@@ -336,15 +335,12 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
             const int pixelsToEmu = 9525;
             picture.Left = picture.Left + (3 * pixelsToEmu);
             picture.Top = picture.Top + (3 * pixelsToEmu);
-            return altoLogo;
         }
         catch (RpcException)
         {
-            return 0;
         }
         catch (Exception)
         {
-            return 0;
         }
     }
 

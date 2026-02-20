@@ -24,6 +24,10 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     private const string ClaveBusquedaSoloApellidos = "soloapellidos";
     private const string FormatoFecha = "dd/MM/yyyy";
     private const string ClaveBusquedaTipoCuenta = "tipocuenta";
+    private const string SeccionAseguradoPrincipal = "asegurado_principal";
+    private const string SeccionSolicitante = "solicitante";
+    private const string SeccionTitular = "titular";
+    private const string ClaveBusquedaAsegurado = "asegurado";
 
     private readonly IServicioAffinityApi _servicioAffinityApi;
     private readonly IServicioCatalogos _servicioCatalogos;
@@ -343,15 +347,15 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
         if (EsVariableEnColumnaDerechaAsegurado(contexto, indiceVariableEnContexto))
         {
-            return "asegurado_principal";
+            return SeccionAseguradoPrincipal;
         }
 
-        if (codigoBase.Contains("asegurado", StringComparison.OrdinalIgnoreCase))
+        if (codigoBase.Contains(ClaveBusquedaAsegurado, StringComparison.OrdinalIgnoreCase))
         {
-            return "asegurado_principal";
+            return SeccionAseguradoPrincipal;
         }
 
-        return "solicitante";
+        return SeccionSolicitante;
     }
 
     /// <summary>
@@ -377,12 +381,12 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
         if (indiceSolicitante >= 0 && EstaAntesDentroDeRango(indiceSolicitante, indiceVariable, 200))
         {
-            return "solicitante";
+            return SeccionSolicitante;
         }
 
         if (indiceAsegurado >= 0 && EstaAntesDentroDeRango(indiceAsegurado, indiceVariable, 200))
         {
-            return "asegurado_principal";
+            return SeccionAseguradoPrincipal;
         }
 
         return null;
@@ -398,17 +402,17 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
         if (distanciaSolicitante > 0 && distanciaAsegurado > 0)
         {
-            return distanciaSolicitante < distanciaAsegurado ? "solicitante" : "asegurado_principal";
+            return distanciaSolicitante < distanciaAsegurado ? SeccionSolicitante : SeccionAseguradoPrincipal;
         }
 
         if (distanciaSolicitante > 0)
         {
-            return "solicitante";
+            return SeccionSolicitante;
         }
 
         if (distanciaAsegurado > 0)
         {
-            return "asegurado_principal";
+            return SeccionAseguradoPrincipal;
         }
 
         return null;
@@ -486,7 +490,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         if (contexto.Contains("datos del inmueble asegurado") || contexto.Contains("inmueble asegurado"))
         {
-            return "asegurado_principal";
+            return SeccionAseguradoPrincipal;
         }
 
         if (contexto.Contains("información general de la póliza") || contexto.Contains("informacion general de la poliza"))
@@ -495,20 +499,20 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         }
 
         if (contexto.Contains("datos del asegurado principal") || contexto.Contains("asegurado principal") ||
-            (contexto.Contains("datos del asegurado") && !contexto.Contains("solicitante")))
+            (contexto.Contains("datos del asegurado") && !contexto.Contains(SeccionSolicitante)))
         {
-            return "asegurado_principal";
+            return SeccionAseguradoPrincipal;
         }
 
-        if (contexto.Contains("datos del solicitante") || contexto.Contains("solicitante") ||
-            (contexto.Contains("contratante") && !contexto.Contains("asegurado")))
+        if (contexto.Contains("datos del solicitante") || contexto.Contains(SeccionSolicitante) ||
+            (contexto.Contains("contratante") && !contexto.Contains(ClaveBusquedaAsegurado)))
         {
-            return "solicitante";
+            return SeccionSolicitante;
         }
 
-        if (contexto.Contains("titular") && !contexto.Contains("asegurado"))
+        if (contexto.Contains(SeccionTitular) && !contexto.Contains(ClaveBusquedaAsegurado))
         {
-            return "titular";
+            return SeccionTitular;
         }
 
         return DetectarSeccionPorNombreVariable(codigoBase);
@@ -526,22 +530,22 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         {
             var distanciaSolicitante = Math.Abs(indiceVariableEnContexto - indiceSolicitante);
             var distanciaAsegurado = Math.Abs(indiceVariableEnContexto - indiceAsegurado);
-            return distanciaSolicitante < distanciaAsegurado ? "solicitante" : "asegurado_principal";
+            return distanciaSolicitante < distanciaAsegurado ? SeccionSolicitante : SeccionAseguradoPrincipal;
         }
 
         if (indiceSolicitante >= 0)
         {
-            return "solicitante";
+            return SeccionSolicitante;
         }
 
         if (indiceAsegurado >= 0)
         {
-            return "asegurado_principal";
+            return SeccionAseguradoPrincipal;
         }
 
         if (EsVariableEnColumnaDerechaAsegurado(contexto, indiceVariableEnContexto))
         {
-            return "asegurado_principal";
+            return SeccionAseguradoPrincipal;
         }
 
         return DetectarSeccionPorNombreVariable(codigoBase);
@@ -571,19 +575,19 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     /// </summary>
     private static string DetectarSeccionPorNombreVariable(string codigoBase)
     {
-        if (codigoBase.Contains("asegurado", StringComparison.OrdinalIgnoreCase))
+        if (codigoBase.Contains(ClaveBusquedaAsegurado, StringComparison.OrdinalIgnoreCase))
         {
-            return "asegurado_principal";
+            return SeccionAseguradoPrincipal;
         }
 
-        if (codigoBase.Contains("titular", StringComparison.OrdinalIgnoreCase))
+        if (codigoBase.Contains(SeccionTitular, StringComparison.OrdinalIgnoreCase))
         {
-            return "titular";
+            return SeccionTitular;
         }
 
-        if (codigoBase.Contains("solicitante", StringComparison.OrdinalIgnoreCase))
+        if (codigoBase.Contains(SeccionSolicitante, StringComparison.OrdinalIgnoreCase))
         {
-            return "solicitante";
+            return SeccionSolicitante;
         }
 
         return "desconocida";
@@ -600,24 +604,24 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         // Si estamos en la sección del asegurado, usar datos del asegurado
         
         var codigoLimpio = codigoVariable.Trim('[', ']', '@').ToLowerInvariant();
-        bool esVariableAsegurado = codigoLimpio.Contains("asegurado") || codigoLimpio == "prmruc";
+        bool esVariableAsegurado = codigoLimpio.Contains(ClaveBusquedaAsegurado) || codigoLimpio == "prmruc";
         
         // Determinar si debemos mapear al asegurado:
         // 1. Si estamos explícitamente en la sección del asegurado Y hay datos de asegurado
         // 2. Si NO estamos en la sección del solicitante Y la variable es específica de asegurado Y hay datos de asegurado
         bool debeMapearAsegurado = false;
         
-        if (contextoSeccion == "asegurado_principal" && tieneDatosAsegurado)
+        if (contextoSeccion == SeccionAseguradoPrincipal && tieneDatosAsegurado)
         {
             // Estamos en la sección del asegurado, mapear al asegurado
             debeMapearAsegurado = true;
         }
-        else if (contextoSeccion == "solicitante")
+        else if (contextoSeccion == SeccionSolicitante)
         {
             // Estamos en la sección del solicitante, NO mapear al asegurado (usar datos del solicitante)
             debeMapearAsegurado = false;
         }
-        else if (contextoSeccion != "solicitante" && esVariableAsegurado && tieneDatosAsegurado)
+        else if (contextoSeccion != SeccionSolicitante && esVariableAsegurado && tieneDatosAsegurado)
         {
             // No estamos en la sección del solicitante, la variable es de asegurado y hay datos
             debeMapearAsegurado = true;
@@ -676,15 +680,15 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         // Buscar en cualquier posición, no solo al final, para manejar casos como "prmNombresTitular"
         var codigoLower = codigoLimpio.ToLowerInvariant();
         
-        int indiceTitular = codigoLower.LastIndexOf("titular", StringComparison.OrdinalIgnoreCase);
-        int indiceAsegurado = codigoLower.LastIndexOf("asegurado", StringComparison.OrdinalIgnoreCase);
+        int indiceTitular = codigoLower.LastIndexOf(SeccionTitular, StringComparison.OrdinalIgnoreCase);
+        int indiceAsegurado = codigoLower.LastIndexOf(ClaveBusquedaAsegurado, StringComparison.OrdinalIgnoreCase);
         
-        bool esTitular = indiceTitular >= 0 && (indiceTitular + "titular".Length == codigoLower.Length || 
-                                                 indiceTitular + "titular".Length < codigoLower.Length && 
-                                                 !char.IsLetterOrDigit(codigoLower[indiceTitular + "titular".Length]));
-        bool esAsegurado = indiceAsegurado >= 0 && (indiceAsegurado + "asegurado".Length == codigoLower.Length || 
-                                                     indiceAsegurado + "asegurado".Length < codigoLower.Length && 
-                                                     !char.IsLetterOrDigit(codigoLower[indiceAsegurado + "asegurado".Length]));
+        bool esTitular = indiceTitular >= 0 && (indiceTitular + SeccionTitular.Length == codigoLower.Length || 
+                                                 indiceTitular + SeccionTitular.Length < codigoLower.Length && 
+                                                 !char.IsLetterOrDigit(codigoLower[indiceTitular + SeccionTitular.Length]));
+        bool esAsegurado = indiceAsegurado >= 0 && (indiceAsegurado + ClaveBusquedaAsegurado.Length == codigoLower.Length || 
+                                                     indiceAsegurado + ClaveBusquedaAsegurado.Length < codigoLower.Length && 
+                                                     !char.IsLetterOrDigit(codigoLower[indiceAsegurado + ClaveBusquedaAsegurado.Length]));
         
         // Si ambos están presentes, priorizar "asegurado" sobre "titular"
         if (esAsegurado && esTitular && indiceAsegurado > indiceTitular)
@@ -724,50 +728,70 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     /// </summary>
     private static string MapearVariableBaseASolicitante(string nombreBase, GenerarCertificadoRequest datos)
     {
-        // Normalizar nombre base para comparación
         var nombreNormalizado = nombreBase.ToLowerInvariant();
-        
-        // Mapeos específicos primero (más específicos primero)
+
+        return MapearNombresSolicitanteBase(nombreNormalizado, datos)
+            ?? MapearIdentificacionSolicitanteBase(nombreNormalizado, datos)
+            ?? MapearDatosContactoSolicitanteBase(nombreNormalizado, datos)
+            ?? datos.NombresCompletos ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Mapea variables de nombres y apellidos del solicitante en contexto de sufijo.
+    /// </summary>
+    private static string? MapearNombresSolicitanteBase(string nombreNormalizado, GenerarCertificadoRequest datos)
+    {
         if (nombreNormalizado == "prmsolonombres" || nombreNormalizado == ClaveBusquedaSoloNombres)
             return datos.SoloNombres ?? string.Empty;
-        
+
         if (nombreNormalizado == "prmsoloapellidos" || nombreNormalizado == ClaveBusquedaSoloApellidos)
             return datos.SoloApellidos ?? string.Empty;
-        
-        // Mapeos comunes
+
         if (nombreNormalizado.Contains(ClaveBusquedaNombre) || nombreNormalizado.Contains("nombrescompletos") || nombreNormalizado.Contains("nombrecompleto"))
             return datos.NombresCompletos ?? string.Empty;
-        
+
         if (nombreNormalizado.Contains(ClaveBusquedaApellido))
             return datos.SoloApellidos ?? string.Empty;
-        
-        // IMPORTANTE: Verificar "tipoidentificacion" ANTES de "identificacion" 
-        // porque "tipoidentificacion" contiene "identificacion" y causaría un mapeo incorrecto
+
+        return null;
+    }
+
+    /// <summary>
+    /// Mapea variables de identificación del solicitante en contexto de sufijo.
+    /// </summary>
+    private static string? MapearIdentificacionSolicitanteBase(string nombreNormalizado, GenerarCertificadoRequest datos)
+    {
         if (nombreNormalizado.Contains("tipoidentificacion"))
         {
-            // Manejar tipoidentificacion2 específicamente
             if (nombreNormalizado.Contains("tipoidentificacion2") || nombreNormalizado.EndsWith('2'))
                 return datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
             return datos.TipoIdentificacion ?? datos.TipoIdentificacion2 ?? string.Empty;
         }
-        
+
         if (nombreNormalizado.Contains("identificacion") || nombreNormalizado.Contains("numeroidentificacion") || nombreNormalizado.Contains("cedula"))
             return datos.NumeroIdentificacion ?? string.Empty;
-        
+
         if (nombreNormalizado.Contains(ClaveBusquedaFecha) && nombreNormalizado.Contains(ClaveBusquedaNacimiento))
             return datos.FechaNacimiento?.ToString(FormatoFecha) ?? string.Empty;
-        
+
+        return null;
+    }
+
+    /// <summary>
+    /// Mapea variables de contacto del solicitante en contexto de sufijo.
+    /// </summary>
+    private static string? MapearDatosContactoSolicitanteBase(string nombreNormalizado, GenerarCertificadoRequest datos)
+    {
         if (nombreNormalizado.Contains("direccion"))
             return datos.SolicitanteDireccion ?? string.Empty;
-        
+
         if (nombreNormalizado.Contains("email") || nombreNormalizado.Contains("correo"))
             return datos.SolicitanteEmail ?? string.Empty;
-        
+
         if (nombreNormalizado.Contains(ClaveBusquedaTipoCuenta))
             return LimpiarTipoCuenta(datos.TipoCuenta ?? string.Empty);
-        
-        // Si no hay mapeo específico, intentar con reflexión usando NombresCompletos como fallback
-        return datos.NombresCompletos ?? string.Empty;
+
+        return null;
     }
     
     /// <summary>
@@ -775,94 +799,69 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     /// </summary>
     private static string MapearVariableBaseAAsegurado(string nombreBase, GenerarCertificadoRequest datos)
     {
-        // Normalizar nombre base para comparación
         var nombreNormalizado = nombreBase.ToLowerInvariant();
-        
-        // Mapeos específicos primero (más específicos primero)
+
+        return MapearNombresAsegurado(nombreNormalizado, datos)
+            ?? MapearIdentificacionAsegurado(nombreNormalizado, datos)
+            ?? MapearDatosContactoAsegurado(nombreNormalizado, datos)
+            ?? datos.AseguradoNombresCompletos ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Mapea variables de nombres y apellidos del asegurado.
+    /// </summary>
+    private static string? MapearNombresAsegurado(string nombreNormalizado, GenerarCertificadoRequest datos)
+    {
         if (nombreNormalizado == "prmsolonombres" || nombreNormalizado == ClaveBusquedaSoloNombres)
-        {
-            // Extraer solo nombres desde AseguradoNombresCompletos
-            if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-            {
-                var partes = datos.AseguradoNombresCompletos.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (partes.Length > 0)
-                {
-                    var mitad = Math.Max(1, partes.Length / 2);
-                    return string.Join(" ", partes.Take(mitad));
-                }
-            }
-            return string.Empty;
-        }
-        
+            return ExtraerNombresDesdeNombreCompleto(datos.AseguradoNombresCompletos);
+
         if (nombreNormalizado == "prmsoloapellidos" || nombreNormalizado == ClaveBusquedaSoloApellidos)
-        {
-            // Extraer solo apellidos desde AseguradoNombresCompletos
-            if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-            {
-                var partes = datos.AseguradoNombresCompletos.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (partes.Length > 1)
-                {
-                    return string.Join(" ", partes.Skip(Math.Max(1, partes.Length / 2)));
-                }
-            }
-            return string.Empty;
-        }
-        
-        // Mapeos comunes
+            return ExtraerApellidosDesdeNombreCompleto(datos.AseguradoNombresCompletos);
+
         if (nombreNormalizado.Contains(ClaveBusquedaNombre) || nombreNormalizado.Contains("nombrescompletos") || nombreNormalizado.Contains("nombrecompleto"))
             return datos.AseguradoNombresCompletos ?? string.Empty;
-        
-        // Extraer nombres y apellidos del asegurado si están disponibles
+
         if (nombreNormalizado.Contains(ClaveBusquedaApellido))
-        {
-            // Intentar extraer apellidos desde AseguradoNombresCompletos
-            if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-            {
-                var partes = datos.AseguradoNombresCompletos.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (partes.Length > 1)
-                {
-                    // Asumir que los últimos elementos son apellidos
-                    return string.Join(" ", partes.Skip(Math.Max(1, partes.Length / 2)));
-                }
-            }
-            return string.Empty;
-        }
-        
-        // IMPORTANTE: Verificar "tipoidentificacion" ANTES de "identificacion" 
-        // porque "tipoidentificacion" contiene "identificacion" y causaría un mapeo incorrecto
+            return ExtraerApellidosDesdeNombreCompleto(datos.AseguradoNombresCompletos);
+
+        return null;
+    }
+
+    /// <summary>
+    /// Mapea variables de identificación del asegurado.
+    /// </summary>
+    private static string? MapearIdentificacionAsegurado(string nombreNormalizado, GenerarCertificadoRequest datos)
+    {
         if (nombreNormalizado.Contains("tipoidentificacion"))
-        {
-            // Manejar tipoidentificacion2 específicamente
-            if (nombreNormalizado.Contains("tipoidentificacion2") || nombreNormalizado.EndsWith('2'))
-                return datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
             return datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
-        }
-        
+
         if (nombreNormalizado.Contains("identificacion") || nombreNormalizado.Contains("numeroidentificacion") || nombreNormalizado.Contains("cedula"))
             return datos.NumeroIdentificacion2 ?? datos.NumeroIdentificacion ?? string.Empty;
-        
+
         if (nombreNormalizado.Contains(ClaveBusquedaFecha) && nombreNormalizado.Contains(ClaveBusquedaNacimiento))
-        {
-            // Para fecha de nacimiento del asegurado, usar FechaNacimiento del request
-            // Si contratante != titular, puede que necesitemos obtenerla desde otra fuente
-            // Por ahora usar FechaNacimiento disponible
             return datos.FechaNacimiento?.ToString(FormatoFecha) ?? string.Empty;
-        }
-        
+
+        return null;
+    }
+
+    /// <summary>
+    /// Mapea variables de contacto del asegurado (email, teléfono, ciudad, tipo cuenta).
+    /// </summary>
+    private static string? MapearDatosContactoAsegurado(string nombreNormalizado, GenerarCertificadoRequest datos)
+    {
         if (nombreNormalizado.Contains("email") || nombreNormalizado.Contains("correo"))
             return datos.AseguradoEmail ?? string.Empty;
-        
+
         if (nombreNormalizado.Contains("telefono") || nombreNormalizado.Contains("tel"))
             return datos.AseguradoTelefono ?? string.Empty;
-        
+
         if (nombreNormalizado.Contains("ciudad"))
             return datos.AseguradoCiudad ?? string.Empty;
-        
+
         if (nombreNormalizado.Contains(ClaveBusquedaTipoCuenta))
             return LimpiarTipoCuenta(datos.TipoCuenta ?? string.Empty);
-        
-        // Si no hay mapeo específico, intentar con AseguradoNombresCompletos como fallback
-        return datos.AseguradoNombresCompletos ?? string.Empty;
+
+        return null;
     }
 
     /// <summary>
@@ -885,44 +884,44 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
     private static string? ObtenerValorIdentificacion(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado = false)
     {
-        // Solo mapear al asegurado si estamos explícitamente en su sección
-        bool tieneDatosAsegurado = !string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos) || 
-                                   (!string.IsNullOrWhiteSpace(datos.NumeroIdentificacion2) && 
-                                    datos.NumeroIdentificacion2 != datos.NumeroIdentificacion);
-        
         if (codigoLimpio == "prmidentificacion" || codigoLimpio == "prmnumeroidentificacion" || codigoLimpio == "prmruc")
-        {
-            // Solo mapear al asegurado si estamos en su sección
-            if (forzarMapeoAsegurado && tieneDatosAsegurado)
-            {
-                // Usar NumeroIdentificacion2 que contiene los datos del titular cuando contratante ≠ titular
-                if (!string.IsNullOrWhiteSpace(datos.NumeroIdentificacion2))
-                    return datos.NumeroIdentificacion2;
-                return string.Empty;
-            }
-            return datos.NumeroIdentificacion ?? string.Empty;
-        }
-        
+            return ObtenerNumeroIdentificacionConContexto(datos, forzarMapeoAsegurado);
+
         if (codigoLimpio == "prmtipoidentificacion")
-        {
-            // Solo mapear al asegurado si estamos en su sección
-            if (forzarMapeoAsegurado && tieneDatosAsegurado)
-            {
-                // Usar TipoIdentificacion2 que contiene el tipo del titular cuando contratante ≠ titular
-                if (!string.IsNullOrWhiteSpace(datos.TipoIdentificacion2))
-                    return datos.TipoIdentificacion2;
-                return datos.TipoIdentificacion ?? string.Empty;
-            }
-            return datos.TipoIdentificacion ?? string.Empty;
-        }
-        
+            return ObtenerTipoIdentificacionConContexto(datos, forzarMapeoAsegurado);
+
         if (codigoLimpio == "prmtipoidentificacion2")
             return datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
-        
+
         if (codigoLimpio == "prmnumeroidentificacion2" || codigoLimpio == "prmidentificacion2")
             return datos.NumeroIdentificacion2 ?? datos.NumeroIdentificacion ?? string.Empty;
 
         return null;
+    }
+
+    /// <summary>
+    /// Obtiene el número de identificación según el contexto de sección.
+    /// </summary>
+    private static string ObtenerNumeroIdentificacionConContexto(GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    {
+        if (forzarMapeoAsegurado && TieneDatosDeAsegurado(datos) && !string.IsNullOrWhiteSpace(datos.NumeroIdentificacion2))
+            return datos.NumeroIdentificacion2;
+
+        if (forzarMapeoAsegurado && TieneDatosDeAsegurado(datos))
+            return string.Empty;
+
+        return datos.NumeroIdentificacion ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Obtiene el tipo de identificación según el contexto de sección.
+    /// </summary>
+    private static string ObtenerTipoIdentificacionConContexto(GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    {
+        if (forzarMapeoAsegurado && TieneDatosDeAsegurado(datos) && !string.IsNullOrWhiteSpace(datos.TipoIdentificacion2))
+            return datos.TipoIdentificacion2;
+
+        return datos.TipoIdentificacion ?? string.Empty;
     }
 
     private string? ObtenerValorVariableSistema(string codigoVariable, GenerarCertificadoRequest datos)
@@ -950,174 +949,157 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
     private static string? ObtenerValorSolicitante(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado = false)
     {
-        // Solo mapear al asegurado si estamos explícitamente en su sección
-        // Si estamos en la sección del solicitante, siempre usar datos del contratante
-        bool tieneDatosAsegurado = !string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos) || 
-                                   (!string.IsNullOrWhiteSpace(datos.NumeroIdentificacion2) && 
-                                    datos.NumeroIdentificacion2 != datos.NumeroIdentificacion);
-        
-        if (codigoLimpio == "prmnombres" || codigoLimpio == "prmnombrescompletos" || codigoLimpio == "prmnombre" || codigoLimpio == "prmsolicitante")
-        {
-            // Solo mapear al asegurado si estamos en su sección
-            if (forzarMapeoAsegurado && tieneDatosAsegurado)
-            {
-                if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-                    return datos.AseguradoNombresCompletos;
-                return string.Empty;
-            }
-            return datos.NombresCompletos ?? string.Empty;
-        }
-        
-        // Mapear apellidos al asegurado solo si estamos en su sección
-        if (codigoLimpio == "prmapellidos" || codigoLimpio == "prmsoloapellidos")
-        {
-            if (forzarMapeoAsegurado && tieneDatosAsegurado)
-            {
-                if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-                {
-                    var partes = datos.AseguradoNombresCompletos.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                    if (partes.Length > 1)
-                    {
-                        return string.Join(" ", partes.Skip(Math.Max(1, partes.Length / 2)));
-                    }
-                }
-                return string.Empty;
-            }
-            return datos.SoloApellidos ?? string.Empty;
-        }
-        
-        // Mapear solo nombres al asegurado solo si estamos en su sección
-        if (codigoLimpio == "prmsolonombres")
-        {
-            if (forzarMapeoAsegurado && tieneDatosAsegurado)
-            {
-                if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-                {
-                    var partes = datos.AseguradoNombresCompletos.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                    if (partes.Length > 0)
-                    {
-                        var mitad = Math.Max(1, partes.Length / 2);
-                        return string.Join(" ", partes.Take(mitad));
-                    }
-                }
-                return string.Empty;
-            }
-            return datos.SoloNombres ?? string.Empty;
-        }
-        
+        return ObtenerNombreSolicitante(codigoLimpio, datos, forzarMapeoAsegurado)
+            ?? ObtenerApellidosSolicitante(codigoLimpio, datos, forzarMapeoAsegurado)
+            ?? ObtenerSoloNombresSolicitante(codigoLimpio, datos, forzarMapeoAsegurado)
+            ?? ObtenerDatosContactoSolicitante(codigoLimpio, datos);
+    }
+
+    /// <summary>
+    /// Obtiene el nombre completo del solicitante, mapeando al asegurado si corresponde.
+    /// </summary>
+    private static string? ObtenerNombreSolicitante(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    {
+        if (codigoLimpio != "prmnombres" && codigoLimpio != "prmnombrescompletos" && codigoLimpio != "prmnombre" && codigoLimpio != "prmsolicitante")
+            return null;
+
+        if (forzarMapeoAsegurado && TieneDatosDeAsegurado(datos))
+            return !string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos) ? datos.AseguradoNombresCompletos : string.Empty;
+
+        return datos.NombresCompletos ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Obtiene los apellidos del solicitante, mapeando al asegurado si corresponde.
+    /// </summary>
+    private static string? ObtenerApellidosSolicitante(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    {
+        if (codigoLimpio != "prmapellidos" && codigoLimpio != "prmsoloapellidos")
+            return null;
+
+        if (forzarMapeoAsegurado && TieneDatosDeAsegurado(datos))
+            return ExtraerApellidosDesdeNombreCompleto(datos.AseguradoNombresCompletos);
+
+        return datos.SoloApellidos ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Obtiene solo los nombres del solicitante, mapeando al asegurado si corresponde.
+    /// </summary>
+    private static string? ObtenerSoloNombresSolicitante(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    {
+        if (codigoLimpio != "prmsolonombres")
+            return null;
+
+        if (forzarMapeoAsegurado && TieneDatosDeAsegurado(datos))
+            return ExtraerNombresDesdeNombreCompleto(datos.AseguradoNombresCompletos);
+
+        return datos.SoloNombres ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Obtiene dirección, email o RUC del solicitante.
+    /// </summary>
+    private static string? ObtenerDatosContactoSolicitante(string codigoLimpio, GenerarCertificadoRequest datos)
+    {
         if (codigoLimpio == "prmdireccion" || codigoLimpio == "prmdireccion1" || codigoLimpio == "prmdireccionempresa" || codigoLimpio == "prmdireccionsolicitante")
             return datos.SolicitanteDireccion ?? string.Empty;
-        
-        // Email del solicitante (contratante) - variables específicas
+
         if (codigoLimpio == "prmemailsolicitante" || codigoLimpio == "prmcorreosolicitante" || codigoLimpio == "prmcorreoelectronicosolicitante")
             return datos.SolicitanteEmail ?? string.Empty;
-        
-        // RUC (número de identificación para empresas) - mapear igual que identificación
+
         if (codigoLimpio == "prmrucempresa")
-        {
-            // Para bienes, usar el número de identificación del contratante (empresa)
             return datos.NumeroIdentificacion ?? string.Empty;
-        }
 
         return null;
     }
 
     private static string? ObtenerValorAsegurado(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado = false)
     {
-        bool contratanteDiferenteTitular = datos.idTipoCliente == 2;
-        bool tieneDatosAsegurado = !string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos);
-        
-        if (codigoLimpio == "prmasegurado" || codigoLimpio == "prmaseguradonombres" || codigoLimpio == "prmaseguradonombrescompletos")
-        {
-            // IMPORTANTE: @prmAsegurado puede aparecer en dos contextos:
-            // 1. Después de "Nombre del solicitante:" → usar datos del solicitante (NombresCompletos)
-            // 2. Después de "Nombre asegurado:" → usar datos del asegurado (AseguradoNombresCompletos o NombresCompletos)
-            
-            // Si estamos forzando mapeo al asegurado (estamos en la sección del asegurado)
-            if (forzarMapeoAsegurado)
-            {
-                // Si hay datos específicos del asegurado, usarlos
-                if (tieneDatosAsegurado && !string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-                    return datos.AseguradoNombresCompletos;
-                // Si contratante == titular, usar los mismos datos
-                if (!contratanteDiferenteTitular)
-                    return datos.NombresCompletos ?? string.Empty;
-                // Si contratante != titular pero no hay datos de asegurado, usar datos del titular
-                return datos.NombresCompletos ?? string.Empty;
-            }
-            
-            // Si NO estamos forzando mapeo al asegurado (estamos en la sección del solicitante)
-            // Esto significa que @prmAsegurado aparece después de "Nombre del solicitante:"
-            // Usar datos del solicitante/contratante
-            return datos.NombresCompletos ?? string.Empty;
-        }
-        
-        // Email del asegurado (representante legal) - prmemail sigue siendo para asegurado
-        if (codigoLimpio == "prmemail" || codigoLimpio == "prmemailasegurado" || codigoLimpio == "prmcorreoasegurado")
-        {
-            // Si hay datos específicos del asegurado y forzarMapeoAsegurado es true, usar AseguradoEmail
-            if (forzarMapeoAsegurado && !string.IsNullOrWhiteSpace(datos.AseguradoEmail))
-                return datos.AseguradoEmail;
-            // Si contratante == titular, usar el mismo email
-            if (!contratanteDiferenteTitular)
-                return datos.SolicitanteEmail ?? string.Empty;
-            // Si contratante != titular, usar AseguradoEmail
-            return datos.AseguradoEmail ?? datos.SolicitanteEmail ?? string.Empty;
-        }
-        
-        if (codigoLimpio == "prmtelefono" || codigoLimpio == "prmtelcontacto" || codigoLimpio == "prmtelefonoasegurado")
-        {
-            // Si estamos forzando mapeo al asegurado, usar AseguradoTelefono
-            if (forzarMapeoAsegurado)
-            {
-                if (!string.IsNullOrWhiteSpace(datos.AseguradoTelefono))
-                    return datos.AseguradoTelefono;
-                // Si no hay teléfono del asegurado, retornar vacío
-                return string.Empty;
-            }
-            
-            // Si hay teléfono del asegurado disponible, usarlo (puede estar en la sección del asegurado)
-            if (!string.IsNullOrWhiteSpace(datos.AseguradoTelefono))
-                return datos.AseguradoTelefono;
-            
-            // Si no hay datos específicos del asegurado, retornar vacío
-            return string.Empty;
-        }
-        
-        if (codigoLimpio == "prmciudad" || codigoLimpio == "prmciudadasegurado")
-        {
-            // Si estamos forzando mapeo al asegurado, usar AseguradoCiudad
-            if (forzarMapeoAsegurado)
-            {
-                if (!string.IsNullOrWhiteSpace(datos.AseguradoCiudad))
-                    return datos.AseguradoCiudad;
-                // Si no hay ciudad del asegurado pero hay datos del solicitante, intentar obtener ciudad desde otra fuente
-                // Por ahora retornar vacío si no hay datos específicos del asegurado
-                return string.Empty;
-            }
-            
-            // Si hay ciudad del asegurado disponible, usarla (puede estar en la sección del asegurado)
-            if (!string.IsNullOrWhiteSpace(datos.AseguradoCiudad))
-                return datos.AseguradoCiudad;
-            
-            // Si no hay datos específicos del asegurado, retornar vacío
-            return string.Empty;
-        }
-        
-        // RUC del asegurado (para bienes, el RUC es del representante legal/asegurado)
-        if (codigoLimpio == "prmruc")
-        {
-            // Si hay datos de asegurado y forzarMapeoAsegurado es true, usar NumeroIdentificacion2
-            if (forzarMapeoAsegurado && !string.IsNullOrWhiteSpace(datos.NumeroIdentificacion2))
-                return datos.NumeroIdentificacion2;
-            // Si contratante == titular, usar el mismo número de identificación
-            if (!contratanteDiferenteTitular)
-                return datos.NumeroIdentificacion ?? string.Empty;
-            // Si contratante != titular, usar NumeroIdentificacion2 que es del titular/asegurado
-            return datos.NumeroIdentificacion2 ?? datos.NumeroIdentificacion ?? string.Empty;
-        }
+        return ObtenerNombreAsegurado(codigoLimpio, datos, forzarMapeoAsegurado)
+            ?? ObtenerEmailAsegurado(codigoLimpio, datos, forzarMapeoAsegurado)
+            ?? ObtenerTelefonoAsegurado(codigoLimpio, datos, forzarMapeoAsegurado)
+            ?? ObtenerCiudadAsegurado(codigoLimpio, datos, forzarMapeoAsegurado)
+            ?? ObtenerRucAsegurado(codigoLimpio, datos, forzarMapeoAsegurado);
+    }
 
-        return null;
+    /// <summary>
+    /// Obtiene el nombre completo del asegurado según el contexto de sección.
+    /// </summary>
+    private static string? ObtenerNombreAsegurado(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    {
+        if (codigoLimpio != "prmasegurado" && codigoLimpio != "prmaseguradonombres" && codigoLimpio != "prmaseguradonombrescompletos")
+            return null;
+
+        if (!forzarMapeoAsegurado)
+            return datos.NombresCompletos ?? string.Empty;
+
+        if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
+            return datos.AseguradoNombresCompletos;
+
+        return datos.NombresCompletos ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Obtiene el email del asegurado según el contexto de sección.
+    /// </summary>
+    private static string? ObtenerEmailAsegurado(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    {
+        if (codigoLimpio != "prmemail" && codigoLimpio != "prmemailasegurado" && codigoLimpio != "prmcorreoasegurado")
+            return null;
+
+        if (forzarMapeoAsegurado && !string.IsNullOrWhiteSpace(datos.AseguradoEmail))
+            return datos.AseguradoEmail;
+
+        if (datos.idTipoCliente != 2)
+            return datos.SolicitanteEmail ?? string.Empty;
+
+        return datos.AseguradoEmail ?? datos.SolicitanteEmail ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Obtiene el teléfono del asegurado.
+    /// </summary>
+    private static string? ObtenerTelefonoAsegurado(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    {
+        if (codigoLimpio != "prmtelefono" && codigoLimpio != "prmtelcontacto" && codigoLimpio != "prmtelefonoasegurado")
+            return null;
+
+        if (!string.IsNullOrWhiteSpace(datos.AseguradoTelefono))
+            return datos.AseguradoTelefono;
+
+        return string.Empty;
+    }
+
+    /// <summary>
+    /// Obtiene la ciudad del asegurado.
+    /// </summary>
+    private static string? ObtenerCiudadAsegurado(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    {
+        if (codigoLimpio != "prmciudad" && codigoLimpio != "prmciudadasegurado")
+            return null;
+
+        if (!string.IsNullOrWhiteSpace(datos.AseguradoCiudad))
+            return datos.AseguradoCiudad;
+
+        return string.Empty;
+    }
+
+    /// <summary>
+    /// Obtiene el RUC del asegurado.
+    /// </summary>
+    private static string? ObtenerRucAsegurado(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    {
+        if (codigoLimpio != "prmruc")
+            return null;
+
+        if (forzarMapeoAsegurado && !string.IsNullOrWhiteSpace(datos.NumeroIdentificacion2))
+            return datos.NumeroIdentificacion2;
+
+        if (datos.idTipoCliente != 2)
+            return datos.NumeroIdentificacion ?? string.Empty;
+
+        return datos.NumeroIdentificacion2 ?? datos.NumeroIdentificacion ?? string.Empty;
     }
 
     private static bool EsVariableDirectorio(string codigo)
@@ -1304,7 +1286,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         if ((nombreLimpioLower.Contains("nombrescompletos") || nombreLimpioLower.Contains("nombrecompleto") ||
              nombreLimpioLower == "nombres" || nombreLimpioLower == ClaveBusquedaNombre) &&
-            !nombreLimpioLower.Contains("solicitante"))
+            !nombreLimpioLower.Contains(SeccionSolicitante))
         {
             return datos.AseguradoNombresCompletos ?? string.Empty;
         }
@@ -1724,23 +1706,34 @@ body {{
     /// </summary>
     private static bool EsPlanLetra(string nombrePlan, char letra, char numero, string? sufijoBloqueado1, string? sufijoBloqueado2)
     {
-        if (nombrePlan.Contains($"PLAN {letra}") || nombrePlan.Contains($"OPCIÓN {letra}") || nombrePlan.Contains($"OPCION {letra}") ||
-            nombrePlan.Contains($"OPCIÓN {numero}") || nombrePlan.Contains($"OPCION {numero}") ||
-            nombrePlan.EndsWith($" {letra}") || nombrePlan.EndsWith($" {numero}") || nombrePlan.EndsWith($" PLAN {letra}"))
-        {
+        if (CoincidePlanPorPatrones(nombrePlan, letra, numero))
             return true;
-        }
 
         if (nombrePlan.EndsWith(letra))
-        {
-            if (sufijoBloqueado1 != null && nombrePlan.EndsWith(sufijoBloqueado1))
-                return false;
-            if (sufijoBloqueado2 != null && nombrePlan.EndsWith(sufijoBloqueado2))
-                return false;
-            return true;
-        }
+            return !EsSufijoBloqueado(nombrePlan, sufijoBloqueado1, sufijoBloqueado2);
 
         return Regex.IsMatch(nombrePlan, $@"\b{letra}\b", RegexOptions.None, TimeSpan.FromSeconds(1));
+    }
+
+    /// <summary>
+    /// Verifica si el nombre del plan coincide con los patrones comunes de letra/número.
+    /// </summary>
+    private static bool CoincidePlanPorPatrones(string nombrePlan, char letra, char numero)
+    {
+        return nombrePlan.Contains($"PLAN {letra}") || nombrePlan.Contains($"OPCIÓN {letra}") ||
+               nombrePlan.Contains($"OPCION {letra}") || nombrePlan.Contains($"OPCIÓN {numero}") ||
+               nombrePlan.Contains($"OPCION {numero}") || nombrePlan.EndsWith($" {letra}") ||
+               nombrePlan.EndsWith($" {numero}") || nombrePlan.EndsWith($" PLAN {letra}");
+    }
+
+    /// <summary>
+    /// Verifica si el plan termina con un sufijo bloqueado.
+    /// </summary>
+    private static bool EsSufijoBloqueado(string nombrePlan, string? sufijoBloqueado1, string? sufijoBloqueado2)
+    {
+        if (sufijoBloqueado1 != null && nombrePlan.EndsWith(sufijoBloqueado1))
+            return true;
+        return sufijoBloqueado2 != null && nombrePlan.EndsWith(sufijoBloqueado2);
     }
 
     /// <summary>
