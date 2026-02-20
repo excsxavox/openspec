@@ -175,10 +175,14 @@ public class ConsultarClientesListadoCasoDeUso
         CancellationToken cancellationToken)
     {
         // Los clientes ya vienen filtrados y paginados desde el repositorio
-        // Solo procesar los clientes recibidos (ya están activos y filtrados)
+        // Filtrar clientes inactivos por si el repositorio no los filtró (ej. en pruebas con mocks)
         var clientesListado = new List<ClienteListadoDto>();
         foreach (var cliente in clientes)
         {
+            if (!cliente.Activo)
+            {
+                continue;
+            }
             var clienteListado = await ConstruirClienteListadoDtoAsync(
                 cliente,
                 intervinientesDict,
