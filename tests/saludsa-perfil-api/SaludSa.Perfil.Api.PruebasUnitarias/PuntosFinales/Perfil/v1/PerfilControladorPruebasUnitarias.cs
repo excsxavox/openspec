@@ -23,10 +23,14 @@ public class PerfilControladorPruebasUnitarias
 
     public PerfilControladorPruebasUnitarias()
     {
+        var mockRepositorio = new Mock<IRepositorioPerfil>();
+        var mockServicioMenu = new Mock<IServicioMenuExterno>();
+        var mockLoggerCasoDeUso = new Mock<ILoggerPort>();
+        
         _mockListarPerfilesCasoDeUso = new Mock<ListarPerfilesCasoDeUso>(
-            Mock.Of<IRepositorioPerfil>(),
-            Mock.Of<IServicioMenuExterno>(),
-            Mock.Of<ILoggerPort>());
+            mockRepositorio.Object,
+            mockServicioMenu.Object,
+            mockLoggerCasoDeUso.Object);
         
         _mockCasosDeUso = new Mock<CasosDeUsoPerfilOpciones>();
         _mockCasosDeUso.Object.ListarPerfiles = _mockListarPerfilesCasoDeUso.Object;

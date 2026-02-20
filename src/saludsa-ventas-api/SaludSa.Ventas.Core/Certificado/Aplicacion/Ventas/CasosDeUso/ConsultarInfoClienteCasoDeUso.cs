@@ -259,13 +259,13 @@ public class ConsultarInfoClienteCasoDeUso
             IdCatCiudad = interviniente.IdCatCiudad ?? string.Empty,
             CorreoElectronico = interviniente.CorreoElectronico,
             IdCliente = cliente.IdClientes,
-            IdCatGenero = cliente.IdCatGenero,
-            IdCatEstadoCivil = cliente.IdCatEstadoCivil,
-            IdCatNacionalidad = cliente.IdCatNacionalidad,
-            IdCatProvinciaNacimiento = cliente.IdCatProvinciaNacimiento,
+            IdCatGenero = cliente.IdCatGenero ?? string.Empty,
+            IdCatEstadoCivil = cliente.IdCatEstadoCivil ?? string.Empty,
+            IdCatNacionalidad = cliente.IdCatNacionalidad ?? string.Empty,
+            IdCatProvinciaNacimiento = cliente.IdCatProvinciaNacimiento ?? string.Empty,
             FechaNacimiento = cliente.FechaNacimiento,
-            IdCatProvinciaResidencia = cliente.IdCatProvinciaResidencia,
-            IdCatCiudadResidencia = cliente.IdCatCiudadResidencia,
+            IdCatProvinciaResidencia = cliente.IdCatProvinciaResidencia ?? string.Empty,
+            IdCatCiudadResidencia = cliente.IdCatCiudadResidencia ?? string.Empty,
             IdCatProvinciaTrabajo = cliente.IdCatProvinciaTrabajo,
             IdCatCiudadTrabajo = cliente.IdCatCiudadTrabajo,
             Contactos = ConstruirContactosInfo(contactos),
@@ -288,7 +288,7 @@ public class ConsultarInfoClienteCasoDeUso
     /// <summary>
     /// Construye la lista de ContactoInfoDominio desde los contactos
     /// </summary>
-    private List<ContactoInfoDominio> ConstruirContactosInfo(List<Contacto> contactos)
+    private static List<ContactoInfoDominio> ConstruirContactosInfo(List<Contacto> contactos)
     {
         return contactos.Select(c =>
         {

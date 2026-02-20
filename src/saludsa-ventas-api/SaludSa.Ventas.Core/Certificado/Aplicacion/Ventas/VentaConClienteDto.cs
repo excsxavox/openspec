@@ -47,7 +47,13 @@ public record VentaConClienteDto(
     Guid IdCliente,                // ID del cliente (mantenido para compatibilidad)
     string? NombreCliente,         // Nombre del cliente (mantenido para compatibilidad)
     ClienteVentaDto? Cliente,      // Objeto completo del cliente
-    string IdCatEstado,           // Estado de la venta
+    string IdCatEstado,           // Código o ID del catálogo estado de la venta
+    string? Estado,                // Descripción del estado (merge desde catálogo)
+    string? IdCatTipoMetodoPago,  // Código del catálogo tipo de método de pago (desde MetodosPago por IdMetodosPago)
+    string? TipoDeCuenta,         // Descripción del tipo de cuenta (merge desde catálogo)
+    string? IdCatTipoVenta,       // ID del detalle del catálogo tipo de venta (GUID)
+    string? TipoDeVenta,          // Descripción del tipo de venta (merge desde catálogo)
+    decimal? MontoPago,           // Monto de la venta (desde Monto)
     Guid IdJerarquiaZona,         // ID de jerarquía de zona (mantenido para compatibilidad)
     string? NombreJerarquiaZona,  // Nombre de jerarquía de zona (mantenido para compatibilidad)
     Guid IdLugar,                 // ID de lugar (mantenido para compatibilidad)

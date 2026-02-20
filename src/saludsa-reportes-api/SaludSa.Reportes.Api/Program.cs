@@ -48,6 +48,9 @@ builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Repo
 // Cliente gRPC Perfil (para obtener nombre de perfil del usuario en auditorías)
 builder.Services.AgregarClienteGrpcPerfil(builder.Configuration);
 
+// gRPC: servicio de descargas para Ventas y otros consumidores
+builder.Services.AddGrpc();
+
 // Clientes gRPC para exportación (Usuarios: sponsor/datos; BlobStorage: subir Excel)
 if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:UsuariosUrl"]))
     builder.Services.AgregarClienteGrpcUsuarios(builder.Configuration);
@@ -130,6 +133,7 @@ app.UseAutorizacionPermisos();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapGrpcService<Reportes.Api.Grpc.DescargasServicioGrpc>();
 app.MapControllers();
 
 // Endpoint de bienvenida

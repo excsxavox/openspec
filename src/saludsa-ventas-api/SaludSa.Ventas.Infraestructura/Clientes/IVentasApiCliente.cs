@@ -13,5 +13,6 @@ public interface IVentasApiCliente
         string nuevoEstado,
         int usuarioId,
         string? observacion,
-        CancellationToken cancellationToken);
+        long? idContratoAffinity = null,
+        CancellationToken cancellationToken = default);
 }

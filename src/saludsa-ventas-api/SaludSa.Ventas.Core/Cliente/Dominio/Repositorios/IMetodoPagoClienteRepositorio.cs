@@ -19,6 +19,13 @@ public interface IMetodoPagoClienteRepositorio
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Obtiene IdCatTipoMetodoPago por una lista de IDs de métodos de pago (consulta batch).
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, string>> ObtenerIdCatTipoMetodoPagoPorIdsAsync(
+        IEnumerable<Guid> idsMetodosPago,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene un método de pago de cliente por su ID (sin tracking, para consultas)
     /// </summary>
     Task<MetodoPagoCliente?> ObtenerPorIdAsync(
