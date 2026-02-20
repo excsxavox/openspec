@@ -122,6 +122,11 @@ public static class InyeccionDependencias
             return new CreadorVentaCompletaHelper(context);
         });
         
+        // Servicios de procesamiento HTML de Certificados
+        services.AddSingleton<IServicioProcesamientoHtml, ServicioProcesamientoHtml>();
+        services.AddSingleton<IServicioMarcaAgua, ServicioMarcaAgua>();
+        services.AddScoped<IServicioReemplazoVariables, ServicioReemplazoVariables>();
+        
         // Casos de uso de Certificados
         services.AddScoped<IGenerarCertificadoCasoDeUso, GenerarCertificadoCasoDeUso>();
         services.AddScoped<IObtenerCertificadoExistenteCasoDeUso, ObtenerCertificadoExistenteCasoDeUso>();

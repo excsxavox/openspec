@@ -142,12 +142,15 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         var metodosPago = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(venta, cancellationToken);
         var metodoPagoActivo = metodosPago.FirstOrDefault(mp => mp.Activo);
         var (idTipoPago, tipoCuenta, numeroCuenta, _) = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodoPagoActivo, cancellationToken);
+
+        var tipoCuentaDescripcion = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio
+            .ResolverDescripcionTipoCuentaAsync(tipoCuenta, cancellationToken);
         
         var numeroPoliza = documentoCertificado?.IdContratoAffinity.HasValue == true
             ? documentoCertificado.IdContratoAffinity.Value.ToString()
             : null;
         
-        return (idTipoPago, tipoCuenta, numeroCuenta, numeroPoliza, documentoCertificado?.NumeroCertificado, documentoCertificado?.IdGeneradoPorUsuario);
+        return (idTipoPago, tipoCuentaDescripcion, numeroCuenta, numeroPoliza, documentoCertificado?.NumeroCertificado, documentoCertificado?.IdGeneradoPorUsuario);
     }
 
     /// <summary>

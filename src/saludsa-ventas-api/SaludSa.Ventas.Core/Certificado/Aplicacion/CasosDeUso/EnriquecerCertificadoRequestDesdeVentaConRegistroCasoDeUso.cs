@@ -534,6 +534,9 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var metodoPagoActivo = metodosPago.FirstOrDefault(mp => mp.Activo);
         var (idTipoPago, tipoCuenta, numeroCuenta, _) =
             await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ExtraerDatosMetodoPagoAsync(metodoPagoActivo, cancellationToken);
+
+        var tipoCuentaDescripcion = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio
+            .ResolverDescripcionTipoCuentaAsync(tipoCuenta, cancellationToken);
         var idTipoCliente = CalcularIdTipoCliente(venta);
 
         return new DatosRegistroAffinity
@@ -542,7 +545,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             IntervinienteFacturacion = intervinienteFacturacion,
             MetodoPagoActivo = metodoPagoActivo,
             IdTipoPago = idTipoPago,
-            TipoCuentaValor = tipoCuenta,
+            TipoCuentaValor = tipoCuentaDescripcion,
             NumeroCuentaValor = numeroCuenta,
             IdTipoCliente = (int)idTipoCliente,
             ClienteTitular = clienteTitular

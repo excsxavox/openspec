@@ -255,6 +255,7 @@ public static class InyeccionDependencias
             new ObtencionMetodosPagoServicio(
                 sp.GetRequiredService<DependenciasRepositoriosVenta>(),
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.ISeguridadGrpcClient>(),
+                sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.ICatalogosGrpcClient>(),
                 sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtencionDatosPlanServicio, ObtencionDatosPlanServicio>();
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio, ConversionCodigosAffinityServicio>();
