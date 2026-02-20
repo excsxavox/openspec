@@ -81,9 +81,9 @@ public class ConsultarClientesListadoCasoDeUso
             return new ConsultarClientesListadoResponse
             {
                 Clientes = clientesListado,
-                TotalRegistros = clientesListado.Count, // Ajustar después de filtros
-                Pagina = request.Pagina,
-                TamanoPagina = request.TamanoPagina
+                TotalRegistros = totalRegistros, // Usar el total real del repositorio después de aplicar filtros
+                Pagina = request.Pagina ?? 1,
+                TamanoPagina = request.TamanoPagina ?? 50
             };
         }
         catch (Exception ex)
@@ -111,45 +111,45 @@ public class ConsultarClientesListadoCasoDeUso
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken)
     {
-        // Pasar IdSponsor como IdCompania al filtro para filtrar desde el repositorio
+        // Construir filtros incluyendo búsqueda para que se ejecute en SQL
         var filtrosCliente = new ConsultarClientesFiltros(
-            IdCompania: request.IdSponsor);
+            IdCompania: request.IdSponsor,
+            Busqueda: request.Busqueda);
         
         List<Cliente.Dominio.Entidades.Cliente> clientes;
         int totalRegistros;
 
         if (request.Pagina.HasValue && request.TamanoPagina.HasValue)
         {
-            // Limitar tamaño de página a máximo 20 para pruebas
-            var tamanoPaginaLimitado = Math.Min(request.TamanoPagina.Value, 20);
+            // Validar valores de paginación
+            var pagina = Math.Max(1, request.Pagina.Value);
+            var tamanoPagina = Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000)); // Máximo 1000 por página
             
             // Usar método que siempre incluye Interviniente en un solo SELECT
             var (clientesPaginados, total) = await _clienteRepositorio.ConsultarConIntervinienteAsync(
                 filtrosCliente,
-                request.Pagina.Value,
-                tamanoPaginaLimitado,
+                pagina,
+                tamanoPagina,
                 cancellationToken);
             
-            // Filtrar solo clientes activos
-            clientes = clientesPaginados
-                .Where(c => c.Activo)
-                .ToList();
+            // Los clientes ya vienen filtrados por Activo desde el repositorio
+            clientes = clientesPaginados;
             totalRegistros = total;
         }
         else
         {
-            // Usar método que siempre incluye Interviniente en un solo SELECT
-            // El repositorio ya limita a 100 registros para evitar bucles infinitos
-            var todosClientes = await _clienteRepositorio.ConsultarTodosConIntervinienteAsync(
+            // Si no se proporciona paginación, usar valores por defecto para evitar cargar demasiados datos
+            const int paginaPorDefecto = 1;
+            const int tamanoPaginaPorDefecto = 50;
+            
+            var (clientesPaginados, total) = await _clienteRepositorio.ConsultarConIntervinienteAsync(
                 filtrosCliente,
+                paginaPorDefecto,
+                tamanoPaginaPorDefecto,
                 cancellationToken);
             
-            // LIMITAR A 20 CLIENTES ACTIVOS PARA PRUEBAS
-            clientes = todosClientes
-                .Where(c => c.Activo)
-                .Take(20)
-                .ToList();
-            totalRegistros = todosClientes.Count(c => c.Activo); // Total real de activos
+            clientes = clientesPaginados;
+            totalRegistros = total;
         }
 
         // Extraer intervinientes de los clientes ya cargados usando LINQ Select en una sola operación en memoria
@@ -173,15 +173,10 @@ public class ConsultarClientesListadoCasoDeUso
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken)
     {
-        // LIMITAR A 20 CLIENTES ACTIVOS PARA PRUEBAS (medida adicional de seguridad)
-        const int limitePruebas = 5;
-        var clientesProcesar = clientes
-            .Where(c => c.Activo)
-            .Take(limitePruebas)
-            .ToList();
-        
+        // Los clientes ya vienen filtrados y paginados desde el repositorio
+        // Solo procesar los clientes recibidos (ya están activos y filtrados)
         var clientesListado = new List<ClienteListadoDto>();
-        foreach (var cliente in clientesProcesar)
+        foreach (var cliente in clientes)
         {
             var clienteListado = await ConstruirClienteListadoDtoAsync(
                 cliente,
@@ -221,11 +216,14 @@ public class ConsultarClientesListadoCasoDeUso
         // Obtener sponsor (del interviniente o de la primera venta)
         var idSponsor = interviniente.IdCompania;
         var nombreSponsor = nombresSponsorsDict.GetValueOrDefault(idSponsor) ?? $"Sponsor {idSponsor.ToString().Substring(0, 8)}";
-        // Aplicar filtros si se proporcionan
+        
+        // Los filtros de IdSponsor y Busqueda ya se aplicaron en el repositorio (SQL)
+        // Solo validar que el sponsor coincida si se proporcionó (validación adicional de seguridad)
         if (request.IdSponsor.HasValue && idSponsor != request.IdSponsor.Value)
         {
             return null;
         }
+        
         // Construir nombre completo
         var nombreCompleto = ConstruirNombreCompleto(interviniente);
         // Construir ubicación con nombres desde catálogos
@@ -234,17 +232,8 @@ public class ConsultarClientesListadoCasoDeUso
         var idUbicacion = !string.IsNullOrWhiteSpace(interviniente.IdCatCiudad) 
             ? interviniente.IdCatCiudad 
             : string.Empty;
-        // Aplicar filtro de búsqueda
-        if (!string.IsNullOrWhiteSpace(request.Busqueda))
-        {
-            var coincide = nombreCompleto.Contains(request.Busqueda, StringComparison.OrdinalIgnoreCase) ||
-                           (interviniente.NumeroIdentificacion?.Contains(request.Busqueda, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                           ubicacion.Contains(request.Busqueda, StringComparison.OrdinalIgnoreCase);
-            if (!coincide)
-            {
-                return null;
-            }
-        }
+        
+        // El filtro de búsqueda ya se aplicó en SQL, no es necesario aplicarlo aquí
         // Obtener tipo de identificador
         var tipoIdentificador = ObtenerTipoIdentificador(interviniente.IdCatTipoIdentificacion);
         // Calcular iniciales

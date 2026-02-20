@@ -371,6 +371,7 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         return !string.IsNullOrWhiteSpace(filtros.NombresApellidos) ||
                !string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion) ||
+               !string.IsNullOrWhiteSpace(filtros.Busqueda) ||
                filtros.IdCompania.HasValue;
     }
 
@@ -417,6 +418,30 @@ public class ClienteRepositorio : IClienteRepositorio
             query = query.Where(c => c.Interviniente != null &&
                                      c.Interviniente.NumeroIdentificacion != null &&
                                      c.Interviniente.NumeroIdentificacion.ToUpper().Contains(numeroBusqueda));
+#pragma warning restore CA1862
+        }
+
+        // Filtro de búsqueda general (busca en nombre completo, identificación y ubicación)
+        if (!string.IsNullOrWhiteSpace(filtros.Busqueda))
+        {
+            var textoBusqueda = filtros.Busqueda!.Trim().ToUpper();
+#pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
+            query = query.Where(c => c.Interviniente != null &&
+                (
+                    // Buscar en nombres
+                    (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToUpper().Contains(textoBusqueda)) ||
+                    // Buscar en apellidos
+                    (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.ToUpper().Contains(textoBusqueda)) ||
+                    // Buscar en nombre completo (nombres + apellidos)
+                    (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
+                     (c.Interviniente.Nombres.ToUpper() + " " + c.Interviniente.Apellidos.ToUpper()).Contains(textoBusqueda)) ||
+                    // Buscar en razón social
+                    (c.Interviniente.RazonSocial != null && c.Interviniente.RazonSocial.ToUpper().Contains(textoBusqueda)) ||
+                    // Buscar en número de identificación
+                    (c.Interviniente.NumeroIdentificacion != null && c.Interviniente.NumeroIdentificacion.ToUpper().Contains(textoBusqueda)) ||
+                    // Buscar en ciudad (código o descripción)
+                    (c.Interviniente.IdCatCiudad != null && c.Interviniente.IdCatCiudad.ToUpper().Contains(textoBusqueda))
+                ));
 #pragma warning restore CA1862
         }
 

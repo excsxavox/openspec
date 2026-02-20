@@ -166,9 +166,34 @@ public class ConsultarProductosClienteCasoDeUso
                     var dependientes = new List<DependienteDto>();
                     if (!string.IsNullOrWhiteSpace(producto.NumeroCertificado))
                     {
+                        _loggerEventGrid.Info(
+                            "Obteniendo dependientes para certificado",
+                            new Dictionary<string, string>
+                            {
+                                { "NumeroCertificado", producto.NumeroCertificado },
+                                { "IdVenta", producto.IdVenta.ToString() }
+                            });
                         dependientes = await ObtenerDependientesAsync(
                             producto.NumeroCertificado,
                             cancellationToken);
+                        
+                        _loggerEventGrid.Info(
+                            "Dependientes obtenidos",
+                            new Dictionary<string, string>
+                            {
+                                { "NumeroCertificado", producto.NumeroCertificado },
+                                { "TotalDependientes", dependientes.Count.ToString() }
+                            });
+                    }
+                    else
+                    {
+                        _loggerEventGrid.Warning(
+                            "No se puede obtener dependientes: número de certificado vacío",
+                            new Dictionary<string, string>
+                            {
+                                { "IdVenta", producto.IdVenta.ToString() },
+                                { "NumeroCertificado", producto.NumeroCertificado ?? "null" }
+                            });
                     }
 
                     // Obtener pagos e instalmentos desde la API externa si hay ID de contrato
@@ -315,6 +340,29 @@ public class ConsultarProductosClienteCasoDeUso
                     .Where(d => d.Activo)
                     .OrderByDescending(d => d.FechaCreacion)
                     .FirstOrDefault();
+
+                // Logging para diagnosticar problemas con documentos y certificados
+                if (documento == null)
+                {
+                    _loggerEventGrid.Warning(
+                        "No se encontró documento activo para la venta",
+                        new Dictionary<string, string>
+                        {
+                            { "IdVenta", venta.IdVentas.ToString() },
+                            { "TotalDocumentos", documentos.Count.ToString() }
+                        });
+                }
+                else if (string.IsNullOrWhiteSpace(documento.NumeroCertificado))
+                {
+                    _loggerEventGrid.Warning(
+                        "Documento encontrado pero sin número de certificado",
+                        new Dictionary<string, string>
+                        {
+                            { "IdVenta", venta.IdVentas.ToString() },
+                            { "IdDocumento", documento.IdDocumentos.ToString() },
+                            { "NumeroCertificado", documento.NumeroCertificado ?? "null" }
+                        });
+                }
 
                 var producto = new ProductoClienteDominio
                 {
@@ -814,13 +862,39 @@ public class ConsultarProductosClienteCasoDeUso
         string numeroCertificado,
         CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(numeroCertificado))
+        {
+            _loggerEventGrid.Warning(
+                "No se puede obtener dependientes: número de certificado vacío",
+                new Dictionary<string, string>
+                {
+                    { "NumeroCertificado", "null o vacío" }
+                });
+            return new List<DependienteDto>();
+        }
+
         try
         {
+            _loggerEventGrid.Info(
+                "Consultando dependientes en API de conexión externa",
+                new Dictionary<string, string>
+                {
+                    { "NumeroCertificado", numeroCertificado }
+                });
+
             var dependientesExternos = await _servicioDependientes.ObtenerDependientesAsync(
                 numeroCertificado,
                 cancellationToken);
 
-            return dependientesExternos.Select(d => new DependienteDto
+            _loggerEventGrid.Info(
+                "Respuesta de dependientes recibida desde API de conexión externa",
+                new Dictionary<string, string>
+                {
+                    { "NumeroCertificado", numeroCertificado },
+                    { "TotalDependientesExternos", dependientesExternos.Count.ToString() }
+                });
+
+            var dependientesMapeados = dependientesExternos.Select(d => new DependienteDto
             {
                 Dependent_id = d.Dependent_id,
                 Identification = d.Identification ?? string.Empty,
@@ -832,11 +906,22 @@ public class ConsultarProductosClienteCasoDeUso
                 Gender = d.Gender ?? string.Empty,
                 Age = d.Age
             }).ToList();
+
+            _loggerEventGrid.Info(
+                "Dependientes mapeados correctamente",
+                new Dictionary<string, string>
+                {
+                    { "NumeroCertificado", numeroCertificado },
+                    { "TotalDependientesMapeados", dependientesMapeados.Count.ToString() }
+                });
+
+            return dependientesMapeados;
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Warning(
+            _loggerEventGrid.Error(
                 "Error al obtener dependientes desde API externa",
+                ex,
                 new Dictionary<string, string>
                 {
                     { "NumeroCertificado", numeroCertificado ?? "null" },
