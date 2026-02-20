@@ -139,19 +139,14 @@ public class ConsultarClientesListadoCasoDeUso
         }
         else
         {
-            // Si no se proporciona paginación, usar valores por defecto para evitar cargar demasiados datos
-            const int paginaPorDefecto = 1;
-            const int tamanoPaginaPorDefecto = 50;
-            
-            var (clientesPaginados, total) = await _clienteRepositorio.ConsultarConIntervinienteAsync(
+            // Si no se proporciona paginación, obtener todos los registros
+            var clientesTodos = await _clienteRepositorio.ConsultarTodosConIntervinienteAsync(
                 filtrosCliente,
-                paginaPorDefecto,
-                tamanoPaginaPorDefecto,
                 cancellationToken);
             
             // Asegurar que nunca sea null usando null-coalescing
-            clientes = clientesPaginados ?? new List<Cliente.Dominio.Entidades.Cliente>();
-            totalRegistros = total;
+            clientes = clientesTodos ?? new List<Cliente.Dominio.Entidades.Cliente>();
+            totalRegistros = clientes.Count;
         }
 
         // Extraer intervinientes de los clientes ya cargados usando LINQ Select en una sola operación en memoria
