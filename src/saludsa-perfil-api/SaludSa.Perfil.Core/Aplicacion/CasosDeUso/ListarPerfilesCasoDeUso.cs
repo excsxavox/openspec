@@ -2,6 +2,7 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
+using SaludSa.Perfil.Core.Aplicacion.Puertos;
 using SaludSa.Perfil.Core.Constantes;
 using SaludSa.Perfil.Core.Puertos;
 
@@ -10,7 +11,7 @@ namespace SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para listar perfiles del sistema con paginación opcional
 /// </summary>
-public class ListarPerfilesCasoDeUso
+public class ListarPerfilesCasoDeUso : IListarPerfilesCasoDeUso
 {
     private readonly IRepositorioPerfil _repositorio;
     private readonly IServicioMenuExterno _servicioMenu;
