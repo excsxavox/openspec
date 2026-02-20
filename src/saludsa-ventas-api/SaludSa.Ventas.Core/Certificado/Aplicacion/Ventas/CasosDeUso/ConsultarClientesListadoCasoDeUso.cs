@@ -123,25 +123,21 @@ public class ConsultarClientesListadoCasoDeUso
 
         if (request.Pagina.HasValue && request.TamanoPagina.HasValue)
         {
-            // Validar valores de paginación para la consulta
-            var paginaParaConsulta = Math.Max(1, request.Pagina.Value);
-            var tamanoPaginaParaConsulta = Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000)); // Máximo 1000 por página
+            // Validar valores de paginación para la consulta y respuesta
+            paginaNormalizada = Math.Max(1, request.Pagina.Value);
+            tamanoPaginaNormalizado = Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000)); // Máximo 1000 por página
             
             // Usar método que siempre incluye Interviniente en un solo SELECT
             var (clientesPaginados, total) = await _clienteRepositorio.ConsultarConIntervinienteAsync(
                 filtrosCliente,
-                paginaParaConsulta,
-                tamanoPaginaParaConsulta,
+                paginaNormalizada.Value,
+                tamanoPaginaNormalizado.Value,
                 cancellationToken);
             
             // Los clientes ya vienen filtrados por Activo desde el repositorio
             // Asegurar que nunca sea null usando null-coalescing
             clientes = clientesPaginados ?? new List<Cliente.Dominio.Entidades.Cliente>();
             totalRegistros = total;
-            
-            // Devolver los valores originales del request en la respuesta (aunque se normalizaron para la consulta)
-            paginaNormalizada = request.Pagina;
-            tamanoPaginaNormalizado = request.TamanoPagina;
         }
         else
         {
