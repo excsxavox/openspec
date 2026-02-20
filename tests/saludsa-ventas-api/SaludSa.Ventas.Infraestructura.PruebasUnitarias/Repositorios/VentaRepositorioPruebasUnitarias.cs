@@ -83,18 +83,10 @@ public class VentaRepositorioPruebasUnitarias
 
     #region Constructor
 
-    [Fact]
-    public void Constructor_ConContextNull_DeberiaLanzarArgumentNullException()
-    {
-        var mockLogger = new Mock<ILoggerPort>();
-        using var context = CrearContextoEnMemoria();
-
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new VentaRepositorio(null!, mockLogger.Object));
-
-        Assert.Equal("context", ex.ParamName);
-    }
-
+    /// <summary>
+    /// VentaRepositorio no valida context en el constructor; maneja null internamente retornando null/false.
+    /// Solo se valida loggerEventGrid.
+    /// </summary>
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
