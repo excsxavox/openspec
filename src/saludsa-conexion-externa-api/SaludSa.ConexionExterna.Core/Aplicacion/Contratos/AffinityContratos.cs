@@ -176,6 +176,161 @@ public record PagosInstalmentosAffinityRespuesta
 }
 
 /// <summary>
+/// DTO que representa un producto de requerimiento obtenido de Affinity API
+/// </summary>
+public record ProductoRequerimientoAffinityDto
+{
+    /// <summary>
+    /// Nombre del producto
+    /// </summary>
+    public string ProductName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del cliente
+    /// </summary>
+    public int ClientId { get; init; }
+
+    /// <summary>
+    /// Fecha de inicio (formato ISO 8601)
+    /// </summary>
+    public string StartDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de fin (formato ISO 8601)
+    /// </summary>
+    public string EndDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del contrato
+    /// </summary>
+    public int ContractId { get; init; }
+
+    /// <summary>
+    /// Número de certificado
+    /// </summary>
+    public string CertificateNumber { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de productos de requerimiento de Affinity
+/// </summary>
+public record ProductosRequerimientoAffinityRespuesta
+{
+    /// <summary>
+    /// Indica si la operación fue exitosa
+    /// </summary>
+    public bool Status { get; init; }
+
+    /// <summary>
+    /// Lista de productos de requerimiento
+    /// </summary>
+    public List<ProductoRequerimientoAffinityDto>? Data { get; init; }
+
+    /// <summary>
+    /// Información de error si existe
+    /// </summary>
+    public ErrorInfoDto? Error { get; init; }
+
+    /// <summary>
+    /// Mensaje de la respuesta
+    /// </summary>
+    public string? Message { get; init; }
+}
+
+/// <summary>
+/// DTO que representa la solicitud para generar un requerimiento en Affinity API
+/// </summary>
+public record GenerarRequerimientoAffinityRequest
+{
+    /// <summary>
+    /// ID de la compañía
+    /// </summary>
+    public int CompanyId { get; init; }
+
+    /// <summary>
+    /// Número de identificación
+    /// </summary>
+    public string Identification { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del cliente
+    /// </summary>
+    public int ClientId { get; init; }
+
+    /// <summary>
+    /// ID del tipo de requerimiento
+    /// </summary>
+    public int TypeRequirementId { get; init; }
+
+    /// <summary>
+    /// ID del tipo de solicitante
+    /// </summary>
+    public int RequesterTypeId { get; init; }
+
+    /// <summary>
+    /// ID del contrato
+    /// </summary>
+    public int ContractId { get; init; }
+
+    /// <summary>
+    /// Relación del solicitante con el titular
+    /// </summary>
+    public string RelationshipRequester { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Nombre del solicitante
+    /// </summary>
+    public string RequesterName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Teléfono de contacto
+    /// </summary>
+    public string ContactPhone { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Observaciones
+    /// </summary>
+    public string Observation { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO que representa los datos de respuesta al generar un requerimiento en Affinity API
+/// </summary>
+public record GenerarRequerimientoAffinityDto
+{
+    /// <summary>
+    /// ID del evento del flujo de requerimiento
+    /// </summary>
+    public int RequirementFlowEventId { get; init; }
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de generación de requerimiento de Affinity
+/// </summary>
+public record GenerarRequerimientoAffinityRespuesta
+{
+    /// <summary>
+    /// Indica si la operación fue exitosa
+    /// </summary>
+    public bool Status { get; init; }
+
+    /// <summary>
+    /// Datos del requerimiento generado
+    /// </summary>
+    public GenerarRequerimientoAffinityDto? Data { get; init; }
+
+    /// <summary>
+    /// Información de error si existe
+    /// </summary>
+    public ErrorInfoDto? Error { get; init; }
+
+    /// <summary>
+    /// Mensaje de la respuesta
+    /// </summary>
+    public string? Message { get; init; }
+}
+
+/// <summary>
 /// DTO para información de error de Affinity
 /// </summary>
 public record ErrorInfoDto
