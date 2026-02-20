@@ -154,12 +154,13 @@ public class ConsultarClientesListadoCasoDeUso
         // Extraer intervinientes de los clientes ya cargados usando LINQ Select en una sola operación en memoria
         // Los intervinientes ya vienen cargados gracias al Include en el repositorio
         // Asegurar que clientes nunca sea null antes de usar LINQ
-        var intervinientesDict = (clientes ?? new List<Cliente.Dominio.Entidades.Cliente>())
+        var clientesNoNull = clientes ?? new List<Cliente.Dominio.Entidades.Cliente>();
+        var intervinientesDict = clientesNoNull
             .Where(c => c.Interviniente != null)
             .Select(c => new { c.IdIntervinientes, c.Interviniente })
             .ToDictionary(x => x.IdIntervinientes, x => x.Interviniente!);
 
-        return (clientes, totalRegistros, intervinientesDict, paginaNormalizada, tamanoPaginaNormalizado);
+        return (clientesNoNull, totalRegistros, intervinientesDict, paginaNormalizada, tamanoPaginaNormalizado);
     }
 
     /// <summary>
