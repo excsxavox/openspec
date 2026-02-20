@@ -299,11 +299,26 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
                 It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((true, "Plan Test"));
 
+        var mockDocumentoRepo = new Mock<IDocumentoRepositorio>();
+        mockDocumentoRepo
+            .Setup(r => r.ObtenerPorIdVentasAsync(idVentas, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Documento>());
+
+        var mockObtencionMetodosPago = new Mock<IObtencionMetodosPagoServicio>();
+        mockObtencionMetodosPago
+            .Setup(s => s.ObtenerMetodosPagoAsync(It.IsAny<Venta>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<MetodoPagoCliente>());
+        mockObtencionMetodosPago
+            .Setup(s => s.ExtraerDatosMetodoPagoAsync(null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((1L, (string?)null, (string?)null, (int?)null));
+
         _mockServiciosObtencion.Setup(s => s.ObtencionDatosVentaServicio).Returns(mockObtencionVenta.Object);
         _mockServiciosObtencion.Setup(s => s.ObtencionDatosEmpresaServicio).Returns(mockObtencionEmpresa.Object);
         _mockServiciosObtencion.Setup(s => s.ObtencionDatosClienteServicio).Returns(mockObtencionCliente.Object);
         _mockServiciosObtencion.Setup(s => s.ObtencionDatosPlanServicio).Returns(mockObtencionPlan.Object);
+        _mockServiciosObtencion.Setup(s => s.ObtencionMetodosPagoServicio).Returns(mockObtencionMetodosPago.Object);
         _mockRepositorios.Setup(r => r.IntervinienteRepositorio).Returns(mockIntervinienteRepo.Object);
+        _mockRepositorios.Setup(r => r.DocumentoRepositorio).Returns(mockDocumentoRepo.Object);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => casoDeUso.EnriquecerDesdeVentaAsync(request));

@@ -516,7 +516,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     public async Task DeterminarTipoTelefonoYNumero_ConCelular_DeberiaRetornarCelular()
     {
         ConfigurarFlujoCompletoConInterviniente(
-            telefonos: "{\"telefono1\": \"022345678\", \"telefono2\": \"0991234567\"}");
+            telefonos: "{\"telefono1\": \"022345678\", \"telefono2\": \"099123456\"}");
 
         var request = new ConsultarDatosClientePorSponsorRequest
         {
@@ -531,7 +531,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var contacto = resultado.ClientesPorSponsor[0].Contactos.FirstOrDefault();
         Assert.NotNull(contacto);
         Assert.Equal("Celular", contacto.TipoTelefono);
-        Assert.Equal("0991234567", contacto.Numero);
+        Assert.Equal("099123456", contacto.Numero);
     }
 
     /// <summary>
@@ -637,7 +637,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     public async Task EsCelular_ConNumeroValido_DeberiaDetectarComoCelular()
     {
         ConfigurarFlujoCompletoConInterviniente(
-            telefonos: "{\"telefono1\": \"0991234567\"}");
+            telefonos: "{\"telefono1\": \"099123456\"}");
 
         var request = new ConsultarDatosClientePorSponsorRequest
         {
@@ -681,7 +681,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     public async Task EsCelular_ConCodigoPais593_DeberiaDetectarComoCelular()
     {
         ConfigurarFlujoCompletoConInterviniente(
-            telefonos: "{\"telefono1\": \"5930991234567\"}");
+            telefonos: "{\"telefono1\": \"593099123456\"}");
 
         var request = new ConsultarDatosClientePorSponsorRequest
         {
@@ -1023,6 +1023,11 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 idInterviniente, It.IsAny<CancellationToken>()))
             .ReturnsAsync(cliente);
 
+        _mockVentaRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Venta>());
+
         var request = new ConsultarDatosClientePorSponsorRequest
         {
             NumeroIdentificacion = "1234567890",
@@ -1175,7 +1180,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     public async Task DeterminarTipoTelefonoYNumero_ConCelularEnTelefono3_DeberiaRetornarCelular()
     {
         ConfigurarFlujoCompletoConInterviniente(
-            telefonos: "{\"telefono1\": \"022345678\", \"telefono2\": \"043456789\", \"telefono3\": \"0998765432\"}");
+            telefonos: "{\"telefono1\": \"022345678\", \"telefono2\": \"043456789\", \"telefono3\": \"099876543\"}");
 
         var request = new ConsultarDatosClientePorSponsorRequest
         {
@@ -1188,7 +1193,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var contacto = resultado.ClientesPorSponsor[0].Contactos.FirstOrDefault();
         Assert.NotNull(contacto);
         Assert.Equal("Celular", contacto.TipoTelefono);
-        Assert.Equal("0998765432", contacto.Numero);
+        Assert.Equal("099876543", contacto.Numero);
     }
 
     /// <summary>
@@ -1241,7 +1246,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     public async Task DeterminarTipoTelefonoYNumero_ConTelefonoPrincipalCelular_DeberiaRetornarCelular()
     {
         ConfigurarFlujoCompletoConInterviniente(
-            telefonos: "{\"telefono1\": \"0991234567\"}");
+            telefonos: "{\"telefono1\": \"099123456\"}");
 
         var request = new ConsultarDatosClientePorSponsorRequest
         {
@@ -1699,7 +1704,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     public async Task EsCelular_ConFormatoConGuionesYEspacios_DeberiaDetectarCorrectamente()
     {
         ConfigurarFlujoCompletoConInterviniente(
-            telefonos: "{\"telefono1\": \"099-123-4567\"}");
+            telefonos: "{\"telefono1\": \"099-12-3456\"}");
 
         var request = new ConsultarDatosClientePorSponsorRequest
         {
@@ -1721,7 +1726,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     public async Task EsCelular_ConCodigoPaisMas593_DeberiaDetectarComoCelular()
     {
         ConfigurarFlujoCompletoConInterviniente(
-            telefonos: "{\"telefono1\": \"+5930991234567\"}");
+            telefonos: "{\"telefono1\": \"+593099123456\"}");
 
         var request = new ConsultarDatosClientePorSponsorRequest
         {
