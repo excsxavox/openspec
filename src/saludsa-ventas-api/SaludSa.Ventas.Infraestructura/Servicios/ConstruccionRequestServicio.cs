@@ -108,7 +108,6 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
                 aseguradoEmail = datos.SolicitanteEmail;
             
             // Teléfono y ciudad se pueden obtener del interviniente si está disponible
-            // Por ahora usamos los valores que vienen en datos, si están vacíos se poblarán en EnriquecerCertificadoRequestDesdeVentaServicio
         }
         
         // Para bienes: usar la identificación del asegurado (representante legal) en NumeroIdentificacion2
