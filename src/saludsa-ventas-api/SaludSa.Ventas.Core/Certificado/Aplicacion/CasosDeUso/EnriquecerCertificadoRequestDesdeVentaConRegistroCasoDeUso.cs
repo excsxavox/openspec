@@ -56,20 +56,22 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var venta = await ObtenerVentaAsync(request.IdVentas, cancellationToken);
         var idEmpresa = await ObtenerIdEmpresaDesdeTokenAsync(idCompaniaDelToken, venta.IdVentas, cancellationToken);
 
-        var plan = await ObtenerTipoPlanYNombreDesdeCatalogoAsync(idEmpresa, venta, cancellationToken);
-        var coberturas = await ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, cancellationToken);
-
+        // Fase 1: plan y coberturas (gRPC/HTTP) en paralelo con datosTitular (DbContext)
+        // Solo datosTitular usa DbContext aquí, las otras dos van a servicios externos
+        var planTask = ObtenerTipoPlanYNombreDesdeCatalogoAsync(idEmpresa, venta, cancellationToken);
+        var coberturasTask = ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, cancellationToken);
         var datosTitular = await ObtenerDatosTitularAsync(venta.IdClienteTipoTitular, cancellationToken);
 
+        var plan = await planTask;
+        var coberturas = await coberturasTask;
+
+        // Fase 2: secuencial porque ambos usan DbContext scoped compartido
         var idTipoCliente = CalcularIdTipoCliente(venta);
         var datosAdicionales = await ObtenerDatosAdicionalesSegunTipoPlanAsync(
-            plan.EsPersona,
-            idTipoCliente,
-            venta,
-            datosTitular,
-            cancellationToken);
-
+            plan.EsPersona, idTipoCliente, venta, datosTitular, cancellationToken);
         var datosRegistro = await ObtenerDatosParaRegistroAsync(venta, cancellationToken);
+
+        // Fase 3: registro en Affinity (requiere plan + datosRegistro)
         var resultadoRegistro = await RegistrarEnAffinityAsync(plan.EsPersona, venta, datosRegistro, cancellationToken);
         await GuardarIdContratoAffinitySiAplicaAsync(request.IdVentas, resultadoRegistro.IdContratoAffinity, cancellationToken);
 
@@ -83,13 +85,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             coberturas.HtmlCoberturas);
 
         var datosRequestConRegistro = ConstruirDatosRequestConRegistro(
-            request,
-            venta,
-            idEmpresa,
-            datosRegistro,
-            datosRegistroPlan,
-            idUsuario,
-            datosAdicionales);
+            request, venta, idEmpresa, datosRegistro,
+            datosRegistroPlan, idUsuario, datosAdicionales);
 
         return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
     }
@@ -248,10 +245,10 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         Venta venta,
         CancellationToken cancellationToken)
     {
+        // Ambos usan DbContext scoped compartido, deben ser secuenciales
         var datosBienes = await ObtenerDatosBienesAsync(venta, cancellationToken);
         var datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(
-            venta.IdClienteTipoContratante,
-            cancellationToken);
+            venta.IdClienteTipoContratante, cancellationToken);
 
         return new DatosAdicionalesConRegistro(
             DatosContratante: datosContratante,
@@ -279,19 +276,14 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     {
         try
         {
+            // Todas usan DbContext scoped compartido, deben ser secuenciales
             var datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(
-                venta.IdClienteTipoContratante,
-                cancellationToken);
-
+                venta.IdClienteTipoContratante, cancellationToken);
             var (solicitanteDireccion, solicitanteEmail) = await ObtenerDatosIntervinientePorClienteAsync(
-                venta.IdClienteTipoContratante,
-                cancellationToken);
-
-            var aseguradoNombresCompletos = ObtenerNombresCompletosTitular(datosTitular);
-
+                venta.IdClienteTipoContratante, cancellationToken);
             var datosContactoTitular = await ObtenerDatosContactoIntervinientePorClienteAsync(
-                venta.IdClienteTipoTitular,
-                cancellationToken);
+                venta.IdClienteTipoTitular, cancellationToken);
+            var aseguradoNombresCompletos = ObtenerNombresCompletosTitular(datosTitular);
 
             return new DatosAdicionalesConRegistro(
                 DatosContratante: datosContratante,
@@ -324,21 +316,18 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         DatosCliente datosTitular,
         CancellationToken cancellationToken)
     {
-        var datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(
-            venta.IdClienteTipoContratante,
-            cancellationToken);
-
         var aseguradoNombresCompletos = datosTitular.NombresCompletos;
+
+        // Todas usan DbContext scoped compartido, deben ser secuenciales
+        var datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(
+            venta.IdClienteTipoContratante, cancellationToken);
 
         try
         {
             var datosContactoTitular = await ObtenerDatosContactoIntervinientePorClienteAsync(
-                venta.IdClienteTipoTitular,
-                cancellationToken);
-
+                venta.IdClienteTipoTitular, cancellationToken);
             var (solicitanteDireccion, solicitanteEmail) = await ObtenerDatosIntervinientePorClienteAsync(
-                venta.IdClienteTipoTitular,
-                cancellationToken);
+                venta.IdClienteTipoTitular, cancellationToken);
 
             return new DatosAdicionalesConRegistro(
                 DatosContratante: datosContratante,

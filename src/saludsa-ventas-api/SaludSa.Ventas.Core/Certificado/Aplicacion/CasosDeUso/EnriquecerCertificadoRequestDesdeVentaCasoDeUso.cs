@@ -51,16 +51,19 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         GenerarCertificadoDesdeVentaRequest request,
         CancellationToken cancellationToken = default)
     {
-        // 1. Obtener datos básicos de la venta
+        // Fase 1: obtener datos básicos de la venta (internamente paraleliza titular + interviniente)
         var datosBasicos = await ObtenerDatosBasicosVentaAsync(request, cancellationToken);
         
-        // 2. Obtener datos de documento y método de pago
-        var datosDocumentoYPago = await ObtenerDatosDocumentoYPagoAsync(request.IdVentas, datosBasicos.Venta, cancellationToken);
+        // Fase 2: documento/pago e información del plan son independientes entre sí
+        var datosDocumentoYPagoTask = ObtenerDatosDocumentoYPagoAsync(request.IdVentas, datosBasicos.Venta, cancellationToken);
+        var informacionPlanTask = ObtenerInformacionPlanAsync(datosBasicos.Venta, datosBasicos.IdEmpresa, cancellationToken);
+
+        await Task.WhenAll(datosDocumentoYPagoTask, informacionPlanTask);
+
+        var datosDocumentoYPago = await datosDocumentoYPagoTask;
+        var informacionPlan = await informacionPlanTask;
         
-        // 3. Obtener información del plan
-        var informacionPlan = await ObtenerInformacionPlanAsync(datosBasicos.Venta, datosBasicos.IdEmpresa, cancellationToken);
-        
-        // 4. Obtener datos adicionales según el tipo de plan
+        // Fase 3: datos adicionales (dependen del tipo de plan)
         var casoDeUsoAdicionales = _obtenerDatosAdicionalesFactory.ObtenerCasoDeUso(
             informacionPlan.EsPersona,
             datosBasicos.IdTipoCliente);
@@ -108,12 +111,18 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         CancellationToken cancellationToken)
     {
         var venta = await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
-        var idEmpresa = await _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(venta.IdCompania, cancellationToken);
-        var idTipoCliente = CalcularIdTipoCliente(venta);
+
+        // idEmpresa usa gRPC (no DbContext), se puede ejecutar en paralelo con las consultas DB secuenciales
+        var idEmpresaTask = _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(venta.IdCompania, cancellationToken);
+
+        // Estas consultas comparten DbContext scoped, deben ser secuenciales
         var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
         var intervinienteFacturacion = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
             venta.IdIntervinienteTipoFacturacion, cancellationToken);
-        
+
+        var idEmpresa = await idEmpresaTask;
+        var idTipoCliente = CalcularIdTipoCliente(venta);
+
         return (venta, idEmpresa, datosTitular, intervinienteFacturacion, idTipoCliente);
     }
 
@@ -125,6 +134,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         Venta venta,
         CancellationToken cancellationToken)
     {
+        // Ambos usan DbContext scoped, deben ser secuenciales
         var documentos = await _repositorios.DocumentoRepositorio.ObtenerPorIdVentasAsync(idVentas, cancellationToken);
         var documentoCertificado = documentos.FirstOrDefault(d => 
             d.IdCatTipoDocumento == ValoresConstantes.IdCatTipoDocumentoCertificado && d.Activo);
