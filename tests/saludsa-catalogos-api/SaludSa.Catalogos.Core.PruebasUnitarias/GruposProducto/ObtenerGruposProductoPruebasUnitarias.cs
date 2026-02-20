@@ -373,4 +373,20 @@ public class ObtenerGruposProductoPruebasUnitarias
         Assert.False(resultado.Exitoso);
         Assert.Contains("no es un sponsor válido", resultado.MensajeError, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public async Task EjecutarAsync_ConFormatoPlanesNoArray_DeberiaRetornarErrorProcesamiento()
+    {
+        var request = new ObtenerGruposProductoRequest(idSponsor: 9);
+        var empresasJson = @"[{ ""id"": 9, ""name"": ""E"", ""status"": ""ACTIVO"", ""classification_id"": 4 }]";
+        _mockCache.Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(empresasJson);
+        _mockCache.Setup(c => c.ObtenerRawAsync("affinity:catalogos:planes:sponsor_id=9", It.IsAny<CancellationToken>()))
+            .ReturnsAsync("{}");
+
+        var resultado = await _casoDeUso.EjecutarAsync(request);
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains("Error al procesar", resultado.MensajeError, StringComparison.OrdinalIgnoreCase);
+    }
 }
