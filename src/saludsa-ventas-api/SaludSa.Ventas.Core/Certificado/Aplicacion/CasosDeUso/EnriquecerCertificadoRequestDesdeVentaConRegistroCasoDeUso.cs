@@ -1,13 +1,9 @@
-using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Entidades;
-using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
-using System.Data;
-using System.Data.Common;
 using System.Linq;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
@@ -24,7 +20,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     private readonly IConstruccionRequestServicio _construccionRequestServicio;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IDependenciasAdicionalesEnriquecerCertificado _dependenciasAdicionales;
-    private readonly IVentasUnidadTrabajo _unidadTrabajo;
 
     /// <summary>
     /// Inicializa una nueva instancia del caso de uso para enriquecer un request de certificado desde una venta con registro en Affinity.
@@ -35,15 +30,13 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     /// <param name="construccionRequestServicio">Servicio para construir el request enriquecido</param>
     /// <param name="loggerEventGrid">Logger para registrar excepciones</param>
     /// <param name="dependenciasAdicionales">Dependencias adicionales necesarias para el enriquecimiento</param>
-    /// <param name="unidadTrabajo">Unidad de trabajo para acceso a base de datos</param>
     public EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso(
         IDependenciasRepositoriosCertificado repositorios,
         IDependenciasServiciosObtencionDatos serviciosObtencionDatos,
         IRegistroAffinityServicio registroAffinityServicio,
         IConstruccionRequestServicio construccionRequestServicio,
         ILoggerPort loggerEventGrid,
-        IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales,
-        IVentasUnidadTrabajo unidadTrabajo)
+        IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
@@ -51,7 +44,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         _construccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _dependenciasAdicionales = dependenciasAdicionales ?? throw new ArgumentNullException(nameof(dependenciasAdicionales));
-        _unidadTrabajo = unidadTrabajo ?? throw new ArgumentNullException(nameof(unidadTrabajo));
     }
 
     /// <inheritdoc />
@@ -574,8 +566,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene el GUID del tipo de contacto desde la base de datos directamente.
-    /// Consulta directamente las tablas Catalogos y CatalogoDetalles sin usar gRPC.
+    /// Obtiene el GUID del tipo de contacto desde el microservicio de catálogos vía gRPC.
+    /// Busca en el catálogo TIPO_CONTACTO el detalle que coincida con el código proporcionado.
     /// </summary>
     private async Task<Guid?> ObtenerGuidTipoContactoDesdeCatalogoAsync(
         string codigoTipoContacto,
@@ -588,73 +580,40 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
 
         try
         {
+            var catalogo = await _dependenciasAdicionales.ServicioCatalogos
+                .ObtenerCatalogoCompletoAsync("TIPO_CONTACTO", cancellationToken);
+
+            if (catalogo == null || catalogo.Variables.Count == 0)
+            {
+                return null;
+            }
+
             var codigoNormalizado = codigoTipoContacto.Trim().ToUpperInvariant();
             var codigoSinGuion = codigoNormalizado.Replace("_", "");
-            var codigoLike = $"%{codigoNormalizado}%";
 
-            const string sql = @"
-SELECT TOP 1 cd.IdCatalogoDetalles
-FROM Catalogos.Catalogos c
-INNER JOIN Catalogos.CatalogoDetalles cd ON c.IdCatalogos = cd.IdCatalogos
-WHERE c.Codigo = 'TIPO_CONTACTO'
-  AND c.Activo = 1
-  AND cd.Activo = 1
-  AND (
-      cd.Codigo = @codigoParam
-      OR REPLACE(cd.Codigo, '_', '') = @codigoSinGuion
-      OR cd.Valor = @codigoParam
-      OR cd.Valor LIKE @codigoLike
-  )
-ORDER BY cd.Orden";
+            var detalle = catalogo.Variables
+                .Where(v => v.EstaActiva)
+                .OrderBy(v => v.Orden)
+                .FirstOrDefault(v =>
+                    string.Equals(v.CodigoVariable, codigoNormalizado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(v.CodigoVariable.Replace("_", ""), codigoSinGuion, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(v.Descripcion, codigoNormalizado, StringComparison.OrdinalIgnoreCase)
+                    || (v.Descripcion != null && v.Descripcion.Contains(codigoNormalizado, StringComparison.OrdinalIgnoreCase)));
 
-            var connection = _unidadTrabajo.Database.GetDbConnection();
-            var wasOpen = connection.State == ConnectionState.Open;
-            if (!wasOpen)
+            if (detalle?.IdCatalogoDetalles == null || detalle.IdCatalogoDetalles == Guid.Empty)
             {
-                await connection.OpenAsync(cancellationToken);
+                return null;
             }
 
-            try
-            {
-                using var command = connection.CreateCommand();
-                command.CommandText = sql;
-
-                AgregarParametro(command, "@codigoParam", codigoNormalizado);
-                AgregarParametro(command, "@codigoSinGuion", codigoSinGuion);
-                AgregarParametro(command, "@codigoLike", codigoLike);
-
-                var result = await command.ExecuteScalarAsync(cancellationToken);
-                if (result == null || result == DBNull.Value)
-                {
-                    return null;
-                }
-
-                var guid = (Guid)result;
-                return guid != Guid.Empty ? guid : null;
-            }
-            finally
-            {
-                if (!wasOpen)
-                {
-                    await connection.CloseAsync();
-                }
-            }
+            return detalle.IdCatalogoDetalles;
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al obtener GUID de tipo de contacto desde base de datos",
+                "Error al obtener GUID de tipo de contacto desde catálogos vía gRPC",
                 ex);
             return null;
         }
-    }
-
-    private static void AgregarParametro(DbCommand command, string nombre, object valor)
-    {
-        var parameter = command.CreateParameter();
-        parameter.ParameterName = nombre;
-        parameter.Value = valor;
-        command.Parameters.Add(parameter);
     }
 
     /// <summary>
