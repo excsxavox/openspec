@@ -14,15 +14,4 @@ public interface IEnriquecerCertificadoRequestDesdeVentaServicio
     Task<GenerarCertificadoRequest> EnriquecerDesdeVentaAsync(
         GenerarCertificadoDesdeVentaRequest request,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Enriquece un GenerarCertificadoRequest desde una venta con registro en Affinity.
-    /// Consulta el catálogo de planes para determinar si usar registrar-persona o registrar-bienes.
-    /// Obtiene el número de certificado y el id de contrato desde Affinity.
-    /// </summary>
-    Task<GenerarCertificadoRequest> EnriquecerDesdeVentaConRegistroAsync(
-        GenerarCertificadoDesdeVentaRequest request,
-        Guid? idUsuario,
-        Guid? idCompaniaDelToken,
-        CancellationToken cancellationToken = default);
 }
