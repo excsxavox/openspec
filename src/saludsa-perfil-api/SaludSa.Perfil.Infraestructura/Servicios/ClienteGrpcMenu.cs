@@ -1,5 +1,5 @@
 using Grpc.Core;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Menu.Api.Grpc;
 using SaludSa.Perfil.Core.Dominio.ValueObjects;
 using SaludSa.Perfil.Core.Puertos;
@@ -12,19 +12,19 @@ namespace SaludSa.Perfil.Infraestructura.Servicios;
 public class ClienteGrpcMenu : IServicioMenuExterno
 {
     private readonly MenuGrpc.MenuGrpcClient _cliente;
-    private readonly ILogger<ClienteGrpcMenu> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del cliente gRPC
     /// </summary>
     /// <param name="cliente">Cliente gRPC para comunicación con el servicio de menú</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public ClienteGrpcMenu(
         MenuGrpc.MenuGrpcClient cliente,
-        ILogger<ClienteGrpcMenu> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _cliente = cliente;
-        _logger = logger;
+        _cliente = cliente ?? throw new ArgumentNullException(nameof(cliente));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -65,13 +65,70 @@ public class ClienteGrpcMenu : IServicioMenuExterno
         }
         catch (RpcException ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al comunicarse con menu-api vía gRPC: {Mensaje}", mensaje);
-            }
+            _loggerEventGrid.Error("Error al comunicarse con menu-api vía gRPC", ex);
             throw new InvalidOperationException(
                 "Error al obtener componentes del servicio de menú", ex);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error inesperado al obtener componentes del servicio de menú", ex);
+            throw new InvalidOperationException(
+                "Error inesperado al obtener componentes del servicio de menú", ex);
+        }
+    }
+
+    /// <summary>
+    /// Obtiene un componente de menú por su código desde el servicio externo vía gRPC
+    /// </summary>
+    /// <param name="codigoComponente">Código del componente a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Value Object del ComponenteMenuVO encontrado, o null si no existe</returns>
+    /// <exception cref="InvalidOperationException">Si hay un error en la comunicación gRPC</exception>
+    public async Task<ComponenteMenuVO?> ObtenerComponentePorCodigoAsync(
+        string codigoComponente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerComponentePorCodigoSolicitud
+            {
+                Codigo = codigoComponente
+            };
+
+            var response = await _cliente.ObtenerComponentePorCodigoAsync(
+                request,
+                cancellationToken: cancellationToken);
+
+            // Si no hay componente en la respuesta, retornar null
+            if (response.Componente == null || string.IsNullOrEmpty(response.Componente.Id))
+            {
+                return null;
+            }
+
+            var componente = response.Componente;
+            return new ComponenteMenuVO(
+                Guid.Parse(componente.Id),
+                componente.Codigo,
+                componente.Nombre,
+                string.IsNullOrEmpty(componente.Icono) ? null : componente.Icono,
+                string.IsNullOrEmpty(componente.Ruta) ? null : componente.Ruta,
+                componente.Orden,
+                componente.EsVisible,
+                componente.Activo,
+                string.IsNullOrEmpty(componente.IdPadre) ? null : Guid.Parse(componente.IdPadre)
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error("Error al comunicarse con menu-api vía gRPC para obtener componente por código", ex);
+            throw new InvalidOperationException(
+                "Error al obtener componente del servicio de menú por código", ex);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error inesperado al obtener componente del servicio de menú por código", ex);
+            throw new InvalidOperationException(
+                "Error inesperado al obtener componente del servicio de menú por código", ex);
         }
     }
 }

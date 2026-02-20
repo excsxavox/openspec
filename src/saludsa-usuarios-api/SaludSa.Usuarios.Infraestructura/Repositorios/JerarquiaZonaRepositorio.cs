@@ -55,5 +55,12 @@ public class JerarquiaZonaRepositorio : IJerarquiaZonaRepositorio
             .ThenBy(z => z.NombreZona)
             .ToListAsync(cancellationToken);
     }
+
+    /// <inheritdoc />
+    public async Task<JerarquiaZona?> ObtenerPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.JerarquiaZonas
+            .FirstOrDefaultAsync(z => z.IdAffinity == idAffinity && z.Activo, cancellationToken);
+    }
 }
 

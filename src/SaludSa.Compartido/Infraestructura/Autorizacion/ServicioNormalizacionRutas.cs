@@ -56,6 +56,15 @@ public partial class ServicioNormalizacionRutas : IServicioNormalizacionRutas
         // 5. Reemplazar GUIDs con {id}
         rutaSinQuery = GuidPattern().Replace(rutaSinQuery, "{id}");
 
+        // 5b. Reemplazar "undefined" y "null" (errores comunes del frontend) con {id}
+        // para que el permiso coincida; el controller devolverá 400 al parsear el ID
+        rutaSinQuery = System.Text.RegularExpressions.Regex.Replace(
+            rutaSinQuery,
+            @"/(undefined|null)(?=/|$)",
+            "/{id}",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase,
+            TimeSpan.FromMilliseconds(1000));
+
         // 6. Reemplazar números enteros con {id} (solo si no es parte de una versión como v1, v2, etc.)
         // Evitar reemplazar versiones como "v1", "v2", etc.
         rutaSinQuery = IntegerPattern().Replace(rutaSinQuery, match =>

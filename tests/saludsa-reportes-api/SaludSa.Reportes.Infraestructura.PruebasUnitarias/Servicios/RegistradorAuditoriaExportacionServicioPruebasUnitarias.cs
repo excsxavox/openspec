@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Moq;
 using Reportes.Aplicacion.Contratos;
+using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Servicios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -20,15 +22,21 @@ public class RegistradorAuditoriaExportacionServicioPruebasUnitarias
         ILoggerPort logger,
         IObtenerContextoHttpParaAuditoria obtenerContextoHttp,
         IHttpContextAccessor? httpContextAccessor = null,
-        IObtenerNombrePerfilPorUsuario? obtenerNombrePerfil = null)
+        IObtenerNombrePerfilPorUsuario? obtenerNombrePerfil = null,
+        IAsignadorSecuencialDescargaServicio? asignadorSecuencial = null,
+        IConfiguration? configuration = null)
     {
+        var opciones = new OpcionesRegistradorAuditoria(
+            Configuration: configuration,
+            HttpContextAccessor: httpContextAccessor,
+            ObtenerNombrePerfil: obtenerNombrePerfil,
+            AsignadorSecuencial: asignadorSecuencial);
         return new RegistradorAuditoriaExportacionServicio(
             auditoria,
             logger,
             ServicioOrigenEsperado,
             obtenerContextoHttp,
-            httpContextAccessor,
-            obtenerNombrePerfil);
+            opciones);
     }
 
     private static (Mock<IAuditoriaPort>, Mock<ILoggerPort>, Mock<IObtenerContextoHttpParaAuditoria>) CrearMocksMinimos()
@@ -314,93 +322,6 @@ public class RegistradorAuditoriaExportacionServicioPruebasUnitarias
     }
 
     [Fact]
-    public void GenerarNombreArchivo_SinHttpContext_DeberiaUsarAnonEnUsuario()
-    {
-        var httpAccessor = new Mock<IHttpContextAccessor>();
-        httpAccessor.Setup(h => h.HttpContext).Returns((HttpContext?)null);
-
-        var mockObtenerContexto = new Mock<IObtenerContextoHttpParaAuditoria>();
-        mockObtenerContexto.Setup(c => c.ObtenerUsuarioAuditoria(null)).Returns((string?)null);
-
-        var (mockAuditoria, mockLogger, _) = CrearMocksMinimos();
-
-        var servicio = CrearServicio(
-            mockAuditoria.Object,
-            mockLogger.Object,
-            mockObtenerContexto.Object,
-            httpAccessor.Object);
-
-        var nombre = servicio.GenerarNombreArchivo("Ventas");
-
-        Assert.StartsWith("RptVentas_anon_", nombre);
-        Assert.EndsWith(".xlsx", nombre);
-        mockObtenerContexto.Verify(c => c.ObtenerUsuarioAuditoria(It.IsAny<ClaimsPrincipal?>()), Times.Once);
-    }
-
-    [Fact]
-    public void GenerarNombreArchivo_ConUsuarioValido_DeberiaIncluirUsuarioEnNombre()
-    {
-        var identity = new ClaimsIdentity();
-        identity.AddClaim(new Claim(ClaimTypes.Name, "usuario.prueba"));
-        var user = new ClaimsPrincipal(identity);
-        var httpContext = new DefaultHttpContext();
-        httpContext.User = user;
-
-        var httpAccessor = new Mock<IHttpContextAccessor>();
-        httpAccessor.Setup(h => h.HttpContext).Returns(httpContext);
-
-        var mockObtenerContexto = new Mock<IObtenerContextoHttpParaAuditoria>();
-        mockObtenerContexto.Setup(c => c.ObtenerUsuarioAuditoria(It.IsAny<ClaimsPrincipal?>())).Returns("usuario.prueba");
-
-        var (mockAuditoria, mockLogger, _) = CrearMocksMinimos();
-
-        var servicio = CrearServicio(
-            mockAuditoria.Object,
-            mockLogger.Object,
-            mockObtenerContexto.Object,
-            httpAccessor.Object);
-
-        var nombre = servicio.GenerarNombreArchivo("Alertas");
-
-        Assert.StartsWith("RptAlertas_usuario.prueba_", nombre);
-        Assert.EndsWith(".xlsx", nombre);
-    }
-
-    [Fact]
-    public void GenerarNombreArchivo_ConUsuarioConCaracteresInvalidos_DeberiaReemplazarConGuionesBajos()
-    {
-        var httpContext = new DefaultHttpContext();
-        var identity = new ClaimsIdentity();
-        identity.AddClaim(new Claim(ClaimTypes.Name, "user/\\:file*?.txt"));
-        httpContext.User = new ClaimsPrincipal(identity);
-
-        var httpAccessor = new Mock<IHttpContextAccessor>();
-        httpAccessor.Setup(h => h.HttpContext).Returns(httpContext);
-
-        var mockObtenerContexto = new Mock<IObtenerContextoHttpParaAuditoria>();
-        mockObtenerContexto.Setup(c => c.ObtenerUsuarioAuditoria(It.IsAny<ClaimsPrincipal?>()))
-            .Returns("user/\\:file*?.txt");
-
-        var (mockAuditoria, mockLogger, _) = CrearMocksMinimos();
-
-        var servicio = CrearServicio(
-            mockAuditoria.Object,
-            mockLogger.Object,
-            mockObtenerContexto.Object,
-            httpAccessor.Object);
-
-        var nombre = servicio.GenerarNombreArchivo("Reporte");
-
-        Assert.StartsWith("RptReporte_", nombre);
-        Assert.DoesNotContain("/", nombre);
-        Assert.DoesNotContain("\\", nombre);
-        Assert.DoesNotContain(":", nombre);
-        Assert.DoesNotContain("*", nombre);
-        Assert.DoesNotContain("?", nombre);
-        Assert.EndsWith(".xlsx", nombre);
-    }
-
-    [Fact]
     public async Task RegistrarConsultaAsync_ConObtenerNombrePerfilYUsuarioConId_DeberiaAsignarPerfilAlEvento()
     {
         var idUsuario = Guid.NewGuid();
@@ -481,6 +402,375 @@ public class RegistradorAuditoriaExportacionServicioPruebasUnitarias
             l => l.Warning(
                 It.IsAny<string>(),
                 It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GenerarNombreArchivoAsync_SinAsignadorSecuencial_DeberiaLanzarInvalidOperationException()
+    {
+        var (mockAuditoria, mockLogger, mockObtenerContexto) = CrearMocksMinimos();
+        var servicio = CrearServicio(mockAuditoria.Object, mockLogger.Object, mockObtenerContexto.Object);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            servicio.GenerarNombreArchivoAsync("Ventas"));
+
+        Assert.Contains("asignador de secuencial", ex.Message);
+        Assert.Contains("no está configurado", ex.Message);
+    }
+
+    [Fact]
+    public async Task GenerarNombreArchivoAsync_ConAsignadorConfigurado_DeberiaRetornarNombreFormatoCorrecto()
+    {
+        var mockAsignador = new Mock<IAsignadorSecuencialDescargaServicio>();
+        mockAsignador
+            .Setup(a => a.ObtenerSiguienteSecuencialAsync(
+                "Ventas",
+                "anon",
+                null,
+                null,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(5);
+
+        var (mockAuditoria, mockLogger, mockObtenerContexto) = CrearMocksMinimos();
+        mockObtenerContexto.Setup(c => c.ObtenerUsuarioAuditoria(It.IsAny<ClaimsPrincipal?>())).Returns((string?)null);
+
+        var servicio = CrearServicio(
+            mockAuditoria.Object,
+            mockLogger.Object,
+            mockObtenerContexto.Object,
+            asignadorSecuencial: mockAsignador.Object);
+
+        var nombre = await servicio.GenerarNombreArchivoAsync("Ventas");
+
+        Assert.NotNull(nombre);
+        Assert.StartsWith("RptVentas_General_anon_", nombre);
+        Assert.EndsWith(".xlsx", nombre);
+        Assert.Contains("_0005", nombre);
+    }
+
+    [Fact]
+    public async Task GenerarNombreArchivoAsync_ConUsuarioYAsignador_DeberiaIncluirUsuarioEnNombre()
+    {
+        var mockAsignador = new Mock<IAsignadorSecuencialDescargaServicio>();
+        mockAsignador
+            .Setup(a => a.ObtenerSiguienteSecuencialAsync(
+                "Totales",
+                "juan_perez",
+                null,
+                null,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(42);
+
+        var httpContext = new DefaultHttpContext();
+        var identity = new ClaimsIdentity();
+        identity.AddClaim(new Claim(ClaimTypes.Name, "juan perez"));
+        httpContext.User = new ClaimsPrincipal(identity);
+
+        var httpAccessor = new Mock<IHttpContextAccessor>();
+        httpAccessor.Setup(h => h.HttpContext).Returns(httpContext);
+
+        var mockObtenerContexto = new Mock<IObtenerContextoHttpParaAuditoria>();
+        mockObtenerContexto.Setup(c => c.ObtenerUsuarioAuditoria(It.IsAny<ClaimsPrincipal?>())).Returns("juan perez");
+
+        var (mockAuditoria, mockLogger, _) = CrearMocksMinimos();
+        var servicio = CrearServicio(
+            mockAuditoria.Object,
+            mockLogger.Object,
+            mockObtenerContexto.Object,
+            httpAccessor.Object,
+            asignadorSecuencial: mockAsignador.Object);
+
+        var nombre = await servicio.GenerarNombreArchivoAsync("Totales");
+
+        Assert.NotNull(nombre);
+        Assert.Contains("juan_perez", nombre);
+        Assert.Contains("_0042", nombre);
+    }
+
+    [Fact]
+    public async Task GenerarNombreArchivoAsync_ConFechasFiltro_DeberiaPasarlasAlAsignador()
+    {
+        var fechaDesde = new DateTime(2024, 1, 1);
+        var fechaHasta = new DateTime(2024, 12, 31);
+
+        var mockAsignador = new Mock<IAsignadorSecuencialDescargaServicio>();
+        mockAsignador
+            .Setup(a => a.ObtenerSiguienteSecuencialAsync(
+                "Cancelaciones",
+                "anon",
+                fechaDesde,
+                fechaHasta,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+
+        var (mockAuditoria, mockLogger, mockObtenerContexto) = CrearMocksMinimos();
+        var servicio = CrearServicio(
+            mockAuditoria.Object,
+            mockLogger.Object,
+            mockObtenerContexto.Object,
+            asignadorSecuencial: mockAsignador.Object);
+
+        await servicio.GenerarNombreArchivoAsync("Cancelaciones", fechaDesdeFiltro: fechaDesde, fechaHastaFiltro: fechaHasta);
+
+        mockAsignador.Verify(
+            a => a.ObtenerSiguienteSecuencialAsync(
+                "Cancelaciones",
+                "anon",
+                fechaDesde,
+                fechaHasta,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GenerarNombreArchivoAsync_ConConfiguracionDigitos_DeberiaUsarCantidadDigitos()
+    {
+        var configData = new Dictionary<string, string?> { ["Reportes:SecuencialDescargaDigitos"] = "6" };
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(configData!).Build();
+
+        var mockAsignador = new Mock<IAsignadorSecuencialDescargaServicio>();
+        mockAsignador
+            .Setup(a => a.ObtenerSiguienteSecuencialAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(123);
+
+        var (mockAuditoria, mockLogger, mockObtenerContexto) = CrearMocksMinimos();
+        var servicio = CrearServicio(
+            mockAuditoria.Object,
+            mockLogger.Object,
+            mockObtenerContexto.Object,
+            asignadorSecuencial: mockAsignador.Object,
+            configuration: configuration);
+
+        var nombre = await servicio.GenerarNombreArchivoAsync("Ventas");
+
+        Assert.Contains("_000123", nombre);
+    }
+
+    [Fact]
+    public async Task GenerarNombreArchivoAsync_ConConfiguracionDigitosInvalida_DeberiaUsarCuatroDigitosPorDefecto()
+    {
+        var configData = new Dictionary<string, string?> { ["Reportes:SecuencialDescargaDigitos"] = "abc" };
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(configData!).Build();
+
+        var mockAsignador = new Mock<IAsignadorSecuencialDescargaServicio>();
+        mockAsignador
+            .Setup(a => a.ObtenerSiguienteSecuencialAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(99);
+
+        var (mockAuditoria, mockLogger, mockObtenerContexto) = CrearMocksMinimos();
+        var servicio = CrearServicio(
+            mockAuditoria.Object,
+            mockLogger.Object,
+            mockObtenerContexto.Object,
+            asignadorSecuencial: mockAsignador.Object,
+            configuration: configuration);
+
+        var nombre = await servicio.GenerarNombreArchivoAsync("Ventas");
+
+        Assert.Contains("_0099", nombre);
+    }
+
+    [Fact]
+    public async Task GenerarNombreArchivoAsync_ConConfiguracionDigitosMenorATres_DeberiaUsarCuatroDigitosPorDefecto()
+    {
+        var configData = new Dictionary<string, string?> { ["Reportes:SecuencialDescargaDigitos"] = "2" };
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(configData!).Build();
+
+        var mockAsignador = new Mock<IAsignadorSecuencialDescargaServicio>();
+        mockAsignador
+            .Setup(a => a.ObtenerSiguienteSecuencialAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+
+        var (mockAuditoria, mockLogger, mockObtenerContexto) = CrearMocksMinimos();
+        var servicio = CrearServicio(
+            mockAuditoria.Object,
+            mockLogger.Object,
+            mockObtenerContexto.Object,
+            asignadorSecuencial: mockAsignador.Object,
+            configuration: configuration);
+
+        var nombre = await servicio.GenerarNombreArchivoAsync("Ventas");
+
+        Assert.Contains("_0001", nombre);
+    }
+
+    [Fact]
+    public async Task GenerarNombreArchivoAsync_ConConfiguracionDigitosMayorAOcho_DeberiaUsarCuatroDigitosPorDefecto()
+    {
+        var configData = new Dictionary<string, string?> { ["Reportes:SecuencialDescargaDigitos"] = "9" };
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(configData!).Build();
+
+        var mockAsignador = new Mock<IAsignadorSecuencialDescargaServicio>();
+        mockAsignador
+            .Setup(a => a.ObtenerSiguienteSecuencialAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(100);
+
+        var (mockAuditoria, mockLogger, mockObtenerContexto) = CrearMocksMinimos();
+        var servicio = CrearServicio(
+            mockAuditoria.Object,
+            mockLogger.Object,
+            mockObtenerContexto.Object,
+            asignadorSecuencial: mockAsignador.Object,
+            configuration: configuration);
+
+        var nombre = await servicio.GenerarNombreArchivoAsync("Ventas");
+
+        Assert.Contains("_0100", nombre);
+    }
+
+    [Fact]
+    public async Task GenerarNombreArchivoAsync_ConNombreSponsorNulo_DeberiaUsarGeneral()
+    {
+        var mockAsignador = new Mock<IAsignadorSecuencialDescargaServicio>();
+        mockAsignador
+            .Setup(a => a.ObtenerSiguienteSecuencialAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+
+        var (mockAuditoria, mockLogger, mockObtenerContexto) = CrearMocksMinimos();
+        var servicio = CrearServicio(
+            mockAuditoria.Object,
+            mockLogger.Object,
+            mockObtenerContexto.Object,
+            asignadorSecuencial: mockAsignador.Object);
+
+        var nombre = await servicio.GenerarNombreArchivoAsync("Ventas", null);
+
+        Assert.Contains("General", nombre);
+    }
+
+    [Fact]
+    public async Task RegistrarConsultaAsync_CuandoObtenerPerfilLanzaOperationCanceledException_DeberiaAsignarPerfilNullSinLoguearWarning()
+    {
+        var idUsuario = Guid.NewGuid();
+        var identity = new ClaimsIdentity();
+        identity.AddClaim(new Claim("sub", idUsuario.ToString()));
+        var httpContext = new DefaultHttpContext();
+        httpContext.User = new ClaimsPrincipal(identity);
+
+        var httpAccessor = new Mock<IHttpContextAccessor>();
+        httpAccessor.Setup(h => h.HttpContext).Returns(httpContext);
+
+        var mockObtenerContexto = new Mock<IObtenerContextoHttpParaAuditoria>();
+        mockObtenerContexto.Setup(c => c.ObtenerUsuarioAuditoria(It.IsAny<ClaimsPrincipal?>())).Returns("usuario");
+        mockObtenerContexto.Setup(c => c.ObtenerIpCliente(It.IsAny<HttpContext?>())).Returns((string?)null);
+
+        var mockObtenerPerfil = new Mock<IObtenerNombrePerfilPorUsuario>();
+        mockObtenerPerfil.Setup(p => p.ObtenerNombrePerfilAsync(idUsuario, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OperationCanceledException());
+
+        var (mockAuditoria, mockLogger, _) = CrearMocksMinimos();
+        ReporteEvento? eventoCapturado = null;
+        mockAuditoria.Setup(a => a.RegistrarEventoAsync(It.IsAny<ReporteEvento>()))
+            .Callback<ReporteEvento>(e => eventoCapturado = e)
+            .Returns(Task.CompletedTask);
+
+        var servicio = CrearServicio(
+            mockAuditoria.Object,
+            mockLogger.Object,
+            mockObtenerContexto.Object,
+            httpAccessor.Object,
+            mockObtenerPerfil.Object);
+
+        await servicio.RegistrarConsultaAsync("Reporte", null, null, null, "Exitoso", null, CancellationToken.None);
+
+        Assert.NotNull(eventoCapturado);
+        Assert.Null(eventoCapturado.Perfil);
+        mockLogger.Verify(
+            l => l.Warning(It.IsAny<string>(), It.IsAny<Dictionary<string, string>>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task GenerarNombreArchivoAsync_ConUsuarioSoloCaracteresInvalidos_DeberiaUsarAnon()
+    {
+        var mockAsignador = new Mock<IAsignadorSecuencialDescargaServicio>();
+        mockAsignador
+            .Setup(a => a.ObtenerSiguienteSecuencialAsync(
+                It.IsAny<string>(),
+                "anon",
+                It.IsAny<DateTime?>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+
+        var httpContext = new DefaultHttpContext();
+        var identity = new ClaimsIdentity();
+        identity.AddClaim(new Claim(ClaimTypes.Name, "><|?*"));
+        httpContext.User = new ClaimsPrincipal(identity);
+
+        var httpAccessor = new Mock<IHttpContextAccessor>();
+        httpAccessor.Setup(h => h.HttpContext).Returns(httpContext);
+
+        var mockObtenerContexto = new Mock<IObtenerContextoHttpParaAuditoria>();
+        mockObtenerContexto.Setup(c => c.ObtenerUsuarioAuditoria(It.IsAny<ClaimsPrincipal?>()))
+            .Returns("><|?*");
+
+        var (mockAuditoria, mockLogger, _) = CrearMocksMinimos();
+        var servicio = CrearServicio(
+            mockAuditoria.Object,
+            mockLogger.Object,
+            mockObtenerContexto.Object,
+            httpAccessor.Object,
+            asignadorSecuencial: mockAsignador.Object);
+
+        var nombre = await servicio.GenerarNombreArchivoAsync("Ventas");
+
+        Assert.NotNull(nombre);
+        Assert.Contains("anon", nombre);
+    }
+
+    [Fact]
+    public async Task RegistrarAsync_CuandoAuditoriaLanzaExcepcion_DeberiaLoguearConTipoReporteYSubreporte()
+    {
+        var (mockAuditoria, mockLogger, mockObtenerContexto) = CrearMocksMinimos();
+        mockAuditoria.Setup(a => a.RegistrarEventoAsync(It.IsAny<ReporteEvento>()))
+            .ThrowsAsync(new InvalidOperationException("Error de auditoría"));
+
+        var servicio = CrearServicio(mockAuditoria.Object, mockLogger.Object, mockObtenerContexto.Object);
+        var request = new RegistrarAuditoriaExportacionRequest(
+            "Alertas",
+            "Reventas",
+            null,
+            "archivo.xlsx",
+            null,
+            null,
+            "Exitoso",
+            null);
+
+        await servicio.RegistrarAsync(request, CancellationToken.None);
+
+        mockLogger.Verify(
+            l => l.Error(
+                It.IsAny<string>(),
+                It.IsAny<InvalidOperationException>(),
+                It.Is<Dictionary<string, string>>(d =>
+                    d.ContainsKey("TipoReporte") && d["TipoReporte"] == "Alertas" &&
+                    d.ContainsKey("Subreporte") && d["Subreporte"] == "Reventas")),
             Times.Once);
     }
 }

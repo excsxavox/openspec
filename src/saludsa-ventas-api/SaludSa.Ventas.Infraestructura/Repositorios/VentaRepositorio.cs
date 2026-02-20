@@ -79,7 +79,8 @@ public class VentaRepositorio : IVentaRepositorio
         string nuevoEstado,
         int usuarioId,
         string? observacion,
-        CancellationToken cancellationToken)
+        long? idContratoAffinity = null,
+        CancellationToken cancellationToken = default)
     {
         try
         {
@@ -101,6 +102,13 @@ public class VentaRepositorio : IVentaRepositorio
             {
                 venta.IdCatEstado = nuevoEstado;
             }
+            
+            // Actualizar IdContratoAffinity si se proporciona
+            if (idContratoAffinity.HasValue)
+            {
+                venta.IdContratoAffinity = idContratoAffinity.Value;
+            }
+            
             // Si está vacío, mantener el estado actual
             venta.MarcarModificacion(usuarioId.ToString());
 
@@ -259,40 +267,11 @@ public class VentaRepositorio : IVentaRepositorio
                 { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
 
-            // Aplicar ordenamiento y retornar entidades completas
-            // No usar Select para permitir que Entity Framework materialice todas las propiedades
-            // incluyendo las de auditoría (FechaCreacion, etc.) que tienen setters protected
+            // Aplicar ordenamiento y retornar entidades completas.
+            // Materializar sin Select para que EF Core cargue todas las propiedades, incluidas
+            // FechaCreacion (auditoría) y FechaVenta, requeridas para exportación Excel (pendientes y realizadas).
             var resultados = await query
                 .OrderByDescending(v => v.FechaCreacion)
-                .Select(v => new Venta
-                {
-                    IdVentas = v.IdVentas,
-                    IdVentasPadre = v.IdVentasPadre,
-                    IdCompania = v.IdCompania,
-                    IdClienteTipoContratante = v.IdClienteTipoContratante,
-                    IdClienteTipoTitular = v.IdClienteTipoTitular,
-                    IdIntervinienteTipoFacturacion = v.IdIntervinienteTipoFacturacion,
-                    IdIntervinienteEmpresa = v.IdIntervinienteEmpresa,
-                    IdGrupoProducto = v.IdGrupoProducto,
-                    IdProducto = v.IdProducto,
-                    IdPlan = v.IdPlan,
-                    IdCatPeriodicidadPago = v.IdCatPeriodicidadPago,
-                    Monto = v.Monto,
-                    IdMetodosPago = v.IdMetodosPago,
-                    IdCatEtapa = v.IdCatEtapa,
-                    IdCatEstado = v.IdCatEstado,
-                    IdCatTipoVenta = v.IdCatTipoVenta,
-                    IdVendedor = v.IdVendedor,
-                    IdJerarquiaZona = v.IdJerarquiaZona,
-                    IdLugar = v.IdLugar,
-                    FechaVenta = v.FechaVenta,
-                    CoberturaHasta = v.CoberturaHasta,
-                    CoberturaMesGracia = v.CoberturaMesGracia,
-                    IdCatPeriodo = v.IdCatPeriodo,
-                    AceptacionManejoInformacion = v.AceptacionManejoInformacion,
-                    IdContratoAffinity = v.IdContratoAffinity,
-                    EstadoAffinity = v.EstadoAffinity
-                })
                 .ToListAsync(cancellationToken);
 
             _loggerEventGrid.Info("ConsultarTodosAsync - Resultados finales", new Dictionary<string, string>
@@ -334,49 +313,94 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
-        // Filtrar por IdCompania si viene del token (IdTenant de CompaniaNegocio)
-        // Esto asegura que solo se consulten las ventas de la compañía del usuario autenticado
-        if (filtros.IdCompania.HasValue)
-            query = query.Where(v => v.IdCompania == filtros.IdCompania.Value);
-
-        if (filtros.IdVentas.HasValue)
-            query = query.Where(v => v.IdVentas == filtros.IdVentas.Value);
-
-        if (filtros.IdCliente.HasValue)
-        {
-            var idCliente = filtros.IdCliente.Value;
-            query = query.Where(v => v.IdClienteTipoContratante == idCliente || v.IdClienteTipoTitular == idCliente);
-        }
-
-        // Filtro por múltiples clientes (busca donde contratante O titular esté en la lista)
-        // Optimizado: usar Contains que EF Core traduce eficientemente con índices apropiados
-        if (filtros.IdsClientes != null && filtros.IdsClientes.Any())
-        {
-            var idsClientesList = filtros.IdsClientes.ToList();
-            query = query.Where(v => 
-                idsClientesList.Contains(v.IdClienteTipoContratante) || 
-                idsClientesList.Contains(v.IdClienteTipoTitular));
-        }
-
-        if (filtros.IdInterviniente.HasValue)
-            query = query.Where(v => v.IdIntervinienteTipoFacturacion == filtros.IdInterviniente.Value);
-
-        if (filtros.IdVendedor.HasValue)
-            query = query.Where(v => v.IdVendedor == filtros.IdVendedor.Value);
-
-        if (filtros.IdGrupoProducto.HasValue)
-            query = query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto.Value);
-
-        if (filtros.IdProducto.HasValue)
-            query = query.Where(v => v.IdProducto == filtros.IdProducto.Value);
-
-        if (filtros.IdPlan.HasValue)
-            query = query.Where(v => v.IdPlan == filtros.IdPlan.Value);
-
-        if (filtros.IdJerarquiaZona.HasValue && filtros.IdJerarquiaZona.Value != Guid.Empty)
-            query = query.Where(v => v.IdJerarquiaZona == filtros.IdJerarquiaZona.Value);
-
+        query = AplicarFiltroIdCompania(query, filtros);
+        query = AplicarFiltroIdVentas(query, filtros);
+        query = AplicarFiltroIdCliente(query, filtros);
+        query = AplicarFiltroIdsClientes(query, filtros);
+        query = AplicarFiltroIdInterviniente(query, filtros);
+        query = AplicarFiltroIdVendedor(query, filtros);
+        query = AplicarFiltroIdGrupoProducto(query, filtros);
+        query = AplicarFiltroIdProducto(query, filtros);
+        query = AplicarFiltroIdPlan(query, filtros);
+        query = AplicarFiltroIdJerarquiaZona(query, filtros);
+        query = AplicarFiltroIdLugar(query, filtros);
         return query;
+    }
+
+    /// <summary>
+    /// Aplica filtro por IdCompania (IdTenant del token) para aislar ventas por compañía.
+    /// </summary>
+    private static IQueryable<Venta> AplicarFiltroIdCompania(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdCompania.HasValue) return query;
+        return query.Where(v => v.IdCompania == filtros.IdCompania!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdVentas(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdVentas.HasValue) return query;
+        return query.Where(v => v.IdVentas == filtros.IdVentas!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdCliente(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdCliente.HasValue) return query;
+        var idCliente = filtros.IdCliente.Value;
+        return query.Where(v => v.IdClienteTipoContratante == idCliente || v.IdClienteTipoTitular == idCliente);
+    }
+
+    /// <summary>
+    /// Aplica filtro por múltiples clientes (contratante O titular en la lista).
+    /// </summary>
+    private static IQueryable<Venta> AplicarFiltroIdsClientes(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (filtros.IdsClientes == null || !filtros.IdsClientes.Any()) return query;
+        var idsClientesList = filtros.IdsClientes.ToList();
+        return query.Where(v =>
+            idsClientesList.Contains(v.IdClienteTipoContratante) ||
+            idsClientesList.Contains(v.IdClienteTipoTitular));
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdInterviniente(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdInterviniente.HasValue) return query;
+        return query.Where(v => v.IdIntervinienteTipoFacturacion == filtros.IdInterviniente!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdVendedor(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdVendedor.HasValue) return query;
+        return query.Where(v => v.IdVendedor == filtros.IdVendedor!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdGrupoProducto(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdGrupoProducto.HasValue) return query;
+        return query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdProducto(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdProducto.HasValue) return query;
+        return query.Where(v => v.IdProducto == filtros.IdProducto!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdPlan(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdPlan.HasValue) return query;
+        return query.Where(v => v.IdPlan == filtros.IdPlan!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdJerarquiaZona(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdJerarquiaZona.HasValue || filtros.IdJerarquiaZona.Value == Guid.Empty) return query;
+        return query.Where(v => v.IdJerarquiaZona == filtros.IdJerarquiaZona!.Value);
+    }
+
+    private static IQueryable<Venta> AplicarFiltroIdLugar(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (!filtros.IdLugar.HasValue || filtros.IdLugar.Value == Guid.Empty) return query;
+        return query.Where(v => v.IdLugar == filtros.IdLugar!.Value);
     }
 
     private static IQueryable<Venta> AplicarFiltrosCatalogos(
@@ -528,6 +552,18 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
+            var entry = _context.Entry(venta);
+            
+            if (entry.State == EntityState.Detached)
+            {
+                _context.Ventas.Attach(venta);
+                entry.State = EntityState.Modified;
+            }
+            else if (entry.State == EntityState.Unchanged)
+            {
+                entry.State = EntityState.Modified;
+            }
+            
             await _context.SaveChangesAsync(cancellationToken);
             return venta;
         }

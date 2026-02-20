@@ -8,16 +8,50 @@ namespace SaludSa.Menu.Core.Dominio.Entidades;
 /// </summary>
 public class Permiso : EntidadAuditable
 {
+    /// <summary>
+    /// Identificador unico del permiso.
+    /// </summary>
     public Guid IdPermiso { get; private set; }
+
+    /// <summary>
+    /// Codigo del recurso asociado al permiso.
+    /// </summary>
     public string CodigoRecurso { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Nombre descriptivo del recurso.
+    /// </summary>
     public string NombreRecurso { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Codigo de la accion autorizada.
+    /// </summary>
     public string CodigoAccion { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Ruta de API asociada al permiso.
+    /// </summary>
     public string? API { get; private set; }
+
+    /// <summary>
+    /// Nombre descriptivo de la accion autorizada.
+    /// </summary>
     public string NombreAccion { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Descripcion funcional del permiso.
+    /// </summary>
     public string? DescripcionPermiso { get; private set; }
+
+    /// <summary>
+    /// Indica si el permiso solo requiere autenticacion.
+    /// </summary>
     public bool SoloRequiereAutenticacion { get; private set; }
 
     // Navegación
+    /// <summary>
+    /// Relaciones entre componentes UI y este permiso.
+    /// </summary>
     public ICollection<ComponenteUiPermiso> ComponenteUiPermisos { get; private set; } = new List<ComponenteUiPermiso>();
 
     // Constructor para EF Core

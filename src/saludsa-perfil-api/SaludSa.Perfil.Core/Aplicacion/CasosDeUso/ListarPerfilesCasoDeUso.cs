@@ -1,6 +1,8 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
+using SaludSa.Perfil.Core.Constantes;
 using SaludSa.Perfil.Core.Puertos;
 
 namespace SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
@@ -11,19 +13,23 @@ namespace SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
 public class ListarPerfilesCasoDeUso
 {
     private readonly IRepositorioPerfil _repositorio;
-    private readonly ILogger<ListarPerfilesCasoDeUso> _logger;
+    private readonly IServicioMenuExterno _servicioMenu;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     /// <param name="repositorio">Repositorio para operaciones de perfil</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="servicioMenu">Servicio externo para obtener información de componentes de menú</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public ListarPerfilesCasoDeUso(
         IRepositorioPerfil repositorio,
-        ILogger<ListarPerfilesCasoDeUso> logger)
+        IServicioMenuExterno servicioMenu,
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -31,34 +37,43 @@ public class ListarPerfilesCasoDeUso
     /// basado en los parámetros opcionales de paginación.
     /// </summary>
     /// <param name="idCompania">Filtro opcional por ID de compañía</param>
+    /// <param name="ventas">Filtro opcional por ventas. Si es true, solo retorna perfiles que tengan el componente VENTAS habilitado</param>
     /// <param name="pagina">Página solicitada (opcional, null si no hay paginación)</param>
     /// <param name="tamanoPagina">Tamaño de página (opcional, null si no hay paginación)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>RespuestaConsultaRepositorio que encapsula todos los datos necesarios para construir la respuesta API</returns>
-    public async Task<RespuestaConsultaRepositorio<PerfilItemDto>> EjecutarAsync(
+    public virtual async Task<RespuestaConsultaRepositorio<PerfilItemDto>> EjecutarAsync(
         Guid? idCompania = null,
+        bool? ventas = null,
         int? pagina = null,
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
+            Guid? idComponenteUI = null;
+
+            // Si el filtro de ventas está activado, obtener el ID del componente VENTAS
+            if (ventas == true)
+            {
+                var componenteVentas = await _servicioMenu.ObtenerComponentePorCodigoAsync(
+                    CodigosComponenteUI.VENTAS,
+                    cancellationToken);
+
+                if (componenteVentas != null)
+                {
+                    idComponenteUI = componenteVentas.Id;
+                }
+            }
+
             RespuestaConsultaRepositorio<PerfilItemDto> respuestaRepositorio;
 
             // Determinar si es consulta paginada o no
             if (pagina.HasValue && tamanoPagina.HasValue)
             {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var paginaVal = pagina.Value;
-                    var tamanoPaginaVal = tamanoPagina.Value;
-                    _logger.LogInformation(
-                        "Ejecutando consulta CON paginación - IdCompania: {IdCompania}, Página: {Pagina}, Tamaño: {TamanoPagina}",
-                        idCompania, paginaVal, tamanoPaginaVal);
-                }
-
                 var (datos, totalRegistros) = await _repositorio.ConsultarPerfilesAsync(
                     idCompania,
+                    idComponenteUI,
                     pagina.Value,
                     tamanoPagina.Value,
                     cancellationToken);
@@ -69,47 +84,30 @@ public class ListarPerfilesCasoDeUso
                     pagina: pagina.Value,
                     tamanoPagina: tamanoPagina.Value
                 );
-
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var paginaVal = pagina.Value;
-                    _logger.LogInformation(
-                        "Consulta completada CON paginación - Total registros: {Total}, Página: {Pagina}",
-                        totalRegistros, paginaVal);
-                }
             }
             else
             {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Ejecutando consulta SIN paginación - IdCompania: {IdCompania}", idCompania);
-                }
-
-                var datos = await _repositorio.ConsultarTodosLosPerfilesAsync(idCompania, cancellationToken);
+                var datos = await _repositorio.ConsultarTodosLosPerfilesAsync(
+                    idCompania,
+                    idComponenteUI,
+                    cancellationToken);
 
                 respuestaRepositorio = RespuestaConsultaRepositorio<PerfilItemDto>.SinPaginacion(datos);
-
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var total = datos.Count;
-                    _logger.LogInformation(
-                        "Consulta completada SIN paginación - Total registros: {Total}",
-                        total);
-                }
             }
 
             // Retornar la respuesta del repositorio encapsulada
             // El helper en el controlador construirá la respuesta API apropiada
             return respuestaRepositorio;
         }
+        catch (InvalidOperationException ex)
+        {
+            _loggerEventGrid.Error("Error al consultar perfiles", ex);
+            throw new ErrorOperacionException("Error al consultar los perfiles del sistema", ex);
+        }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar perfiles: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error("Error al consultar perfiles", ex);
+            throw new ErrorOperacionException("Error inesperado al consultar los perfiles del sistema", ex);
         }
     }
 }

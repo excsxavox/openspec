@@ -5,18 +5,26 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);1591</NoWarn>
+    <NoWarn>$(NoWarn);1591;CS0436</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.7.3" />
     <PackageReference Include="Microsoft.OpenApi" Version="1.6.14" />
+    <!-- gRPC -->
+    <PackageReference Include="Grpc.AspNetCore" Version="2.70.0" />
+    <PackageReference Include="Grpc.AspNetCore.Server.Reflection" Version="2.70.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
     <ProjectReference Include="..\SaludSa.ConexionExterna.Core\SaludSa.ConexionExterna.Core.csproj" />
     <ProjectReference Include="..\SaludSa.ConexionExterna.Infraestructura\SaludSa.ConexionExterna.Infraestructura.csproj" />
+  </ItemGroup>
+
+  <!-- Archivo Proto para gRPC -->
+  <ItemGroup>
+    <Protobuf Include="..\..\SaludSa.Compartido\Grpc\Protos\conexionexterna.proto" GrpcServices="Server" Link="Protos\conexionexterna.proto" />
   </ItemGroup>
 
 </Project>

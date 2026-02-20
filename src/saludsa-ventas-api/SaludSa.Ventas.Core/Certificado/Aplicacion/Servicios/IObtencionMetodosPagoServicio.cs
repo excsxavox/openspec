@@ -16,6 +16,7 @@ public interface IObtencionMetodosPagoServicio
 
     /// <summary>
     /// Extrae datos del método de pago (idTipoPago, tipoCuenta, numeroCuenta, idAffinity)
+    /// Desencripta el número de cuenta si está encriptado
     /// </summary>
-    (long idTipoPago, string? tipoCuenta, string? numeroCuenta, int? idAffinity) ExtraerDatosMetodoPago(MetodoPagoCliente? metodoPago);
+    Task<(long idTipoPago, string? tipoCuenta, string? numeroCuenta, int? idAffinity)> ExtraerDatosMetodoPagoAsync(MetodoPagoCliente? metodoPago, CancellationToken cancellationToken = default);
 }

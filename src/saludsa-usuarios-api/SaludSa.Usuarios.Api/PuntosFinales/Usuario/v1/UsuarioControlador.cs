@@ -20,6 +20,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     private readonly ListarUsuariosCasoDeUso _listarUsuariosCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
     private readonly IObtenerUsuariosPorLugaresCasoDeUso _obtenerUsuariosPorLugaresCasoDeUso;
+    private readonly IObtenerUsuariosPorPerfilYLugaresCasoDeUso _obtenerUsuariosPorPerfilYLugaresCasoDeUso;
 
     /// <summary>
     /// Constructor del controlador de consultas de usuario
@@ -27,12 +28,14 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     /// <param name="listarUsuariosCasoDeUso">Caso de uso para listar usuarios</param>
     /// <param name="obtenerUsuarioCasoDeUso">Caso de uso para obtener usuario por ID</param>
     /// <param name="obtenerUsuariosPorLugaresCasoDeUso">Caso de uso para obtener usuarios por lugares</param>
+    /// <param name="obtenerUsuariosPorPerfilYLugaresCasoDeUso">Caso de uso para obtener usuarios por perfil y lugares</param>
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
     /// <param name="auditoria">Servicio de auditoría</param>
     public UsuarioConsultaControlador(
         ListarUsuariosCasoDeUso listarUsuariosCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
         IObtenerUsuariosPorLugaresCasoDeUso obtenerUsuariosPorLugaresCasoDeUso,
+        IObtenerUsuariosPorPerfilYLugaresCasoDeUso obtenerUsuariosPorPerfilYLugaresCasoDeUso,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria)
         : base(loggerEventGrid, auditoria)
@@ -40,6 +43,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
         _listarUsuariosCasoDeUso = listarUsuariosCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
         _obtenerUsuariosPorLugaresCasoDeUso = obtenerUsuariosPorLugaresCasoDeUso;
+        _obtenerUsuariosPorPerfilYLugaresCasoDeUso = obtenerUsuariosPorPerfilYLugaresCasoDeUso;
     }
 
     /// <summary>
@@ -107,18 +111,13 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
                 return errorValidacion;
             }
 
-            RegistrarLogListado(solicitud);
-
             var resultado = await _listarUsuariosCasoDeUso.EjecutarAsync(solicitud, cancellationToken);
 
             return this.Ok(resultado, "Usuarios obtenidos exitosamente");
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al listar usuarios", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionListarUsuarios }
-            });
+            _loggerEventGrid.Error("Error al listar usuarios", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener la lista de usuarios");
         }
     }
@@ -186,27 +185,6 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
         return null;
     }
 
-    private void RegistrarLogListado(ListarUsuariosSolicitud solicitud)
-    {
-        if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Count > 0)
-        {
-            _loggerEventGrid.Info("Listando usuarios con filtro de perfiles", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionListarUsuarios },
-                { ClaveIdCompania, solicitud.IdCompania.ToString() },
-                { "CantidadPerfiles", solicitud.IdPerfiles.Count.ToString() },
-                { "Perfiles", string.Join(", ", solicitud.IdPerfiles) }
-            });
-        }
-        else
-        {
-            _loggerEventGrid.Info("Listando usuarios por compañía", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionListarUsuarios },
-                { ClaveIdCompania, solicitud.IdCompania.ToString() }
-            });
-        }
-    }
 
     /// <summary>
     /// Obtiene un usuario por su ID
@@ -231,21 +209,12 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
         }
         catch (UsuarioNoEncontradoException ex)
         {
-            _loggerEventGrid.Info(MensajeUsuarioNoEncontrado, new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionObtenerUsuarioPorId },
-                { ClaveIdUsuario, id.ToString() },
-                { ClaveError, ErrorUsuarioNoEncontrado }
-            });
+            _loggerEventGrid.Error("Usuario no encontrado", ex);
             return this.NotFound(MensajeUsuarioNoEncontrado, new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener usuario por ID", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionObtenerUsuarioPorId },
-                { ClaveIdUsuario, id.ToString() }
-            });
+            _loggerEventGrid.Error("Error al obtener usuario por ID", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el usuario");
         }
     }
@@ -280,43 +249,80 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
                 IdLugares: idLugares ?? new List<Guid>()
             );
 
-            _loggerEventGrid.Info("Solicitud de usuarios por lugares", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { ClaveIdUsuarioAutenticado, idUsuarioAutenticado.ToString() },
-                { ClaveIdCompania, idCompania?.ToString() ?? ValorDelToken },
-                { "CantidadLugares", (idLugares?.Count ?? 0).ToString() }
-            });
-
             var resultado = await _obtenerUsuariosPorLugaresCasoDeUso.EjecutarAsync(
                 idUsuarioAutenticado,
                 solicitud,
                 cancellationToken);
 
-            _loggerEventGrid.Info("Usuarios obtenidos por lugares exitosamente", new Dictionary<string, string>
+            return this.Ok(resultado, "Usuarios obtenidos exitosamente");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _loggerEventGrid.Error("Error de operación al obtener usuarios por lugares", ex);
+            return this.BadRequest("Error de operación", new List<string> { ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener usuarios por lugares", ex);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener usuarios por lugares");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene usuarios por perfil y lugares especificados
+    /// </summary>
+    /// <param name="idCompania">ID de la compañía (opcional, si no viene se toma del token)</param>
+    /// <param name="idPerfil">ID del perfil para filtrar usuarios</param>
+    /// <param name="idLugares">Lista de IDs de lugares para filtrar usuarios</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de usuarios con idUsuario, idAffinity, nombres y apellidos que tienen el perfil y pertenecen a los lugares especificados</returns>
+    /// <response code="200">Usuarios obtenidos exitosamente</response>
+    /// <response code="400">Error de validación en los parámetros</response>
+    /// <response code="401">Token inválido o no proporcionado</response>
+    [HttpGet("por-perfil-y-lugares")]
+    [ProducesResponseType(typeof(RespuestaApi<List<UsuarioJerarquiaRespuesta>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ObtenerPorPerfilYLugares(
+        [FromQuery] Guid? idCompania = null,
+        [FromQuery] Guid idPerfil = default,
+        [FromQuery] List<Guid>? idLugares = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Obtener usuario autenticado del token
+            var idUsuarioAutenticado = User.ObtenerIdUsuario();
+
+            // Validar que se proporcionó el perfil
+            if (idPerfil == Guid.Empty)
             {
-                { ClaveCantidadUsuarios, resultado.Count.ToString() }
-            });
+                return this.BadRequest("El idPerfil es requerido y debe ser un GUID válido", "Parámetro 'idPerfil' inválido");
+            }
+
+            // Crear solicitud
+            var solicitud = new ObtenerUsuariosPorPerfilYLugaresSolicitud(
+                IdPerfil: idPerfil,
+                IdCompania: idCompania,
+                IdLugares: idLugares ?? new List<Guid>()
+            );
+
+            var resultado = await _obtenerUsuariosPorPerfilYLugaresCasoDeUso.EjecutarAsync(
+                idUsuarioAutenticado,
+                solicitud,
+                cancellationToken);
 
             return this.Ok(resultado, "Usuarios obtenidos exitosamente");
         }
         catch (InvalidOperationException ex)
         {
-            _loggerEventGrid.Info("Error de operación al obtener usuarios por lugares", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { ClaveError, ErrorInvalidOperation },
-                { ClaveMensaje, ex.Message }
-            });
+            _loggerEventGrid.Error("Error de operación al obtener usuarios por perfil y lugares", ex);
             return this.BadRequest("Error de operación", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener usuarios por lugares", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionObtenerUsuariosPorJerarquia }
-            });
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener usuarios por lugares");
+            _loggerEventGrid.Error("Error al obtener usuarios por perfil y lugares", ex);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener usuarios por perfil y lugares");
         }
     }
 }

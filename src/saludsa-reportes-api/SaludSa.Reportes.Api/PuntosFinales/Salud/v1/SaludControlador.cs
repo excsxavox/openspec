@@ -17,20 +17,19 @@ namespace Reportes.Api.PuntosFinales.Salud.v1;
 [Produces("application/json")]
 public class SaludControlador : ControllerBase
 {
+    private const string ValorNoConfigurado = "NO CONFIGURADO";
+    
     private readonly ILogger<SaludControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
     private readonly FabricConnectionOptions _fabricOptions;
 
     public SaludControlador(
         ILogger<SaludControlador> logger,
         ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria,
         FabricConnectionOptions fabricOptions)
     {
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
-        _auditoria = auditoria;
         _fabricOptions = fabricOptions;
     }
 
@@ -80,11 +79,11 @@ public class SaludControlador : ControllerBase
 
         var configInfo = new
         {
-            Server = _fabricOptions.Server ?? "NO CONFIGURADO",
-            Database = _fabricOptions.Database ?? "NO CONFIGURADO",
-            TenantId = _fabricOptions.TenantId ?? "NO CONFIGURADO",
-            ClientId = _fabricOptions.ClientId ?? "NO CONFIGURADO",
-            ClientSecret = string.IsNullOrEmpty(_fabricOptions.ClientSecret) ? "NO CONFIGURADO" : "***CONFIGURADO***",
+            Server = _fabricOptions.Server ?? ValorNoConfigurado,
+            Database = _fabricOptions.Database ?? ValorNoConfigurado,
+            TenantId = _fabricOptions.TenantId ?? ValorNoConfigurado,
+            ClientId = _fabricOptions.ClientId ?? ValorNoConfigurado,
+            ClientSecret = string.IsNullOrEmpty(_fabricOptions.ClientSecret) ? ValorNoConfigurado : "***CONFIGURADO***",
             UseManagedIdentity = _fabricOptions.UseManagedIdentity,
             CommandTimeout = _fabricOptions.CommandTimeout,
             Encrypt = _fabricOptions.Encrypt,

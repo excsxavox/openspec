@@ -217,19 +217,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         IQueryable<MovimientoAgencia> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return query;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                query = query.Where(ma => ma.IdJson != null && EF.Functions.Like(ma.IdJson, pattern));
-            }
-        }
-
-        return query;
+        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, ma => ma.IdJson, null);
     }
 
     private static List<short> ParsearIdsShort(List<string>? valores)

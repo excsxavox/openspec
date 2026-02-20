@@ -459,17 +459,17 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         DateTime? fechaNacimiento = request.FechaNacimiento.HasValue ? request.FechaNacimiento.Value : cliente.FechaNacimiento;
         
         return (
-            IdCatGenero: !string.IsNullOrWhiteSpace(request.IdCatGenero) ? request.IdCatGenero : cliente.IdCatGenero,
-            IdCatEstadoCivil: !string.IsNullOrWhiteSpace(request.IdCatEstadoCivil) ? request.IdCatEstadoCivil : cliente.IdCatEstadoCivil,
-            IdCatNacionalidad: !string.IsNullOrWhiteSpace(request.IdCatNacionalidad) ? request.IdCatNacionalidad : cliente.IdCatNacionalidad,
-            IdCatProvinciaNacimiento: !string.IsNullOrWhiteSpace(request.IdCatProvinciaNacimiento) ? request.IdCatProvinciaNacimiento : cliente.IdCatProvinciaNacimiento,
-            FechaNacimiento: fechaNacimiento,
-            IdCatProvinciaResidencia: !string.IsNullOrWhiteSpace(request.IdCatProvinciaResidencia) ? request.IdCatProvinciaResidencia : cliente.IdCatProvinciaResidencia,
-            IdCatCiudadResidencia: !string.IsNullOrWhiteSpace(request.IdCatCiudadResidencia) ? request.IdCatCiudadResidencia : cliente.IdCatCiudadResidencia,
-            IdCatOcupacion: !string.IsNullOrWhiteSpace(request.IdCatOcupacion) ? request.IdCatOcupacion : cliente.IdCatOcupacion,
+            IdCatGenero: !string.IsNullOrWhiteSpace(request.IdCatGenero) ? request.IdCatGenero : (cliente.IdCatGenero ?? string.Empty),
+            IdCatEstadoCivil: !string.IsNullOrWhiteSpace(request.IdCatEstadoCivil) ? request.IdCatEstadoCivil : (cliente.IdCatEstadoCivil ?? string.Empty),
+            IdCatNacionalidad: !string.IsNullOrWhiteSpace(request.IdCatNacionalidad) ? request.IdCatNacionalidad : (cliente.IdCatNacionalidad ?? string.Empty),
+            IdCatProvinciaNacimiento: !string.IsNullOrWhiteSpace(request.IdCatProvinciaNacimiento) ? request.IdCatProvinciaNacimiento : (cliente.IdCatProvinciaNacimiento ?? string.Empty),
+            FechaNacimiento: fechaNacimiento.GetValueOrDefault(),
+            IdCatProvinciaResidencia: !string.IsNullOrWhiteSpace(request.IdCatProvinciaResidencia) ? request.IdCatProvinciaResidencia : (cliente.IdCatProvinciaResidencia ?? string.Empty),
+            IdCatCiudadResidencia: !string.IsNullOrWhiteSpace(request.IdCatCiudadResidencia) ? request.IdCatCiudadResidencia : (cliente.IdCatCiudadResidencia ?? string.Empty),
+            IdCatOcupacion: !string.IsNullOrWhiteSpace(request.IdCatOcupacion) ? request.IdCatOcupacion : (cliente.IdCatOcupacion ?? string.Empty),
             NombreEmpresaTrabajo: request.NombreEmpresaTrabajo ?? cliente.NombreEmpresaTrabajo,
-            IdCatProvinciaTrabajo: !string.IsNullOrWhiteSpace(request.IdCatProvinciaTrabajo) ? request.IdCatProvinciaTrabajo : cliente.IdCatProvinciaTrabajo,
-            IdCatCiudadTrabajo: !string.IsNullOrWhiteSpace(request.IdCatCiudadTrabajo) ? request.IdCatCiudadTrabajo : cliente.IdCatCiudadTrabajo,
+            IdCatProvinciaTrabajo: request.IdCatProvinciaTrabajo ?? cliente.IdCatProvinciaTrabajo ?? string.Empty,
+            IdCatCiudadTrabajo: request.IdCatCiudadTrabajo ?? cliente.IdCatCiudadTrabajo ?? string.Empty,
             TelefonoTrabajo: request.TelefonoTrabajo ?? cliente.TelefonoTrabajo
         );
     }

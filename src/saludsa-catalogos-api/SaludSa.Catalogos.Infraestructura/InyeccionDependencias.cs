@@ -10,6 +10,7 @@ using SaludSa.Catalogos.Infraestructura.Repositorios;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
+using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Compartido.Logging.KeyVault;
 using StackExchange.Redis;
 
@@ -26,8 +27,12 @@ public static class InyeccionDependencias
     {
         // ==================== AUTOMAPPER ====================
         services.AddAutoMapper(typeof(CatalogoMappingProfile));
-        // Cliente HTTP para Affinity
-        services.AddHttpClient<IServicioAffinityCliente, ServicioAffinityCliente>();
+        
+        // Cliente HTTP compartido para Affinity (arquitectura hexagonal)
+        services.AgregarAffinityCliente(configuration);
+        
+        // Servicio específico de catálogos que usa el cliente compartido
+        services.AddScoped<IServicioAffinityCliente, ServicioAffinityCliente>();
 
         // Redis - Obtener conexión desde Key Vault (Affinity:Redis)
         var redisConnection = configuration["Affinity:Redis"] 

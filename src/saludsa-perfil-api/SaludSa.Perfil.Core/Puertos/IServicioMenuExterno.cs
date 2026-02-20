@@ -16,5 +16,15 @@ public interface IServicioMenuExterno
     Task<List<ComponenteMenuVO>> ObtenerComponentesPorIdsAsync(
         List<Guid> idsComponentes,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un componente de menú por su código.
+    /// </summary>
+    /// <param name="codigoComponente">Código del componente a obtener.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Value Object del ComponenteMenuVO encontrado, o null si no existe.</returns>
+    Task<ComponenteMenuVO?> ObtenerComponentePorCodigoAsync(
+        string codigoComponente,
+        CancellationToken cancellationToken = default);
 }
 

@@ -42,12 +42,14 @@ public class RepositorioPerfil : IRepositorioPerfil
     /// Consulta perfiles con paginación opcional y filtro por compañía
     /// </summary>
     /// <param name="idCompania">Filtro opcional por ID de compañía</param>
+    /// <param name="idComponenteUI">Filtro opcional por ID de componente UI. Si se proporciona, solo retorna perfiles que tengan este componente habilitado (activo)</param>
     /// <param name="pagina">Número de página (opcional)</param>
     /// <param name="tamanoPagina">Tamaño de página (opcional)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Tupla con lista de perfiles y total de registros</returns>
     public async Task<(List<PerfilItemDto> datos, int totalRegistros)> ConsultarPerfilesAsync(
         Guid? idCompania = null,
+        Guid? idComponenteUI = null,
         int? pagina = null,
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
@@ -62,6 +64,14 @@ public class RepositorioPerfil : IRepositorioPerfil
             if (idCompania.HasValue)
             {
                 query = query.Where(p => p.IdCompania == idCompania.Value);
+            }
+
+            // Aplicar filtro por componente UI si se proporciona
+            // Solo incluir perfiles que tengan el componente habilitado (activo)
+            if (idComponenteUI.HasValue)
+            {
+                query = query.Where(p => p.PerfilComponentesUI
+                    .Any(pc => pc.IdComponenteUI == idComponenteUI.Value && pc.Activo));
             }
 
             // Contar total antes de paginación
@@ -114,10 +124,12 @@ public class RepositorioPerfil : IRepositorioPerfil
     /// Consulta todos los perfiles sin paginación (para exportación)
     /// </summary>
     /// <param name="idCompania">Filtro opcional por ID de compañía</param>
+    /// <param name="idComponenteUI">Filtro opcional por ID de componente UI. Si se proporciona, solo retorna perfiles que tengan este componente habilitado (activo)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista completa de perfiles</returns>
     public async Task<List<PerfilItemDto>> ConsultarTodosLosPerfilesAsync(
         Guid? idCompania = null,
+        Guid? idComponenteUI = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -129,6 +141,14 @@ public class RepositorioPerfil : IRepositorioPerfil
             if (idCompania.HasValue)
             {
                 query = query.Where(p => p.IdCompania == idCompania.Value);
+            }
+
+            // Aplicar filtro por componente UI si se proporciona
+            // Solo incluir perfiles que tengan el componente habilitado (activo)
+            if (idComponenteUI.HasValue)
+            {
+                query = query.Where(p => p.PerfilComponentesUI
+                    .Any(pc => pc.IdComponenteUI == idComponenteUI.Value && pc.Activo));
             }
 
             var resultados = await query

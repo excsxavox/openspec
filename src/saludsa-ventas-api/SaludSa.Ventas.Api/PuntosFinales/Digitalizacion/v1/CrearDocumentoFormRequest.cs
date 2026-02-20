@@ -13,14 +13,14 @@ public class CrearDocumentoFormRequest
     public IFormFile Archivo { get; set; } = null!;
 
     /// <summary>
-    /// Tipo de documento (requerido)
+    /// Tipo de documento (opcional, se usa valor por defecto si no se proporciona)
     /// </summary>
-    public string IdCatTipoDocumento { get; set; } = string.Empty;
+    public string? IdCatTipoDocumento { get; set; }
 
     /// <summary>
-    /// Estado del documento (requerido)
+    /// Estado del documento (opcional, se usa valor por defecto si no se proporciona)
     /// </summary>
-    public string IdCatEstadoDocumento { get; set; } = string.Empty;
+    public string? IdCatEstadoDocumento { get; set; }
 
     /// <summary>
     /// Número de certificado (opcional)

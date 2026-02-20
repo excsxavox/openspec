@@ -26,6 +26,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     private const string ReporteAlertas = "Alertas";
     private const string ReporteMovimientoAgencias = "MovimientoAgencias";
     private const string ReporteSiniestros = "Siniestros";
+    private const string ReporteRequerimientos = "Requerimientos";
 
     /// <summary>
     /// Inicializa el controlador con dependencias compartidas.
@@ -158,7 +159,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     /// </summary>
     [HttpPost("alertas/exportar")]
     [Tags("Reporte Alertas")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteAlertasUnificado(
@@ -167,7 +168,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     {
         try
         {
-            request = request with { NombreArchivo = RegistradorAuditoria.GenerarNombreArchivo("Alertas" + request.TipoReporte.ToString()) };
+            request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync("Alertas" + request.TipoReporte.ToString(), cancellationToken: cancellationToken) };
             LoggerEventGrid.Info("Exportación de reporte de alertas unificado iniciada", new Dictionary<string, string>
             {
                 { ClaveReporte, request.TipoReporte.ToString() },
@@ -194,18 +195,18 @@ public class ReporteOperativoControlador : ReporteBaseControlador
                 return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
-            var (resultado, cantidadRegistros) = await (request.TipoReporte switch
+            var (resultado, cantidadRegistros, tamanoBytes) = await (request.TipoReporte switch
             {
                 TipoReporteAlertas.Reventas => ExportarReventasUnificado(request, cancellationToken),
                 TipoReporteAlertas.CancelacionesCuota01 => ExportarCancelacionesCuota01Unificado(request, cancellationToken),
                 TipoReporteAlertas.CancelacionesVendedor => ExportarCancelacionesVendedorUnificado(request, cancellationToken),
                 TipoReporteAlertas.Devoluciones => ExportarDevolucionesUnificado(request, cancellationToken),
-                _ => Task.FromResult<(IActionResult, int)>((this.BadRequest($"Tipo de reporte '{request.TipoReporte}' no es válido"), 0))
+                _ => Task.FromResult<(IActionResult, int, int)>((this.BadRequest($"Tipo de reporte '{request.TipoReporte}' no es válido"), 0, 0))
             });
 
-            if (resultado is FileContentResult fileResult)
+            if (resultado is OkObjectResult)
             {
-                _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaExitoso(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, fileResult.FileContents.Length, cantidadRegistros), cancellationToken);
+                _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaExitoso(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, tamanoBytes, cantidadRegistros), cancellationToken);
             }
             else if (resultado is BadRequestObjectResult)
             {
@@ -270,7 +271,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     /// </summary>
     [HttpPost("movimiento-agencias/exportar")]
     [Tags("Reporte Movimiento Agencias")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteMovimientoAgencias(
@@ -319,7 +320,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     /// </summary>
     [HttpPost("siniestros/exportar")]
     [Tags("Siniestros")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteSiniestros(
@@ -331,6 +332,55 @@ public class ReporteOperativoControlador : ReporteBaseControlador
             TipoReporte.Siniestros,
             "Reporte de Siniestros",
             ReporteSiniestros,
+            cancellationToken);
+    }
+
+    #endregion
+
+    #region Endpoints - Reporte de Requerimientos
+
+    /// <summary>
+    /// Consulta el Reporte de Requerimientos con los filtros especificados. Y parametros de paginación opcionales.
+    /// </summary>
+    [HttpPost("requerimientos/consultar")]
+    [Tags("Reporte Requerimientos")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteRequerimientosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteRequerimientosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteRequerimientos(
+        [FromBody] ReporteRequerimientosConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorConsulta.EjecutarAsync(
+            request,
+            (req, pag, tamPag, ct) => CasosDeUso.Requerimientos.Consultar.EjecutarAsync(req, pag, tamPag, ct),
+            "requerimientos",
+            ReporteRequerimientos,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Requerimientos a Excel
+    /// </summary>
+    [HttpPost("requerimientos/exportar")]
+    [Tags("Reporte Requerimientos")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteRequerimientos(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorExportacion.EjecutarAsync<ReporteRequerimientosExportarRequest, ReporteRequerimientosItemDto>(
+            request,
+            TipoReporte.Requerimientos,
+            "Reporte de Requerimientos",
+            ReporteRequerimientos,
             cancellationToken);
     }
 
@@ -471,7 +521,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
         };
     }
 
-    private async Task<(IActionResult Result, int CantidadRegistros)> ExportarReventasUnificado(
+    private async Task<(IActionResult Result, int CantidadRegistros, int TamanoBytes)> ExportarReventasUnificado(
         ExportarReporteAlertasUnificadoRequest request,
         CancellationToken cancellationToken)
     {
@@ -484,7 +534,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
             cancellationToken);
     }
 
-    private async Task<(IActionResult Result, int CantidadRegistros)> ExportarCancelacionesCuota01Unificado(
+    private async Task<(IActionResult Result, int CantidadRegistros, int TamanoBytes)> ExportarCancelacionesCuota01Unificado(
         ExportarReporteAlertasUnificadoRequest request,
         CancellationToken cancellationToken)
     {
@@ -497,7 +547,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
             cancellationToken);
     }
 
-    private async Task<(IActionResult Result, int CantidadRegistros)> ExportarCancelacionesVendedorUnificado(
+    private async Task<(IActionResult Result, int CantidadRegistros, int TamanoBytes)> ExportarCancelacionesVendedorUnificado(
         ExportarReporteAlertasUnificadoRequest request,
         CancellationToken cancellationToken)
     {
@@ -510,7 +560,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
             cancellationToken);
     }
 
-    private async Task<(IActionResult Result, int CantidadRegistros)> ExportarDevolucionesUnificado(
+    private async Task<(IActionResult Result, int CantidadRegistros, int TamanoBytes)> ExportarDevolucionesUnificado(
         ExportarReporteAlertasUnificadoRequest request,
         CancellationToken cancellationToken)
     {
@@ -523,7 +573,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
             cancellationToken);
     }
 
-    private async Task<(IActionResult Result, int CantidadRegistros)> ExportarReporteGenerico(
+    private async Task<(IActionResult Result, int CantidadRegistros, int TamanoBytes)> ExportarReporteGenerico(
         object filtrosEspecificos,
         TipoReporte tipoReporte,
         ExportarReporteAlertasUnificadoRequest request,
@@ -550,7 +600,10 @@ public class ReporteOperativoControlador : ReporteBaseControlador
             _ => throw new NotSupportedException($"Tipo de reporte '{tipoReporte}' no soportado para exportación")
         };
 
-        return (File(archivoBytes, ContentTypeExcel, request.NombreArchivo), cantidadRegistros);
+        var contenidoBase64 = Convert.ToBase64String(archivoBytes);
+        var data = new ExportarReporteRespuestaDto(request.NombreArchivo, contenidoBase64);
+        var resultado = Ok(RespuestaApi<ExportarReporteRespuestaDto>.Exito(data, "Exportación exitosa"));
+        return (resultado, cantidadRegistros, archivoBytes.Length);
     }
 
     private static ReporteAlertasReventasExportarRequest CrearFiltrosExportarReventas(ReporteAlertasExportarUnificadoRequest filtros)

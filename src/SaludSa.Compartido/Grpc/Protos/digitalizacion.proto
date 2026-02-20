@@ -19,14 +19,18 @@ service DigitalizacionGrpc {
   rpc EliminarDocumento (EliminarDocumentoSolicitud) returns (EliminarDocumentoRespuesta);
 }
 
-// Solicitud para consultar digitalización
+// Solicitud para consultar digitalización (zonificación dinámica como Reportes)
 message ConsultarDigitalizacionSolicitud {
   string sponsor = 1;                    // Filtro opcional por sponsor (idCompania)
   string identificacion_titular = 2;     // Filtro opcional por número de identificación del titular
   string documentos = 3;                 // Filtro opcional por documentos
   string estado = 4;                     // Filtro opcional por estado
   int32 grupo_producto = 5;              // Filtro opcional por grupo de producto
-  string region = 6;                     // Filtro opcional por región
+  int32 producto = 11;                   // Filtro opcional por producto
+  int32 plan = 12;                       // Filtro opcional por plan
+  string region = 6;                     // Filtro opcional por región (GUID -> IdJerarquiaZona)
+  string zona = 13;                      // Filtro opcional por zona (GUID -> IdJerarquiaZona)
+  string lugar = 14;                     // Filtro opcional por lugar/agencia (GUID -> IdLugar)
   string fecha_desde = 7;                // Filtro opcional por fecha desde (ISO 8601)
   string fecha_hasta = 8;                // Filtro opcional por fecha hasta (ISO 8601)
   int32 pagina = 9;                      // Número de página para paginación (opcional)
@@ -59,8 +63,8 @@ message ConsultarDocumentosPorVentaRespuesta {
 // Solicitud para crear documento
 message CrearDocumentoSolicitud {
   string id_venta = 1;                   // ID de la venta (GUID)
-  string id_cat_tipo_documento = 2;      // ID del catálogo de tipo de documento
-  string id_cat_estado_documento = 3;     // ID del catálogo de estado de documento
+  string id_cat_tipo_documento = 2;      // ID del catálogo de tipo de documento (opcional, usa "DIGITALIZACION" por defecto)
+  string id_cat_estado_documento = 3;     // ID del catálogo de estado de documento (opcional, usa "CARGADO" por defecto)
   string numero_certificado = 4;          // Número de certificado (opcional)
   string referencia_externa = 5;          // Referencia externa (opcional)
   int32 id_contrato_affinity = 6;         // ID de contrato Affinity (opcional)

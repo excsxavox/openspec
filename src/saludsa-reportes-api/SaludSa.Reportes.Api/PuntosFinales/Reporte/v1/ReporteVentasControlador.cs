@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
 using Reportes.Aplicacion.Servicios;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Api.Servicios;
@@ -27,6 +28,14 @@ public class ReporteVentasControlador : ReporteBaseControlador
     private const string ReporteCancelaciones = "Cancelaciones";
     private const string ReporteVentasDesempeno = "VentasDesempeno";
     private const string ReporteCuotasCobradas = "CuotasCobradas";
+
+    /// <summary>
+    /// Opciones de serialización JSON para deserialización case-insensitive
+    /// </summary>
+    private static readonly JsonSerializerOptions JsonSerializerOptionsCaseInsensitive = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     /// <summary>
     /// Inicializa el controlador con dependencias compartidas.
@@ -74,7 +83,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// </summary>
     [HttpPost("ventas/exportar")]
     [Tags("Reporte Ventas")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteVentas(
@@ -128,7 +137,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// </summary>
     [HttpPost("totales/exportar")]
     [Tags("Reporte Totales")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteTotales(
@@ -177,7 +186,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// </summary>
     [HttpPost("cancelaciones/exportar")]
     [Tags("Reporte Cancelaciones")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteCancelaciones(
@@ -256,7 +265,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// Exporta el Reporte de Ventas y Desempeño a Excel
     /// </summary>
     [HttpPost("ventas-desempeno/exportar")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteVentasDesempeno(
@@ -336,7 +345,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
     /// Exporta el Reporte de Cuotas Cobradas a Excel
     /// </summary>
     [HttpPost("cuotas-cobradas/exportar")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ExportarReporteCuotasCobradas(
@@ -347,7 +356,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
         try
         {
             request = ConstruirExportarReporteRequest(body);
-            request = request with { NombreArchivo = RegistradorAuditoria.GenerarNombreArchivo(nameof(TipoReporte.CuotasCobradas)) };
+            request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync(nameof(TipoReporte.CuotasCobradas), cancellationToken: cancellationToken) };
 
             LogInicioExportacion(ReporteCuotasCobradas, request);
 
@@ -362,7 +371,9 @@ public class ReporteVentasControlador : ReporteBaseControlador
             LogFinExportacion(ReporteCuotasCobradas, request.NombreArchivo, archivoBytes.Length);
             _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaExitoso(ReporteCuotasCobradas, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, cantidadRegistros), cancellationToken);
 
-            return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
+            var contenidoBase64 = Convert.ToBase64String(archivoBytes);
+            var data = new ExportarReporteRespuestaDto(request.NombreArchivo, contenidoBase64);
+            return this.Ok(RespuestaApi<ExportarReporteRespuestaDto>.Exito(data, "Exportación exitosa"));
         }
         catch (ArgumentException ex)
         {
@@ -526,6 +537,133 @@ public class ReporteVentasControlador : ReporteBaseControlador
 
         using var doc = JsonDocument.Parse(jsonBytes);
         return doc.RootElement.Clone();
+    }
+
+    #endregion
+
+    #region Endpoints - Reporte de Digitalización
+
+    /// <summary>
+    /// Consulta el Reporte de Digitalización con los filtros especificados. Y parametros de paginación opcionales.
+    /// </summary>
+    [HttpPost("digitalizacion/consultar")]
+    [Tags("Reporte Digitalización")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteDigitalizacionItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteDigitalizacionItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteDigitalizacion(
+        [FromBody] ReporteDigitalizacionConsultaNuevoRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (request == null)
+            {
+                return this.BadRequest("El request es requerido");
+            }
+
+            // Mapear el nuevo formato al formato estándar
+            var requestEstándar = ReporteDigitalizacionMapeoHelper.MapearARequestEstándar(request);
+
+            return await EjecutorConsulta.EjecutarAsync(
+                requestEstándar,
+                (req, pag, tamPag, ct) => CasosDeUso.Digitalizacion.Consultar.EjecutarAsync(req, pag, tamPag, ct),
+                "digitalización",
+                "Digitalización",
+                pagina,
+                tamanoPagina,
+                cancellationToken);
+        }
+        catch (ArgumentException ex)
+        {
+            LoggerEventGrid.Warning($"Validación fallida en consulta de digitalización: {ex.Message}", new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
+            return this.BadRequest(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            LoggerEventGrid.Error("Error al consultar reporte de digitalización", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
+            return this.InternalServerError(MensajeErrorServidor);
+        }
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Digitalización a Excel
+    /// </summary>
+    [HttpPost("digitalizacion/exportar")]
+    [Tags("Reporte Digitalización")]
+    [ProducesResponseType(typeof(RespuestaApi<ExportarReporteRespuestaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteDigitalizacion(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (request == null)
+            {
+                return this.BadRequest("El request es requerido");
+            }
+
+            // Si el request tiene filtros con estructura nueva (busqueda/filtro), mapearlo
+            if (request.Filtros.ValueKind == JsonValueKind.Object)
+            {
+                // Buscar propiedades case-insensitive
+                var tieneBusqueda = request.Filtros.EnumerateObject()
+                    .Any(p => string.Equals(p.Name, "busqueda", StringComparison.OrdinalIgnoreCase));
+                var tieneFiltro = request.Filtros.EnumerateObject()
+                    .Any(p => string.Equals(p.Name, "filtro", StringComparison.OrdinalIgnoreCase));
+
+                if (tieneBusqueda || tieneFiltro)
+                {
+                    var requestNuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
+                        request.Filtros.GetRawText(), 
+                        JsonSerializerOptionsCaseInsensitive);
+                    
+                    if (requestNuevo == null)
+                    {
+                        return this.BadRequest("No se pudo deserializar la estructura de filtros");
+                    }
+
+                    // El mapeo valida fechaHasta y lanza ArgumentException si falta
+                    var requestExportarMapeado = ReporteDigitalizacionMapeoHelper.MapearARequestExportacion(requestNuevo);
+                    var filtrosJson = JsonSerializer.SerializeToElement(requestExportarMapeado);
+                    request = request with { Filtros = filtrosJson };
+                }
+            }
+
+            return await EjecutorExportacion.EjecutarAsync<ReporteDigitalizacionExportarRequest, ReporteDigitalizacionItemDto>(
+                request,
+                TipoReporte.Digitalizacion,
+                "Digitalización",
+                "Digitalización",
+                cancellationToken);
+        }
+        catch (ArgumentException ex)
+        {
+            LoggerEventGrid.Warning($"Validación fallida en exportación de digitalización: {ex.Message}", new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
+            return this.BadRequest(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            LoggerEventGrid.Error("Error al exportar reporte de digitalización", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
+            return this.InternalServerError(MensajeErrorServidor);
+        }
     }
 
     #endregion

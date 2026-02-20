@@ -15,13 +15,47 @@ using SaludSa.Compartido.Utilities;
 namespace Reportes.Aplicacion.CasosDeUso;
 
 /// <summary>
+/// Contexto de metadatos para la construcción del reporte (sponsor, logo, fechas).
+/// Agrupa parámetros para cumplir regla SonarQube de máximo 7 parámetros por método.
+/// </summary>
+internal record ContextoConstruccionReporte(
+    string? NombreSponsor,
+    byte[]? Logo,
+    DateTime? FechaDesde,
+    DateTime? FechaHasta);
+
+/// <summary>
 /// Servicio principal para exportar reportes
 /// Coordina la obtención de datos, creación del reporte y exportación al formato solicitado
 /// </summary>
 public class ExportService : IExportService
 {
+    /// <summary>Valor mostrado cuando un filtro tiene "Todos" seleccionado.</summary>
+    private const string ValorFiltroTodos = "Todos";
+
+    /// <summary>
+    /// Claves de filtros JSON para grupo de productos, productos y plan (evita literales repetidos S1192).
+    /// </summary>
+    private static class ClavesFiltros
+    {
+        public const string GRUPO_PRODUCTO = "grupoProducto";
+        public const string GRUPO_PRODUCTO_PASCAL = "GrupoProducto";
+        public const string GRUPOS_PRODUCTO = "gruposProducto";
+        public const string GRUPOS_PRODUCTO_PASCAL = "GruposProducto";
+        public const string GRUPO_PRODUCTOS = "grupoProductos";
+        public const string GRUPO_PRODUCTOS_PASCAL = "GrupoProductos";
+        public const string GRUPO_RECURSOS = "grupoRecursos";
+        public const string GRUPO_RECURSOS_PASCAL = "GrupoRecursos";
+        public const string PRODUCTO = "producto";
+        public const string PRODUCTOS = "productos";
+        public const string PRODUCTOS_PASCAL = "Productos";
+        public const string PLAN = "plan";
+        public const string PLAN_PASCAL = "Plan";
+        public const string PLANES = "planes";
+        public const string PLANES_PASCAL = "Planes";
+    }
+
     private readonly IServiceProvider _serviceProvider;
-    private readonly IConfiguration _configuration;
     private readonly ILoggerPort? _logger;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly Dictionary<TipoReporte, Type> _providerTypes;
@@ -35,7 +69,7 @@ public class ExportService : IExportService
         ILoggerPort? logger = null)
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
-        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _ = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _logger = logger;
 
         // Configurar opciones de JSON para coincidir con la configuración del API
@@ -63,7 +97,8 @@ public class ExportService : IExportService
             { TipoReporte.AlertasDevoluciones, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesItemDto>) },
             { TipoReporte.MovimientoAgencias, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasExportarRequest, Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto>) },
             { TipoReporte.Siniestros, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteSiniestrosExportarRequest, Reportes.Aplicacion.DTOs.ReporteSiniestrosItemDto>) },
-            { TipoReporte.Digitalizacion, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDigitalizacionExportarRequest, Reportes.Aplicacion.DTOs.ReporteDigitalizacionItemDto>) }
+            { TipoReporte.Digitalizacion, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteDigitalizacionExportarRequest, Reportes.Aplicacion.DTOs.ReporteDigitalizacionItemDto>) },
+            { TipoReporte.Requerimientos, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteRequerimientosExportarRequest, Reportes.Aplicacion.DTOs.ReporteRequerimientosItemDto>) }
         };
     }
 
@@ -84,21 +119,20 @@ public class ExportService : IExportService
         try
         {
             var provider = ObtenerProveedorDatos<TRequest, TItem>(tipoReporte);
-            var filtros = DeserializarFiltros<TRequest>(request.Filtros, tipoReporte);
+            var filtros = DeserializarFiltros<TRequest>(request.Filtros);
             var datos = await provider.ObtenerDatosAsync(filtros, cancellationToken);
 
             var (nombreSponsor, logo) = await ObtenerDatosSponsor(request, filtros, cancellationToken);
-            var fechaDesde = ExtraerFechaDesde(filtros);
-            var fechaHasta = ExtraerFechaHasta(filtros);
+            var fechaDesde = ExtraerFechaDesde<TRequest>(filtros);
+            var fechaHasta = ExtraerFechaHasta<TRequest>(filtros);
 
-            var archivoBytes = ConstruirReporteConBuilder(
+            var contexto = new ContextoConstruccionReporte(nombreSponsor, logo, fechaDesde, fechaHasta);
+            var archivoBytes = await ConstruirReporteConBuilderAsync(
                 tipoReporte,
                 request,
                 datos,
-                nombreSponsor,
-                logo,
-                fechaDesde,
-                fechaHasta);
+                contexto,
+                cancellationToken);
 
             return (archivoBytes, datos.Count);
         }
@@ -151,43 +185,42 @@ public class ExportService : IExportService
         return await datosSponsorServicio.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
     }
 
-    private byte[] ConstruirReporteConBuilder<TItem>(
+    private async Task<byte[]> ConstruirReporteConBuilderAsync<TItem>(
         TipoReporte tipoReporte,
         ExportarReporteRequest request,
         List<TItem> datos,
-        string? nombreSponsor,
-        byte[]? logo,
-        DateTime? fechaDesde,
-        DateTime? fechaHasta)
+        ContextoConstruccionReporte contexto,
+        CancellationToken cancellationToken)
     {
-        var reporte = CrearReporte(tipoReporte, request.NombreReporte, datos, logo, fechaDesde, fechaHasta);
+        var reporte = CrearReporte(tipoReporte, request.NombreReporte, datos, contexto.Logo, contexto.FechaDesde, contexto.FechaHasta);
         var strategyFactory = _serviceProvider.GetRequiredService<ExportStrategyFactory>();
-        var strategy = strategyFactory.Create(request.TipoExportacion);
+        _ = strategyFactory.Create(request.TipoExportacion);
         var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
 
-        builder.AddHeader(reporte.Titulo, fechaDesde, fechaHasta);
+        builder.AddHeader(reporte.Titulo, contexto.FechaDesde, contexto.FechaHasta);
 
-        if (logo != null)
+        if (contexto.Logo != null)
         {
-            builder.AddLogo(logo);
+            builder.AddLogo(contexto.Logo);
         }
 
-        if (!string.IsNullOrEmpty(nombreSponsor))
+        if (!string.IsNullOrEmpty(contexto.NombreSponsor))
         {
-            builder.AddSponsorNombre(nombreSponsor);
+            builder.AddSponsorNombre(contexto.NombreSponsor);
         }
 
         // Extraer y establecer filtros de productos, grupo de productos, plan y zonificación para la fila 5
-        var (grupoProductos, productos, plan, filtrosZonificacion) = ExtraerFiltrosProductosYZonificacion(request.Filtros);
+        // Resuelve IDs a nombres usando tabla Lugares/JerarquiaZonas (IdAffinity) cuando el frontend solo envía códigos
+        var (grupoProductos, productos, plan, filtrosZonificacion) = await ExtraerFiltrosProductosYZonificacionAsync(request.Filtros, cancellationToken);
         builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, filtrosZonificacion);
 
-            // Procesar columnas dinámicas si el tipo de reporte lo requiere
-            ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
-            
-            if (datos.Count == 0)
-            {
-                builder.AddMensajeSinDatos("No se encontraron registros para los filtros aplicados");
-            }
+        // Procesar columnas dinámicas si el tipo de reporte lo requiere
+        ProcesarYAgregarTabla(builder, tipoReporte, datos, request.ColumnMappings);
+
+        if (datos.Count == 0)
+        {
+            builder.AddMensajeSinDatos("No se encontraron registros para los filtros aplicados");
+        }
 
         return builder.Build();
     }
@@ -205,6 +238,7 @@ public class ExportService : IExportService
             System.Text.Json.JsonValueKind.True => "Sí",
             System.Text.Json.JsonValueKind.False => "No",
             System.Text.Json.JsonValueKind.Array => ConvertirArrayAString(elemento),
+            System.Text.Json.JsonValueKind.Object => ExtraerNombreDeObjetoFiltro(elemento) ?? elemento.GetRawText(),
             System.Text.Json.JsonValueKind.Null => string.Empty,
             _ => elemento.GetRawText()
         };
@@ -212,6 +246,7 @@ public class ExportService : IExportService
 
     /// <summary>
     /// Convierte un array JSON a string separado por comas.
+    /// Si los elementos son objetos con "nombre" o "name", usa ese valor para mostrar nombres legibles.
     /// </summary>
     private static string ConvertirArrayAString(System.Text.Json.JsonElement arrayElement)
     {
@@ -225,6 +260,7 @@ public class ExportService : IExportService
         {
             var valor = item.ValueKind switch
             {
+                System.Text.Json.JsonValueKind.Object => ExtraerNombreDeObjetoFiltro(item),
                 System.Text.Json.JsonValueKind.String => item.GetString(),
                 System.Text.Json.JsonValueKind.Number => item.GetRawText(),
                 System.Text.Json.JsonValueKind.True => "Sí",
@@ -242,22 +278,92 @@ public class ExportService : IExportService
     }
 
     /// <summary>
+    /// Extrae el nombre para mostrar desde un objeto de filtro (id, nombre, codigo).
+    /// Prioridad: nombre, name, codigo, id.
+    /// </summary>
+    private static string? ExtraerNombreDeObjetoFiltro(System.Text.Json.JsonElement objeto)
+    {
+        if (objeto.TryGetProperty("nombre", out var n) && !string.IsNullOrWhiteSpace(n.GetString()))
+            return n.GetString();
+        if (objeto.TryGetProperty("name", out var name) && !string.IsNullOrWhiteSpace(name.GetString()))
+            return name.GetString();
+        if (objeto.TryGetProperty("codigo", out var c) && !string.IsNullOrWhiteSpace(c.GetString()))
+            return c.GetString();
+        if (objeto.TryGetProperty("id", out var id))
+            return id.ValueKind == System.Text.Json.JsonValueKind.Number ? id.GetRawText() : id.GetString();
+        return null;
+    }
+
+    /// <summary>
     /// Extrae los filtros de productos, grupo de productos, plan y zonificación del JsonElement.
+    /// Si existe "filtrosNombres", lo usa para mostrar nombres en lugar de códigos/IDs.
+    /// Si no, resuelve IDs de zonificación a nombres vía tabla Lugares/JerarquiaZonas (IdAffinity) en Usuarios.
     /// Si no vienen valores, retorna null para que se muestre "Todos".
-    /// Los filtros de zonificación retornan (NombreFiltro, Valor) para mostrar ej. "Agencia: 204" en lugar de genérico "Zonificación".
+    /// Si el filtro está en seleccionadoTodos, muestra "Todos" en lugar del detalle.
+    /// Los filtros de zonificación retornan (NombreFiltro, Valor) para mostrar ej. "Agencia: Sucursal Centro" en lugar de "650".
     /// Respeta la jerarquía: si grupoProductos es "Todos", no retorna productos ni plan.
     /// </summary>
-    private static (string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion) ExtraerFiltrosProductosYZonificacion(System.Text.Json.JsonElement filtros)
+    private async Task<(string? grupoProductos, string? productos, string? plan, IReadOnlyList<(string Etiqueta, string Valor)> filtrosZonificacion)> ExtraerFiltrosProductosYZonificacionAsync(System.Text.Json.JsonElement filtros, CancellationToken cancellationToken)
     {
         if (filtros.ValueKind != System.Text.Json.JsonValueKind.Object)
         {
             return (null, null, null, Array.Empty<(string, string)>());
         }
 
-        var grupoProductos = ExtraerGrupoProductos(filtros);
-        var productos = ExtraerProductos(filtros);
-        var plan = ExtraerPlan(filtros);
-        var filtrosZonificacion = ExtraerFiltrosZonificacionConNombres(filtros);
+        var seleccionadoTodos = ExtraerSeleccionadoTodos(filtros);
+
+        // Prioridad: si existe filtrosNombres, usarlo para grupo/productos/plan (nombres legibles)
+        string? grupoProductos;
+        string? productos;
+        string? plan;
+        if (filtros.TryGetProperty("filtrosNombres", out var fn) && fn.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            (grupoProductos, productos, plan) = ExtraerGrupoProductosProductosPlanDesdeFiltrosNombres(fn);
+        }
+        else
+        {
+            grupoProductos = ExtraerGrupoProductos(filtros);
+            productos = ExtraerProductos(filtros);
+            plan = ExtraerPlan(filtros);
+        }
+
+        // Aplicar seleccionadoTodos: si el filtro está en el contenedor, mostrar "Todos" en lugar del detalle
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS, ClavesFiltros.GRUPOS_PRODUCTO))
+        {
+            grupoProductos = ValorFiltroTodos;
+        }
+
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.PRODUCTO, ClavesFiltros.PRODUCTOS))
+        {
+            productos = ValorFiltroTodos;
+        }
+
+        if (EstaEnSeleccionadoTodos(seleccionadoTodos, ClavesFiltros.PLAN, ClavesFiltros.PLANES))
+        {
+            plan = ValorFiltroTodos;
+        }
+
+        // Zonificación: SIEMPRE resolver desde IDs (filtros) vía Usuarios gRPC para mostrar Región, Zona, Agencia, etc. con nombres
+        var filtrosConClaves = ExtraerFiltrosZonificacionConClaves(filtros);
+        var filtrosZonificacion = await ResolverFiltrosZonificacionAsync(filtrosConClaves, seleccionadoTodos, cancellationToken);
+
+        // Grupo de productos: si viene como códigos (ej. "13, 3, 39, 46"), resolver a nombres (solo si no es "Todos")
+        if (!EsTodos(grupoProductos))
+        {
+            grupoProductos = await ResolverGrupoProductosSiCodigosAsync(grupoProductos, cancellationToken);
+        }
+
+        // Productos: si viene como IDs (ej. "3, 56, 16, 69"), resolver a nombres (solo si no es "Todos")
+        if (!EsTodos(productos))
+        {
+            productos = await ResolverProductosSiIdsAsync(productos, cancellationToken);
+        }
+
+        // Plan: si viene como IDs (ej. "41, 42, 52, 51"), resolver a nombres (solo si no es "Todos")
+        if (!EsTodos(plan))
+        {
+            plan = await ResolverPlanesSiIdsAsync(plan, cancellationToken);
+        }
 
         // Jerarquía: si grupoProductos es "Todos", no mostrar productos ni plan
         if (EsTodos(grupoProductos))
@@ -270,12 +376,146 @@ public class ExportService : IExportService
     }
 
     /// <summary>
+    /// Resuelve IDs de zonificación a nombres usando la tabla Lugares y JerarquiaZonas (IdAffinity) vía Usuarios gRPC.
+    /// Si la clave está en seleccionadoTodos, retorna "Todos" en lugar del detalle.
+    /// </summary>
+    private async Task<IReadOnlyList<(string Etiqueta, string Valor)>> ResolverFiltrosZonificacionAsync(
+        List<(string Clave, string Etiqueta, string Valor)> filtrosConClaves,
+        HashSet<string> seleccionadoTodos,
+        CancellationToken cancellationToken)
+    {
+        if (filtrosConClaves.Count == 0)
+            return Array.Empty<(string, string)>();
+
+        var paraResolver = filtrosConClaves.Where(x => !seleccionadoTodos.Contains(x.Clave)).ToList();
+        var dictParaResolver = paraResolver.ToDictionary(x => x.Clave, x => x.Valor, StringComparer.OrdinalIgnoreCase);
+        var resolver = _serviceProvider.GetService<IResolverNombresFiltrosServicio>();
+
+        IReadOnlyDictionary<string, string> nombresResueltos;
+        if (resolver != null && dictParaResolver.Count > 0)
+        {
+            nombresResueltos = await resolver.ResolverNombresZonificacionAsync(dictParaResolver, cancellationToken);
+        }
+        else
+        {
+            nombresResueltos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        return filtrosConClaves
+            .Select(x =>
+            {
+                if (seleccionadoTodos.Contains(x.Clave))
+                {
+                    return (x.Etiqueta, ValorFiltroTodos);
+                }
+
+                var valor = nombresResueltos.TryGetValue(x.Clave, out var n) ? n : x.Valor;
+                return (x.Etiqueta, valor);
+            })
+            .ToList();
+    }
+
+    /// <summary>
+    /// Extrae el array seleccionadoTodos del JSON (filtros con "Todos" seleccionado).
+    /// </summary>
+    private static HashSet<string> ExtraerSeleccionadoTodos(System.Text.Json.JsonElement filtros)
+    {
+        var resultado = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!filtros.TryGetProperty("seleccionadoTodos", out var arr) || arr.ValueKind != System.Text.Json.JsonValueKind.Array)
+        {
+            return resultado;
+        }
+
+        foreach (var item in arr.EnumerateArray())
+        {
+            var clave = item.ValueKind == System.Text.Json.JsonValueKind.String ? item.GetString() : null;
+            if (!string.IsNullOrWhiteSpace(clave))
+            {
+                resultado.Add(clave.Trim());
+            }
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Verifica si alguna de las claves está en seleccionadoTodos.
+    /// </summary>
+    private static bool EstaEnSeleccionadoTodos(HashSet<string> seleccionadoTodos, params string[] claves)
+    {
+        return claves.Any(c => seleccionadoTodos.Contains(c));
+    }
+
+    /// <summary>
+    /// Extrae grupo de productos, productos y plan desde filtrosNombres (nombres legibles).
+    /// </summary>
+    private static (string? grupoProductos, string? productos, string? plan) ExtraerGrupoProductosProductosPlanDesdeFiltrosNombres(System.Text.Json.JsonElement filtrosNombres)
+    {
+        var grupoProductos = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTO_PASCAL, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO_PASCAL);
+        var productos = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.PRODUCTOS, ClavesFiltros.PRODUCTOS_PASCAL);
+        var plan = BuscarNombreEnFiltrosNombres(filtrosNombres, ClavesFiltros.PLAN, ClavesFiltros.PLAN_PASCAL, ClavesFiltros.PLANES, ClavesFiltros.PLANES_PASCAL);
+        return (grupoProductos, productos, plan);
+    }
+
+    /// <summary>
+    /// Resuelve grupo de productos si el valor contiene códigos numéricos (ej. "13, 3, 39, 46").
+    /// </summary>
+    private async Task<string?> ResolverGrupoProductosSiCodigosAsync(string? grupoProductos, CancellationToken cancellationToken)
+    {
+        var resolver = _serviceProvider.GetService<IResolverNombresGruposProductoServicio>();
+        if (resolver == null || string.IsNullOrWhiteSpace(grupoProductos))
+        {
+            return grupoProductos;
+        }
+        return await resolver.ResolverNombresGruposProductoAsync(grupoProductos, cancellationToken);
+    }
+
+    /// <summary>
+    /// Resuelve IDs de productos (ej. "3, 56, 16, 69") a nombres legibles.
+    /// </summary>
+    private async Task<string?> ResolverProductosSiIdsAsync(string? productos, CancellationToken cancellationToken)
+    {
+        var resolver = _serviceProvider.GetService<IResolverNombresProductosServicio>();
+        if (resolver == null || string.IsNullOrWhiteSpace(productos))
+        {
+            return productos;
+        }
+        return await resolver.ResolverNombresProductosAsync(productos, cancellationToken);
+    }
+
+    /// <summary>
+    /// Resuelve IDs de planes (ej. "41, 42, 52, 51") a nombres legibles.
+    /// </summary>
+    private async Task<string?> ResolverPlanesSiIdsAsync(string? plan, CancellationToken cancellationToken)
+    {
+        var resolver = _serviceProvider.GetService<IResolverNombresPlanesServicio>();
+        if (resolver == null || string.IsNullOrWhiteSpace(plan))
+        {
+            return plan;
+        }
+        return await resolver.ResolverNombresPlanesAsync(plan, cancellationToken);
+    }
+
+    private static string? BuscarNombreEnFiltrosNombres(System.Text.Json.JsonElement filtrosNombres, params string[] nombresPosibles)
+    {
+        foreach (var nombre in nombresPosibles)
+        {
+            if (filtrosNombres.TryGetProperty(nombre, out var el) && el.ValueKind != System.Text.Json.JsonValueKind.Null)
+            {
+                var v = NormalizarValorFiltro(el);
+                if (!string.IsNullOrWhiteSpace(v)) return v;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
     /// Extrae el filtro de grupo de productos del JsonElement.
     /// Incluye "grupoProducto" (singular) que envía el frontend de cancelaciones.
     /// </summary>
     private static string? ExtraerGrupoProductos(System.Text.Json.JsonElement filtros)
     {
-        var nombresPosibles = new[] { "grupoProducto", "GrupoProducto", "grupoProductos", "GrupoProductos", "gruposProducto", "GruposProducto", "grupoRecursos", "GrupoRecursos" };
+        var nombresPosibles = new[] { ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTO_PASCAL, ClavesFiltros.GRUPO_PRODUCTOS, ClavesFiltros.GRUPO_PRODUCTOS_PASCAL, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO_PASCAL, ClavesFiltros.GRUPO_RECURSOS, ClavesFiltros.GRUPO_RECURSOS_PASCAL };
         return BuscarYNormalizarValor(filtros, nombresPosibles);
     }
 
@@ -284,7 +524,7 @@ public class ExportService : IExportService
     /// </summary>
     private static string? ExtraerProductos(System.Text.Json.JsonElement filtros)
     {
-        var nombresPosibles = new[] { "productos", "Productos" };
+        var nombresPosibles = new[] { ClavesFiltros.PRODUCTOS, ClavesFiltros.PRODUCTOS_PASCAL };
         return BuscarYNormalizarValor(filtros, nombresPosibles);
     }
 
@@ -293,7 +533,7 @@ public class ExportService : IExportService
     /// </summary>
     private static string? ExtraerPlan(System.Text.Json.JsonElement filtros)
     {
-        var nombresPosibles = new[] { "plan", "Plan", "planes", "Planes" };
+        var nombresPosibles = new[] { ClavesFiltros.PLAN, ClavesFiltros.PLAN_PASCAL, ClavesFiltros.PLANES, ClavesFiltros.PLANES_PASCAL };
         return BuscarYNormalizarValor(filtros, nombresPosibles);
     }
 
@@ -303,7 +543,7 @@ public class ExportService : IExportService
     private static bool EsTodos(string? valor)
     {
         return !string.IsNullOrWhiteSpace(valor) && 
-               valor.Equals("Todos", StringComparison.OrdinalIgnoreCase);
+               valor.Equals(ValorFiltroTodos, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -313,18 +553,25 @@ public class ExportService : IExportService
     /// </summary>
     private static List<(string Etiqueta, string Valor)> ExtraerFiltrosZonificacionConNombres(System.Text.Json.JsonElement filtros)
     {
-        var resultado = new List<(string Etiqueta, string Valor)>();
+        var conClaves = ExtraerFiltrosZonificacionConClaves(filtros);
+        return conClaves.Select(x => (x.Etiqueta, x.Valor)).ToList();
+    }
 
-        // 1. Buscar dentro de filtrosDinamicos (estructura principal que envía el frontend)
+    /// <summary>
+    /// Extrae filtros de zonificación preservando la clave técnica para resolución vía Usuarios gRPC.
+    /// </summary>
+    private static List<(string Clave, string Etiqueta, string Valor)> ExtraerFiltrosZonificacionConClaves(System.Text.Json.JsonElement filtros)
+    {
+        var resultado = new List<(string Clave, string Etiqueta, string Valor)>();
+
         if (filtros.TryGetProperty("filtrosDinamicos", out var fd) && fd.ValueKind == System.Text.Json.JsonValueKind.Object)
         {
-            AgregarFiltrosZonificacionDesdeJson(fd, resultado);
+            AgregarFiltrosZonificacionDesdeJsonConClaves(fd, resultado);
         }
 
-        // 2. Si no hay nada en filtrosDinamicos, buscar propiedades de zonificación en la raíz
         if (resultado.Count == 0)
         {
-            AgregarFiltrosZonificacionDesdeJson(filtros, resultado, excluirEstándar: true);
+            AgregarFiltrosZonificacionDesdeJsonConClaves(filtros, resultado, excluirEstándar: true);
         }
 
         return resultado;
@@ -366,11 +613,27 @@ public class ExportService : IExportService
         List<(string Etiqueta, string Valor)> resultado,
         bool excluirEstándar = false)
     {
+        var conClaves = new List<(string Clave, string Etiqueta, string Valor)>();
+        AgregarFiltrosZonificacionDesdeJsonConClaves(elemento, conClaves, excluirEstándar);
+        foreach (var (_, etiqueta, valor) in conClaves)
+        {
+            resultado.Add((etiqueta, valor));
+        }
+    }
+
+    /// <summary>
+    /// Extrae filtros de zonificación preservando la clave técnica para resolución de nombres.
+    /// </summary>
+    private static void AgregarFiltrosZonificacionDesdeJsonConClaves(
+        System.Text.Json.JsonElement elemento,
+        List<(string Clave, string Etiqueta, string Valor)> resultado,
+        bool excluirEstándar = false)
+    {
         var filtrosExcluidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "fechaDesde", "fechaHasta", "tipoFecha", "grupoProducto", "gruposProducto", "grupoProductos",
-            "productos", "plan", "planes", "sponsors", "vendedores", "tipoReporte", "tipoCancelacion",
-            "zonificacion", "zonificaciones", "filtrosDinamicos"
+            "fechaDesde", "fechaHasta", "tipoFecha", ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS,
+            ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", "vendedores", "tipoReporte", "tipoCancelacion",
+            "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres"
         };
 
         foreach (var prop in elemento.EnumerateObject())
@@ -386,7 +649,7 @@ public class ExportService : IExportService
             if (!string.IsNullOrWhiteSpace(valor))
             {
                 var etiqueta = ObtenerNombreFiltroParaMostrar(prop.Name);
-                resultado.Add((etiqueta, valor));
+                resultado.Add((prop.Name, etiqueta, valor));
             }
         }
     }
@@ -416,13 +679,13 @@ public class ExportService : IExportService
         return string.IsNullOrWhiteSpace(valor) ? null : valor;
     }
 
-    private TRequest DeserializarFiltros<TRequest>(System.Text.Json.JsonElement filtros, TipoReporte tipoReporte)
+    private TRequest DeserializarFiltros<TRequest>(System.Text.Json.JsonElement filtros) where TRequest : class
     {
         try
         {
             var request = JsonSerializer.Deserialize<TRequest>(filtros.GetRawText(), _jsonOptions);
 
-            if (request == null)
+            if (request == default(TRequest))
             {
                 throw new ArgumentException("Los filtros proporcionados no son válidos para el tipo de reporte solicitado");
             }
@@ -435,7 +698,7 @@ public class ExportService : IExportService
         }
     }
 
-    private IReporte CrearReporte<TItem>(
+    private static IReporte CrearReporte<TItem>(
         TipoReporte tipoReporte,
         string titulo,
         List<TItem> datos,
@@ -515,7 +778,7 @@ public class ExportService : IExportService
         };
     }
 
-    private DateTime? ExtraerFechaDesde<TRequest>(TRequest filtros)
+    private static DateTime? ExtraerFechaDesde<TRequest>(TRequest filtros)
     {
         var propiedad = typeof(TRequest).GetProperty("FechaDesde");
         if (propiedad != null)
@@ -532,7 +795,7 @@ public class ExportService : IExportService
         return null;
     }
 
-    private DateTime? ExtraerFechaHasta<TRequest>(TRequest filtros)
+    private static DateTime? ExtraerFechaHasta<TRequest>(TRequest filtros)
     {
         var propiedad = typeof(TRequest).GetProperty("FechaHasta");
         if (propiedad != null)

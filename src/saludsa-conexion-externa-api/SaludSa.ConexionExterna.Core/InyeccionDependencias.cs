@@ -15,6 +15,8 @@ public static class InyeccionDependencias
     public static IServiceCollection AgregarNucleoConexionExterna(this IServiceCollection services)
     {
         services.AddScoped<IEjecutarLlamadaExternaCasoDeUso, EjecutarLlamadaExternaCasoDeUso>();
+        services.AddScoped<IObtenerDependientesAffinityCasoDeUso, ObtenerDependientesAffinityCasoDeUso>();
+        services.AddScoped<IObtenerPagosInstalmentosAffinityCasoDeUso, ObtenerPagosInstalmentosAffinityCasoDeUso>();
         return services;
     }
 }

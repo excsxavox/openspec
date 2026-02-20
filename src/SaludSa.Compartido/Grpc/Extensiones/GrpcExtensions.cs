@@ -14,6 +14,8 @@ using SaludSa.Compartido.Grpc.Perfil;
 using SaludSa.Compartido.Grpc.Seguridad;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Grpc.Permisos;
+using SaludSa.Compartido.Grpc.ConexionExterna;
+using SaludSa.Compartido.Grpc.Descargas;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -449,6 +451,56 @@ public static class GrpcExtensions
     }
 
     /// <summary>
+    /// Registra el cliente gRPC de Conexión Externa en el contenedor de DI
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Conexión Externa (ej: http://localhost:7012)</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcConexionExterna(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new ArgumentNullException(nameof(grpcUrl),
+                "La URL del servicio gRPC de Conexión Externa es requerida");
+        }
+
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+
+        // Registrar el cliente gRPC generado por protobuf
+        services.AddGrpcClient<ConexionExternaGrpc.ConexionExternaGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            ConfigurarCanalGrpc(options, grpcUrl);
+        });
+
+        // Registrar el wrapper/cliente amigable
+        services.AddScoped<IConexionExternaGrpcClient, ConexionExternaGrpcClient>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Conexión Externa con configuración desde IConfiguration
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:ConexionExternaUrl")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    public static IServiceCollection AgregarClienteGrpcConexionExterna(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:ConexionExternaUrl")
+    {
+        var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
+        return services.AgregarClienteGrpcConexionExterna(grpcUrl);
+    }
+
+    /// <summary>
     /// Registra el cliente gRPC de Perfil y el servicio para obtener el nombre del perfil activo por usuario (auditorías).
     /// La URL puede venir de appsettings o de Key Vault (secret gRPC--PerfilUrl o clave gRPC:PerfilUrl en config).
     /// Si no está configurada, no se registra el cliente y las auditorías quedarán sin Perfil (no falla el arranque).
@@ -548,6 +600,39 @@ public static class GrpcExtensions
     {
         var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcPermisos(grpcUrl);
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Descargas de Reportes.
+    /// Usado por Ventas para generar nombres de archivo y registrar descargas en la tabla DescargasReportes.
+    /// </summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <param name="configuration">Configuración de la aplicación.</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:ReportesUrl").</param>
+    /// <returns>IServiceCollection para encadenamiento.</returns>
+    public static IServiceCollection AgregarClienteGrpcDescargas(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:ReportesUrl")
+    {
+        var grpcUrl = configuration[configKey];
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            return services;
+        }
+
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+
+        services.AddGrpcClient<DescargasGrpc.DescargasGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            ConfigurarCanalGrpc(options, grpcUrl, TimeSpan.FromSeconds(10));
+        });
+
+        return services;
     }
 }
 

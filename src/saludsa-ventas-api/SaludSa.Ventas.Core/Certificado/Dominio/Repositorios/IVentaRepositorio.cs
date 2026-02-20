@@ -25,7 +25,8 @@ public interface IVentaRepositorio
         string nuevoEstado,
         int usuarioId,
         string? observacion,
-        CancellationToken cancellationToken);
+        long? idContratoAffinity = null,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Consulta ventas con filtros y paginación
@@ -98,6 +99,7 @@ public record ConsultarVentasFiltros(
     int? IdProducto = null,
     int? IdPlan = null,
     Guid? IdJerarquiaZona = null,
+    Guid? IdLugar = null,
     decimal? MontoMinimo = null,
     decimal? MontoMaximo = null,
     DateTime? FechaCreacionDesde = null,

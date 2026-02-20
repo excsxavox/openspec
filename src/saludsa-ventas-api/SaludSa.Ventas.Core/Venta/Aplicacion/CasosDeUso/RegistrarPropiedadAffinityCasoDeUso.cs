@@ -78,7 +78,7 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
                 "Propiedad registrada exitosamente en Affinity",
                 new Dictionary<string, string>
                 {
-                    { "ContratoId", response?.ContratoId?.ToString() ?? "N/A" },
+                    { "ContractId", response?.ContractId?.ToString() ?? "N/A" },
                     { "Certificado", response?.NumeroCertificado ?? "N/A" }
                 });
 

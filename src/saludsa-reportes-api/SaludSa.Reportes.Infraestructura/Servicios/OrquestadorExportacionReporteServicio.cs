@@ -23,12 +23,12 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
     private const string ResultadoValidacionFallida = "ValidacionFallida";
     private const string ResultadoError = "Error";
     private const string MensajeTipoExportacionNoSoportado = "Solo se soporta exportación a Excel por el momento";
-    private const string MensajeNombreArchivoRequerido = "El nombre del archivo es requerido";
     private const string MensajeNombreArchivoDebeTenerExtension = "El nombre del archivo debe tener extensión .xlsx";
 
     private readonly IExportService _exportService;
     private readonly ILoggerPort _logger;
     private readonly IRegistradorAuditoriaExportacion _registradorAuditoria;
+    private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
 
     /// <summary>
     /// Inicializa el orquestador.
@@ -36,11 +36,13 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
     public OrquestadorExportacionReporteServicio(
         IExportService exportService,
         ILoggerPort logger,
-        IRegistradorAuditoriaExportacion registradorAuditoria)
+        IRegistradorAuditoriaExportacion registradorAuditoria,
+        IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsor)
     {
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _registradorAuditoria = registradorAuditoria ?? throw new ArgumentNullException(nameof(registradorAuditoria));
+        _obtenerDatosSponsor = obtenerDatosSponsor ?? throw new ArgumentNullException(nameof(obtenerDatosSponsor));
     }
 
     /// <inheritdoc />
@@ -51,11 +53,6 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
         string tipoReporteAuditoria,
         CancellationToken cancellationToken = default) where TRequest : class
     {
-        // Siempre usar formato Rpt{Tipo}_{usuario}_{fecha}_{num}.xlsx
-        request = request with { NombreArchivo = _registradorAuditoria.GenerarNombreArchivo(tipoReporte.ToString()) };
-
-        LogInicioExportacion(nombreReporte, request);
-
         var errorValidacion = ValidarRequestExportacion(request);
         if (errorValidacion != null)
         {
@@ -64,6 +61,17 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
                 cancellationToken);
             return ExportacionReporteResultado.ErrorValidacion(errorValidacion);
         }
+
+        // Siempre usar formato Rpt{Tipo}_{nombreSponsor}_{usuario}_{fecha}_{secuencial}.xlsx para el archivo de salida
+        var sponsorId = ExtraerSponsorIdDesdeRequest(request);
+        var (nombreSponsor, _) = await _obtenerDatosSponsor.ObtenerNombreYLogoAsync(sponsorId, cancellationToken);
+        var nombreArchivo = await _registradorAuditoria.GenerarNombreArchivoAsync(
+            tipoReporte.ToString(),
+            nombreSponsor,
+            cancellationToken: cancellationToken);
+        request = request with { NombreArchivo = nombreArchivo };
+
+        LogInicioExportacion(nombreReporte, request);
 
         try
         {
@@ -94,6 +102,32 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
         }
     }
 
+    /// <summary>
+    /// Extrae el ID del sponsor desde el request (SponsorId o desde Filtros: sponsors, sponsorId).
+    /// </summary>
+    private static string? ExtraerSponsorIdDesdeRequest(ExportarReporteRequest request)
+    {
+        if (!string.IsNullOrWhiteSpace(request.SponsorId))
+            return request.SponsorId;
+
+        if (request.Filtros.ValueKind != JsonValueKind.Object)
+            return null;
+
+        if (request.Filtros.TryGetProperty("sponsors", out var arr) && arr.ValueKind == JsonValueKind.Array && arr.GetArrayLength() > 0)
+        {
+            var first = arr[0];
+            return first.ValueKind == JsonValueKind.Number ? first.GetRawText() : first.GetString();
+        }
+
+        if (request.Filtros.TryGetProperty("sponsorId", out var sid))
+        {
+            var valor = sid.GetString();
+            return string.IsNullOrWhiteSpace(valor) ? null : valor;
+        }
+
+        return null;
+    }
+
     private static object? ExtraerFiltrosParaAuditoria(ExportarReporteRequest request) =>
         request.Filtros.ValueKind != JsonValueKind.Null && request.Filtros.ValueKind != JsonValueKind.Undefined
             ? JsonSerializer.Deserialize<object>(request.Filtros.GetRawText())
@@ -103,9 +137,9 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
     {
         if (request.TipoExportacion != ExportType.Excel)
             return MensajeTipoExportacionNoSoportado;
-        if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-            return MensajeNombreArchivoRequerido;
-        if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
+        // Si se proporciona nombre, debe tener extensión .xlsx; si está vacío, se genera después
+        if (!string.IsNullOrWhiteSpace(request.NombreArchivo) &&
+            !request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             return MensajeNombreArchivoDebeTenerExtension;
         return null;
     }

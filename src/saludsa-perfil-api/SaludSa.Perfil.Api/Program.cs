@@ -64,15 +64,19 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 // ============================================
+// LOGGING (DEBE ir ANTES de las capas para que ILoggerPort esté disponible)
+// ============================================
+builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Perfil.Api");
+
+// ============================================
 // CAPAS DE LA APLICACIÓN
 // ============================================
 builder.Services.AgregarNucleoPerfil();
 builder.Services.AgregarInfraestructuraPerfil(builder.Configuration);
 
 // ============================================
-// LOGGING, AUTENTICACIÓN Y CORS
+// AUTENTICACIÓN Y CORS
 // ============================================
-builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Perfil.Api");
 
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);

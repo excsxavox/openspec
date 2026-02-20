@@ -33,13 +33,12 @@ builder.Services.AddControllers()
     });
 
 
-builder.Services.AddSignalR();
 // Configurar conexión a Microsoft Fabric
 builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
 
 // Registrar capas de la aplicación
 builder.Services.AgregarAplicacion();
-builder.Services.AgregarInfraestructura();
+builder.Services.AgregarInfraestructura(builder.Configuration);
 builder.Services.AddScoped<IEjecutorExportacionReporteServicio, EjecutorExportacionReporteServicio>();
 builder.Services.AddScoped<IEjecutorConsultaReporteServicio, EjecutorConsultaReporteServicio>();
 
@@ -48,6 +47,9 @@ builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Repo
 
 // Cliente gRPC Perfil (para obtener nombre de perfil del usuario en auditorías)
 builder.Services.AgregarClienteGrpcPerfil(builder.Configuration);
+
+// gRPC: servicio de descargas para Ventas y otros consumidores
+builder.Services.AddGrpc();
 
 // Clientes gRPC para exportación (Usuarios: sponsor/datos; BlobStorage: subir Excel)
 if (!string.IsNullOrWhiteSpace(builder.Configuration["gRPC:UsuariosUrl"]))
@@ -131,6 +133,7 @@ app.UseAutorizacionPermisos();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapGrpcService<Reportes.Api.Grpc.DescargasServicioGrpc>();
 app.MapControllers();
 
 // Endpoint de bienvenida
@@ -144,9 +147,6 @@ app.MapGet("/", () => Results.Ok(new
 .WithName("Root")
 .WithTags("Info")
 .ExcludeFromDescription();
-
-// Mapear SignalR Hub
-app.MapHub<Reportes.Infraestructura.Servicios.ExportJobHub>("/hubs/exports");
 
 // Health check endpoint
 app.MapGet("/api/reportes/salud", () => Results.Ok(new

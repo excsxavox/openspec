@@ -70,11 +70,17 @@ public static class InyeccionDependencias
         services.AddScoped<ObtenerJerarquiaZonasCasoDeUso>();
         services.AddScoped<ObtenerJerarquiaLugaresCasoDeUso>();
         services.AddScoped<ObtenerLugarPorIdCasoDeUso>();
+        services.AddScoped<ObtenerLugarPorIdAffinityCasoDeUso>();
         services.AddScoped<ObtenerZonaPorIdCasoDeUso>();
+        services.AddScoped<ObtenerZonaPorIdAffinityCasoDeUso>();
         services.AddScoped<ObtenerPlantillaUsuarioCasoDeUso>();
         services.AddScoped<ObtenerUsuariosPorJerarquiaCasoDeUso>();
         services.AddScoped<IObtenerUsuariosPorLugaresCasoDeUso>(sp => new ObtenerUsuariosPorLugaresCasoDeUso(
             sp.GetRequiredService<IUsuarioRepositorio>(),
+            sp.GetRequiredService<ILoggerPort>()));
+        services.AddScoped<IObtenerUsuariosPorPerfilYLugaresCasoDeUso>(sp => new ObtenerUsuariosPorPerfilYLugaresCasoDeUso(
+            sp.GetRequiredService<IUsuarioRepositorio>(),
+            sp.GetRequiredService<IServicioPerfilUsuario>(),
             sp.GetRequiredService<ILoggerPort>()));
         services.AddScoped<IProveedorDatosPlantillaUsuario, ProveedorDatosPlantillaUsuario>();
         services.AddScoped<IGeneradorPlantillaUsuario, GeneradorPlantillaUsuario>();

@@ -48,6 +48,8 @@
     <Protobuf Include="Grpc\Protos\digitalizacion.proto" GrpcServices="Client" />
     <Protobuf Include="Grpc\Protos\perfil.proto" GrpcServices="Client" />
     <Protobuf Include="Grpc\Protos\permisos.proto" GrpcServices="Client" />
+    <Protobuf Include="Grpc\Protos\conexionexterna.proto" GrpcServices="Client" />
+    <Protobuf Include="Grpc\Protos\descargas.proto" GrpcServices="Both" />
     <!-- Usuarios: generar tanto cliente como servidor base para evitar duplicación -->
     <Protobuf Include="Grpc\Protos\usuarios.proto" GrpcServices="Both" />
   </ItemGroup>

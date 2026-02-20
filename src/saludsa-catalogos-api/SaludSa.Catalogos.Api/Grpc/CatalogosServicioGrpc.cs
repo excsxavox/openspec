@@ -22,6 +22,13 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         WriteIndented = false
     };
 
+    private static readonly JsonSerializerOptions JsonOptionsSnakeCase = new JsonSerializerOptions
+    {
+        PropertyNamingPolicy = null, // No usar policy, solo [JsonPropertyName] attributes
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+        WriteIndented = false
+    };
+
     private readonly DependenciasCasosDeUsoCatalogos _casosDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -261,7 +268,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 throw new RpcException(new Status(StatusCode.Internal, mensajeErrorFinal));
             }
 
-            var datosJson = JsonSerializer.Serialize(resultado.Data, JsonOptionsCamelCase);
+            var datosJson = JsonSerializer.Serialize(resultado.Data, JsonOptionsSnakeCase);
 
             return new CatalogoRespuesta
             {
@@ -356,7 +363,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                     new Status(StatusCode.Internal, resultado.MensajeError ?? "Error al registrar propiedad"));
             }
 
-            var datosJson = JsonSerializer.Serialize(resultado.Data, JsonOptionsCamelCase);
+            var datosJson = JsonSerializer.Serialize(resultado.Data, JsonOptionsSnakeCase);
 
             return new CatalogoRespuesta
             {
