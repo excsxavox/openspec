@@ -156,6 +156,11 @@ public static class InyeccionDependencias
             });
         }
 
+        services.AddHttpClient("ImagenesExternas", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+
         // NOTA: Ya no se usa HTTP REST para Conexión Externa, ahora se usa gRPC
         // El cliente gRPC se configura arriba con AgregarClienteGrpcConexionExterna
 
