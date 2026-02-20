@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Grpc.Clientes;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ExcelReportes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
@@ -43,6 +44,7 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
 
     private readonly IConfiguration? _configuration;
     private readonly IBlobStorageGrpcClient? _blobStorageGrpcClient;
+    private readonly ILoggerPort? _loggerEventGrid;
 
     /// <summary>
     /// Constructor para inyección de dependencias. Si no se pasan configuración ni cliente BlobStorage, no se agregará logo.
@@ -50,10 +52,12 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
     [ExcludeFromCodeCoverage]
     public ExportarVentasExcelServicio(
         IConfiguration? configuration = null,
-        IBlobStorageGrpcClient? blobStorageGrpcClient = null)
+        IBlobStorageGrpcClient? blobStorageGrpcClient = null,
+        ILoggerPort? loggerEventGrid = null)
     {
         _configuration = configuration;
         _blobStorageGrpcClient = blobStorageGrpcClient;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     public Task<Stream> GenerarExcelAsync(
@@ -336,11 +340,13 @@ public class ExportarVentasExcelServicio : IExportarVentasExcelServicio
             picture.Left = picture.Left + (3 * pixelsToEmu);
             picture.Top = picture.Top + (3 * pixelsToEmu);
         }
-        catch (RpcException)
+        catch (RpcException ex)
         {
+            _loggerEventGrid?.Error("Error gRPC al obtener logo desde Blob Storage", ex);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _loggerEventGrid?.Error("Error inesperado al insertar logo en el Excel", ex);
         }
     }
 

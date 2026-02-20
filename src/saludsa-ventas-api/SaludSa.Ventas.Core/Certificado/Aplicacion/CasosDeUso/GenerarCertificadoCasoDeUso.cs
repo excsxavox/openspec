@@ -1018,8 +1018,8 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         return ObtenerNombreAsegurado(codigoLimpio, datos, forzarMapeoAsegurado)
             ?? ObtenerEmailAsegurado(codigoLimpio, datos, forzarMapeoAsegurado)
-            ?? ObtenerTelefonoAsegurado(codigoLimpio, datos, forzarMapeoAsegurado)
-            ?? ObtenerCiudadAsegurado(codigoLimpio, datos, forzarMapeoAsegurado)
+            ?? ObtenerTelefonoAsegurado(codigoLimpio, datos)
+            ?? ObtenerCiudadAsegurado(codigoLimpio, datos)
             ?? ObtenerRucAsegurado(codigoLimpio, datos, forzarMapeoAsegurado);
     }
 
@@ -1060,7 +1060,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     /// <summary>
     /// Obtiene el teléfono del asegurado.
     /// </summary>
-    private static string? ObtenerTelefonoAsegurado(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    private static string? ObtenerTelefonoAsegurado(string codigoLimpio, GenerarCertificadoRequest datos)
     {
         if (codigoLimpio != "prmtelefono" && codigoLimpio != "prmtelcontacto" && codigoLimpio != "prmtelefonoasegurado")
             return null;
@@ -1074,7 +1074,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     /// <summary>
     /// Obtiene la ciudad del asegurado.
     /// </summary>
-    private static string? ObtenerCiudadAsegurado(string codigoLimpio, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado)
+    private static string? ObtenerCiudadAsegurado(string codigoLimpio, GenerarCertificadoRequest datos)
     {
         if (codigoLimpio != "prmciudad" && codigoLimpio != "prmciudadasegurado")
             return null;
@@ -1974,37 +1974,69 @@ body {{
     {
         var variantes = new List<string> { codigoNormalizado };
 
-        if (!codigoNormalizado.StartsWith('[') || !codigoNormalizado.EndsWith(']'))
-        {
-            variantes.Add($"[{codigoNormalizado}]");
-            if (!codigoNormalizado.Contains('@'))
-            {
-                variantes.Add($"[@{codigoNormalizado}]");
-            }
-        }
+        AgregarVariantesSinCorchetes(variantes, codigoNormalizado);
+        AgregarVariantesConCorchetes(variantes, codigoNormalizado);
+        AgregarVariantesSinArroba(variantes, codigoNormalizado);
+        AgregarVariantesConEspacios(variantes, codigoNormalizado);
+        AgregarVariantesBase(variantes, codigoBase);
 
+        return variantes;
+    }
+
+    /// <summary>
+    /// Agrega variantes envolviendo el código en corchetes cuando no los tiene.
+    /// </summary>
+    private static void AgregarVariantesSinCorchetes(List<string> variantes, string codigoNormalizado)
+    {
         if (codigoNormalizado.StartsWith('[') && codigoNormalizado.EndsWith(']'))
-        {
-            var sinCorchetes = codigoNormalizado.TrimStart('[').TrimEnd(']');
-            variantes.Add(sinCorchetes);
-            if (!sinCorchetes.StartsWith('@'))
-            {
-                variantes.Add($"@{sinCorchetes}");
-            }
-        }
+            return;
 
-        if (codigoNormalizado.Contains('@'))
+        variantes.Add($"[{codigoNormalizado}]");
+        if (!codigoNormalizado.Contains('@'))
         {
-            var sinArroba = codigoNormalizado.Replace("@", "").Trim();
-            if (!string.IsNullOrEmpty(sinArroba))
-            {
-                if (!variantes.Contains(sinArroba))
-                    variantes.Add(sinArroba);
-                if (!sinArroba.StartsWith('[') && !variantes.Contains($"[{sinArroba}]"))
-                    variantes.Add($"[{sinArroba}]");
-            }
+            variantes.Add($"[@{codigoNormalizado}]");
         }
+    }
 
+    /// <summary>
+    /// Agrega variantes removiendo corchetes cuando los tiene.
+    /// </summary>
+    private static void AgregarVariantesConCorchetes(List<string> variantes, string codigoNormalizado)
+    {
+        if (!codigoNormalizado.StartsWith('[') || !codigoNormalizado.EndsWith(']'))
+            return;
+
+        var sinCorchetes = codigoNormalizado.TrimStart('[').TrimEnd(']');
+        variantes.Add(sinCorchetes);
+        if (!sinCorchetes.StartsWith('@'))
+        {
+            variantes.Add($"@{sinCorchetes}");
+        }
+    }
+
+    /// <summary>
+    /// Agrega variantes removiendo el caracter @ del código.
+    /// </summary>
+    private static void AgregarVariantesSinArroba(List<string> variantes, string codigoNormalizado)
+    {
+        if (!codigoNormalizado.Contains('@'))
+            return;
+
+        var sinArroba = codigoNormalizado.Replace("@", "").Trim();
+        if (string.IsNullOrEmpty(sinArroba))
+            return;
+
+        if (!variantes.Contains(sinArroba))
+            variantes.Add(sinArroba);
+        if (!sinArroba.StartsWith('[') && !variantes.Contains($"[{sinArroba}]"))
+            variantes.Add($"[{sinArroba}]");
+    }
+
+    /// <summary>
+    /// Agrega variantes con espacios alrededor del contenido dentro de corchetes.
+    /// </summary>
+    private static void AgregarVariantesConEspacios(List<string> variantes, string codigoNormalizado)
+    {
         if (codigoNormalizado.StartsWith('[') && codigoNormalizado.EndsWith(']'))
         {
             var contenido = codigoNormalizado.TrimStart('[').TrimEnd(']');
@@ -2018,13 +2050,17 @@ body {{
             variantes.Add($"[{codigoNormalizado} ]");
             variantes.Add($"[ {codigoNormalizado}]");
         }
+    }
 
+    /// <summary>
+    /// Agrega variantes fundamentales del código base (con/sin corchetes, con/sin @).
+    /// </summary>
+    private static void AgregarVariantesBase(List<string> variantes, string codigoBase)
+    {
         variantes.Add(codigoBase);
         variantes.Add($"[{codigoBase}]");
         variantes.Add($"@{codigoBase}");
         variantes.Add($"[@{codigoBase}]");
-
-        return variantes;
     }
 
     /// <summary>
