@@ -184,9 +184,9 @@ public class ExportarVentasExcelServicioPruebasUnitarias
         var worksheet = workbook.Worksheet("Ventas");
         // Header título fila 2, logo fila 3 (col C), filtros desde fila 4 (col B) — sin texto "Filtros aplicados"
         Assert.Equal("Reporte de Ventas", worksheet.Cell(2, ColumnaInicioContenido).GetString());
-        Assert.Equal("Estado:", worksheet.Cell(4, ColumnaInicioContenido).GetString());
+        Assert.Equal("ESTADO:", worksheet.Cell(4, ColumnaInicioContenido).GetString());
         Assert.Equal("COMPLETADO", worksheet.Cell(4, ColumnaInicioContenido + 1).GetString());
-        Assert.Equal("Fecha venta desde:", worksheet.Cell(5, ColumnaInicioContenido).GetString());
+        Assert.Equal("FECHA VENTA DESDE:", worksheet.Cell(5, ColumnaInicioContenido).GetString());
         Assert.Equal("18/02/2025", worksheet.Cell(5, ColumnaInicioContenido + 1).GetString());
     }
 
