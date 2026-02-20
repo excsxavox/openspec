@@ -1,6 +1,5 @@
 using Moq;
 using SaludSa.Compartido.Dominio.Excepciones;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
 using SaludSa.Perfil.Core.Aplicacion.Servicios;
 using SaludSa.Perfil.Core.Dominio.Entidades;
@@ -17,7 +16,6 @@ public class ObtenerPerfilPorIdCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IRepositorioPerfil> _mockRepositorio;
     private readonly Mock<IServicioMenuExterno> _mockServicioMenu;
-    private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
     private readonly ObtenerPerfilPorIdCasoDeUso _casoDeUso;
 
     /// <summary>
@@ -27,13 +25,11 @@ public class ObtenerPerfilPorIdCasoDeUsoPruebasUnitarias
     {
         _mockRepositorio = new Mock<IRepositorioPerfil>();
         _mockServicioMenu = new Mock<IServicioMenuExterno>();
-        _mockLoggerEventGrid = new Mock<ILoggerPort>();
 
         _casoDeUso = new ObtenerPerfilPorIdCasoDeUso(
             _mockRepositorio.Object,
             _mockServicioMenu.Object,
-            new ServicioMapeoPerfilComponente(),
-            _mockLoggerEventGrid.Object);
+            new ServicioMapeoPerfilComponente());
     }
 
     [Fact]

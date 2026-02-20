@@ -1,6 +1,5 @@
 using Moq;
 using SaludSa.Compartido.Dominio.Excepciones;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
 using SaludSa.Perfil.Core.Puertos;
 
@@ -12,7 +11,6 @@ namespace SaludSa.Perfil.Core.PruebasUnitarias.Aplicacion.CasosDeUso;
 public class CambiarEstadoPerfilCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IRepositorioPerfil> _mockRepositorio;
-    private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
     private readonly CambiarEstadoPerfilCasoDeUso _casoDeUso;
 
     /// <summary>
@@ -21,24 +19,15 @@ public class CambiarEstadoPerfilCasoDeUsoPruebasUnitarias
     public CambiarEstadoPerfilCasoDeUsoPruebasUnitarias()
     {
         _mockRepositorio = new Mock<IRepositorioPerfil>();
-        _mockLoggerEventGrid = new Mock<ILoggerPort>();
-        _casoDeUso = new CambiarEstadoPerfilCasoDeUso(_mockRepositorio.Object, _mockLoggerEventGrid.Object);
+        _casoDeUso = new CambiarEstadoPerfilCasoDeUso(_mockRepositorio.Object);
     }
 
     [Fact]
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var excepcion = Assert.Throws<ArgumentNullException>(() =>
-            new CambiarEstadoPerfilCasoDeUso(null!, _mockLoggerEventGrid.Object));
+            new CambiarEstadoPerfilCasoDeUso(null!));
         Assert.Equal("repositorio", excepcion.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        var excepcion = Assert.Throws<ArgumentNullException>(() =>
-            new CambiarEstadoPerfilCasoDeUso(_mockRepositorio.Object, null!));
-        Assert.Equal("loggerEventGrid", excepcion.ParamName);
     }
 
     [Fact]

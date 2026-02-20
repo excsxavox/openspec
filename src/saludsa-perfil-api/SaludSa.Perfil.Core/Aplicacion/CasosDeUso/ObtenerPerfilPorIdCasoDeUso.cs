@@ -15,7 +15,6 @@ public class ObtenerPerfilPorIdCasoDeUso : IObtenerPerfilPorIdCasoDeUso
     private readonly IRepositorioPerfil _repositorio;
     private readonly IServicioMenuExterno _servicioMenu;
     private readonly ServicioMapeoPerfilComponente _servicioMapeo;
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso
@@ -23,17 +22,14 @@ public class ObtenerPerfilPorIdCasoDeUso : IObtenerPerfilPorIdCasoDeUso
     /// <param name="repositorio">Repositorio para operaciones de perfil</param>
     /// <param name="servicioMenu">Servicio externo para obtener componentes de menú</param>
     /// <param name="servicioMapeo">Servicio para mapear componentes</param>
-    /// <param name="loggerEventGrid">Logger para excepciones</param>
     public ObtenerPerfilPorIdCasoDeUso(
         IRepositorioPerfil repositorio,
         IServicioMenuExterno servicioMenu,
-        ServicioMapeoPerfilComponente servicioMapeo,
-        ILoggerPort loggerEventGrid)
+        ServicioMapeoPerfilComponente servicioMapeo)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
         _servicioMapeo = servicioMapeo ?? throw new ArgumentNullException(nameof(servicioMapeo));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>

@@ -13,19 +13,15 @@ namespace SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
 public class CambiarEstadoPerfilCasoDeUso : ICambiarEstadoPerfilCasoDeUso
 {
     private readonly IRepositorioPerfil _repositorio;
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     /// <param name="repositorio">Repositorio para operaciones de perfil</param>
-    /// <param name="loggerEventGrid">Logger para excepciones</param>
     public CambiarEstadoPerfilCasoDeUso(
-        IRepositorioPerfil repositorio,
-        ILoggerPort loggerEventGrid)
+        IRepositorioPerfil repositorio)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>

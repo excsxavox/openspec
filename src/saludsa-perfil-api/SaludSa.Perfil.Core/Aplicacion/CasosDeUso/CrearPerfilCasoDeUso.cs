@@ -16,22 +16,18 @@ public class CrearPerfilCasoDeUso : ICrearPerfilCasoDeUso
 {
     private readonly IRepositorioPerfil _repositorio;
     private readonly IServicioMenuExterno _servicioMenu;
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     /// <param name="repositorio">Repositorio para operaciones de perfil</param>
     /// <param name="servicioMenu">Servicio externo para validar componentes de menú</param>
-    /// <param name="loggerEventGrid">Logger para excepciones</param>
     public CrearPerfilCasoDeUso(
         IRepositorioPerfil repositorio,
-        IServicioMenuExterno servicioMenu,
-        ILoggerPort loggerEventGrid)
+        IServicioMenuExterno servicioMenu)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>

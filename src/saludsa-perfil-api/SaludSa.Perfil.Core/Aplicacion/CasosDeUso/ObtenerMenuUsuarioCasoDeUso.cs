@@ -15,7 +15,6 @@ public class ObtenerMenuUsuarioCasoDeUso : IObtenerMenuUsuarioCasoDeUso
     private readonly IRepositorioUsuarioPerfil _repositorioPerfil;
     private readonly IServicioMenuExterno _servicioMenu;
     private readonly ServicioConstruccionMenu _constructorMenu;
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso
@@ -23,17 +22,14 @@ public class ObtenerMenuUsuarioCasoDeUso : IObtenerMenuUsuarioCasoDeUso
     /// <param name="repositorioPerfil">Repositorio para obtener perfiles de usuario</param>
     /// <param name="servicioMenu">Servicio externo para obtener componentes de menú</param>
     /// <param name="constructorMenu">Servicio para construir el árbol de menú</param>
-    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public ObtenerMenuUsuarioCasoDeUso(
         IRepositorioUsuarioPerfil repositorioPerfil,
         IServicioMenuExterno servicioMenu,
-        ServicioConstruccionMenu constructorMenu,
-        ILoggerPort loggerEventGrid)
+        ServicioConstruccionMenu constructorMenu)
     {
         _repositorioPerfil = repositorioPerfil ?? throw new ArgumentNullException(nameof(repositorioPerfil));
         _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
         _constructorMenu = constructorMenu ?? throw new ArgumentNullException(nameof(constructorMenu));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>

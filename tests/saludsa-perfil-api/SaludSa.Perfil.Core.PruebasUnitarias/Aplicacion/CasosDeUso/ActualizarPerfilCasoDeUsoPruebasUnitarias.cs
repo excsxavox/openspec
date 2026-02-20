@@ -1,6 +1,5 @@
 using Moq;
 using SaludSa.Compartido.Dominio.Excepciones;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
 using SaludSa.Perfil.Core.Dominio.ValueObjects;
@@ -16,7 +15,6 @@ public class ActualizarPerfilCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IRepositorioPerfil> _mockRepositorio;
     private readonly Mock<IServicioMenuExterno> _mockServicioMenu;
-    private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
     private readonly ActualizarPerfilCasoDeUso _casoDeUso;
 
     /// <summary>
@@ -26,18 +24,16 @@ public class ActualizarPerfilCasoDeUsoPruebasUnitarias
     {
         _mockRepositorio = new Mock<IRepositorioPerfil>();
         _mockServicioMenu = new Mock<IServicioMenuExterno>();
-        _mockLoggerEventGrid = new Mock<ILoggerPort>();
         _casoDeUso = new ActualizarPerfilCasoDeUso(
             _mockRepositorio.Object,
-            _mockServicioMenu.Object,
-            _mockLoggerEventGrid.Object);
+            _mockServicioMenu.Object);
     }
 
     [Fact]
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var excepcion = Assert.Throws<ArgumentNullException>(() =>
-            new ActualizarPerfilCasoDeUso(null!, _mockServicioMenu.Object, _mockLoggerEventGrid.Object));
+            new ActualizarPerfilCasoDeUso(null!, _mockServicioMenu.Object));
         Assert.Equal("repositorio", excepcion.ParamName);
     }
 
@@ -45,16 +41,8 @@ public class ActualizarPerfilCasoDeUsoPruebasUnitarias
     public void Constructor_ConServicioMenuNull_DeberiaLanzarArgumentNullException()
     {
         var excepcion = Assert.Throws<ArgumentNullException>(() =>
-            new ActualizarPerfilCasoDeUso(_mockRepositorio.Object, null!, _mockLoggerEventGrid.Object));
+            new ActualizarPerfilCasoDeUso(_mockRepositorio.Object, null!));
         Assert.Equal("servicioMenu", excepcion.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        var excepcion = Assert.Throws<ArgumentNullException>(() =>
-            new ActualizarPerfilCasoDeUso(_mockRepositorio.Object, _mockServicioMenu.Object, null!));
-        Assert.Equal("loggerEventGrid", excepcion.ParamName);
     }
 
     [Fact]
