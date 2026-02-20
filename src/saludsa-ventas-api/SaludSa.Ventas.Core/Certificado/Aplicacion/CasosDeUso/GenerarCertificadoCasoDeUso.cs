@@ -763,7 +763,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (nombreNormalizado.Contains("email") || nombreNormalizado.Contains("correo"))
             return datos.SolicitanteEmail ?? string.Empty;
         
-        if (nombreNormalizado.Contains(ClaveBusquedaTipoCuenta) || nombreNormalizado.Contains(ClaveBusquedaTipoCuenta))
+        if (nombreNormalizado.Contains(ClaveBusquedaTipoCuenta))
             return LimpiarTipoCuenta(datos.TipoCuenta ?? string.Empty);
         
         // Si no hay mapeo específico, intentar con reflexión usando NombresCompletos como fallback
@@ -858,7 +858,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (nombreNormalizado.Contains("ciudad"))
             return datos.AseguradoCiudad ?? string.Empty;
         
-        if (nombreNormalizado.Contains(ClaveBusquedaTipoCuenta) || nombreNormalizado.Contains(ClaveBusquedaTipoCuenta))
+        if (nombreNormalizado.Contains(ClaveBusquedaTipoCuenta))
             return LimpiarTipoCuenta(datos.TipoCuenta ?? string.Empty);
         
         // Si no hay mapeo específico, intentar con AseguradoNombresCompletos como fallback
