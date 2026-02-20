@@ -56,16 +56,7 @@ public class DigitalizacionControlador : VentasControladorBase
     /// Consulta ventas para digitalización por query params (GET).
     /// El front debe enviar: idTenant, estados (array), fechaDesde, fechaHasta, pagina, tamanoPagina. Resto opcional.
     /// </summary>
-    /// <param name="idTenant">ID del tenant/sponsor (idCompania)</param>
-    /// <param name="region">Región/zona (IdJerarquiaZona como GUID)</param>
-    /// <param name="estados">Estados de la venta (array: estados=Activo&amp;estados=Anulado&amp;estados=Cancelado). Uno o varios.</param>
-    /// <param name="gruposProducto">Lista de grupos de producto (gruposProducto=1&amp;gruposProducto=10)</param>
-    /// <param name="productos">Lista de productos (productos=1&amp;productos=2)</param>
-    /// <param name="planes">Lista de planes (planes=1&amp;planes=2)</param>
-    /// <param name="fechaDesde">Fecha de venta desde (inclusive)</param>
-    /// <param name="fechaHasta">Fecha de venta hasta (inclusive)</param>
-    /// <param name="pagina">Número de página</param>
-    /// <param name="tamanoPagina">Tamaño de página</param>
+    /// <param name="parametros">Filtros de consulta desde query string</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de ventas con información de clientes</returns>
     [HttpGet("buscar")]
@@ -73,32 +64,24 @@ public class DigitalizacionControlador : VentasControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public Task<IActionResult> ConsultarDigitalizacionGet(
-        [FromQuery] Guid? idTenant = null,
-        [FromQuery] string? region = null,
-        [FromQuery] string[]? estados = null,
-        [FromQuery] string[]? gruposProducto = null,
-        [FromQuery] string[]? productos = null,
-        [FromQuery] string[]? planes = null,
-        [FromQuery] DateTime? fechaDesde = null,
-        [FromQuery] DateTime? fechaHasta = null,
-        [FromQuery] int? pagina = null,
-        [FromQuery] int? tamanoPagina = null,
+        [FromQuery] ConsultarDigitalizacionParametrosQuery? parametros = null,
         CancellationToken cancellationToken = default)
     {
-        var listaGrupos = gruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList();
-        var listaProductos = productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList();
-        var listaPlanes = planes?.Where(pl => !string.IsNullOrWhiteSpace(pl)).Distinct().ToList();
+        parametros ??= new ConsultarDigitalizacionParametrosQuery();
+        var listaGrupos = parametros.GruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList();
+        var listaProductos = parametros.Productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList();
+        var listaPlanes = parametros.Planes?.Where(pl => !string.IsNullOrWhiteSpace(pl)).Distinct().ToList();
 
         var request = new ConsultarDigitalizacionRequest(
-            Sponsor: idTenant?.ToString(),
-            Estados: estados?.Where(e => !string.IsNullOrWhiteSpace(e)).ToList(),
+            Sponsor: parametros.IdTenant?.ToString(),
+            Estados: parametros.Estados?.Where(e => !string.IsNullOrWhiteSpace(e)).ToList(),
             GruposProducto: listaGrupos,
             Productos: listaProductos,
             Planes: listaPlanes,
-            Region: region,
-            FechaDesde: fechaDesde,
-            FechaHasta: fechaHasta);
-        return ConsultarDigitalizacionCore(request, pagina, tamanoPagina, cancellationToken);
+            Region: parametros.Region,
+            FechaDesde: parametros.FechaDesde,
+            FechaHasta: parametros.FechaHasta);
+        return ConsultarDigitalizacionCore(request, parametros.Pagina, parametros.TamanoPagina, cancellationToken);
     }
 
     /// <summary>

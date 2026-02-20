@@ -124,35 +124,59 @@ public class ServicioCatalogos : IServicioCatalogos
         IEnumerable<string> codigosBuscados,
         CancellationToken cancellationToken = default)
     {
-        var codigosNormalizados = codigosBuscados?
-            .Where(c => !string.IsNullOrWhiteSpace(c))
-            .Select(c => c!.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList() ?? new List<string>();
-
+        var codigosNormalizados = NormalizarCodigosBuscados(codigosBuscados);
         if (codigosNormalizados.Count == 0)
         {
             return new List<string>();
         }
 
         var catalogo = await ObtenerCatalogoCompletoAsync(codigoCatalogo, cancellationToken);
-        var resultado = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var resultado = ObtenerValoresDesdeCatalogo(catalogo, codigosNormalizados);
 
-        if (catalogo?.Variables != null && catalogo.Variables.Count > 0)
-        {
-            foreach (var codigoBuscado in codigosNormalizados)
-            {
-                ResolverYAgregarVariable(catalogo.Variables, codigoBuscado, resultado);
-            }
-        }
-
-        // Si el catálogo falló o no resolvió nada, usar fallback con códigos conocidos en Ventas.IdCatEstado
         if (resultado.Count == 0)
         {
             AgregarValoresFallbackEstado(codigosNormalizados, resultado);
         }
 
         return resultado.ToList();
+    }
+
+    /// <summary>
+    /// Normaliza y filtra los códigos buscados eliminando vacíos y duplicados.
+    /// </summary>
+    private static List<string> NormalizarCodigosBuscados(IEnumerable<string>? codigosBuscados)
+    {
+        if (codigosBuscados == null)
+        {
+            return new List<string>();
+        }
+
+        return codigosBuscados
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Obtiene valores de estado desde el catálogo resolviendo cada código buscado.
+    /// </summary>
+    private static HashSet<string> ObtenerValoresDesdeCatalogo(
+        CatalogoCompleto? catalogo,
+        List<string> codigosNormalizados)
+    {
+        var resultado = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+        {
+            return resultado;
+        }
+
+        foreach (var codigoBuscado in codigosNormalizados)
+        {
+            ResolverYAgregarVariable(catalogo.Variables, codigoBuscado, resultado);
+        }
+
+        return resultado;
     }
 
     /// <summary>
@@ -170,31 +194,47 @@ public class ServicioCatalogos : IServicioCatalogos
         string codigoBuscado,
         HashSet<string> resultado)
     {
-        var variable = variables.FirstOrDefault(v => v.EstaActiva
-            && (string.Equals(v.CodigoVariable?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(v.Descripcion?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)));
+        var variable = BuscarVariablePorCodigo(variables, codigoBuscado)
+            ?? BuscarVariablePorAlternativo(variables, codigoBuscado);
 
         if (variable == null)
         {
-            var codigoUpper = codigoBuscado.ToUpperInvariant();
-            if (MapeoAlternativosEstado.TryGetValue(codigoUpper, out var alternativo))
-            {
-                variable = variables.FirstOrDefault(v => v.EstaActiva
-                    && string.Equals(v.CodigoVariable?.Trim(), alternativo, StringComparison.OrdinalIgnoreCase));
-            }
+            return;
         }
 
-        if (variable != null)
-        {
-            if (!string.IsNullOrEmpty(variable.CodigoVariable?.Trim()))
-            {
-                resultado.Add(variable.CodigoVariable.Trim());
-            }
+        AgregarValoresVariable(variable, resultado);
+    }
 
-            if (variable.IdCatalogoDetalles.HasValue)
-            {
-                resultado.Add(variable.IdCatalogoDetalles.Value.ToString());
-            }
+    private static CatalogoVariable? BuscarVariablePorCodigo(List<CatalogoVariable> variables, string codigoBuscado)
+    {
+        return variables.FirstOrDefault(v => v.EstaActiva
+            && (string.Equals(v.CodigoVariable?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(v.Descripcion?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private static CatalogoVariable? BuscarVariablePorAlternativo(List<CatalogoVariable> variables, string codigoBuscado)
+    {
+        var codigoUpper = codigoBuscado.ToUpperInvariant();
+        if (!MapeoAlternativosEstado.TryGetValue(codigoUpper, out var alternativo))
+        {
+            return null;
+        }
+
+        return variables.FirstOrDefault(v => v.EstaActiva
+            && string.Equals(v.CodigoVariable?.Trim(), alternativo, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void AgregarValoresVariable(CatalogoVariable variable, HashSet<string> resultado)
+    {
+        var codigo = variable.CodigoVariable?.Trim();
+        if (!string.IsNullOrEmpty(codigo))
+        {
+            resultado.Add(codigo);
+        }
+
+        if (variable.IdCatalogoDetalles.HasValue)
+        {
+            resultado.Add(variable.IdCatalogoDetalles.Value.ToString());
         }
     }
 
