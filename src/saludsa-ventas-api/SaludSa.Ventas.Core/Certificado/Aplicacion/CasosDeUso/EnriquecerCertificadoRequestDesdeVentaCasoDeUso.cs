@@ -85,6 +85,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             NombrePlan: informacionPlan.NombrePlan,
             IsContentCovered: informacionPlan.IsContentCovered,
             IsStructureCovered: informacionPlan.IsStructureCovered,
+            HtmlCoberturas: informacionPlan.HtmlCoberturas,
             NumeroPoliza: datosDocumentoYPago.NumeroPoliza,
             NumeroCertificado: datosDocumentoYPago.NumeroCertificado,
             IdGeneradoPorUsuario: datosDocumentoYPago.IdGeneradoPorUsuario,
@@ -140,9 +141,9 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     }
 
     /// <summary>
-    /// Obtiene la información del plan: tipo (bienes/persona), nombre y propiedades de cobertura
+    /// Obtiene la información del plan: tipo (bienes/persona), nombre, propiedades de cobertura y HTML de coberturas.
     /// </summary>
-    private async Task<(bool EsPersona, string? NombrePlan, bool? IsContentCovered, bool? IsStructureCovered)> ObtenerInformacionPlanAsync(
+    private async Task<(bool EsPersona, string? NombrePlan, bool? IsContentCovered, bool? IsStructureCovered, string? HtmlCoberturas)> ObtenerInformacionPlanAsync(
         Venta venta,
         int? idEmpresa,
         CancellationToken cancellationToken)
@@ -161,6 +162,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         
         bool? isContentCovered = null;
         bool? isStructureCovered = null;
+        string? htmlCoberturas = null;
         
         try
         {
@@ -173,6 +175,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             {
                 isContentCovered = planDetalle.IsContentCovered;
                 isStructureCovered = planDetalle.IsStructureCovered;
+                htmlCoberturas = CoberturasHtmlHelper.ObtenerHtmlCoberturasDesde(planDetalle);
             }
         }
         catch (Exception ex)
@@ -182,7 +185,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
                 ex);
         }
         
-        return (esPersona, nombrePlan, isContentCovered, isStructureCovered);
+        return (esPersona, nombrePlan, isContentCovered, isStructureCovered, htmlCoberturas);
     }
 
     /// <summary>

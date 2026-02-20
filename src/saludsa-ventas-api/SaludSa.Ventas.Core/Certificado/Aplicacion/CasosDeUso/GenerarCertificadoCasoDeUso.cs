@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
@@ -68,8 +69,6 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 return Resultado<GenerarCertificadoResponse>.Fallo(
                     "No se pudo obtener el catálogo de variables CERTIFICADOS");
             }
-
-            request = await EnriquecerRequestConCoberturasAsync(request, cancellationToken);
 
             var (plantillasHtml, variablesEncontradas) = await ProcesarPlantillasAsync(
                 htmlTemplates, catalogoVariables, request, cancellationToken);
@@ -135,53 +134,6 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         }
         catch (Exception)
         {
-            return null;
-        }
-    }
-
-    private async Task<GenerarCertificadoRequest> EnriquecerRequestConCoberturasAsync(
-        GenerarCertificadoRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (!string.IsNullOrWhiteSpace(request.HtmlCoberturas))
-            return request;
-
-        // Si idEmpresa es null, no se pueden obtener coberturas automáticamente
-        if (!request.idEmpresa.HasValue)
-        {
-            return request with { HtmlCoberturas = string.Empty };
-        }
-
-        var coberturasHtml = await ObtenerCoberturasAutomaticamenteAsync(
-            request.idPlan, request.idEmpresa.Value, cancellationToken);
-
-        return request with { HtmlCoberturas = coberturasHtml ?? string.Empty };
-    }
-
-    private async Task<string?> ObtenerCoberturasAutomaticamenteAsync(
-        long planId,
-        long empresaId,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync(planId, empresaId, cancellationToken);
-            if (plan == null)
-                return null;
-
-            if (!string.IsNullOrWhiteSpace(plan.HtmlCoberturas))
-                return ExtraerFilasTablaCoberturas(plan.HtmlCoberturas);
-
-            if (plan.Coberturas is { Count: > 0 })
-                return ConvertirCoberturasAHtml(plan.Coberturas);
-
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al obtener coberturas automáticamente",
-                ex);
             return null;
         }
     }
@@ -433,7 +385,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
         if (EsVariableCoberturas(codigoVariable) && !string.IsNullOrWhiteSpace(valorFinal))
         {
-            valorFinal = ExtraerFilasTablaCoberturas(valorFinal);
+            valorFinal = CoberturasHtmlHelper.ExtraerFilasTablaCoberturas(valorFinal);
         }
 
         return valorFinal;
@@ -1907,8 +1859,6 @@ body {{
     [GeneratedRegex(@"\n{3,}", RegexOptions.Multiline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex LimpiarSaltosLineaRegex();
 
-    [GeneratedRegex(@"<thead[^>]*>.*?</thead>", RegexOptions.Singleline | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex EliminarTheadRegex();
 
     [GeneratedRegex(@"width:\s*15px", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Width15PxRegex();
@@ -1922,11 +1872,6 @@ body {{
     [GeneratedRegex(@"width:\s*13px", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Width13PxRegex();
 
-    [GeneratedRegex(@"<tbody[^>]*>(.*?)</tbody>", RegexOptions.Singleline | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex TbodyRegex();
-
-    [GeneratedRegex(@"<tr[^>]*>.*?</tr>", RegexOptions.Singleline | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex TrRegex();
 
     [GeneratedRegex(@"(<table[^>]*>[\s\S]*?Seguros\s+Atlántida[\s\S]*?Asegurado[\s\S]*?</table>)", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex TablaFirmasRegex();
@@ -2111,74 +2056,6 @@ body {{
         }
 
         return html;
-    }
-
-    #endregion
-
-    #region Procesamiento de Coberturas
-
-    private static string ConvertirCoberturasAHtml(List<Cobertura> coberturas)
-    {
-        var sb = new StringBuilder();
-
-        foreach (var cobertura in coberturas)
-        {
-            sb.Append("<tr>");
-            sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt;\">{WebUtility.HtmlEncode(cobertura.Nombre)}</td>");
-            sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt; text-align: center;\">{WebUtility.HtmlEncode(cobertura.Limite)}</td>");
-
-            if (!string.IsNullOrWhiteSpace(cobertura.AseguradoCubierto))
-            {
-                sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt; text-align: center;\">{WebUtility.HtmlEncode(cobertura.AseguradoCubierto)}</td>");
-            }
-
-            sb.Append("</tr>");
-        }
-
-        return sb.ToString();
-    }
-
-    private static string ExtraerFilasTablaCoberturas(string htmlCoberturas)
-    {
-        if (string.IsNullOrWhiteSpace(htmlCoberturas))
-            return string.Empty;
-
-        try
-        {
-            var htmlLimpio = EliminarThead(htmlCoberturas.Trim());
-            return ExtraerFilasDelContenido(htmlLimpio);
-                    }
-                    catch
-                    {
-            return htmlCoberturas.Trim();
-        }
-    }
-
-    private static string EliminarThead(string html) =>
-        EliminarTheadRegex().Replace(html, "");
-
-    private static string ExtraerFilasDelContenido(string html)
-    {
-        // Intentar extraer del tbody primero
-        var tbodyMatch = TbodyRegex().Match(html);
-        var contenido = tbodyMatch.Success ? tbodyMatch.Groups[1].Value.Trim() : html;
-        return ExtraerFilasSinHeaders(contenido);
-    }
-
-    private static string ExtraerFilasSinHeaders(string contenido)
-    {
-        var filas = TrRegex().Matches(contenido);
-
-        if (filas.Count == 0)
-            return contenido;
-
-        var filasSinHeaders = filas.Cast<Match>()
-            .Where(fila => !fila.Value.Contains("<th", StringComparison.OrdinalIgnoreCase))
-            .Select(fila => fila.Value)
-            .ToList();
-
-        var resultado = string.Join(string.Empty, filasSinHeaders);
-        return !string.IsNullOrEmpty(resultado) ? resultado : contenido;
     }
 
     #endregion

@@ -24,4 +24,5 @@ public sealed record DatosRequestEnriquecidoConRegistro(
     string? SolicitanteEmail = null, // Email del solicitante (contratante) para bienes
     // Propiedades de cobertura del plan (is_content_covered e is_structure_covered del catálogo)
     bool? IsContentCovered = null,
-    bool? IsStructureCovered = null);
+    bool? IsStructureCovered = null,
+    string? HtmlCoberturas = null);

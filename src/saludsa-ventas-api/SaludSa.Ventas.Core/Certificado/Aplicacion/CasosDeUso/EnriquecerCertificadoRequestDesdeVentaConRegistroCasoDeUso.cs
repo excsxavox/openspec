@@ -60,6 +60,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var coberturas = await ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, cancellationToken);
 
         var datosTitular = await ObtenerDatosTitularAsync(venta.IdClienteTipoTitular, cancellationToken);
+
         var idTipoCliente = CalcularIdTipoCliente(venta);
         var datosAdicionales = await ObtenerDatosAdicionalesSegunTipoPlanAsync(
             plan.EsPersona,
@@ -78,7 +79,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             resultadoRegistro.IdContratoAffinity,
             nombrePlan,
             coberturas.IsContentCovered,
-            coberturas.IsStructureCovered);
+            coberturas.IsStructureCovered,
+            coberturas.HtmlCoberturas);
 
         var datosRequestConRegistro = ConstruirDatosRequestConRegistro(
             request,
@@ -162,14 +164,15 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     /// <param name="idPlan">Identificador del plan</param>
     /// <param name="idEmpresa">IdAffinity de la empresa</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con indicadores de coberturas</returns>
-    private async Task<(bool? IsContentCovered, bool? IsStructureCovered)> ObtenerCoberturasPlanAsync(
+    /// <returns>Tupla con indicadores de coberturas y HTML de coberturas</returns>
+    private async Task<(bool? IsContentCovered, bool? IsStructureCovered, string? HtmlCoberturas)> ObtenerCoberturasPlanAsync(
         long idPlan,
         int idEmpresa,
         CancellationToken cancellationToken)
     {
         bool? isContentCovered = null;
         bool? isStructureCovered = null;
+        string? htmlCoberturas = null;
 
         try
         {
@@ -182,6 +185,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             {
                 isContentCovered = planDetalle.IsContentCovered;
                 isStructureCovered = planDetalle.IsStructureCovered;
+                htmlCoberturas = CoberturasHtmlHelper.ObtenerHtmlCoberturasDesde(planDetalle);
             }
         }
         catch (Exception ex)
@@ -191,7 +195,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
                 ex);
         }
 
-        return (isContentCovered, isStructureCovered);
+        return (isContentCovered, isStructureCovered, htmlCoberturas);
     }
 
     /// <summary>
@@ -470,6 +474,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             PlanNombre: datosRegistroPlan.NombrePlan,
             IsContentCovered: datosRegistroPlan.IsContentCovered,
             IsStructureCovered: datosRegistroPlan.IsStructureCovered,
+            HtmlCoberturas: datosRegistroPlan.HtmlCoberturas,
             IdUsuario: idUsuario,
             DatosContratante: datosAdicionales.DatosContratante,
             AseguradoNombresCompletos: datosAdicionales.AseguradoNombresCompletos,
