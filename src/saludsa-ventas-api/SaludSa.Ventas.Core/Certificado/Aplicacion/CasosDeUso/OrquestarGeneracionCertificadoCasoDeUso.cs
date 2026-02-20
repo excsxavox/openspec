@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -18,31 +18,27 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     private readonly IGenerarCertificadoCasoDeUso _generarCertificadoCasoDeUso;
     private readonly IObtenerCertificadoExistenteCasoDeUso _obtenerCertificadoExistenteCasoDeUso;
     private readonly IProcesarSalidaPdfCasoDeUso _procesarSalidaPdfCasoDeUso;
-    private readonly IEnriquecerCertificadoRequestDesdeVentaServicio _enriquecerRequestServicio;
-    private readonly IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio _enriquecerRequestConRegistroServicio;
+    private readonly ServiciosEnriquecimientoCertificado _serviciosEnriquecimiento;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoVentaCasoDeUso;
     private readonly IConfiguration _configuration;
-    private readonly ILogger<OrquestarGeneracionCertificadoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public OrquestarGeneracionCertificadoCasoDeUso(
         IGenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
         IObtenerCertificadoExistenteCasoDeUso obtenerCertificadoExistenteCasoDeUso,
         IProcesarSalidaPdfCasoDeUso procesarSalidaPdfCasoDeUso,
-        IEnriquecerCertificadoRequestDesdeVentaServicio enriquecerRequestServicio,
-        IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio enriquecerRequestConRegistroServicio,
+        ServiciosEnriquecimientoCertificado serviciosEnriquecimiento,
         ICambiarEstadoVentaCasoDeUso cambiarEstadoVentaCasoDeUso,
         IConfiguration configuration,
-        ILogger<OrquestarGeneracionCertificadoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;
         _obtenerCertificadoExistenteCasoDeUso = obtenerCertificadoExistenteCasoDeUso;
         _procesarSalidaPdfCasoDeUso = procesarSalidaPdfCasoDeUso;
-        _enriquecerRequestServicio = enriquecerRequestServicio ?? throw new ArgumentNullException(nameof(enriquecerRequestServicio));
-        _enriquecerRequestConRegistroServicio = enriquecerRequestConRegistroServicio
-            ?? throw new ArgumentNullException(nameof(enriquecerRequestConRegistroServicio));
+        _serviciosEnriquecimiento = serviciosEnriquecimiento ?? throw new ArgumentNullException(nameof(serviciosEnriquecimiento));
         _cambiarEstadoVentaCasoDeUso = cambiarEstadoVentaCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoVentaCasoDeUso));
         _configuration = configuration;
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<OrquestarGeneracionCertificadoResponse> EjecutarAsync(
@@ -235,7 +231,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         try
         {
             // 1. Enriquecer el request desde la venta (incluye obtener IdAffinity mediante gRPC)
-            var requestEnriquecido = await _enriquecerRequestServicio.EnriquecerDesdeVentaAsync(
+            var requestEnriquecido = await _serviciosEnriquecimiento.SinRegistro.EnriquecerDesdeVentaAsync(
                 request,
                 cancellationToken);
 
@@ -266,7 +262,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         {
             // 1. Enriquecer el request desde la venta con registro en Affinity
             // Nota: El IdContratoAffinity ya se guarda automáticamente durante el enriquecimiento
-            var requestEnriquecido = await _enriquecerRequestConRegistroServicio.EnriquecerDesdeVentaConRegistroAsync(
+            var requestEnriquecido = await _serviciosEnriquecimiento.ConRegistro.EnriquecerDesdeVentaConRegistroAsync(
                 request,
                 idUsuario,
                 idCompaniaDelToken,
@@ -331,18 +327,16 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
 
             if (resultado.EsFallido)
             {
-                _logger.LogWarning(
-                    "No se pudo cambiar el estado de la venta {VentaId} a COMPLETADO: {Errores}",
-                    ventaId,
-                    string.Join("; ", resultado.Errores));
+                _loggerEventGrid.Error(
+                    $"No se pudo cambiar el estado de la venta {ventaId} a COMPLETADO: {string.Join("; ", resultado.Errores)}",
+                    new InvalidOperationException($"Fallo al cambiar estado de venta {ventaId}"));
             }
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(
-                ex,
-                "Error al cambiar el estado de la venta {VentaId} a COMPLETADO (certificado ya generado)",
-                ventaId);
+            _loggerEventGrid.Error(
+                $"Error al cambiar el estado de la venta {ventaId} a COMPLETADO (certificado ya generado)",
+                ex);
         }
     }
 }

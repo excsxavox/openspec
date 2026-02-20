@@ -29,22 +29,26 @@ public static class DatosBienesEnriquecerHelper
         string? SolicitanteEmail);
 
     /// <summary>
+    /// Agrupa los repositorios necesarios para obtener datos de bienes
+    /// </summary>
+    public sealed record RepositoriosBienes(
+        IContactoRepositorio ContactoRepositorio,
+        IClienteRepositorio ClienteRepositorio,
+        IIntervinienteRepositorio IntervinienteRepositorio);
+
+    /// <summary>
     /// Obtiene los datos del contratante y representante legal cuando el plan es de bienes
     /// </summary>
     public static async Task<DatosBienesResult> ObtenerDatosBienesAsync(
         Venta venta,
-        IContactoRepositorio contactoRepositorio,
-        IClienteRepositorio clienteRepositorio,
-        IIntervinienteRepositorio intervinienteRepositorio,
+        RepositoriosBienes repositorios,
         Func<string, CancellationToken, Task<Guid?>> obtenerGuidTipoContactoAsync,
         Func<string?, CancellationToken, Task<string?>>? obtenerNombreCiudadAsync,
         ILoggerPort loggerEventGrid,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(venta);
-        ArgumentNullException.ThrowIfNull(contactoRepositorio);
-        ArgumentNullException.ThrowIfNull(clienteRepositorio);
-        ArgumentNullException.ThrowIfNull(intervinienteRepositorio);
+        ArgumentNullException.ThrowIfNull(repositorios);
         ArgumentNullException.ThrowIfNull(obtenerGuidTipoContactoAsync);
         ArgumentNullException.ThrowIfNull(loggerEventGrid);
 
@@ -54,9 +58,9 @@ public static class DatosBienesEnriquecerHelper
         }
 
         var (solicitanteDireccion, solicitanteEmail, aseguradoCiudad) = await ObtenerDatosIntervinienteContratanteAsync(
-            venta, clienteRepositorio, intervinienteRepositorio, obtenerNombreCiudadAsync, loggerEventGrid, cancellationToken);
+            venta, repositorios.ClienteRepositorio, repositorios.IntervinienteRepositorio, obtenerNombreCiudadAsync, loggerEventGrid, cancellationToken);
         var (aseguradoNombresCompletos, aseguradoEmail, aseguradoTelefono, aseguradoIdentificacion) = await ObtenerDatosRepresentanteLegalAsync(
-            venta, contactoRepositorio, obtenerGuidTipoContactoAsync, loggerEventGrid, cancellationToken);
+            venta, repositorios.ContactoRepositorio, obtenerGuidTipoContactoAsync, loggerEventGrid, cancellationToken);
 
         return new DatosBienesResult(
             null, // datosContratante se obtiene en el caso de uso usando el servicio

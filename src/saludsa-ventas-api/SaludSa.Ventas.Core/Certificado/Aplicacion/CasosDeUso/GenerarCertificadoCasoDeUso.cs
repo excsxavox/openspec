@@ -16,6 +16,15 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 /// </summary>
 public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 {
+    private const string ClaveBusquedaNombre = "nombre";
+    private const string ClaveBusquedaApellido = "apellido";
+    private const string ClaveBusquedaFecha = "fecha";
+    private const string ClaveBusquedaNacimiento = "nacimiento";
+    private const string ClaveBusquedaSoloNombres = "solonombres";
+    private const string ClaveBusquedaSoloApellidos = "soloapellidos";
+    private const string FormatoFecha = "dd/MM/yyyy";
+    private const string ClaveBusquedaTipoCuenta = "tipocuenta";
+
     private readonly IServicioAffinityApi _servicioAffinityApi;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ICatalogoCertificadosServicio _catalogoCertificadosServicio;
@@ -303,7 +312,6 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             
             // Reemplazar esta ocurrencia específica
             var textoAntes = html.Substring(0, match.Index);
-            var textoMatch = match.Value;
             var textoDespues = html.Substring(match.Index + match.Length);
             
             html = textoAntes + valorFinal + textoDespues;
@@ -317,94 +325,102 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     /// </summary>
     private static string DetectarSeccionVariableEnPosicion(string html, string codigoVariable, int indiceVariable)
     {
-        // Buscar contexto alrededor de esta posición específica
         var inicioContexto = Math.Max(0, indiceVariable - 300);
         var finContexto = Math.Min(html.Length, indiceVariable + codigoVariable.Length + 300);
         var contexto = html.Substring(inicioContexto, finContexto - inicioContexto).ToLowerInvariant();
-        
+
         var codigoBase = codigoVariable.Trim('[', ']', '@').Trim();
-        
-        // Buscar específicamente "Nombre del solicitante:" antes de la variable (columna izquierda)
-        // Buscar también variantes como "nombre del solicitante" sin los dos puntos
-        var indiceSolicitante = contexto.IndexOf("nombre del solicitante", StringComparison.OrdinalIgnoreCase);
-        if (indiceSolicitante < 0)
-            indiceSolicitante = contexto.IndexOf("nombre solicitante", StringComparison.OrdinalIgnoreCase);
-        
-        var indiceAsegurado = contexto.IndexOf("nombre asegurado", StringComparison.OrdinalIgnoreCase);
-        if (indiceAsegurado < 0)
-            indiceAsegurado = contexto.IndexOf("nombre del asegurado", StringComparison.OrdinalIgnoreCase);
-        
         var indiceVariableEnContexto = indiceVariable - inicioContexto;
-        
-        // Si encontramos ambos, determinar cuál está más cerca de la variable
-        // También verificar que el índice encontrado esté ANTES de la variable
-        if (indiceSolicitante >= 0 && indiceAsegurado >= 0)
+
+        var indiceSolicitante = BuscarIndiceEtiqueta(contexto, "nombre del solicitante", "nombre solicitante");
+        var indiceAsegurado = BuscarIndiceEtiqueta(contexto, "nombre asegurado", "nombre del asegurado");
+
+        var seccionPorProximidad = DetectarSeccionPorProximidadEtiqueta(indiceSolicitante, indiceAsegurado, indiceVariableEnContexto);
+        if (seccionPorProximidad != null)
         {
-            var distanciaSolicitante = indiceVariableEnContexto - indiceSolicitante;
-            var distanciaAsegurado = indiceVariableEnContexto - indiceAsegurado;
-            
-            // Solo considerar si están antes de la variable (distancia positiva)
-            if (distanciaSolicitante > 0 && distanciaAsegurado > 0)
-            {
-                // El que esté más cerca es el correcto
-                if (distanciaSolicitante < distanciaAsegurado)
-                    return "solicitante";
-                else
-                    return "asegurado_principal";
-            }
-            else if (distanciaSolicitante > 0)
-            {
-                return "solicitante";
-            }
-            else if (distanciaAsegurado > 0)
-            {
-                return "asegurado_principal";
-            }
+            return seccionPorProximidad;
         }
-        
-        // Si solo encontramos "Nombre del solicitante" ANTES de la variable, mapear a solicitante
-        if (indiceSolicitante >= 0)
+
+        if (EsVariableEnColumnaDerechaAsegurado(contexto, indiceVariableEnContexto))
         {
-            var distanciaSolicitante = indiceVariableEnContexto - indiceSolicitante;
-            if (distanciaSolicitante > 0 && distanciaSolicitante < 200) // Está antes y cerca
-            {
-                return "solicitante";
-            }
+            return "asegurado_principal";
         }
-        
-        // Si solo encontramos "Nombre asegurado" ANTES de la variable, mapear a asegurado
-        if (indiceAsegurado >= 0)
-        {
-            var distanciaAsegurado = indiceVariableEnContexto - indiceAsegurado;
-            if (distanciaAsegurado > 0 && distanciaAsegurado < 200) // Está antes y cerca
-            {
-                return "asegurado_principal";
-            }
-        }
-        
-        // Para otras variables en esta sección, verificar si están en la columna derecha (asegurado)
-        if (contexto.Contains("ciudad:") || contexto.Contains("teléfono/celular:") || contexto.Contains("telefono/celular:"))
-        {
-            var indiceCiudad = contexto.IndexOf("ciudad:", StringComparison.OrdinalIgnoreCase);
-            var indiceTelefono = contexto.IndexOf("teléfono/celular:", StringComparison.OrdinalIgnoreCase);
-            if (indiceTelefono < 0)
-                indiceTelefono = contexto.IndexOf("telefono/celular:", StringComparison.OrdinalIgnoreCase);
-            
-            if ((indiceCiudad >= 0 && indiceVariableEnContexto > indiceCiudad) ||
-                (indiceTelefono >= 0 && indiceVariableEnContexto > indiceTelefono))
-            {
-                return "asegurado_principal";
-            }
-        }
-        
-        // Si la variable contiene "asegurado" en su nombre, mapear a asegurado
+
         if (codigoBase.Contains("asegurado", StringComparison.OrdinalIgnoreCase))
         {
             return "asegurado_principal";
         }
-        
-        // Por defecto, usar datos del solicitante
+
         return "solicitante";
+    }
+
+    /// <summary>
+    /// Busca el índice de una etiqueta en el contexto, probando dos variantes.
+    /// </summary>
+    private static int BuscarIndiceEtiqueta(string contexto, string variante1, string variante2)
+    {
+        var indice = contexto.IndexOf(variante1, StringComparison.OrdinalIgnoreCase);
+        if (indice < 0)
+            indice = contexto.IndexOf(variante2, StringComparison.OrdinalIgnoreCase);
+        return indice;
+    }
+
+    /// <summary>
+    /// Detecta la sección comparando la proximidad de etiquetas de solicitante y asegurado.
+    /// </summary>
+    private static string? DetectarSeccionPorProximidadEtiqueta(int indiceSolicitante, int indiceAsegurado, int indiceVariable)
+    {
+        if (indiceSolicitante >= 0 && indiceAsegurado >= 0)
+        {
+            return ResolverSeccionPorDistanciaAmbos(indiceSolicitante, indiceAsegurado, indiceVariable);
+        }
+
+        if (indiceSolicitante >= 0 && EstaAntesDentroDeRango(indiceSolicitante, indiceVariable, 200))
+        {
+            return "solicitante";
+        }
+
+        if (indiceAsegurado >= 0 && EstaAntesDentroDeRango(indiceAsegurado, indiceVariable, 200))
+        {
+            return "asegurado_principal";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Resuelve la sección cuando se encontraron ambas etiquetas (solicitante y asegurado).
+    /// </summary>
+    private static string? ResolverSeccionPorDistanciaAmbos(int indiceSolicitante, int indiceAsegurado, int indiceVariable)
+    {
+        var distanciaSolicitante = indiceVariable - indiceSolicitante;
+        var distanciaAsegurado = indiceVariable - indiceAsegurado;
+
+        if (distanciaSolicitante > 0 && distanciaAsegurado > 0)
+        {
+            return distanciaSolicitante < distanciaAsegurado ? "solicitante" : "asegurado_principal";
+        }
+
+        if (distanciaSolicitante > 0)
+        {
+            return "solicitante";
+        }
+
+        if (distanciaAsegurado > 0)
+        {
+            return "asegurado_principal";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Verifica si una etiqueta está antes de la variable y dentro del rango especificado.
+    /// </summary>
+    private static bool EstaAntesDentroDeRango(int indiceEtiqueta, int indiceVariable, int rangoMaximo)
+    {
+        var distancia = indiceVariable - indiceEtiqueta;
+        return distancia > 0 && distancia < rangoMaximo;
     }
 
     private static string ProcesarValorVariable(string codigoVariable, string? valor)
@@ -430,152 +446,151 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     /// </summary>
     private static string DetectarSeccionVariable(string html, string codigoVariable)
     {
-        // Buscar la variable con diferentes formatos posibles
         var codigoBase = codigoVariable.Trim('[', ']', '@').Trim();
-        var patronBusqueda = $@"\[\s*@?\s*{Regex.Escape(codigoBase)}\s*\]";
-        var regexBusqueda = new Regex(patronBusqueda, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-        var match = regexBusqueda.Match(html);
-        
+        var match = BuscarVariableEnHtml(html, codigoBase);
+
         if (!match.Success)
         {
-            // Intentar buscar sin corchetes
-            var patronSinCorchetes = $@"@?\s*{Regex.Escape(codigoBase)}(?=\s|>|</|$|[^a-zA-Z0-9])";
-            var regexSinCorchetes = new Regex(patronSinCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-            match = regexSinCorchetes.Match(html);
-        }
-        
-        if (!match.Success)
             return "desconocida";
-        
+        }
+
         var indiceVariable = match.Index;
-        
-        // Buscar contexto antes y después de la variable (300 caracteres en cada dirección para mejor detección)
         var inicioContexto = Math.Max(0, indiceVariable - 300);
         var finContexto = Math.Min(html.Length, indiceVariable + match.Length + 300);
         var contexto = html.Substring(inicioContexto, finContexto - inicioContexto).ToLowerInvariant();
-        
-        // Detectar secciones clave - buscar patrones más específicos primero
-        // Buscar "DATOS DEL INMUEBLE ASEGURADO" - para bienes, el inmueble está asegurado a nombre del asegurado
-        if (contexto.Contains("datos del inmueble asegurado") || 
-            contexto.Contains("inmueble asegurado"))
+
+        return DetectarSeccionDesdeContexto(contexto, codigoBase, indiceVariable - inicioContexto);
+    }
+
+    /// <summary>
+    /// Busca una variable en el HTML usando regex con y sin corchetes.
+    /// </summary>
+    private static Match BuscarVariableEnHtml(string html, string codigoBase)
+    {
+        var patronBusqueda = $@"\[\s*@?\s*{Regex.Escape(codigoBase)}\s*\]";
+        var match = new Regex(patronBusqueda, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)).Match(html);
+
+        if (!match.Success)
+        {
+            var patronSinCorchetes = $@"@?\s*{Regex.Escape(codigoBase)}(?=\s|>|</|$|[^a-zA-Z0-9])";
+            match = new Regex(patronSinCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)).Match(html);
+        }
+
+        return match;
+    }
+
+    /// <summary>
+    /// Determina la sección del certificado analizando el contexto HTML alrededor de la variable.
+    /// </summary>
+    private static string DetectarSeccionDesdeContexto(string contexto, string codigoBase, int indiceVariableEnContexto)
+    {
+        if (contexto.Contains("datos del inmueble asegurado") || contexto.Contains("inmueble asegurado"))
         {
             return "asegurado_principal";
         }
-        
-        // Buscar "INFORMACIÓN GENERAL DE LA PÓLIZA" - puede contener datos del solicitante y asegurado
-        // IMPORTANTE: Esta sección tiene dos columnas - izquierda (solicitante) y derecha (asegurado)
-        if (contexto.Contains("información general de la póliza") || 
-            contexto.Contains("informacion general de la poliza"))
+
+        if (contexto.Contains("información general de la póliza") || contexto.Contains("informacion general de la poliza"))
         {
-            // Buscar específicamente "Nombre del solicitante:" antes de la variable (columna izquierda)
-            var indiceSolicitante = contexto.IndexOf("nombre del solicitante", StringComparison.OrdinalIgnoreCase);
-            var indiceAsegurado = contexto.IndexOf("nombre asegurado", StringComparison.OrdinalIgnoreCase);
-            var indiceVariableEnContexto = indiceVariable - inicioContexto;
-            
-            // Si encontramos ambos, determinar cuál está más cerca de la variable
-            if (indiceSolicitante >= 0 && indiceAsegurado >= 0)
-            {
-                var distanciaSolicitante = Math.Abs(indiceVariableEnContexto - indiceSolicitante);
-                var distanciaAsegurado = Math.Abs(indiceVariableEnContexto - indiceAsegurado);
-                
-                if (distanciaSolicitante < distanciaAsegurado)
-                    return "solicitante";
-                else
-                    return "asegurado_principal";
-            }
-            
-            // Si solo encontramos "Nombre del solicitante", mapear a solicitante
-            if (indiceSolicitante >= 0 && (indiceAsegurado < 0 || indiceSolicitante < indiceAsegurado))
-            {
-                return "solicitante";
-            }
-            
-            // Si solo encontramos "Nombre asegurado", mapear a asegurado
-            if (indiceAsegurado >= 0)
-            {
-                return "asegurado_principal";
-            }
-            
-            // Para otras variables en esta sección, verificar si están en la columna derecha (asegurado)
-            // Las variables en la columna derecha suelen estar después de "Nombre asegurado:", "Ciudad:", "Teléfono/celular:"
-            if (contexto.Contains("ciudad:") || contexto.Contains("teléfono/celular:") || contexto.Contains("telefono/celular:"))
-            {
-                // Verificar si la variable está después de estas etiquetas (columna derecha = asegurado)
-                var indiceCiudad = contexto.IndexOf("ciudad:", StringComparison.OrdinalIgnoreCase);
-                var indiceTelefono = contexto.IndexOf("teléfono/celular:", StringComparison.OrdinalIgnoreCase);
-                if (indiceTelefono < 0)
-                    indiceTelefono = contexto.IndexOf("telefono/celular:", StringComparison.OrdinalIgnoreCase);
-                
-                if ((indiceCiudad >= 0 && indiceVariableEnContexto > indiceCiudad) ||
-                    (indiceTelefono >= 0 && indiceVariableEnContexto > indiceTelefono))
-                {
-                    return "asegurado_principal";
-                }
-            }
-            
-            // Si la variable contiene "asegurado" en su nombre, mapear a asegurado
-            if (codigoBase.Contains("asegurado", StringComparison.OrdinalIgnoreCase))
-            {
-                return "asegurado_principal";
-            }
-            
-            // Si contiene "solicitante" en su nombre, mapear a solicitante
-            if (codigoBase.Contains("solicitante", StringComparison.OrdinalIgnoreCase))
-            {
-                return "solicitante";
-            }
-            
-            // Por defecto en información general, si no hay contexto específico, usar datos del solicitante
-            return "solicitante";
+            return DetectarSeccionInformacionGeneral(contexto, codigoBase, indiceVariableEnContexto);
         }
-        
-        // Buscar "DATOS DEL ASEGURADO PRINCIPAL" o "DATOS DEL ASEGURADO" antes de la variable
-        if (contexto.Contains("datos del asegurado principal") || 
-            contexto.Contains("asegurado principal") ||
+
+        if (contexto.Contains("datos del asegurado principal") || contexto.Contains("asegurado principal") ||
             (contexto.Contains("datos del asegurado") && !contexto.Contains("solicitante")))
         {
             return "asegurado_principal";
         }
-        
-        // Buscar "DATOS DEL SOLICITANTE" o "SOLICITANTE" antes de la variable
-        if (contexto.Contains("datos del solicitante") || 
-            contexto.Contains("solicitante") ||
+
+        if (contexto.Contains("datos del solicitante") || contexto.Contains("solicitante") ||
             (contexto.Contains("contratante") && !contexto.Contains("asegurado")))
         {
             return "solicitante";
         }
-        
-        // Buscar "TITULAR" pero solo si no está en contexto de asegurado
+
         if (contexto.Contains("titular") && !contexto.Contains("asegurado"))
         {
             return "titular";
         }
-        
-        // Si la variable tiene sufijo "Asegurado" o "AseguradoPrincipal", mapear a asegurado
+
+        return DetectarSeccionPorNombreVariable(codigoBase);
+    }
+
+    /// <summary>
+    /// Detecta la sección cuando la variable está dentro de "Información General de la Póliza".
+    /// </summary>
+    private static string DetectarSeccionInformacionGeneral(string contexto, string codigoBase, int indiceVariableEnContexto)
+    {
+        var indiceSolicitante = contexto.IndexOf("nombre del solicitante", StringComparison.OrdinalIgnoreCase);
+        var indiceAsegurado = contexto.IndexOf("nombre asegurado", StringComparison.OrdinalIgnoreCase);
+
+        if (indiceSolicitante >= 0 && indiceAsegurado >= 0)
+        {
+            var distanciaSolicitante = Math.Abs(indiceVariableEnContexto - indiceSolicitante);
+            var distanciaAsegurado = Math.Abs(indiceVariableEnContexto - indiceAsegurado);
+            return distanciaSolicitante < distanciaAsegurado ? "solicitante" : "asegurado_principal";
+        }
+
+        if (indiceSolicitante >= 0)
+        {
+            return "solicitante";
+        }
+
+        if (indiceAsegurado >= 0)
+        {
+            return "asegurado_principal";
+        }
+
+        if (EsVariableEnColumnaDerechaAsegurado(contexto, indiceVariableEnContexto))
+        {
+            return "asegurado_principal";
+        }
+
+        return DetectarSeccionPorNombreVariable(codigoBase);
+    }
+
+    /// <summary>
+    /// Verifica si la variable está en la columna derecha (asegurado) basándose en etiquetas cercanas.
+    /// </summary>
+    private static bool EsVariableEnColumnaDerechaAsegurado(string contexto, int indiceVariableEnContexto)
+    {
+        if (!contexto.Contains("ciudad:") && !contexto.Contains("teléfono/celular:") && !contexto.Contains("telefono/celular:"))
+        {
+            return false;
+        }
+
+        var indiceCiudad = contexto.IndexOf("ciudad:", StringComparison.OrdinalIgnoreCase);
+        var indiceTelefono = contexto.IndexOf("teléfono/celular:", StringComparison.OrdinalIgnoreCase);
+        if (indiceTelefono < 0)
+            indiceTelefono = contexto.IndexOf("telefono/celular:", StringComparison.OrdinalIgnoreCase);
+
+        return (indiceCiudad >= 0 && indiceVariableEnContexto > indiceCiudad) ||
+               (indiceTelefono >= 0 && indiceVariableEnContexto > indiceTelefono);
+    }
+
+    /// <summary>
+    /// Detecta la sección basándose únicamente en el nombre de la variable.
+    /// </summary>
+    private static string DetectarSeccionPorNombreVariable(string codigoBase)
+    {
         if (codigoBase.Contains("asegurado", StringComparison.OrdinalIgnoreCase))
         {
             return "asegurado_principal";
         }
-        
-        // Si la variable tiene sufijo "Titular" o "Solicitante", mapear según corresponda
+
         if (codigoBase.Contains("titular", StringComparison.OrdinalIgnoreCase))
         {
             return "titular";
         }
-        
+
         if (codigoBase.Contains("solicitante", StringComparison.OrdinalIgnoreCase))
         {
             return "solicitante";
         }
-        
+
         return "desconocida";
     }
     
     private string ObtenerValorDeRequestConContexto(string codigoVariable, GenerarCertificadoRequest datos, string contextoSeccion)
     {
-        // Si contratante == titular (idTipoCliente != 2), usar los mismos datos en ambas secciones
-        // Si contratante ≠ titular (idTipoCliente == 2), diferenciar según la sección
-        bool contratanteDiferenteTitular = datos.idTipoCliente == 2;
         bool tieneDatosAsegurado = !string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos) || 
                                    (!string.IsNullOrWhiteSpace(datos.NumeroIdentificacion2) && 
                                     datos.NumeroIdentificacion2 != datos.NumeroIdentificacion);
@@ -613,19 +628,12 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     
     private string ObtenerValorDeRequest(string codigoVariable, GenerarCertificadoRequest datos, bool forzarMapeoAsegurado = false)
     {
-        var codigoLimpio = codigoVariable.Trim('[', ']', '@').ToLowerInvariant();
-        bool esVariableAsegurado = codigoLimpio.Contains("nombre") || codigoLimpio.Contains("apellido") || 
-                                   codigoLimpio.Contains("identificacion") || 
-                                   (codigoLimpio.Contains("fecha") && codigoLimpio.Contains("nacimiento"));
-        
-        // Mapeos especiales primero (early return) - pasar contexto de sección
         var valorEspecial = ObtenerValorVariableEspecial(codigoVariable, datos, forzarMapeoAsegurado);
         if (valorEspecial != null)
         {
             return valorEspecial;
         }
 
-        // Mapeo dinámico por reflexión (usar contexto de sección)
         var valorReflexion = ObtenerValorPorReflexion(codigoVariable, datos, forzarMapeoAsegurado);
         return valorReflexion;
     }
@@ -637,13 +645,13 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         // Variables con sufijos "Titular" y "Asegurado" - deben procesarse primero
         // Variables con "Titular" → datos del contratante (solicitante)
         // Variables con "Asegurado" → datos del titular (asegurado)
-        var valorConSufijo = ObtenerValorVariableConSufijoTitularOAsegurado(codigoVariable, codigoLimpio, datos);
+        var valorConSufijo = ObtenerValorVariableConSufijoTitularOAsegurado(codigoLimpio, datos);
         if (valorConSufijo != null)
             return valorConSufijo;
         
         // Variables de plan (prmC1-C4, prmE1-E4, prmEC1-EC4) se manejan en ReemplazarVariablesEspeciales
         // pero también las buscamos aquí por si acaso
-        var valorPlan = ObtenerValorVariablePlan(codigoLimpio, datos);
+        var valorPlan = ObtenerValorVariablePlan(codigoLimpio);
         if (valorPlan != null)
             return valorPlan;
         
@@ -661,7 +669,6 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     /// Variables con "Asegurado" → datos del titular (asegurado)
     /// </summary>
     private static string? ObtenerValorVariableConSufijoTitularOAsegurado(
-        string codigoVariableOriginal, 
         string codigoLimpio, 
         GenerarCertificadoRequest datos)
     {
@@ -721,17 +728,17 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         var nombreNormalizado = nombreBase.ToLowerInvariant();
         
         // Mapeos específicos primero (más específicos primero)
-        if (nombreNormalizado == "prmsolonombres" || nombreNormalizado == "solonombres")
+        if (nombreNormalizado == "prmsolonombres" || nombreNormalizado == ClaveBusquedaSoloNombres)
             return datos.SoloNombres ?? string.Empty;
         
-        if (nombreNormalizado == "prmsoloapellidos" || nombreNormalizado == "soloapellidos")
+        if (nombreNormalizado == "prmsoloapellidos" || nombreNormalizado == ClaveBusquedaSoloApellidos)
             return datos.SoloApellidos ?? string.Empty;
         
         // Mapeos comunes
-        if (nombreNormalizado.Contains("nombre") || nombreNormalizado.Contains("nombrescompletos") || nombreNormalizado.Contains("nombrecompleto"))
+        if (nombreNormalizado.Contains(ClaveBusquedaNombre) || nombreNormalizado.Contains("nombrescompletos") || nombreNormalizado.Contains("nombrecompleto"))
             return datos.NombresCompletos ?? string.Empty;
         
-        if (nombreNormalizado.Contains("apellido"))
+        if (nombreNormalizado.Contains(ClaveBusquedaApellido))
             return datos.SoloApellidos ?? string.Empty;
         
         // IMPORTANTE: Verificar "tipoidentificacion" ANTES de "identificacion" 
@@ -747,8 +754,8 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (nombreNormalizado.Contains("identificacion") || nombreNormalizado.Contains("numeroidentificacion") || nombreNormalizado.Contains("cedula"))
             return datos.NumeroIdentificacion ?? string.Empty;
         
-        if (nombreNormalizado.Contains("fecha") && nombreNormalizado.Contains("nacimiento"))
-            return datos.FechaNacimiento?.ToString("dd/MM/yyyy") ?? string.Empty;
+        if (nombreNormalizado.Contains(ClaveBusquedaFecha) && nombreNormalizado.Contains(ClaveBusquedaNacimiento))
+            return datos.FechaNacimiento?.ToString(FormatoFecha) ?? string.Empty;
         
         if (nombreNormalizado.Contains("direccion"))
             return datos.SolicitanteDireccion ?? string.Empty;
@@ -756,7 +763,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (nombreNormalizado.Contains("email") || nombreNormalizado.Contains("correo"))
             return datos.SolicitanteEmail ?? string.Empty;
         
-        if (nombreNormalizado.Contains("tipocuenta") || nombreNormalizado.Contains("tipocuenta"))
+        if (nombreNormalizado.Contains(ClaveBusquedaTipoCuenta) || nombreNormalizado.Contains(ClaveBusquedaTipoCuenta))
             return LimpiarTipoCuenta(datos.TipoCuenta ?? string.Empty);
         
         // Si no hay mapeo específico, intentar con reflexión usando NombresCompletos como fallback
@@ -772,7 +779,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         var nombreNormalizado = nombreBase.ToLowerInvariant();
         
         // Mapeos específicos primero (más específicos primero)
-        if (nombreNormalizado == "prmsolonombres" || nombreNormalizado == "solonombres")
+        if (nombreNormalizado == "prmsolonombres" || nombreNormalizado == ClaveBusquedaSoloNombres)
         {
             // Extraer solo nombres desde AseguradoNombresCompletos
             if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
@@ -787,7 +794,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             return string.Empty;
         }
         
-        if (nombreNormalizado == "prmsoloapellidos" || nombreNormalizado == "soloapellidos")
+        if (nombreNormalizado == "prmsoloapellidos" || nombreNormalizado == ClaveBusquedaSoloApellidos)
         {
             // Extraer solo apellidos desde AseguradoNombresCompletos
             if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
@@ -802,11 +809,11 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         }
         
         // Mapeos comunes
-        if (nombreNormalizado.Contains("nombre") || nombreNormalizado.Contains("nombrescompletos") || nombreNormalizado.Contains("nombrecompleto"))
+        if (nombreNormalizado.Contains(ClaveBusquedaNombre) || nombreNormalizado.Contains("nombrescompletos") || nombreNormalizado.Contains("nombrecompleto"))
             return datos.AseguradoNombresCompletos ?? string.Empty;
         
         // Extraer nombres y apellidos del asegurado si están disponibles
-        if (nombreNormalizado.Contains("apellido"))
+        if (nombreNormalizado.Contains(ClaveBusquedaApellido))
         {
             // Intentar extraer apellidos desde AseguradoNombresCompletos
             if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
@@ -834,12 +841,12 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (nombreNormalizado.Contains("identificacion") || nombreNormalizado.Contains("numeroidentificacion") || nombreNormalizado.Contains("cedula"))
             return datos.NumeroIdentificacion2 ?? datos.NumeroIdentificacion ?? string.Empty;
         
-        if (nombreNormalizado.Contains("fecha") && nombreNormalizado.Contains("nacimiento"))
+        if (nombreNormalizado.Contains(ClaveBusquedaFecha) && nombreNormalizado.Contains(ClaveBusquedaNacimiento))
         {
             // Para fecha de nacimiento del asegurado, usar FechaNacimiento del request
             // Si contratante != titular, puede que necesitemos obtenerla desde otra fuente
             // Por ahora usar FechaNacimiento disponible
-            return datos.FechaNacimiento?.ToString("dd/MM/yyyy") ?? string.Empty;
+            return datos.FechaNacimiento?.ToString(FormatoFecha) ?? string.Empty;
         }
         
         if (nombreNormalizado.Contains("email") || nombreNormalizado.Contains("correo"))
@@ -851,7 +858,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (nombreNormalizado.Contains("ciudad"))
             return datos.AseguradoCiudad ?? string.Empty;
         
-        if (nombreNormalizado.Contains("tipocuenta") || nombreNormalizado.Contains("tipocuenta"))
+        if (nombreNormalizado.Contains(ClaveBusquedaTipoCuenta) || nombreNormalizado.Contains(ClaveBusquedaTipoCuenta))
             return LimpiarTipoCuenta(datos.TipoCuenta ?? string.Empty);
         
         // Si no hay mapeo específico, intentar con AseguradoNombresCompletos como fallback
@@ -862,7 +869,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     /// Obtiene el valor de las variables de plan (prmC1-C4, prmE1-E4, prmEC1-EC4)
     /// Estas variables se marcan con "X" en ReemplazarVariablesEspeciales, pero también las buscamos aquí
     /// </summary>
-    private static string? ObtenerValorVariablePlan(string codigoLimpio, GenerarCertificadoRequest datos)
+    private static string? ObtenerValorVariablePlan(string codigoLimpio)
     {
         // Las variables de plan se procesan en ReemplazarVariablesEspeciales
         // Este método está aquí por si alguna variable no se procesó correctamente
@@ -933,7 +940,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             return datos.NumeroCuenta ?? string.Empty;
 
         if (EsVariableFecha(codigoVariable))
-            return DateTime.Now.ToString("dd/MM/yyyy");
+            return DateTime.Now.ToString(FormatoFecha);
 
         if (EsVariablePlan(codigoVariable))
             return datos.NombrePlan ?? string.Empty;
@@ -1123,7 +1130,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         var codigoLimpio = codigo.Trim('[', ']', '@').ToLowerInvariant();
         // Detectar variables como @prmTipoCuenta, @prmTipoCuentaTitular, @prmTipoCuentaAsegurado, etc.
-        return codigoLimpio.Contains("tipocuenta");
+        return codigoLimpio.Contains(ClaveBusquedaTipoCuenta);
     }
 
     private static bool EsVariableNumeroCuenta(string codigo)
@@ -1243,116 +1250,31 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         try
         {
             var nombreLimpio = LimpiarNombreVariable(codigoVariable);
-            
-            // Solo mapear al asegurado si:
-            // 1. Estamos en la sección "DATOS DEL ASEGURADO PRINCIPAL" (forzarMapeoAsegurado = true)
-            // 2. O si contratante ≠ titular y hay datos de asegurado (comportamiento legacy para compatibilidad)
-            bool contratanteDiferenteTitular = datos.idTipoCliente == 2;
-            bool tieneDatosAsegurado = !string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos) || 
-                                       (!string.IsNullOrWhiteSpace(datos.NumeroIdentificacion2) && 
-                                        datos.NumeroIdentificacion2 != datos.NumeroIdentificacion);
-            
-            // Solo aplicar mapeo al asegurado si estamos explícitamente en su sección
-            // Si forzarMapeoAsegurado es false, usar datos del contratante (comportamiento normal)
+            bool tieneDatosAsegurado = TieneDatosDeAsegurado(datos);
             var nombreLimpioLower = nombreLimpio.ToLowerInvariant();
-            
+
             if (forzarMapeoAsegurado && tieneDatosAsegurado)
             {
-                // Para nombres completos, usar AseguradoNombresCompletos
-                if ((nombreLimpioLower.Contains("nombrescompletos") || nombreLimpioLower.Contains("nombrecompleto") || 
-                     nombreLimpioLower == "nombres" || nombreLimpioLower == "nombre") &&
-                    !nombreLimpioLower.Contains("solicitante"))
+                var valorAsegurado = MapearVariableAseguradoPorNombre(nombreLimpioLower, datos);
+                if (valorAsegurado != null)
                 {
-                    if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-                        return datos.AseguradoNombresCompletos;
-                    return string.Empty;
-                }
-                
-                // Para apellidos, intentar extraer desde AseguradoNombresCompletos
-                if (nombreLimpioLower.Contains("apellido"))
-                {
-                    if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-                    {
-                        var partes = datos.AseguradoNombresCompletos.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                        if (partes.Length > 1)
-                        {
-                            // Asumir que los últimos elementos son apellidos
-                            return string.Join(" ", partes.Skip(Math.Max(1, partes.Length / 2)));
-                        }
-                    }
-                    return string.Empty;
-                }
-                
-                // Para nombres (sin apellidos), extraer desde AseguradoNombresCompletos
-                if (nombreLimpioLower.Contains("solonombres") || (nombreLimpioLower.Contains("nombres") && !nombreLimpioLower.Contains("completos")))
-                {
-                    if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-                    {
-                        var partes = datos.AseguradoNombresCompletos.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                        if (partes.Length > 0)
-                        {
-                            // Asumir que el primer elemento o la primera mitad son nombres
-                            var mitad = Math.Max(1, partes.Length / 2);
-                            return string.Join(" ", partes.Take(mitad));
-                        }
-                    }
-                    return string.Empty;
-                }
-                
-                // Para fecha de nacimiento, no tenemos el dato del asegurado en el request
-                // Retornar vacío por ahora
-                if (nombreLimpioLower.Contains("fecha") && nombreLimpioLower.Contains("nacimiento"))
-                {
-                    return string.Empty;
+                    return valorAsegurado;
                 }
             }
-            
-            // Continuar con búsqueda por reflexión normal (datos del contratante por defecto)
+
             var propiedades = typeof(GenerarCertificadoRequest).GetProperties(
                 System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
 
-            // Buscar coincidencia exacta
             var propiedad = BuscarPropiedadExacta(propiedades, nombreLimpio)
                          ?? BuscarPropiedadParcial(propiedades, nombreLimpio)
                          ?? BuscarPropiedadPorPalabras(propiedades, nombreLimpio);
 
-            // Si encontramos la propiedad y estamos en la sección del asegurado, usar sus datos
             if (propiedad != null && forzarMapeoAsegurado && tieneDatosAsegurado)
             {
-                var nombrePropiedadLower = propiedad.Name.ToLowerInvariant();
-                
-                // Si la propiedad es SoloNombres, SoloApellidos o FechaNacimiento, usar datos del asegurado
-                if (nombrePropiedadLower == "solonombres" || nombrePropiedadLower == "nombres")
+                var valorPropiedad = MapearPropiedadAsegurado(propiedad.Name.ToLowerInvariant(), datos);
+                if (valorPropiedad != null)
                 {
-                    if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-                    {
-                        var partes = datos.AseguradoNombresCompletos.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                        if (partes.Length > 0)
-                        {
-                            var mitad = Math.Max(1, partes.Length / 2);
-                            return string.Join(" ", partes.Take(mitad));
-                        }
-                    }
-                    return string.Empty;
-                }
-                
-                if (nombrePropiedadLower == "soloapellidos" || nombrePropiedadLower == "apellidos")
-                {
-                    if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-                    {
-                        var partes = datos.AseguradoNombresCompletos.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                        if (partes.Length > 1)
-                        {
-                            return string.Join(" ", partes.Skip(Math.Max(1, partes.Length / 2)));
-                        }
-                    }
-                    return string.Empty;
-                }
-                
-                if (nombrePropiedadLower == "fechanacimiento")
-                {
-                    // No tenemos FechaNacimiento del asegurado
-                    return string.Empty;
+                    return valorPropiedad;
                 }
             }
 
@@ -1362,6 +1284,110 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         {
             return string.Empty;
         }
+    }
+
+    /// <summary>
+    /// Verifica si el request contiene datos del asegurado diferentes al contratante.
+    /// </summary>
+    private static bool TieneDatosDeAsegurado(GenerarCertificadoRequest datos)
+    {
+        return !string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos) ||
+               (!string.IsNullOrWhiteSpace(datos.NumeroIdentificacion2) &&
+                datos.NumeroIdentificacion2 != datos.NumeroIdentificacion);
+    }
+
+    /// <summary>
+    /// Mapea variables de asegurado por nombre de variable cuando estamos en sección de asegurado.
+    /// Retorna null si no aplica ningún mapeo.
+    /// </summary>
+    private static string? MapearVariableAseguradoPorNombre(string nombreLimpioLower, GenerarCertificadoRequest datos)
+    {
+        if ((nombreLimpioLower.Contains("nombrescompletos") || nombreLimpioLower.Contains("nombrecompleto") ||
+             nombreLimpioLower == "nombres" || nombreLimpioLower == ClaveBusquedaNombre) &&
+            !nombreLimpioLower.Contains("solicitante"))
+        {
+            return datos.AseguradoNombresCompletos ?? string.Empty;
+        }
+
+        if (nombreLimpioLower.Contains(ClaveBusquedaApellido))
+        {
+            return ExtraerApellidosDesdeNombreCompleto(datos.AseguradoNombresCompletos);
+        }
+
+        if (nombreLimpioLower.Contains(ClaveBusquedaSoloNombres) || (nombreLimpioLower.Contains("nombres") && !nombreLimpioLower.Contains("completos")))
+        {
+            return ExtraerNombresDesdeNombreCompleto(datos.AseguradoNombresCompletos);
+        }
+
+        if (nombreLimpioLower.Contains(ClaveBusquedaFecha) && nombreLimpioLower.Contains(ClaveBusquedaNacimiento))
+        {
+            return string.Empty;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Mapea una propiedad encontrada por reflexión a datos del asegurado.
+    /// Retorna null si no aplica ningún mapeo especial.
+    /// </summary>
+    private static string? MapearPropiedadAsegurado(string nombrePropiedadLower, GenerarCertificadoRequest datos)
+    {
+        if (nombrePropiedadLower == ClaveBusquedaSoloNombres || nombrePropiedadLower == "nombres")
+        {
+            return ExtraerNombresDesdeNombreCompleto(datos.AseguradoNombresCompletos);
+        }
+
+        if (nombrePropiedadLower == ClaveBusquedaSoloApellidos || nombrePropiedadLower == "apellidos")
+        {
+            return ExtraerApellidosDesdeNombreCompleto(datos.AseguradoNombresCompletos);
+        }
+
+        if (nombrePropiedadLower == "fechanacimiento")
+        {
+            return string.Empty;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Extrae la primera mitad (nombres) de un nombre completo.
+    /// </summary>
+    private static string ExtraerNombresDesdeNombreCompleto(string? nombreCompleto)
+    {
+        if (string.IsNullOrWhiteSpace(nombreCompleto))
+        {
+            return string.Empty;
+        }
+
+        var partes = nombreCompleto.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var mitad = Math.Max(1, partes.Length / 2);
+        return string.Join(" ", partes.Take(mitad));
+    }
+
+    /// <summary>
+    /// Extrae la segunda mitad (apellidos) de un nombre completo.
+    /// </summary>
+    private static string ExtraerApellidosDesdeNombreCompleto(string? nombreCompleto)
+    {
+        if (string.IsNullOrWhiteSpace(nombreCompleto))
+        {
+            return string.Empty;
+        }
+
+        var partes = nombreCompleto.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length <= 1)
+        {
+            return string.Empty;
+        }
+
+        return string.Join(" ", partes.Skip(Math.Max(1, partes.Length / 2)));
     }
 
     private static string LimpiarNombreVariable(string codigoVariable) =>
@@ -1403,56 +1429,22 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         GenerarCertificadoRequest datos,
         bool forzarMapeoAsegurado = false)
     {
-        // Solo interceptar propiedades para mapearlas al asegurado si estamos en su sección
-        bool tieneDatosAsegurado = !string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos) || 
-                                   (!string.IsNullOrWhiteSpace(datos.NumeroIdentificacion2) && 
-                                    datos.NumeroIdentificacion2 != datos.NumeroIdentificacion);
-        
-        var nombrePropiedadLower = propiedad.Name.ToLowerInvariant();
-        
-        if (forzarMapeoAsegurado && tieneDatosAsegurado)
+        if (forzarMapeoAsegurado && TieneDatosDeAsegurado(datos))
         {
-            // Interceptar SoloNombres, SoloApellidos, FechaNacimiento para mapearlos al asegurado
-            if (nombrePropiedadLower == "solonombres")
+            var valorAsegurado = MapearPropiedadAsegurado(propiedad.Name.ToLowerInvariant(), datos);
+            if (valorAsegurado != null)
             {
-                if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-                {
-                    var partes = datos.AseguradoNombresCompletos.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                    if (partes.Length > 0)
-                    {
-                        var mitad = Math.Max(1, partes.Length / 2);
-                        return string.Join(" ", partes.Take(mitad));
-                    }
-                }
-                return string.Empty;
-            }
-            
-            if (nombrePropiedadLower == "soloapellidos")
-            {
-                if (!string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos))
-                {
-                    var partes = datos.AseguradoNombresCompletos.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                    if (partes.Length > 1)
-                    {
-                        return string.Join(" ", partes.Skip(Math.Max(1, partes.Length / 2)));
-                    }
-                }
-                return string.Empty;
-            }
-            
-            if (nombrePropiedadLower == "fechanacimiento")
-            {
-                // No tenemos FechaNacimiento del asegurado en el request
-                return string.Empty;
+                return valorAsegurado;
             }
         }
-        
+
+        var nombrePropiedadLower = propiedad.Name.ToLowerInvariant();
         var valor = propiedad.GetValue(datos);
         if (valor == null)
             return string.Empty;
 
         // Aplicar LimpiarTipoCuenta si la propiedad es TipoCuenta
-        if (nombrePropiedadLower.Contains("tipocuenta"))
+        if (nombrePropiedadLower.Contains(ClaveBusquedaTipoCuenta))
         {
             var valorString = valor.ToString() ?? string.Empty;
             return LimpiarTipoCuenta(valorString);
@@ -1460,7 +1452,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
         return valor switch
         {
-            DateTime fecha => fecha.ToString("dd/MM/yyyy"),
+            DateTime fecha => fecha.ToString(FormatoFecha),
             decimal numero => numero.ToString("F2"),
             double numero => numero.ToString("F2"),
             float numero => numero.ToString("F2"),
@@ -1649,7 +1641,7 @@ body {{
         }
 
         // [@prmFecha] → Fecha actual automática (SIEMPRE se reemplaza)
-        var fechaActual = DateTime.Now.ToString("dd/MM/yyyy");
+        var fechaActual = DateTime.Now.ToString(FormatoFecha);
         html = AplicarReemplazoBidireccional(html, "[@prmFecha]", fechaActual);
 
         // [@prmTipoIdentificacion2] → Versión corta del tipo de identificación
@@ -1671,7 +1663,7 @@ body {{
     /// Marca las variables de plan con "X" según el plan seleccionado
     /// Variables: @prmC1-C4 (Contenidos Plan A-D), @prmE1-E4 (Estructura Plan A-D), @prmEC1-EC4 (Estructura+Contenidos Plan A-D)
     /// </summary>
-    private string MarcarVariablesPlan(string html, GenerarCertificadoRequest datos)
+    private static string MarcarVariablesPlan(string html, GenerarCertificadoRequest datos)
     {
         if (string.IsNullOrWhiteSpace(datos.NombrePlan))
         {
@@ -1679,78 +1671,100 @@ body {{
         }
 
         var nombrePlan = datos.NombrePlan.Trim().ToUpperInvariant();
-        
-        // Determinar qué plan (A, B, C, D) basándose en el nombre
-        // Buscar patrones como "PLAN A", "PLAN B", "OPCIÓN A", "OPCION A", "OPCIÓN 1" (Plan A), etc.
-        char? planLetra = null;
-        
-        // Buscar "PLAN A", "OPCIÓN A", "OPCION A", "OPCIÓN 1", "OPCION 1", o que termine en " A" o " 1"
-        // También buscar solo "A" al final o después de espacios
-        if (nombrePlan.Contains("PLAN A") || nombrePlan.Contains("OPCIÓN A") || nombrePlan.Contains("OPCION A") || 
-            nombrePlan.Contains("OPCIÓN 1") || nombrePlan.Contains("OPCION 1") || 
-            nombrePlan.EndsWith(" A") || nombrePlan.EndsWith(" 1") || nombrePlan.EndsWith(" PLAN A") ||
-            nombrePlan.EndsWith('A') && !nombrePlan.EndsWith("LA") && !nombrePlan.EndsWith("DA") ||
-            Regex.IsMatch(nombrePlan, @"\bA\b", RegexOptions.None, TimeSpan.FromSeconds(1)) && !nombrePlan.Contains("PLAN B") && !nombrePlan.Contains("PLAN C") && !nombrePlan.Contains("PLAN D"))
-        {
-            planLetra = 'A';
-        }
-        else if (nombrePlan.Contains("PLAN B") || nombrePlan.Contains("OPCIÓN B") || nombrePlan.Contains("OPCION B") || 
-                 nombrePlan.Contains("OPCIÓN 2") || nombrePlan.Contains("OPCION 2") || 
-                 nombrePlan.EndsWith(" B") || nombrePlan.EndsWith(" 2") || nombrePlan.EndsWith(" PLAN B") ||
-                 nombrePlan.EndsWith('B') && !nombrePlan.EndsWith("LAB") ||
-                 Regex.IsMatch(nombrePlan, @"\bB\b", RegexOptions.None, TimeSpan.FromSeconds(1)))
-        {
-            planLetra = 'B';
-        }
-        else if (nombrePlan.Contains("PLAN C") || nombrePlan.Contains("OPCIÓN C") || nombrePlan.Contains("OPCION C") || 
-                 nombrePlan.Contains("OPCIÓN 3") || nombrePlan.Contains("OPCION 3") || 
-                 nombrePlan.EndsWith(" C") || nombrePlan.EndsWith(" 3") || nombrePlan.EndsWith(" PLAN C") ||
-                 nombrePlan.EndsWith('C') ||
-                 Regex.IsMatch(nombrePlan, @"\bC\b", RegexOptions.None, TimeSpan.FromSeconds(1)))
-        {
-            planLetra = 'C';
-        }
-        else if (nombrePlan.Contains("PLAN D") || nombrePlan.Contains("OPCIÓN D") || nombrePlan.Contains("OPCION D") || 
-                 nombrePlan.Contains("OPCIÓN 4") || nombrePlan.Contains("OPCION 4") || 
-                 nombrePlan.EndsWith(" D") || nombrePlan.EndsWith(" 4") || nombrePlan.EndsWith(" PLAN D") ||
-                 nombrePlan.EndsWith('D') ||
-                 Regex.IsMatch(nombrePlan, @"\bD\b", RegexOptions.None, TimeSpan.FromSeconds(1)))
-        {
-            planLetra = 'D';
-        }
+        var planLetra = DeterminarLetraPlan(nombrePlan);
 
         if (!planLetra.HasValue)
         {
-            return html; // No se pudo determinar el plan
+            return html;
         }
 
-        // Determinar tipo de cobertura basándose en las propiedades del catálogo (más confiable)
-        // Si tenemos las propiedades del catálogo, usarlas directamente
-        bool esContenidos = false;
-        bool esEstructura = false;
-        
+        var (esContenidos, esEstructura) = DeterminarTipoCobertura(datos, nombrePlan);
+        int indicePlan = planLetra.Value - 'A';
+
+        html = LimpiarVariablesPlan(html);
+
+        var prefijo = ObtenerPrefijoPlan(esContenidos, esEstructura, nombrePlan);
+        var variableMarcada = $"@prm{prefijo}{indicePlan + 1}";
+        html = AplicarReemplazoBidireccional(html, $"[{variableMarcada}]", "X");
+        html = AplicarReemplazoBidireccional(html, variableMarcada, "X");
+
+        return html;
+    }
+
+    /// <summary>
+    /// Determina la letra del plan (A, B, C, D) basándose en el nombre.
+    /// </summary>
+    private static char? DeterminarLetraPlan(string nombrePlan)
+    {
+        if (EsPlanLetra(nombrePlan, 'A', '1', "LA", "DA"))
+        {
+            return 'A';
+        }
+
+        if (EsPlanLetra(nombrePlan, 'B', '2', "LAB", null))
+        {
+            return 'B';
+        }
+
+        if (EsPlanLetra(nombrePlan, 'C', '3', null, null))
+        {
+            return 'C';
+        }
+
+        if (EsPlanLetra(nombrePlan, 'D', '4', null, null))
+        {
+            return 'D';
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Verifica si el nombre del plan coincide con una letra/número específico.
+    /// </summary>
+    private static bool EsPlanLetra(string nombrePlan, char letra, char numero, string? sufijoBloqueado1, string? sufijoBloqueado2)
+    {
+        if (nombrePlan.Contains($"PLAN {letra}") || nombrePlan.Contains($"OPCIÓN {letra}") || nombrePlan.Contains($"OPCION {letra}") ||
+            nombrePlan.Contains($"OPCIÓN {numero}") || nombrePlan.Contains($"OPCION {numero}") ||
+            nombrePlan.EndsWith($" {letra}") || nombrePlan.EndsWith($" {numero}") || nombrePlan.EndsWith($" PLAN {letra}"))
+        {
+            return true;
+        }
+
+        if (nombrePlan.EndsWith(letra))
+        {
+            if (sufijoBloqueado1 != null && nombrePlan.EndsWith(sufijoBloqueado1))
+                return false;
+            if (sufijoBloqueado2 != null && nombrePlan.EndsWith(sufijoBloqueado2))
+                return false;
+            return true;
+        }
+
+        return Regex.IsMatch(nombrePlan, $@"\b{letra}\b", RegexOptions.None, TimeSpan.FromSeconds(1));
+    }
+
+    /// <summary>
+    /// Determina el tipo de cobertura (contenidos/estructura) desde el catálogo o el nombre del plan.
+    /// </summary>
+    private static (bool EsContenidos, bool EsEstructura) DeterminarTipoCobertura(GenerarCertificadoRequest datos, string nombrePlan)
+    {
         if (datos.IsContentCovered.HasValue || datos.IsStructureCovered.HasValue)
         {
-            // Usar propiedades del catálogo (más confiable)
-            esContenidos = datos.IsContentCovered == true;
-            esEstructura = datos.IsStructureCovered == true;
+            return (datos.IsContentCovered == true, datos.IsStructureCovered == true);
         }
-        else
-        {
-            // Fallback: determinar tipo de cobertura basándose en el nombre del plan
-            // Buscar palabras clave: "CONTENIDOS", "ESTRUCTURA", "EDIFICACIÓN", "CONSTRUCCIÓN", "+", "Y"
-            esContenidos = nombrePlan.Contains("CONTENIDO") || nombrePlan.Contains("CONTENIDOS") || nombrePlan.Contains("CONTENID");
-            esEstructura = nombrePlan.Contains("ESTRUCTURA") || nombrePlan.Contains("EDIFICACIÓN") || nombrePlan.Contains("EDIFICACION") || 
-                           nombrePlan.Contains("CONSTRUCCIÓN") || nombrePlan.Contains("CONSTRUCCION") || nombrePlan.Contains("EDIFICAC");
-        }
-        
-        // Verificar si tiene ambos tipos (estructura + contenidos o contenidos + estructura)
-        bool tieneAmbos = esContenidos && esEstructura;
-        
-        int indicePlan = planLetra.Value - 'A'; // A=0, B=1, C=2, D=3
 
-        // Limpiar todas las variables de plan primero (ponerlas vacías)
-        // Intentar con ambos formatos: [@prmC1] y @prmC1
+        bool esContenidos = nombrePlan.Contains("CONTENIDO") || nombrePlan.Contains("CONTENIDOS") || nombrePlan.Contains("CONTENID");
+        bool esEstructura = nombrePlan.Contains("ESTRUCTURA") || nombrePlan.Contains("EDIFICACIÓN") || nombrePlan.Contains("EDIFICACION") ||
+                            nombrePlan.Contains("CONSTRUCCIÓN") || nombrePlan.Contains("CONSTRUCCION") || nombrePlan.Contains("EDIFICAC");
+
+        return (esContenidos, esEstructura);
+    }
+
+    /// <summary>
+    /// Limpia todas las variables de plan (C1-C4, E1-E4, EC1-EC4) dejándolas vacías.
+    /// </summary>
+    private static string LimpiarVariablesPlan(string html)
+    {
         for (int i = 1; i <= 4; i++)
         {
             html = AplicarReemplazoBidireccional(html, $"[@prmC{i}]", string.Empty);
@@ -1761,51 +1775,33 @@ body {{
             html = AplicarReemplazoBidireccional(html, $"@prmEC{i}", string.Empty);
         }
 
-        // Marcar la variable correspondiente con "X"
-        // Intentar con ambos formatos: [@prmC1] y @prmC1
-        string variableMarcada = string.Empty;
-        if (tieneAmbos || (esContenidos && esEstructura))
+        return html;
+    }
+
+    /// <summary>
+    /// Determina el prefijo de la variable de plan según el tipo de cobertura.
+    /// </summary>
+    private static string ObtenerPrefijoPlan(bool esContenidos, bool esEstructura, string nombrePlan)
+    {
+        if (esContenidos && esEstructura)
         {
-            // Estructura + Contenidos
-            variableMarcada = $"@prmEC{indicePlan + 1}";
-            html = AplicarReemplazoBidireccional(html, $"[{variableMarcada}]", "X");
-            html = AplicarReemplazoBidireccional(html, variableMarcada, "X");
-        }
-        else if (esContenidos && !esEstructura)
-        {
-            // Solo Contenidos
-            variableMarcada = $"@prmC{indicePlan + 1}";
-            html = AplicarReemplazoBidireccional(html, $"[{variableMarcada}]", "X");
-            html = AplicarReemplazoBidireccional(html, variableMarcada, "X");
-        }
-        else if (esEstructura && !esContenidos)
-        {
-            // Solo Estructura
-            variableMarcada = $"@prmE{indicePlan + 1}";
-            html = AplicarReemplazoBidireccional(html, $"[{variableMarcada}]", "X");
-            html = AplicarReemplazoBidireccional(html, variableMarcada, "X");
-        }
-        else
-        {
-            // Si no se puede determinar, intentar inferir desde el contexto
-            // Por defecto, si tiene "EDIFICACIÓN" o "CONSTRUCCIÓN", es Estructura
-            if (nombrePlan.Contains("EDIFICACIÓN") || nombrePlan.Contains("EDIFICACION") || 
-                nombrePlan.Contains("CONSTRUCCIÓN") || nombrePlan.Contains("CONSTRUCCION"))
-            {
-                variableMarcada = $"@prmE{indicePlan + 1}";
-                html = AplicarReemplazoBidireccional(html, $"[{variableMarcada}]", "X");
-                html = AplicarReemplazoBidireccional(html, variableMarcada, "X");
-            }
-            else
-            {
-                // Por defecto, asumir Contenidos
-                variableMarcada = $"@prmC{indicePlan + 1}";
-                html = AplicarReemplazoBidireccional(html, $"[{variableMarcada}]", "X");
-                html = AplicarReemplazoBidireccional(html, variableMarcada, "X");
-            }
+            return "EC";
         }
 
-        return html;
+        if (esContenidos)
+        {
+            return "C";
+        }
+
+        if (esEstructura)
+        {
+            return "E";
+        }
+
+        bool esEdificacion = nombrePlan.Contains("EDIFICACIÓN") || nombrePlan.Contains("EDIFICACION") ||
+                             nombrePlan.Contains("CONSTRUCCIÓN") || nombrePlan.Contains("CONSTRUCCION");
+
+        return esEdificacion ? "E" : "C";
     }
 
     private static string LimpiarHtml(string html)
@@ -1945,46 +1941,65 @@ body {{
     private static string AplicarReemplazoBidireccional(string html, string codigoVariable, string valorFinal)
     {
         var htmlOriginal = html;
-        
-        // Normalizar el código de variable: remover espacios y normalizar formato
         var codigoNormalizado = codigoVariable.Trim();
-        
-        // Extraer el código base sin corchetes ni @
         var codigoBase = codigoNormalizado.TrimStart('[').TrimEnd(']').TrimStart('@').Trim();
-        
-        // Normalizar valorFinal - si es null, convertir a string vacío para permitir reemplazo
         var valorParaReemplazar = valorFinal ?? string.Empty;
-        
-        // Generar todas las variantes posibles del código de variable
-        var variantes = new List<string>();
-        
-        // Variante 1: Formato exacto tal como viene
-        variantes.Add(codigoNormalizado);
-        
-        // Variante 2: Con corchetes [@prmX] o [prmX]
+
+        html = IntentarReemplazoDirecto(html, codigoNormalizado, valorParaReemplazar);
+        if (html != htmlOriginal)
+        {
+            return html;
+        }
+
+        var variantes = GenerarVariantesVariable(codigoNormalizado, codigoBase);
+        html = IntentarReemplazoPorVariantes(html, variantes, valorParaReemplazar);
+        if (html != htmlOriginal)
+        {
+            return html;
+        }
+
+        return IntentarReemplazoFlexible(html, codigoBase, valorParaReemplazar);
+    }
+
+    /// <summary>
+    /// Intenta reemplazo directo case-insensitive con el código exacto.
+    /// </summary>
+    private static string IntentarReemplazoDirecto(string html, string codigoNormalizado, string valorParaReemplazar)
+    {
+        if (html.Contains(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
+        {
+            return html.Replace(codigoNormalizado, valorParaReemplazar, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return html;
+    }
+
+    /// <summary>
+    /// Genera todas las variantes posibles del código de variable (con/sin corchetes, con/sin @, con espacios).
+    /// </summary>
+    private static List<string> GenerarVariantesVariable(string codigoNormalizado, string codigoBase)
+    {
+        var variantes = new List<string> { codigoNormalizado };
+
         if (!codigoNormalizado.StartsWith('[') || !codigoNormalizado.EndsWith(']'))
         {
             variantes.Add($"[{codigoNormalizado}]");
-            // También agregar con @ si no lo tiene
             if (!codigoNormalizado.Contains('@'))
             {
                 variantes.Add($"[@{codigoNormalizado}]");
             }
         }
-        
-        // Variante 3: Sin corchetes @prmX o prmX
+
         if (codigoNormalizado.StartsWith('[') && codigoNormalizado.EndsWith(']'))
         {
             var sinCorchetes = codigoNormalizado.TrimStart('[').TrimEnd(']');
             variantes.Add(sinCorchetes);
-            // Si no tiene @, agregar versión con @
             if (!sinCorchetes.StartsWith('@'))
             {
                 variantes.Add($"@{sinCorchetes}");
             }
         }
-        
-        // Variante 4: Sin @ al inicio pero con corchetes [prmX]
+
         if (codigoNormalizado.Contains('@'))
         {
             var sinArroba = codigoNormalizado.Replace("@", "").Trim();
@@ -1992,15 +2007,11 @@ body {{
             {
                 if (!variantes.Contains(sinArroba))
                     variantes.Add(sinArroba);
-                if (!sinArroba.StartsWith('['))
-                {
-                    if (!variantes.Contains($"[{sinArroba}]"))
-                        variantes.Add($"[{sinArroba}]");
-                }
+                if (!sinArroba.StartsWith('[') && !variantes.Contains($"[{sinArroba}]"))
+                    variantes.Add($"[{sinArroba}]");
             }
         }
-        
-        // Variante 5: Con espacios alrededor: [ @prmX ], [ prmX ], etc.
+
         if (codigoNormalizado.StartsWith('[') && codigoNormalizado.EndsWith(']'))
         {
             var contenido = codigoNormalizado.TrimStart('[').TrimEnd(']');
@@ -2014,71 +2025,62 @@ body {{
             variantes.Add($"[{codigoNormalizado} ]");
             variantes.Add($"[ {codigoNormalizado}]");
         }
-        
-        // Variante 6: Solo el código base sin nada
+
         variantes.Add(codigoBase);
         variantes.Add($"[{codigoBase}]");
         variantes.Add($"@{codigoBase}");
         variantes.Add($"[@{codigoBase}]");
-        
-        // PRIMERO: Intentar reemplazo directo con el código exacto del catálogo (más rápido y preciso)
-        // Esto maneja casos donde el formato coincide exactamente
-        if (html.Contains(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
+
+        return variantes;
+    }
+
+    /// <summary>
+    /// Intenta reemplazo por cada variante generada usando regex case-insensitive.
+    /// </summary>
+    private static string IntentarReemplazoPorVariantes(string html, List<string> variantes, string valorParaReemplazar)
+    {
+        foreach (var variante in variantes.Distinct().OrderByDescending(v => v.Length))
         {
-            html = html.Replace(codigoNormalizado, valorParaReemplazar, StringComparison.OrdinalIgnoreCase);
-            if (html != htmlOriginal)
+            var varianteEscapada = Regex.Escape(variante);
+            var regexVariante = new Regex(varianteEscapada, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+            if (!regexVariante.IsMatch(html))
+            {
+                continue;
+            }
+
+            var htmlAntes = html;
+            html = regexVariante.Replace(html, valorParaReemplazar);
+            if (html != htmlAntes)
             {
                 return html;
             }
         }
-        
-        // SEGUNDO: Aplicar reemplazo para cada variante usando expresiones regulares (case-insensitive)
-        // IMPORTANTE: Procesar de más específico a menos específico (orden inverso por longitud)
-        foreach (var variante in variantes.Distinct().OrderByDescending(v => v.Length))
+
+        return html;
+    }
+
+    /// <summary>
+    /// Intenta reemplazo con regex flexible que maneja espacios opcionales y formatos mixtos.
+    /// </summary>
+    private static string IntentarReemplazoFlexible(string html, string codigoBase, string valorParaReemplazar)
+    {
+        var patronConCorchetes = $@"\[\s*@?\s*{Regex.Escape(codigoBase)}\s*\]";
+        var regexConCorchetes = new Regex(patronConCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+        if (regexConCorchetes.IsMatch(html))
         {
-            // Escapar caracteres especiales para regex
-            var varianteEscapada = Regex.Escape(variante);
-            var regexVariante = new Regex(varianteEscapada, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-            
-            if (regexVariante.IsMatch(html))
-            {
-                var htmlAntesVariante = html;
-                html = regexVariante.Replace(html, valorParaReemplazar);
-                // Si se hizo el reemplazo, salir del bucle para evitar reemplazos múltiples
-                if (html != htmlAntesVariante)
-                {
-                    break;
-                }
-            }
+            return regexConCorchetes.Replace(html, valorParaReemplazar);
         }
-        
-        // TERCERO: Si aún no se reemplazó, intentar con expresión regular más flexible para buscar variantes con espacios opcionales
-        if (html == htmlOriginal)
+
+        var patronSinCorchetes = $@"@?\s*{Regex.Escape(codigoBase)}(?=\s|>|</|$|[^a-zA-Z0-9])";
+        var regexSinCorchetes = new Regex(patronSinCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+        if (regexSinCorchetes.IsMatch(html))
         {
-            // Patrón más flexible que busca el código base con cualquier combinación de corchetes, @ y espacios
-            // Ejemplos que debe encontrar: [@prmX], [ @prmX ], [prmX], @prmX, prmX, [ prmX ], etc.
-            // Buscar patrones con corchetes primero: [@prmX], [ @prmX ], [prmX], [ prmX ]
-            var patronConCorchetes = $@"\[\s*@?\s*{Regex.Escape(codigoBase)}\s*\]";
-            var regexConCorchetes = new Regex(patronConCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-            
-            if (regexConCorchetes.IsMatch(html))
-            {
-                html = regexConCorchetes.Replace(html, valorParaReemplazar);
-            }
-            else
-            {
-                // Si no se encontró con corchetes, buscar sin corchetes pero con límites de palabra
-                // Buscar @prmX o prmX pero asegurarse de que no sea parte de otra palabra
-                var patronSinCorchetes = $@"@?\s*{Regex.Escape(codigoBase)}(?=\s|>|</|$|[^a-zA-Z0-9])";
-                var regexSinCorchetes = new Regex(patronSinCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-                
-                if (regexSinCorchetes.IsMatch(html))
-                {
-                    html = regexSinCorchetes.Replace(html, valorParaReemplazar);
-                }
-            }
+            return regexSinCorchetes.Replace(html, valorParaReemplazar);
         }
-        
+
         return html;
     }
 

@@ -81,13 +81,16 @@ public class ObtenerDatosAdicionalesBienesCasoDeUso : IObtenerDatosAdicionalesBi
         Venta venta,
         CancellationToken cancellationToken)
     {
-        var datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
+        await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
         
-        return await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
-            venta,
+        var repositorios = new DatosBienesEnriquecerHelper.RepositoriosBienes(
             _dependenciasAdicionales.ContactoRepositorio,
             _dependenciasAdicionales.ClienteRepositorio,
-            _repositorios.IntervinienteRepositorio,
+            _repositorios.IntervinienteRepositorio);
+
+        return await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
+            venta,
+            repositorios,
             async (codigo, ct) => await Task.FromResult<Guid?>(null),
             async (codigo, ct) => await Task.FromResult<string?>(null),
             _loggerEventGrid,

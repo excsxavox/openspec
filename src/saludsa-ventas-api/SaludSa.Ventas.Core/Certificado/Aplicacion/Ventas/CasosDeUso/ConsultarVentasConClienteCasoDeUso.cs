@@ -360,6 +360,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         var tipoVentaPorIdCatalogo = await ObtenerDiccionarioTipoVentaAsync(cancellationToken);
         var (estadoPorIdCatalogo, estadoPorCodigo) = await ObtenerDiccionariosEstadoVentaAsync(cancellationToken);
 
+        var resolucion = new DiccionariosResolucion(
+            tipoCuentaPorVenta, tipoVentaPorIdCatalogo, estadoPorIdCatalogo, estadoPorCodigo);
+
         return MapearVentasIndividuales(
             ventas,
             companiaSponsorDict,
@@ -367,10 +370,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             zonificacionPorSponsor,
             clientesDict,
             vendedoresDict,
-            tipoCuentaPorVenta,
-            tipoVentaPorIdCatalogo,
-            estadoPorIdCatalogo,
-            estadoPorCodigo);
+            resolucion);
     }
 
     /// <summary>
@@ -508,10 +508,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)> zonificacionPorSponsor,
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
         Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)> vendedoresDict,
-        Dictionary<Guid, (string? IdCatTipoMetodoPago, string? TipoDeCuenta)> tipoCuentaPorVenta,
-        IReadOnlyDictionary<Guid, string> tipoVentaPorIdCatalogo,
-        IReadOnlyDictionary<Guid, string> estadoPorIdCatalogo,
-        IReadOnlyDictionary<string, string> estadoPorCodigo)
+        DiccionariosResolucion resolucion)
     {
         return ventas.Select(venta =>
         {
@@ -522,9 +519,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             var catalogosContext = new CatalogosContext(productosDict, gruposProductoDict, planesCompletosDict);
             var zonificacionContext = new ZonificacionContext(nombresZonasDict, nombresLugaresDict);
 
-            var (idCatTipoMetodoPago, tipoDeCuenta) = tipoCuentaPorVenta.TryGetValue(venta.IdVentas, out var tc) ? tc : (null, null);
-            var (idCatTipoVenta, tipoDeVenta) = ResolverTipoVenta(venta.IdCatTipoVenta, tipoVentaPorIdCatalogo);
-            var estado = ResolverEstado(venta.IdCatEstado, estadoPorIdCatalogo, estadoPorCodigo);
+            var (idCatTipoMetodoPago, tipoDeCuenta) = resolucion.TipoCuentaPorVenta.TryGetValue(venta.IdVentas, out var tc) ? tc : (null, null);
+            var (idCatTipoVenta, tipoDeVenta) = ResolverTipoVenta(venta.IdCatTipoVenta, resolucion.TipoVentaPorIdCatalogo);
+            var estado = ResolverEstado(venta.IdCatEstado, resolucion.EstadoPorIdCatalogo, resolucion.EstadoPorCodigo);
 
             var datosCatalogo = new DatosCatalogoVenta(
                 idCatTipoMetodoPago, tipoDeCuenta, idCatTipoVenta, tipoDeVenta, estado);
@@ -801,6 +798,15 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         string? IdCatTipoVenta,
         string? TipoDeVenta,
         string? Estado);
+
+    /// <summary>
+    /// Agrupa los diccionarios de resolución de catálogos usados durante el mapeo de ventas.
+    /// </summary>
+    private sealed record DiccionariosResolucion(
+        Dictionary<Guid, (string? IdCatTipoMetodoPago, string? TipoDeCuenta)> TipoCuentaPorVenta,
+        IReadOnlyDictionary<Guid, string> TipoVentaPorIdCatalogo,
+        IReadOnlyDictionary<Guid, string> EstadoPorIdCatalogo,
+        IReadOnlyDictionary<string, string> EstadoPorCodigo);
 
     /// <summary>
     /// Mapea una venta individual agregando información de clientes, vendedores, catálogos, zonas y lugares

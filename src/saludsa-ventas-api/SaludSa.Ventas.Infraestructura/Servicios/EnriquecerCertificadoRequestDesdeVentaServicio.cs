@@ -103,9 +103,12 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             esPersona, idTipoCliente, datosAdicionales, datosBase.DatosTitular,
             datosBase.IntervinienteFacturacion);
 
+        var datosEmpresa = new DatosEmpresaCliente(idEmpresa, idTipoCliente);
+        var datosPlan = new DatosPlanCertificado(nombrePlan, isContentCovered, isStructureCovered);
+
         return ConstruirRequestSinRegistro(
-            venta, request, idEmpresa, idTipoCliente, datosBase, datosIdentificacion,
-            datosAdicionales, nombrePlan, isContentCovered, isStructureCovered);
+            venta, request, datosEmpresa, datosBase, datosIdentificacion,
+            datosAdicionales, datosPlan);
     }
 
     /// <summary>
@@ -418,14 +421,14 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// </summary>
     private static GenerarCertificadoRequest ConstruirRequestSinRegistro(
         Venta venta, GenerarCertificadoDesdeVentaRequest request,
-        int? idEmpresa, long idTipoCliente,
+        DatosEmpresaCliente datosEmpresa,
         DatosBaseSinRegistro datosBase, DatosIdentificacionSolicitante datosId,
         DatosAdicionalesCertificado datosAdicionales,
-        string? nombrePlan, bool? isContentCovered, bool? isStructureCovered)
+        DatosPlanCertificado datosPlan)
     {
         return new GenerarCertificadoRequest(
-            idEmpresa: idEmpresa.HasValue ? (long?)idEmpresa.Value : null,
-            idTipoCliente: idTipoCliente,
+            idEmpresa: datosEmpresa.IdEmpresa.HasValue ? (long?)datosEmpresa.IdEmpresa.Value : null,
+            idTipoCliente: datosEmpresa.IdTipoCliente,
             idPlan: venta.IdPlan,
             idTipoPago: datosBase.IdTipoPago,
             IdGrupoProducto: venta.IdGrupoProducto,
@@ -437,9 +440,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             TipoIdentificacion2: datosId.TipoIdentificacion2 ?? datosId.DatosSolicitante.TipoIdentificacion2,
             NumeroIdentificacion2: datosId.NumeroIdentificacion2,
             FechaNacimiento: datosId.FechaNacimiento,
-            NombrePlan: nombrePlan,
-            IsContentCovered: isContentCovered,
-            IsStructureCovered: isStructureCovered,
+            NombrePlan: datosPlan.NombrePlan,
+            IsContentCovered: datosPlan.IsContentCovered,
+            IsStructureCovered: datosPlan.IsStructureCovered,
             NumeroPoliza: datosBase.NumeroPoliza,
             PrecioMensual: venta.Monto,
             HtmlCoberturas: null,
@@ -713,7 +716,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
             return variable?.Descripcion;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested == false)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             // Timeout específico - no es crítico, continuar sin el nombre de la ciudad
             return null;
@@ -3181,10 +3184,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
         var materialesCatalogo = await ObtenerCatalogoMaterialesDesdeJsonAsync(cancellationToken);
         
-        if (materialesCatalogo == null || materialesCatalogo.Count == 0)
-        {
-        }
-
         return materialesCatalogo;
     }
 

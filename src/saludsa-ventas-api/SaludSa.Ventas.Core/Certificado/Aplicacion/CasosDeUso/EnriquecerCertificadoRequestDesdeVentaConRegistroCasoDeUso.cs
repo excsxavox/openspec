@@ -81,16 +81,19 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         await GuardarIdContratoAffinitySiAplicaAsync(request.IdVentas, resultadoRegistro.IdContratoAffinity, cancellationToken);
 
         var nombrePlan = ValidarYObtenerNombrePlan(plan.NombrePlanDesdeCatalogo, venta.IdVentas);
+        var datosRegistroPlan = new DatosRegistroPlanCertificado(
+            resultadoRegistro.NumeroCertificado,
+            resultadoRegistro.IdContratoAffinity,
+            nombrePlan,
+            coberturas.IsContentCovered,
+            coberturas.IsStructureCovered);
+
         var datosRequestConRegistro = ConstruirDatosRequestConRegistro(
             request,
             venta,
             idEmpresa,
             datosRegistro,
-            resultadoRegistro.NumeroCertificado,
-            resultadoRegistro.IdContratoAffinity,
-            nombrePlan,
-            coberturas.IsContentCovered,
-            coberturas.IsStructureCovered,
+            datosRegistroPlan,
             idUsuario,
             datosAdicionales);
 
@@ -452,11 +455,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     /// <param name="venta">Venta origen</param>
     /// <param name="idEmpresa">IdAffinity de empresa</param>
     /// <param name="datosRegistro">Datos usados para registro</param>
-    /// <param name="numeroCertificado">Número de certificado generado</param>
-    /// <param name="idContratoAffinity">Id de contrato generado</param>
-    /// <param name="nombrePlan">Nombre del plan</param>
-    /// <param name="isContentCovered">Cobertura de contenido</param>
-    /// <param name="isStructureCovered">Cobertura de estructura</param>
+    /// <param name="datosRegistroPlan">Datos del registro en Affinity y del plan agrupados</param>
     /// <param name="idUsuario">Identificador del usuario</param>
     /// <param name="datosAdicionales">Datos adicionales calculados</param>
     /// <returns>Contrato de datos para construcción del request</returns>
@@ -465,11 +464,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         Venta venta,
         int idEmpresa,
         DatosRegistroAffinity datosRegistro,
-        string? numeroCertificado,
-        long? idContratoAffinity,
-        string nombrePlan,
-        bool? isContentCovered,
-        bool? isStructureCovered,
+        DatosRegistroPlanCertificado datosRegistroPlan,
         Guid? idUsuario,
         DatosAdicionalesConRegistro datosAdicionales)
     {
@@ -478,11 +473,11 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             Venta: venta,
             IdEmpresa: idEmpresa,
             DatosRegistro: datosRegistro,
-            NumeroCertificado: numeroCertificado,
-            IdContratoAffinity: idContratoAffinity,
-            PlanNombre: nombrePlan,
-            IsContentCovered: isContentCovered,
-            IsStructureCovered: isStructureCovered,
+            NumeroCertificado: datosRegistroPlan.NumeroCertificado,
+            IdContratoAffinity: datosRegistroPlan.IdContratoAffinity,
+            PlanNombre: datosRegistroPlan.NombrePlan,
+            IsContentCovered: datosRegistroPlan.IsContentCovered,
+            IsStructureCovered: datosRegistroPlan.IsStructureCovered,
             IdUsuario: idUsuario,
             DatosContratante: datosAdicionales.DatosContratante,
             AseguradoNombresCompletos: datosAdicionales.AseguradoNombresCompletos,
@@ -673,11 +668,14 @@ ORDER BY cd.Orden";
             venta.IdClienteTipoContratante,
             cancellationToken);
 
-        return await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
-            venta,
+        var repositorios = new DatosBienesEnriquecerHelper.RepositoriosBienes(
             _dependenciasAdicionales.ContactoRepositorio,
             _dependenciasAdicionales.ClienteRepositorio,
-            _repositorios.IntervinienteRepositorio,
+            _repositorios.IntervinienteRepositorio);
+
+        return await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
+            venta,
+            repositorios,
             ObtenerGuidTipoContactoDesdeCatalogoAsync,
             ObtenerNombreCiudadDesdeCatalogoAsync,
             _loggerEventGrid,
