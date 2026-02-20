@@ -62,6 +62,72 @@ public class AffinityClienteOptionsPruebasUnitarias
         Assert.Null(opciones.BaseUrl);
     }
 
+    [Fact]
+    public void AffinityClienteOptions_Propiedades_DeberianPermitirAsignacionIndividual()
+    {
+        // Arrange
+        var opciones = new AffinityClienteOptions();
+
+        // Act
+        opciones.Username = "user1";
+        opciones.Password = "pass1";
+        opciones.BaseUrl = "https://api.test1.com";
+
+        // Assert
+        Assert.Equal("user1", opciones.Username);
+        Assert.Equal("pass1", opciones.Password);
+        Assert.Equal("https://api.test1.com", opciones.BaseUrl);
+
+        // Act - Reasignar valores
+        opciones.Username = "user2";
+        opciones.Password = "pass2";
+        opciones.BaseUrl = "https://api.test2.com";
+
+        // Assert
+        Assert.Equal("user2", opciones.Username);
+        Assert.Equal("pass2", opciones.Password);
+        Assert.Equal("https://api.test2.com", opciones.BaseUrl);
+    }
+
+    [Fact]
+    public void AffinityClienteOptions_Propiedades_DeberianPermitirAsignacionDeCadenasVacias()
+    {
+        // Arrange
+        var opciones = new AffinityClienteOptions
+        {
+            Username = "initial-user",
+            Password = "initial-pass",
+            BaseUrl = "https://initial.test"
+        };
+
+        // Act
+        opciones.Username = string.Empty;
+        opciones.Password = string.Empty;
+        opciones.BaseUrl = string.Empty;
+
+        // Assert
+        Assert.Equal(string.Empty, opciones.Username);
+        Assert.Equal(string.Empty, opciones.Password);
+        Assert.Equal(string.Empty, opciones.BaseUrl);
+    }
+
+    [Fact]
+    public void AffinityClienteOptions_Propiedades_DeberianPermitirAsignacionDeCadenasConEspacios()
+    {
+        // Arrange
+        var opciones = new AffinityClienteOptions();
+
+        // Act
+        opciones.Username = "  user  ";
+        opciones.Password = "  pass  ";
+        opciones.BaseUrl = "  https://api.test  ";
+
+        // Assert
+        Assert.Equal("  user  ", opciones.Username);
+        Assert.Equal("  pass  ", opciones.Password);
+        Assert.Equal("  https://api.test  ", opciones.BaseUrl);
+    }
+
     #endregion
 
     #region Validaciones en Constructor de AffinityClienteAdapter
