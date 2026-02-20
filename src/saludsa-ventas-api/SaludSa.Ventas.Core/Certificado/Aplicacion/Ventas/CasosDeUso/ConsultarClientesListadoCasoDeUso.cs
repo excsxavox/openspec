@@ -268,6 +268,12 @@ public class ConsultarClientesListadoCasoDeUso
             IdsClientes: idsClientes);
         var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtrosVentas, cancellationToken);
         
+        // Asegurar que nunca sea null usando null-coalescing
+        if (ventas == null)
+        {
+            return ventasPorCliente;
+        }
+        
         foreach (var venta in ventas)
         {
             // Agregar a contratante

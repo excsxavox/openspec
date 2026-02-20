@@ -289,11 +289,11 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
 
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
-                It.IsAny<ConsultarClientesFiltros>(),
+                It.Is<ConsultarClientesFiltros>(f => f.Busqueda == "Carlos"),
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((new List<ClienteEntidad> { clienteCoincide, clienteNoCoincide }, 2));
+            .ReturnsAsync((new List<ClienteEntidad> { clienteCoincide }, 1));
 
         _mockVentaRepositorio
             .Setup(r => r.ConsultarTodosAsync(
