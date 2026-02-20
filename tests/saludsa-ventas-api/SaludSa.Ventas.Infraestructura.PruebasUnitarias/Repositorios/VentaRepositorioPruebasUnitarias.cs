@@ -57,7 +57,7 @@ public class VentaRepositorioPruebasUnitarias
         int idPlan,
         string idCatEstado)
     {
-        return new Venta
+        var venta = new Venta
         {
             IdVentas = Guid.NewGuid(),
             IdCompania = idCompania,
@@ -75,10 +75,10 @@ public class VentaRepositorioPruebasUnitarias
             IdLugar = idLugar,
             Monto = 100,
             IdCatPeriodicidadPago = "MENSUAL",
-            IdCatPeriodo = "2025",
-            FechaCreacion = DateTime.UtcNow.AddDays(-1),
-            FechaModificacion = DateTime.UtcNow
+            IdCatPeriodo = "2025"
         };
+        venta.MarcarCreacion("test");
+        return venta;
     }
 
     #region Constructor
