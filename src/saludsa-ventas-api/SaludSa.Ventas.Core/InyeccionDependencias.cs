@@ -14,6 +14,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
@@ -125,6 +126,9 @@ public static class InyeccionDependencias
         services.AddScoped<IGenerarCertificadoCasoDeUso, GenerarCertificadoCasoDeUso>();
         services.AddScoped<IObtenerCertificadoExistenteCasoDeUso, ObtenerCertificadoExistenteCasoDeUso>();
         services.AddScoped<IProcesarSalidaPdfCasoDeUso, ProcesarSalidaPdfCasoDeUso>();
+        services.AddScoped(sp => new ServiciosEnriquecimientoCertificado(
+            sp.GetRequiredService<IEnriquecerCertificadoRequestDesdeVentaServicio>(),
+            sp.GetRequiredService<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>()));
         services.AddScoped<IOrquestarGeneracionCertificadoCasoDeUso, OrquestarGeneracionCertificadoCasoDeUso>();
         
         // Servicios de aplicación de Certificados (orquestadores)

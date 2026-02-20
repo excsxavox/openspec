@@ -1,6 +1,5 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Menu.Api.PuntosFinales.Salud.v1;
 
@@ -11,20 +10,11 @@ namespace SaludSa.Menu.Api.PuntosFinales.Salud.v1;
 [Route("api/menu/v1")]
 public class SaludControlador : ControllerBase
 {
-    private readonly ILogger<SaludControlador> _logger;
-    private readonly ILoggerPort _loggerEventGrid;
-
     /// <summary>
     /// Constructor del controlador de salud
     /// </summary>
-    /// <param name="logger">Logger para registro de eventos</param>
-    /// <param name="loggerEventGrid">Logger para Event Grid</param>
-    public SaludControlador(
-        ILogger<SaludControlador> logger,
-        ILoggerPort loggerEventGrid)
+    public SaludControlador()
     {
-        _logger = logger;
-        _loggerEventGrid = loggerEventGrid;
     }
 
     /// <summary>
@@ -47,16 +37,7 @@ public class SaludControlador : ControllerBase
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public IActionResult VerificarSalud()
     {
-        _logger.LogInformation("Endpoint /salud llamado");
-        
         var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
-        var endpoint = HttpContext.Request.Path.Value ?? "/";
-
-        _loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
-        {
-            { "Servicio", servicioNombre },
-            { "Endpoint", endpoint }
-        });
 
         return Ok(new
         {

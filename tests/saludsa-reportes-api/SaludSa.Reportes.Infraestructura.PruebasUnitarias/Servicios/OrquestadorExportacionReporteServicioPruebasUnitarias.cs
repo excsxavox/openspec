@@ -205,4 +205,171 @@ public class OrquestadorExportacionReporteServicioPruebasUnitarias
         Assert.False(resultado.EsErrorValidacion);
         Assert.Equal("Error de conexión", resultado.ErrorMensaje);
     }
+
+    [Fact]
+    public async Task EjecutarExportacionAsync_ConSponsorIdEnRequest_DeberiaPasarSponsorIdAObtenerDatosSponsor()
+    {
+        var request = new ExportarReporteRequest(
+            ExportType.Excel,
+            "Ventas",
+            "",
+            JsonSerializer.SerializeToElement(new { }),
+            "sponsor-abc-123",
+            null);
+
+        _mockObtenerDatosSponsor
+            .Setup(s => s.ObtenerNombreYLogoAsync("sponsor-abc-123", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(("MiSponsor", (byte[]?)null));
+
+        _mockExportService
+            .Setup(e => e.ExportAsync<object, object>(It.IsAny<TipoReporte>(), It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new byte[] { 1 }, 5));
+
+        await _orquestador.EjecutarExportacionAsync<object, object>(
+            request,
+            TipoReporte.Ventas,
+            "Ventas",
+            "Ventas",
+            CancellationToken.None);
+
+        _mockObtenerDatosSponsor.Verify(
+            s => s.ObtenerNombreYLogoAsync("sponsor-abc-123", It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarExportacionAsync_ConSponsorsArrayNumeroEnFiltros_DeberiaExtraerPrimerSponsor()
+    {
+        var filtros = JsonSerializer.SerializeToElement(new { sponsors = new[] { 42 } });
+        var request = new ExportarReporteRequest(ExportType.Excel, "Ventas", "", filtros, null, null);
+
+        _mockExportService
+            .Setup(e => e.ExportAsync<object, object>(It.IsAny<TipoReporte>(), It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new byte[] { 1 }, 1));
+
+        await _orquestador.EjecutarExportacionAsync<object, object>(
+            request,
+            TipoReporte.Ventas,
+            "Ventas",
+            "Ventas",
+            CancellationToken.None);
+
+        _mockObtenerDatosSponsor.Verify(
+            s => s.ObtenerNombreYLogoAsync("42", It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarExportacionAsync_ConSponsorsArrayStringEnFiltros_DeberiaExtraerPrimerSponsor()
+    {
+        var filtros = JsonSerializer.SerializeToElement(new { sponsors = new[] { "sponsor-guia" } });
+        var request = new ExportarReporteRequest(ExportType.Excel, "Ventas", "", filtros, null, null);
+
+        _mockExportService
+            .Setup(e => e.ExportAsync<object, object>(It.IsAny<TipoReporte>(), It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new byte[] { 1 }, 1));
+
+        await _orquestador.EjecutarExportacionAsync<object, object>(
+            request,
+            TipoReporte.Ventas,
+            "Ventas",
+            "Ventas",
+            CancellationToken.None);
+
+        _mockObtenerDatosSponsor.Verify(
+            s => s.ObtenerNombreYLogoAsync("sponsor-guia", It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarExportacionAsync_ConSponsorIdEnFiltros_DeberiaExtraerSponsorId()
+    {
+        var filtros = JsonSerializer.SerializeToElement(new { sponsorId = "filtro-sponsor-99" });
+        var request = new ExportarReporteRequest(ExportType.Excel, "Ventas", "", filtros, null, null);
+
+        _mockExportService
+            .Setup(e => e.ExportAsync<object, object>(It.IsAny<TipoReporte>(), It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new byte[] { 1 }, 1));
+
+        await _orquestador.EjecutarExportacionAsync<object, object>(
+            request,
+            TipoReporte.Ventas,
+            "Ventas",
+            "Ventas",
+            CancellationToken.None);
+
+        _mockObtenerDatosSponsor.Verify(
+            s => s.ObtenerNombreYLogoAsync("filtro-sponsor-99", It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarExportacionAsync_ConFiltrosNoObjeto_DeberiaPasarNullAObtenerDatosSponsor()
+    {
+        var filtrosArray = JsonSerializer.SerializeToElement(Array.Empty<object>());
+        var request = new ExportarReporteRequest(ExportType.Excel, "Ventas", "", filtrosArray, null, null);
+
+        _mockExportService
+            .Setup(e => e.ExportAsync<object, object>(It.IsAny<TipoReporte>(), It.IsAny<ExportarReporteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new byte[] { 1 }, 1));
+
+        await _orquestador.EjecutarExportacionAsync<object, object>(
+            request,
+            TipoReporte.Ventas,
+            "Ventas",
+            "Ventas",
+            CancellationToken.None);
+
+        _mockObtenerDatosSponsor.Verify(
+            s => s.ObtenerNombreYLogoAsync(null, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public void Constructor_ConExportServiceNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new OrquestadorExportacionReporteServicio(
+                null!,
+                _mockLogger.Object,
+                _mockRegistradorAuditoria.Object,
+                _mockObtenerDatosSponsor.Object));
+        Assert.Equal("exportService", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new OrquestadorExportacionReporteServicio(
+                _mockExportService.Object,
+                null!,
+                _mockRegistradorAuditoria.Object,
+                _mockObtenerDatosSponsor.Object));
+        Assert.Equal("logger", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConRegistradorAuditoriaNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new OrquestadorExportacionReporteServicio(
+                _mockExportService.Object,
+                _mockLogger.Object,
+                null!,
+                _mockObtenerDatosSponsor.Object));
+        Assert.Equal("registradorAuditoria", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConObtenerDatosSponsorNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new OrquestadorExportacionReporteServicio(
+                _mockExportService.Object,
+                _mockLogger.Object,
+                _mockRegistradorAuditoria.Object,
+                null!));
+        Assert.Equal("obtenerDatosSponsor", ex.ParamName);
+    }
 }

@@ -93,7 +93,7 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
                 "Persona registrada exitosamente",
                 new Dictionary<string, string>
                 {
-                    { "VentaId", response?.VentaId?.ToString() ?? "N/A" },
+                    { "ContractId", response?.ContractId?.ToString() ?? "N/A" },
                     { "Certificado", response?.NumeroCertificado ?? "N/A" }
                 });
 

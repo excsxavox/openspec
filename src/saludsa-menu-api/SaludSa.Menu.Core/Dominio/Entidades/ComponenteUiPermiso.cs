@@ -7,13 +7,35 @@ namespace SaludSa.Menu.Core.Dominio.Entidades;
 /// </summary>
 public class ComponenteUiPermiso : EntidadAuditable
 {
+    /// <summary>
+    /// Identificador unico de la relacion.
+    /// </summary>
     public Guid IdComponenteUiPermiso { get; private set; }
+
+    /// <summary>
+    /// Identificador del componente UI.
+    /// </summary>
     public Guid IdComponenteUI { get; private set; }
+
+    /// <summary>
+    /// Identificador del permiso asociado.
+    /// </summary>
     public Guid IdPermiso { get; private set; }
+
+    /// <summary>
+    /// Indica si el permiso se encuentra permitido.
+    /// </summary>
     public bool Permitido { get; private set; }
 
     // Navegación
+    /// <summary>
+    /// Referencia de navegacion al componente UI.
+    /// </summary>
     public ComponenteUI ComponenteUI { get; private set; } = null!;
+
+    /// <summary>
+    /// Referencia de navegacion al permiso.
+    /// </summary>
     public Permiso Permiso { get; private set; } = null!;
 
     // Constructor para EF Core

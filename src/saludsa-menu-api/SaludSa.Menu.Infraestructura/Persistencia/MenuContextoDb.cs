@@ -16,8 +16,19 @@ public class MenuContextoDb : DbContext
     {
     }
 
+    /// <summary>
+    /// Conjunto de componentes de interfaz de usuario.
+    /// </summary>
     public DbSet<ComponenteUI> ComponentesUI { get; set; }
+
+    /// <summary>
+    /// Conjunto de permisos registrados.
+    /// </summary>
     public DbSet<Permiso> Permisos { get; set; }
+
+    /// <summary>
+    /// Conjunto de relaciones entre componentes UI y permisos.
+    /// </summary>
     public DbSet<ComponenteUiPermiso> ComponenteUiPermisos { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

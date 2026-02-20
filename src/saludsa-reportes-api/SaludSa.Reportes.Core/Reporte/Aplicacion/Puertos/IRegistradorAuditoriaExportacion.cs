@@ -26,6 +26,25 @@ public interface IRegistradorAuditoriaExportacion
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Genera el nombre del archivo y registra la descarga cuando la petición viene de otro microservicio (ej. Ventas).
+    /// Usa el usuario proporcionado en lugar del contexto HTTP.
+    /// </summary>
+    /// <param name="nombreTipoReporte">Tipo o nombre del reporte (ej. "VentasRealizadas", "VentasPendientes").</param>
+    /// <param name="nombreSponsor">Nombre del sponsor.</param>
+    /// <param name="usuario">Usuario que realiza la descarga.</param>
+    /// <param name="fechaDesdeFiltro">Fecha desde del filtro (opcional).</param>
+    /// <param name="fechaHastaFiltro">Fecha hasta del filtro (opcional).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Nombre del archivo con secuencial único.</returns>
+    Task<string> GenerarNombreArchivoParaDescargaExternaAsync(
+        string nombreTipoReporte,
+        string nombreSponsor,
+        string usuario,
+        DateTime? fechaDesdeFiltro = null,
+        DateTime? fechaHastaFiltro = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Registra un evento de auditoría de consulta de reporte.
     /// </summary>
     Task RegistrarConsultaAsync(

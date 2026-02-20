@@ -812,14 +812,6 @@ public class ConsultarProductosClienteCasoDeUso
     }
 
     /// <summary>
-    /// Formatea una fecha como string "dd-MM-yyyy"
-    /// </summary>
-    private static string FormatearFecha(DateTime fecha)
-    {
-        return fecha.ToString(FormatoFechaDdMmYyyy, CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>
     /// Calcula la fecha de cobertura hasta basándose en la periodicidad de pago
     /// </summary>
     private static string CalcularFechaCoberturaHasta(DateTime? fechaCreacion, string idCatPeriodicidadPago)

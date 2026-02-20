@@ -254,21 +254,6 @@ public class ConsultarClientesListadoCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene intervinientes por sus IDs
-    /// </summary>
-    private async Task<Dictionary<Guid, Interviniente>> ObtenerIntervinientesAsync(
-        List<Guid> idsIntervinientes,
-        CancellationToken cancellationToken)
-    {
-        if (idsIntervinientes.Count == 0)
-        {
-            return new Dictionary<Guid, Interviniente>();
-        }
-        var intervinientes = await _intervinienteRepositorio.ObtenerPorIdsAsync(idsIntervinientes, cancellationToken);
-        return intervinientes.ToDictionary(i => i.IdIntervinientes);
-    }
-
-    /// <summary>
     /// Obtiene ventas agrupadas por cliente
     /// </summary>
     private async Task<Dictionary<Guid, List<Venta>>> ObtenerVentasPorClientesAsync(

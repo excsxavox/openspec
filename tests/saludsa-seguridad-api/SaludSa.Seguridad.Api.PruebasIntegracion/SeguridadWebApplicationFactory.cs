@@ -14,12 +14,16 @@ public class SeguridadWebApplicationFactory : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment("Development");
         builder.ConfigureAppConfiguration((_, config) =>
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["KeyVault:UrlKeyVault"] = "https://test-seguridad.vault.azure.net/",
+                ["KeyVault:UrlKeyVault"] = string.Empty,
+                ["KeyVault:VaultUri"] = string.Empty,
+                ["DataProtection:BlobStorageConnectionString"] = string.Empty,
+                ["DataProtection:BlobStorageConnectionStringSecretName"] = string.Empty,
+                ["DataProtection:BlobStorageAccountName"] = string.Empty,
                 ["ConnectionStrings:SeguridadDb"] = "Server=(localdb)\\mssqllocaldb;Database=TestSeguridad;Trusted_Connection=True;MultipleActiveResultSets=true",
                 ["Auditoria:ServicioOrigen"] = "SaludSa.Seguridad.Api.PruebasIntegracion"
             });

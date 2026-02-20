@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Menu.Core.Aplicacion.DTOs;
 using SaludSa.Menu.Core.Puertos.Entrada;
 
@@ -16,19 +16,19 @@ namespace SaludSa.Menu.Api.PuntosFinales.ComponenteUiPermiso.v1;
 public class ComponenteUiPermisoControlador : ControllerBase
 {
     private readonly IComponenteUiPermisoServicio _componenteUiPermisoServicio;
-    private readonly ILogger<ComponenteUiPermisoControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del controlador
     /// </summary>
     /// <param name="componenteUiPermisoServicio">Servicio para operaciones con permisos de componentes</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public ComponenteUiPermisoControlador(
         IComponenteUiPermisoServicio componenteUiPermisoServicio,
-        ILogger<ComponenteUiPermisoControlador> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _componenteUiPermisoServicio = componenteUiPermisoServicio;
-        _logger = logger;
+        _componenteUiPermisoServicio = componenteUiPermisoServicio ?? throw new ArgumentNullException(nameof(componenteUiPermisoServicio));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -86,10 +86,7 @@ public class ComponenteUiPermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener permisos del componente UI: {IdComponenteUI}", idComponenteUI);
-            }
+            _loggerEventGrid.Error("Error al obtener permisos del componente UI", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener los permisos del componente");
         }
     }
@@ -169,10 +166,7 @@ public class ComponenteUiPermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al asignar permiso al componente UI: {IdComponenteUI}", idComponenteUI);
-            }
+            _loggerEventGrid.Error("Error al asignar permiso al componente UI", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al asignar el permiso al componente");
         }
     }
@@ -232,11 +226,7 @@ public class ComponenteUiPermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al desasignar permiso del componente UI: {IdComponenteUI}, Permiso: {IdPermiso}", 
-                    idComponenteUI, idPermiso);
-            }
+            _loggerEventGrid.Error("Error al desasignar permiso del componente UI", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al desasignar el permiso del componente");
         }
     }
@@ -305,11 +295,7 @@ public class ComponenteUiPermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al actualizar permiso del componente UI: {IdComponenteUI}, Permiso: {IdPermiso}", 
-                    idComponenteUI, idPermiso);
-            }
+            _loggerEventGrid.Error("Error al actualizar permiso del componente UI", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar el permiso del componente");
         }
     }

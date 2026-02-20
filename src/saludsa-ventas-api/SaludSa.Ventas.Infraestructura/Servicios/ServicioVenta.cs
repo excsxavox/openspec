@@ -28,7 +28,8 @@ public class ServicioVenta : IServicioVenta
         string nuevoEstado,
         int usuarioId,
         string? observacion,
-        CancellationToken cancellationToken)
+        long? idContratoAffinity = null,
+        CancellationToken cancellationToken = default)
     {
         try
         {
@@ -37,6 +38,7 @@ public class ServicioVenta : IServicioVenta
                 nuevoEstado,
                 usuarioId,
                 observacion,
+                idContratoAffinity,
                 cancellationToken);
         }
         catch (Exception)

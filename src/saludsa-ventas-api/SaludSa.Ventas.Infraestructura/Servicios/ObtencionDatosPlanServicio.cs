@@ -100,7 +100,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, null, idVentas, cancellationToken);
             }
 
-            var planesResponse = DeserializarRespuestaPlanesConPrecios(respuestaGrpc.DatosJson, idSponsor, idGrupoProducto, idPlan);
+            var planesResponse = DeserializarRespuestaPlanesConPrecios(respuestaGrpc.DatosJson);
             if (planesResponse == null)
             {
                 _logger.Warning(
@@ -149,10 +149,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         }
     }
     private JsonElement? DeserializarRespuestaPlanesConPrecios(
-        string responseContent,
-        long idSponsor,
-        int idGrupoProducto,
-        int idPlan)
+        string responseContent)
     {
         try
         {
@@ -167,9 +164,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 jsonEx,
                 new Dictionary<string, string>
                 {
-                    { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                    { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfra.ResponseContent, responseContent.Length > 500 ? string.Concat(responseContent.AsSpan(0, 500), "...") : responseContent }
                 });
             return null;
@@ -438,7 +432,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             }
 
             // 3. Deserializar la respuesta JSON (patrón estándar)
-            var planesResponse = DeserializarRespuestaPlanes(respuestaGrpc.DatosJson, idSponsor, idGrupoProducto, idPlan);
+            var planesResponse = DeserializarRespuestaPlanes(respuestaGrpc.DatosJson);
             if (!planesResponse.HasValue)
             {
                 return null;
@@ -723,7 +717,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 return null;
             }
 
-            var planesResponse = DeserializarRespuestaPlanesConPrecios(respuestaGrpc.DatosJson, idSponsor, idGrupoProducto, idPlanInterno);
+            var planesResponse = DeserializarRespuestaPlanesConPrecios(respuestaGrpc.DatosJson);
             if (planesResponse == null)
             {
                 return null;
@@ -886,7 +880,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         return null;
     }
 
-    private JsonElement? DeserializarRespuestaPlanes(string datosJson, long idSponsor, int idGrupoProducto, int idPlan)
+    private JsonElement? DeserializarRespuestaPlanes(string datosJson)
     {
         try
         {
@@ -895,12 +889,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
             {
                 _logger.Warning(
                     "No se pudo deserializar la respuesta del catálogo de planes (resultado null)",
-                    new Dictionary<string, string>
-                    {
-                        { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                        { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                        { ClavesLoggingCore.IdPlan, idPlan.ToString() }
-                    });
+                    new Dictionary<string, string>());
                 return null;
             }
             return planesResponse;
@@ -913,9 +902,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 jsonEx,
                 new Dictionary<string, string>
                 {
-                    { ClavesLoggingInfra.IdSponsor, idSponsor.ToString() },
-                    { ClavesLoggingInfra.IdGrupoProducto, idGrupoProducto.ToString() },
-                    { ClavesLoggingCore.IdPlan, idPlan.ToString() },
                     { ClavesLoggingInfra.ResponseContent, previewJson }
                 });
             return null;

@@ -282,6 +282,9 @@ public class ServicioCatalogos : IServicioCatalogos
                 }
             }
 
+            // Obtener is_content_covered (puede venir con o sin espacio)
+            var isContentCovered = plan.IsContentCovered ?? plan.IsContentCoveredWithSpace;
+            
             // Mapear al modelo del dominio
             var planDetalle = new PlanDetalle
             {
@@ -290,7 +293,9 @@ public class ServicioCatalogos : IServicioCatalogos
                 Precio = plan.Cost,
                 CodigoImagen = plan.ImageCode,
                 Coberturas = coberturasLista ?? new List<Cobertura>(),
-                HtmlCoberturas = coberturasHtml // Agregar HTML de coberturas si existe
+                HtmlCoberturas = coberturasHtml, // Agregar HTML de coberturas si existe
+                IsContentCovered = isContentCovered,
+                IsStructureCovered = plan.IsStructureCovered
             };
 
             return planDetalle;
@@ -456,6 +461,18 @@ public class ServicioCatalogos : IServicioCatalogos
         // Usar JsonElement para manejar ambos casos dinámicamente
         [System.Text.Json.Serialization.JsonPropertyName("coverages")]
         public System.Text.Json.JsonElement? Coverages { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("is_content_covered")]
+        public bool? IsContentCovered { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("is_content_covered ")] // Nota: La API puede tener un espacio extra
+        public bool? IsContentCoveredWithSpace { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("is_structure_covered")]
+        public bool? IsStructureCovered { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("product_name")]
+        public string? ProductName { get; set; }
     }
 
     /// <summary>

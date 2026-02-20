@@ -52,6 +52,7 @@ public class CambiarEstadoVentaCasoDeUso : ICambiarEstadoVentaCasoDeUso
                 request.NuevoEstado,
                 request.UsuarioId,
                 request.Observacion,
+                request.IdContratoAffinity,
                 cancellationToken);
 
             if (!actualizado)

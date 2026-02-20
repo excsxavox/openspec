@@ -55,7 +55,6 @@ public class ServicioAffinityApi : IServicioAffinityApi
                 return null;
             }
 
-            // Deserializar el JSON array de plantillas
             var plantillas = JsonSerializer.Deserialize<List<string>>(respuestaGrpc.DatosJson, JsonOptions);
 
             return plantillas;
