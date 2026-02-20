@@ -546,7 +546,6 @@ public class AffinityClienteAdapterPruebasUnitarias
             Content = new StringContent("{\"token\":\"test-token\",\"expiration\":3600}", Encoding.UTF8, "application/json")
         };
 
-        var callCount = 0;
         var handler = new Mock<HttpMessageHandler>();
         handler.Protected()
             .Setup<Task<HttpResponseMessage>>(

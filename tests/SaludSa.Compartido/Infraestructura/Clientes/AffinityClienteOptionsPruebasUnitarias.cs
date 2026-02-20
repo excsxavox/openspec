@@ -286,6 +286,63 @@ public class AffinityClienteOptionsPruebasUnitarias
         Assert.Equal("https://inst3.test", instancia3.BaseUrl);
     }
 
+    [Fact]
+    public void AffinityClienteOptions_Username_DeberiaCubrirLineas9A13()
+    {
+        // Arrange & Act - Crear instancia para ejecutar inicializador de Username (línea 13)
+        var opciones = new AffinityClienteOptions();
+
+        // Act - Acceder explícitamente a Username para cubrir getter (línea 13)
+        var usernameInicial = opciones.Username;
+
+        // Assert - Verificar valor por defecto
+        Assert.Equal(string.Empty, usernameInicial);
+
+        // Act - Asignar valor para cubrir setter (línea 13)
+        opciones.Username = "test-username";
+
+        // Assert - Acceder nuevamente para cubrir getter después de setter
+        Assert.Equal("test-username", opciones.Username);
+    }
+
+    [Fact]
+    public void AffinityClienteOptions_Password_DeberiaCubrirLineas15A19()
+    {
+        // Arrange & Act - Crear instancia para ejecutar inicializador de Password (línea 19)
+        var opciones = new AffinityClienteOptions();
+
+        // Act - Acceder explícitamente a Password para cubrir getter (línea 19)
+        var passwordInicial = opciones.Password;
+
+        // Assert - Verificar valor por defecto
+        Assert.Equal(string.Empty, passwordInicial);
+
+        // Act - Asignar valor para cubrir setter (línea 19)
+        opciones.Password = "test-password";
+
+        // Assert - Acceder nuevamente para cubrir getter después de setter
+        Assert.Equal("test-password", opciones.Password);
+    }
+
+    [Fact]
+    public void AffinityClienteOptions_BaseUrl_DeberiaCubrirLineas21A26()
+    {
+        // Arrange & Act - Crear instancia para ejecutar inicializador de BaseUrl (línea 26)
+        var opciones = new AffinityClienteOptions();
+
+        // Act - Acceder explícitamente a BaseUrl para cubrir getter (línea 26)
+        var baseUrlInicial = opciones.BaseUrl;
+
+        // Assert - Verificar valor por defecto
+        Assert.Equal(string.Empty, baseUrlInicial);
+
+        // Act - Asignar valor para cubrir setter (línea 26)
+        opciones.BaseUrl = "https://test-api.com";
+
+        // Assert - Acceder nuevamente para cubrir getter después de setter
+        Assert.Equal("https://test-api.com", opciones.BaseUrl);
+    }
+
     #endregion
 
     #region Validaciones en Constructor de AffinityClienteAdapter
