@@ -6,6 +6,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using CoreVentasRequest = SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.ConsultarVentasRequest;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
@@ -23,15 +24,21 @@ public class VentasRealizadasControlador : VentasControladorBase
 
     private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
     private readonly IExportarVentasExcelServicio _exportarVentasExcelServicio;
+    private readonly IGenerarNombreArchivoDescargasServicio _generarNombreArchivoDescargasServicio;
+    private readonly IServicioCompania _servicioCompania;
 
     public VentasRealizadasControlador(
         ILoggerPort loggerEventGrid,
         ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
-        IExportarVentasExcelServicio exportarVentasExcelServicio)
+        IExportarVentasExcelServicio exportarVentasExcelServicio,
+        IGenerarNombreArchivoDescargasServicio generarNombreArchivoDescargasServicio,
+        IServicioCompania servicioCompania)
         : base(loggerEventGrid)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
         _exportarVentasExcelServicio = exportarVentasExcelServicio ?? throw new ArgumentNullException(nameof(exportarVentasExcelServicio));
+        _generarNombreArchivoDescargasServicio = generarNombreArchivoDescargasServicio ?? throw new ArgumentNullException(nameof(generarNombreArchivoDescargasServicio));
+        _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
     }
 
     /// <summary>
@@ -123,10 +130,29 @@ public class VentasRealizadasControlador : VentasControladorBase
                 return BadRequest(new { esExitoso = false, mensaje = "No hay ventas realizadas para exportar con los filtros aplicados" });
             }
 
-            // Generar Excel
-            var excelStream = await _exportarVentasExcelServicio.GenerarExcelAsync(ventas, cancellationToken);
+            var filtrosAplicados = ConstruirFiltrosAplicadosExportarRealizadas(fechaVentaDesde, fechaVentaHasta);
 
-            var nombreArchivo = $"ventas_realizadas_exportacion_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx";
+            // Generar Excel con diseño alineado a reportes (colores, autofiltros, filtros aplicados)
+            var excelStream = await _exportarVentasExcelServicio.GenerarExcelAsync(ventas, filtrosAplicados, "Reporte Ventas Realizadas", cancellationToken);
+
+            var nombreSponsor = "General";
+            if (idCompania.HasValue)
+            {
+                var resultadoNombre = await _servicioCompania.ObtenerNombreCompaniaAsync(idCompania.Value, cancellationToken);
+                if (resultadoNombre.EsExitoso && !string.IsNullOrWhiteSpace(resultadoNombre.Valor))
+                {
+                    nombreSponsor = resultadoNombre.Valor;
+                }
+            }
+
+            var usuario = User.Identity?.Name ?? "sistema";
+            var nombreArchivo = await _generarNombreArchivoDescargasServicio.GenerarNombreArchivoYRegistrarAsync(
+                "VentasRealizadas",
+                nombreSponsor,
+                usuario,
+                fechaVentaDesde,
+                fechaVentaHasta,
+                cancellationToken) ?? $"ventas_realizadas_exportacion_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx";
 
             return File(excelStream, ContentTypeExcel, nombreArchivo);
         }
@@ -138,6 +164,29 @@ public class VentasRealizadasControlador : VentasControladorBase
         {
             return ManejarErrorGeneral(ex, "exportar ventas realizadas a Excel");
         }
+    }
+
+    /// <summary>
+    /// Construye el diccionario de filtros aplicados para la sección del Excel (ventas realizadas).
+    /// Solo incluye los filtros de la UI: fecha desde y fecha hasta.
+    /// </summary>
+    private static IReadOnlyDictionary<string, string> ConstruirFiltrosAplicadosExportarRealizadas(
+        DateTime? fechaVentaDesde,
+        DateTime? fechaVentaHasta)
+    {
+        var filtros = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (fechaVentaDesde.HasValue)
+        {
+            filtros["Fecha venta desde"] = fechaVentaDesde.Value.ToString("dd/MM/yyyy");
+        }
+
+        if (fechaVentaHasta.HasValue)
+        {
+            filtros["Fecha venta hasta"] = fechaVentaHasta.Value.ToString("dd/MM/yyyy");
+        }
+
+        return filtros;
     }
 
     /// <summary>

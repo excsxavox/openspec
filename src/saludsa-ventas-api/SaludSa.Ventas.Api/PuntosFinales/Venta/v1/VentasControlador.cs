@@ -8,6 +8,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -26,19 +27,25 @@ public class VentasControlador : VentasControladorBase
     private readonly IExportarVentasExcelServicio _exportarVentasExcelServicio;
     private readonly ObtenerVentaCompletaPorIdCasoDeUso _obtenerVentaCompletaPorIdCasoDeUso;
     private readonly IConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
+    private readonly IGenerarNombreArchivoDescargasServicio _generarNombreArchivoDescargasServicio;
+    private readonly IServicioCompania _servicioCompania;
 
     public VentasControlador(
         ILoggerPort loggerEventGrid,
         IConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
         IExportarVentasExcelServicio exportarVentasExcelServicio,
         ObtenerVentaCompletaPorIdCasoDeUso obtenerVentaCompletaPorIdCasoDeUso,
-        IConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso)
+        IConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
+        IGenerarNombreArchivoDescargasServicio generarNombreArchivoDescargasServicio,
+        IServicioCompania servicioCompania)
         : base(loggerEventGrid)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
         _exportarVentasExcelServicio = exportarVentasExcelServicio ?? throw new ArgumentNullException(nameof(exportarVentasExcelServicio));
         _obtenerVentaCompletaPorIdCasoDeUso = obtenerVentaCompletaPorIdCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerVentaCompletaPorIdCasoDeUso));
         _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
+        _generarNombreArchivoDescargasServicio = generarNombreArchivoDescargasServicio ?? throw new ArgumentNullException(nameof(generarNombreArchivoDescargasServicio));
+        _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
     }
 
     /// <summary>
@@ -177,10 +184,29 @@ public class VentasControlador : VentasControladorBase
                 return BadRequest(new { esExitoso = false, mensaje = "No hay ventas para exportar con los filtros aplicados" });
             }
 
-            // Generar Excel
-            var excelStream = await _exportarVentasExcelServicio.GenerarExcelAsync(ventas, cancellationToken);
+            var filtrosAplicados = ConstruirFiltrosAplicadosExportar(request);
+            var tituloReporte = string.Equals(request.IdCatEstado?.Trim(), "COMPLETADO", StringComparison.OrdinalIgnoreCase)
+                ? "Reporte Ventas Realizadas"
+                : "Reporte Ventas Pendientes";
 
-            var nombreArchivo = $"ventas_exportacion_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx";
+            // Generar Excel con diseño alineado a reportes (colores, autofiltros, filtros aplicados)
+            var excelStream = await _exportarVentasExcelServicio.GenerarExcelAsync(ventas, filtrosAplicados, tituloReporte, cancellationToken);
+
+            var nombreSponsor = "General";
+            var resultadoNombre = await _servicioCompania.ObtenerNombreCompaniaAsync(idCompania, cancellationToken);
+            if (resultadoNombre.EsExitoso && !string.IsNullOrWhiteSpace(resultadoNombre.Valor))
+            {
+                nombreSponsor = resultadoNombre.Valor;
+            }
+
+            var usuario = User.Identity?.Name ?? "sistema";
+            var nombreArchivo = await _generarNombreArchivoDescargasServicio.GenerarNombreArchivoYRegistrarAsync(
+                "VentasPendientes",
+                nombreSponsor,
+                usuario,
+                request.FechaVentaDesde,
+                request.FechaVentaHasta,
+                cancellationToken) ?? $"ventas_exportacion_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx";
 
             return File(excelStream, ContentTypeExcel, nombreArchivo);
         }
@@ -192,6 +218,60 @@ public class VentasControlador : VentasControladorBase
         {
             return ManejarErrorGeneral(ex, "exportar ventas a Excel");
         }
+    }
+
+    /// <summary>
+    /// Construye el diccionario de filtros aplicados para la sección del Excel, siguiendo el diseño de reportes.
+    /// Retorna null si no hay filtros aplicados.
+    /// </summary>
+    private static IReadOnlyDictionary<string, string>? ConstruirFiltrosAplicadosExportar(ExportarVentasRequest request)
+    {
+        var filtros = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrWhiteSpace(request.IdCatEstado))
+        {
+            var estadoLabel = string.Equals(request.IdCatEstado.Trim(), "COMPLETADO", StringComparison.OrdinalIgnoreCase)
+                ? "Ventas Realizadas"
+                : "Ventas Pendientes";
+            filtros["Estado"] = estadoLabel;
+        }
+
+        if (request.FechaVentaDesde.HasValue)
+        {
+            filtros["Fecha venta desde"] = request.FechaVentaDesde.Value.ToString("dd/MM/yyyy");
+        }
+
+        if (request.FechaVentaHasta.HasValue)
+        {
+            filtros["Fecha venta hasta"] = request.FechaVentaHasta.Value.ToString("dd/MM/yyyy");
+        }
+
+        if (request.IdVendedor.HasValue)
+        {
+            filtros["ID vendedor"] = request.IdVendedor.Value.ToString();
+        }
+
+        if (request.IdCliente.HasValue)
+        {
+            filtros["ID cliente"] = request.IdCliente.Value.ToString();
+        }
+
+        if (request.IdPlan.HasValue)
+        {
+            filtros["ID plan"] = request.IdPlan.Value.ToString();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
+        {
+            filtros["Número de identificación"] = request.NumeroIdentificacion.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.NombreCliente))
+        {
+            filtros["Nombre de cliente"] = request.NombreCliente.Trim();
+        }
+
+        return filtros.Count > 0 ? filtros : null;
     }
 
     /// <summary>

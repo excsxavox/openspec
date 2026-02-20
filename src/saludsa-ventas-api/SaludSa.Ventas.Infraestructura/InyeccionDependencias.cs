@@ -74,6 +74,19 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:ConexionExternaUrl
         services.AgregarClienteGrpcConexionExterna(configuration);
 
+        // Cliente gRPC para descargas de Reportes (nombres de archivo y registro en DescargasReportes)
+        // Usa la configuración: gRPC:ReportesUrl
+        var reportesGrpcUrl = configuration["gRPC:ReportesUrl"];
+        if (!string.IsNullOrWhiteSpace(reportesGrpcUrl))
+        {
+            services.AgregarClienteGrpcDescargas(configuration);
+            services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasAdaptador>();
+        }
+        else
+        {
+            services.AddScoped<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IGenerarNombreArchivoDescargasServicio, GenerarNombreArchivoDescargasStub>();
+        }
+
         // Cliente HTTP compartido para Affinity (arquitectura hexagonal)
         // Maneja automáticamente la autenticación y obtención del token
         services.AgregarAffinityCliente(configuration);
