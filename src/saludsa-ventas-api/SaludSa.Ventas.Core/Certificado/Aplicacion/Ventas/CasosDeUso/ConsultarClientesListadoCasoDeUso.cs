@@ -133,7 +133,8 @@ public class ConsultarClientesListadoCasoDeUso
                 cancellationToken);
             
             // Los clientes ya vienen filtrados por Activo desde el repositorio
-            clientes = clientesPaginados;
+            // Asegurar que nunca sea null usando null-coalescing
+            clientes = clientesPaginados ?? new List<Cliente.Dominio.Entidades.Cliente>();
             totalRegistros = total;
         }
         else
@@ -148,13 +149,15 @@ public class ConsultarClientesListadoCasoDeUso
                 tamanoPaginaPorDefecto,
                 cancellationToken);
             
-            clientes = clientesPaginados;
+            // Asegurar que nunca sea null usando null-coalescing
+            clientes = clientesPaginados ?? new List<Cliente.Dominio.Entidades.Cliente>();
             totalRegistros = total;
         }
 
         // Extraer intervinientes de los clientes ya cargados usando LINQ Select en una sola operación en memoria
         // Los intervinientes ya vienen cargados gracias al Include en el repositorio
-        var intervinientesDict = clientes
+        // Asegurar que clientes nunca sea null antes de usar LINQ
+        var intervinientesDict = (clientes ?? new List<Cliente.Dominio.Entidades.Cliente>())
             .Where(c => c.Interviniente != null)
             .Select(c => new { c.IdIntervinientes, c.Interviniente })
             .ToDictionary(x => x.IdIntervinientes, x => x.Interviniente!);
