@@ -56,6 +56,36 @@ public class DigitalizacionControlador : VentasControladorBase
     }
 
     /// <summary>
+    /// Consulta ventas para digitalización por query params (GET).
+    /// Soporta idTenant, fechaDesde, fechaHasta, pagina y tamanoPagina.
+    /// </summary>
+    /// <param name="idTenant">ID del tenant/sponsor (idCompania)</param>
+    /// <param name="fechaDesde">Fecha de venta desde (inclusive)</param>
+    /// <param name="fechaHasta">Fecha de venta hasta (inclusive)</param>
+    /// <param name="pagina">Número de página</param>
+    /// <param name="tamanoPagina">Tamaño de página</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de ventas con información de clientes</returns>
+    [HttpGet("buscar")]
+    [ProducesResponseType(typeof(RespuestaApi<RespuestaConsultaRepositorio<VentaConClienteDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public Task<IActionResult> ConsultarDigitalizacionGet(
+        [FromQuery] Guid? idTenant = null,
+        [FromQuery] DateTime? fechaDesde = null,
+        [FromQuery] DateTime? fechaHasta = null,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        var request = new ConsultarDigitalizacionRequest(
+            Sponsor: idTenant?.ToString(),
+            FechaDesde: fechaDesde,
+            FechaHasta: fechaHasta);
+        return ConsultarDigitalizacionCore(request, pagina, tamanoPagina, cancellationToken);
+    }
+
+    /// <summary>
     /// Consulta una lista de ventas para digitalización con información de clientes y filtros opcionales.
     /// Igual que Reportes: POST con body, soporta FiltrosDinamicos para zonificación dinámica (region, zona, agencia, sucursal, lugar).
     /// Paginación en query params: ?pagina=1&amp;tamanoPagina=25
@@ -69,17 +99,27 @@ public class DigitalizacionControlador : VentasControladorBase
     [ProducesResponseType(typeof(RespuestaApi<RespuestaConsultaRepositorio<VentaConClienteDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ConsultarDigitalizacion(
+    public Task<IActionResult> ConsultarDigitalizacionPost(
         [FromBody] ConsultarDigitalizacionRequest? request = null,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
+        request ??= new ConsultarDigitalizacionRequest();
+        return ConsultarDigitalizacionCore(request, pagina, tamanoPagina, cancellationToken);
+    }
+
+    /// <summary>
+    /// Lógica compartida de consulta digitalización (GET y POST).
+    /// </summary>
+    private async Task<IActionResult> ConsultarDigitalizacionCore(
+        ConsultarDigitalizacionRequest request,
+        int? pagina,
+        int? tamanoPagina,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            // Si request es null, crear uno vacío para mantener compatibilidad
-            request ??= new ConsultarDigitalizacionRequest();
-
             // Buscar clientes por número de identificación del titular si se proporciona
             List<Guid>? idsClientes = null;
             if (!string.IsNullOrWhiteSpace(request.IdentificacionTitular))
