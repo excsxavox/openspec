@@ -36,38 +36,22 @@ public record ConsultarDigitalizacionRequest(
     IEnumerable<string>? Estados = null,
 
     /// <summary>
-    /// Filtro opcional por grupo de producto (ID numérico).
+    /// Filtro opcional por lista de grupos de producto (IDs, CodigoAffinity o GUID).
+    /// Siempre lista desde el front.
     /// </summary>
-    int? GrupoProducto = null,
+    IEnumerable<string>? GruposProducto = null,
 
     /// <summary>
-    /// Filtro opcional por grupo de producto como CodigoAffinity o GUID.
-    /// Si se proporciona, se resuelve vía catálogo al IdGrupoProducto.
-    /// Tiene prioridad sobre GrupoProducto cuando ambos están presentes.
+    /// Filtro opcional por lista de productos (IDs, CodigoAffinity o GUID).
+    /// Siempre lista desde el front.
     /// </summary>
-    string? GrupoProductoCodigoAffinity = null,
+    IEnumerable<string>? Productos = null,
 
     /// <summary>
-    /// Filtro opcional por producto (ID numérico).
+    /// Filtro opcional por lista de planes (IDs, CodigoAffinity o GUID).
+    /// Siempre lista desde el front.
     /// </summary>
-    int? Producto = null,
-
-    /// <summary>
-    /// Filtro opcional por producto como CodigoAffinity o GUID.
-    /// Se resuelve vía catálogo al IdProducto.
-    /// </summary>
-    string? ProductoCodigoAffinity = null,
-
-    /// <summary>
-    /// Filtro opcional por plan (ID numérico).
-    /// </summary>
-    int? Plan = null,
-
-    /// <summary>
-    /// Filtro opcional por plan como CodigoAffinity o GUID.
-    /// Se resuelve vía catálogo al IdPlan.
-    /// </summary>
-    string? PlanCodigoAffinity = null,
+    IEnumerable<string>? Planes = null,
 
     /// <summary>
     /// Filtro opcional por zona (IdJerarquiaZona, GUID como string).

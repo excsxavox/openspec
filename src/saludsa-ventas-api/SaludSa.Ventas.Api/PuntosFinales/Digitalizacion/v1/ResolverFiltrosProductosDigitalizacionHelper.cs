@@ -61,6 +61,39 @@ public static class ResolverFiltrosProductosDigitalizacionHelper
     }
 
     /// <summary>
+    /// Resuelve una lista de valores de grupo de producto a IdsGrupoProducto (lista de int).
+    /// </summary>
+    public static async Task<List<int>> ResolverIdsGrupoProductoAsync(
+        IEnumerable<object?>? valores,
+        IConversionCodigosAffinityServicio servicio,
+        CancellationToken cancellationToken)
+    {
+        return await ResolverValoresProductoPlanoAsync(valores, servicio, CodigoCatalogoGruposProducto, cancellationToken);
+    }
+
+    /// <summary>
+    /// Resuelve una lista de valores de producto a IdsProducto (lista de int).
+    /// </summary>
+    public static async Task<List<int>> ResolverIdsProductoAsync(
+        IEnumerable<object?>? valores,
+        IConversionCodigosAffinityServicio servicio,
+        CancellationToken cancellationToken)
+    {
+        return await ResolverValoresProductoPlanoAsync(valores, servicio, CodigoCatalogoProductos, cancellationToken);
+    }
+
+    /// <summary>
+    /// Resuelve una lista de valores de plan a IdsPlan (lista de int).
+    /// </summary>
+    public static async Task<List<int>> ResolverIdsPlanAsync(
+        IEnumerable<object?>? valores,
+        IConversionCodigosAffinityServicio servicio,
+        CancellationToken cancellationToken)
+    {
+        return await ResolverValoresProductoPlanoAsync(valores, servicio, CodigoCatalogoPlanes, cancellationToken);
+    }
+
+    /// <summary>
     /// Resuelve un valor genérico: int directo, string numérico (CodigoAffinity) o GUID vía catálogo.
     /// </summary>
     private static async Task<int?> ResolverValorProductoPlanoAsync(
@@ -93,5 +126,28 @@ public static class ResolverFiltrosProductosDigitalizacionHelper
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Resuelve una lista de valores a IDs numéricos (int). Cada valor puede ser int, string numérico o GUID.
+    /// </summary>
+    private static async Task<List<int>> ResolverValoresProductoPlanoAsync(
+        IEnumerable<object?>? valores,
+        IConversionCodigosAffinityServicio servicio,
+        string codigoCatalogo,
+        CancellationToken cancellationToken)
+    {
+        var resultado = new HashSet<int>();
+        if (valores == null)
+            return resultado.ToList();
+
+        foreach (var valor in valores)
+        {
+            var id = await ResolverValorProductoPlanoAsync(valor, servicio, codigoCatalogo, cancellationToken);
+            if (id.HasValue && id.Value > 0)
+                resultado.Add(id.Value);
+        }
+
+        return resultado.ToList();
     }
 }

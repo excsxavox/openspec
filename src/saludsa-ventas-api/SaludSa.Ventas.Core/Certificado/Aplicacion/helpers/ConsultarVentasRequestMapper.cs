@@ -10,9 +10,12 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// </summary>
 /// <param name="IdCatEstado">Estado de la venta único (opcional)</param>
 /// <param name="IdsCatEstado">Lista de estados de la venta (opcional, para filtrar por varios)</param>
-/// <param name="IdGrupoProducto">ID del grupo de producto (opcional)</param>
-/// <param name="IdProducto">ID del producto (opcional)</param>
-/// <param name="IdPlan">ID del plan (opcional)</param>
+/// <param name="IdGrupoProducto">ID del grupo de producto (opcional, valor único)</param>
+/// <param name="IdProducto">ID del producto (opcional, valor único)</param>
+/// <param name="IdPlan">ID del plan (opcional, valor único)</param>
+/// <param name="IdsGrupoProducto">Lista de IDs de grupos de producto (opcional)</param>
+/// <param name="IdsProducto">Lista de IDs de productos (opcional)</param>
+/// <param name="IdsPlan">Lista de IDs de planes (opcional)</param>
 /// <param name="IdJerarquiaZona">ID de jerarquía zona (opcional)</param>
 /// <param name="IdLugar">ID de lugar/agencia (opcional)</param>
 /// <param name="FechaVentaDesde">Fecha de venta desde (opcional)</param>
@@ -24,6 +27,9 @@ public record ParametrosConsultaDigitalizacion(
     int? IdGrupoProducto = null,
     int? IdProducto = null,
     int? IdPlan = null,
+    IEnumerable<int>? IdsGrupoProducto = null,
+    IEnumerable<int>? IdsProducto = null,
+    IEnumerable<int>? IdsPlan = null,
     Guid? IdJerarquiaZona = null,
     Guid? IdLugar = null,
     DateTime? FechaVentaDesde = null,
@@ -51,6 +57,9 @@ public static class ConsultarVentasRequestMapper
             IdGrupoProducto: parametros.IdGrupoProducto,
             IdProducto: parametros.IdProducto,
             IdPlan: parametros.IdPlan,
+            IdsGrupoProducto: parametros.IdsGrupoProducto,
+            IdsProducto: parametros.IdsProducto,
+            IdsPlan: parametros.IdsPlan,
             IdJerarquiaZona: parametros.IdJerarquiaZona,
             IdLugar: parametros.IdLugar,
             FechaVentaDesde: parametros.FechaVentaDesde,

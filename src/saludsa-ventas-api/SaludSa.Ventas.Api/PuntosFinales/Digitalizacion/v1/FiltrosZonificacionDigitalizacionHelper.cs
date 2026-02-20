@@ -77,28 +77,24 @@ public static class FiltrosZonificacionDigitalizacionHelper
     }
 
     /// <summary>
-    /// Extrae el valor de grupo de producto desde el request.
-    /// Orden: 1) GrupoProducto (int), 2) GrupoProductoCodigoAffinity, 3) FiltrosDinamicos.grupoProducto/gruposProducto
+    /// Extrae la lista de valores de grupos de producto desde el request.
+    /// Orden: 1) GruposProducto (lista explícita), 2) FiltrosDinamicos.gruposProducto (array)
     /// </summary>
-    public static object? ExtraerValorGrupoProducto(ConsultarDigitalizacionRequest request)
+    public static IEnumerable<object?> ExtraerValoresGruposProducto(ConsultarDigitalizacionRequest request)
     {
-        if (request.GrupoProducto.HasValue && request.GrupoProducto.Value > 0)
-            return request.GrupoProducto.Value;
-        if (!string.IsNullOrWhiteSpace(request.GrupoProductoCodigoAffinity))
-            return request.GrupoProductoCodigoAffinity;
-        return ExtraerValorDeFiltrosDinamicos(request.FiltrosDinamicos, "grupoProducto", "gruposProducto");
+        if (request.GruposProducto != null && request.GruposProducto.Any())
+            return request.GruposProducto.Where(g => !string.IsNullOrWhiteSpace(g)).Cast<object?>();
+        return ExtraerValoresArrayDeFiltrosDinamicos(request.FiltrosDinamicos, "gruposProducto");
     }
 
     /// <summary>
-    /// Extrae el valor de producto desde el request.
+    /// Extrae la lista de valores de productos desde el request.
     /// </summary>
-    public static object? ExtraerValorProducto(ConsultarDigitalizacionRequest request)
+    public static IEnumerable<object?> ExtraerValoresProductos(ConsultarDigitalizacionRequest request)
     {
-        if (request.Producto.HasValue && request.Producto.Value > 0)
-            return request.Producto.Value;
-        if (!string.IsNullOrWhiteSpace(request.ProductoCodigoAffinity))
-            return request.ProductoCodigoAffinity;
-        return ExtraerValorDeFiltrosDinamicos(request.FiltrosDinamicos, "producto", "productos");
+        if (request.Productos != null && request.Productos.Any())
+            return request.Productos.Where(p => !string.IsNullOrWhiteSpace(p)).Cast<object?>();
+        return ExtraerValoresArrayDeFiltrosDinamicos(request.FiltrosDinamicos, "productos");
     }
 
     /// <summary>
@@ -124,38 +120,39 @@ public static class FiltrosZonificacionDigitalizacionHelper
     }
 
     /// <summary>
-    /// Extrae el valor de plan desde el request.
+    /// Extrae la lista de valores de planes desde el request.
     /// </summary>
-    public static object? ExtraerValorPlan(ConsultarDigitalizacionRequest request)
+    public static IEnumerable<object?> ExtraerValoresPlanes(ConsultarDigitalizacionRequest request)
     {
-        if (request.Plan.HasValue && request.Plan.Value > 0)
-            return request.Plan.Value;
-        if (!string.IsNullOrWhiteSpace(request.PlanCodigoAffinity))
-            return request.PlanCodigoAffinity;
-        return ExtraerValorDeFiltrosDinamicos(request.FiltrosDinamicos, "plan", "planes");
+        if (request.Planes != null && request.Planes.Any())
+            return request.Planes.Where(pl => !string.IsNullOrWhiteSpace(pl)).Cast<object?>();
+        return ExtraerValoresArrayDeFiltrosDinamicos(request.FiltrosDinamicos, "planes");
     }
 
-    private static object? ExtraerValorDeFiltrosDinamicos(
+    private static IEnumerable<object?> ExtraerValoresArrayDeFiltrosDinamicos(
         Dictionary<string, JsonElement>? filtrosDinamicos,
         params string[] clavesBuscar)
     {
         if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return null;
+            yield break;
 
         foreach (var clave in clavesBuscar)
         {
-            if (!filtrosDinamicos.TryGetValue(clave, out var elemento))
+            if (!filtrosDinamicos.TryGetValue(clave, out var elemento) || elemento.ValueKind != JsonValueKind.Array)
                 continue;
 
-            var valor = ExtraerValorComoString(elemento);
-            if (!string.IsNullOrWhiteSpace(valor))
+            foreach (var item in elemento.EnumerateArray())
             {
-                if (int.TryParse(valor, out var i) && i > 0)
-                    return i;
-                return valor;
+                object? valor = item.ValueKind == JsonValueKind.Number && item.TryGetInt32(out var num)
+                    ? num
+                    : item.ValueKind == JsonValueKind.String
+                        ? item.GetString()
+                        : item.GetRawText()?.Trim('"');
+                if (valor != null && (valor is int n ? n > 0 : !string.IsNullOrWhiteSpace(valor.ToString())))
+                    yield return valor;
             }
+            yield break;
         }
-
-        return null;
     }
+
 }

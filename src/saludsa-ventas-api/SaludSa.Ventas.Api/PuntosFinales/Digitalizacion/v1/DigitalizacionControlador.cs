@@ -10,12 +10,9 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Compartido.Dominio.Resultados;
-using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
-using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 
@@ -37,11 +34,7 @@ public class DigitalizacionControlador : VentasControladorBase
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
     private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
-    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
-    private readonly IClienteRepositorio _clienteRepositorio;
-    private readonly IDocumentoRepositorio _documentoRepositorio;
-    private readonly IServicioCatalogos _servicioCatalogos;
-    private readonly IConversionCodigosAffinityServicio _conversionCodigosAffinityServicio;
+    private readonly DependenciasDigitalizacionControlador _dependencias;
 
     public DigitalizacionControlador(
         ILoggerPort loggerEventGrid,
@@ -49,22 +42,14 @@ public class DigitalizacionControlador : VentasControladorBase
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
         CrearDocumentoCasoDeUso crearDocumentoCasoDeUso,
         EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso,
-        IIntervinienteRepositorio intervinienteRepositorio,
-        IClienteRepositorio clienteRepositorio,
-        IDocumentoRepositorio documentoRepositorio,
-        IServicioCatalogos servicioCatalogos,
-        IConversionCodigosAffinityServicio conversionCodigosAffinityServicio)
+        DependenciasDigitalizacionControlador dependencias)
         : base(loggerEventGrid)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
-        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
-        _conversionCodigosAffinityServicio = conversionCodigosAffinityServicio ?? throw new ArgumentNullException(nameof(conversionCodigosAffinityServicio));
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
         _crearDocumentoCasoDeUso = crearDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(crearDocumentoCasoDeUso));
         _eliminarDocumentoCasoDeUso = eliminarDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(eliminarDocumentoCasoDeUso));
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
+        _dependencias = dependencias ?? throw new ArgumentNullException(nameof(dependencias));
     }
 
     /// <summary>
@@ -74,9 +59,9 @@ public class DigitalizacionControlador : VentasControladorBase
     /// <param name="idTenant">ID del tenant/sponsor (idCompania)</param>
     /// <param name="region">Región/zona (IdJerarquiaZona como GUID)</param>
     /// <param name="estados">Estados de la venta (array: estados=Activo&amp;estados=Anulado&amp;estados=Cancelado). Uno o varios.</param>
-    /// <param name="grupoProducto">Grupo de producto (int, CodigoAffinity o GUID - se resuelve vía catálogo)</param>
-    /// <param name="producto">Producto (int, CodigoAffinity o GUID)</param>
-    /// <param name="plan">Plan (int, CodigoAffinity o GUID)</param>
+    /// <param name="gruposProducto">Lista de grupos de producto (gruposProducto=1&amp;gruposProducto=10)</param>
+    /// <param name="productos">Lista de productos (productos=1&amp;productos=2)</param>
+    /// <param name="planes">Lista de planes (planes=1&amp;planes=2)</param>
     /// <param name="fechaDesde">Fecha de venta desde (inclusive)</param>
     /// <param name="fechaHasta">Fecha de venta hasta (inclusive)</param>
     /// <param name="pagina">Número de página</param>
@@ -91,21 +76,25 @@ public class DigitalizacionControlador : VentasControladorBase
         [FromQuery] Guid? idTenant = null,
         [FromQuery] string? region = null,
         [FromQuery] string[]? estados = null,
-        [FromQuery] string? grupoProducto = null,
-        [FromQuery] string? producto = null,
-        [FromQuery] string? plan = null,
+        [FromQuery] string[]? gruposProducto = null,
+        [FromQuery] string[]? productos = null,
+        [FromQuery] string[]? planes = null,
         [FromQuery] DateTime? fechaDesde = null,
         [FromQuery] DateTime? fechaHasta = null,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
+        var listaGrupos = gruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList();
+        var listaProductos = productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList();
+        var listaPlanes = planes?.Where(pl => !string.IsNullOrWhiteSpace(pl)).Distinct().ToList();
+
         var request = new ConsultarDigitalizacionRequest(
             Sponsor: idTenant?.ToString(),
             Estados: estados?.Where(e => !string.IsNullOrWhiteSpace(e)).ToList(),
-            GrupoProductoCodigoAffinity: string.IsNullOrWhiteSpace(grupoProducto) ? null : grupoProducto,
-            ProductoCodigoAffinity: string.IsNullOrWhiteSpace(producto) ? null : producto,
-            PlanCodigoAffinity: string.IsNullOrWhiteSpace(plan) ? null : plan,
+            GruposProducto: listaGrupos,
+            Productos: listaProductos,
+            Planes: listaPlanes,
             Region: region,
             FechaDesde: fechaDesde,
             FechaHasta: fechaHasta);
@@ -160,19 +149,23 @@ public class DigitalizacionControlador : VentasControladorBase
             var idJerarquiaZona = FiltrosZonificacionDigitalizacionHelper.ExtraerIdJerarquiaZona(request);
             var idLugar = FiltrosZonificacionDigitalizacionHelper.ExtraerIdLugar(request);
 
-            // Resolver grupo de producto, producto y plan desde CodigoAffinity o GUID vía catálogo (como Reportes exportar)
-            var idGrupoProducto = await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdGrupoProductoAsync(
-                FiltrosZonificacionDigitalizacionHelper.ExtraerValorGrupoProducto(request),
-                _conversionCodigosAffinityServicio,
-                cancellationToken);
-            var idProducto = await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdProductoAsync(
-                FiltrosZonificacionDigitalizacionHelper.ExtraerValorProducto(request),
-                _conversionCodigosAffinityServicio,
-                cancellationToken);
-            var idPlan = await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdPlanAsync(
-                FiltrosZonificacionDigitalizacionHelper.ExtraerValorPlan(request),
-                _conversionCodigosAffinityServicio,
-                cancellationToken);
+            // Resolver grupos de producto, productos y planes (siempre listas desde el front)
+            var valoresGrupos = FiltrosZonificacionDigitalizacionHelper.ExtraerValoresGruposProducto(request).ToList();
+            var valoresProductos = FiltrosZonificacionDigitalizacionHelper.ExtraerValoresProductos(request).ToList();
+            var valoresPlanes = FiltrosZonificacionDigitalizacionHelper.ExtraerValoresPlanes(request).ToList();
+
+            var idsGrupoProducto = valoresGrupos.Count > 0
+                ? await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdsGrupoProductoAsync(
+                    valoresGrupos, _dependencias.ConversionCodigosAffinityServicio, cancellationToken)
+                : null;
+            var idsProducto = valoresProductos.Count > 0
+                ? await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdsProductoAsync(
+                    valoresProductos, _dependencias.ConversionCodigosAffinityServicio, cancellationToken)
+                : null;
+            var idsPlan = valoresPlanes.Count > 0
+                ? await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdsPlanAsync(
+                    valoresPlanes, _dependencias.ConversionCodigosAffinityServicio, cancellationToken)
+                : null;
 
             // Resolver filtro de estado: solo los estados que envía el front (uno o varios). Sin envío = sin filtro.
             // Se usa siempre IdsCatEstado con código y GUID para que coincida sin importar si Ventas.IdCatEstado guarda código o GUID.
@@ -181,7 +174,7 @@ public class DigitalizacionControlador : VentasControladorBase
             var codigosEstado = ObtenerCodigosEstadoDesdeRequest(request);
             if (codigosEstado.Count > 0)
             {
-                idsCatEstado = await _servicioCatalogos.ObtenerValoresEstadoParaFiltroAsync(
+                idsCatEstado = await _dependencias.ServicioCatalogos.ObtenerValoresEstadoParaFiltroAsync(
                     "ESTADO", codigosEstado, cancellationToken);
                 if (idsCatEstado.Count == 0)
                 {
@@ -199,9 +192,9 @@ public class DigitalizacionControlador : VentasControladorBase
             var parametros = new ParametrosConsultaDigitalizacion(
                 IdCatEstado: idCatEstado,
                 IdsCatEstado: idsCatEstado,
-                IdGrupoProducto: idGrupoProducto ?? request.GrupoProducto,
-                IdProducto: idProducto ?? request.Producto,
-                IdPlan: idPlan ?? request.Plan,
+                IdsGrupoProducto: idsGrupoProducto?.Count > 0 ? idsGrupoProducto : null,
+                IdsProducto: idsProducto?.Count > 0 ? idsProducto : null,
+                IdsPlan: idsPlan?.Count > 0 ? idsPlan : null,
                 IdJerarquiaZona: idJerarquiaZona,
                 IdLugar: idLugar,
                 FechaVentaDesde: request.FechaDesde,
@@ -470,7 +463,7 @@ public class DigitalizacionControlador : VentasControladorBase
         }
 
         var idsVentas = ventas.Select(v => v.IdVentas).Distinct().ToList();
-        var documentosPorVenta = await _documentoRepositorio.ObtenerPorIdsVentasAsync(idsVentas, cancellationToken);
+        var documentosPorVenta = await _dependencias.DocumentoRepositorio.ObtenerPorIdsVentasAsync(idsVentas, cancellationToken);
 
         return ventas.Select(venta =>
         {
@@ -500,7 +493,7 @@ public class DigitalizacionControlador : VentasControladorBase
                 IdCompania: null, // Buscar en todas las compañías
                 NumeroIdentificacion: numeroIdentificacion);
 
-            var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
+            var intervinientes = await _dependencias.IntervinienteRepositorio.ConsultarTodosAsync(
                 filtrosInterviniente,
                 cancellationToken);
 
@@ -528,7 +521,7 @@ public class DigitalizacionControlador : VentasControladorBase
             foreach (var idInterviniente in idsIntervinientes)
             {
                 var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente);
-                var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
+                var clientes = await _dependencias.ClienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
                 var clientesActivos = VentaConsultaHelper.ObtenerIdsClientesActivos(clientes);
                 idsClientes.AddRange(clientesActivos);
             }

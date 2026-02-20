@@ -215,6 +215,21 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IVentaRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>()));
+
+        services.AddScoped<DependenciasDigitalizacionGrpc>(sp =>
+            new DependenciasDigitalizacionGrpc(
+                sp.GetRequiredService<IIntervinienteRepositorio>(),
+                sp.GetRequiredService<IClienteRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>(),
+                sp.GetRequiredService<IServicioCatalogos>()));
+
+        services.AddScoped<DependenciasDigitalizacionControlador>(sp =>
+            new DependenciasDigitalizacionControlador(
+                sp.GetRequiredService<IIntervinienteRepositorio>(),
+                sp.GetRequiredService<IClienteRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>(),
+                sp.GetRequiredService<IServicioCatalogos>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio>()));
         
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasRegistroAffinity, DependenciasRegistroAffinity>(sp =>
             new DependenciasRegistroAffinity

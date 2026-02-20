@@ -142,7 +142,7 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo);
 
-            // Aplicar filtros antes de cualquier operación costosa
+            // Aplicar filtros
             query = AplicarFiltros(query, filtros);
 
             // Logging de filtros aplicados (sin COUNT costoso)
@@ -154,9 +154,6 @@ public class VentaRepositorio : IVentaRepositorio
                 { "TamanoPagina", tamanoPagina.ToString() },
                 { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
-
-            // Aplicar filtros
-            query = AplicarFiltros(query, filtros);
             
             // DIAGNÓSTICO: Consultar valores reales en la BD antes de aplicar filtros
             if (filtros.IdCompania.HasValue && !string.IsNullOrWhiteSpace(filtros.IdCatEstado))
@@ -375,20 +372,41 @@ public class VentaRepositorio : IVentaRepositorio
 
     private static IQueryable<Venta> AplicarFiltroIdGrupoProducto(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
-        if (!filtros.IdGrupoProducto.HasValue) return query;
-        return query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto!.Value);
+        if (filtros.IdsGrupoProducto != null && filtros.IdsGrupoProducto.Any())
+        {
+            var lista = filtros.IdsGrupoProducto.Where(x => x > 0).Distinct().ToList();
+            if (lista.Count > 0)
+                return query.Where(v => lista.Contains(v.IdGrupoProducto));
+        }
+        if (filtros.IdGrupoProducto.HasValue && filtros.IdGrupoProducto.Value > 0)
+            return query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto!.Value);
+        return query;
     }
 
     private static IQueryable<Venta> AplicarFiltroIdProducto(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
-        if (!filtros.IdProducto.HasValue) return query;
-        return query.Where(v => v.IdProducto == filtros.IdProducto!.Value);
+        if (filtros.IdsProducto != null && filtros.IdsProducto.Any())
+        {
+            var lista = filtros.IdsProducto.Where(x => x > 0).Distinct().ToList();
+            if (lista.Count > 0)
+                return query.Where(v => lista.Contains(v.IdProducto));
+        }
+        if (filtros.IdProducto.HasValue && filtros.IdProducto.Value > 0)
+            return query.Where(v => v.IdProducto == filtros.IdProducto!.Value);
+        return query;
     }
 
     private static IQueryable<Venta> AplicarFiltroIdPlan(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
-        if (!filtros.IdPlan.HasValue) return query;
-        return query.Where(v => v.IdPlan == filtros.IdPlan!.Value);
+        if (filtros.IdsPlan != null && filtros.IdsPlan.Any())
+        {
+            var lista = filtros.IdsPlan.Where(x => x > 0).Distinct().ToList();
+            if (lista.Count > 0)
+                return query.Where(v => lista.Contains(v.IdPlan));
+        }
+        if (filtros.IdPlan.HasValue && filtros.IdPlan.Value > 0)
+            return query.Where(v => v.IdPlan == filtros.IdPlan!.Value);
+        return query;
     }
 
     private static IQueryable<Venta> AplicarFiltroIdJerarquiaZona(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
