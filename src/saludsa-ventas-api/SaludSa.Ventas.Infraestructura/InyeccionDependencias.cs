@@ -279,6 +279,12 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Servicios.IServicioCatalogos>()));
+
+        // Casos de uso especializados para obtención de datos adicionales
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtenerDatosAdicionalesBienesCasoDeUso, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.ObtenerDatosAdicionalesBienesCasoDeUso>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtenerDatosAdicionalesPersonaContratanteDiferenteCasoDeUso, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.ObtenerDatosAdicionalesPersonaContratanteDiferenteCasoDeUso>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtenerDatosAdicionalesPersonaContratanteIgualCasoDeUso, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.ObtenerDatosAdicionalesPersonaContratanteIgualCasoDeUso>();
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtenerDatosAdicionalesFactory, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.ObtenerDatosAdicionalesFactory>();
         
         // Casos de uso de Certificados (orquestadores) - implementaciones en Core/Certificado/Aplicacion/CasosDeUso
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.EnriquecerCertificadoRequestDesdeVentaCasoDeUso>(sp =>
@@ -289,7 +295,10 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConstruccionRequestServicio>(),
                 sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasAdicionalesEnriquecerCertificado>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo.IVentasUnidadTrabajo>()));
+                sp.GetRequiredService<SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo.IVentasUnidadTrabajo>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IObtenerDatosAdicionalesFactory>()));
+
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso>();
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IRegistroAffinityServicio, SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso.RegistroAffinityCasoDeUso>();
         
         // Servicio para ventas en Affinity (registro de personas y propiedades)

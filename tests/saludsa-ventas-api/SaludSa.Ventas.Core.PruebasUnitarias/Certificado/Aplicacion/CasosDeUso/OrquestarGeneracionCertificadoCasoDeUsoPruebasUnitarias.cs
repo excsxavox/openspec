@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Moq;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
@@ -20,9 +20,10 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
     private readonly Mock<IObtenerCertificadoExistenteCasoDeUso> _mockObtenerCertificadoExistenteCasoDeUso;
     private readonly Mock<IProcesarSalidaPdfCasoDeUso> _mockProcesarSalidaPdfCasoDeUso;
     private readonly Mock<IEnriquecerCertificadoRequestDesdeVentaServicio> _mockEnriquecerRequestServicio;
+    private readonly Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio> _mockEnriquecerRequestConRegistroServicio;
     private readonly Mock<ICambiarEstadoVentaCasoDeUso> _mockCambiarEstadoVentaCasoDeUso;
     private readonly Mock<IConfiguration> _mockConfiguration;
-    private readonly Mock<ILogger<OrquestarGeneracionCertificadoCasoDeUso>> _mockLogger;
+    private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
 
     public OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias()
     {
@@ -30,9 +31,10 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
         _mockObtenerCertificadoExistenteCasoDeUso = new Mock<IObtenerCertificadoExistenteCasoDeUso>();
         _mockProcesarSalidaPdfCasoDeUso = new Mock<IProcesarSalidaPdfCasoDeUso>();
         _mockEnriquecerRequestServicio = new Mock<IEnriquecerCertificadoRequestDesdeVentaServicio>();
+        _mockEnriquecerRequestConRegistroServicio = new Mock<IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio>();
         _mockCambiarEstadoVentaCasoDeUso = new Mock<ICambiarEstadoVentaCasoDeUso>();
         _mockConfiguration = new Mock<IConfiguration>();
-        _mockLogger = new Mock<ILogger<OrquestarGeneracionCertificadoCasoDeUso>>();
+        _mockLoggerEventGrid = new Mock<ILoggerPort>();
     }
 
     private OrquestarGeneracionCertificadoCasoDeUso CrearCasoDeUso()
@@ -42,9 +44,10 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
             _mockObtenerCertificadoExistenteCasoDeUso.Object,
             _mockProcesarSalidaPdfCasoDeUso.Object,
             _mockEnriquecerRequestServicio.Object,
+            _mockEnriquecerRequestConRegistroServicio.Object,
             _mockCambiarEstadoVentaCasoDeUso.Object,
             _mockConfiguration.Object,
-            _mockLogger.Object);
+            _mockLoggerEventGrid.Object);
     }
 
     private static GenerarCertificadoRequest CrearRequestValido()
@@ -77,9 +80,10 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockObtenerCertificadoExistenteCasoDeUso.Object,
                 _mockProcesarSalidaPdfCasoDeUso.Object,
                 null!,
+                _mockEnriquecerRequestConRegistroServicio.Object,
                 _mockCambiarEstadoVentaCasoDeUso.Object,
                 _mockConfiguration.Object,
-                _mockLogger.Object));
+                _mockLoggerEventGrid.Object));
 
         Assert.Equal("enriquecerRequestServicio", ex.ParamName);
     }
@@ -93,9 +97,10 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockObtenerCertificadoExistenteCasoDeUso.Object,
                 _mockProcesarSalidaPdfCasoDeUso.Object,
                 _mockEnriquecerRequestServicio.Object,
+                _mockEnriquecerRequestConRegistroServicio.Object,
                 null!,
                 _mockConfiguration.Object,
-                _mockLogger.Object));
+                _mockLoggerEventGrid.Object));
 
         Assert.Equal("cambiarEstadoVentaCasoDeUso", ex.ParamName);
     }
@@ -109,11 +114,12 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
                 _mockObtenerCertificadoExistenteCasoDeUso.Object,
                 _mockProcesarSalidaPdfCasoDeUso.Object,
                 _mockEnriquecerRequestServicio.Object,
+                _mockEnriquecerRequestConRegistroServicio.Object,
                 _mockCambiarEstadoVentaCasoDeUso.Object,
                 _mockConfiguration.Object,
                 null!));
 
-        Assert.Equal("logger", ex.ParamName);
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
@@ -394,7 +400,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
         var idCompaniaDelToken = Guid.NewGuid();
         const long idAffinityUsuario = 123;
 
-        _mockEnriquecerRequestServicio
+        _mockEnriquecerRequestConRegistroServicio
             .Setup(x => x.EnriquecerDesdeVentaConRegistroAsync(
                 requestDesdeVenta,
                 idUsuario,
@@ -454,7 +460,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
         var idUsuario = Guid.NewGuid();
         var idCompaniaDelToken = Guid.NewGuid();
 
-        _mockEnriquecerRequestServicio
+        _mockEnriquecerRequestConRegistroServicio
             .Setup(x => x.EnriquecerDesdeVentaConRegistroAsync(
                 requestDesdeVenta,
                 idUsuario,
@@ -494,7 +500,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
         var idUsuario = Guid.NewGuid();
         var idCompaniaDelToken = Guid.NewGuid();
 
-        _mockEnriquecerRequestServicio
+        _mockEnriquecerRequestConRegistroServicio
             .Setup(x => x.EnriquecerDesdeVentaConRegistroAsync(
                 requestDesdeVenta,
                 idUsuario,
@@ -550,7 +556,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
         var idCompaniaDelToken = Guid.NewGuid();
         const string errorJson = "{\"errors\":[{\"field\":\"campo\",\"message\":\"error\"}],\"status\":400}";
 
-        _mockEnriquecerRequestServicio
+        _mockEnriquecerRequestConRegistroServicio
             .Setup(x => x.EnriquecerDesdeVentaConRegistroAsync(
                 requestDesdeVenta,
                 idUsuario,
@@ -577,7 +583,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
         var idUsuario = Guid.NewGuid();
         var idCompaniaDelToken = Guid.NewGuid();
 
-        _mockEnriquecerRequestServicio
+        _mockEnriquecerRequestConRegistroServicio
             .Setup(x => x.EnriquecerDesdeVentaConRegistroAsync(
                 requestDesdeVenta,
                 idUsuario,
@@ -622,7 +628,7 @@ public class OrquestarGeneracionCertificadoCasoDeUsoPruebasUnitarias
         var idUsuario = Guid.NewGuid();
         var idCompaniaDelToken = Guid.NewGuid();
 
-        _mockEnriquecerRequestServicio
+        _mockEnriquecerRequestConRegistroServicio
             .Setup(x => x.EnriquecerDesdeVentaConRegistroAsync(
                 requestDesdeVenta,
                 idUsuario,

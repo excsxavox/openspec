@@ -337,31 +337,41 @@ public class ServicioKeyVaultPruebasUnitarias
         Assert.True(resultado);
     }
 
-    [Fact(Skip = "Requiere conexión real a Azure Key Vault. Este test debe ejecutarse en un entorno con credenciales configuradas.")]
+    [Fact(Skip = "Requiere conexión real a Azure Key Vault con credenciales configuradas. " +
+                  "Este test debe ejecutarse en un entorno con acceso a Key Vault. " +
+                  "La lógica de ExisteSecretoAsync está cubierta indirectamente por los tests de ObtenerSecretoONuloAsync, " +
+                  "ya que ExisteSecretoAsync simplemente llama a ObtenerSecretoONuloAsync y retorna 'valor is not null'.")]
     public async Task ExisteSecretoAsync_ConSecretoNoExistente_DeberiaRetornarFalse()
     {
         // Arrange
+        // Este test verifica que ExisteSecretoAsync retorna false cuando el secreto no existe en Key Vault.
+        // Requiere conexión real a Azure Key Vault porque no podemos mockear fácilmente el SecretClient
+        // (se crea en el constructor de ServicioKeyVault).
+        
         const string nombreSecreto = "TestSecretNoExistente";
         var cacheKey = $"kv_{nombreSecreto}";
 
+        // Simular que el cache no tiene el valor (no existe en cache)
         _mockCache
             .Setup(c => c.TryGetValue(cacheKey, out It.Ref<object>.IsAny))
             .Returns((string key, out object? value) =>
             {
                 value = null!;
-                return false;
+                return false; // No existe en cache
             });
 
         var servicio = CrearServicioConMockBasico();
 
         // Act
-        // Nota: Este test intentará consultar Key Vault real, pero valida la lógica básica
+        // El método intentará consultar Key Vault real porque no está en cache.
+        // Si el secreto no existe en Key Vault, ObtenerSecretoONuloAsync retornará null
+        // (por el catch de RequestFailedException con Status 404),
+        // y ExisteSecretoAsync retornará false.
         var resultado = await servicio.ExisteSecretoAsync(nombreSecreto);
 
         // Assert
-        // El resultado dependerá de si el secreto existe o no en Key Vault
-        // Por ahora validamos que no lance excepción y que retorne un booleano
-        Assert.IsType<bool>(resultado);
+        // En un entorno con Key Vault donde el secreto no existe, debería retornar false.
+        Assert.False(resultado);
     }
 
     #endregion

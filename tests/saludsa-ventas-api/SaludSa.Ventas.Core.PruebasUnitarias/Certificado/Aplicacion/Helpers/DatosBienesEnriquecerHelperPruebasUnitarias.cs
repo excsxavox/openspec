@@ -26,6 +26,12 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
         _mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
     }
 
+    private DatosBienesEnriquecerHelper.RepositoriosBienes CrearRepositorios() =>
+        new(
+            _mockContactoRepositorio.Object,
+            _mockClienteRepositorio.Object,
+            _mockIntervinienteRepositorio.Object);
+
     private static Venta CrearVenta(Guid idVentas, Guid idClienteTipoContratante)
     {
         return new Venta
@@ -137,9 +143,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
         await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
                 null!,
-                _mockContactoRepositorio.Object,
-                _mockClienteRepositorio.Object,
-                _mockIntervinienteRepositorio.Object,
+                CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -153,9 +157,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -193,9 +195,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -223,9 +223,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -249,9 +247,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -281,9 +277,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -314,9 +308,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => throw new Exception("Error al obtener GUID"),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -354,9 +346,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(null),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -393,9 +383,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -433,9 +421,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -473,9 +459,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -514,9 +498,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
                 null,
                 _mockLoggerEventGrid.Object,
@@ -528,49 +510,13 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerDatosBienesAsync_ConContactoRepositorioNull_DeberiaLanzarArgumentNullException()
+    public async Task ObtenerDatosBienesAsync_ConRepositoriosNull_DeberiaLanzarArgumentNullException()
     {
         var venta = CrearVenta(Guid.NewGuid(), Guid.NewGuid());
 
         await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
                 venta,
-                null!,
-                _mockClienteRepositorio.Object,
-                _mockIntervinienteRepositorio.Object,
-                (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
-                null,
-                _mockLoggerEventGrid.Object,
-                CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task ObtenerDatosBienesAsync_ConClienteRepositorioNull_DeberiaLanzarArgumentNullException()
-    {
-        var venta = CrearVenta(Guid.NewGuid(), Guid.NewGuid());
-
-        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
-            await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
-                venta,
-                _mockContactoRepositorio.Object,
-                null!,
-                _mockIntervinienteRepositorio.Object,
-                (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
-                null,
-                _mockLoggerEventGrid.Object,
-                CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task ObtenerDatosBienesAsync_ConIntervinienteRepositorioNull_DeberiaLanzarArgumentNullException()
-    {
-        var venta = CrearVenta(Guid.NewGuid(), Guid.NewGuid());
-
-        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
-            await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
-                venta,
-                _mockContactoRepositorio.Object,
-                _mockClienteRepositorio.Object,
                 null!,
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
                 null,
@@ -586,9 +532,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
         await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
                 venta,
-                _mockContactoRepositorio.Object,
-                _mockClienteRepositorio.Object,
-                _mockIntervinienteRepositorio.Object,
+                CrearRepositorios(),
                 null!,
                 null,
                 _mockLoggerEventGrid.Object,
@@ -603,9 +547,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
         await Assert.ThrowsAsync<ArgumentNullException>(async () =>
             await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
                 venta,
-                _mockContactoRepositorio.Object,
-                _mockClienteRepositorio.Object,
-                _mockIntervinienteRepositorio.Object,
+                CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
                 null,
                 null!,
@@ -667,9 +609,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
-            _mockContactoRepositorio.Object,
-            _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
+            CrearRepositorios(),
                 (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
                 null,
                 _mockLoggerEventGrid.Object,

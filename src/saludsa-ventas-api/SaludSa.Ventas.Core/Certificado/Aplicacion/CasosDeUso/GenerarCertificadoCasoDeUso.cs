@@ -3,7 +3,6 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
@@ -102,13 +101,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         {
             _loggerEventGrid.Error(
                 "Error al obtener plantillas de certificado desde Affinity",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "idTipoCliente", request.idTipoCliente.ToString() },
-                    { "idPlan", request.idPlan.ToString() },
-                    { "idTipoPago", request.idTipoPago.ToString() }
-                });
+                ex);
             
             throw;
         }
@@ -175,12 +168,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         {
             _loggerEventGrid.Error(
                 "Error al obtener coberturas automáticamente",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "PlanId", planId.ToString() },
-                    { "EmpresaId", empresaId.ToString() }
-                });
+                ex);
             return null;
         }
     }
@@ -277,7 +265,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 var valorVariable = ObtenerValorDeRequestConContexto(codigoVariable, datos, contextoSeccion);
                 var valorFinal = ProcesarValorVariable(codigoVariable, valorVariable);
                 
-                htmlResultado = AplicarReemplazoBidireccional(htmlResultado, codigoVariable, valorFinal, _loggerEventGrid);
+                htmlResultado = AplicarReemplazoBidireccional(htmlResultado, codigoVariable, valorFinal);
             }
         }
         
@@ -296,7 +284,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         // Buscar todas las ocurrencias de la variable en el HTML
         var patronBusqueda = $@"\[\s*@?\s*{Regex.Escape(codigoBase)}\s*\]|@?\s*{Regex.Escape(codigoBase)}(?=\s|>|</|$|[^a-zA-Z0-9])";
-        var regexBusqueda = new Regex(patronBusqueda, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        var regexBusqueda = new Regex(patronBusqueda, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         var matches = regexBusqueda.Matches(html);
         
         if (matches.Count == 0)
@@ -319,17 +307,6 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             var textoDespues = html.Substring(match.Index + match.Length);
             
             html = textoAntes + valorFinal + textoDespues;
-            
-            _loggerEventGrid.Info(
-                "Variable reemplazada en ocurrencia múltiple",
-                new Dictionary<string, string>
-                {
-                    { "CodigoVariable", codigoVariable },
-                    { "Ocurrencia", (i + 1).ToString() },
-                    { "TotalOcurrencias", matches.Count.ToString() },
-                    { "ContextoSeccion", contextoSeccion },
-                    { "ValorFinal", valorFinal ?? "null" }
-                });
         }
         
         return html;
@@ -456,14 +433,14 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         // Buscar la variable con diferentes formatos posibles
         var codigoBase = codigoVariable.Trim('[', ']', '@').Trim();
         var patronBusqueda = $@"\[\s*@?\s*{Regex.Escape(codigoBase)}\s*\]";
-        var regexBusqueda = new Regex(patronBusqueda, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        var regexBusqueda = new Regex(patronBusqueda, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         var match = regexBusqueda.Match(html);
         
         if (!match.Success)
         {
             // Intentar buscar sin corchetes
             var patronSinCorchetes = $@"@?\s*{Regex.Escape(codigoBase)}(?=\s|>|</|$|[^a-zA-Z0-9])";
-            var regexSinCorchetes = new Regex(patronSinCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            var regexSinCorchetes = new Regex(patronSinCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
             match = regexSinCorchetes.Match(html);
         }
         
@@ -631,17 +608,6 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             debeMapearAsegurado = true;
         }
         
-        _loggerEventGrid.Debug(
-            "Determinando mapeo de variable",
-            new Dictionary<string, string>
-            {
-                { "CodigoVariable", codigoVariable },
-                { "ContextoSeccion", contextoSeccion },
-                { "EsVariableAsegurado", esVariableAsegurado.ToString() },
-                { "TieneDatosAsegurado", tieneDatosAsegurado.ToString() },
-                { "DebeMapearAsegurado", debeMapearAsegurado.ToString() }
-            });
-        
         return ObtenerValorDeRequest(codigoVariable, datos, debeMapearAsegurado);
     }
     
@@ -656,31 +622,11 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         var valorEspecial = ObtenerValorVariableEspecial(codigoVariable, datos, forzarMapeoAsegurado);
         if (valorEspecial != null)
         {
-            _loggerEventGrid.Debug(
-                "Valor obtenido desde mapeo especial",
-                new Dictionary<string, string>
-                {
-                    { "CodigoVariable", codigoVariable },
-                    { "CodigoLimpio", codigoLimpio },
-                    { "ValorEspecial", valorEspecial },
-                    { "ForzarMapeoAsegurado", forzarMapeoAsegurado.ToString() }
-                });
             return valorEspecial;
         }
 
         // Mapeo dinámico por reflexión (usar contexto de sección)
         var valorReflexion = ObtenerValorPorReflexion(codigoVariable, datos, forzarMapeoAsegurado);
-        
-        _loggerEventGrid.Debug(
-            "Valor obtenido desde reflexión",
-            new Dictionary<string, string>
-            {
-                { "CodigoVariable", codigoVariable },
-                { "CodigoLimpio", codigoLimpio },
-                { "ValorReflexion", valorReflexion ?? "null" },
-                { "ForzarMapeoAsegurado", forzarMapeoAsegurado.ToString() }
-            });
-        
         return valorReflexion;
     }
 
@@ -793,7 +739,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (nombreNormalizado.Contains("tipoidentificacion"))
         {
             // Manejar tipoidentificacion2 específicamente
-            if (nombreNormalizado.Contains("tipoidentificacion2") || nombreNormalizado.EndsWith("2"))
+            if (nombreNormalizado.Contains("tipoidentificacion2") || nombreNormalizado.EndsWith('2'))
                 return datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
             return datos.TipoIdentificacion ?? datos.TipoIdentificacion2 ?? string.Empty;
         }
@@ -880,7 +826,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (nombreNormalizado.Contains("tipoidentificacion"))
         {
             // Manejar tipoidentificacion2 específicamente
-            if (nombreNormalizado.Contains("tipoidentificacion2") || nombreNormalizado.EndsWith("2"))
+            if (nombreNormalizado.Contains("tipoidentificacion2") || nombreNormalizado.EndsWith('2'))
                 return datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
             return datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
         }
@@ -1695,15 +1641,6 @@ body {{
         if (string.IsNullOrEmpty(html))
             return html;
 
-        _loggerEventGrid.Info(
-            "Iniciando ReemplazarVariablesEspeciales",
-            new Dictionary<string, string>
-            {
-                { "NombrePlan", datos.NombrePlan ?? "null" },
-                { "IdPlan", datos.idPlan.ToString() },
-                { "IdTipoCliente", datos.idTipoCliente.ToString() }
-            });
-
         // [@directorio] → URL base del CDN
         var baseUrl = _servicioImagenes.ObtenerUrlBaseCdn();
         if (!string.IsNullOrWhiteSpace(baseUrl))
@@ -1738,18 +1675,10 @@ body {{
     {
         if (string.IsNullOrWhiteSpace(datos.NombrePlan))
         {
-            _loggerEventGrid.Debug("MarcarVariablesPlan: NombrePlan está vacío, no se pueden marcar variables de plan");
             return html;
         }
 
         var nombrePlan = datos.NombrePlan.Trim().ToUpperInvariant();
-        _loggerEventGrid.Info(
-            "MarcarVariablesPlan: Iniciando procesamiento",
-            new Dictionary<string, string>
-            {
-                { "NombrePlan", nombrePlan },
-                { "NombrePlanLength", nombrePlan.Length.ToString() }
-            });
         
         // Determinar qué plan (A, B, C, D) basándose en el nombre
         // Buscar patrones como "PLAN A", "PLAN B", "OPCIÓN A", "OPCION A", "OPCIÓN 1" (Plan A), etc.
@@ -1760,57 +1689,40 @@ body {{
         if (nombrePlan.Contains("PLAN A") || nombrePlan.Contains("OPCIÓN A") || nombrePlan.Contains("OPCION A") || 
             nombrePlan.Contains("OPCIÓN 1") || nombrePlan.Contains("OPCION 1") || 
             nombrePlan.EndsWith(" A") || nombrePlan.EndsWith(" 1") || nombrePlan.EndsWith(" PLAN A") ||
-            nombrePlan.EndsWith("A") && !nombrePlan.EndsWith("LA") && !nombrePlan.EndsWith("DA") ||
-            Regex.IsMatch(nombrePlan, @"\bA\b") && !nombrePlan.Contains("PLAN B") && !nombrePlan.Contains("PLAN C") && !nombrePlan.Contains("PLAN D"))
+            nombrePlan.EndsWith('A') && !nombrePlan.EndsWith("LA") && !nombrePlan.EndsWith("DA") ||
+            Regex.IsMatch(nombrePlan, @"\bA\b", RegexOptions.None, TimeSpan.FromSeconds(1)) && !nombrePlan.Contains("PLAN B") && !nombrePlan.Contains("PLAN C") && !nombrePlan.Contains("PLAN D"))
         {
             planLetra = 'A';
         }
         else if (nombrePlan.Contains("PLAN B") || nombrePlan.Contains("OPCIÓN B") || nombrePlan.Contains("OPCION B") || 
                  nombrePlan.Contains("OPCIÓN 2") || nombrePlan.Contains("OPCION 2") || 
                  nombrePlan.EndsWith(" B") || nombrePlan.EndsWith(" 2") || nombrePlan.EndsWith(" PLAN B") ||
-                 nombrePlan.EndsWith("B") && !nombrePlan.EndsWith("LAB") ||
-                 Regex.IsMatch(nombrePlan, @"\bB\b"))
+                 nombrePlan.EndsWith('B') && !nombrePlan.EndsWith("LAB") ||
+                 Regex.IsMatch(nombrePlan, @"\bB\b", RegexOptions.None, TimeSpan.FromSeconds(1)))
         {
             planLetra = 'B';
         }
         else if (nombrePlan.Contains("PLAN C") || nombrePlan.Contains("OPCIÓN C") || nombrePlan.Contains("OPCION C") || 
                  nombrePlan.Contains("OPCIÓN 3") || nombrePlan.Contains("OPCION 3") || 
                  nombrePlan.EndsWith(" C") || nombrePlan.EndsWith(" 3") || nombrePlan.EndsWith(" PLAN C") ||
-                 nombrePlan.EndsWith("C") ||
-                 Regex.IsMatch(nombrePlan, @"\bC\b"))
+                 nombrePlan.EndsWith('C') ||
+                 Regex.IsMatch(nombrePlan, @"\bC\b", RegexOptions.None, TimeSpan.FromSeconds(1)))
         {
             planLetra = 'C';
         }
         else if (nombrePlan.Contains("PLAN D") || nombrePlan.Contains("OPCIÓN D") || nombrePlan.Contains("OPCION D") || 
                  nombrePlan.Contains("OPCIÓN 4") || nombrePlan.Contains("OPCION 4") || 
                  nombrePlan.EndsWith(" D") || nombrePlan.EndsWith(" 4") || nombrePlan.EndsWith(" PLAN D") ||
-                 nombrePlan.EndsWith("D") ||
-                 Regex.IsMatch(nombrePlan, @"\bD\b"))
+                 nombrePlan.EndsWith('D') ||
+                 Regex.IsMatch(nombrePlan, @"\bD\b", RegexOptions.None, TimeSpan.FromSeconds(1)))
         {
             planLetra = 'D';
         }
 
         if (!planLetra.HasValue)
         {
-            _loggerEventGrid.Warning(
-                "MarcarVariablesPlan: No se pudo determinar el plan",
-                new Dictionary<string, string>
-                {
-                    { "NombrePlan", nombrePlan },
-                    { "NombrePlanLength", nombrePlan.Length.ToString() }
-                });
             return html; // No se pudo determinar el plan
         }
-
-        _loggerEventGrid.Info(
-            "MarcarVariablesPlan: Plan detectado",
-            new Dictionary<string, string>
-            {
-                { "NombrePlan", nombrePlan },
-                { "PlanLetra", planLetra.Value.ToString() },
-                { "IsContentCovered", datos.IsContentCovered?.ToString() ?? "null" },
-                { "IsStructureCovered", datos.IsStructureCovered?.ToString() ?? "null" }
-            });
 
         // Determinar tipo de cobertura basándose en las propiedades del catálogo (más confiable)
         // Si tenemos las propiedades del catálogo, usarlas directamente
@@ -1822,14 +1734,6 @@ body {{
             // Usar propiedades del catálogo (más confiable)
             esContenidos = datos.IsContentCovered == true;
             esEstructura = datos.IsStructureCovered == true;
-            
-            _loggerEventGrid.Info(
-                "MarcarVariablesPlan: Usando propiedades del catálogo",
-                new Dictionary<string, string>
-                {
-                    { "IsContentCovered", esContenidos.ToString() },
-                    { "IsStructureCovered", esEstructura.ToString() }
-                });
         }
         else
         {
@@ -1838,14 +1742,6 @@ body {{
             esContenidos = nombrePlan.Contains("CONTENIDO") || nombrePlan.Contains("CONTENIDOS") || nombrePlan.Contains("CONTENID");
             esEstructura = nombrePlan.Contains("ESTRUCTURA") || nombrePlan.Contains("EDIFICACIÓN") || nombrePlan.Contains("EDIFICACION") || 
                            nombrePlan.Contains("CONSTRUCCIÓN") || nombrePlan.Contains("CONSTRUCCION") || nombrePlan.Contains("EDIFICAC");
-            
-            _loggerEventGrid.Info(
-                "MarcarVariablesPlan: Usando detección por nombre del plan (fallback)",
-                new Dictionary<string, string>
-                {
-                    { "EsContenidos", esContenidos.ToString() },
-                    { "EsEstructura", esEstructura.ToString() }
-                });
         }
         
         // Verificar si tiene ambos tipos (estructura + contenidos o contenidos + estructura)
@@ -1874,13 +1770,6 @@ body {{
             variableMarcada = $"@prmEC{indicePlan + 1}";
             html = AplicarReemplazoBidireccional(html, $"[{variableMarcada}]", "X");
             html = AplicarReemplazoBidireccional(html, variableMarcada, "X");
-            _loggerEventGrid.Info(
-                "MarcarVariablesPlan: Marcando variable (Estructura + Contenidos)",
-                new Dictionary<string, string>
-                {
-                    { "VariableMarcada", variableMarcada },
-                    { "PlanLetra", planLetra.Value.ToString() }
-                });
         }
         else if (esContenidos && !esEstructura)
         {
@@ -1888,13 +1777,6 @@ body {{
             variableMarcada = $"@prmC{indicePlan + 1}";
             html = AplicarReemplazoBidireccional(html, $"[{variableMarcada}]", "X");
             html = AplicarReemplazoBidireccional(html, variableMarcada, "X");
-            _loggerEventGrid.Info(
-                "MarcarVariablesPlan: Marcando variable (Solo Contenidos)",
-                new Dictionary<string, string>
-                {
-                    { "VariableMarcada", variableMarcada },
-                    { "PlanLetra", planLetra.Value.ToString() }
-                });
         }
         else if (esEstructura && !esContenidos)
         {
@@ -1902,13 +1784,6 @@ body {{
             variableMarcada = $"@prmE{indicePlan + 1}";
             html = AplicarReemplazoBidireccional(html, $"[{variableMarcada}]", "X");
             html = AplicarReemplazoBidireccional(html, variableMarcada, "X");
-            _loggerEventGrid.Info(
-                "MarcarVariablesPlan: Marcando variable (Solo Estructura)",
-                new Dictionary<string, string>
-                {
-                    { "VariableMarcada", variableMarcada },
-                    { "PlanLetra", planLetra.Value.ToString() }
-                });
         }
         else
         {
@@ -1920,13 +1795,6 @@ body {{
                 variableMarcada = $"@prmE{indicePlan + 1}";
                 html = AplicarReemplazoBidireccional(html, $"[{variableMarcada}]", "X");
                 html = AplicarReemplazoBidireccional(html, variableMarcada, "X");
-                _loggerEventGrid.Info(
-                    "MarcarVariablesPlan: Marcando variable (Inferido: Estructura por contexto)",
-                    new Dictionary<string, string>
-                    {
-                        { "VariableMarcada", variableMarcada },
-                        { "PlanLetra", planLetra.Value.ToString() }
-                    });
             }
             else
             {
@@ -1934,13 +1802,6 @@ body {{
                 variableMarcada = $"@prmC{indicePlan + 1}";
                 html = AplicarReemplazoBidireccional(html, $"[{variableMarcada}]", "X");
                 html = AplicarReemplazoBidireccional(html, variableMarcada, "X");
-                _loggerEventGrid.Info(
-                    "MarcarVariablesPlan: Marcando variable (Por defecto: Contenidos)",
-                    new Dictionary<string, string>
-                    {
-                        { "VariableMarcada", variableMarcada },
-                        { "PlanLetra", planLetra.Value.ToString() }
-                    });
             }
         }
 
@@ -1989,7 +1850,8 @@ body {{
                 html, 
                 patron, 
                 string.Empty, 
-                RegexOptions.IgnoreCase | RegexOptions.Multiline);
+                RegexOptions.IgnoreCase | RegexOptions.Multiline,
+                TimeSpan.FromSeconds(1));
             
             return htmlLimpio;
         }
@@ -2041,7 +1903,8 @@ body {{
                     // Es un valor reemplazado, eliminar los corchetes
                     return contenido;
                 },
-                RegexOptions.IgnoreCase | RegexOptions.Multiline);
+                RegexOptions.IgnoreCase | RegexOptions.Multiline,
+                TimeSpan.FromSeconds(1));
             
             return htmlLimpio;
         }
@@ -2079,7 +1942,7 @@ body {{
     [GeneratedRegex(@"(<table[^>]*>[\s\S]*?Seguros\s+Atlántida[\s\S]*?Asegurado[\s\S]*?</table>)", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex TablaFirmasRegex();
 
-    private static string AplicarReemplazoBidireccional(string html, string codigoVariable, string valorFinal, ILoggerPort? logger = null)
+    private static string AplicarReemplazoBidireccional(string html, string codigoVariable, string valorFinal)
     {
         var htmlOriginal = html;
         
@@ -2091,24 +1954,6 @@ body {{
         
         // Normalizar valorFinal - si es null, convertir a string vacío para permitir reemplazo
         var valorParaReemplazar = valorFinal ?? string.Empty;
-        
-        // Si el valor está vacío, loguear pero aún así intentar reemplazar (para limpiar variables vacías)
-        if (string.IsNullOrWhiteSpace(valorParaReemplazar))
-        {
-            // Verificar si la variable existe en el HTML
-            var patronBusqueda = $@"\[\s*@?\s*{Regex.Escape(codigoBase)}\s*\]|@?\s*{Regex.Escape(codigoBase)}(?=\s|>|</|$|[^a-zA-Z0-9])";
-            var regexBusqueda = new Regex(patronBusqueda, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            if (regexBusqueda.IsMatch(html) && logger != null)
-            {
-                logger.Debug(
-                    "Variable encontrada en HTML con valor vacío - se reemplazará con cadena vacía",
-                    new Dictionary<string, string>
-                    {
-                        { "CodigoVariable", codigoVariable },
-                        { "CodigoBase", codigoBase }
-                    });
-            }
-        }
         
         // Generar todas las variantes posibles del código de variable
         var variantes = new List<string>();
@@ -2183,17 +2028,6 @@ body {{
             html = html.Replace(codigoNormalizado, valorParaReemplazar, StringComparison.OrdinalIgnoreCase);
             if (html != htmlOriginal)
             {
-                if (logger != null)
-                {
-                    logger.Debug(
-                        "Variable reemplazada con formato exacto del catálogo",
-                        new Dictionary<string, string>
-                        {
-                            { "CodigoVariable", codigoVariable },
-                            { "CodigoNormalizado", codigoNormalizado },
-                            { "ValorReemplazado", valorParaReemplazar }
-                        });
-                }
                 return html;
             }
         }
@@ -2204,7 +2038,7 @@ body {{
         {
             // Escapar caracteres especiales para regex
             var varianteEscapada = Regex.Escape(variante);
-            var regexVariante = new Regex(varianteEscapada, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            var regexVariante = new Regex(varianteEscapada, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
             
             if (regexVariante.IsMatch(html))
             {
@@ -2213,17 +2047,6 @@ body {{
                 // Si se hizo el reemplazo, salir del bucle para evitar reemplazos múltiples
                 if (html != htmlAntesVariante)
                 {
-                    if (logger != null)
-                    {
-                        logger.Debug(
-                            "Variable reemplazada con variante",
-                            new Dictionary<string, string>
-                            {
-                                { "CodigoVariable", codigoVariable },
-                                { "Variante", variante },
-                                { "ValorReemplazado", valorParaReemplazar }
-                            });
-                    }
                     break;
                 }
             }
@@ -2236,65 +2059,23 @@ body {{
             // Ejemplos que debe encontrar: [@prmX], [ @prmX ], [prmX], @prmX, prmX, [ prmX ], etc.
             // Buscar patrones con corchetes primero: [@prmX], [ @prmX ], [prmX], [ prmX ]
             var patronConCorchetes = $@"\[\s*@?\s*{Regex.Escape(codigoBase)}\s*\]";
-            var regexConCorchetes = new Regex(patronConCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            var regexConCorchetes = new Regex(patronConCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
             
             if (regexConCorchetes.IsMatch(html))
             {
                 html = regexConCorchetes.Replace(html, valorParaReemplazar);
-                if (logger != null && html != htmlOriginal)
-                {
-                    logger.Debug(
-                        "Variable reemplazada con patrón flexible (con corchetes)",
-                        new Dictionary<string, string>
-                        {
-                            { "CodigoVariable", codigoVariable },
-                            { "CodigoBase", codigoBase },
-                            { "ValorReemplazado", valorParaReemplazar }
-                        });
-                }
             }
             else
             {
                 // Si no se encontró con corchetes, buscar sin corchetes pero con límites de palabra
                 // Buscar @prmX o prmX pero asegurarse de que no sea parte de otra palabra
                 var patronSinCorchetes = $@"@?\s*{Regex.Escape(codigoBase)}(?=\s|>|</|$|[^a-zA-Z0-9])";
-                var regexSinCorchetes = new Regex(patronSinCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                var regexSinCorchetes = new Regex(patronSinCorchetes, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
                 
                 if (regexSinCorchetes.IsMatch(html))
                 {
                     html = regexSinCorchetes.Replace(html, valorParaReemplazar);
-                    if (logger != null && html != htmlOriginal)
-                    {
-                        logger.Debug(
-                            "Variable reemplazada con patrón flexible (sin corchetes)",
-                            new Dictionary<string, string>
-                            {
-                                { "CodigoVariable", codigoVariable },
-                                { "CodigoBase", codigoBase },
-                                { "ValorReemplazado", valorParaReemplazar }
-                            });
-                    }
                 }
-            }
-        }
-        
-        // Si no se hizo ningún reemplazo y el HTML original contenía alguna variante, loguear
-        if (logger != null && html == htmlOriginal)
-        {
-            var variantesEncontradas = variantes.Where(v => htmlOriginal.Contains(v, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (variantesEncontradas.Any())
-            {
-                logger.Warning(
-                    "No se pudo reemplazar variable aunque existe en HTML",
-                    new Dictionary<string, string>
-                    {
-                        { "CodigoVariable", codigoVariable },
-                        { "CodigoBase", codigoBase },
-                        { "VariantesEncontradas", string.Join(", ", variantesEncontradas) },
-                        { "VariantesIntentadas", string.Join(", ", variantes) },
-                        { "ValorFinal", valorFinal ?? "null" },
-                        { "ValorFinalLength", (valorFinal?.Length ?? 0).ToString() }
-                    });
             }
         }
         

@@ -37,11 +37,13 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         
         // Para bienes: usar la identificación del asegurado (representante legal) en NumeroIdentificacion2
         // Para personas: usar la lógica existente (titular cuando contratante != titular, o interviniente facturación)
+        string? numeroIdentificacion2EnPersonas = contratanteDiferenteTitular
+            ? datos.DatosTitular.NumeroIdentificacion
+            : datos.IntervinienteFacturacion?.NumeroIdentificacion;
+
         string? numeroIdentificacion2 = esBienes && !string.IsNullOrWhiteSpace(datos.AseguradoIdentificacion)
             ? datos.AseguradoIdentificacion
-            : (contratanteDiferenteTitular 
-                ? datos.DatosTitular.NumeroIdentificacion 
-                : datos.IntervinienteFacturacion?.NumeroIdentificacion);
+            : numeroIdentificacion2EnPersonas;
         
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa.HasValue ? (long?)datos.IdEmpresa.Value : null,
