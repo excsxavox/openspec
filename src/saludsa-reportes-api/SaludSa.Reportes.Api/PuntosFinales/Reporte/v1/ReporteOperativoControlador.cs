@@ -26,6 +26,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     private const string ReporteAlertas = "Alertas";
     private const string ReporteMovimientoAgencias = "MovimientoAgencias";
     private const string ReporteSiniestros = "Siniestros";
+    private const string ReporteRequerimientos = "Requerimientos";
 
     /// <summary>
     /// Inicializa el controlador con dependencias compartidas.
@@ -331,6 +332,55 @@ public class ReporteOperativoControlador : ReporteBaseControlador
             TipoReporte.Siniestros,
             "Reporte de Siniestros",
             ReporteSiniestros,
+            cancellationToken);
+    }
+
+    #endregion
+
+    #region Endpoints - Reporte de Requerimientos
+
+    /// <summary>
+    /// Consulta el Reporte de Requerimientos con los filtros especificados. Y parametros de paginación opcionales.
+    /// </summary>
+    [HttpPost("requerimientos/consultar")]
+    [Tags("Reporte Requerimientos")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteRequerimientosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteRequerimientosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteRequerimientos(
+        [FromBody] ReporteRequerimientosConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorConsulta.EjecutarAsync(
+            request,
+            (req, pag, tamPag, ct) => CasosDeUso.Requerimientos.Consultar.EjecutarAsync(req, pag, tamPag, ct),
+            "requerimientos",
+            ReporteRequerimientos,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Requerimientos a Excel
+    /// </summary>
+    [HttpPost("requerimientos/exportar")]
+    [Tags("Reporte Requerimientos")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteRequerimientos(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutorExportacion.EjecutarAsync<ReporteRequerimientosExportarRequest, ReporteRequerimientosItemDto>(
+            request,
+            TipoReporte.Requerimientos,
+            "Reporte de Requerimientos",
+            ReporteRequerimientos,
             cancellationToken);
     }
 

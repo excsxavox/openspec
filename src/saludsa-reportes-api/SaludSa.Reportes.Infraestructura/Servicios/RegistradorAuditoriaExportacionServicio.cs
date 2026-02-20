@@ -182,6 +182,37 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
         return $"Rpt{nombreTipoReporte}_{sponsor}_{usuario}_{fecha}_{secuencial.ToString(formatoSecuencial)}{ExtensionXlsx}";
     }
 
+    /// <inheritdoc />
+    public async Task<string> GenerarNombreArchivoParaDescargaExternaAsync(
+        string nombreTipoReporte,
+        string nombreSponsor,
+        string usuario,
+        DateTime? fechaDesdeFiltro = null,
+        DateTime? fechaHastaFiltro = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (_asignadorSecuencial == null)
+        {
+            throw new InvalidOperationException(
+                "No se puede generar el nombre de archivo: el asignador de secuencial no está configurado. " +
+                "Configure la conexión ReportesDescargasDatabase en appsettings.");
+        }
+
+        var sponsor = SanitizarParaNombreArchivo(string.IsNullOrWhiteSpace(nombreSponsor) ? NombreSponsorPorDefecto : nombreSponsor);
+        var usuarioSanitizado = SanitizarUsuarioParaNombreArchivo(usuario);
+        var fecha = DateTime.UtcNow.ToString("yyyyMMdd");
+
+        var secuencial = await _asignadorSecuencial.ObtenerSiguienteSecuencialAsync(
+            nombreTipoReporte,
+            usuarioSanitizado,
+            fechaDesdeFiltro,
+            fechaHastaFiltro,
+            cancellationToken);
+
+        var formatoSecuencial = "D" + _secuencialDigitos;
+        return $"Rpt{nombreTipoReporte}_{sponsor}_{usuarioSanitizado}_{fecha}_{secuencial.ToString(formatoSecuencial)}{ExtensionXlsx}";
+    }
+
     /// <summary>
     /// Sanitiza un texto para usarlo en nombres de archivo (reemplaza caracteres inválidos por guion bajo).
     /// </summary>
@@ -195,6 +226,21 @@ public sealed class RegistradorAuditoriaExportacionServicio : IRegistradorAudito
             return NombreSponsorPorDefecto;
         var sanitizado = string.Join("_", partes).Replace(" ", "_");
         return string.IsNullOrEmpty(sanitizado) ? NombreSponsorPorDefecto : sanitizado;
+    }
+
+    /// <summary>
+    /// Sanitiza el usuario para usarlo en nombres de archivo.
+    /// </summary>
+    private static string SanitizarUsuarioParaNombreArchivo(string usuario)
+    {
+        if (string.IsNullOrWhiteSpace(usuario))
+            return "anon";
+        var caracteresInvalidos = Path.GetInvalidFileNameChars();
+        var partes = usuario.Trim().Split(caracteresInvalidos, StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length == 0)
+            return "anon";
+        var sanitizado = string.Join("_", partes).Replace(" ", "_");
+        return string.IsNullOrEmpty(sanitizado) ? "anon" : sanitizado;
     }
 
     private string ObtenerUsuarioSanitizado()

@@ -116,6 +116,18 @@ public class ConsultarAlertasCancelacionesCuota01CasoDeUsoPruebasUnitarias
     }
 
     [Fact]
+    public async Task EjecutarAsync_ConFechaHastaNull_DeberiaLanzarArgumentException()
+    {
+        var request = new ReporteAlertasCancelacionesCuota01ConsultaRequest(
+            TipoReporte: TipoReporteAlertas.CancelacionesCuota01,
+            FechaHasta: null!,
+            FechaDesde: "01/02/2024");
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _casoDeUso.EjecutarAsync(request));
+    }
+
+    [Fact]
     public async Task EjecutarAsync_ConExcepcion_DeberiaEnvolverEnInvalidOperationException()
     {
         var request = CrearRequestValido();

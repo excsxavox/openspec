@@ -47,8 +47,6 @@ public class ExcelReporteBuilder : IReporteBuilder
     private const string FuenteCalibri = "Calibri";
     private const string FormatoFecha = "dd/MM/yyyy";
     private const string FormatoDecimal = "#,##0.00";
-    /// <summary>Ancho fijo de la columna donde se ubica el logo derecho (27,11 unidades ≈ 251 px).</summary>
-    private const double AnchoColumnaLogoDerecho = 27.11;
     /// <summary>Ancho mínimo de la columna C (valores de filtros) para que se vea lo que quepa; el resto visible al hacer clic.</summary>
     private const double AnchoMinimoColumnaValoresFiltros = 45;
     /// <summary>Ancho fijo del logo en píxeles (5 cm ≈ 190 px a 96 DPI). La altura se ajusta automáticamente para mantener proporción.</summary>
@@ -133,21 +131,13 @@ public class ExcelReporteBuilder : IReporteBuilder
     }
 
     /// <summary>
-    /// Agrega el logo del reporte (opcional); se inserta al construir la tabla, dentro del header a la derecha.
-    /// Se guardan solo los bytes para no depender de System.Drawing en la inserción (compatible con más entornos).
+    /// Agrega el logo del reporte (opcional). Solo se muestra el logo izquierdo (configuración); el logo derecho ya no se incluye.
+    /// Se mantiene por compatibilidad con la interfaz.
     /// </summary>
     public void AddLogo(byte[]? logo)
     {
-        if (logo == null)
-        {
-            _loggerEventGrid?.Warning("AddLogo llamado con logo null");
-            return;
-        }
-
-        _logoBytes = logo;
+        // Logo derecho deshabilitado: solo se muestra el logo izquierdo
     }
-
-    private byte[]? _logoBytes;
 
     /// <summary>
     /// Redimensiona el logo con ancho fijo (5 cm = 190 px) y altura automática para mantener la proporción.
@@ -224,25 +214,18 @@ public class ExcelReporteBuilder : IReporteBuilder
         {
             _worksheet.Column(columnaValoresFiltros).Width = AnchoMinimoColumnaValoresFiltros;
         }
-
-        // Fijar ancho de la columna del logo derecho (penúltima columna) para que mantenga 27,11 por defecto
-        if (_numeroColumnasTabla >= 2)
-        {
-            var columnaLogoDerecho = ColumnaInicioContenido + _numeroColumnasTabla - 2;
-            _worksheet.Column(columnaLogoDerecho).Width = AnchoColumnaLogoDerecho;
-        }
     }
 
     /// <summary>
     /// Agrega el resumen con logo (si está disponible) y texto del resumen.
-    /// Fila 2: Título, Fila 3: Logo izquierdo, Nombre del sponsor (centrado), Logo derecho, Fila 4: Período.
+    /// Fila 2: Título, Fila 3: Logo izquierdo, Nombre del sponsor (centrado), Fila 4: Período.
     /// </summary>
     private void AgregarResumenConLogo()
     {
         // Fila 2: Título (ya se agregó en AddHeader)
         _worksheet.Row(FilaCabeceraInicio).Height = 30;
         
-        // Fila 3: Logo izquierdo y nombre del sponsor (el logo derecho se agregará en AplicarMergeCeldas)
+        // Fila 3: Logo izquierdo y nombre del sponsor
         var filaLogo = FilaCabeceraInicio + 1;
         const double alturaMinimaPt = 30; // ~40 px para legibilidad
         _worksheet.Row(filaLogo).Height = alturaMinimaPt;
@@ -360,46 +343,6 @@ public class ExcelReporteBuilder : IReporteBuilder
         {
             _loggerEventGrid?.Error($"Error al agregar el logo izquierdo al reporte Excel: {ex.Message}", ex);
             return 0;
-        }
-    }
-
-    /// <summary>
-    /// Agrega el logo en la fila especificada, en la columna derecha (última columna).
-    /// Ajusta la altura de la fila si el logo es más alto que el valor actual.
-    /// </summary>
-    /// <param name="fila">Fila donde se insertará el logo</param>
-    /// <param name="ultimaColumna">Última columna donde se posicionará el logo</param>
-    private void AgregarLogoEnCeldaDerecha(int fila, int ultimaColumna)
-    {
-        try
-        {
-            if (_logoBytes == null || _logoBytes.Length == 0)
-            {
-                return;
-            }
-
-            var (pngBytes, anchoLogo, altoLogo) = RedimensionarLogoPorAnchoFijo(_logoBytes!, LogoAnchoPx);
-            using var logoStream = new MemoryStream(pngBytes);
-
-            // Logo en la última columna (derecha), posicionado casi al final
-            var picture = _worksheet.AddPicture(logoStream)
-                .MoveTo(_worksheet.Cell(fila, ultimaColumna))
-                .WithSize(anchoLogo, altoLogo);
-
-            // Asegurar que la fila tenga altura suficiente (px a puntos: 72/96)
-            var alturaRequeridaPt = altoLogo * 72.0 / 96.0;
-            if (_worksheet.Row(fila).Height < alturaRequeridaPt)
-            {
-                _worksheet.Row(fila).Height = alturaRequeridaPt;
-            }
-
-            // Ajustar posición para que esté casi al final: mover más a la derecha
-            const int pixelsToEmu = 9525;
-            picture.Left = picture.Left + (50 * pixelsToEmu);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid?.Error($"Error al agregar el logo derecho al reporte Excel", ex);
         }
     }
 
@@ -544,17 +487,10 @@ public class ExcelReporteBuilder : IReporteBuilder
         rangoTitulo.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         rangoTitulo.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         
-        // Fila 3: Logo izquierdo, Nombre del sponsor (centrado), Logo derecho
+        // Fila 3: Logo izquierdo, Nombre del sponsor (solo logo izquierdo; no se agrega logo derecho)
         var filaLogo = FilaCabeceraInicio + 1;
-        
-        // Agregar logo derecho una celda antes de la última (para que no se sobresalga del borde del header)
-        if (_logoBytes != null && _logoBytes.Length > 0)
-        {
-            var columnaLogoDerecho = Math.Max(ColumnaInicioContenido, ultimaColumna - 1);
-            AgregarLogoEnCeldaDerecha(filaLogo, columnaLogoDerecho);
-        }
-        
-        // Nombre del sponsor (fila 3) - Combinar desde la columna B hasta el final (entre los logos)
+
+        // Nombre del sponsor (fila 3) - Combinar desde la columna B hasta el final
         if (!string.IsNullOrWhiteSpace(_nombreSponsor))
         {
             var rangoSponsor = _worksheet.Range(filaLogo, ColumnaInicioContenido, filaLogo, ultimaColumna);
@@ -770,13 +706,6 @@ public class ExcelReporteBuilder : IReporteBuilder
         if (_worksheet.Column(columnaValoresFiltros).Width < AnchoMinimoColumnaValoresFiltros)
         {
             _worksheet.Column(columnaValoresFiltros).Width = AnchoMinimoColumnaValoresFiltros;
-        }
-
-        // Fijar ancho de la columna del logo derecho (penúltima columna) para que mantenga 27,11 por defecto
-        if (_numeroColumnasTabla >= 2)
-        {
-            var columnaLogoDerecho = ColumnaInicioContenido + _numeroColumnasTabla - 2;
-            _worksheet.Column(columnaLogoDerecho).Width = AnchoColumnaLogoDerecho;
         }
     }
 

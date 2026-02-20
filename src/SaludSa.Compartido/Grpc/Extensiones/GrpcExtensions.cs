@@ -15,6 +15,7 @@ using SaludSa.Compartido.Grpc.Seguridad;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Grpc.Permisos;
 using SaludSa.Compartido.Grpc.ConexionExterna;
+using SaludSa.Compartido.Grpc.Descargas;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -599,6 +600,39 @@ public static class GrpcExtensions
     {
         var grpcUrl = ObtenerUrlDesdeConfiguracion(configuration, configKey);
         return services.AgregarClienteGrpcPermisos(grpcUrl);
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Descargas de Reportes.
+    /// Usado por Ventas para generar nombres de archivo y registrar descargas en la tabla DescargasReportes.
+    /// </summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <param name="configuration">Configuración de la aplicación.</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:ReportesUrl").</param>
+    /// <returns>IServiceCollection para encadenamiento.</returns>
+    public static IServiceCollection AgregarClienteGrpcDescargas(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:ReportesUrl")
+    {
+        var grpcUrl = configuration[configKey];
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            return services;
+        }
+
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+
+        services.AddGrpcClient<DescargasGrpc.DescargasGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            ConfigurarCanalGrpc(options, grpcUrl, TimeSpan.FromSeconds(10));
+        });
+
+        return services;
     }
 }
 

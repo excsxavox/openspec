@@ -82,11 +82,15 @@ public class CertificadoControlador : ControllerBase
             // Si no se puede obtener del token, se usará el IdCompania de la venta
         }
         
+        // Obtener IdAffinity del usuario desde el token
+        long? idAffinityUsuario = User.ObtenerIdAffinity();
+        
         var resultado = await _orquestarGeneracionCertificadoCasoDeUso.EjecutarDesdeVentaConRegistroAsync(
             request,
             idUsuario,
             idCompaniaDelToken,
-            cancellationToken);
+            idAffinityUsuario: idAffinityUsuario,
+            cancellationToken: cancellationToken);
 
         return ProcesarResultadoCertificado(resultado);
     }

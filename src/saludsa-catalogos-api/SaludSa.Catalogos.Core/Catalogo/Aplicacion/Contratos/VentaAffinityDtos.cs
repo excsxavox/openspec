@@ -66,8 +66,8 @@ public record TitularRequest(
 /// </summary>
 public class RegistrarPersonaResponse
 {
-    [JsonPropertyName("venta_id")]
-    public long? VentaId { get; set; }
+    [JsonPropertyName("contract_id")]
+    public long? ContractId { get; set; }
 
     [JsonPropertyName("persona_id")]
     public long? PersonaId { get; set; }
@@ -172,7 +172,7 @@ public record SucursalRequest(
 public class RegistrarPropiedadResponse
 {
     [JsonPropertyName("contract_id")]
-    public long? ContratoId { get; set; }
+    public long? ContractId { get; set; }
 
     [JsonPropertyName("certificate_number")]
     public string? NumeroCertificado { get; set; }
