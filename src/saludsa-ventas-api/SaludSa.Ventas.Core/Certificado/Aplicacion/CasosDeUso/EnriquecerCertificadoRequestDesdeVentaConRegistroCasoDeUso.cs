@@ -73,14 +73,9 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             plan.EsPersona, idTipoCliente, venta, datosTitular, cancellationToken);
         var datosRegistro = await ObtenerDatosParaRegistroAsync(venta, cancellationToken);
 
-        // Fase 3: registro en Affinity + datos agencia/asesor/inmueble (en paralelo, ambos usan gRPC)
-        var registroTask = RegistrarEnAffinityAsync(plan.EsPersona, venta, datosRegistro, cancellationToken);
-        var datosAgenciaAsesorTask = _serviciosEnriquecimiento.ObtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, cancellationToken);
-
-        await Task.WhenAll(registroTask, datosAgenciaAsesorTask);
-
-        var resultadoRegistro = await registroTask;
-        var datosAgenciaAsesor = await datosAgenciaAsesorTask;
+        // Fase 3: registro en Affinity + datos agencia/asesor/inmueble (secuencial: ambos pueden usar DbContext scoped compartido)
+        var resultadoRegistro = await RegistrarEnAffinityAsync(plan.EsPersona, venta, datosRegistro, cancellationToken);
+        var datosAgenciaAsesor = await _serviciosEnriquecimiento.ObtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, cancellationToken);
 
         await GuardarIdContratoAffinitySiAplicaAsync(request.IdVentas, resultadoRegistro.IdContratoAffinity, cancellationToken);
 

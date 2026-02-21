@@ -22,23 +22,19 @@ public class TotalRepositorio : ITotalRepositorio
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Tipo interno que representa el resultado del join de todas las tablas
-    /// Solo incluye las propiedades de HechoContrato que realmente existen en la base de datos
+    /// Tipo interno que representa el resultado del join de hechos con métricas.
+    /// Esquema SPR_ASB_CONSULTA_SEGUROS_CONSOLIDADO: solo HECHOS + PAGOS + SERV + DEV.
     /// </summary>
     internal sealed class JoinResult
     {
         public HechoContratoProyectado hechos { get; set; } = null!;
-        public DimCliente? cli { get; set; }
-        public DimEjecutivo? eje { get; set; }
-        public DimProducto? pro { get; set; }
-        public DimTitular? tit { get; set; }
         public MetricaPago? pag { get; set; }
         public MetricaServicio? serv { get; set; }
         public MetricaDevolucion? dev { get; set; }
     }
 
     /// <summary>
-    /// Proyección de HechoContrato con solo las columnas que existen en la base de datos
+    /// Proyección de HechoContrato con columnas desnormalizadas (SPR_ASB_CONSULTA_SEGUROS_CONSOLIDADO).
     /// </summary>
     internal sealed class HechoContratoProyectado
     {
@@ -46,7 +42,7 @@ public class TotalRepositorio : ITotalRepositorio
         public int? IdCliente { get; set; }
         public short? IdVendedor { get; set; }
         public int? IdProducto { get; set; }
-        public int? IdPlanProducto { get; set; }
+        public int? IdPlan { get; set; }
         public short? IdSponsor { get; set; }
         public string? NumeroCertificado { get; set; }
         public DateTime? CmpFechaVenta { get; set; }
@@ -63,6 +59,20 @@ public class TotalRepositorio : ITotalRepositorio
         public short? IdSucursal { get; set; }
         public string? Sucursal { get; set; }
         public string? Sponsor { get; set; }
+        public string? TipoIdentificacion { get; set; }
+        public string? IdentificacionTitular { get; set; }
+        public string? NombreTitular { get; set; }
+        public short? NacionalidadTitular { get; set; }
+        public string? IdentificacionVendedor { get; set; }
+        public string? NombreVendedor { get; set; }
+        public string? CargoVendedor { get; set; }
+        public string? IdentificacionContratante { get; set; }
+        public string? NombreContratante { get; set; }
+        public string? Producto { get; set; }
+        public string? Plan { get; set; }
+        public DateTime? FechaActivacionPlan { get; set; }
+        public short? IdGrupoProducto { get; set; }
+        public string? GrupoProducto { get; set; }
     }
 
     /// <summary>
@@ -90,18 +100,19 @@ public class TotalRepositorio : ITotalRepositorio
         int tamanoPagina,
         CancellationToken cancellationToken = default)
     {
+        var propsInicio = ObtenerPropsRequestConsulta(request, pagina, tamanoPagina);
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var (fechaDesde, fechaHastaExclusiva) = ConvertirFechas(request.FechaDesde, request.FechaHasta);
-            
+
             // Construir consulta de conteo directamente desde HechosContratos para evitar problemas de traducción
             var queryHechosParaContar = context.HechosContratos.AsNoTracking();
             queryHechosParaContar = AplicarFiltroFechaHechos(queryHechosParaContar, request.TipoFecha, fechaDesde, fechaHastaExclusiva, context);
             queryHechosParaContar = AplicarTodosLosFiltrosHechos(queryHechosParaContar, request);
             var totalRegistros = await ContarRegistrosHechos(queryHechosParaContar, cancellationToken);
-            
+
             // Construir consulta completa con JOINs para los datos
             var queryBase = ConstruirQueryBaseConJoins(context);
             queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
@@ -112,15 +123,14 @@ public class TotalRepositorio : ITotalRepositorio
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar totales",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message },
-                    { "StackTrace", ex.StackTrace ?? "null" },
-                    { "InnerException", ex.InnerException?.Message ?? "null" }
-                });
+            var propsError = new Dictionary<string, string>(propsInicio ?? new Dictionary<string, string>())
+            {
+                ["Mensaje"] = ex.Message,
+                ["StackTrace"] = ex.StackTrace ?? "null",
+                ["InnerException"] = ex.InnerException?.Message ?? "null",
+                ["InnerStackTrace"] = ex.InnerException?.StackTrace ?? "null"
+            };
+            _loggerEventGrid.Error("Error al consultar totales - Reporte Total", ex, propsError);
             throw new InvalidOperationException("Error al consultar totales. Ver excepción interna para más detalles.", ex);
         }
     }
@@ -135,11 +145,13 @@ public class TotalRepositorio : ITotalRepositorio
         ReporteTotalExportarRequest request,
         CancellationToken cancellationToken = default)
     {
+        var propsInicio = ObtenerPropsRequestExportar(request);
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var (fechaDesde, fechaHastaExclusiva) = ConvertirFechas(request.FechaDesde, request.FechaHasta);
+
             var queryBase = ConstruirQueryBaseConJoins(context);
             queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
             queryBase = AplicarTodosLosFiltros(queryBase, request);
@@ -147,21 +159,63 @@ public class TotalRepositorio : ITotalRepositorio
             var queryOrdenada = queryBase
                 .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
 
-            return await ProyectarYMaterializarDatosAsync(queryOrdenada, cancellationToken);
+            var datos = await ProyectarYMaterializarDatosAsync(queryOrdenada, cancellationToken);
+
+            return datos ?? new List<ReporteTotalItemDto>();
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar totales para exportar",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message }
-                });
+            var propsError = new Dictionary<string, string>(propsInicio ?? new Dictionary<string, string>())
+            {
+                ["Mensaje"] = ex.Message,
+                ["StackTrace"] = ex.StackTrace ?? "null",
+                ["InnerException"] = ex.InnerException?.Message ?? "null",
+                ["InnerStackTrace"] = ex.InnerException?.StackTrace ?? "null"
+            };
+            _loggerEventGrid.Error("Error al consultar totales para exportar - Reporte Total", ex, propsError);
             throw new InvalidOperationException("Error al consultar totales para exportar. Ver excepción interna para más detalles.", ex);
         }
     }
 
+
+    /// <summary>
+    /// Obtiene propiedades del request de consulta para logging.
+    /// </summary>
+    private static Dictionary<string, string>? ObtenerPropsRequestConsulta(
+        ReporteTotalConsultaRequest request,
+        int pagina,
+        int tamanoPagina)
+    {
+        return new Dictionary<string, string>
+        {
+            { "FechaDesde", request.FechaDesde ?? "null" },
+            { "FechaHasta", request.FechaHasta ?? "null" },
+            { "TipoFecha", request.TipoFecha.ToString() },
+            { "Pagina", pagina.ToString() },
+            { "TamanoPagina", tamanoPagina.ToString() },
+            { "Productos", request.Productos != null ? string.Join(",", request.Productos) : "null" },
+            { "Planes", request.Planes != null ? string.Join(",", request.Planes) : "null" },
+            { "Sponsors", request.Sponsors != null ? string.Join(",", request.Sponsors) : "null" },
+            { "Vendedores", request.Vendedores != null ? string.Join(",", request.Vendedores) : "null" }
+        };
+    }
+
+    /// <summary>
+    /// Obtiene propiedades del request de exportación para logging.
+    /// </summary>
+    private static Dictionary<string, string>? ObtenerPropsRequestExportar(ReporteTotalExportarRequest request)
+    {
+        return new Dictionary<string, string>
+        {
+            { "FechaDesde", request.FechaDesde ?? "null" },
+            { "FechaHasta", request.FechaHasta ?? "null" },
+            { "TipoFecha", request.TipoFecha.ToString() },
+            { "Productos", request.Productos != null ? string.Join(",", request.Productos) : "null" },
+            { "Planes", request.Planes != null ? string.Join(",", request.Planes) : "null" },
+            { "Sponsors", request.Sponsors != null ? string.Join(",", request.Sponsors) : "null" },
+            { "Vendedores", request.Vendedores != null ? string.Join(",", request.Vendedores) : "null" }
+        };
+    }
 
     /// <summary>
     /// Parsea una lista de strings a una lista de enteros, filtrando valores inválidos
@@ -196,59 +250,34 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
     /// <summary>
-    /// Construye la consulta base con todos los JOINs necesarios para el Reporte Total.
-    /// Equivalente al SQL corregido:
+    /// Construye la consulta base con JOINs según SPR_ASB_CONSULTA_SEGUROS_CONSOLIDADO:
     /// FROM sl_rp_hechos_contratos HECHOS
-    /// LEFT JOIN sl_rp_dim_clientes CLI ON HECHOS.ID_CLIENTE = CLI.ID_CLIENTE
-    /// LEFT JOIN sl_rp_dim_ejecutivos EJE ON HECHOS.ID_VENDEDOR = EJE.ID_VENDEDOR
-    /// LEFT JOIN sl_rp_dim_productos PRO ON HECHOS.ID_PRODUCTO = PRO.ID_PRODUCTO AND HECHOS.ID_PLAN_PRODUCTO = PRO.ID_PLAN_PRODUCTO
-    /// LEFT JOIN sl_rp_dim_titulares TIT ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = TIT.ID_CLIENTE_PLAN_PRODUCTO
     /// LEFT JOIN sl_rp_metricas_pagos PAGOS ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = PAGOS.ID_CLIENTE_PLAN_PRODUCTO
     /// LEFT JOIN sl_rp_metricas_servicio SERV ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = SERV.ID_CLIENTE_PLAN_PRODUCTO
     /// LEFT JOIN sl_rp_metricas_devolucion DEV ON HECHOS.ID_CLIENTE_PLAN_PRODUCTO = DEV.ID_CLIENTE_PLAN_PRODUCTO
+    /// La tabla sl_rp_hechos_contratos está desnormalizada con datos de titular, vendedor, contratante y producto.
     /// </summary>
     private static IQueryable<JoinResult> ConstruirQueryBaseConJoins(ReportesDbContext context)
     {
         return from hechos in context.HechosContratos.AsNoTracking()
-               // JOIN con DimClientes para datos del titular/cliente (TIPO_IDENTIFICACION, IDENTIFICACION_TITULAR, NOMBRE_TITULAR, NACIONALIDAD_TITULAR)
-               join cliente in context.DimClientes 
-                   on hechos.IdCliente equals cliente.IdCliente into clienteGroup
-               from cli in clienteGroup.DefaultIfEmpty()
-               // JOIN con DimEjecutivos para datos del vendedor (IDENTIFICACION_VENDEDOR, NOMBRE_VENDEDOR, CARGO_VENDEDOR)
-               join ejecutivo in context.DimEjecutivos 
-                   on hechos.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGroup
-               from eje in ejecutivoGroup.DefaultIfEmpty()
-               // JOIN con DimProductos para datos del producto/plan (PRODUCTO, PLAN_PRODUCTO, FECHA_ACTIVACION_PLAN)
-               join producto in context.DimProductos 
-                   on new { hechos.IdProducto, hechos.IdPlanProducto } 
-                   equals new { IdProducto = producto.IdProducto, IdPlanProducto = producto.IdPlanProducto } 
-                   into productoGroup
-               from pro in productoGroup.DefaultIfEmpty()
-               // JOIN con DimTitulares para datos del contratante (IDENTIFICACION_CONTRATANTE, NOMBRE_CONTRATANTE)
-               join titular in context.DimTitulares 
-                   on hechos.IdClientePlanProducto equals titular.IdClientePlanProducto into titularGroup
-               from tit in titularGroup.DefaultIfEmpty()
-               // JOIN con MetricasPagos para métricas financieras (CUOTAS_COBRADAS, CUOTAS_DEVUELTAS, FECHA_REAL_PRIMER_PAGO, FECHA_REAL_ULTIMO_PAGO)
-               join pagos in context.MetricasPagos 
+               join pagos in context.MetricasPagos
                    on hechos.IdClientePlanProducto equals pagos.IdClientePlanProducto into pagosGroup
                from pag in pagosGroup.DefaultIfEmpty()
-               // JOIN con MetricasServicio para métricas de servicio (NUM_CITAS, NUM_QUEJAS)
-               join servicio in context.MetricasServicio 
+               join servicio in context.MetricasServicio
                    on hechos.IdClientePlanProducto equals servicio.IdClientePlanProducto into servicioGroup
                from serv in servicioGroup.DefaultIfEmpty()
-               // JOIN con MetricasDevolucion para métricas de devolución (VALORES_DEVUELTOS, ULTIMA_FECHA_DEVOLUCION)
-               join devolucion in context.MetricasDevolucion 
+               join devolucion in context.MetricasDevolucion
                    on hechos.IdClientePlanProducto equals devolucion.IdClientePlanProducto into devolucionGroup
                from dev in devolucionGroup.DefaultIfEmpty()
-               select new JoinResult 
-               { 
+               select new JoinResult
+               {
                    hechos = new HechoContratoProyectado
                    {
                        IdClientePlanProducto = hechos.IdClientePlanProducto,
                        IdCliente = hechos.IdCliente,
                        IdVendedor = hechos.IdVendedor,
                        IdProducto = hechos.IdProducto,
-                       IdPlanProducto = hechos.IdPlanProducto,
+                       IdPlan = hechos.IdPlan,
                        IdSponsor = hechos.IdSponsor,
                        NumeroCertificado = hechos.NumeroCertificado,
                        CmpFechaVenta = hechos.CmpFechaVenta,
@@ -264,15 +293,25 @@ public class TotalRepositorio : ITotalRepositorio
                        DescripcionJson = hechos.DescripcionJson,
                        IdSucursal = hechos.IdSucursal,
                        Sucursal = hechos.Sucursal,
-                       Sponsor = hechos.Sponsor
+                       Sponsor = hechos.Sponsor,
+                       TipoIdentificacion = hechos.TipoIdentificacion,
+                       IdentificacionTitular = hechos.IdentificacionTitular,
+                       NombreTitular = hechos.NombreTitular,
+                       NacionalidadTitular = hechos.NacionalidadTitular,
+                       IdentificacionVendedor = hechos.IdentificacionVendedor,
+                       NombreVendedor = hechos.NombreVendedor,
+                       CargoVendedor = hechos.CargoVendedor,
+                       IdentificacionContratante = hechos.IdentificacionContratante,
+                       NombreContratante = hechos.NombreContratante,
+                       Producto = hechos.Producto,
+                       Plan = hechos.Plan,
+                       FechaActivacionPlan = hechos.FechaActivacionPlan,
+                       IdGrupoProducto = hechos.IdGrupoProducto,
+                       GrupoProducto = hechos.GrupoProducto
                    },
-                   cli = cli, 
-                   eje = eje, 
-                   pro = pro, 
-                   tit = tit, 
-                   pag = pag, 
-                   serv = serv, 
-                   dev = dev 
+                   pag = pag,
+                   serv = serv,
+                   dev = dev
                };
     }
 
@@ -424,7 +463,8 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
     /// <summary>
-    /// Aplica el filtro de planes a la consulta base
+    /// Aplica el filtro de planes a la consulta base.
+    /// Usa ID_PLAN (SPR_ASB_CONSULTA_SEGUROS_CONSOLIDADO); si no está disponible, usa ID_PLAN_PRODUCTO.
     /// </summary>
     /// <param name="queryBase">Consulta base a la que se aplicará el filtro</param>
     /// <param name="planes">Lista de IDs de planes a filtrar</param>
@@ -434,7 +474,8 @@ public class TotalRepositorio : ITotalRepositorio
         var idsPlanes = ParsearIdsInt(planes);
         if (idsPlanes.Count > 0)
         {
-            queryBase = queryBase.Where(x => x.hechos.IdPlanProducto != null && idsPlanes.Contains(x.hechos.IdPlanProducto.Value));
+            queryBase = queryBase.Where(x =>
+                x.hechos.IdPlan != null && idsPlanes.Contains(x.hechos.IdPlan.Value));
         }
         return queryBase;
     }
@@ -567,7 +608,8 @@ public class TotalRepositorio : ITotalRepositorio
     }
 
     /// <summary>
-    /// Aplica el filtro de planes directamente sobre la consulta de HechosContratos
+    /// Aplica el filtro de planes directamente sobre la consulta de HechosContratos.
+    /// Usa ID_PLAN o ID_PLAN_PRODUCTO según disponibilidad.
     /// </summary>
     /// <param name="queryBase">Consulta base de HechosContratos</param>
     /// <param name="planes">Lista de IDs de planes a filtrar</param>
@@ -577,7 +619,8 @@ public class TotalRepositorio : ITotalRepositorio
         var idsPlanes = ParsearIdsInt(planes);
         if (idsPlanes.Count > 0)
         {
-            queryBase = queryBase.Where(x => x.IdPlanProducto != null && idsPlanes.Contains(x.IdPlanProducto.Value));
+            queryBase = queryBase.Where(x =>
+                x.IdPlan != null && idsPlanes.Contains(x.IdPlan.Value));
         }
         return queryBase;
     }

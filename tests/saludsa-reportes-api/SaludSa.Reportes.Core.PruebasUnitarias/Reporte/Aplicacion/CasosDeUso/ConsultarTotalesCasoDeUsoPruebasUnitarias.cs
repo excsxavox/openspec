@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Moq;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.DTOs;
@@ -12,32 +13,43 @@ namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
 public class ConsultarTotalesCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<ITotalRepositorio> _mockRepositorio;
-    private readonly Mock<ILoggerPort> _mockLogger;
+    private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
+    private readonly Mock<ILogger<ConsultarTotalesCasoDeUso>> _mockLogger;
     private readonly ConsultarTotalesCasoDeUso _casoDeUso;
 
     public ConsultarTotalesCasoDeUsoPruebasUnitarias()
     {
         _mockRepositorio = new Mock<ITotalRepositorio>();
-        _mockLogger = new Mock<ILoggerPort>();
-        _casoDeUso = new ConsultarTotalesCasoDeUso(_mockRepositorio.Object, _mockLogger.Object);
+        _mockLoggerEventGrid = new Mock<ILoggerPort>();
+        _mockLogger = new Mock<ILogger<ConsultarTotalesCasoDeUso>>();
+        _casoDeUso = new ConsultarTotalesCasoDeUso(_mockRepositorio.Object, _mockLoggerEventGrid.Object, _mockLogger.Object);
     }
 
     [Fact]
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarTotalesCasoDeUso(null!, _mockLogger.Object));
+            new ConsultarTotalesCasoDeUso(null!, _mockLoggerEventGrid.Object, _mockLogger.Object));
 
         Assert.Equal("totalRepositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerEventGridNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarTotalesCasoDeUso(_mockRepositorio.Object, null!, _mockLogger.Object));
+
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarTotalesCasoDeUso(_mockRepositorio.Object, null!));
+            new ConsultarTotalesCasoDeUso(_mockRepositorio.Object, _mockLoggerEventGrid.Object, null!));
 
-        Assert.Equal("loggerEventGrid", ex.ParamName);
+        Assert.Equal("logger", ex.ParamName);
     }
 
     [Fact]
