@@ -4,7 +4,6 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Entidades;
-using System.Linq;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
@@ -20,9 +19,10 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     private readonly IConstruccionRequestServicio _construccionRequestServicio;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IDependenciasAdicionalesEnriquecerCertificado _dependenciasAdicionales;
+    private readonly IDependenciasServiciosEnriquecimientoCertificado _serviciosEnriquecimiento;
 
     /// <summary>
-    /// Inicializa una nueva instancia del caso de uso para enriquecer un request de certificado desde una venta con registro en Affinity.
+    /// Inicializa una nueva instancia del caso de uso para enriquecer un request de certificado desde una venta con registro en Affinity
     /// </summary>
     /// <param name="repositorios">Dependencias de repositorios de certificado</param>
     /// <param name="serviciosObtencionDatos">Servicios de obtención de datos asociados a la venta</param>
@@ -30,13 +30,15 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     /// <param name="construccionRequestServicio">Servicio para construir el request enriquecido</param>
     /// <param name="loggerEventGrid">Logger para registrar excepciones</param>
     /// <param name="dependenciasAdicionales">Dependencias adicionales necesarias para el enriquecimiento</param>
+    /// <param name="serviciosEnriquecimiento">Servicios agrupados de obtención de datos para el enriquecimiento (agencia, catálogo, intervinientes)</param>
     public EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso(
         IDependenciasRepositoriosCertificado repositorios,
         IDependenciasServiciosObtencionDatos serviciosObtencionDatos,
         IRegistroAffinityServicio registroAffinityServicio,
         IConstruccionRequestServicio construccionRequestServicio,
         ILoggerPort loggerEventGrid,
-        IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales)
+        IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales,
+        IDependenciasServiciosEnriquecimientoCertificado serviciosEnriquecimiento)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
@@ -44,6 +46,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         _construccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _dependenciasAdicionales = dependenciasAdicionales ?? throw new ArgumentNullException(nameof(dependenciasAdicionales));
+        _serviciosEnriquecimiento = serviciosEnriquecimiento ?? throw new ArgumentNullException(nameof(serviciosEnriquecimiento));
     }
 
     /// <inheritdoc />
@@ -57,7 +60,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var idEmpresa = await ObtenerIdEmpresaDesdeTokenAsync(idCompaniaDelToken, venta.IdVentas, cancellationToken);
 
         // Fase 1: plan y coberturas (gRPC/HTTP) en paralelo con datosTitular (DbContext)
-        // Solo datosTitular usa DbContext aquí, las otras dos van a servicios externos
         var planTask = ObtenerTipoPlanYNombreDesdeCatalogoAsync(idEmpresa, venta, cancellationToken);
         var coberturasTask = ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, cancellationToken);
         var datosTitular = await ObtenerDatosTitularAsync(venta.IdClienteTipoTitular, cancellationToken);
@@ -66,13 +68,20 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var coberturas = await coberturasTask;
 
         // Fase 2: secuencial porque ambos usan DbContext scoped compartido
-        var idTipoCliente = CalcularIdTipoCliente(venta);
+        var idTipoCliente = ValoresAdicionales.CalcularIdTipoCliente(venta);
         var datosAdicionales = await ObtenerDatosAdicionalesSegunTipoPlanAsync(
             plan.EsPersona, idTipoCliente, venta, datosTitular, cancellationToken);
         var datosRegistro = await ObtenerDatosParaRegistroAsync(venta, cancellationToken);
 
-        // Fase 3: registro en Affinity (requiere plan + datosRegistro)
-        var resultadoRegistro = await RegistrarEnAffinityAsync(plan.EsPersona, venta, datosRegistro, cancellationToken);
+        // Fase 3: registro en Affinity + datos agencia/asesor/inmueble (en paralelo, ambos usan gRPC)
+        var registroTask = RegistrarEnAffinityAsync(plan.EsPersona, venta, datosRegistro, cancellationToken);
+        var datosAgenciaAsesorTask = _serviciosEnriquecimiento.ObtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, cancellationToken);
+
+        await Task.WhenAll(registroTask, datosAgenciaAsesorTask);
+
+        var resultadoRegistro = await registroTask;
+        var datosAgenciaAsesor = await datosAgenciaAsesorTask;
+
         await GuardarIdContratoAffinitySiAplicaAsync(request.IdVentas, resultadoRegistro.IdContratoAffinity, cancellationToken);
 
         var nombrePlan = ValidarYObtenerNombrePlan(plan.NombrePlanDesdeCatalogo, venta.IdVentas);
@@ -86,29 +95,23 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
 
         var datosRequestConRegistro = ConstruirDatosRequestConRegistro(
             request, venta, idEmpresa, datosRegistro,
-            datosRegistroPlan, idUsuario, datosAdicionales);
+            datosRegistroPlan, idUsuario, datosAdicionales,
+            datosAgenciaAsesor);
 
         return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
     }
 
     /// <summary>
-    /// Obtiene la venta por su identificador para iniciar el enriquecimiento con registro.
+    /// Obtiene la venta por su identificador para iniciar el enriquecimiento con registro
     /// </summary>
-    /// <param name="idVentas">Identificador de la venta</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Venta obtenida</returns>
     private async Task<Venta> ObtenerVentaAsync(Guid idVentas, CancellationToken cancellationToken)
     {
         return await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(idVentas, cancellationToken);
     }
 
     /// <summary>
-    /// Obtiene el IdAffinity de empresa a partir de la compañía del token.
+    /// Obtiene el IdAffinity de empresa a partir de la compañía del token
     /// </summary>
-    /// <param name="idCompaniaDelToken">Identificador de compañía provisto por el token</param>
-    /// <param name="idVentas">Identificador de la venta para mensajes de error</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>IdAffinity de la empresa</returns>
     /// <exception cref="InvalidOperationException">Si el idCompania del token no está presente o no se puede resolver el idSponsor</exception>
     private async Task<int> ObtenerIdEmpresaDesdeTokenAsync(
         Guid? idCompaniaDelToken,
@@ -136,12 +139,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene desde catálogo si el plan es de persona y el nombre del plan.
+    /// Obtiene desde catálogo si el plan es de persona y el nombre del plan
     /// </summary>
-    /// <param name="idEmpresa">IdAffinity de la empresa</param>
-    /// <param name="venta">Venta origen</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con indicador de tipo de plan y nombre del plan</returns>
     private async Task<(bool EsPersona, string? NombrePlanDesdeCatalogo)> ObtenerTipoPlanYNombreDesdeCatalogoAsync(
         int idEmpresa,
         Venta venta,
@@ -156,12 +155,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene las propiedades de cobertura del plan desde el catálogo.
+    /// Obtiene las propiedades de cobertura del plan desde el catálogo
     /// </summary>
-    /// <param name="idPlan">Identificador del plan</param>
-    /// <param name="idEmpresa">IdAffinity de la empresa</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con indicadores de coberturas y HTML de coberturas</returns>
     private async Task<(bool? IsContentCovered, bool? IsStructureCovered, string? HtmlCoberturas)> ObtenerCoberturasPlanAsync(
         long idPlan,
         int idEmpresa,
@@ -196,25 +191,16 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene los datos del titular desde el servicio de clientes.
+    /// Obtiene los datos del titular desde el servicio de clientes
     /// </summary>
-    /// <param name="idClienteTitular">Identificador del cliente titular</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Datos del cliente titular</returns>
     private async Task<DatosCliente> ObtenerDatosTitularAsync(Guid idClienteTitular, CancellationToken cancellationToken)
     {
         return await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(idClienteTitular, cancellationToken);
     }
 
     /// <summary>
-    /// Obtiene los datos adicionales requeridos para el request enriquecido según el tipo de plan.
+    /// Obtiene los datos adicionales requeridos para el request enriquecido según el tipo de plan
     /// </summary>
-    /// <param name="esPersona">Indica si el plan es de persona</param>
-    /// <param name="idTipoCliente">Tipo de cliente calculado para contratante/titular</param>
-    /// <param name="venta">Venta origen</param>
-    /// <param name="datosTitular">Datos del titular</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Datos adicionales para construcción del request</returns>
     private async Task<DatosAdicionalesConRegistro> ObtenerDatosAdicionalesSegunTipoPlanAsync(
         bool esPersona,
         long idTipoCliente,
@@ -236,16 +222,12 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene datos adicionales cuando el plan es de bienes.
+    /// Obtiene datos adicionales cuando el plan es de bienes
     /// </summary>
-    /// <param name="venta">Venta origen</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Datos adicionales para bienes</returns>
     private async Task<DatosAdicionalesConRegistro> ObtenerDatosAdicionalesParaBienesAsync(
         Venta venta,
         CancellationToken cancellationToken)
     {
-        // Ambos usan DbContext scoped compartido, deben ser secuenciales
         var datosBienes = await ObtenerDatosBienesAsync(venta, cancellationToken);
         var datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(
             venta.IdClienteTipoContratante, cancellationToken);
@@ -262,13 +244,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene datos adicionales cuando el plan es de persona y el contratante es diferente del titular.
+    /// Obtiene datos adicionales cuando el plan es de persona y el contratante es diferente del titular
     /// </summary>
-    /// <param name="venta">Venta origen</param>
-    /// <param name="datosTitular">Datos del titular</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Datos adicionales para persona con contratante distinto</returns>
-    /// <exception cref="Exception">Cuando ocurre un error al consultar datos de contacto necesarios para el request</exception>
     private async Task<DatosAdicionalesConRegistro> ObtenerDatosAdicionalesParaPersonaContratanteDiferenteAsync(
         Venta venta,
         DatosCliente datosTitular,
@@ -276,13 +253,12 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     {
         try
         {
-            // Todas usan DbContext scoped compartido, deben ser secuenciales
             var datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(
                 venta.IdClienteTipoContratante, cancellationToken);
-            var (solicitanteDireccion, solicitanteEmail) = await ObtenerDatosIntervinientePorClienteAsync(
-                venta.IdClienteTipoContratante, cancellationToken);
-            var datosContactoTitular = await ObtenerDatosContactoIntervinientePorClienteAsync(
-                venta.IdClienteTipoTitular, cancellationToken);
+            var (solicitanteDireccion, solicitanteEmail) = await _serviciosEnriquecimiento.ObtencionDatosIntervinientes
+                .ObtenerDatosIntervinientePorClienteAsync(venta.IdClienteTipoContratante, cancellationToken);
+            var datosContactoTitular = await _serviciosEnriquecimiento.ObtencionDatosIntervinientes
+                .ObtenerDatosContactoIntervinientePorClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
             var aseguradoNombresCompletos = ObtenerNombresCompletosTitular(datosTitular);
 
             return new DatosAdicionalesConRegistro(
@@ -305,12 +281,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene datos adicionales cuando el plan es de persona y el contratante es igual al titular.
+    /// Obtiene datos adicionales cuando el plan es de persona y el contratante es igual al titular
     /// </summary>
-    /// <param name="venta">Venta origen</param>
-    /// <param name="datosTitular">Datos del titular</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Datos adicionales para persona con contratante igual</returns>
     private async Task<DatosAdicionalesConRegistro> ObtenerDatosAdicionalesParaPersonaContratanteIgualAsync(
         Venta venta,
         DatosCliente datosTitular,
@@ -318,16 +290,15 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     {
         var aseguradoNombresCompletos = datosTitular.NombresCompletos;
 
-        // Todas usan DbContext scoped compartido, deben ser secuenciales
         var datosContratante = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(
             venta.IdClienteTipoContratante, cancellationToken);
 
         try
         {
-            var datosContactoTitular = await ObtenerDatosContactoIntervinientePorClienteAsync(
-                venta.IdClienteTipoTitular, cancellationToken);
-            var (solicitanteDireccion, solicitanteEmail) = await ObtenerDatosIntervinientePorClienteAsync(
-                venta.IdClienteTipoTitular, cancellationToken);
+            var datosContactoTitular = await _serviciosEnriquecimiento.ObtencionDatosIntervinientes
+                .ObtenerDatosContactoIntervinientePorClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
+            var (solicitanteDireccion, solicitanteEmail) = await _serviciosEnriquecimiento.ObtencionDatosIntervinientes
+                .ObtenerDatosIntervinientePorClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
 
             return new DatosAdicionalesConRegistro(
                 DatosContratante: datosContratante,
@@ -358,10 +329,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Normaliza el nombre completo del titular, construyéndolo desde nombres/apellidos si es necesario.
+    /// Normaliza el nombre completo del titular, construyéndolo desde nombres/apellidos si es necesario
     /// </summary>
-    /// <param name="datosTitular">Datos del titular</param>
-    /// <returns>Nombre completo del titular o null si no hay información suficiente</returns>
     private static string? ObtenerNombresCompletosTitular(DatosCliente datosTitular)
     {
         var aseguradoNombresCompletos = datosTitular.NombresCompletos;
@@ -381,13 +350,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Ejecuta el registro en Affinity (persona o bienes) y retorna los identificadores generados.
+    /// Ejecuta el registro en Affinity (persona o bienes) y retorna los identificadores generados
     /// </summary>
-    /// <param name="esPersona">Indica si el registro debe realizarse como persona</param>
-    /// <param name="venta">Venta origen</param>
-    /// <param name="datosRegistro">Datos necesarios para el registro</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Tupla con número de certificado e id de contrato</returns>
     private async Task<(string? NumeroCertificado, long? IdContratoAffinity)> RegistrarEnAffinityAsync(
         bool esPersona,
         Venta venta,
@@ -398,11 +362,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Guarda el id de contrato en la venta cuando está presente.
+    /// Guarda el id de contrato en la venta cuando está presente
     /// </summary>
-    /// <param name="idVentas">Identificador de la venta</param>
-    /// <param name="idContratoAffinity">Identificador de contrato en Affinity</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
     private async Task GuardarIdContratoAffinitySiAplicaAsync(
         Guid idVentas,
         long? idContratoAffinity,
@@ -413,15 +374,19 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             return;
         }
 
-        await GuardarIdContratoAffinityEnVentaAsync(idVentas, idContratoAffinity.Value, cancellationToken);
+        var venta = await _repositorios.VentaRepositorio.ObtenerPorIdConTrackingAsync(idVentas, cancellationToken);
+        if (venta == null || !venta.Activo)
+        {
+            return;
+        }
+
+        venta.IdContratoAffinity = idContratoAffinity.Value;
+        await _repositorios.VentaRepositorio.ActualizarAsync(venta, cancellationToken);
     }
 
     /// <summary>
-    /// Valida y retorna el nombre del plan requerido para el request.
+    /// Valida y retorna el nombre del plan requerido para el request
     /// </summary>
-    /// <param name="nombrePlanDesdeCatalogo">Nombre del plan obtenido desde catálogo</param>
-    /// <param name="idVentas">Identificador de la venta para mensajes de error</param>
-    /// <returns>Nombre del plan</returns>
     /// <exception cref="InvalidOperationException">Si el nombre de plan no está disponible</exception>
     private static string ValidarYObtenerNombrePlan(string? nombrePlanDesdeCatalogo, Guid idVentas)
     {
@@ -434,16 +399,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Construye el contrato intermedio para generar el request enriquecido con registro.
+    /// Construye el contrato intermedio para generar el request enriquecido con registro
     /// </summary>
-    /// <param name="request">Request original</param>
-    /// <param name="venta">Venta origen</param>
-    /// <param name="idEmpresa">IdAffinity de empresa</param>
-    /// <param name="datosRegistro">Datos usados para registro</param>
-    /// <param name="datosRegistroPlan">Datos del registro en Affinity y del plan agrupados</param>
-    /// <param name="idUsuario">Identificador del usuario</param>
-    /// <param name="datosAdicionales">Datos adicionales calculados</param>
-    /// <returns>Contrato de datos para construcción del request</returns>
     private static DatosRequestEnriquecidoConRegistro ConstruirDatosRequestConRegistro(
         GenerarCertificadoDesdeVentaRequest request,
         Venta venta,
@@ -451,7 +408,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         DatosRegistroAffinity datosRegistro,
         DatosRegistroPlanCertificado datosRegistroPlan,
         Guid? idUsuario,
-        DatosAdicionalesConRegistro datosAdicionales)
+        DatosAdicionalesConRegistro datosAdicionales,
+        (string? CiudadAgencia, string? NombreAsesor, string? TipoEstructura) datosAgenciaAsesor)
     {
         return new DatosRequestEnriquecidoConRegistro(
             Request: request,
@@ -472,38 +430,48 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             AseguradoCiudad: datosAdicionales.AseguradoCiudad,
             AseguradoIdentificacion: datosAdicionales.AseguradoIdentificacion,
             SolicitanteDireccion: datosAdicionales.SolicitanteDireccion,
-            SolicitanteEmail: datosAdicionales.SolicitanteEmail);
+            SolicitanteEmail: datosAdicionales.SolicitanteEmail,
+            CiudadAgencia: datosAgenciaAsesor.CiudadAgencia,
+            NombreAsesor: datosAgenciaAsesor.NombreAsesor,
+            TipoEstructura: datosAgenciaAsesor.TipoEstructura,
+            Genero: datosRegistro.DatosTitular.Genero,
+            Provincia: datosRegistro.DatosTitular.Provincia,
+            FechaFinVigencia: venta.CoberturaHasta);
     }
 
     /// <summary>
-    /// Guarda el IdContratoAffinity directamente en la venta cuando se obtiene de Affinity.
+    /// Obtiene los datos del contratante y representante legal cuando el plan es de bienes
     /// </summary>
-    private async Task GuardarIdContratoAffinityEnVentaAsync(
-        Guid idVentas,
-        long idContratoAffinity,
+    private async Task<DatosBienesEnriquecerHelper.DatosBienesResult> ObtenerDatosBienesAsync(
+        Venta venta,
         CancellationToken cancellationToken)
     {
-        var venta = await _repositorios.VentaRepositorio.ObtenerPorIdConTrackingAsync(idVentas, cancellationToken);
-        if (venta == null || !venta.Activo)
-        {
-            return;
-        }
+        _ = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(
+            venta.IdClienteTipoContratante,
+            cancellationToken);
 
-        venta.IdContratoAffinity = idContratoAffinity;
-        await _repositorios.VentaRepositorio.ActualizarAsync(venta, cancellationToken);
+        var repositorios = new DatosBienesEnriquecerHelper.RepositoriosBienes(
+            _dependenciasAdicionales.ContactoRepositorio,
+            _dependenciasAdicionales.ClienteRepositorio,
+            _repositorios.IntervinienteRepositorio);
+
+        return await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
+            venta,
+            repositorios,
+            _serviciosEnriquecimiento.ObtencionDatosCatalogo.ObtenerGuidTipoContactoAsync,
+            _serviciosEnriquecimiento.ObtencionDatosCatalogo.ObtenerNombreCiudadAsync,
+            _loggerEventGrid,
+            cancellationToken);
     }
 
     /// <summary>
-    /// Obtiene todos los datos necesarios para el registro en Affinity.
-    /// OPTIMIZACIÓN: Usa instancias separadas de repositorios para paralelizar consultas independientes.
-    /// IMPORTANTE: Los servicios inyectados usan repositorios con DbContext scoped compartido, por lo que deben ejecutarse secuencialmente.
+    /// Obtiene todos los datos necesarios para el registro en Affinity
     /// </summary>
     private async Task<DatosRegistroAffinity> ObtenerDatosParaRegistroAsync(Venta venta, CancellationToken cancellationToken)
     {
         var intervinienteRepositorio1 = await _dependenciasAdicionales.RepositorioFactory.CrearIntervinienteRepositorioAsync(cancellationToken);
         var clienteRepositorio2 = await _dependenciasAdicionales.RepositorioFactory.CrearClienteRepositorioAsync(cancellationToken);
 
-        // IMPORTANTE: estos servicios usan repositorios con DbContext scoped compartido
         var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(
             venta.IdClienteTipoTitular,
             cancellationToken);
@@ -537,7 +505,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
 
         var tipoCuentaDescripcion = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio
             .ResolverDescripcionTipoCuentaAsync(tipoCuenta, cancellationToken);
-        var idTipoCliente = CalcularIdTipoCliente(venta);
+        var idTipoCliente = ValoresAdicionales.CalcularIdTipoCliente(venta);
 
         return new DatosRegistroAffinity
         {
@@ -551,204 +519,4 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             ClienteTitular = clienteTitular
         };
     }
-
-    /// <summary>
-    /// Calcula el idTipoCliente comparando los IDs de cliente contratante y titular.
-    /// </summary>
-    private static long CalcularIdTipoCliente(Venta venta)
-    {
-        return venta.IdClienteTipoContratante == venta.IdClienteTipoTitular
-            ? ValoresAdicionales.IdTipoClienteMismoContratanteTitular
-            : ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes;
-    }
-
-    /// <summary>
-    /// Obtiene el GUID del tipo de contacto desde el microservicio de catálogos vía gRPC.
-    /// Busca en el catálogo TIPO_CONTACTO el detalle que coincida con el código proporcionado.
-    /// </summary>
-    private async Task<Guid?> ObtenerGuidTipoContactoDesdeCatalogoAsync(
-        string codigoTipoContacto,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(codigoTipoContacto))
-        {
-            return null;
-        }
-
-        try
-        {
-            var catalogo = await _dependenciasAdicionales.ServicioCatalogos
-                .ObtenerCatalogoCompletoAsync("TIPO_CONTACTO", cancellationToken);
-
-            if (catalogo == null || catalogo.Variables.Count == 0)
-            {
-                return null;
-            }
-
-            var codigoNormalizado = codigoTipoContacto.Trim().ToUpperInvariant();
-            var codigoSinGuion = codigoNormalizado.Replace("_", "");
-
-            var detalle = catalogo.Variables
-                .Where(v => v.EstaActiva)
-                .OrderBy(v => v.Orden)
-                .FirstOrDefault(v =>
-                    string.Equals(v.CodigoVariable, codigoNormalizado, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(v.CodigoVariable.Replace("_", ""), codigoSinGuion, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(v.Descripcion, codigoNormalizado, StringComparison.OrdinalIgnoreCase)
-                    || (v.Descripcion != null && v.Descripcion.Contains(codigoNormalizado, StringComparison.OrdinalIgnoreCase)));
-
-            if (detalle?.IdCatalogoDetalles == null || detalle.IdCatalogoDetalles == Guid.Empty)
-            {
-                return null;
-            }
-
-            return detalle.IdCatalogoDetalles;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al obtener GUID de tipo de contacto desde catálogos vía gRPC",
-                ex);
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Obtiene los datos del contratante y representante legal cuando el plan es de bienes.
-    /// </summary>
-    private async Task<DatosBienesEnriquecerHelper.DatosBienesResult> ObtenerDatosBienesAsync(
-        Venta venta,
-        CancellationToken cancellationToken)
-    {
-        _ = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(
-            venta.IdClienteTipoContratante,
-            cancellationToken);
-
-        var repositorios = new DatosBienesEnriquecerHelper.RepositoriosBienes(
-            _dependenciasAdicionales.ContactoRepositorio,
-            _dependenciasAdicionales.ClienteRepositorio,
-            _repositorios.IntervinienteRepositorio);
-
-        return await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
-            venta,
-            repositorios,
-            ObtenerGuidTipoContactoDesdeCatalogoAsync,
-            ObtenerNombreCiudadDesdeCatalogoAsync,
-            _loggerEventGrid,
-            cancellationToken);
-    }
-
-    /// <summary>
-    /// Obtiene el nombre de la ciudad desde el catálogo usando el código o GUID.
-    /// </summary>
-    private async Task<string?> ObtenerNombreCiudadDesdeCatalogoAsync(
-        string? codigoCiudad,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(codigoCiudad))
-        {
-            return null;
-        }
-
-        try
-        {
-            return await Task.FromResult<string?>(null);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al obtener nombre de ciudad desde catálogo",
-                ex);
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Obtiene dirección y email del interviniente de un cliente específico.
-    /// </summary>
-    private async Task<(string? direccion, string? email)> ObtenerDatosIntervinientePorClienteAsync(
-        Guid idCliente,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var idInterviniente = await ObtenerIdIntervinienteDeClienteAsync(idCliente, cancellationToken);
-            if (!idInterviniente.HasValue)
-            {
-                return (null, null);
-            }
-
-            var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
-                idInterviniente.Value,
-                cancellationToken);
-
-            if (interviniente == null)
-            {
-                return (null, null);
-            }
-
-            return (interviniente.Direccion, interviniente.CorreoElectronico);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al obtener datos de interviniente por cliente",
-                ex);
-            return (null, null);
-        }
-    }
-
-    /// <summary>
-    /// Obtiene datos de contacto (Email, Telefono, Ciudad) del interviniente de un cliente específico.
-    /// </summary>
-    private async Task<(string? Email, string? Telefono, string? Ciudad)> ObtenerDatosContactoIntervinientePorClienteAsync(
-        Guid idCliente,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var idInterviniente = await ObtenerIdIntervinienteDeClienteAsync(idCliente, cancellationToken);
-            if (!idInterviniente.HasValue)
-            {
-                return (null, null, null);
-            }
-
-            var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
-                idInterviniente.Value,
-                cancellationToken);
-
-            if (interviniente == null)
-            {
-                return (null, null, null);
-            }
-
-            string? telefono = !string.IsNullOrWhiteSpace(interviniente.Celular)
-                ? interviniente.Celular
-                : interviniente.Telefono;
-
-            string? nombreCiudad = null;
-
-            return (interviniente.CorreoElectronico, telefono, nombreCiudad);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al obtener datos de contacto de interviniente por cliente",
-                ex);
-            return (null, null, null);
-        }
-    }
-
-    private async Task<Guid?> ObtenerIdIntervinienteDeClienteAsync(Guid idCliente, CancellationToken cancellationToken)
-    {
-        var cliente = await _dependenciasAdicionales.ClienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
-
-        if (cliente == null || cliente.IdIntervinientes == Guid.Empty)
-        {
-            return null;
-        }
-
-        return cliente.IdIntervinientes;
-    }
 }
-

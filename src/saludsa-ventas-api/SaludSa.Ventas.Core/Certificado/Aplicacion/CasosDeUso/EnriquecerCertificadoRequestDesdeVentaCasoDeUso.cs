@@ -5,13 +5,6 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
-using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
-using System.Collections.Generic;
-using System.Linq;
-using Microsoft.EntityFrameworkCore;
-using System.Data.Common;
-using System.Data;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
@@ -23,30 +16,41 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
 {
     private readonly IDependenciasRepositoriosCertificado _repositorios;
     private readonly IDependenciasServiciosObtencionDatos _serviciosObtencionDatos;
-    private readonly IRegistroAffinityServicio _registroAffinityServicio;
     private readonly IConstruccionRequestServicio _construccionRequestServicio;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IDependenciasAdicionalesEnriquecerCertificado _dependenciasAdicionales;
     private readonly IObtenerDatosAdicionalesFactory _obtenerDatosAdicionalesFactory;
+    private readonly IObtencionDatosAgenciaAsesorServicio _obtencionDatosAgenciaAsesor;
 
+    /// <summary>
+    /// Inicializa una nueva instancia del caso de uso para enriquecer un request de certificado desde una venta existente
+    /// </summary>
+    /// <param name="repositorios">Dependencias de repositorios de certificado</param>
+    /// <param name="serviciosObtencionDatos">Servicios de obtención de datos asociados a la venta</param>
+    /// <param name="construccionRequestServicio">Servicio para construir el request enriquecido</param>
+    /// <param name="loggerEventGrid">Logger para registrar excepciones</param>
+    /// <param name="dependenciasAdicionales">Dependencias adicionales necesarias para el enriquecimiento</param>
+    /// <param name="obtenerDatosAdicionalesFactory">Factory para obtener el caso de uso de datos adicionales según tipo de plan</param>
+    /// <param name="obtencionDatosAgenciaAsesor">Servicio para obtener datos de agencia, asesor e inmueble</param>
     public EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
         IDependenciasRepositoriosCertificado repositorios,
         IDependenciasServiciosObtencionDatos serviciosObtencionDatos,
-        IRegistroAffinityServicio registroAffinityServicio,
         IConstruccionRequestServicio construccionRequestServicio,
         ILoggerPort loggerEventGrid,
         IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales,
-        IObtenerDatosAdicionalesFactory obtenerDatosAdicionalesFactory)
+        IObtenerDatosAdicionalesFactory obtenerDatosAdicionalesFactory,
+        IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
-        _registroAffinityServicio = registroAffinityServicio ?? throw new ArgumentNullException(nameof(registroAffinityServicio));
         _construccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _dependenciasAdicionales = dependenciasAdicionales ?? throw new ArgumentNullException(nameof(dependenciasAdicionales));
         _obtenerDatosAdicionalesFactory = obtenerDatosAdicionalesFactory ?? throw new ArgumentNullException(nameof(obtenerDatosAdicionalesFactory));
+        _obtencionDatosAgenciaAsesor = obtencionDatosAgenciaAsesor ?? throw new ArgumentNullException(nameof(obtencionDatosAgenciaAsesor));
     }
 
+    /// <inheritdoc />
     public async Task<GenerarCertificadoRequest> EnriquecerDesdeVentaAsync(
         GenerarCertificadoDesdeVentaRequest request,
         CancellationToken cancellationToken = default)
@@ -63,17 +67,24 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         var datosDocumentoYPago = await datosDocumentoYPagoTask;
         var informacionPlan = await informacionPlanTask;
         
-        // Fase 3: datos adicionales (dependen del tipo de plan)
+        // Fase 3: datos adicionales (dependen del tipo de plan) + datos agencia/asesor/inmueble (en paralelo)
         var casoDeUsoAdicionales = _obtenerDatosAdicionalesFactory.ObtenerCasoDeUso(
             informacionPlan.EsPersona,
             datosBasicos.IdTipoCliente);
         
-        var datosAdicionales = await casoDeUsoAdicionales.ObtenerDatosAdicionalesAsync(
+        var datosAdicionalesTask = casoDeUsoAdicionales.ObtenerDatosAdicionalesAsync(
             datosBasicos.Venta,
             datosBasicos.DatosTitular,
             cancellationToken);
+        var datosAgenciaAsesorTask = _obtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(
+            datosBasicos.Venta, cancellationToken);
+
+        await Task.WhenAll(datosAdicionalesTask, datosAgenciaAsesorTask);
+
+        var datosAdicionales = await datosAdicionalesTask;
+        var datosAgenciaAsesor = await datosAgenciaAsesorTask;
         
-        // 5. Construir el request enriquecido
+        // Fase 4: construir el request enriquecido
         var datosRequest = new DatosRequestEnriquecidoDesdeVenta(
             Request: request,
             Venta: datosBasicos.Venta,
@@ -98,7 +109,13 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             AseguradoCiudad: datosAdicionales.AseguradoCiudad,
             AseguradoIdentificacion: datosAdicionales.AseguradoIdentificacion,
             SolicitanteDireccion: datosAdicionales.SolicitanteDireccion,
-            SolicitanteEmail: datosAdicionales.SolicitanteEmail);
+            SolicitanteEmail: datosAdicionales.SolicitanteEmail,
+            CiudadAgencia: datosAgenciaAsesor.CiudadAgencia,
+            NombreAsesor: datosAgenciaAsesor.NombreAsesor,
+            TipoEstructura: datosAgenciaAsesor.TipoEstructura,
+            Genero: datosBasicos.DatosTitular.Genero,
+            Provincia: datosBasicos.DatosTitular.Provincia,
+            FechaFinVigencia: datosBasicos.Venta.CoberturaHasta);
         
         return _construccionRequestServicio.ConstruirRequestDesdeVenta(datosRequest);
     }
@@ -112,16 +129,14 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     {
         var venta = await _serviciosObtencionDatos.ObtencionDatosVentaServicio.ObtenerVentaAsync(request.IdVentas, cancellationToken);
 
-        // idEmpresa usa gRPC (no DbContext), se puede ejecutar en paralelo con las consultas DB secuenciales
         var idEmpresaTask = _serviciosObtencionDatos.ObtencionDatosEmpresaServicio.ObtenerIdEmpresaDesdeCompaniaAsync(venta.IdCompania, cancellationToken);
 
-        // Estas consultas comparten DbContext scoped, deben ser secuenciales
         var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
         var intervinienteFacturacion = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
             venta.IdIntervinienteTipoFacturacion, cancellationToken);
 
         var idEmpresa = await idEmpresaTask;
-        var idTipoCliente = CalcularIdTipoCliente(venta);
+        var idTipoCliente = ValoresAdicionales.CalcularIdTipoCliente(venta);
 
         return (venta, idEmpresa, datosTitular, intervinienteFacturacion, idTipoCliente);
     }
@@ -134,7 +149,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         Venta venta,
         CancellationToken cancellationToken)
     {
-        // Ambos usan DbContext scoped, deben ser secuenciales
         var documentos = await _repositorios.DocumentoRepositorio.ObtenerPorIdVentasAsync(idVentas, cancellationToken);
         var documentoCertificado = documentos.FirstOrDefault(d => 
             d.IdCatTipoDocumento == ValoresConstantes.IdCatTipoDocumentoCertificado && d.Activo);
@@ -154,7 +168,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     }
 
     /// <summary>
-    /// Obtiene la información del plan: tipo (bienes/persona), nombre, propiedades de cobertura y HTML de coberturas.
+    /// Obtiene la información del plan: tipo (bienes/persona), nombre, propiedades de cobertura y HTML de coberturas
     /// </summary>
     private async Task<(bool EsPersona, string? NombrePlan, bool? IsContentCovered, bool? IsStructureCovered, string? HtmlCoberturas)> ObtenerInformacionPlanAsync(
         Venta venta,
@@ -199,15 +213,5 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         }
         
         return (esPersona, nombrePlan, isContentCovered, isStructureCovered, htmlCoberturas);
-    }
-
-    /// <summary>
-    /// Calcula el idTipoCliente comparando los IDs de cliente contratante y titular.
-    /// </summary>
-    private static long CalcularIdTipoCliente(Venta venta)
-    {
-        return venta.IdClienteTipoContratante == venta.IdClienteTipoTitular
-            ? ValoresAdicionales.IdTipoClienteMismoContratanteTitular
-            : ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes;
     }
 }

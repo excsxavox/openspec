@@ -12,4 +12,14 @@ public sealed class DatosCliente
     public string? TipoIdentificacion { get; set; }
     public string? TipoIdentificacion2 { get; set; }
     public DateTime? FechaNacimiento { get; set; }
+
+    /// <summary>
+    /// Descripción del género del cliente (resuelto desde IdCatGenero vía catálogo GENEROS)
+    /// </summary>
+    public string? Genero { get; set; }
+
+    /// <summary>
+    /// Nombre de la provincia del interviniente (resuelto desde IdCatProvincia vía catálogo PROVINCIAS)
+    /// </summary>
+    public string? Provincia { get; set; }
 }

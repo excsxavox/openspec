@@ -11,45 +11,174 @@ public record GenerarCertificadoRequest(
     /// </summary>
     long? idEmpresa,
     
+    /// <summary>
+    /// Tipo de cliente: 1 = contratante igual a titular, 2 = contratante diferente de titular
+    /// </summary>
     [Required(ErrorMessage = "El tipo de cliente es requerido")]
     long idTipoCliente,
     
+    /// <summary>
+    /// Identificador del plan en el catálogo de Affinity
+    /// </summary>
     [Required(ErrorMessage = "El ID del plan es requerido")]
     long idPlan,
     
+    /// <summary>
+    /// Tipo de pago: determina si es mensual, anual u otra periodicidad
+    /// </summary>
     [Required(ErrorMessage = "El tipo de pago es requerido")]
     long idTipoPago,
     
+    /// <summary>
+    /// Identificador del grupo de producto al que pertenece el plan
+    /// </summary>
     [Required(ErrorMessage = "El ID del grupo de producto es requerido")]
     long IdGrupoProducto,
     
+    /// <summary>
+    /// Nombres y apellidos completos del solicitante (contratante)
+    /// </summary>
     string? NombresCompletos = null,
+    
+    /// <summary>
+    /// Solo los nombres del solicitante (sin apellidos)
+    /// </summary>
     string? SoloNombres = null,
+    
+    /// <summary>
+    /// Solo los apellidos del solicitante (sin nombres)
+    /// </summary>
     string? SoloApellidos = null,
+    
+    /// <summary>
+    /// Número de identificación del solicitante (cédula, RUC, pasaporte)
+    /// </summary>
     string? NumeroIdentificacion = null,
+    
+    /// <summary>
+    /// Tipo de identificación del solicitante en formato largo (ej: "CEDULA DE IDENTIDAD")
+    /// </summary>
     string? TipoIdentificacion = null,
-    string? TipoIdentificacion2 = null, // Versión corta del tipo (ej: "CEDULA")
-    string? NumeroIdentificacion2 = null, // Número de identificación para segunda instancia
+    
+    /// <summary>
+    /// Tipo de identificación en formato corto (ej: "CEDULA")
+    /// </summary>
+    string? TipoIdentificacion2 = null,
+    
+    /// <summary>
+    /// Número de identificación del segundo interviniente (titular cuando contratante != titular, o facturación)
+    /// </summary>
+    string? NumeroIdentificacion2 = null,
+    
+    /// <summary>
+    /// Fecha de nacimiento del solicitante
+    /// </summary>
     DateTime? FechaNacimiento = null,
     
-    // Datos del asegurado (representante legal) para bienes
+    /// <summary>
+    /// Nombres completos del asegurado (representante legal en planes de bienes)
+    /// </summary>
     string? AseguradoNombresCompletos = null,
+    
+    /// <summary>
+    /// Correo electrónico del asegurado
+    /// </summary>
     string? AseguradoEmail = null,
+    
+    /// <summary>
+    /// Teléfono o celular del asegurado
+    /// </summary>
     string? AseguradoTelefono = null,
+    
+    /// <summary>
+    /// Ciudad de residencia del asegurado
+    /// </summary>
     string? AseguradoCiudad = null,
     
-    // Datos adicionales del solicitante (contratante) para bienes
+    /// <summary>
+    /// Dirección del solicitante (contratante) para planes de bienes
+    /// </summary>
     string? SolicitanteDireccion = null,
+    
+    /// <summary>
+    /// Correo electrónico del solicitante (contratante)
+    /// </summary>
     string? SolicitanteEmail = null,
+    
+    /// <summary>
+    /// Nombre comercial del plan contratado
+    /// </summary>
     string? NombrePlan = null,
+    
+    /// <summary>
+    /// Indica si el plan cubre contenido del inmueble (aplica solo para bienes)
+    /// </summary>
     bool? IsContentCovered = null,
+    
+    /// <summary>
+    /// Indica si el plan cubre la estructura del inmueble (aplica solo para bienes)
+    /// </summary>
     bool? IsStructureCovered = null,
+    
+    /// <summary>
+    /// Número de póliza (IdContratoAffinity como string) para mostrar en el certificado
+    /// </summary>
     string? NumeroPoliza = null,
+    
+    /// <summary>
+    /// Monto de la prima mensual del plan
+    /// </summary>
     decimal? PrecioMensual = null,
+    
+    /// <summary>
+    /// HTML con el detalle de coberturas del plan para insertar en la plantilla
+    /// </summary>
     string? HtmlCoberturas = null,
+    
+    /// <summary>
+    /// Descripción del tipo de cuenta bancaria (ej: "Ahorros", "Corriente")
+    /// </summary>
     string? TipoCuenta = null,
+    
+    /// <summary>
+    /// Número de cuenta bancaria para débito
+    /// </summary>
     string? NumeroCuenta = null,
+    
+    /// <summary>
+    /// URL base del CDN para imágenes del certificado
+    /// </summary>
     string? DirectorioBase = null,
+    
+    /// <summary>
+    /// Nombre de la ciudad de la agencia/sucursal (obtenido desde tabla Lugar vía gRPC Usuarios)
+    /// </summary>
+    string? CiudadAgencia = null,
+    
+    /// <summary>
+    /// Nombre completo del asesor que creó la venta (obtenido desde UsuarioCreacion vía gRPC Usuarios)
+    /// </summary>
+    string? NombreAsesor = null,
+    
+    /// <summary>
+    /// Tipo de estructura del inmueble (obtenido desde IdCatTipoBien del inmueble vía catálogo TIPO_ESTRUCTURAS)
+    /// </summary>
+    string? TipoEstructura = null,
+    
+    /// <summary>
+    /// Descripción del género del titular (obtenido desde IdCatGenero del Cliente vía catálogo GENEROS)
+    /// </summary>
+    string? Genero = null,
+    
+    /// <summary>
+    /// Nombre de la provincia del interviniente (obtenido desde IdCatProvincia del Interviniente vía catálogo PROVINCIAS)
+    /// </summary>
+    string? Provincia = null,
+    
+    /// <summary>
+    /// Fecha de fin de vigencia de la cobertura (obtenido desde CoberturaHasta de la tabla Ventas)
+    /// </summary>
+    DateTime? FechaFinVigencia = null,
     
     /// <summary>
     /// Indica si el certificado es una reimpresión (ya fue generado previamente con número de certificado).

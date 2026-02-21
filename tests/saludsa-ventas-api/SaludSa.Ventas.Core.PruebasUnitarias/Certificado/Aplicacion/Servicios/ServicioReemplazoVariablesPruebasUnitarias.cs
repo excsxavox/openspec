@@ -509,7 +509,7 @@ public class ServicioReemplazoVariablesPruebasUnitarias
     [InlineData(" @prmNombres ", "@prmNombres")]
     public void NormalizarCodigoVariable_DeberiaRetornarFormatoCanonico(string entrada, string esperado)
     {
-        var resultado = ServicioReemplazoVariables.NormalizarCodigoVariable(entrada);
+        var resultado = ConstructorDiccionarioVariables.NormalizarCodigoVariable(entrada);
         Assert.Equal(esperado, resultado);
     }
 
@@ -544,7 +544,7 @@ public class ServicioReemplazoVariablesPruebasUnitarias
     [InlineData(null, "")]
     public void LimpiarTipoCuenta_DeberiaRetornarValorNormalizado(string? entrada, string esperado)
     {
-        var resultado = ServicioReemplazoVariables.LimpiarTipoCuenta(entrada ?? string.Empty);
+        var resultado = ConstructorDiccionarioVariables.LimpiarTipoCuenta(entrada ?? string.Empty);
         Assert.Equal(esperado, resultado);
     }
 
@@ -563,7 +563,7 @@ public class ServicioReemplazoVariablesPruebasUnitarias
     [InlineData(null, "")]
     public void ExtraerNombresDesdeNombreCompleto_DeberiaRetornarPrimeraMitad(string? entrada, string esperado)
     {
-        var resultado = ServicioReemplazoVariables.ExtraerNombresDesdeNombreCompleto(entrada);
+        var resultado = ConstructorDiccionarioVariables.ExtraerNombresDesdeNombreCompleto(entrada);
         Assert.Equal(esperado, resultado);
     }
 
@@ -578,7 +578,7 @@ public class ServicioReemplazoVariablesPruebasUnitarias
     [InlineData(null, "")]
     public void ExtraerApellidosDesdeNombreCompleto_DeberiaRetornarSegundaMitad(string? entrada, string esperado)
     {
-        var resultado = ServicioReemplazoVariables.ExtraerApellidosDesdeNombreCompleto(entrada);
+        var resultado = ConstructorDiccionarioVariables.ExtraerApellidosDesdeNombreCompleto(entrada);
         Assert.Equal(esperado, resultado);
     }
 
@@ -634,6 +634,306 @@ public class ServicioReemplazoVariablesPruebasUnitarias
         var resultado = _servicio.ReemplazarVariables("<td>@prmEsTarVisa</td>", catalogo, request);
 
         Assert.Equal("<td>X</td>", resultado);
+    }
+
+    #endregion
+
+    #region EsTipoCuenta / EsTipoTarjeta
+
+    /// <summary>
+    /// Debería identificar correctamente tipos de cuenta bancaria
+    /// </summary>
+    [Theory]
+    [InlineData("CUENTA AHORROS", true)]
+    [InlineData("CUENTA CORRIENTE", true)]
+    [InlineData("CUENTA DIGITAL", true)]
+    [InlineData("AHORROS", true)]
+    [InlineData("CORRIENTE", true)]
+    [InlineData("1", true)]
+    [InlineData("2", true)]
+    [InlineData("17", true)]
+    [InlineData("CUENTA", true)]
+    [InlineData("TARJETA VISA", false)]
+    [InlineData("TARJETA MASTER CARD", false)]
+    [InlineData("VISA", false)]
+    [InlineData("13", false)]
+    [InlineData("14", false)]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    public void EsTipoCuenta_DeberiaIdentificarCorrectamente(string? tipoCuenta, bool esperado)
+    {
+        var resultado = ConstructorDiccionarioVariables.EsTipoCuenta(tipoCuenta);
+        Assert.Equal(esperado, resultado);
+    }
+
+    /// <summary>
+    /// Debería identificar correctamente tipos de tarjeta de crédito
+    /// </summary>
+    [Theory]
+    [InlineData("TARJETA VISA", true)]
+    [InlineData("TARJETA MASTER CARD", true)]
+    [InlineData("VISA", true)]
+    [InlineData("MASTERCARD", true)]
+    [InlineData("TARJETA", true)]
+    [InlineData("13", true)]
+    [InlineData("14", true)]
+    [InlineData("CUENTA AHORROS", false)]
+    [InlineData("CUENTA CORRIENTE", false)]
+    [InlineData("1", false)]
+    [InlineData("2", false)]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    public void EsTipoTarjeta_DeberiaIdentificarCorrectamente(string? tipoCuenta, bool esperado)
+    {
+        var resultado = ConstructorDiccionarioVariables.EsTipoTarjeta(tipoCuenta);
+        Assert.Equal(esperado, resultado);
+    }
+
+    #endregion
+
+    #region @prmNCuenta y @prmNTarjeta - Número según tipo de pago
+
+    /// <summary>
+    /// @prmNCuenta debería mostrar el número solo cuando es cuenta bancaria
+    /// </summary>
+    [Fact]
+    public void ReemplazarVariables_NCuenta_CuandoEsCuenta_DeberiaMostrarNumero()
+    {
+        var catalogo = CrearCatalogoConVariables("@prmNCuenta");
+        var request = CrearRequestBasico() with
+        {
+            TipoCuenta = "CUENTA AHORROS",
+            NumeroCuenta = "1234567890"
+        };
+
+        var resultado = _servicio.ReemplazarVariables("<td>@prmNCuenta</td>", catalogo, request);
+
+        Assert.Equal("<td>1234567890</td>", resultado);
+    }
+
+    /// <summary>
+    /// @prmNCuenta debería estar vacío cuando es tarjeta de crédito
+    /// </summary>
+    [Fact]
+    public void ReemplazarVariables_NCuenta_CuandoEsTarjeta_DeberiaEstarVacio()
+    {
+        var catalogo = CrearCatalogoConVariables("@prmNCuenta");
+        var request = CrearRequestBasico() with
+        {
+            TipoCuenta = "TARJETA VISA",
+            NumeroCuenta = "4111111111111111"
+        };
+
+        var resultado = _servicio.ReemplazarVariables("<td>@prmNCuenta</td>", catalogo, request);
+
+        Assert.Equal("<td></td>", resultado);
+    }
+
+    /// <summary>
+    /// @prmNTarjeta debería mostrar el número solo cuando es tarjeta
+    /// </summary>
+    [Fact]
+    public void ReemplazarVariables_NTarjeta_CuandoEsTarjeta_DeberiaMostrarNumero()
+    {
+        var catalogo = CrearCatalogoConVariables("@prmNTarjeta");
+        var request = CrearRequestBasico() with
+        {
+            TipoCuenta = "TARJETA MASTER CARD",
+            NumeroCuenta = "5555444433332222"
+        };
+
+        var resultado = _servicio.ReemplazarVariables("<td>@prmNTarjeta</td>", catalogo, request);
+
+        Assert.Equal("<td>5555444433332222</td>", resultado);
+    }
+
+    /// <summary>
+    /// @prmNTarjeta debería estar vacío cuando es cuenta bancaria
+    /// </summary>
+    [Fact]
+    public void ReemplazarVariables_NTarjeta_CuandoEsCuenta_DeberiaEstarVacio()
+    {
+        var catalogo = CrearCatalogoConVariables("@prmNTarjeta");
+        var request = CrearRequestBasico() with
+        {
+            TipoCuenta = "CUENTA CORRIENTE",
+            NumeroCuenta = "9876543210"
+        };
+
+        var resultado = _servicio.ReemplazarVariables("<td>@prmNTarjeta</td>", catalogo, request);
+
+        Assert.Equal("<td></td>", resultado);
+    }
+
+    #endregion
+
+    #region @prmMensual / @prmAnual - Forma de pago
+
+    /// <summary>
+    /// Debería identificar correctamente la forma de pago desde el nombre del plan
+    /// </summary>
+    [Theory]
+    [InlineData("PLAN A MENSUAL CONTENIDO", "MENSUAL", "X")]
+    [InlineData("PLAN A ANUAL CONTENIDO", "MENSUAL", "")]
+    [InlineData("PLAN A ANUAL CONTENIDO", "ANUAL", "X")]
+    [InlineData("PLAN A MENSUAL CONTENIDO", "ANUAL", "")]
+    [InlineData(null, "MENSUAL", "")]
+    [InlineData("", "ANUAL", "")]
+    public void EsFormaPago_DeberiaResolverCorrectamente(string? nombrePlan, string frecuencia, string esperado)
+    {
+        var resultado = ConstructorDiccionarioVariables.EsFormaPago(nombrePlan, frecuencia);
+        Assert.Equal(esperado, resultado);
+    }
+
+    /// <summary>
+    /// @prmMensual debería marcarse con X cuando el plan es mensual
+    /// </summary>
+    [Fact]
+    public void ReemplazarVariables_Mensual_PlanMensual_DeberiaMarcaConX()
+    {
+        var catalogo = CrearCatalogoConVariables("@prmMensual");
+        var request = CrearRequestBasico() with { NombrePlan = "PLAN A MENSUAL CONTENIDO" };
+
+        var resultado = _servicio.ReemplazarVariables("<td>@prmMensual</td>", catalogo, request);
+
+        Assert.Equal("<td>X</td>", resultado);
+    }
+
+    /// <summary>
+    /// @prmAnual debería marcarse con X cuando el plan es anual
+    /// </summary>
+    [Fact]
+    public void ReemplazarVariables_Anual_PlanAnual_DeberiaMarcaConX()
+    {
+        var catalogo = CrearCatalogoConVariables("@prmAnual");
+        var request = CrearRequestBasico() with { NombrePlan = "PLAN A ANUAL CONTENIDO" };
+
+        var resultado = _servicio.ReemplazarVariables("<td>@prmAnual</td>", catalogo, request);
+
+        Assert.Equal("<td>X</td>", resultado);
+    }
+
+    /// <summary>
+    /// @prmMensual debería estar vacío cuando el plan es anual
+    /// </summary>
+    [Fact]
+    public void ReemplazarVariables_Mensual_PlanAnual_DeberiaEstarVacio()
+    {
+        var catalogo = CrearCatalogoConVariables("@prmMensual");
+        var request = CrearRequestBasico() with { NombrePlan = "PLAN B ANUAL ESTRUCTURA" };
+
+        var resultado = _servicio.ReemplazarVariables("<td>@prmMensual</td>", catalogo, request);
+
+        Assert.Equal("<td></td>", resultado);
+    }
+
+    #endregion
+
+    #region DeterminarFormaPago
+
+    /// <summary>
+    /// Debería determinar la forma de pago correcta desde el nombre del plan
+    /// </summary>
+    [Theory]
+    [InlineData("PLAN A MENSUAL CONTENIDO", "MENSUAL")]
+    [InlineData("PLAN B ANUAL ESTRUCTURA", "ANUAL")]
+    [InlineData("PLAN C CONTENIDO", "")]
+    [InlineData(null, "")]
+    [InlineData("", "")]
+    public void DeterminarFormaPago_DeberiaResolverCorrectamente(string? nombrePlan, string esperado)
+    {
+        var resultado = ConstructorDiccionarioVariables.DeterminarFormaPago(nombrePlan);
+        Assert.Equal(esperado, resultado);
+    }
+
+    #endregion
+
+    #region @prmEsTarjeta - Marca genérica de tarjeta
+
+    /// <summary>
+    /// @prmEsTarjeta debería marcarse con X cuando es tarjeta
+    /// </summary>
+    [Fact]
+    public void ReemplazarVariables_EsTarjeta_CuandoEsTarjeta_DeberiaMarcaConX()
+    {
+        var catalogo = CrearCatalogoConVariables("@prmEsTarjeta");
+        var request = CrearRequestBasico() with { TipoCuenta = "TARJETA VISA" };
+
+        var resultado = _servicio.ReemplazarVariables("<td>@prmEsTarjeta</td>", catalogo, request);
+
+        Assert.Equal("<td>X</td>", resultado);
+    }
+
+    /// <summary>
+    /// @prmEsTarjeta debería estar vacío cuando es cuenta
+    /// </summary>
+    [Fact]
+    public void ReemplazarVariables_EsTarjeta_CuandoEsCuenta_DeberiaEstarVacio()
+    {
+        var catalogo = CrearCatalogoConVariables("@prmEsTarjeta");
+        var request = CrearRequestBasico() with { TipoCuenta = "CUENTA AHORROS" };
+
+        var resultado = _servicio.ReemplazarVariables("<td>@prmEsTarjeta</td>", catalogo, request);
+
+        Assert.Equal("<td></td>", resultado);
+    }
+
+    #endregion
+
+    #region Escenario completo - Sección Autorización de Débito
+
+    /// <summary>
+    /// Debería reemplazar correctamente todas las variables de pago cuando es cuenta corriente
+    /// </summary>
+    [Fact]
+    public void ReemplazarVariables_SeccionPago_CuentaCorriente_DeberiaReemplazarTodo()
+    {
+        var catalogo = CrearCatalogoConVariables(
+            "@prmEsCtaAhorro", "@prmEsCtaCorriente",
+            "@prmNCuenta", "@prmEsTarVisa", "@prmEsTarMastercard",
+            "@prmNTarjeta", "@prmMensual", "@prmAnual");
+
+        var request = CrearRequestBasico() with
+        {
+            TipoCuenta = "CUENTA CORRIENTE",
+            NumeroCuenta = "9876543210",
+            NombrePlan = "PLAN A ANUAL CONTENIDO"
+        };
+
+        var html = "<td>@prmEsCtaAhorro</td><td>@prmEsCtaCorriente</td><td>@prmNCuenta</td>" +
+                   "<td>@prmEsTarVisa</td><td>@prmEsTarMastercard</td><td>@prmNTarjeta</td>" +
+                   "<td>@prmMensual</td><td>@prmAnual</td>";
+
+        var resultado = _servicio.ReemplazarVariables(html, catalogo, request);
+
+        Assert.Equal("<td></td><td>X</td><td>9876543210</td><td></td><td></td><td></td><td></td><td>X</td>", resultado);
+    }
+
+    /// <summary>
+    /// Debería reemplazar correctamente todas las variables de pago cuando es tarjeta Visa
+    /// </summary>
+    [Fact]
+    public void ReemplazarVariables_SeccionPago_TarjetaVisa_DeberiaReemplazarTodo()
+    {
+        var catalogo = CrearCatalogoConVariables(
+            "@prmEsCtaAhorro", "@prmEsCtaCorriente",
+            "@prmNCuenta", "@prmEsTarVisa", "@prmEsTarMastercard",
+            "@prmNTarjeta", "@prmMensual", "@prmAnual");
+
+        var request = CrearRequestBasico() with
+        {
+            TipoCuenta = "TARJETA VISA",
+            NumeroCuenta = "4111111111111111",
+            NombrePlan = "PLAN B MENSUAL ESTRUCTURA"
+        };
+
+        var html = "<td>@prmEsCtaAhorro</td><td>@prmEsCtaCorriente</td><td>@prmNCuenta</td>" +
+                   "<td>@prmEsTarVisa</td><td>@prmEsTarMastercard</td><td>@prmNTarjeta</td>" +
+                   "<td>@prmMensual</td><td>@prmAnual</td>";
+
+        var resultado = _servicio.ReemplazarVariables(html, catalogo, request);
+
+        Assert.Equal("<td></td><td></td><td></td><td>X</td><td></td><td>4111111111111111</td><td>X</td><td></td>", resultado);
     }
 
     #endregion

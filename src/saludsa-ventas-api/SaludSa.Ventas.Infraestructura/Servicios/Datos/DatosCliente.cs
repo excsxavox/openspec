@@ -12,4 +12,6 @@ internal sealed class DatosCliente
     public string? TipoIdentificacion { get; set; }
     public string? TipoIdentificacion2 { get; set; }
     public DateTime? FechaNacimiento { get; set; }
+    public string? Genero { get; set; }
+    public string? Provincia { get; set; }
 }
