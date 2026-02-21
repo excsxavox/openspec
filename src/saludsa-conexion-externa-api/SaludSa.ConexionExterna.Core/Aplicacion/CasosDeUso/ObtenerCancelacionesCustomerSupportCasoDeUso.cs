@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
