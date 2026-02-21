@@ -68,6 +68,15 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
             return new List<CancelacionCustomerSupportDto>();
         }
 
+        // Validar configuración antes de intentar cualquier operación (fail-fast)
+        var baseUrl = _opcionesCustomerSupport.Value.BaseUrl;
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            throw new InvalidOperationException(
+                "CustomerSupportClienteOptions.BaseUrl no está configurado. " +
+                "Debe venir de Key Vault: CustomerSupport--BaseUrl");
+        }
+
         try
         {
             // Obtener el token de Affinity antes de hacer la petición
@@ -90,13 +99,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
             }
 
             // Solo la base viene de Key Vault; el path y la query se arman aquí
-            var baseUrl = _opcionesCustomerSupport.Value.BaseUrl;
-            if (string.IsNullOrWhiteSpace(baseUrl))
-            {
-                throw new InvalidOperationException(
-                    "CustomerSupportClienteOptions.BaseUrl no está configurado. " +
-                    "Debe venir de Key Vault: CustomerSupport--BaseUrl");
-            }
 
             var baseNormalizada = baseUrl.TrimEnd();
             if (!baseNormalizada.EndsWith('/'))
