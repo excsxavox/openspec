@@ -94,4 +94,5 @@ public record ConsultarClientesFiltros(
     string? IdCatProvinciaResidencia = null,
     string? IdCatCiudadResidencia = null,
     string? NombresApellidos = null,  // Búsqueda LIKE en Nombres + Apellidos del Interviniente relacionado
-    string? NumeroIdentificacion = null);  // Búsqueda LIKE en NumeroIdentificacion del Interviniente relacionado
+    string? NumeroIdentificacion = null,  // Búsqueda LIKE en NumeroIdentificacion del Interviniente relacionado
+    string? Busqueda = null);  // Búsqueda general en nombre completo, identificación y ubicación del Interviniente

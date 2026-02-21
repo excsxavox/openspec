@@ -371,6 +371,7 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         return !string.IsNullOrWhiteSpace(filtros.NombresApellidos) ||
                !string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion) ||
+               !string.IsNullOrWhiteSpace(filtros.Busqueda) ||
                filtros.IdCompania.HasValue;
     }
 
@@ -381,45 +382,123 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         ConsultarClientesFiltros filtros)
     {
-        // Filtro por compañía (obligatorio para búsquedas LIKE)
-        if (filtros.IdCompania.HasValue)
+        query = AplicarFiltroCompania(query, filtros);
+        query = AplicarFiltroIdInterviniente(query, filtros);
+        query = AplicarFiltroNombresApellidos(query, filtros);
+        query = AplicarFiltroNumeroIdentificacion(query, filtros);
+        query = AplicarFiltroBusquedaGeneral(query, filtros);
+        query = AplicarFiltrosCatalogo(query, filtros);
+        return query;
+    }
+
+    /// <summary>
+    /// Aplica el filtro por compañía (obligatorio para búsquedas LIKE)
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltroCompania(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
+        if (!filtros.IdCompania.HasValue)
         {
-            query = query.Where(c => c.Interviniente != null &&
-                                     c.Interviniente.IdCompania == filtros.IdCompania.Value &&
-                                     c.Interviniente.Activo);
+            return query;
         }
 
-        if (filtros.IdInterviniente.HasValue)
+        return query.Where(c => c.Interviniente != null &&
+                               c.Interviniente.IdCompania == filtros.IdCompania.Value &&
+                               c.Interviniente.Activo);
+    }
+
+    /// <summary>
+    /// Aplica el filtro por identificador de interviniente
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltroIdInterviniente(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
+        if (!filtros.IdInterviniente.HasValue)
         {
-            query = query.Where(c => c.IdIntervinientes == filtros.IdInterviniente.Value);
+            return query;
         }
 
-        // Filtro LIKE en nombres + apellidos del Interviniente (case-insensitive)
-        if (!string.IsNullOrWhiteSpace(filtros.NombresApellidos))
+        return query.Where(c => c.IdIntervinientes == filtros.IdInterviniente.Value);
+    }
+
+    /// <summary>
+    /// Aplica el filtro LIKE en nombres y apellidos del Interviniente (case-insensitive)
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltroNombresApellidos(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
+        if (string.IsNullOrWhiteSpace(filtros.NombresApellidos))
         {
-            // Comparación case-insensitive usando ToUpper() que Entity Framework Core puede traducir a SQL
-            // EF Core traduce esto a UPPER() en SQL Server, que es eficiente y funciona correctamente
-            var textoBusqueda = filtros.NombresApellidos!.Trim().ToUpper();
+            return query;
+        }
+
+        var textoBusqueda = filtros.NombresApellidos!.Trim().ToUpper();
 #pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
-            query = query.Where(c => 
+        return query.Where(c =>
+            (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToUpper().Contains(textoBusqueda)) ||
+            (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.ToUpper().Contains(textoBusqueda)) ||
+            (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
+             (c.Interviniente.Nombres.ToUpper() + " " + c.Interviniente.Apellidos.ToUpper()).Contains(textoBusqueda)));
+#pragma warning restore CA1862
+    }
+
+    /// <summary>
+    /// Aplica el filtro LIKE en número de identificación del Interviniente (case-insensitive)
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltroNumeroIdentificacion(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
+        if (string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
+        {
+            return query;
+        }
+
+        var numeroBusqueda = filtros.NumeroIdentificacion!.Trim();
+#pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
+        return query.Where(c => c.Interviniente != null &&
+                               c.Interviniente.NumeroIdentificacion != null &&
+                               c.Interviniente.NumeroIdentificacion.ToUpper().Contains(numeroBusqueda));
+#pragma warning restore CA1862
+    }
+
+    /// <summary>
+    /// Aplica el filtro de búsqueda general (nombre completo, identificación y ubicación)
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltroBusquedaGeneral(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
+        if (string.IsNullOrWhiteSpace(filtros.Busqueda))
+        {
+            return query;
+        }
+
+        var textoBusqueda = filtros.Busqueda!.Trim().ToUpper();
+#pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
+        return query.Where(c => c.Interviniente != null &&
+            (
                 (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToUpper().Contains(textoBusqueda)) ||
                 (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.ToUpper().Contains(textoBusqueda)) ||
-                (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null && 
-                 (c.Interviniente.Nombres.ToUpper() + " " + c.Interviniente.Apellidos.ToUpper()).Contains(textoBusqueda)));
+                (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
+                 (c.Interviniente.Nombres.ToUpper() + " " + c.Interviniente.Apellidos.ToUpper()).Contains(textoBusqueda)) ||
+                (c.Interviniente.RazonSocial != null && c.Interviniente.RazonSocial.ToUpper().Contains(textoBusqueda)) ||
+                (c.Interviniente.NumeroIdentificacion != null && c.Interviniente.NumeroIdentificacion.ToUpper().Contains(textoBusqueda)) ||
+                (c.Interviniente.IdCatCiudad != null && c.Interviniente.IdCatCiudad.ToUpper().Contains(textoBusqueda))
+            ));
 #pragma warning restore CA1862
-        }
+    }
 
-        // Filtro LIKE en número de identificación del Interviniente (case-insensitive)
-        if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
-        {
-            var numeroBusqueda = filtros.NumeroIdentificacion!.Trim();
-#pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
-            query = query.Where(c => c.Interviniente != null &&
-                                     c.Interviniente.NumeroIdentificacion != null &&
-                                     c.Interviniente.NumeroIdentificacion.ToUpper().Contains(numeroBusqueda));
-#pragma warning restore CA1862
-        }
-
+    /// <summary>
+    /// Aplica los filtros por catálogos (género, estado civil, provincia y ciudad de residencia)
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltrosCatalogo(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
         if (!string.IsNullOrWhiteSpace(filtros.IdCatGenero))
         {
             query = query.Where(c => c.IdCatGenero == filtros.IdCatGenero);
