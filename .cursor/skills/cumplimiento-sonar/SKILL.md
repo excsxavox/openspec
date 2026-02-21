@@ -335,7 +335,62 @@ public class UsuarioServicio
 }
 ```
 
-## 7. Manejo de Excepciones
+## 7. Máximo de Parámetros en Métodos y Constructores (S107)
+
+### Regla
+
+**Máximo 7 parámetros** en cualquier método o constructor. Superarlo dificulta la legibilidad y el testing.
+
+### Estrategias para Reducir Parámetros
+
+1. **Agrupar dependencias relacionadas** en una interfaz contenedora (patrón Facade)
+2. **Usar records o clases de configuración** para agrupar parámetros de datos
+3. **Inyectar interfaces agrupadas** en lugar de múltiples servicios individuales
+
+### Ejemplo
+
+**❌ Incorrecto (9 parámetros):**
+```csharp
+public class MiCasoDeUso
+{
+    public MiCasoDeUso(
+        IRepositorioA repoA,
+        IRepositorioB repoB,
+        IServicioC servicioC,
+        IServicioD servicioD,
+        IServicioE servicioE,
+        IServicioF servicioF,
+        IServicioG servicioG,
+        IServicioH servicioH,
+        ILoggerPort logger) // ❌ 9 parámetros
+    { }
+}
+```
+
+**✅ Correcto (agrupar en interfaz contenedora):**
+```csharp
+public interface IDependenciasServiciosExtra
+{
+    IServicioE ServicioE { get; }
+    IServicioF ServicioF { get; }
+    IServicioG ServicioG { get; }
+    IServicioH ServicioH { get; }
+}
+
+public class MiCasoDeUso
+{
+    public MiCasoDeUso(
+        IRepositorioA repoA,
+        IRepositorioB repoB,
+        IServicioC servicioC,
+        IServicioD servicioD,
+        IDependenciasServiciosExtra extras,
+        ILoggerPort logger) // ✅ 6 parámetros
+    { }
+}
+```
+
+## 8. Manejo de Excepciones
 
 ### Reglas
 
@@ -430,6 +485,11 @@ Antes de considerar el código completo, verificar:
 ### Campos
 - [ ] No hay campos privados no utilizados
 - [ ] Los campos inyectados se usan realmente
+
+### Parámetros
+- [ ] Constructores tienen máximo 7 parámetros
+- [ ] Métodos tienen máximo 7 parámetros
+- [ ] Dependencias adicionales están agrupadas en interfaces contenedoras
 
 ### Excepciones
 - [ ] Todas las excepciones se pasan al logger
