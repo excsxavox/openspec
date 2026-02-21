@@ -1,8 +1,9 @@
 using System.Text;
 using System.Text.Json;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Moq;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
+using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
@@ -15,8 +16,10 @@ namespace SaludSa.ConexionExterna.Core.PruebasUnitarias.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
 {
+    private const string UrlBasePruebas = "https://api-customersupport.test/";
+
     private readonly Mock<IClienteHttpExterno> _mockClienteHttpExterno;
-    private readonly Mock<IConfiguration> _mockConfiguration;
+    private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
     private readonly Mock<IAffinityClientePort> _mockAffinityCliente;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ObtenerCancelacionesCustomerSupportCasoDeUso _casoDeUso;
@@ -24,13 +27,13 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     public ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias()
     {
         _mockClienteHttpExterno = new Mock<IClienteHttpExterno>();
-        _mockConfiguration = new Mock<IConfiguration>();
+        _opcionesCustomerSupport = Options.Create(new CustomerSupportClienteOptions { BaseUrl = UrlBasePruebas });
         _mockAffinityCliente = new Mock<IAffinityClientePort>();
         _mockLogger = new Mock<ILoggerPort>();
 
         _casoDeUso = new ObtenerCancelacionesCustomerSupportCasoDeUso(
             _mockClienteHttpExterno.Object,
-            _mockConfiguration.Object,
+            _opcionesCustomerSupport,
             _mockAffinityCliente.Object,
             _mockLogger.Object);
     }
@@ -41,7 +44,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerCancelacionesCustomerSupportCasoDeUso(
                 null!,
-                _mockConfiguration.Object,
+                _opcionesCustomerSupport,
                 _mockAffinityCliente.Object,
                 _mockLogger.Object));
 
@@ -49,7 +52,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public void Constructor_ConConfigurationNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConOpcionesCustomerSupportNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerCancelacionesCustomerSupportCasoDeUso(
@@ -58,7 +61,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
                 _mockAffinityCliente.Object,
                 _mockLogger.Object));
 
-        Assert.Equal("configuration", ex.ParamName);
+        Assert.Equal("opcionesCustomerSupport", ex.ParamName);
     }
 
     [Fact]
@@ -67,7 +70,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerCancelacionesCustomerSupportCasoDeUso(
                 _mockClienteHttpExterno.Object,
-                _mockConfiguration.Object,
+                _opcionesCustomerSupport,
                 null!,
                 _mockLogger.Object));
 
@@ -80,7 +83,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerCancelacionesCustomerSupportCasoDeUso(
                 _mockClienteHttpExterno.Object,
-                _mockConfiguration.Object,
+                _opcionesCustomerSupport,
                 _mockAffinityCliente.Object,
                 null!));
 
@@ -114,7 +117,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConErrorDeAutenticacion_DeberiaRetornarListaVacia()
     {
         const string clientId = "1306824515";
-        ConfigurarUrlBase();
         _mockAffinityCliente
             .Setup(a => a.AutenticarAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error de autenticación"));
@@ -136,7 +138,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     {
         const string clientId = "1306824515";
         const string token = "token-test-123";
-        ConfigurarUrlBase();
         ConfigurarTokenAffinity(token);
 
         var cancelacionesEsperadas = new List<CancelacionCustomerSupportDto>
@@ -207,7 +208,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConStatusCode404_DeberiaRetornarListaVacia()
     {
         const string clientId = "1306824515";
-        ConfigurarUrlBase();
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -235,7 +235,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConStatusCode500_DeberiaRetornarListaVacia()
     {
         const string clientId = "1306824515";
-        ConfigurarUrlBase();
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -263,7 +262,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConStatusFalse_DeberiaRetornarListaVacia()
     {
         const string clientId = "1306824515";
-        ConfigurarUrlBase();
         ConfigurarTokenAffinity();
 
         var respuestaWrapper = new CancelacionesCustomerSupportRespuesta
@@ -308,7 +306,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConRespuestaNull_DeberiaRetornarListaVacia()
     {
         const string clientId = "1306824515";
-        ConfigurarUrlBase();
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -336,7 +333,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConDataNull_DeberiaRetornarListaVacia()
     {
         const string clientId = "1306824515";
-        ConfigurarUrlBase();
         ConfigurarTokenAffinity();
 
         var respuestaWrapper = new CancelacionesCustomerSupportRespuesta
@@ -369,7 +365,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConJsonInvalido_DeberiaRetornarListaVacia()
     {
         const string clientId = "1306824515";
-        ConfigurarUrlBase();
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -398,7 +393,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConExcepcionDelClienteHttp_DeberiaRetornarListaVacia()
     {
         const string clientId = "1306824515";
-        ConfigurarUrlBase();
         ConfigurarTokenAffinity();
 
         _mockClienteHttpExterno
@@ -418,13 +412,15 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConUrlDesdeConfiguracion_DeberiaUsarUrlConfigurada()
+    public async Task EjecutarAsync_ConOpcionesBaseUrl_DeberiaUsarUrlDeOpciones()
     {
         const string clientId = "1306824515";
         const string urlConfigurada = "https://api-customersupport.test";
-        _mockConfiguration
-            .Setup(c => c["CustomerSupport:BaseUrl"])
-            .Returns(urlConfigurada);
+        var casoDeUso = new ObtenerCancelacionesCustomerSupportCasoDeUso(
+            _mockClienteHttpExterno.Object,
+            Options.Create(new CustomerSupportClienteOptions { BaseUrl = urlConfigurada }),
+            _mockAffinityCliente.Object,
+            _mockLogger.Object);
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -441,7 +437,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
             .Setup(c => c.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(respuestaMock);
 
-        await _casoDeUso.EjecutarAsync(clientId);
+        await casoDeUso.EjecutarAsync(clientId);
 
         _mockClienteHttpExterno.Verify(
             c => c.EjecutarAsync(
@@ -451,36 +447,20 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConUrlPorDefecto_DeberiaUsarUrlPorDefecto()
+    public async Task EjecutarAsync_ConBaseUrlVacia_DeberiaLanzarInvalidOperationException()
     {
         const string clientId = "1306824515";
-        const string urlPorDefecto = "https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007";
-        _mockConfiguration
-            .Setup(c => c["CustomerSupport:BaseUrl"])
-            .Returns((string?)null);
+        var casoDeUso = new ObtenerCancelacionesCustomerSupportCasoDeUso(
+            _mockClienteHttpExterno.Object,
+            Options.Create(new CustomerSupportClienteOptions { BaseUrl = "" }),
+            _mockAffinityCliente.Object,
+            _mockLogger.Object);
         ConfigurarTokenAffinity();
 
-        var respuestaMock = new LlamadaExternaRespuesta
-        {
-            CodigoEstado = 200,
-            Contenido = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new CancelacionesCustomerSupportRespuesta
-            {
-                Status = true,
-                Data = new List<CancelacionCustomerSupportDto>()
-            }))
-        };
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => casoDeUso.EjecutarAsync(clientId));
 
-        _mockClienteHttpExterno
-            .Setup(c => c.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(respuestaMock);
-
-        await _casoDeUso.EjecutarAsync(clientId);
-
-        _mockClienteHttpExterno.Verify(
-            c => c.EjecutarAsync(
-                It.Is<LlamadaExternaRequest>(r => r.Url.StartsWith($"{urlPorDefecto}/api/CustomerSupport/cancellation")),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        Assert.Contains("CustomerSupportClienteOptions.BaseUrl", ex.Message);
+        Assert.Contains("Key Vault", ex.Message);
     }
 
     [Fact]
@@ -488,9 +468,11 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     {
         const string clientId = "1306824515";
         const string baseUrl = "https://api-customersupport.test";
-        _mockConfiguration
-            .Setup(c => c["CustomerSupport:BaseUrl"])
-            .Returns(baseUrl);
+        var casoDeUso = new ObtenerCancelacionesCustomerSupportCasoDeUso(
+            _mockClienteHttpExterno.Object,
+            Options.Create(new CustomerSupportClienteOptions { BaseUrl = baseUrl }),
+            _mockAffinityCliente.Object,
+            _mockLogger.Object);
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -507,7 +489,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
             .Setup(c => c.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(respuestaMock);
 
-        await _casoDeUso.EjecutarAsync(clientId);
+        await casoDeUso.EjecutarAsync(clientId);
 
         _mockClienteHttpExterno.Verify(
             c => c.EjecutarAsync(
@@ -520,7 +502,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConClientIdConCaracteresEspeciales_DeberiaEscaparCorrectamente()
     {
         const string clientId = "1306824515&test=value";
-        ConfigurarUrlBase();
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -546,13 +527,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
                     !r.Url.Contains(clientId)), // Debe estar escapado
                 It.IsAny<CancellationToken>()),
             Times.Once);
-    }
-
-    private void ConfigurarUrlBase(string baseUrl = "https://api-customersupport.test/")
-    {
-        _mockConfiguration
-            .Setup(c => c["CustomerSupport:BaseUrl"])
-            .Returns(baseUrl);
     }
 
     private void ConfigurarTokenAffinity(string token = "token-test-123")
