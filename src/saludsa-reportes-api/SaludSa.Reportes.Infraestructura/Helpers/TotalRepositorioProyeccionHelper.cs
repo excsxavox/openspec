@@ -175,7 +175,7 @@ internal static class TotalRepositorioProyeccionHelper
             CedulaTitularPagador = x.CedulaTitularPagador,
             TitularPagador = x.TitularPagador,
             Producto = x.Producto,
-            PlanProducto = x.PlanProducto,
+            PlanProducto = PlanHelper.NormalizarPlanProducto(x.PlanProducto, x.Producto),
             FechaActivacionPlan = FormatearFecha(x.FechaActivacionPlan),
             FechaDigitalizacion = Formato.DateTimeToString(x.FechaDigitalizacion),
             ValoresDevueltos = x.ValoresDevueltos,
@@ -200,4 +200,5 @@ internal static class TotalRepositorioProyeccionHelper
     {
         return fecha != null ? Formato.DateToString(fecha) : null;
     }
+
 }

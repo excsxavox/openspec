@@ -146,18 +146,15 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ))
                 .ToListAsync(cancellationToken);
 
-            // Obtener Grupos de Producto
-            var gruposProducto = await context.DimProductos
-                .Where(p => p.IdGrupoProducto != null && p.CmpNombreGrupoProducto != null)
-                .Select(p => new
-                {
-                    p.IdGrupoProducto,
-                    p.CmpNombreGrupoProducto
-                })
+            // Obtener Grupos de Producto (desde CuotasCobradas, sl_rp_dim_producto no tiene CmpNombreGrupoProducto)
+            var gruposProducto = await context.CuotasCobradas
+                .AsNoTracking()
+                .Where(c => c.IdGrupoProducto != null && c.CmpNombreGrupoProducto != null)
+                .Select(c => new { c.IdGrupoProducto, c.CmpNombreGrupoProducto })
                 .Distinct()
                 .OrderBy(g => g.CmpNombreGrupoProducto)
                 .Select(g => new TipoProductoFiltroDto(
-                    g.IdGrupoProducto.ToString()!,
+                    g.IdGrupoProducto!.Value.ToString(),
                     g.CmpNombreGrupoProducto!
                 ))
                 .ToListAsync(cancellationToken);
@@ -181,22 +178,18 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ))
                 .ToListAsync(cancellationToken);
 
-            // Obtener Planes
-            var planes = await context.DimProductos
-                .Where(p => p.IdPlanProducto != null && p.PlanProducto != null)
-                .Select(p => new
-                {
-                    p.IdPlanProducto,
-                    p.PlanProducto,
-                    p.IdProducto
-                })
+            // Obtener Planes (desde CuotasCobradas, sl_rp_dim_producto no tiene IdPlanProducto/PlanProducto)
+            var planes = await context.CuotasCobradas
+                .AsNoTracking()
+                .Where(c => c.IdPlanProducto != null && c.Plan != null)
+                .Select(c => new { c.IdPlanProducto, c.Plan, c.IdProducto })
                 .Distinct()
-                .OrderBy(p => p.PlanProducto)
+                .OrderBy(p => p.Plan)
                 .Select(p => new PlanFiltroDto(
-                    p.IdPlanProducto.ToString()!,
-                    p.IdPlanProducto.ToString()!,
-                    p.PlanProducto!,
-                    p.IdProducto.ToString() ?? "0"
+                    p.IdPlanProducto!.Value.ToString(),
+                    p.IdPlanProducto.Value.ToString(),
+                    p.Plan!,
+                    p.IdProducto != null ? p.IdProducto.ToString()! : "0"
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -665,7 +658,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         return queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionIntermedia
         {
-            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+            GrupoProducto = x.hecho.GrupoProducto ?? (x.pro != null ? x.pro.CmpNombreGrupoProducto : null),
             Producto = x.pro != null ? x.pro.Producto : null,
             Plan = x.pro != null ? x.pro.PlanProducto : null,
             IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
@@ -950,7 +943,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         var ventasAgrupadas = queryBaseTyped
             .GroupBy(x => new 
             { 
-                GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+                GrupoProducto = x.hecho.GrupoProducto ?? (x.pro != null ? x.pro.CmpNombreGrupoProducto : null),
                 Producto = x.pro != null ? x.pro.Producto : null,
                 Plan = x.pro != null ? x.pro.PlanProducto : null,
                 IdentificacionVendedor = x.eje!.CedulaEjecutivo ?? string.Empty,
