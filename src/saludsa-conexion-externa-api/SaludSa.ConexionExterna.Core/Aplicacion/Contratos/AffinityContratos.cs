@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 
 /// <summary>
@@ -185,3 +187,113 @@ public record ErrorInfoDto
     /// </summary>
     public string? Message { get; init; }
 }
+
+#region CustomerSupport - Cancelaciones
+
+/// <summary>
+/// DTO que representa una cancelación obtenida de CustomerSupport API
+/// </summary>
+public record CancelacionCustomerSupportDto
+{
+    /// <summary>
+    /// Título de la cancelación
+    /// </summary>
+    [JsonPropertyName("title")]
+    public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID de la compañía (mapeado desde company_id)
+    /// </summary>
+    [JsonPropertyName("company_id")]
+    public int CompanyId { get; init; }
+
+    /// <summary>
+    /// ID del plan (mapeado desde plan_id)
+    /// </summary>
+    [JsonPropertyName("plan_id")]
+    public int PlanId { get; init; }
+
+    /// <summary>
+    /// Nombre de la compañía (mapeado desde company_name)
+    /// </summary>
+    [JsonPropertyName("company_name")]
+    public string CompanyName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Nombre del plan (mapeado desde plan_name)
+    /// </summary>
+    [JsonPropertyName("plan_name")]
+    public string PlanName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha del evento (formato ISO 8601, mapeado desde event_date)
+    /// </summary>
+    [JsonPropertyName("event_date")]
+    public string EventDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Razón de la cancelación
+    /// </summary>
+    [JsonPropertyName("reason")]
+    public string Reason { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Usuario que realizó la cancelación
+    /// </summary>
+    [JsonPropertyName("user")]
+    public string User { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de cancelaciones de CustomerSupport
+/// </summary>
+public record CancelacionesCustomerSupportRespuesta
+{
+    /// <summary>
+    /// Indica si la operación fue exitosa
+    /// </summary>
+    public bool Status { get; init; }
+
+    /// <summary>
+    /// Lista de cancelaciones
+    /// </summary>
+    public List<CancelacionCustomerSupportDto>? Data { get; init; }
+
+    /// <summary>
+    /// Información de error si existe
+    /// </summary>
+    public ErrorCustomerSupportDto? Error { get; init; }
+
+    /// <summary>
+    /// Mensaje de la respuesta
+    /// </summary>
+    public string? Message { get; init; }
+}
+
+/// <summary>
+/// DTO para información de error de CustomerSupport
+/// </summary>
+public record ErrorCustomerSupportDto
+{
+    /// <summary>
+    /// Código de error
+    /// </summary>
+    public int Code { get; init; }
+
+    /// <summary>
+    /// Título del error
+    /// </summary>
+    public string? Title { get; init; }
+
+    /// <summary>
+    /// Mensaje de error
+    /// </summary>
+    public string? Message { get; init; }
+
+    /// <summary>
+    /// Mensaje de debug
+    /// </summary>
+    public string? DebugMessage { get; init; }
+}
+
+#endregion

@@ -19,8 +19,11 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
     private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
 
+    private const string CLAVE_LOG_CLIENT_ID = "ClientId";
+
     private readonly IObtenerDependientesAffinityCasoDeUso _obtenerDependientesCasoDeUso;
     private readonly IObtenerPagosInstalmentosAffinityCasoDeUso _obtenerPagosInstalmentosCasoDeUso;
+    private readonly IObtenerCancelacionesCustomerSupportCasoDeUso _obtenerCancelacionesCustomerSupportCasoDeUso;
     private readonly ILoggerPort _logger;
 
     /// <summary>
@@ -29,12 +32,15 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     public ConexionExternaServicioGrpc(
         IObtenerDependientesAffinityCasoDeUso obtenerDependientesCasoDeUso,
         IObtenerPagosInstalmentosAffinityCasoDeUso obtenerPagosInstalmentosCasoDeUso,
+        IObtenerCancelacionesCustomerSupportCasoDeUso obtenerCancelacionesCustomerSupportCasoDeUso,
         ILoggerPort logger)
     {
         _obtenerDependientesCasoDeUso = obtenerDependientesCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerDependientesCasoDeUso));
         _obtenerPagosInstalmentosCasoDeUso = obtenerPagosInstalmentosCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerPagosInstalmentosCasoDeUso));
+        _obtenerCancelacionesCustomerSupportCasoDeUso = obtenerCancelacionesCustomerSupportCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerCancelacionesCustomerSupportCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -161,6 +167,61 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                     { CLAVE_LOG_ID_CONTRATO, request.IdContrato }
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener pagos: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene las cancelaciones de un cliente desde CustomerSupport API
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCancelacionesCustomerSupportResponse> ObtenerCancelacionesCustomerSupport(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCancelacionesCustomerSupportRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.ClientId))
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCancelacionesCustomerSupportResponse
+                {
+                    Exito = false,
+                    Mensaje = "El client_id es requerido"
+                };
+            }
+
+            var cancelaciones = await _obtenerCancelacionesCustomerSupportCasoDeUso.EjecutarAsync(
+                request.ClientId,
+                context.CancellationToken);
+
+            var response = new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCancelacionesCustomerSupportResponse
+            {
+                Exito = true,
+                Mensaje = "Cancelaciones obtenidas exitosamente"
+            };
+
+            response.Cancelaciones.AddRange(cancelaciones.Select(c => new SaludSa.Compartido.Grpc.ConexionExterna.CancelacionCustomerSupportDto
+            {
+                Title = c.Title,
+                CompanyId = c.CompanyId,
+                PlanId = c.PlanId,
+                CompanyName = c.CompanyName,
+                PlanName = c.PlanName,
+                EventDate = c.EventDate,
+                Reason = c.Reason,
+                User = c.User
+            }));
+
+            return response;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC ObtenerCancelacionesCustomerSupport",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, request.ClientId }
+                });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener cancelaciones: {ex.Message}"));
         }
     }
 #pragma warning restore CS0436
