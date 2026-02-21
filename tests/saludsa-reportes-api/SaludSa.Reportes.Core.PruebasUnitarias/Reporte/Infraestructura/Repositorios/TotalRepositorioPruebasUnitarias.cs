@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Moq;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Data;
@@ -17,15 +16,13 @@ public class TotalRepositorioPruebasUnitarias
 {
     private readonly Mock<IFabricDbContextFactory<ReportesDbContext>> _mockDbContextFactory;
     private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
-    private readonly Mock<ILogger<TotalRepositorio>> _mockLogger;
     private readonly TotalRepositorio _repositorio;
 
     public TotalRepositorioPruebasUnitarias()
     {
         _mockDbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         _mockLoggerEventGrid = new Mock<ILoggerPort>();
-        _mockLogger = new Mock<ILogger<TotalRepositorio>>();
-        _repositorio = new TotalRepositorio(_mockDbContextFactory.Object, _mockLoggerEventGrid.Object, _mockLogger.Object);
+        _repositorio = new TotalRepositorio(_mockDbContextFactory.Object, _mockLoggerEventGrid.Object);
     }
 
     [Fact]
@@ -33,7 +30,7 @@ public class TotalRepositorioPruebasUnitarias
     {
         // Act & Assert
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new TotalRepositorio(null!, _mockLoggerEventGrid.Object, _mockLogger.Object));
+            new TotalRepositorio(null!, _mockLoggerEventGrid.Object));
         Assert.Equal("dbContextFactory", ex.ParamName);
     }
 
@@ -42,24 +39,15 @@ public class TotalRepositorioPruebasUnitarias
     {
         // Act & Assert
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new TotalRepositorio(_mockDbContextFactory.Object, null!, _mockLogger.Object));
+            new TotalRepositorio(_mockDbContextFactory.Object, null!));
         Assert.Equal("loggerEventGrid", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        // Act & Assert
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new TotalRepositorio(_mockDbContextFactory.Object, _mockLoggerEventGrid.Object, null!));
-        Assert.Equal("logger", ex.ParamName);
     }
 
     [Fact]
     public void Constructor_ConParametrosValidos_DeberiaInstanciarseCorrectamente()
     {
         // Arrange & Act
-        var repositorio = new TotalRepositorio(_mockDbContextFactory.Object, _mockLoggerEventGrid.Object, _mockLogger.Object);
+        var repositorio = new TotalRepositorio(_mockDbContextFactory.Object, _mockLoggerEventGrid.Object);
 
         // Assert
         Assert.NotNull(repositorio);
