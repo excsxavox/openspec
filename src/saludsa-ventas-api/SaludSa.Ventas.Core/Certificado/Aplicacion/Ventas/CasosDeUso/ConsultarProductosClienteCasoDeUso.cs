@@ -2,11 +2,12 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Microsoft.Extensions.Caching.Memory;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
 using System.Text.Json.Serialization;
 using SaludSa.Compartido.Utilities.JsonConverters;
 
@@ -16,13 +17,13 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// Caso de uso para consultar productos (planes/pólizas) de un cliente
 /// Incluye cache local para evitar saturación de consultas a BD y servicios externos
 /// </summary>
-public class ConsultarProductosClienteCasoDeUso
+public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCasoDeUso
 {
     private readonly RepositoriosProductosCliente _repositorios;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IServicioDependientes _servicioDependientes;
     private readonly IServicioPagosInstalmentos _servicioPagosInstalmentos;
-    private readonly ConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
+    private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMemoryCache _cache;
 
@@ -54,7 +55,7 @@ public class ConsultarProductosClienteCasoDeUso
         IServicioCatalogos servicioCatalogos,
         IServicioDependientes servicioDependientes,
         IServicioPagosInstalmentos servicioPagosInstalmentos,
-        ConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
+        IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
         ILoggerPort loggerEventGrid,
         IMemoryCache cache)
     {

@@ -1,4 +1,5 @@
 using System.Linq;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -13,7 +14,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// <summary>
 /// Caso de uso para consultar datos de clientes agrupados por sponsor
 /// </summary>
-public class ConsultarDatosClientePorSponsorCasoDeUso
+public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePorSponsorCasoDeUso
 {
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
