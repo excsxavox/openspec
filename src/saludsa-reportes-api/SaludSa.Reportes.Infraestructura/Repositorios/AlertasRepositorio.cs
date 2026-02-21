@@ -179,19 +179,21 @@ public class AlertasRepositorio : IAlertasRepositorio
                 .ToListAsync(cancellationToken);
 
             // Obtener Planes (desde CuotasCobradas, sl_rp_dim_producto no tiene IdPlanProducto/PlanProducto)
-            var planes = await context.CuotasCobradas
+            var planesRaw = await context.CuotasCobradas
                 .AsNoTracking()
                 .Where(c => c.IdPlanProducto != null && c.Plan != null)
-                .Select(c => new { c.IdPlanProducto, c.Plan, c.IdProducto })
+                .Select(c => new { c.IdPlanProducto, c.Plan, c.IdProducto, c.CmpProducto })
                 .Distinct()
                 .OrderBy(p => p.Plan)
+                .ToListAsync(cancellationToken);
+
+            var planes = planesRaw
                 .Select(p => new PlanFiltroDto(
                     p.IdPlanProducto!.Value.ToString(),
                     p.IdPlanProducto.Value.ToString(),
-                    p.Plan!,
-                    p.IdProducto != null ? p.IdProducto.ToString()! : "0"
-                ))
-                .ToListAsync(cancellationToken);
+                    PlanHelper.NormalizarPlanProducto(p.Plan, p.CmpProducto) ?? p.Plan ?? string.Empty,
+                    p.IdProducto != null ? p.IdProducto.ToString()! : "0"))
+                .ToList();
 
             // Obtener Vendedores
             var vendedores = await context.DimEjecutivos

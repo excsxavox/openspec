@@ -174,6 +174,7 @@ internal static class TotalRepositorioProyeccionHelper
             TipoVenta = x.TipoVenta,
             CedulaTitularPagador = x.CedulaTitularPagador,
             TitularPagador = x.TitularPagador,
+            GrupoProducto = x.CmpNombreGrupoProducto,
             Producto = x.Producto,
             PlanProducto = PlanHelper.NormalizarPlanProducto(x.PlanProducto, x.Producto),
             FechaActivacionPlan = FormatearFecha(x.FechaActivacionPlan),
