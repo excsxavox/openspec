@@ -236,7 +236,7 @@ public partial class ServicioImagenes : IServicioImagenes
 
     #region Resolución de URLs
 
-    private string? ResolverUrl(string url, string baseUrl)
+    private static string? ResolverUrl(string url, string baseUrl)
     {
         if (url.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
         {

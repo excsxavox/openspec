@@ -11,6 +11,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 internal static class ConstructorDiccionarioVariables
 {
     private const string FORMATO_FECHA = "dd/MM/yyyy";
+    private const string TARJETA = "TARJETA";
 
     /// <summary>
     /// Construye el diccionario completo de variables con sus resolutores lazy.
@@ -174,7 +175,7 @@ internal static class ConstructorDiccionarioVariables
         var tipo = tipoCuenta.ToUpperInvariant();
         return tipo.Contains("AHORRO") || tipo.Contains("CORRIENTE") || tipo.Contains("DIGITAL")
                || tipo == "1" || tipo == "2" || tipo == "17"
-               || (tipo.Contains("CUENTA") && !tipo.Contains("TARJETA"));
+               || (tipo.Contains("CUENTA") && !tipo.Contains(TARJETA));
     }
 
     /// <summary>
@@ -187,7 +188,7 @@ internal static class ConstructorDiccionarioVariables
         if (string.IsNullOrWhiteSpace(tipoCuenta))
             return false;
         var tipo = tipoCuenta.ToUpperInvariant();
-        return tipo.Contains("VISA") || tipo.Contains("MASTER") || tipo.Contains("TARJETA")
+        return tipo.Contains("VISA") || tipo.Contains("MASTER") || tipo.Contains(TARJETA)
                || tipo == "13" || tipo == "14";
     }
 
@@ -280,7 +281,7 @@ internal static class ConstructorDiccionarioVariables
             "13" or "TARJETA 13" or "MASTER CARD" or "MASTERCARD" or "TARJETA MASTER CARD" => "TARJETA MASTER CARD",
             "14" or "TARJETA 14" or "VISA" or "TARJETA VISA" => "TARJETA VISA",
             "CUENTA" => "CUENTA",
-            "TARJETA" => "TARJETA",
+            TARJETA => TARJETA,
             _ => tipoNormalizado
         };
     }

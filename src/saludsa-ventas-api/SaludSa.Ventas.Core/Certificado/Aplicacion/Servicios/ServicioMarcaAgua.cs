@@ -29,19 +29,16 @@ public class ServicioMarcaAgua : IServicioMarcaAgua
         if (string.IsNullOrEmpty(html) || string.IsNullOrWhiteSpace(numeroCertificado))
             return html;
 
-        var resultado = html;
-        foreach (var patron in PatronesNumeroCertificado)
-        {
-            if (resultado.Contains(patron, StringComparison.OrdinalIgnoreCase))
-            {
-                resultado = resultado.Replace(
-                    patron,
-                    $"Nro. de Certificado: {numeroCertificado}",
-                    StringComparison.OrdinalIgnoreCase);
-            }
-        }
+        var patronEncontrado = PatronesNumeroCertificado.FirstOrDefault(
+            p => html.Contains(p, StringComparison.OrdinalIgnoreCase));
 
-        return resultado;
+        if (patronEncontrado == null)
+            return html;
+
+        return html.Replace(
+            patronEncontrado,
+            $"Nro. de Certificado: {numeroCertificado}",
+            StringComparison.OrdinalIgnoreCase);
     }
 
     /// <inheritdoc />

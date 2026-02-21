@@ -88,10 +88,11 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             coberturas.IsStructureCovered,
             coberturas.HtmlCoberturas);
 
-        var datosRequestConRegistro = ConstruirDatosRequestConRegistro(
+        var ctx = new ConstruirDatosRequestContext(
             request, venta, idEmpresa, datosRegistro,
             datosRegistroPlan, idUsuario, datosAdicionales,
             datosAgenciaAsesor);
+        var datosRequestConRegistro = ConstruirDatosRequestConRegistro(ctx);
 
         return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
     }
@@ -394,44 +395,49 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
+    /// Contexto con los datos necesarios para construir el request enriquecido (reduce parámetros del método).
+    /// </summary>
+    private sealed record ConstruirDatosRequestContext(
+        GenerarCertificadoDesdeVentaRequest Request,
+        Venta Venta,
+        int IdEmpresa,
+        DatosRegistroAffinity DatosRegistro,
+        DatosRegistroPlanCertificado DatosRegistroPlan,
+        Guid? IdUsuario,
+        DatosAdicionalesConRegistro DatosAdicionales,
+        (string? CiudadAgencia, string? NombreAsesor, string? TipoEstructura) DatosAgenciaAsesor);
+
+    /// <summary>
     /// Construye el contrato intermedio para generar el request enriquecido con registro
     /// </summary>
-    private static DatosRequestEnriquecidoConRegistro ConstruirDatosRequestConRegistro(
-        GenerarCertificadoDesdeVentaRequest request,
-        Venta venta,
-        int idEmpresa,
-        DatosRegistroAffinity datosRegistro,
-        DatosRegistroPlanCertificado datosRegistroPlan,
-        Guid? idUsuario,
-        DatosAdicionalesConRegistro datosAdicionales,
-        (string? CiudadAgencia, string? NombreAsesor, string? TipoEstructura) datosAgenciaAsesor)
+    private static DatosRequestEnriquecidoConRegistro ConstruirDatosRequestConRegistro(ConstruirDatosRequestContext ctx)
     {
         return new DatosRequestEnriquecidoConRegistro(
-            Request: request,
-            Venta: venta,
-            IdEmpresa: idEmpresa,
-            DatosRegistro: datosRegistro,
-            NumeroCertificado: datosRegistroPlan.NumeroCertificado,
-            IdContratoAffinity: datosRegistroPlan.IdContratoAffinity,
-            PlanNombre: datosRegistroPlan.NombrePlan,
-            IsContentCovered: datosRegistroPlan.IsContentCovered,
-            IsStructureCovered: datosRegistroPlan.IsStructureCovered,
-            HtmlCoberturas: datosRegistroPlan.HtmlCoberturas,
-            IdUsuario: idUsuario,
-            DatosContratante: datosAdicionales.DatosContratante,
-            AseguradoNombresCompletos: datosAdicionales.AseguradoNombresCompletos,
-            AseguradoEmail: datosAdicionales.AseguradoEmail,
-            AseguradoTelefono: datosAdicionales.AseguradoTelefono,
-            AseguradoCiudad: datosAdicionales.AseguradoCiudad,
-            AseguradoIdentificacion: datosAdicionales.AseguradoIdentificacion,
-            SolicitanteDireccion: datosAdicionales.SolicitanteDireccion,
-            SolicitanteEmail: datosAdicionales.SolicitanteEmail,
-            CiudadAgencia: datosAgenciaAsesor.CiudadAgencia,
-            NombreAsesor: datosAgenciaAsesor.NombreAsesor,
-            TipoEstructura: datosAgenciaAsesor.TipoEstructura,
-            Genero: datosRegistro.DatosTitular.Genero,
-            Provincia: datosRegistro.DatosTitular.Provincia,
-            FechaFinVigencia: venta.CoberturaHasta);
+            Request: ctx.Request,
+            Venta: ctx.Venta,
+            IdEmpresa: ctx.IdEmpresa,
+            DatosRegistro: ctx.DatosRegistro,
+            NumeroCertificado: ctx.DatosRegistroPlan.NumeroCertificado,
+            IdContratoAffinity: ctx.DatosRegistroPlan.IdContratoAffinity,
+            PlanNombre: ctx.DatosRegistroPlan.NombrePlan,
+            IsContentCovered: ctx.DatosRegistroPlan.IsContentCovered,
+            IsStructureCovered: ctx.DatosRegistroPlan.IsStructureCovered,
+            HtmlCoberturas: ctx.DatosRegistroPlan.HtmlCoberturas,
+            IdUsuario: ctx.IdUsuario,
+            DatosContratante: ctx.DatosAdicionales.DatosContratante,
+            AseguradoNombresCompletos: ctx.DatosAdicionales.AseguradoNombresCompletos,
+            AseguradoEmail: ctx.DatosAdicionales.AseguradoEmail,
+            AseguradoTelefono: ctx.DatosAdicionales.AseguradoTelefono,
+            AseguradoCiudad: ctx.DatosAdicionales.AseguradoCiudad,
+            AseguradoIdentificacion: ctx.DatosAdicionales.AseguradoIdentificacion,
+            SolicitanteDireccion: ctx.DatosAdicionales.SolicitanteDireccion,
+            SolicitanteEmail: ctx.DatosAdicionales.SolicitanteEmail,
+            CiudadAgencia: ctx.DatosAgenciaAsesor.CiudadAgencia,
+            NombreAsesor: ctx.DatosAgenciaAsesor.NombreAsesor,
+            TipoEstructura: ctx.DatosAgenciaAsesor.TipoEstructura,
+            Genero: ctx.DatosRegistro.DatosTitular.Genero,
+            Provincia: ctx.DatosRegistro.DatosTitular.Provincia,
+            FechaFinVigencia: ctx.Venta.CoberturaHasta);
     }
 
     /// <summary>
