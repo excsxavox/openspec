@@ -19,11 +19,9 @@ public class ReporteTotalDataProvider : IReporteDataProvider<ReporteTotalExporta
         _totalRepositorio = totalRepositorio ?? throw new ArgumentNullException(nameof(totalRepositorio));
     }
 
-    public async Task<List<ReporteTotalItemDto>> ObtenerDatosAsync(
+    public Task<List<ReporteTotalItemDto>> ObtenerDatosAsync(
         ReporteTotalExportarRequest request,
         CancellationToken cancellationToken = default)
-    {
-        return await _totalRepositorio.ConsultarTotalesParaExportarAsync(request, cancellationToken);
-    }
+        => _totalRepositorio.ConsultarTotalesParaExportarAsync(request, cancellationToken);
 }
 

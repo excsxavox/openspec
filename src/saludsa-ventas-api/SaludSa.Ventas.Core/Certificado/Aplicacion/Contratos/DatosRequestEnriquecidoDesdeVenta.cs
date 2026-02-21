@@ -32,4 +32,13 @@ public sealed record DatosRequestEnriquecidoDesdeVenta(
     string? SolicitanteEmail = null,
     // Propiedades de cobertura del plan (is_content_covered e is_structure_covered del catálogo)
     bool? IsContentCovered = null,
-    bool? IsStructureCovered = null);
+    bool? IsStructureCovered = null,
+    string? HtmlCoberturas = null,
+    // Datos de agencia/asesor/inmueble
+    string? CiudadAgencia = null,
+    string? NombreAsesor = null,
+    string? TipoEstructura = null,
+    // Datos adicionales resueltos desde catálogos
+    string? Genero = null,
+    string? Provincia = null,
+    DateTime? FechaFinVigencia = null);

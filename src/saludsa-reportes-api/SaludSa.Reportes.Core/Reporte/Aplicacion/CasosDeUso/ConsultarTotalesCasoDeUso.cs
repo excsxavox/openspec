@@ -15,7 +15,7 @@ public class ConsultarTotalesCasoDeUso
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Inicializa el caso de uso con el repositorio de totales y el logger EventGrid.
+    /// Inicializa el caso de uso con el repositorio de totales y el logger.
     /// </summary>
     public ConsultarTotalesCasoDeUso(
         ITotalRepositorio totalRepositorio,
@@ -41,14 +41,6 @@ public class ConsultarTotalesCasoDeUso
     {
         try
         {
-            _loggerEventGrid.Info(
-                "Consultando Reporte Total",
-                new Dictionary<string, string>
-                {
-                    { "Pagina", pagina.ToString() },
-                    { "TamanoPagina", tamanoPagina.ToString() }
-                });
-
             // Validar y convertir fechas usando helper compartido (solo para validación)
             FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
             (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
@@ -70,15 +62,6 @@ public class ConsultarTotalesCasoDeUso
                 TotalPaginas: totalPaginas
             );
 
-            _loggerEventGrid.Info(
-                "Consulta completada - Reporte Total",
-                new Dictionary<string, string>
-                {
-                    { "TotalRegistros", totalRegistros.ToString() },
-                    { "Pagina", pagina.ToString() },
-                    { "TotalPaginas", totalPaginas.ToString() }
-                });
-
             return new ReporteTotalConsultaResponse(datos, paginacion);
         }
         catch (ArgumentException)
@@ -87,16 +70,21 @@ public class ConsultarTotalesCasoDeUso
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar Reporte Total",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "FechaDesde", request?.FechaDesde ?? "null" },
-                    { "FechaHasta", request?.FechaHasta ?? "null" },
-                    { "Pagina", pagina.ToString() },
-                    { "TamanoPagina", tamanoPagina.ToString() }
-                });
+            var propsError = new Dictionary<string, string>
+            {
+                { "FechaDesde", request?.FechaDesde ?? "null" },
+                { "FechaHasta", request?.FechaHasta ?? "null" },
+                { "TipoFecha", request?.TipoFecha.ToString() ?? "null" },
+                { "Pagina", pagina.ToString() },
+                { "TamanoPagina", tamanoPagina.ToString() },
+                { "Productos", request?.Productos != null ? string.Join(",", request.Productos) : "null" },
+                { "Planes", request?.Planes != null ? string.Join(",", request.Planes) : "null" },
+                { "Sponsors", request?.Sponsors != null ? string.Join(",", request.Sponsors) : "null" },
+                { "Vendedores", request?.Vendedores != null ? string.Join(",", request.Vendedores) : "null" },
+                { "Mensaje", ex.Message },
+                { "InnerException", ex.InnerException?.Message ?? "null" }
+            };
+            _loggerEventGrid.Error("Error al consultar Reporte Total - ConsultarTotalesCasoDeUso", ex, propsError);
             throw new InvalidOperationException($"Error al consultar Reporte Total. FechaDesde: {request?.FechaDesde}, FechaHasta: {request?.FechaHasta}, Página: {pagina}, TamañoPágina: {tamanoPagina}. Ver excepción interna para más detalles.", ex);
         }
     }

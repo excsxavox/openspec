@@ -16,6 +16,9 @@ builder.Services.ConfigurarKeyVault(builder.Configuration);
 // Configurar cliente de Affinity (requerido para endpoints específicos de Affinity)
 builder.Services.AgregarAffinityCliente(builder.Configuration);
 
+// Configurar opciones de CustomerSupport desde Key Vault (CustomerSupport--BaseUrl)
+builder.Services.AgregarCustomerSupportCliente(builder.Configuration);
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {

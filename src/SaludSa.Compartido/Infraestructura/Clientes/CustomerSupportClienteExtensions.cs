@@ -1,0 +1,73 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Logging.KeyVault;
+
+namespace SaludSa.Compartido.Infraestructura.Clientes;
+
+/// <summary>
+/// Extensiones para registrar las opciones de CustomerSupport desde Key Vault
+/// </summary>
+public static class CustomerSupportClienteExtensions
+{
+    /// <summary>
+    /// Registra las opciones de CustomerSupport con configuración desde Key Vault
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <returns>Colección de servicios para encadenamiento</returns>
+    public static IServiceCollection AgregarCustomerSupportCliente(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddSingleton<IConfigureOptions<CustomerSupportClienteOptions>>(sp =>
+            new ConfigureCustomerSupportClienteOptions(
+                sp.GetRequiredService<IServicioKeyVault>(),
+                configuration));
+
+        services.Configure<CustomerSupportClienteOptions>(_ => { });
+        return services;
+    }
+}
+
+/// <summary>
+/// Configurador de opciones de CustomerSupport desde Key Vault
+/// </summary>
+internal class ConfigureCustomerSupportClienteOptions : IConfigureOptions<CustomerSupportClienteOptions>
+{
+    private readonly IServicioKeyVault _keyVault;
+    private readonly IConfiguration _configuration;
+
+    /// <summary>
+    /// Crea el configurador
+    /// </summary>
+    public ConfigureCustomerSupportClienteOptions(IServicioKeyVault keyVault, IConfiguration configuration)
+    {
+        _keyVault = keyVault ?? throw new ArgumentNullException(nameof(keyVault));
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+    }
+
+    /// <inheritdoc />
+    public void Configure(CustomerSupportClienteOptions options)
+    {
+        var baseUrlSecretName = _configuration["KeyVault:CustomerSupportBaseUrlSecret"] ?? "CustomerSupport--BaseUrl";
+
+        string? baseUrl = null;
+        try
+        {
+            baseUrl = _keyVault.ObtenerSecretoAsync(baseUrlSecretName).GetAwaiter().GetResult();
+        }
+        catch
+        {
+            // Si falla Key Vault, intentar configuración directa
+            baseUrl = _configuration["CustomerSupport:BaseUrl"];
+        }
+
+        if (string.IsNullOrEmpty(baseUrl))
+        {
+            baseUrl = _configuration["CustomerSupport:BaseUrl"];
+        }
+
+        options.BaseUrl = baseUrl ?? string.Empty;
+    }
+}

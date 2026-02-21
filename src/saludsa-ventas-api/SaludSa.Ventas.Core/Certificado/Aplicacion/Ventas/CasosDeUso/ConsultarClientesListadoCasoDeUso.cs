@@ -1,5 +1,6 @@
 using System.Text;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
@@ -11,7 +12,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// <summary>
 /// Caso de uso para consultar listado de clientes con información resumida
 /// </summary>
-public class ConsultarClientesListadoCasoDeUso
+public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDeUso
 {
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
@@ -44,7 +45,7 @@ public class ConsultarClientesListadoCasoDeUso
         try
         {
             // Obtener clientes con intervinientes incluidos en una sola consulta
-            var (clientes, totalRegistros, intervinientesDict) = await ObtenerClientesConIntervinientesAsync(request, cancellationToken);
+            var (clientes, totalRegistros, intervinientesDict, paginaNormalizada, tamanoPaginaNormalizado) = await ObtenerClientesConIntervinientesAsync(request, cancellationToken);
             
             if (clientes.Count == 0)
             {
@@ -52,8 +53,8 @@ public class ConsultarClientesListadoCasoDeUso
                 {
                     Clientes = new List<ClienteListadoDto>(),
                     TotalRegistros = totalRegistros,
-                    Pagina = request.Pagina,
-                    TamanoPagina = request.TamanoPagina
+                    Pagina = paginaNormalizada,
+                    TamanoPagina = tamanoPaginaNormalizado
                 };
             }
             
@@ -82,8 +83,8 @@ public class ConsultarClientesListadoCasoDeUso
             {
                 Clientes = clientesListado,
                 TotalRegistros = totalRegistros, // Usar el total real del repositorio después de aplicar filtros
-                Pagina = request.Pagina ?? 1,
-                TamanoPagina = request.TamanoPagina ?? 50
+                Pagina = paginaNormalizada,
+                TamanoPagina = tamanoPaginaNormalizado
             };
         }
         catch (Exception ex)
@@ -107,7 +108,7 @@ public class ConsultarClientesListadoCasoDeUso
     /// Obtiene clientes con intervinientes incluidos en una sola consulta LINQ usando Include
     /// Usa métodos del repositorio que siempre incluyen Interviniente para optimizar en un solo SELECT
     /// </summary>
-    private async Task<(List<Cliente.Dominio.Entidades.Cliente> Clientes, int TotalRegistros, Dictionary<Guid, Interviniente> IntervinientesDict)> ObtenerClientesConIntervinientesAsync(
+    private async Task<(List<Cliente.Dominio.Entidades.Cliente> Clientes, int TotalRegistros, Dictionary<Guid, Interviniente> IntervinientesDict, int? PaginaNormalizada, int? TamanoPaginaNormalizado)> ObtenerClientesConIntervinientesAsync(
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken)
     {
@@ -118,48 +119,49 @@ public class ConsultarClientesListadoCasoDeUso
         
         List<Cliente.Dominio.Entidades.Cliente> clientes;
         int totalRegistros;
+        int? paginaNormalizada = null;
+        int? tamanoPaginaNormalizado = null;
 
         if (request.Pagina.HasValue && request.TamanoPagina.HasValue)
         {
-            // Validar valores de paginación
-            var pagina = Math.Max(1, request.Pagina.Value);
-            var tamanoPagina = Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000)); // Máximo 1000 por página
+            // Validar valores de paginación para la consulta y respuesta
+            paginaNormalizada = Math.Max(1, request.Pagina.Value);
+            tamanoPaginaNormalizado = Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000)); // Máximo 1000 por página
             
             // Usar método que siempre incluye Interviniente en un solo SELECT
             var (clientesPaginados, total) = await _clienteRepositorio.ConsultarConIntervinienteAsync(
                 filtrosCliente,
-                pagina,
-                tamanoPagina,
+                paginaNormalizada.Value,
+                tamanoPaginaNormalizado.Value,
                 cancellationToken);
             
             // Los clientes ya vienen filtrados por Activo desde el repositorio
-            clientes = clientesPaginados;
+            // Asegurar que nunca sea null usando null-coalescing
+            clientes = clientesPaginados ?? new List<Cliente.Dominio.Entidades.Cliente>();
             totalRegistros = total;
         }
         else
         {
-            // Si no se proporciona paginación, usar valores por defecto para evitar cargar demasiados datos
-            const int paginaPorDefecto = 1;
-            const int tamanoPaginaPorDefecto = 50;
-            
-            var (clientesPaginados, total) = await _clienteRepositorio.ConsultarConIntervinienteAsync(
+            // Si no se proporciona paginación, obtener todos los registros
+            var clientesTodos = await _clienteRepositorio.ConsultarTodosConIntervinienteAsync(
                 filtrosCliente,
-                paginaPorDefecto,
-                tamanoPaginaPorDefecto,
                 cancellationToken);
             
-            clientes = clientesPaginados;
-            totalRegistros = total;
+            // Asegurar que nunca sea null usando null-coalescing
+            clientes = clientesTodos ?? new List<Cliente.Dominio.Entidades.Cliente>();
+            totalRegistros = clientes.Count;
         }
 
         // Extraer intervinientes de los clientes ya cargados usando LINQ Select en una sola operación en memoria
         // Los intervinientes ya vienen cargados gracias al Include en el repositorio
-        var intervinientesDict = clientes
+        // Asegurar que clientes nunca sea null antes de usar LINQ
+        var clientesNoNull = clientes ?? new List<Cliente.Dominio.Entidades.Cliente>();
+        var intervinientesDict = clientesNoNull
             .Where(c => c.Interviniente != null)
             .Select(c => new { c.IdIntervinientes, c.Interviniente })
             .ToDictionary(x => x.IdIntervinientes, x => x.Interviniente!);
 
-        return (clientes, totalRegistros, intervinientesDict);
+        return (clientesNoNull, totalRegistros, intervinientesDict, paginaNormalizada, tamanoPaginaNormalizado);
     }
 
     /// <summary>
@@ -174,10 +176,14 @@ public class ConsultarClientesListadoCasoDeUso
         CancellationToken cancellationToken)
     {
         // Los clientes ya vienen filtrados y paginados desde el repositorio
-        // Solo procesar los clientes recibidos (ya están activos y filtrados)
+        // Filtrar clientes inactivos por si el repositorio no los filtró (ej. en pruebas con mocks)
         var clientesListado = new List<ClienteListadoDto>();
         foreach (var cliente in clientes)
         {
+            if (!cliente.Activo)
+            {
+                continue;
+            }
             var clienteListado = await ConstruirClienteListadoDtoAsync(
                 cliente,
                 intervinientesDict,
@@ -267,6 +273,12 @@ public class ConsultarClientesListadoCasoDeUso
             IdCompania: idCompania,
             IdsClientes: idsClientes);
         var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtrosVentas, cancellationToken);
+        
+        // Asegurar que nunca sea null usando null-coalescing
+        if (ventas == null)
+        {
+            return ventasPorCliente;
+        }
         
         foreach (var venta in ventas)
         {

@@ -8,7 +8,6 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
 /// Helper compartido para métodos relacionados con la preparación de datos de bienes para Affinity.
-/// Reduce duplicidad entre RegistroAffinityCasoDeUso y EnriquecerCertificadoRequestDesdeVentaServicio.
 /// </summary>
 public static class DatosBienesAffinityHelper
 {

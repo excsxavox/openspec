@@ -3,10 +3,10 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -26,19 +26,19 @@ public class FichaClienteControlador : ControllerBase
     private const string ClaveLogIdSponsor = "IdSponsor";
 
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ConsultarActividadRecienteCasoDeUso _consultarActividadRecienteCasoDeUso;
-    private readonly ConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
-    private readonly ConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
-    private readonly ConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
-    private readonly ConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
+    private readonly IConsultarActividadRecienteCasoDeUso _consultarActividadRecienteCasoDeUso;
+    private readonly IConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
+    private readonly IConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
+    private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
+    private readonly IConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
 
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
-        ConsultarActividadRecienteCasoDeUso consultarActividadRecienteCasoDeUso,
-        ConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
-        ConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
-        ConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
-        ConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso)
+        IConsultarActividadRecienteCasoDeUso consultarActividadRecienteCasoDeUso,
+        IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
+        IConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
+        IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
+        IConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _consultarActividadRecienteCasoDeUso = consultarActividadRecienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarActividadRecienteCasoDeUso));
