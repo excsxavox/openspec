@@ -1,3 +1,4 @@
+using System.Globalization;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
@@ -53,8 +54,8 @@ internal static class ConstructorDiccionarioVariables
             ["@prmfechanacimientoasegurado"] = () => request.FechaNacimiento?.ToString(FORMATO_FECHA) ?? string.Empty,
 
             ["@prmplan"] = () => request.NombrePlan ?? string.Empty,
-            ["@prmprecio"] = () => request.PrecioMensual?.ToString("F2") ?? string.Empty,
-            ["@prmvalorprima"] = () => request.PrecioMensual?.ToString("F2") ?? string.Empty,
+            ["@prmprecio"] = () => request.PrecioMensual?.ToString("F2", CultureInfo.InvariantCulture) ?? string.Empty,
+            ["@prmvalorprima"] = () => request.PrecioMensual?.ToString("F2", CultureInfo.InvariantCulture) ?? string.Empty,
             ["@prmnpoliza"] = () => request.NumeroPoliza ?? string.Empty,
             ["@prmnumeropoliza"] = () => request.NumeroPoliza ?? string.Empty,
             ["@prmtipocuenta"] = () => LimpiarTipoCuenta(request.TipoCuenta ?? string.Empty),
