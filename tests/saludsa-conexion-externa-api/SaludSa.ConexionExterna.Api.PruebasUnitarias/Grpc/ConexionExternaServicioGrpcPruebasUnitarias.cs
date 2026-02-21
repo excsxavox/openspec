@@ -15,6 +15,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
 {
     private readonly Mock<IObtenerDependientesAffinityCasoDeUso> _mockObtenerDependientesCasoDeUso;
     private readonly Mock<IObtenerPagosInstalmentosAffinityCasoDeUso> _mockObtenerPagosInstalmentosCasoDeUso;
+    private readonly Mock<IObtenerCancelacionesCustomerSupportCasoDeUso> _mockObtenerCancelacionesCustomerSupportCasoDeUso;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ConexionExternaServicioGrpc _servicioGrpc;
 
@@ -22,11 +23,13 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     {
         _mockObtenerDependientesCasoDeUso = new Mock<IObtenerDependientesAffinityCasoDeUso>();
         _mockObtenerPagosInstalmentosCasoDeUso = new Mock<IObtenerPagosInstalmentosAffinityCasoDeUso>();
+        _mockObtenerCancelacionesCustomerSupportCasoDeUso = new Mock<IObtenerCancelacionesCustomerSupportCasoDeUso>();
         _mockLogger = new Mock<ILoggerPort>();
 
         _servicioGrpc = new ConexionExternaServicioGrpc(
             _mockObtenerDependientesCasoDeUso.Object,
             _mockObtenerPagosInstalmentosCasoDeUso.Object,
+            _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
             _mockLogger.Object);
     }
 
@@ -111,6 +114,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             new ConexionExternaServicioGrpc(
                 null!,
                 _mockObtenerPagosInstalmentosCasoDeUso.Object,
+                _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
                 _mockLogger.Object));
 
         Assert.Equal("obtenerDependientesCasoDeUso", ex.ParamName);
@@ -123,9 +127,23 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             new ConexionExternaServicioGrpc(
                 _mockObtenerDependientesCasoDeUso.Object,
                 null!,
+                _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
                 _mockLogger.Object));
 
         Assert.Equal("obtenerPagosInstalmentosCasoDeUso", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConObtenerCancelacionesCustomerSupportCasoDeUsoNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConexionExternaServicioGrpc(
+                _mockObtenerDependientesCasoDeUso.Object,
+                _mockObtenerPagosInstalmentosCasoDeUso.Object,
+                null!,
+                _mockLogger.Object));
+
+        Assert.Equal("obtenerCancelacionesCustomerSupportCasoDeUso", ex.ParamName);
     }
 
     [Fact]
@@ -135,6 +153,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             new ConexionExternaServicioGrpc(
                 _mockObtenerDependientesCasoDeUso.Object,
                 _mockObtenerPagosInstalmentosCasoDeUso.Object,
+                _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
                 null!));
 
         Assert.Equal("logger", ex.ParamName);

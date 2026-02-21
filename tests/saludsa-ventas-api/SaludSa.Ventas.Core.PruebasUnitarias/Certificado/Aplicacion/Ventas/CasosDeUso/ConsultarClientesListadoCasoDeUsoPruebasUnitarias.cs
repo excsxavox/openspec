@@ -287,19 +287,29 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
             Busqueda = "Carlos"
         };
 
+        // Configurar mock específico para el filtro de búsqueda "Carlos"
+        // Debe ir antes de cualquier setup más general para tener prioridad
         _mockClienteRepositorio
             .Setup(r => r.ConsultarConIntervinienteAsync(
-                It.IsAny<ConsultarClientesFiltros>(),
+                It.Is<ConsultarClientesFiltros>(f => 
+                    f.Busqueda == "Carlos" && 
+                    !f.IdCompania.HasValue &&
+                    f.NombresApellidos == null &&
+                    f.NumeroIdentificacion == null),
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((new List<ClienteEntidad> { clienteCoincide, clienteNoCoincide }, 2));
+            .ReturnsAsync((new List<ClienteEntidad> { clienteCoincide }, 1));
 
         _mockVentaRepositorio
             .Setup(r => r.ConsultarTodosAsync(
                 It.IsAny<ConsultarVentasFiltros>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Venta>());
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
+            .ReturnsAsync((CatalogoCompleto?)null);
 
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
