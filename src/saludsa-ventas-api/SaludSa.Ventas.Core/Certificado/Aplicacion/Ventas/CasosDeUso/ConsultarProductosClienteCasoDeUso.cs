@@ -40,6 +40,8 @@ public class ConsultarProductosClienteCasoDeUso
     private const string ClaveLogClaveCache = "ClaveCache";
     private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
     private const string ClaveLogIdCliente = "IdCliente";
+    private const string ClaveLogNumeroCertificado = "NumeroCertificado";
+    private const string ClaveLogIdVenta = "IdVenta";
 
     // Formato de fecha
     private const string FormatoFechaDdMmYyyy = "dd-MM-yyyy";
@@ -170,8 +172,8 @@ public class ConsultarProductosClienteCasoDeUso
                             "Obteniendo dependientes para certificado",
                             new Dictionary<string, string>
                             {
-                                { "NumeroCertificado", producto.NumeroCertificado },
-                                { "IdVenta", producto.IdVenta.ToString() }
+                                { ClaveLogNumeroCertificado, producto.NumeroCertificado },
+                                { ClaveLogIdVenta, producto.IdVenta.ToString() }
                             });
                         dependientes = await ObtenerDependientesAsync(
                             producto.NumeroCertificado,
@@ -181,7 +183,7 @@ public class ConsultarProductosClienteCasoDeUso
                             "Dependientes obtenidos",
                             new Dictionary<string, string>
                             {
-                                { "NumeroCertificado", producto.NumeroCertificado },
+                                { ClaveLogNumeroCertificado, producto.NumeroCertificado },
                                 { "TotalDependientes", dependientes.Count.ToString() }
                             });
                     }
@@ -191,8 +193,8 @@ public class ConsultarProductosClienteCasoDeUso
                             "No se puede obtener dependientes: número de certificado vacío",
                             new Dictionary<string, string>
                             {
-                                { "IdVenta", producto.IdVenta.ToString() },
-                                { "NumeroCertificado", producto.NumeroCertificado ?? "null" }
+                                { ClaveLogIdVenta, producto.IdVenta.ToString() },
+                                { ClaveLogNumeroCertificado, producto.NumeroCertificado ?? "null" }
                             });
                     }
 
@@ -285,105 +287,24 @@ public class ConsultarProductosClienteCasoDeUso
     {
         try
         {
-            Guid? idClienteConsulta = null;
-
-            // Si se proporciona número de identificación, buscar el cliente
-            if (!string.IsNullOrWhiteSpace(numeroIdentificacion))
-            {
-                var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-                    numeroIdentificacion.Trim(), cancellationToken);
-
-                if (interviniente != null && interviniente.Activo)
-                {
-                    var cliente = await _repositorios.ClienteRepositorio.ObtenerPorIdIntervinienteAsync(
-                        interviniente.IdIntervinientes, cancellationToken);
-
-                    if (cliente != null && cliente.Activo)
-                    {
-                        idClienteConsulta = cliente.IdClientes;
-                    }
-                }
-            }
-            else if (idCliente.HasValue)
-            {
-                idClienteConsulta = idCliente.Value;
-            }
+            var idClienteConsulta = await ResolverIdClienteConsultaAsync(
+                numeroIdentificacion, idCliente, cancellationToken);
 
             if (!idClienteConsulta.HasValue)
             {
                 return Enumerable.Empty<ProductoClienteDominio>();
             }
 
-            // Consultar ventas donde el cliente es contratante o titular
-            var filtros = new ConsultarVentasFiltros(
-                IdCliente: idClienteConsulta.Value
-            );
-
+            var filtros = new ConsultarVentasFiltros(IdCliente: idClienteConsulta.Value);
             var ventas = await _repositorios.VentaRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
 
-            // Filtrar por activas si se solicita
             if (soloActivos)
             {
                 ventas = ventas.Where(v => v.Activo).ToList();
             }
 
-            // Obtener documentos (certificados) para cada venta
-            var productos = new List<ProductoClienteDominio>();
-
-            foreach (var venta in ventas)
-            {
-                // Obtener el primer certificado de la venta
-                var documentos = await _repositorios.DocumentoRepositorio.ObtenerPorIdVentasAsync(
-                    venta.IdVentas, cancellationToken);
-
-                var documento = documentos
-                    .Where(d => d.Activo)
-                    .OrderByDescending(d => d.FechaCreacion)
-                    .FirstOrDefault();
-
-                // Logging para diagnosticar problemas con documentos y certificados
-                if (documento == null)
-                {
-                    _loggerEventGrid.Warning(
-                        "No se encontró documento activo para la venta",
-                        new Dictionary<string, string>
-                        {
-                            { "IdVenta", venta.IdVentas.ToString() },
-                            { "TotalDocumentos", documentos.Count.ToString() }
-                        });
-                }
-                else if (string.IsNullOrWhiteSpace(documento.NumeroCertificado))
-                {
-                    _loggerEventGrid.Warning(
-                        "Documento encontrado pero sin número de certificado",
-                        new Dictionary<string, string>
-                        {
-                            { "IdVenta", venta.IdVentas.ToString() },
-                            { "IdDocumento", documento.IdDocumentos.ToString() },
-                            { "NumeroCertificado", documento.NumeroCertificado ?? "null" }
-                        });
-                }
-
-                var producto = new ProductoClienteDominio
-                {
-                    IdVenta = venta.IdVentas,
-                    IdPlan = venta.IdPlan,
-                    IdCompania = venta.IdCompania,
-                    Monto = venta.Monto,
-                    IdCatPeriodicidadPago = venta.IdCatPeriodicidadPago,
-                    IdCatEstado = venta.IdCatEstado,
-                    Activo = venta.Activo,
-                    FechaCreacion = venta.FechaCreacion,
-                    FechaVenta = venta.FechaVenta,
-                    IdClienteTipoContratante = venta.IdClienteTipoContratante,
-                    IdClienteTipoTitular = venta.IdClienteTipoTitular,
-                    IdClienteConsulta = idClienteConsulta.Value,
-                    NumeroCertificado = documento?.NumeroCertificado,
-                    IdContratoAffinity = documento?.IdContratoAffinity
-                };
-
-                productos.Add(producto);
-            }
+            var productos = await ConstruirProductosDesdeVentasAsync(
+                ventas, idClienteConsulta.Value, cancellationToken);
 
             return productos.OrderByDescending(p => p.FechaCreacion);
         }
@@ -400,6 +321,115 @@ public class ConsultarProductosClienteCasoDeUso
                     { ClaveLogMensaje, ex.Message }
                 });
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Resuelve el identificador de cliente a consultar a partir del número de identificación o del id de cliente.
+    /// </summary>
+    private async Task<Guid?> ResolverIdClienteConsultaAsync(
+        string? numeroIdentificacion,
+        Guid? idCliente,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(numeroIdentificacion))
+        {
+            var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                numeroIdentificacion.Trim(), cancellationToken);
+
+            if (interviniente != null && interviniente.Activo)
+            {
+                var cliente = await _repositorios.ClienteRepositorio.ObtenerPorIdIntervinienteAsync(
+                    interviniente.IdIntervinientes, cancellationToken);
+
+                if (cliente != null && cliente.Activo)
+                {
+                    return cliente.IdClientes;
+                }
+            }
+
+            return null;
+        }
+
+        return idCliente;
+    }
+
+    /// <summary>
+    /// Construye la lista de productos de dominio a partir de las ventas y sus documentos.
+    /// </summary>
+    private async Task<List<ProductoClienteDominio>> ConstruirProductosDesdeVentasAsync(
+        IEnumerable<Certificado.Entidades.Venta> ventas,
+        Guid idClienteConsulta,
+        CancellationToken cancellationToken)
+    {
+        var productos = new List<ProductoClienteDominio>();
+
+        foreach (var venta in ventas)
+        {
+            var documentos = await _repositorios.DocumentoRepositorio.ObtenerPorIdVentasAsync(
+                venta.IdVentas, cancellationToken);
+
+            var documento = documentos
+                .Where(d => d.Activo)
+                .OrderByDescending(d => d.FechaCreacion)
+                .FirstOrDefault();
+
+            RegistrarWarningDocumentoSiAplica(venta, documento, documentos.Count);
+
+            var producto = new ProductoClienteDominio
+            {
+                IdVenta = venta.IdVentas,
+                IdPlan = venta.IdPlan,
+                IdCompania = venta.IdCompania,
+                Monto = venta.Monto,
+                IdCatPeriodicidadPago = venta.IdCatPeriodicidadPago,
+                IdCatEstado = venta.IdCatEstado,
+                Activo = venta.Activo,
+                FechaCreacion = venta.FechaCreacion,
+                FechaVenta = venta.FechaVenta,
+                IdClienteTipoContratante = venta.IdClienteTipoContratante,
+                IdClienteTipoTitular = venta.IdClienteTipoTitular,
+                IdClienteConsulta = idClienteConsulta,
+                NumeroCertificado = documento?.NumeroCertificado,
+                IdContratoAffinity = documento?.IdContratoAffinity
+            };
+
+            productos.Add(producto);
+        }
+
+        return productos;
+    }
+
+    /// <summary>
+    /// Registra un warning en log si no hay documento activo o si el documento no tiene número de certificado.
+    /// </summary>
+    private void RegistrarWarningDocumentoSiAplica(
+        Certificado.Entidades.Venta venta,
+        Certificado.Entidades.Documento? documento,
+        int totalDocumentos)
+    {
+        if (documento == null)
+        {
+            _loggerEventGrid.Warning(
+                "No se encontró documento activo para la venta",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdVenta, venta.IdVentas.ToString() },
+                    { "TotalDocumentos", totalDocumentos.ToString() }
+                });
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(documento.NumeroCertificado))
+        {
+            _loggerEventGrid.Warning(
+                "Documento encontrado pero sin número de certificado",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdVenta, venta.IdVentas.ToString() },
+                    { "IdDocumento", documento.IdDocumentos.ToString() },
+                    { ClaveLogNumeroCertificado, documento.NumeroCertificado ?? "null" }
+                });
         }
     }
 
@@ -860,7 +890,7 @@ public class ConsultarProductosClienteCasoDeUso
                 "No se puede obtener dependientes: número de certificado vacío",
                 new Dictionary<string, string>
                 {
-                    { "NumeroCertificado", "null o vacío" }
+                    { ClaveLogNumeroCertificado, "null o vacío" }
                 });
             return new List<DependienteDto>();
         }
@@ -871,7 +901,7 @@ public class ConsultarProductosClienteCasoDeUso
                 "Consultando dependientes en API de conexión externa",
                 new Dictionary<string, string>
                 {
-                    { "NumeroCertificado", numeroCertificado }
+                    { ClaveLogNumeroCertificado, numeroCertificado }
                 });
 
             var dependientesExternos = await _servicioDependientes.ObtenerDependientesAsync(
@@ -882,7 +912,7 @@ public class ConsultarProductosClienteCasoDeUso
                 "Respuesta de dependientes recibida desde API de conexión externa",
                 new Dictionary<string, string>
                 {
-                    { "NumeroCertificado", numeroCertificado },
+                    { ClaveLogNumeroCertificado, numeroCertificado },
                     { "TotalDependientesExternos", dependientesExternos.Count.ToString() }
                 });
 
@@ -903,7 +933,7 @@ public class ConsultarProductosClienteCasoDeUso
                 "Dependientes mapeados correctamente",
                 new Dictionary<string, string>
                 {
-                    { "NumeroCertificado", numeroCertificado },
+                    { ClaveLogNumeroCertificado, numeroCertificado },
                     { "TotalDependientesMapeados", dependientesMapeados.Count.ToString() }
                 });
 
@@ -916,7 +946,7 @@ public class ConsultarProductosClienteCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "NumeroCertificado", numeroCertificado ?? "null" },
+                    { ClaveLogNumeroCertificado, numeroCertificado ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
             return new List<DependienteDto>();

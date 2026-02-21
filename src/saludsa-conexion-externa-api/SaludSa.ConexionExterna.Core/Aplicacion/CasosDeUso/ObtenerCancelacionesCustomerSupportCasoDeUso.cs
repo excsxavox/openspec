@@ -1,7 +1,5 @@
 using System.Text.Json;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
-using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
@@ -18,11 +16,12 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
     private const string CLAVE_LOG_MENSAJE = "Mensaje";
     private const string CLAVE_LOG_STATUS_CODE = "StatusCode";
     private const string CLAVE_LOG_STATUS = "Status";
-    private const string CONFIG_KEY_BASE_URL = "CustomerSupport:BaseUrl";
-    private const string URL_DEFAULT_BASE = "https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007";
+
+    /// <summary>Path y query de cancelaciones (se concatena a la BaseUrl obtenida de Key Vault).</summary>
+    private const string RUTA_CANCELACIONES = "api/CustomerSupport/cancellation";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
-    private readonly IConfiguration _configuration;
+    private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
     private readonly IAffinityClientePort _affinityCliente;
     private readonly ILoggerPort _logger;
 
@@ -37,12 +36,12 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
     /// </summary>
     public ObtenerCancelacionesCustomerSupportCasoDeUso(
         IClienteHttpExterno clienteHttpExterno,
-        IConfiguration configuration,
+        IOptions<CustomerSupportClienteOptions> opcionesCustomerSupport,
         IAffinityClientePort affinityCliente,
         ILoggerPort logger)
     {
         _clienteHttpExterno = clienteHttpExterno ?? throw new ArgumentNullException(nameof(clienteHttpExterno));
-        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _opcionesCustomerSupport = opcionesCustomerSupport ?? throw new ArgumentNullException(nameof(opcionesCustomerSupport));
         _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -89,17 +88,22 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
                 return new List<CancelacionCustomerSupportDto>();
             }
 
-            // Obtener URL base desde configuración o usar la URL por defecto
-            var baseUrl = _configuration[CONFIG_KEY_BASE_URL] ?? URL_DEFAULT_BASE;
-            
-            var normalizedUrl = baseUrl.TrimEnd();
-            if (!normalizedUrl.EndsWith('/'))
+            // Solo la base viene de Key Vault; el path y la query se arman aquí
+            var baseUrl = _opcionesCustomerSupport.Value.BaseUrl;
+            if (string.IsNullOrWhiteSpace(baseUrl))
             {
-                normalizedUrl += '/';
+                throw new InvalidOperationException(
+                    "CustomerSupportClienteOptions.BaseUrl no está configurado. " +
+                    "Debe venir de Key Vault: CustomerSupport--BaseUrl");
             }
 
-            // Construir URL con query parameter client_id
-            var urlCompleta = $"{normalizedUrl}api/CustomerSupport/cancellation?client_id={Uri.EscapeDataString(clientId)}";
+            var baseNormalizada = baseUrl.TrimEnd();
+            if (!baseNormalizada.EndsWith('/'))
+            {
+                baseNormalizada += '/';
+            }
+
+            var urlCompleta = $"{baseNormalizada}{RUTA_CANCELACIONES}?client_id={Uri.EscapeDataString(clientId)}";
 
             // Preparar encabezados con el token Bearer
             var encabezados = new Dictionary<string, string>
