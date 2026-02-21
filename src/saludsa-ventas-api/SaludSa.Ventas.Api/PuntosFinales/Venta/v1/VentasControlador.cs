@@ -29,6 +29,7 @@ public class VentasControlador : VentasControladorBase
     private readonly IConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
     private readonly IGenerarNombreArchivoDescargasServicio _generarNombreArchivoDescargasServicio;
     private readonly IServicioCompania _servicioCompania;
+    private readonly IServicioUsuarios _servicioUsuarios;
 
     public VentasControlador(
         ILoggerPort loggerEventGrid,
@@ -37,7 +38,8 @@ public class VentasControlador : VentasControladorBase
         ObtenerVentaCompletaPorIdCasoDeUso obtenerVentaCompletaPorIdCasoDeUso,
         IConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
         IGenerarNombreArchivoDescargasServicio generarNombreArchivoDescargasServicio,
-        IServicioCompania servicioCompania)
+        IServicioCompania servicioCompania,
+        IServicioUsuarios servicioUsuarios)
         : base(loggerEventGrid)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
@@ -46,6 +48,7 @@ public class VentasControlador : VentasControladorBase
         _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
         _generarNombreArchivoDescargasServicio = generarNombreArchivoDescargasServicio ?? throw new ArgumentNullException(nameof(generarNombreArchivoDescargasServicio));
         _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
     }
 
     /// <summary>
@@ -67,7 +70,20 @@ public class VentasControlador : VentasControladorBase
             request ??= new ConsultarVentasRequest();
             
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-            
+            var idUsuario = User.ObtenerIdUsuario();
+            var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
+
+            Guid? idVendedorFiltro = null;
+            IEnumerable<Guid>? idsJerarquiaZonaFiltro = null;
+            if (contextoZona.EsUltimoNivel)
+            {
+                idVendedorFiltro = idUsuario;
+            }
+            else if (contextoZona.IdsZonasVisibles.Count > 0)
+            {
+                idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+            }
+
             var consultarVentasRequest = new ConsultarVentasConFiltrosClienteRequest(
                 IdCompania: idCompania,
                 IdCatEstado: request.IdCatEstado,
@@ -75,6 +91,8 @@ public class VentasControlador : VentasControladorBase
                 FechaVentaHasta: request.FechaVentaHasta,
                 NumeroIdentificacion: request.NumeroIdentificacion,
                 NombreCliente: request.NombreCliente,
+                IdVendedor: idVendedorFiltro,
+                IdsJerarquiaZona: idsJerarquiaZonaFiltro,
                 Pagina: request.Pagina,
                 TamanoPagina: request.TamanoPagina);
 
@@ -158,7 +176,20 @@ public class VentasControlador : VentasControladorBase
             request ??= new ExportarVentasRequest();
             
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-            
+            var idUsuario = User.ObtenerIdUsuario();
+            var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
+
+            Guid? idVendedorFiltro = request.IdVendedor;
+            IEnumerable<Guid>? idsJerarquiaZonaFiltro = null;
+            if (contextoZona.EsUltimoNivel)
+            {
+                idVendedorFiltro = idUsuario;
+            }
+            else if (contextoZona.IdsZonasVisibles.Count > 0)
+            {
+                idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+            }
+
             var consultarRequest = new ConsultarVentasConFiltrosClienteRequest(
                 IdCompania: idCompania,
                 IdCatEstado: request.IdCatEstado,
@@ -166,9 +197,10 @@ public class VentasControlador : VentasControladorBase
                 FechaVentaHasta: request.FechaVentaHasta,
                 NumeroIdentificacion: request.NumeroIdentificacion,
                 NombreCliente: request.NombreCliente,
-                IdVendedor: request.IdVendedor,
+                IdVendedor: idVendedorFiltro,
                 IdCliente: request.IdCliente,
                 IdPlan: request.IdPlan,
+                IdsJerarquiaZona: idsJerarquiaZonaFiltro,
                 Pagina: null,
                 TamanoPagina: null);
 

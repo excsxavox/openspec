@@ -5,6 +5,7 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -293,7 +294,45 @@ public class ServicioUsuarios : IServicioUsuarios
         return (idUsuario, ((string?)null, (string?)null));
     }
 
-
+    /// <inheritdoc />
+    public async Task<ContextoZonaUsuarioDto> ObtenerContextoZonaUsuarioAsync(
+        Guid idUsuario,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuesta = await _usuariosGrpcClient.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
+            return new ContextoZonaUsuarioDto(
+                respuesta.IdZona,
+                respuesta.EsUltimoNivel,
+                respuesta.IdsZonasVisibles);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Unimplemented || ex.StatusCode == StatusCode.Unavailable)
+        {
+            // API Usuarios sin implementar el método o no disponible: fallback a "solo sus ventas" (último nivel)
+            _loggerEventGrid.Warning(
+                "ObtenerContextoZonaUsuario no disponible en API Usuarios; se aplica filtro por IdVendedor (solo ventas del usuario)",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdUsuario, idUsuario.ToString() },
+                    { "StatusCode", ex.StatusCode.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return new ContextoZonaUsuarioDto(Guid.Empty, EsUltimoNivel: true, IdsZonasVisibles: Array.Empty<Guid>());
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener contexto de zona del usuario",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdUsuario, idUsuario.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
 
     private void LogResumenUsuariosObtenidos(
         List<Guid> idsUsuariosList,

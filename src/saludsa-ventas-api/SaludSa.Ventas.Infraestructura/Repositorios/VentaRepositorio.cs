@@ -323,6 +323,7 @@ public class VentaRepositorio : IVentaRepositorio
         query = AplicarFiltroIdProducto(query, filtros);
         query = AplicarFiltroIdPlan(query, filtros);
         query = AplicarFiltroIdJerarquiaZona(query, filtros);
+        query = AplicarFiltroIdsJerarquiaZona(query, filtros);
         query = AplicarFiltroIdLugar(query, filtros);
         return query;
     }
@@ -395,6 +396,17 @@ public class VentaRepositorio : IVentaRepositorio
     {
         if (!filtros.IdJerarquiaZona.HasValue || filtros.IdJerarquiaZona.Value == Guid.Empty) return query;
         return query.Where(v => v.IdJerarquiaZona == filtros.IdJerarquiaZona!.Value);
+    }
+
+    /// <summary>
+    /// Aplica filtro por múltiples zonas (jerarquía: zona del usuario + zonas hijas).
+    /// </summary>
+    private static IQueryable<Venta> AplicarFiltroIdsJerarquiaZona(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (filtros.IdsJerarquiaZona == null || !filtros.IdsJerarquiaZona.Any()) return query;
+        var ids = filtros.IdsJerarquiaZona.Where(id => id != Guid.Empty).ToList();
+        if (ids.Count == 0) return query;
+        return query.Where(v => ids.Contains(v.IdJerarquiaZona));
     }
 
     private static IQueryable<Venta> AplicarFiltroIdLugar(IQueryable<Venta> query, ConsultarVentasFiltros filtros)

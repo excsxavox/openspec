@@ -15,11 +15,13 @@ namespace SaludSa.Usuarios.Api.Grpc;
 /// <param name="ObtenerLugarPorIdAffinity">Caso de uso para obtener lugar por IdAffinity.</param>
 /// <param name="ObtenerZonaPorId">Caso de uso para obtener zona por ID.</param>
 /// <param name="ObtenerZonaPorIdAffinity">Caso de uso para obtener zona por IdAffinity.</param>
+/// <param name="ObtenerContextoZonaUsuario">Caso de uso para obtener contexto de zona del usuario (jerarquía ventas).</param>
 public record DependenciasLugarYZonaGrpc(
     ObtenerLugarPorIdCasoDeUso ObtenerLugarPorId,
     ObtenerLugarPorIdAffinityCasoDeUso ObtenerLugarPorIdAffinity,
     ObtenerZonaPorIdCasoDeUso ObtenerZonaPorId,
-    ObtenerZonaPorIdAffinityCasoDeUso ObtenerZonaPorIdAffinity);
+    ObtenerZonaPorIdAffinityCasoDeUso ObtenerZonaPorIdAffinity,
+    ObtenerContextoZonaUsuarioCasoDeUso ObtenerContextoZonaUsuario);
 
 /// <summary>
 /// Implementación del servicio gRPC de Usuarios
@@ -36,6 +38,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     private readonly ObtenerLugarPorIdAffinityCasoDeUso _obtenerLugarPorIdAffinityCasoDeUso;
     private readonly ObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
     private readonly ObtenerZonaPorIdAffinityCasoDeUso _obtenerZonaPorIdAffinityCasoDeUso;
+    private readonly ObtenerContextoZonaUsuarioCasoDeUso _obtenerContextoZonaUsuarioCasoDeUso;
     private readonly ILogger<UsuariosServicioGrpc> _logger;
 
     /// <summary>
@@ -57,6 +60,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         _obtenerLugarPorIdAffinityCasoDeUso = dependenciasLugarYZona.ObtenerLugarPorIdAffinity;
         _obtenerZonaPorIdCasoDeUso = dependenciasLugarYZona.ObtenerZonaPorId;
         _obtenerZonaPorIdAffinityCasoDeUso = dependenciasLugarYZona.ObtenerZonaPorIdAffinity;
+        _obtenerContextoZonaUsuarioCasoDeUso = dependenciasLugarYZona.ObtenerContextoZonaUsuario;
         _logger = logger;
     }
 
@@ -345,6 +349,42 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         }
 
         return MapearZonaAGrpc(zona);
+    }
+
+    /// <inheritdoc />
+    public override async Task<UsuariosGrpc.ObtenerContextoZonaUsuarioRespuesta> ObtenerContextoZonaUsuario(
+        UsuariosGrpc.ObtenerContextoZonaUsuarioSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (!Guid.TryParse(request.IdUsuario, out var idUsuario))
+            {
+                return new UsuariosGrpc.ObtenerContextoZonaUsuarioRespuesta
+                {
+                    IdZona = Guid.Empty.ToString(),
+                    EsUltimoNivel = true
+                };
+            }
+
+            var resultado = await _obtenerContextoZonaUsuarioCasoDeUso.EjecutarAsync(idUsuario, context.CancellationToken);
+
+            var respuesta = new UsuariosGrpc.ObtenerContextoZonaUsuarioRespuesta
+            {
+                IdZona = resultado.IdZona.ToString(),
+                EsUltimoNivel = resultado.EsUltimoNivel
+            };
+            respuesta.IdsZonasVisibles.AddRange(resultado.IdsZonasVisibles.Select(g => g.ToString()));
+            return respuesta;
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener contexto de zona del usuario: {IdUsuario}", request.IdUsuario);
+            }
+            throw new RpcException(new Status(StatusCode.Internal, ex.Message));
+        }
     }
 
     /// <summary>
