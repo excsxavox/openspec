@@ -122,6 +122,7 @@ public class VentasControlador : VentasControladorBase
     [HttpGet("ventas/{idVenta}")]
     [ProducesResponseType(typeof(RespuestaApi<VentaCompletaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerVentaCompletaPorId(
@@ -143,7 +144,20 @@ public class VentasControlador : VentasControladorBase
                 return this.BadRequest("Error al obtener la venta", resultado.Errores);
             }
 
-            return this.Ok(resultado.Valor, "Venta obtenida exitosamente");
+            var ventaCompleta = resultado.Valor!;
+            var idUsuario = User.ObtenerIdUsuario();
+            var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
+
+            var tieneAcceso = contextoZona.EsUltimoNivel
+                ? ventaCompleta.Venta.IdVendedor == idUsuario
+                : contextoZona.IdsZonasVisibles.Count > 0 && contextoZona.IdsZonasVisibles.Contains(ventaCompleta.Venta.IdJerarquiaZona);
+
+            if (!tieneAcceso)
+            {
+                return this.Forbid("No tiene acceso a esta venta. Solo puede ver y editar ventas dentro de su jerarquía.");
+            }
+
+            return this.Ok(ventaCompleta, "Venta obtenida exitosamente");
         }
         catch (UnauthorizedAccessException ex)
         {

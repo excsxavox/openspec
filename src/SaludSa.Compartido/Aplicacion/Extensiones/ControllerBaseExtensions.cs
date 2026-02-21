@@ -67,6 +67,18 @@ public static class ControllerBaseExtensions
     }
 
     /// <summary>
+    /// Retorna una respuesta de error 403 (Forbidden) - sin permiso para acceder al recurso
+    /// </summary>
+    public static IActionResult Forbid(this ControllerBase controller, string mensaje = "No tiene acceso a este recurso", List<string>? detalle = null)
+    {
+        var respuesta = RespuestaApi.Error(403, mensaje, detalle);
+        return new ObjectResult(respuesta)
+        {
+            StatusCode = 403
+        };
+    }
+
+    /// <summary>
     /// Retorna una respuesta de error 500 (Internal Server Error)
     /// </summary>
     public static IActionResult InternalServerError(this ControllerBase controller, string mensaje = "Error interno del servidor", List<string>? detalle = null)
