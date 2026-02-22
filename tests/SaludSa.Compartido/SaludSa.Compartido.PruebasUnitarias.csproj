@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\..\src\SaludSa.Compartido\SaludSa.Compartido.csproj" />
   </ItemGroup>
 
