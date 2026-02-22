@@ -77,7 +77,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerDependientesAsync(
                 It.Is<ObtenerDependientesRequest>(r => r.NumeroCertificado == numeroCertificado),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerDependientesResponse>(
                 Task.FromResult(respuestaEsperada),
                 Task.FromResult(new Metadata()),
@@ -105,7 +107,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerDependientesAsync(
                 It.IsAny<ObtenerDependientesRequest>(),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerDependientesResponse>(
                 Task.FromException<ObtenerDependientesResponse>(rpcException),
                 Task.FromResult(new Metadata()),
@@ -139,7 +143,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerDependientesAsync(
                 It.IsAny<ObtenerDependientesRequest>(),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerDependientesResponse>(
                 Task.FromException<ObtenerDependientesResponse>(excepcion),
                 Task.FromResult(new Metadata()),
@@ -175,7 +181,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerDependientesAsync(
                 It.IsAny<ObtenerDependientesRequest>(),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerDependientesResponse>(
                 Task.FromException<ObtenerDependientesResponse>(cancelledException),
                 Task.FromResult(new Metadata()),
@@ -202,7 +210,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerDependientesAsync(
                 It.IsAny<ObtenerDependientesRequest>(),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerDependientesResponse>(
                 Task.FromResult(respuestaEsperada),
                 Task.FromResult(new Metadata()),
@@ -236,7 +246,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerDependientesAsync(
                 It.IsAny<ObtenerDependientesRequest>(),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerDependientesResponse>(
                 Task.FromResult(respuestaEsperada),
                 Task.FromResult(new Metadata()),
@@ -283,7 +295,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerPagosInstalmentosAsync(
                 It.Is<ObtenerPagosInstalmentosRequest>(r => r.IdContrato == idContrato),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerPagosInstalmentosResponse>(
                 Task.FromResult(respuestaEsperada),
                 Task.FromResult(new Metadata()),
@@ -312,7 +326,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerPagosInstalmentosAsync(
                 It.IsAny<ObtenerPagosInstalmentosRequest>(),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerPagosInstalmentosResponse>(
                 Task.FromException<ObtenerPagosInstalmentosResponse>(rpcException),
                 Task.FromResult(new Metadata()),
@@ -346,7 +362,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerPagosInstalmentosAsync(
                 It.IsAny<ObtenerPagosInstalmentosRequest>(),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerPagosInstalmentosResponse>(
                 Task.FromException<ObtenerPagosInstalmentosResponse>(excepcion),
                 Task.FromResult(new Metadata()),
@@ -382,7 +400,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerPagosInstalmentosAsync(
                 It.IsAny<ObtenerPagosInstalmentosRequest>(),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerPagosInstalmentosResponse>(
                 Task.FromException<ObtenerPagosInstalmentosResponse>(cancelledException),
                 Task.FromResult(new Metadata()),
@@ -415,7 +435,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerPagosInstalmentosAsync(
                 It.IsAny<ObtenerPagosInstalmentosRequest>(),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerPagosInstalmentosResponse>(
                 Task.FromResult(respuestaEsperada),
                 Task.FromResult(new Metadata()),
@@ -457,7 +479,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
         _mockClienteGrpc
             .Setup(c => c.ObtenerPagosInstalmentosAsync(
                 It.IsAny<ObtenerPagosInstalmentosRequest>(),
-                It.IsAny<CallOptions>()))
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(new AsyncUnaryCall<ObtenerPagosInstalmentosResponse>(
                 Task.FromResult(respuestaEsperada),
                 Task.FromResult(new Metadata()),
@@ -494,7 +518,9 @@ public class ConexionExternaGrpcClientPruebasUnitarias
             _mockClienteGrpc
                 .Setup(c => c.ObtenerPagosInstalmentosAsync(
                     It.IsAny<ObtenerPagosInstalmentosRequest>(),
-                    It.IsAny<CallOptions>()))
+                    It.IsAny<Metadata>(),
+                    It.IsAny<DateTime?>(),
+                    It.IsAny<CancellationToken>()))
                 .Returns(new AsyncUnaryCall<ObtenerPagosInstalmentosResponse>(
                     Task.FromException<ObtenerPagosInstalmentosResponse>(rpcException),
                     Task.FromResult(new Metadata()),
