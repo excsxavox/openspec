@@ -371,13 +371,14 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         return !string.IsNullOrWhiteSpace(filtros.NombresApellidos) ||
                !string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion) ||
+               !string.IsNullOrWhiteSpace(filtros.TextoBusquedaCombinada) ||
                filtros.IdCompania.HasValue;
     }
 
     /// <summary>
     /// Aplica los filtros de búsqueda a la consulta de clientes
     /// </summary>
-    private static IQueryable<Entidades.Cliente> AplicarFiltros(
+    private IQueryable<Entidades.Cliente> AplicarFiltros(
         IQueryable<Entidades.Cliente> query,
         ConsultarClientesFiltros filtros)
     {
@@ -420,6 +421,16 @@ public class ClienteRepositorio : IClienteRepositorio
 #pragma warning restore CA1862
         }
 
+        if (!string.IsNullOrWhiteSpace(filtros.TextoBusquedaCombinada))
+        {
+            query = AplicarFiltroBusquedaCombinada(query, filtros.TextoBusquedaCombinada);
+        }
+
+        if (filtros.SoloConClienteEnVentas)
+        {
+            query = AplicarFiltroClienteEnVentas(query);
+        }
+
         if (!string.IsNullOrWhiteSpace(filtros.IdCatGenero))
         {
             query = query.Where(c => c.IdCatGenero == filtros.IdCatGenero);
@@ -441,5 +452,59 @@ public class ClienteRepositorio : IClienteRepositorio
         }
 
         return query;
+    }
+
+    /// <summary>
+    /// Aplica búsqueda combinada: identificación (exacto/LIKE) O nombres/apellidos (LIKE) O razón social/nombre comercial (LIKE)
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltroBusquedaCombinada(
+        IQueryable<Entidades.Cliente> query,
+        string textoBusqueda)
+    {
+        var texto = textoBusqueda.Trim().ToUpper();
+
+#pragma warning disable CA1862 // EF Core traduce ToUpper() a SQL eficientemente
+        return query.Where(c =>
+            c.Interviniente != null && (
+                (c.Interviniente.NumeroIdentificacion != null &&
+                 (c.Interviniente.NumeroIdentificacion == textoBusqueda.Trim() ||
+                  c.Interviniente.NumeroIdentificacion.ToUpper().Contains(texto))) ||
+                (c.Interviniente.Nombres != null &&
+                 c.Interviniente.Nombres.ToUpper().Contains(texto)) ||
+                (c.Interviniente.Apellidos != null &&
+                 c.Interviniente.Apellidos.ToUpper().Contains(texto)) ||
+                (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
+                 (c.Interviniente.Nombres.ToUpper() + " " + c.Interviniente.Apellidos.ToUpper()).Contains(texto)) ||
+                (c.Interviniente.RazonSocial != null &&
+                 c.Interviniente.RazonSocial.ToUpper().Contains(texto)) ||
+                (c.Interviniente.NombreComercial != null &&
+                 c.Interviniente.NombreComercial.ToUpper().Contains(texto))));
+#pragma warning restore CA1862
+    }
+
+    /// <summary>
+    /// Filtra clientes que aparecen en Ventas como contratante O titular.
+    /// Usa UNION para combinar ambos tipos de IDs y evitar duplicados.
+    /// </summary>
+    private IQueryable<Entidades.Cliente> AplicarFiltroClienteEnVentas(
+        IQueryable<Entidades.Cliente> query)
+    {
+        // Obtener IDs de clientes que aparecen como contratantes
+        var idsContratantes = _contexto.Ventas
+            .Where(v => v.Activo)
+            .Select(v => v.IdClienteTipoContratante)
+            .Distinct();
+
+        // Obtener IDs de clientes que aparecen como titulares
+        var idsTitulares = _contexto.Ventas
+            .Where(v => v.Activo)
+            .Select(v => v.IdClienteTipoTitular)
+            .Distinct();
+
+        // Combinar ambos conjuntos usando UNION (Entity Framework traduce esto correctamente)
+        var idsClientesEnVentas = idsContratantes
+            .Union(idsTitulares);
+
+        return query.Where(c => idsClientesEnVentas.Contains(c.IdClientes));
     }
 }

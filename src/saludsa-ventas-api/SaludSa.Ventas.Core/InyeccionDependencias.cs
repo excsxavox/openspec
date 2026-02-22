@@ -42,6 +42,7 @@ public static class InyeccionDependencias
         // Casos de uso de Clientes
         services.AddScoped<ConsultarClientesCasoDeUso>();
         services.AddScoped<BuscarClientesCasoDeUso>();
+        services.AddScoped<IBuscarClientePorContratanteTitularCasoDeUso, BuscarClientePorContratanteTitularCasoDeUso>();
         services.AddScoped<ObtenerClienteCasoDeUso>();
         services.AddScoped<CrearClienteCasoDeUso>();
         services.AddScoped<ActualizarClienteCasoDeUso>();
