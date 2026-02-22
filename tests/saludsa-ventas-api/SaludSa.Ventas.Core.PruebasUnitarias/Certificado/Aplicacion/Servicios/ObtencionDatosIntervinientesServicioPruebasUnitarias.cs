@@ -2,8 +2,8 @@ using System.Runtime.Serialization;
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
-using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Servicios;
 
@@ -64,7 +64,7 @@ public class ObtencionDatosIntervinientesServicioPruebasUnitarias
     {
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Cliente?)null);
+            .ReturnsAsync((ClienteEntity?)null);
         var sut = CrearSut(_mockClienteRepositorio.Object, _mockIntervinienteRepositorio.Object, _mockLogger.Object);
 
         var (direccion, email) = await sut.ObtenerDatosIntervinientePorClienteAsync(Guid.NewGuid(), CancellationToken.None);
@@ -149,11 +149,11 @@ public class ObtencionDatosIntervinientesServicioPruebasUnitarias
     /// <summary>
     /// Crea un cliente con IdIntervinientes configurado (usando reflexión porque la entidad tiene constructor privado).
     /// </summary>
-    private static Cliente CrearClienteConInterviniente(Guid idIntervinientes)
+    private static ClienteEntity CrearClienteConInterviniente(Guid idIntervinientes)
     {
-        var cliente = (Cliente)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Cliente));
-        typeof(Cliente).GetProperty(nameof(Cliente.IdIntervinientes))!.SetValue(cliente, idIntervinientes);
-        typeof(Cliente).GetProperty(nameof(Cliente.IdClientes))!.SetValue(cliente, Guid.NewGuid());
+        var cliente = (ClienteEntity)FormatterServices.GetUninitializedObject(typeof(ClienteEntity));
+        typeof(ClienteEntity).GetProperty(nameof(ClienteEntity.IdIntervinientes))!.SetValue(cliente, idIntervinientes);
+        typeof(ClienteEntity).GetProperty(nameof(ClienteEntity.IdClientes))!.SetValue(cliente, Guid.NewGuid());
         return cliente;
     }
 }
