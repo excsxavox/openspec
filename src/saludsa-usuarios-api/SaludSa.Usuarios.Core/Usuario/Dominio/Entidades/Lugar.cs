@@ -112,7 +112,7 @@ public class Lugar : EntidadAuditableConCompania
     /// <summary>
     /// Desactiva el lugar
     /// </summary>
-    public void Desactivar(string usuarioAuditoria)
+    public new void Desactivar(string usuarioAuditoria)
     {
         MarcarEliminacion(usuarioAuditoria);
     }

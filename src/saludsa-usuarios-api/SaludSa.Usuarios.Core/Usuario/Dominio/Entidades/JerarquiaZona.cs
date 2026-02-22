@@ -136,7 +136,7 @@ public class JerarquiaZona : EntidadAuditableConCompania
     /// <summary>
     /// Desactiva la zona
     /// </summary>
-    public void Desactivar(string usuarioAuditoria)
+    public new void Desactivar(string usuarioAuditoria)
     {
         MarcarEliminacion(usuarioAuditoria);
     }
