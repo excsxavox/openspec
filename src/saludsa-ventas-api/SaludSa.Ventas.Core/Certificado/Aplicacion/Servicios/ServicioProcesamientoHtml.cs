@@ -30,6 +30,7 @@ public partial class ServicioProcesamientoHtml : IServicioProcesamientoHtml
 
         try
         {
+            // Solo limpiar variables de plantilla (@prm..., @directorio, etc.), no @ dentro de emails (ej. ECUICHAN@saludsa.com.ec)
             return VariablesNoReemplazadasRegex().Replace(html, match =>
             {
                 var variable = match.Value.ToLowerInvariant();
@@ -44,7 +45,7 @@ public partial class ServicioProcesamientoHtml : IServicioProcesamientoHtml
 
     /// <summary>
     /// Determina si un token @palabra es una palabra reservada de CSS que no debe limpiarse.
-    /// La regex @\w+ captura @font (sin -face), @keyframes, @media, etc.
+    /// La regex solo captura variables de plantilla (@prm..., @directorio), no @ en emails.
     /// </summary>
     /// <param name="variable">Token en minúsculas capturado por la regex (ej: "@media", "@font")</param>
     /// <returns>True si el token es una palabra reservada de CSS, false en caso contrario</returns>
@@ -125,7 +126,10 @@ public partial class ServicioProcesamientoHtml : IServicioProcesamientoHtml
     [GeneratedRegex(@"\n{3,}", RegexOptions.Multiline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex SaltosLineaMultiplesRegex();
 
-    [GeneratedRegex(@"@\w+", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    /// <summary>
+    /// Coincide solo con variables de plantilla (@prm..., @directorio, @direccion..., @img..., @values...) para no borrar @ que forman parte de emails (ej. usuario@dominio.com).
+    /// </summary>
+    [GeneratedRegex(@"@(?:prm\w+|directorio|direccion\w*|img\w*|values\w*)", RegexOptions.IgnoreCase | RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex VariablesNoReemplazadasRegex();
 
     [GeneratedRegex(@"(<table[^>]*>[\s\S]*?Seguros\s+Atlántida[\s\S]*?Asegurado[\s\S]*?</table>)", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
