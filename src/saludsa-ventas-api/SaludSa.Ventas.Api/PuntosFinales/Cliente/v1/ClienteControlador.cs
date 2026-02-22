@@ -22,7 +22,6 @@ public class ClienteControlador : ControllerBase
     private const string ClaveLogPaginada = "Paginada";
     private const string ClaveLogIdCompania = "IdCompania";
     private const string AccionBuscarClientes = "BuscarClientes";
-    private const string AccionBuscarContratanteTitular = "BuscarClientePorContratanteTitular";
     private const string MensajeBusquedaCompletada = "Búsqueda completada exitosamente";
     private const string MensajeErrorBuscarClientes = "Error al buscar clientes";
     private const string MensajeErrorBuscarContratanteTitular = "Error al buscar cliente por contratante/titular";
