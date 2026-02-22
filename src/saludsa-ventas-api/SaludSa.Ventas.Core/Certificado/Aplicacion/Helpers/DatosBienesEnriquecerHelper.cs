@@ -3,6 +3,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
@@ -214,17 +215,18 @@ public static class DatosBienesEnriquecerHelper
         }
 
         var nombresCompletos = ContactoHelper.ConstruirNombreCompletoDesdeContacto(contactoRepresentanteLegal);
+        var aseguradoTelefono = TelefonosJsonHelper.ObtenerPrimerTelefono(contactoRepresentanteLegal.Telefonos);
         loggerEventGrid.Info(
             "Datos del representante legal obtenidos",
             new Dictionary<string, string>
             {
                 { "AseguradoNombresCompletos", nombresCompletos ?? "null" },
                 { "AseguradoEmail", contactoRepresentanteLegal.Correo ?? "null" },
-                { "AseguradoTelefono", contactoRepresentanteLegal.Telefonos ?? "null" },
+                { "AseguradoTelefono", aseguradoTelefono ?? "null" },
                 { "AseguradoIdentificacion", contactoRepresentanteLegal.Identificacion ?? "null" },
                 { ClaveLoggingIdVentas, venta.IdVentas.ToString() }
             });
-        
-        return (nombresCompletos, contactoRepresentanteLegal.Correo, contactoRepresentanteLegal.Telefonos, contactoRepresentanteLegal.Identificacion);
+
+        return (nombresCompletos, contactoRepresentanteLegal.Correo, aseguradoTelefono, contactoRepresentanteLegal.Identificacion);
     }
 }
