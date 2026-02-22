@@ -88,30 +88,38 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
                 valoresResueltos[kvp.Key] = kvp.Value();
         }
 
-        // Placeholder en texto para evitar que se renderice como cuadro vacío (U+FFFF) en el PDF
+        // Placeholder opaco (sin código de variable) para que reemplazos de variables más cortas
+        // (p. ej. @prmNombres) no corrompan el placeholder de variables más largas (p. ej. @prmNombresAsegurado).
         const string PREFIJO_PLACEHOLDER = "{{CERT_PLH_";
         const string SUFIJO_PLACEHOLDER = "_PLH}}";
 
-        var codigosCatalogo = catalogo.Variables
+        var codigosCatalogoActivas = catalogo.Variables
             .Where(v => v.EstaActiva)
             .Select(v => ConstructorDiccionarioVariables.NormalizarCodigoVariable(v.CodigoVariable))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var todasLasVariables = codigosCatalogo
-            .Union(diccionario.Keys, StringComparer.OrdinalIgnoreCase)
+        var codigosCatalogoInactivas = catalogo.Variables
+            .Where(v => !v.EstaActiva)
+            .Select(v => ConstructorDiccionarioVariables.NormalizarCodigoVariable(v.CodigoVariable))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var todasLasVariables = codigosCatalogoActivas
+            .Union(diccionario.Keys.Where(k => !codigosCatalogoInactivas.Contains(k)), StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(x => x.Length)
             .ToList();
 
         var resultado = html;
+        var reemplazosPaso2 = new List<(string Placeholder, string Valor)>();
 
-        // Obtener clave canónica por variable (la del diccionario) para que el placeholder coincida en ambos pasos
+        // Obtener clave canónica por variable (la del diccionario)
         string? ObtenerClaveCanonica(string codigo)
         {
             return valoresResueltos.Keys.FirstOrDefault(k =>
                 string.Equals(k, codigo, StringComparison.OrdinalIgnoreCase));
         }
 
-        // Paso 1: reemplazar cada variable por un placeholder único (así valores con @ no se vuelven a tocar por otras variables)
+        // Paso 1: reemplazar cada variable por un placeholder opaco (índice) para que nombres cortos no matcheen dentro de largos
+        var indicePlaceholder = 0;
         foreach (var codigo in todasLasVariables)
         {
             if (EsVariableDePlan(codigo))
@@ -119,16 +127,29 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
 
             var claveCanonica = ObtenerClaveCanonica(codigo);
             var tieneValor = claveCanonica != null;
-            var reemplazo = tieneValor
-                ? PREFIJO_PLACEHOLDER + claveCanonica + SUFIJO_PLACEHOLDER
-                : string.Empty;
+            string reemplazo;
+            if (tieneValor)
+            {
+                var placeholder = PREFIJO_PLACEHOLDER + indicePlaceholder + SUFIJO_PLACEHOLDER;
+                reemplazosPaso2.Add((placeholder, valoresResueltos[claveCanonica!]));
+                reemplazo = placeholder;
+                indicePlaceholder++;
+            }
+            else
+            {
+                reemplazo = string.Empty;
+            }
+
             resultado = resultado.Replace(codigo, reemplazo, StringComparison.OrdinalIgnoreCase);
         }
 
         resultado = MarcarVariablesPlan(resultado, request);
 
-        // Paso 2: reemplazar placeholders por los valores reales (misma clave que en paso 1).
-        // También reemplazar placeholders que contengan el valor en lugar de la clave (p. ej. plantilla cacheada o paso previo que alteró el placeholder).
+        // Paso 2: reemplazar placeholders opacos por los valores reales
+        foreach (var (placeholder, valor) in reemplazosPaso2)
+            resultado = resultado.Replace(placeholder, valor);
+
+        // Placeholders con formato antiguo (clave o valor dentro) por compatibilidad con plantillas cacheadas
         foreach (var kvp in valoresResueltos)
         {
             var placeholderConClave = PREFIJO_PLACEHOLDER + kvp.Key + SUFIJO_PLACEHOLDER;

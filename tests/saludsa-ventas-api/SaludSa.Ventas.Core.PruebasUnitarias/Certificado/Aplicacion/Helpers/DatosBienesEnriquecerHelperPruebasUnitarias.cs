@@ -144,6 +144,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
                 null,
                 _mockLoggerEventGrid.Object,
+                null,
                 CancellationToken.None));
     }
 
@@ -158,6 +159,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Null(resultado.DatosContratante);
@@ -196,6 +198,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Equal("Calle Test 456", resultado.SolicitanteDireccion);
@@ -224,6 +227,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Null(resultado.SolicitanteDireccion);
@@ -248,6 +252,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Null(resultado.SolicitanteDireccion);
@@ -278,6 +283,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Null(resultado.SolicitanteDireccion);
@@ -309,6 +315,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => throw new Exception("Error al obtener GUID"),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
@@ -347,6 +354,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => Task.FromResult<Guid?>(null),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
@@ -384,6 +392,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
@@ -422,6 +431,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
@@ -460,6 +470,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
@@ -499,6 +510,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
@@ -518,6 +530,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
                 null,
                 _mockLoggerEventGrid.Object,
+                null,
                 CancellationToken.None));
     }
 
@@ -533,6 +546,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
                 null!,
                 null,
                 _mockLoggerEventGrid.Object,
+                null,
                 CancellationToken.None));
     }
 
@@ -548,6 +562,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
                 (_, _) => Task.FromResult<Guid?>(Guid.NewGuid()),
                 null,
                 null!,
+                null,
                 CancellationToken.None));
     }
 
@@ -610,6 +625,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
             (_, _) => Task.FromResult<Guid?>(idTipoContactoRepresentanteLegal),
             null,
             _mockLoggerEventGrid.Object,
+            null,
             CancellationToken.None);
 
         Assert.Null(resultado.AseguradoNombresCompletos);
