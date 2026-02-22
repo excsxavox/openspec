@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Dynamic;
 using System.Reflection;
+using Reportes.Infraestructura.Helpers;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 using ClosedXML.Excel;
@@ -127,7 +128,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     {
         _filtroGrupoProductos = grupoProductos;
         _filtroProductos = productos;
-        _filtroPlan = plan;
+        _filtroPlan = PlanHelper.NormalizarPlanProducto(plan, productos);
         _filtrosZonificacion = filtrosZonificacion;
     }
 
