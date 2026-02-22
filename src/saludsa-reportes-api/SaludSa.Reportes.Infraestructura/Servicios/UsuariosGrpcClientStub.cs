@@ -48,4 +48,10 @@ public class UsuariosGrpcClientStub : IUsuariosGrpcClient
     {
         return Task.FromResult<string?>(null);
     }
+
+    /// <inheritdoc />
+    public Task<ContextoZonaUsuarioDto> ObtenerContextoZonaUsuarioAsync(Guid idUsuario, CancellationToken cancellationToken = default)
+    {
+        throw new NotSupportedException("Cliente gRPC Usuarios no configurado (gRPC:UsuariosUrl). No se puede obtener contexto de zona del usuario.");
+    }
 }
