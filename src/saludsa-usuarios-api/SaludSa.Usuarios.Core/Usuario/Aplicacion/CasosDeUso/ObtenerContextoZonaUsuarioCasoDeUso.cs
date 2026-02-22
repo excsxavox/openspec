@@ -81,10 +81,11 @@ public class ObtenerContextoZonaUsuarioCasoDeUso
             return;
         }
 
-        foreach (var hijo in hijos)
+        var idsHijos = hijos.Select(hijo => hijo.IdZona).ToList();
+        acumulado.AddRange(idsHijos);
+        foreach (var idHijo in idsHijos)
         {
-            acumulado.Add(hijo.IdZona);
-            await AgregarIdsZonasDescendientesAsync(hijo.IdZona, acumulado, cancellationToken);
+            await AgregarIdsZonasDescendientesAsync(idHijo, acumulado, cancellationToken);
         }
     }
 }
