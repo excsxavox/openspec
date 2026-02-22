@@ -523,9 +523,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
 
         Assert.True(resultado.Exito);
         Assert.Equal(2, resultado.Productos.Count);
-        Assert.Equal(productosEsperados[0].ProductName, resultado.Productos[0].ProductName);
+        Assert.Equal(productosEsperados[0].ProductName, resultado.Productos[0].Plan);
         Assert.Equal(productosEsperados[0].ClientId, resultado.Productos[0].ClientId);
-        Assert.Equal(productosEsperados[1].ProductName, resultado.Productos[1].ProductName);
+        Assert.Equal(productosEsperados[1].ProductName, resultado.Productos[1].Plan);
     }
 
     [Fact]

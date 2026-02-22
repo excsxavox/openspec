@@ -188,6 +188,14 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoRequest request,
         ServerCallContext context)
     {
+        _logger.Info(
+            "gRPC Handler: ObtenerProductosRequerimiento recibido",
+            new Dictionary<string, string>
+            {
+                { CLAVE_LOG_ID_COMPANIA, request.IdCompania },
+                { CLAVE_LOG_IDENTIFICACION, request.Identificacion }
+            });
+
         try
         {
             if (string.IsNullOrWhiteSpace(request.IdCompania))
@@ -220,7 +228,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
 
             response.Productos.AddRange(productos.Select(p => new SaludSa.Compartido.Grpc.ConexionExterna.ProductoRequerimientoDto
             {
-                ProductName = p.ProductName,
+                Plan = p.ProductName,
                 ClientId = p.ClientId,
                 StartDate = p.StartDate ?? string.Empty,
                 EndDate = p.EndDate ?? string.Empty,

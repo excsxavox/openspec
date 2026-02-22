@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Requerimientos.Core.Puertos;
 using SaludSa.Requerimientos.Infraestructura.Persistencia;
 using SaludSa.Requerimientos.Infraestructura.Repositorios;
+using SaludSa.Requerimientos.Infraestructura.Servicios;
 
 namespace SaludSa.Requerimientos.Infraestructura;
 
@@ -41,6 +43,13 @@ public static class InyeccionDependenciasInfraestructura
         });
 
         services.AddScoped<IRepositorioSolicitud, RepositorioSolicitud>();
+
+        // Clientes gRPC
+        services.AgregarClienteGrpcUsuarios(configuration);
+        services.AgregarClienteGrpcConexionExterna(configuration);
+
+        // Servicios
+        services.AddScoped<IObtencionDatosEmpresaServicio, ObtencionDatosEmpresaServicio>();
 
         return services;
     }

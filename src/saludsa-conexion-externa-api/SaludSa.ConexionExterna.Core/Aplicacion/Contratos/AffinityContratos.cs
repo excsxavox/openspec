@@ -185,31 +185,37 @@ public record ProductoRequerimientoAffinityDto
     /// <summary>
     /// Nombre del producto
     /// </summary>
+    [JsonPropertyName("product_name")]
     public string ProductName { get; init; } = string.Empty;
 
     /// <summary>
     /// ID del cliente
     /// </summary>
+    [JsonPropertyName("client_id")]
     public int ClientId { get; init; }
 
     /// <summary>
     /// Fecha de inicio (formato ISO 8601)
     /// </summary>
+    [JsonPropertyName("start_Date")]
     public string StartDate { get; init; } = string.Empty;
 
     /// <summary>
     /// Fecha de fin (formato ISO 8601)
     /// </summary>
+    [JsonPropertyName("end_date")]
     public string EndDate { get; init; } = string.Empty;
 
     /// <summary>
     /// ID del contrato
     /// </summary>
+    [JsonPropertyName("contract_id")]
     public int ContractId { get; init; }
 
     /// <summary>
     /// Número de certificado
     /// </summary>
+    [JsonPropertyName("certificate_number")]
     public string CertificateNumber { get; init; } = string.Empty;
 }
 
@@ -221,21 +227,25 @@ public record ProductosRequerimientoAffinityRespuesta
     /// <summary>
     /// Indica si la operación fue exitosa
     /// </summary>
+    [JsonPropertyName("status")]
     public bool Status { get; init; }
 
     /// <summary>
     /// Lista de productos de requerimiento
     /// </summary>
+    [JsonPropertyName("data")]
     public List<ProductoRequerimientoAffinityDto>? Data { get; init; }
 
     /// <summary>
     /// Información de error si existe
     /// </summary>
+    [JsonPropertyName("error")]
     public ErrorInfoDto? Error { get; init; }
 
     /// <summary>
     /// Mensaje de la respuesta
     /// </summary>
+    [JsonPropertyName("message")]
     public string? Message { get; init; }
 }
 
@@ -247,51 +257,61 @@ public record GenerarRequerimientoAffinityRequest
     /// <summary>
     /// ID de la compañía
     /// </summary>
+    [JsonPropertyName("company_id")]
     public int CompanyId { get; init; }
 
     /// <summary>
     /// Número de identificación
     /// </summary>
+    [JsonPropertyName("identification")]
     public string Identification { get; init; } = string.Empty;
 
     /// <summary>
     /// ID del cliente
     /// </summary>
+    [JsonPropertyName("client_id")]
     public int ClientId { get; init; }
 
     /// <summary>
     /// ID del tipo de requerimiento
     /// </summary>
+    [JsonPropertyName("type_requirement_id")]
     public int TypeRequirementId { get; init; }
 
     /// <summary>
     /// ID del tipo de solicitante
     /// </summary>
+    [JsonPropertyName("requester_type_id")]
     public int RequesterTypeId { get; init; }
 
     /// <summary>
     /// ID del contrato
     /// </summary>
+    [JsonPropertyName("contract_id")]
     public int ContractId { get; init; }
 
     /// <summary>
     /// Relación del solicitante con el titular
     /// </summary>
+    [JsonPropertyName("relationship_requester")]
     public string RelationshipRequester { get; init; } = string.Empty;
 
     /// <summary>
     /// Nombre del solicitante
     /// </summary>
+    [JsonPropertyName("requester_name")]
     public string RequesterName { get; init; } = string.Empty;
 
     /// <summary>
     /// Teléfono de contacto
     /// </summary>
+    [JsonPropertyName("contact_phone")]
     public string ContactPhone { get; init; } = string.Empty;
 
     /// <summary>
     /// Observaciones
     /// </summary>
+    [JsonPropertyName("observation")]
     public string Observation { get; init; } = string.Empty;
 }
 

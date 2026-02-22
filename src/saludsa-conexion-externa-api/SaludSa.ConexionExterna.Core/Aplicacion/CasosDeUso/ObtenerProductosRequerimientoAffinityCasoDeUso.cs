@@ -20,14 +20,14 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
     private const string CLAVE_LOG_STATUS = "Status";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
-    private readonly IOptions<AffinityClienteOptions> _opcionesAffinity;
+    private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
     private readonly IAffinityClientePort _affinityCliente;
     private readonly ILoggerPort _logger;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNameCaseInsensitive = true
+        // No usar PropertyNamingPolicy porque la API usa nombres mixtos (snake_case y camelCase)
     };
 
     /// <summary>
@@ -35,12 +35,12 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
     /// </summary>
     public ObtenerProductosRequerimientoAffinityCasoDeUso(
         IClienteHttpExterno clienteHttpExterno,
-        IOptions<AffinityClienteOptions> opcionesAffinity,
+        IOptions<CustomerSupportClienteOptions> opcionesCustomerSupport,
         IAffinityClientePort affinityCliente,
         ILoggerPort logger)
     {
         _clienteHttpExterno = clienteHttpExterno ?? throw new ArgumentNullException(nameof(clienteHttpExterno));
-        _opcionesAffinity = opcionesAffinity ?? throw new ArgumentNullException(nameof(opcionesAffinity));
+        _opcionesCustomerSupport = opcionesCustomerSupport ?? throw new ArgumentNullException(nameof(opcionesCustomerSupport));
         _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -78,6 +78,14 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
 
         try
         {
+            _logger.Info(
+                "Iniciando obtención de productos de requerimiento",
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_COMPANIA, idCompania },
+                    { CLAVE_LOG_IDENTIFICACION, identificacion }
+                });
+
             // Obtener el token de Affinity antes de hacer la petición
             string token;
             try
@@ -98,13 +106,13 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                 return new List<ProductoRequerimientoAffinityDto>();
             }
 
-            // Construir la URL completa de Affinity
-            var baseUrl = _opcionesAffinity.Value.BaseUrl;
+            // Construir la URL completa de CustomerSupport
+            var baseUrl = _opcionesCustomerSupport.Value.BaseUrl;
+            
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
-                throw new InvalidOperationException(
-                    "AffinityClienteOptions.BaseUrl no está configurado. " +
-                    "Debe venir de Key Vault: Affinity--BaseUrl");
+                var errorMsg = "CustomerSupportClienteOptions.BaseUrl no está configurado. Debe venir de Key Vault: CustomerSupport--BaseUrl";
+                throw new InvalidOperationException(errorMsg);
             }
 
             var normalizedUrl = baseUrl.TrimEnd();
@@ -114,6 +122,16 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
             }
 
             var urlCompleta = $"{normalizedUrl}api/CustomerSupport/requirement?company_id={Uri.EscapeDataString(idCompania)}&identification={Uri.EscapeDataString(identificacion)}";
+
+            _logger.Info(
+                "Llamando a Affinity CustomerSupport API",
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_COMPANIA, idCompania },
+                    { CLAVE_LOG_IDENTIFICACION, identificacion },
+                    { "BaseUrl", baseUrl },
+                    { "CompleteUrl", urlCompleta }
+                });
 
             // Preparar encabezados con el token Bearer
             var encabezados = new Dictionary<string, string>
@@ -132,6 +150,20 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
 
             var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);
 
+            // Deserializar la respuesta con el wrapper
+            var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido);
+            var responsePreview = contenidoString.Length > 1000 ? contenidoString.Substring(0, 1000) + "..." : contenidoString;
+
+            _logger.Info(
+                "Respuesta recibida de Affinity CustomerSupport API",
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_COMPANIA, idCompania },
+                    { CLAVE_LOG_IDENTIFICACION, identificacion },
+                    { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
+                    { "ResponsePreview", responsePreview }
+                });
+
             // Validar código de estado
             if (respuesta.CodigoEstado == 404)
             {
@@ -144,9 +176,6 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                     });
                 return new List<ProductoRequerimientoAffinityDto>();
             }
-
-            // Deserializar la respuesta con el wrapper
-            var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido);
 
             if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
             {

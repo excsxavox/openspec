@@ -27,8 +27,7 @@ public class GenerarRequerimientoAffinityCasoDeUso : IGenerarRequerimientoAffini
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNameCaseInsensitive = true
     };
 
     /// <summary>

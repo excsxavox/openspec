@@ -6,6 +6,19 @@ using SaludSa.ConexionExterna.Infraestructura;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Habilitar HTTP/2 sin TLS a nivel de aplicación (requerido para gRPC en desarrollo)
+AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+
+// Configurar Kestrel para permitir HTTP/1 y HTTP/2 (requerido para gRPC)
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.ConfigureEndpointDefaults(listenOptions =>
+    {
+        // Permitir HTTP/1 y HTTP/2 en el mismo endpoint (requerido para gRPC)
+        listenOptions.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1AndHttp2;
+    });
+});
+
 // Configuración compartida (shared-settings, KeyVault si está configurado)
 builder.ConfigurarConfiguracionCompartida();
 

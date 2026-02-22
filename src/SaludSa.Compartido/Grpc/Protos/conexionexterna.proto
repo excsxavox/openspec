@@ -87,45 +87,45 @@ message ObtenerProductosRequerimientoRequest {
 
 // Respuesta con lista de productos de requerimiento
 message ObtenerProductosRequerimientoResponse {
-  bool exito = 1;
-  string mensaje = 2;
-  repeated ProductoRequerimientoDto productos = 3;
+  bool exito = 1 [json_name = "exito"];
+  string mensaje = 2 [json_name = "mensaje"];
+  repeated ProductoRequerimientoDto productos = 3 [json_name = "productos"];
 }
 
 // DTO que representa un producto de requerimiento
 message ProductoRequerimientoDto {
-  string product_name = 1;
-  int32 client_id = 2;
-  string start_date = 3;
-  string end_date = 4;
-  int32 contract_id = 5;
-  string certificate_number = 6;
+  string plan = 1 [json_name = "plan"];
+  int32 client_id = 2 [json_name = "clientId"];
+  string start_date = 3 [json_name = "startDate"];
+  string end_date = 4 [json_name = "endDate"];
+  int32 contract_id = 5 [json_name = "contractId"];
+  string certificate_number = 6 [json_name = "certificateNumber"];
 }
 
 // Solicitud para generar un requerimiento
 message GenerarRequerimientoRequest {
-  string company_id = 1;
-  string identificacion = 2;
-  string client_id = 3;
-  string type_requirement_id = 4;
-  string requester_type_id = 5;
-  string contract_id = 6;
-  string relationship_requester = 7;
-  string requester_name = 8;
-  string contact_phone = 9;
-  string observation = 10;
+  string company_id = 1 [json_name = "companyId"];
+  string identificacion = 2 [json_name = "identificacion"];
+  string client_id = 3 [json_name = "clientId"];
+  string type_requirement_id = 4 [json_name = "typeRequirementId"];
+  string requester_type_id = 5 [json_name = "requesterTypeId"];
+  string contract_id = 6 [json_name = "contractId"];
+  string relationship_requester = 7 [json_name = "relationshipRequester"];
+  string requester_name = 8 [json_name = "requesterName"];
+  string contact_phone = 9 [json_name = "contactPhone"];
+  string observation = 10 [json_name = "observation"];
 }
 
 // Respuesta con datos del requerimiento generado
 message GenerarRequerimientoResponse {
-  bool exito = 1;
-  string mensaje = 2;
-  GenerarRequerimientoDto requerimiento = 3;
+  bool exito = 1 [json_name = "exito"];
+  string mensaje = 2 [json_name = "mensaje"];
+  GenerarRequerimientoDto requerimiento = 3 [json_name = "requerimiento"];
 }
 
 // DTO que representa un requerimiento generado
 message GenerarRequerimientoDto {
-  int32 requirement_flow_event_id = 1;
+  int32 requirement_flow_event_id = 1 [json_name = "requirementFlowEventId"];
 }
 
 // Solicitud para obtener cancelaciones de CustomerSupport
