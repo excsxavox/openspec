@@ -103,7 +103,7 @@ public class ServicioConexionExterna : IServicioConexionExterna
         {
             var httpClient = CrearHttpClient();
             var conexionExternaBaseUrl = ObtenerBaseUrlConexionExterna();
-            var endpointConexionExterna = $"{conexionExternaBaseUrl}api/conexion-externa/v1/llamar";
+            var endpointConexionExterna = $"{conexionExternaBaseUrl.TrimEnd('/')}/api/conexion-externa/v1/llamar";
 
             // Construir el request para la API de conexión externa
             var request = new
