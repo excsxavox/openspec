@@ -56,14 +56,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         var informacionPlan = await ObtenerInformacionPlanAsync(datosBasicos.Venta, datosBasicos.IdEmpresa, cancellationToken);
 
         // Fase 3: secuencial para evitar uso concurrente del mismo DbContext (datos adicionales y agencia/asesor usan repos)
-        string datosAdicionalesFlujo;
-        if (!informacionPlan.EsPersona)
-            datosAdicionalesFlujo = "Bienes";
-        else if (datosBasicos.IdTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes)
-            datosAdicionalesFlujo = "Persona (contratante distinto del titular)";
-        else
-            datosAdicionalesFlujo = "Persona (contratante igual al titular)";
-
         var casoDeUsoAdicionales = _obtenerDatosAdicionalesFactory.ObtenerCasoDeUso(
             informacionPlan.EsPersona,
             datosBasicos.IdTipoCliente);
