@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Moq;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
@@ -13,7 +12,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IUsuarioZonaRepositorio> _mockUsuarioZonaRepositorio;
     private readonly Mock<IJerarquiaZonaRepositorio> _mockJerarquiaZonaRepositorio;
-    private readonly Mock<ILogger<ObtenerContextoZonaUsuarioCasoDeUso>> _mockLogger;
 
     /// <summary>
     /// Inicializa una nueva instancia de las pruebas unitarias.
@@ -22,15 +20,12 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
     {
         _mockUsuarioZonaRepositorio = new Mock<IUsuarioZonaRepositorio>();
         _mockJerarquiaZonaRepositorio = new Mock<IJerarquiaZonaRepositorio>();
-        _mockLogger = new Mock<ILogger<ObtenerContextoZonaUsuarioCasoDeUso>>();
-        _mockLogger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(false);
     }
 
     private ObtenerContextoZonaUsuarioCasoDeUso CrearCasoDeUso() =>
         new(
             _mockUsuarioZonaRepositorio.Object,
-            _mockJerarquiaZonaRepositorio.Object,
-            _mockLogger.Object);
+            _mockJerarquiaZonaRepositorio.Object);
 
     #region Constructor
 
@@ -38,7 +33,7 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
     public void Constructor_ConUsuarioZonaRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerContextoZonaUsuarioCasoDeUso(null!, _mockJerarquiaZonaRepositorio.Object, _mockLogger.Object));
+            new ObtenerContextoZonaUsuarioCasoDeUso(null!, _mockJerarquiaZonaRepositorio.Object));
 
         Assert.Equal("usuarioZonaRepositorio", ex.ParamName);
     }
@@ -47,18 +42,9 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
     public void Constructor_ConJerarquiaZonaRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerContextoZonaUsuarioCasoDeUso(_mockUsuarioZonaRepositorio.Object, null!, _mockLogger.Object));
+            new ObtenerContextoZonaUsuarioCasoDeUso(_mockUsuarioZonaRepositorio.Object, null!));
 
         Assert.Equal("jerarquiaZonaRepositorio", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerContextoZonaUsuarioCasoDeUso(_mockUsuarioZonaRepositorio.Object, _mockJerarquiaZonaRepositorio.Object, null!));
-
-        Assert.Equal("logger", ex.ParamName);
     }
 
     #endregion
@@ -100,28 +86,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
         Assert.Equal(Guid.Empty, resultado.IdZona);
         Assert.True(resultado.EsUltimoNivel);
         Assert.Empty(resultado.IdsZonasVisibles);
-    }
-
-    [Fact]
-    public async Task EjecutarAsync_CuandoUsuarioNoTieneZonaYLogDebugHabilitado_DeberiaRegistrarLog()
-    {
-        var idUsuario = Guid.NewGuid();
-        _mockUsuarioZonaRepositorio
-            .Setup(r => r.ObtenerPorUsuarioAsync(idUsuario, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((UsuarioZona?)null);
-        _mockLogger.Setup(l => l.IsEnabled(LogLevel.Debug)).Returns(true);
-
-        var casoDeUso = CrearCasoDeUso();
-        await casoDeUso.EjecutarAsync(idUsuario);
-
-        _mockLogger.Verify(
-            l => l.Log(
-                LogLevel.Debug,
-                It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("no tiene zona asignada")),
-                It.IsAny<Exception>(),
-                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
-            Times.Once);
     }
 
     #endregion

@@ -170,7 +170,7 @@ public class Usuario : EntidadAuditableConCompania
     /// <summary>
     /// Desactiva el usuario
     /// </summary>
-    public void Desactivar(string usuarioAuditoria = UsuarioSistema)
+    public new void Desactivar(string usuarioAuditoria = UsuarioSistema)
     {
         MarcarEliminacion(usuarioAuditoria);
     }
