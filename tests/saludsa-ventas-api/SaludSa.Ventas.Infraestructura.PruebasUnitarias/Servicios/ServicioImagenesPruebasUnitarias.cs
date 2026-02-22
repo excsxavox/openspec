@@ -13,7 +13,8 @@ namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Servicios;
 public class ServicioImagenesPruebasUnitarias
 {
     private const string UrlCdn = "https://cdn.test/";
-    private const string ConnectionStringBlob = "DefaultEndpointsProtocol=https;AccountName=test;AccountKey=test==;EndpointSuffix=core.windows.net";
+    // Connection string válido (formato emulador Azurite) para que BlobServiceClient no lance al construir.
+    private const string ConnectionStringBlob = "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;";
 
     private static IConfiguration CrearConfiguration(string cdnSecretName = "CDNSecret", string urlMarcaAgua = "")
     {
@@ -53,7 +54,6 @@ public class ServicioImagenesPruebasUnitarias
         var (mockKeyVault, _, mockHttp) = CrearMocksParaConstructor();
         var mockEnv = new Mock<IHostEnvironment>();
         mockEnv.Setup(e => e.EnvironmentName).Returns(Environments.Development);
-        mockEnv.Setup(e => e.IsDevelopment()).Returns(true);
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
             CrearServicioImagenes(
@@ -71,7 +71,7 @@ public class ServicioImagenesPruebasUnitarias
     {
         var (mockKeyVault, mockLogger, _) = CrearMocksParaConstructor();
         var mockEnv = new Mock<IHostEnvironment>();
-        mockEnv.Setup(e => e.IsDevelopment()).Returns(true);
+        mockEnv.Setup(e => e.EnvironmentName).Returns(Environments.Development);
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
             CrearServicioImagenes(
@@ -90,7 +90,6 @@ public class ServicioImagenesPruebasUnitarias
         var (mockKeyVault, mockLogger, mockHttp) = CrearMocksParaConstructor();
         var mockEnv = new Mock<IHostEnvironment>();
         mockEnv.Setup(e => e.EnvironmentName).Returns(Environments.Development);
-        mockEnv.Setup(e => e.IsDevelopment()).Returns(true);
         var config = CrearConfiguration();
 
         var servicio = CrearServicioImagenes(config, mockKeyVault.Object, mockLogger.Object, mockEnv.Object, mockHttp.Object);
@@ -103,7 +102,7 @@ public class ServicioImagenesPruebasUnitarias
     {
         var (mockKeyVault, mockLogger, mockHttp) = CrearMocksParaConstructor("https://cdn.ejemplo.com/");
         var mockEnv = new Mock<IHostEnvironment>();
-        mockEnv.Setup(e => e.IsDevelopment()).Returns(true);
+        mockEnv.Setup(e => e.EnvironmentName).Returns(Environments.Development);
         var servicio = CrearServicioImagenes(CrearConfiguration(), mockKeyVault.Object, mockLogger.Object, mockEnv.Object, mockHttp.Object);
 
         var url = servicio.ObtenerUrlBaseCdn();
@@ -116,7 +115,7 @@ public class ServicioImagenesPruebasUnitarias
     {
         var (mockKeyVault, mockLogger, mockHttp) = CrearMocksParaConstructor();
         var mockEnv = new Mock<IHostEnvironment>();
-        mockEnv.Setup(e => e.IsDevelopment()).Returns(true);
+        mockEnv.Setup(e => e.EnvironmentName).Returns(Environments.Development);
         var config = CrearConfiguration(urlMarcaAgua: "https://marca.test/agua.png");
         var servicio = CrearServicioImagenes(config, mockKeyVault.Object, mockLogger.Object, mockEnv.Object, mockHttp.Object);
 
@@ -130,7 +129,7 @@ public class ServicioImagenesPruebasUnitarias
     {
         var (mockKeyVault, mockLogger, mockHttp) = CrearMocksParaConstructor();
         var mockEnv = new Mock<IHostEnvironment>();
-        mockEnv.Setup(e => e.IsDevelopment()).Returns(true);
+        mockEnv.Setup(e => e.EnvironmentName).Returns(Environments.Development);
         var servicio = CrearServicioImagenes(CrearConfiguration(), mockKeyVault.Object, mockLogger.Object, mockEnv.Object, mockHttp.Object);
 
         var resultado = await servicio.DescargarImagenComoBase64Async("");
@@ -145,7 +144,7 @@ public class ServicioImagenesPruebasUnitarias
     {
         var (mockKeyVault, mockLogger, mockHttp) = CrearMocksParaConstructor();
         var mockEnv = new Mock<IHostEnvironment>();
-        mockEnv.Setup(e => e.IsDevelopment()).Returns(true);
+        mockEnv.Setup(e => e.EnvironmentName).Returns(Environments.Development);
         var servicio = CrearServicioImagenes(CrearConfiguration(), mockKeyVault.Object, mockLogger.Object, mockEnv.Object, mockHttp.Object);
         const string dataUri = "data:image/png;base64,iVBORw0KGgo=";
 
@@ -160,7 +159,7 @@ public class ServicioImagenesPruebasUnitarias
     {
         var (mockKeyVault, mockLogger, mockHttp) = CrearMocksParaConstructor();
         var mockEnv = new Mock<IHostEnvironment>();
-        mockEnv.Setup(e => e.IsDevelopment()).Returns(true);
+        mockEnv.Setup(e => e.EnvironmentName).Returns(Environments.Development);
         var servicio = CrearServicioImagenes(CrearConfiguration(), mockKeyVault.Object, mockLogger.Object, mockEnv.Object, mockHttp.Object);
 
         var resultado = await servicio.ProcesarImagenesEnHtmlAsync("");
