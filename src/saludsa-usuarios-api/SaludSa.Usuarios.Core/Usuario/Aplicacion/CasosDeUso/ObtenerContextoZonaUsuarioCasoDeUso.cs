@@ -1,6 +1,5 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -12,19 +11,16 @@ public class ObtenerContextoZonaUsuarioCasoDeUso
 {
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
-    private readonly ILogger<ObtenerContextoZonaUsuarioCasoDeUso> _logger;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     public ObtenerContextoZonaUsuarioCasoDeUso(
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
-        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
-        ILogger<ObtenerContextoZonaUsuarioCasoDeUso> logger)
+        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio)
     {
         _usuarioZonaRepositorio = usuarioZonaRepositorio ?? throw new ArgumentNullException(nameof(usuarioZonaRepositorio));
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -45,10 +41,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUso
         var usuarioZona = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
         if (usuarioZona == null)
         {
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug("Usuario {IdUsuario} no tiene zona asignada; se considera último nivel", idUsuario);
-            }
             return new ContextoZonaUsuarioDto(Guid.Empty, true, Array.Empty<Guid>());
         }
 

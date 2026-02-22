@@ -379,10 +379,6 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener contexto de zona del usuario: {IdUsuario}", request.IdUsuario);
-            }
             throw new RpcException(new Status(StatusCode.Internal, ex.Message));
         }
     }
