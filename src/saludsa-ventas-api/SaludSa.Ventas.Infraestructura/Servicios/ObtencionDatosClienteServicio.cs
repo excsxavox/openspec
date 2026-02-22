@@ -17,6 +17,8 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
 {
     private const string CodigoCatalogoTiposIdentificacion = "TIPOS_IDENTIFICACION";
+    private const string CodigoCatalogoGeneros = "GENEROS";
+    private const string CodigoCatalogoProvincias = "PROVINCIAS";
     
     
     private readonly DependenciasRepositoriosVenta _repositorios;
@@ -53,11 +55,24 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
             : interviniente.RazonSocial;
 
-        // Convertir GUID de tipo de identificación a su valor del catálogo (ej: "Cédula")
-        var tipoIdentificacionValor = await ObtenerValorDesdeGuidAsync(
+        var tipoIdentificacionTask = ObtenerValorDesdeGuidAsync(
             interviniente.IdCatTipoIdentificacion,
             CodigoCatalogoTiposIdentificacion,
             cancellationToken);
+        var generoTask = ObtenerValorDesdeGuidAsync(
+            cliente.IdCatGenero,
+            CodigoCatalogoGeneros,
+            cancellationToken);
+        var provinciaTask = ObtenerValorDesdeGuidAsync(
+            interviniente.IdCatProvincia,
+            CodigoCatalogoProvincias,
+            cancellationToken);
+
+        await Task.WhenAll(tipoIdentificacionTask, generoTask, provinciaTask);
+
+        var tipoIdentificacionValor = await tipoIdentificacionTask;
+        var generoValor = await generoTask;
+        var provinciaValor = await provinciaTask;
 
         return new DatosCliente
         {
@@ -67,7 +82,9 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             NumeroIdentificacion = interviniente.NumeroIdentificacion,
             TipoIdentificacion = tipoIdentificacionValor,
             TipoIdentificacion2 = tipoIdentificacionValor,
-            FechaNacimiento = cliente.FechaNacimiento
+            FechaNacimiento = cliente.FechaNacimiento,
+            Genero = generoValor,
+            Provincia = provinciaValor
         };
     }
 

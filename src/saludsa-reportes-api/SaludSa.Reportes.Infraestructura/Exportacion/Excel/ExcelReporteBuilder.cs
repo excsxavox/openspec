@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Dynamic;
 using System.Reflection;
+using Reportes.Infraestructura.Helpers;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 using ClosedXML.Excel;
@@ -59,6 +60,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     private string? _filtroProductos;
     private string? _filtroPlan;
     private IReadOnlyList<(string Etiqueta, string Valor)>? _filtrosZonificacion;
+    private byte[]? _logoSponsor;
     private readonly ILoggerPort? _loggerEventGrid;
     private readonly IBlobStorageGrpcClient _blobStorageGrpcClient;
     private readonly IConfiguration _configuration;
@@ -126,17 +128,17 @@ public class ExcelReporteBuilder : IReporteBuilder
     {
         _filtroGrupoProductos = grupoProductos;
         _filtroProductos = productos;
-        _filtroPlan = plan;
+        _filtroPlan = PlanHelper.NormalizarPlanProducto(plan, productos);
         _filtrosZonificacion = filtrosZonificacion;
     }
 
     /// <summary>
-    /// Agrega el logo del reporte (opcional). Solo se muestra el logo izquierdo (configuración); el logo derecho ya no se incluye.
-    /// Se mantiene por compatibilidad con la interfaz.
+    /// Agrega el logo del sponsor (opcional) para mostrar a la derecha en la cabecera.
+    /// El logo izquierdo (Nexsa) se obtiene desde configuración. El logo derecho (sponsor) viene de la BD vía gRPC.
     /// </summary>
     public void AddLogo(byte[]? logo)
     {
-        // Logo derecho deshabilitado: solo se muestra el logo izquierdo
+        _logoSponsor = logo;
     }
 
     /// <summary>
@@ -218,7 +220,7 @@ public class ExcelReporteBuilder : IReporteBuilder
 
     /// <summary>
     /// Agrega el resumen con logo (si está disponible) y texto del resumen.
-    /// Fila 2: Título, Fila 3: Logo izquierdo, Nombre del sponsor (centrado), Fila 4: Período.
+    /// Fila 2: Título, Fila 3: Logo izquierdo (Nexsa), Nombre del sponsor (centrado), Logo derecho (sponsor desde BD), Fila 4: Período.
     /// </summary>
     private void AgregarResumenConLogo()
     {
@@ -343,6 +345,42 @@ public class ExcelReporteBuilder : IReporteBuilder
         {
             _loggerEventGrid?.Error($"Error al agregar el logo izquierdo al reporte Excel: {ex.Message}", ex);
             return 0;
+        }
+    }
+
+    /// <summary>
+    /// Agrega el logo del sponsor (derecha) en la fila y columna especificadas.
+    /// Usa los bytes del logo obtenidos desde la BD (Compania.LogoUrl) vía gRPC.
+    /// </summary>
+    /// <param name="fila">Fila donde se insertará el logo</param>
+    /// <param name="columna">Columna (última del reporte) donde se posiciona el logo derecho</param>
+    private void AgregarLogoDerechoEnCelda(int fila, int columna)
+    {
+        if (_logoSponsor == null || _logoSponsor.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var (pngBytes, anchoLogo, altoLogo) = RedimensionarLogoPorAnchoFijo(_logoSponsor, LogoAnchoPx);
+            using var logoStream = new MemoryStream(pngBytes);
+
+            var picture = _worksheet.AddPicture(logoStream)
+                .MoveTo(_worksheet.Cell(fila, columna))
+                .WithSize(anchoLogo, altoLogo);
+
+            const int pixelsToEmu = 9525;
+            picture.Left = picture.Left + (3 * pixelsToEmu);
+            picture.Top = picture.Top + (3 * pixelsToEmu);
+        }
+        catch (System.OutOfMemoryException outOfMemEx)
+        {
+            _loggerEventGrid?.Error("Error de memoria al procesar el logo derecho (sponsor). Posible archivo muy grande.", outOfMemEx);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid?.Error($"Error al agregar el logo derecho (sponsor) al reporte Excel: {ex.Message}", ex);
         }
     }
 
@@ -487,8 +525,11 @@ public class ExcelReporteBuilder : IReporteBuilder
         rangoTitulo.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         rangoTitulo.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         
-        // Fila 3: Logo izquierdo, Nombre del sponsor (solo logo izquierdo; no se agrega logo derecho)
+        // Fila 3: Logo izquierdo, Nombre del sponsor, Logo derecho (sponsor)
         var filaLogo = FilaCabeceraInicio + 1;
+
+        // Logo derecho (sponsor) - obtenido desde BD vía gRPC
+        AgregarLogoDerechoEnCelda(filaLogo, ultimaColumna);
 
         // Nombre del sponsor (fila 3) - Combinar desde la columna B hasta el final
         if (!string.IsNullOrWhiteSpace(_nombreSponsor))

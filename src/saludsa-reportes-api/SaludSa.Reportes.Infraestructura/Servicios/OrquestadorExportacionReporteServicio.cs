@@ -97,7 +97,7 @@ public sealed class OrquestadorExportacionReporteServicio : IOrquestadorExportac
             await _registradorAuditoria.RegistrarAsync(
                 new RegistrarAuditoriaExportacionRequest(tipoReporteAuditoria, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, null, null, ResultadoError, ex.Message),
                 cancellationToken);
-            _logger.Error($"Error al exportar {nombreReporte}", ex);
+            _logger.Error($"Error al exportar {nombreReporte}", ex, new Dictionary<string, string> { { ClaveReporte, nombreReporte }, { ClaveError, ex.Message } });
             return ExportacionReporteResultado.Error(ex.Message);
         }
     }

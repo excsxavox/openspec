@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="SaludSa.Ventas.Core.PruebasUnitarias" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
   </ItemGroup>
 

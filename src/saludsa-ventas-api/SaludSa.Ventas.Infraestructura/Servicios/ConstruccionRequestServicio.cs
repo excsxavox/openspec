@@ -70,11 +70,17 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             IsStructureCovered: datos.IsStructureCovered,
             NumeroPoliza: datos.NumeroPoliza,
             PrecioMensual: datos.Venta.Monto,
-            HtmlCoberturas: null,
+            HtmlCoberturas: datos.HtmlCoberturas,
             TipoCuenta: datos.TipoCuenta,
             NumeroCuenta: datos.NumeroCuenta,
             DirectorioBase: null,
-            EstadoVentaCodigo: datos.Venta.IdCatEstado,
+            CiudadAgencia: datos.CiudadAgencia,
+            NombreAsesor: datos.NombreAsesor,
+            TipoEstructura: datos.TipoEstructura,
+            Genero: datos.Genero,
+            Provincia: datos.Provincia,
+            FechaFinVigencia: datos.FechaFinVigencia,
+            EsReimpresion: false,
             NumeroCertificado: datos.NumeroCertificado,
             IdVentas: datos.Request.IdVentas,
             IdGeneradoPorUsuario: datos.IdGeneradoPorUsuario);
@@ -108,7 +114,6 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
                 aseguradoEmail = datos.SolicitanteEmail;
             
             // Teléfono y ciudad se pueden obtener del interviniente si está disponible
-            // Por ahora usamos los valores que vienen en datos, si están vacíos se poblarán en EnriquecerCertificadoRequestDesdeVentaServicio
         }
         
         // Para bienes: usar la identificación del asegurado (representante legal) en NumeroIdentificacion2
@@ -142,11 +147,17 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             IsStructureCovered: datos.IsStructureCovered,
             NumeroPoliza: numeroPoliza,
             PrecioMensual: datos.Venta.Monto,
-            HtmlCoberturas: null,
+            HtmlCoberturas: datos.HtmlCoberturas,
             TipoCuenta: datos.DatosRegistro.TipoCuentaValor,
             NumeroCuenta: datos.DatosRegistro.NumeroCuentaValor,
             DirectorioBase: null,
-            EstadoVentaCodigo: datos.Venta.IdCatEstado,
+            CiudadAgencia: datos.CiudadAgencia,
+            NombreAsesor: datos.NombreAsesor,
+            TipoEstructura: datos.TipoEstructura,
+            Genero: datos.Genero,
+            Provincia: datos.Provincia,
+            FechaFinVigencia: datos.FechaFinVigencia,
+            EsReimpresion: false,
             NumeroCertificado: datos.NumeroCertificado,
             IdVentas: datos.Request.IdVentas,
             IdGeneradoPorUsuario: datos.IdUsuario,

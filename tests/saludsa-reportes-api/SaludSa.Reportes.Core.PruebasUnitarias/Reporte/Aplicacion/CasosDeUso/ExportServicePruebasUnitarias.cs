@@ -130,7 +130,12 @@ public class ExportServicePruebasUnitarias
 
         Assert.Contains("Ventas", ex.Message);
         Assert.Contains("Error al exportar", ex.Message);
-        mockLogger.Verify(l => l.Error(It.Is<string>(m => m.Contains("Error al exportar")), It.IsAny<Exception>()), Times.Once);
+        mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("Error al exportar")),
+                It.IsAny<Exception>(),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
     }
 
     [Fact]

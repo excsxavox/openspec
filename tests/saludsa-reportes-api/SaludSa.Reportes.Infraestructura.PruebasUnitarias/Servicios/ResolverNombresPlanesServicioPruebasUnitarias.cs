@@ -177,12 +177,14 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConDimProductos_DeberiaResolverNombres()
     {
-        var dimProductos = new List<DimProducto>
+        // Usar CuotasCobradas porque DimProducto.IdPlanProducto/PlanProducto son [NotMapped]
+        // y no se persisten. CuotasCobradas tiene el mismo IdPlanProducto para resolución.
+        var cuotas = new List<CuotaCobrada>
         {
-            new() { IdPlanProducto = 1, PlanProducto = "Plan Básico" },
-            new() { IdPlanProducto = 2, PlanProducto = "Plan Full" }
+            new() { IdPlanProducto = 1, Plan = "Plan Básico" },
+            new() { IdPlanProducto = 2, Plan = "Plan Full" }
         };
-        var context = await CrearContextoConDatosAsync(dimProductos: dimProductos);
+        var context = await CrearContextoConDatosAsync(cuotasCobradas: cuotas);
         var factory = CrearFactoryConContexto(context);
         var servicio = new ResolverNombresPlanesServicio(factory);
 
@@ -243,11 +245,11 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConMezclaIdsYNombres_DeberiaResolverSoloIds()
     {
-        var dimProductos = new List<DimProducto>
+        var cuotas = new List<CuotaCobrada>
         {
-            new() { IdPlanProducto = 1, PlanProducto = "Encontrado" }
+            new() { IdPlanProducto = 1, Plan = "Encontrado" }
         };
-        var context = await CrearContextoConDatosAsync(dimProductos: dimProductos);
+        var context = await CrearContextoConDatosAsync(cuotasCobradas: cuotas);
         var factory = CrearFactoryConContexto(context);
         var servicio = new ResolverNombresPlanesServicio(factory);
 
@@ -259,11 +261,11 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConIdParcialmenteEncontrado_DeberiaMostrarNombreOId()
     {
-        var dimProductos = new List<DimProducto>
+        var cuotas = new List<CuotaCobrada>
         {
-            new() { IdPlanProducto = 1, PlanProducto = "Encontrado" }
+            new() { IdPlanProducto = 1, Plan = "Encontrado" }
         };
-        var context = await CrearContextoConDatosAsync(dimProductos: dimProductos);
+        var context = await CrearContextoConDatosAsync(cuotasCobradas: cuotas);
         var factory = CrearFactoryConContexto(context);
         var servicio = new ResolverNombresPlanesServicio(factory);
 

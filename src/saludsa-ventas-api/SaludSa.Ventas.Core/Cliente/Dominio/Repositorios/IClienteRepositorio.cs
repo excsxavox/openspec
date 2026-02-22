@@ -96,4 +96,5 @@ public record ConsultarClientesFiltros(
     string? NombresApellidos = null,  // Búsqueda LIKE en Nombres + Apellidos del Interviniente relacionado
     string? NumeroIdentificacion = null,  // Búsqueda LIKE en NumeroIdentificacion del Interviniente relacionado
     string? TextoBusquedaCombinada = null,  // Búsqueda combinada: identificación O nombres/apellidos O razón social/nombre comercial
-    bool SoloConClienteEnVentas = false);  // Solo clientes que aparecen en Ventas como contratante O titular
+    bool SoloConClienteEnVentas = false,  // Solo clientes que aparecen en Ventas como contratante O titular
+    string? Busqueda = null);  // Búsqueda general en nombre completo, identificación y ubicación del Interviniente

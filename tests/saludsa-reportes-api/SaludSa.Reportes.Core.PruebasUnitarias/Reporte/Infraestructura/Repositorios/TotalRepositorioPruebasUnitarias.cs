@@ -15,30 +15,30 @@ namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Infraestructura.Reposit
 public class TotalRepositorioPruebasUnitarias
 {
     private readonly Mock<IFabricDbContextFactory<ReportesDbContext>> _mockDbContextFactory;
-    private readonly Mock<ILoggerPort> _mockLogger;
+    private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
     private readonly TotalRepositorio _repositorio;
 
     public TotalRepositorioPruebasUnitarias()
     {
         _mockDbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
-        _mockLogger = new Mock<ILoggerPort>();
-        _repositorio = new TotalRepositorio(_mockDbContextFactory.Object, _mockLogger.Object);
+        _mockLoggerEventGrid = new Mock<ILoggerPort>();
+        _repositorio = new TotalRepositorio(_mockDbContextFactory.Object, _mockLoggerEventGrid.Object);
     }
 
     [Fact]
     public void Constructor_ConDbContextFactoryNull_DeberiaLanzarArgumentNullException()
     {
         // Act & Assert
-        var ex = Assert.Throws<ArgumentNullException>(() => 
-            new TotalRepositorio(null!, _mockLogger.Object));
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new TotalRepositorio(null!, _mockLoggerEventGrid.Object));
         Assert.Equal("dbContextFactory", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConLoggerEventGridNull_DeberiaLanzarArgumentNullException()
     {
         // Act & Assert
-        var ex = Assert.Throws<ArgumentNullException>(() => 
+        var ex = Assert.Throws<ArgumentNullException>(() =>
             new TotalRepositorio(_mockDbContextFactory.Object, null!));
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
@@ -47,7 +47,7 @@ public class TotalRepositorioPruebasUnitarias
     public void Constructor_ConParametrosValidos_DeberiaInstanciarseCorrectamente()
     {
         // Arrange & Act
-        var repositorio = new TotalRepositorio(_mockDbContextFactory.Object, _mockLogger.Object);
+        var repositorio = new TotalRepositorio(_mockDbContextFactory.Object, _mockLoggerEventGrid.Object);
 
         // Assert
         Assert.NotNull(repositorio);
@@ -112,7 +112,7 @@ public class TotalRepositorioPruebasUnitarias
         // Verificar que la excepción interna contiene el mensaje de error de conexión
         Assert.NotNull(ex.InnerException);
         Assert.Contains("Error de conexión", ex.InnerException.Message);
-        _mockLogger.Verify(
+        _mockLoggerEventGrid.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al consultar totales")),
                 It.IsAny<Exception>(),
@@ -179,7 +179,7 @@ public class TotalRepositorioPruebasUnitarias
         // Verificar que la excepción interna contiene el mensaje de error de conexión
         Assert.NotNull(ex.InnerException);
         Assert.Contains("Error de conexión", ex.InnerException.Message);
-        _mockLogger.Verify(
+        _mockLoggerEventGrid.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al consultar totales para exportar")),
                 It.IsAny<Exception>(),

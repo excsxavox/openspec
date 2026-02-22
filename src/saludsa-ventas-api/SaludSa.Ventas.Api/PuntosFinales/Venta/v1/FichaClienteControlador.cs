@@ -3,10 +3,10 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -26,19 +26,19 @@ public class FichaClienteControlador : ControllerBase
     private const string ClaveLogIdSponsor = "IdSponsor";
 
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ConsultarActividadRecienteCasoDeUso _consultarActividadRecienteCasoDeUso;
-    private readonly ConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
-    private readonly ConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
-    private readonly ConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
-    private readonly ConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
+    private readonly IConsultarActividadRecienteCasoDeUso _consultarActividadRecienteCasoDeUso;
+    private readonly IConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
+    private readonly IConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
+    private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
+    private readonly IConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
 
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
-        ConsultarActividadRecienteCasoDeUso consultarActividadRecienteCasoDeUso,
-        ConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
-        ConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
-        ConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
-        ConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso)
+        IConsultarActividadRecienteCasoDeUso consultarActividadRecienteCasoDeUso,
+        IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
+        IConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
+        IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
+        IConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _consultarActividadRecienteCasoDeUso = consultarActividadRecienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarActividadRecienteCasoDeUso));
@@ -437,53 +437,53 @@ public class FichaClienteControlador : ControllerBase
     /// <summary>
     /// Obtiene la lista de clientes con información resumida
     /// </summary>
-    /// <param name="pagina">Número de página (opcional, inicia en 1)</param>
-    /// <param name="tamanoPagina">Tamaño de página (opcional)</param>
-    /// <param name="idSponsor">ID del sponsor para filtrar (opcional)</param>
-    /// <param name="busqueda">Texto de búsqueda (opcional, busca en nombre, identificación, ubicación)</param>
+    /// <param name="request">Request con parámetros de paginación y filtros</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista paginada de clientes</returns>
-    [HttpGet("clientes")]
+    [HttpPost("clientes")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ClienteListadoDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerClientes(
-        [FromQuery] int? pagina = null,
-        [FromQuery] int? tamanoPagina = null,
-        [FromQuery] Guid? idSponsor = null,
-        [FromQuery] string? busqueda = null,
+        [FromBody] ConsultarClientesListadoRequest? request = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
+            // Si no se proporciona request, crear uno por defecto
+            request ??= new ConsultarClientesListadoRequest();
+
+            // Validar y normalizar parámetros de paginación
+            var paginaNormalizada = request.Pagina.HasValue ? Math.Max(1, request.Pagina.Value) : 1;
+            var tamanoPaginaNormalizado = request.TamanoPagina.HasValue 
+                ? Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000)) // Máximo 1000 por página
+                : 50; // Por defecto 50 registros por página
+
             _loggerEventGrid.Info("Consulta de clientes", new Dictionary<string, string>
             {
                 { ClaveLogAccion, "ObtenerClientes" },
-                { "Pagina", pagina?.ToString() ?? "null" },
-                { "TamanoPagina", tamanoPagina?.ToString() ?? "null" },
-                { ClaveLogIdSponsor, idSponsor?.ToString() ?? "null" },
-                { "Busqueda", busqueda ?? "null" }
+                { "Pagina", paginaNormalizada.ToString() },
+                { "TamanoPagina", tamanoPaginaNormalizado.ToString() },
+                { ClaveLogIdSponsor, request.IdSponsor?.ToString() ?? "null" },
+                { "Busqueda", request.Busqueda ?? "null" }
             });
 
-            var request = new ConsultarClientesListadoRequest
+            var requestNormalizado = new ConsultarClientesListadoRequest
             {
-                Pagina = pagina,
-                TamanoPagina = tamanoPagina,
-                IdSponsor = idSponsor,
-                Busqueda = busqueda
+                Pagina = paginaNormalizada,
+                TamanoPagina = tamanoPaginaNormalizado,
+                IdSponsor = request.IdSponsor,
+                Busqueda = request.Busqueda
             };
 
-            var respuesta = await _consultarClientesListadoCasoDeUso.EjecutarAsync(request, cancellationToken);
+            var respuesta = await _consultarClientesListadoCasoDeUso.EjecutarAsync(requestNormalizado, cancellationToken);
 
             // Retornar usando el helper de paginación
-            var paginaActual = respuesta.Pagina ?? 1;
-            var registrosPorPagina = respuesta.TamanoPagina ?? respuesta.Clientes.Count;
-
             return this.OkPaginado(
                 respuesta.Clientes,
                 respuesta.TotalRegistros,
-                paginaActual,
-                registrosPorPagina,
+                respuesta.Pagina ?? paginaNormalizada,
+                respuesta.TamanoPagina ?? tamanoPaginaNormalizado,
                 "Clientes obtenidos exitosamente"
             );
         }
@@ -494,10 +494,10 @@ public class FichaClienteControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Pagina", pagina?.ToString() ?? "null" },
-                    { "TamanoPagina", tamanoPagina?.ToString() ?? "null" },
-                    { ClaveLogIdSponsor, idSponsor?.ToString() ?? "null" },
-                    { "Busqueda", busqueda ?? "null" },
+                    { "Pagina", request?.Pagina?.ToString() ?? "null" },
+                    { "TamanoPagina", request?.TamanoPagina?.ToString() ?? "null" },
+                    { ClaveLogIdSponsor, request?.IdSponsor?.ToString() ?? "null" },
+                    { "Busqueda", request?.Busqueda ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener clientes");
