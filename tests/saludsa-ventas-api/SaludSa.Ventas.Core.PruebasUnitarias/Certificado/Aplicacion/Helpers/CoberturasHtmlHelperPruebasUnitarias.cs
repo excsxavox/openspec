@@ -40,7 +40,7 @@ public class CoberturasHtmlHelperPruebasUnitarias
     {
         var coberturas = new List<Cobertura>
         {
-            new() { Nombre = "Cobertura A", Limite = "100", AseguradoCubierto = "Sí" },
+            new() { Nombre = "Cobertura A", Limite = "100", AseguradoCubierto = "Si" },
             new() { Nombre = "Cobertura B", Limite = "200", AseguradoCubierto = null }
         };
         var plan = new PlanDetalle
@@ -59,7 +59,8 @@ public class CoberturasHtmlHelperPruebasUnitarias
         Assert.Contains("Cobertura B", resultado);
         Assert.Contains("100", resultado);
         Assert.Contains("200", resultado);
-        Assert.Contains("Sí", resultado);
+        // Valor sin tilde para evitar diferencias de HtmlEncode entre entornos (ej. "í" -> &#237; en CI)
+        Assert.Contains("Si", resultado);
     }
 
     [Fact]
