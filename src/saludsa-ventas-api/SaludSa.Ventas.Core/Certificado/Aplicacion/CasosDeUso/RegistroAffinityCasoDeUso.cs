@@ -332,15 +332,6 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         object registrarPropiedadRequest,
         CancellationToken cancellationToken)
     {
-        var jsonBody = JsonSerializer.Serialize(registrarPropiedadRequest);
-        
-        _loggerEventGrid.Info(
-            "Enviando request de registrar propiedad a catálogos",
-            new Dictionary<string, string>
-            {
-                { "JsonBody", jsonBody.Length > 1000 ? string.Concat(jsonBody.AsSpan(0, 1000), "...") : jsonBody }
-            });
-        
         var (numeroCertificado, contractId) = await EnviarRegistroAffinityAsync(
             registrarPropiedadRequest,
             async (json, ct) => await _dependencias.CatalogosGrpcClient.RegistrarPropiedadAsync(json, ct),

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -38,15 +39,18 @@ public static class DatosBienesEnriquecerHelper
         IIntervinienteRepositorio IntervinienteRepositorio);
 
     /// <summary>
-    /// Obtiene los datos del contratante y representante legal cuando el plan es de bienes
+    /// Obtiene los datos del contratante y representante legal cuando el plan es de bienes.
+    /// Si se proporciona <paramref name="loggerConsola"/>, los mensajes de contacto también se escriben en consola.
     /// </summary>
+    /// <param name="loggerConsola">Opcional: logger para escribir en consola (p. ej. ILogger de ASP.NET Core).</param>
     public static async Task<DatosBienesResult> ObtenerDatosBienesAsync(
         Venta venta,
         RepositoriosBienes repositorios,
         Func<string, CancellationToken, Task<Guid?>> obtenerGuidTipoContactoAsync,
         Func<string?, CancellationToken, Task<string?>>? obtenerNombreCiudadAsync,
         ILoggerPort loggerEventGrid,
-        CancellationToken cancellationToken)
+        ILogger? loggerConsola = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(venta);
         ArgumentNullException.ThrowIfNull(repositorios);
@@ -62,6 +66,28 @@ public static class DatosBienesEnriquecerHelper
             venta, repositorios.ClienteRepositorio, repositorios.IntervinienteRepositorio, obtenerNombreCiudadAsync, loggerEventGrid, cancellationToken);
         var (aseguradoNombresCompletos, aseguradoEmail, aseguradoTelefono, aseguradoIdentificacion) = await ObtenerDatosRepresentanteLegalAsync(
             venta, repositorios.ContactoRepositorio, obtenerGuidTipoContactoAsync, loggerEventGrid, cancellationToken);
+
+        loggerEventGrid.Info(
+            "Certificado.Contacto: datos desde BD (interviniente contratante + representante legal)",
+            new Dictionary<string, string>
+            {
+                { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
+                { "SolicitanteDireccion", solicitanteDireccion ?? "(null)" },
+                { "SolicitanteEmail", solicitanteEmail ?? "(null)" },
+                { "AseguradoEmail", aseguradoEmail ?? "(null)" },
+                { "AseguradoCiudad", aseguradoCiudad ?? "(null)" }
+            });
+
+        if (loggerConsola != null)
+        {
+            loggerConsola.LogInformation(
+                "Certificado.Contacto: datos desde BD (interviniente contratante + representante legal) | IdVentas={IdVentas}, SolicitanteDireccion={SolicitanteDireccion}, SolicitanteEmail={SolicitanteEmail}, AseguradoEmail={AseguradoEmail}, AseguradoCiudad={AseguradoCiudad}",
+                venta.IdVentas,
+                solicitanteDireccion ?? "(null)",
+                solicitanteEmail ?? "(null)",
+                aseguradoEmail ?? "(null)",
+                aseguradoCiudad ?? "(null)");
+        }
 
         return new DatosBienesResult(
             null, // datosContratante se obtiene en el caso de uso usando el servicio
@@ -129,15 +155,6 @@ public static class DatosBienesEnriquecerHelper
             }
         }
 
-        loggerEventGrid.Info(
-            "Datos del interviniente contratante obtenidos",
-            new Dictionary<string, string>
-            {
-                { "SolicitanteDireccion", intervinienteContratante.Direccion ?? "null" },
-                { "SolicitanteEmail", intervinienteContratante.CorreoElectronico ?? "null" },
-                { "AseguradoCiudad", nombreCiudad ?? "null" },
-                { ClaveLoggingIdVentas, venta.IdVentas.ToString() }
-            });
         return (intervinienteContratante.Direccion, intervinienteContratante.CorreoElectronico, nombreCiudad);
     }
 

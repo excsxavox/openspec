@@ -51,6 +51,7 @@ internal static class ConstructorDiccionarioVariables
             ["@prmsoloapellidosasegurado"] = () => ExtraerApellidosDesdeNombreCompleto(
                 request.AseguradoNombresCompletos ?? request.NombresCompletos),
             ["@prmidentificacionasegurado"] = () => request.NumeroIdentificacion2 ?? request.NumeroIdentificacion ?? string.Empty,
+            ["@prmnumeroidentificacionasegurado"] = () => request.NumeroIdentificacion2 ?? request.NumeroIdentificacion ?? string.Empty,
             ["@prmtipoidentificacionasegurado2"] = () => request.TipoIdentificacion2 ?? request.TipoIdentificacion ?? string.Empty,
             ["@prmfechanacimientoasegurado"] = () => request.FechaNacimiento?.ToString(FORMATO_FECHA) ?? string.Empty,
 
@@ -71,7 +72,10 @@ internal static class ConstructorDiccionarioVariables
             ["@prmdireccion"] = () => request.SolicitanteDireccion ?? string.Empty,
             ["@prmdireccion1"] = () => request.SolicitanteDireccion ?? string.Empty,
             ["@prmdireccionempresa"] = () => request.SolicitanteDireccion ?? string.Empty,
-            ["@prmdireccionasegurada"] = () => request.DireccionAsegurada ?? request.SolicitanteDireccion ?? string.Empty,
+            ["@prmdireccionasegurada"] = () => ResolverDireccionAsegurada(request),
+            ["@direccionasegurada"] = () => ResolverDireccionAsegurada(request),
+            ["@direccion_asegurada"] = () => ResolverDireccionAsegurada(request),
+            ["@prmdireccion_asegurada"] = () => ResolverDireccionAsegurada(request),
             ["@prmruc"] = () => request.NumeroIdentificacion ?? string.Empty,
             ["@prmrucempresa"] = () => request.NumeroIdentificacion ?? string.Empty,
             ["@prmnombreempresa"] = () => request.NombresCompletos ?? string.Empty,
@@ -111,6 +115,17 @@ internal static class ConstructorDiccionarioVariables
         if (!normalizado.StartsWith('@'))
             normalizado = $"@{normalizado}";
         return normalizado;
+    }
+
+    /// <summary>
+    /// Resuelve la dirección asegurada del inmueble para reemplazo en plantillas.
+    /// Solo usa la dirección del inmueble (CallePrincipal - CalleSecundaria - Sector). Sin fallback.
+    /// </summary>
+    /// <param name="request">Request con los datos del certificado</param>
+    /// <returns>Dirección asegurada del inmueble o cadena vacía si no aplica</returns>
+    internal static string ResolverDireccionAsegurada(GenerarCertificadoRequest request)
+    {
+        return request.DireccionAsegurada?.Trim() ?? string.Empty;
     }
 
     /// <summary>

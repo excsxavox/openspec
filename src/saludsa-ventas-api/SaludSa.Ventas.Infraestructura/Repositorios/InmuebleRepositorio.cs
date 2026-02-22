@@ -151,7 +151,9 @@ public class InmuebleRepositorio : IInmuebleRepositorio
         {
             return await _contexto.Inmuebles
                 .AsNoTracking()
-                .FirstOrDefaultAsync(i => i.IdVentas == idVentas && i.Activo, cancellationToken);
+                .Where(i => i.IdVentas == idVentas && i.Activo)
+                .OrderByDescending(i => i.FechaCreacion)
+                .FirstOrDefaultAsync(cancellationToken);
         }
         catch (Exception ex)
         {

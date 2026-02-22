@@ -1,6 +1,6 @@
-using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -9,6 +9,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -23,25 +24,24 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
     private const string ClaveLogIdPlan = "IdPlan";
     private const string ClaveLogIdProducto = "IdProducto";
 
-    private readonly ConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
-    private readonly ConsultarDireccionesBienesActivasCasoDeUso _consultarDireccionesBienesActivasCasoDeUso;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly ILogger<ConsultarVentasCompletasOrquestadoCasoDeUso>? _loggerConsola;
+    private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IConfiguration _configuration;
 
+    /// <param name="loggerConsola">Opcional: logger para escribir en consola (p. ej. ILogger de ASP.NET Core).</param>
     public ConsultarVentasCompletasOrquestadoCasoDeUso(
-        ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
-        ConsultarDireccionesBienesActivasCasoDeUso consultarDireccionesBienesActivasCasoDeUso,
+        IServiceScopeFactory scopeFactory,
         ILoggerPort loggerEventGrid,
-        IHttpClientFactory httpClientFactory,
-        IConfiguration configuration)
+        IServicioCatalogos servicioCatalogos,
+        IConfiguration configuration,
+        ILogger<ConsultarVentasCompletasOrquestadoCasoDeUso>? loggerConsola = null)
     {
-        _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso 
-            ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
-        _consultarDireccionesBienesActivasCasoDeUso = consultarDireccionesBienesActivasCasoDeUso 
-            ?? throw new ArgumentNullException(nameof(consultarDireccionesBienesActivasCasoDeUso));
+        _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
+        _loggerConsola = loggerConsola;
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
     }
 
@@ -59,6 +59,12 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
                 { "Pagina", request.Pagina?.ToString() ?? "null" },
                 { "TamanoPagina", request.TamanoPagina?.ToString() ?? "null" }
             });
+            _loggerConsola?.LogInformation(
+                "Ventas.Flujo: consulta ventas completas iniciada | Paginada={Paginada}, NumeroIdentificacion={NumeroIdentificacion}, Pagina={Pagina}, TamanoPagina={TamanoPagina}",
+                request.Pagina.HasValue && request.TamanoPagina.HasValue,
+                request.Filtros?.NumeroIdentificacion ?? "(null)",
+                request.Pagina?.ToString() ?? "(null)",
+                request.TamanoPagina?.ToString() ?? "(null)");
 
             // Normalizar request con IdCompania del usuario
             var filtrosNormalizados = NormalizarRequest(request.Filtros, request.IdCompaniaUsuario);
@@ -74,9 +80,14 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
                 { "IdClienteTipoTitular", filtrosNormalizados.IdClienteTipoTitular?.ToString() ?? "null" }
             });
 
-            // Consultar ventas completas
-            var respuestaRepositorio = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(
-                filtrosNormalizados, request.Pagina, request.TamanoPagina, cancellationToken);
+            // Consultar ventas completas en un scope propio para no compartir DbContext con validaciones (evita concurrencia)
+            RespuestaConsultaRepositorio<VentaCompletaDto> respuestaRepositorio;
+            using (var scopeVentas = _scopeFactory.CreateScope())
+            {
+                var consultarVentasCompletas = scopeVentas.ServiceProvider.GetRequiredService<ConsultarVentasCompletasCasoDeUso>();
+                respuestaRepositorio = await consultarVentasCompletas.EjecutarAsync(
+                    filtrosNormalizados, request.Pagina, request.TamanoPagina, cancellationToken);
+            }
 
             _loggerEventGrid.Info("Respuesta del caso de uso obtenida", new Dictionary<string, string>
             {
@@ -85,7 +96,7 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
                 { "EsPaginada", respuestaRepositorio.EsPaginada.ToString() }
             });
 
-            // Calcular validaciones solo si se consultó por número de identificación
+            // Calcular validaciones solo si se consultó por número de identificación (direcciones y plan usan scopes propios)
             ValidacionesVentasCliente validaciones = new();
             if (!string.IsNullOrWhiteSpace(filtrosNormalizados.NumeroIdentificacion))
             {
@@ -206,7 +217,8 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
         !string.IsNullOrWhiteSpace(direccion) && direccion != "DIRECCIÓN NO ESPECIFICADA";
 
     /// <summary>
-    /// Consulta y combina las direcciones de bienes activas desde el endpoint
+    /// Consulta y combina las direcciones de bienes activas desde el endpoint.
+    /// Usa un scope nuevo para evitar compartir DbContext con la consulta de ventas (concurrencia).
     /// </summary>
     private async Task CombinarDireccionesDelEndpointAsync(
         List<string> direccionesBienes,
@@ -220,15 +232,17 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
             IdCompania = idCompania
         };
 
-        var resultadoDirecciones = await _consultarDireccionesBienesActivasCasoDeUso.EjecutarAsync(
-            requestDirecciones, cancellationToken);
-
-        if (!resultadoDirecciones.EsExitoso || resultadoDirecciones.Valor?.Direcciones == null)
+        ConsultarDireccionesBienesActivasResponse? valorDirecciones;
+        using (var scope = _scopeFactory.CreateScope())
         {
-            return;
+            var consultarDirecciones = scope.ServiceProvider.GetRequiredService<ConsultarDireccionesBienesActivasCasoDeUso>();
+            var resultadoDirecciones = await consultarDirecciones.EjecutarAsync(requestDirecciones, cancellationToken);
+            if (!resultadoDirecciones.EsExitoso || resultadoDirecciones.Valor?.Direcciones == null)
+                return;
+            valorDirecciones = resultadoDirecciones.Valor;
         }
 
-        var direccionesValidas = resultadoDirecciones.Valor.Direcciones
+        var direccionesValidas = valorDirecciones.Direcciones
             .Where(d => EsDireccionValida(d) && !direccionesBienes.Contains(d));
         direccionesBienes.AddRange(direccionesValidas);
     }
@@ -358,7 +372,7 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
     }
 
     /// <summary>
-    /// Obtiene el nombre del plan desde el API de catálogos usando el idPlan de la venta
+    /// Obtiene el nombre del plan desde el servicio de catálogos (gRPC) usando el idPlan de la venta
     /// </summary>
     private async Task<string?> ObtenerNombrePlanAsync(
         int idPlan,
@@ -368,26 +382,54 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
     {
         try
         {
-            var catalogosBaseUrl = _configuration["CatalogosApi:BaseUrl"];
-            if (string.IsNullOrWhiteSpace(catalogosBaseUrl))
+            var idSponsor = idSponsorRequest ?? _configuration.GetValue<long>("CatalogosApi:DefaultSponsorId", 9L);
+
+            _loggerEventGrid.Info(
+                "Consultando planes completos vía gRPC para obtener nombre del plan",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdPlan, idPlan.ToString() },
+                    { ClaveLogIdProducto, idProducto.ToString() },
+                    { "IdSponsor", idSponsor.ToString() }
+                });
+            _loggerConsola?.LogInformation(
+                "Ventas.Flujo: llamando catálogos planes (gRPC) | IdPlan={IdPlan}, IdSponsor={IdSponsor}",
+                idPlan,
+                idSponsor);
+
+            var planes = await _servicioCatalogos.ObtenerPlanesCompletosAsync(idSponsor, cancellationToken);
+
+            _loggerConsola?.LogInformation(
+                "Ventas.Flujo: respuesta catálogos planes (gRPC) | CantidadPlanes={Cantidad}, IdPlanBuscado={IdPlan}",
+                planes?.Count ?? 0,
+                idPlan);
+
+            if (planes != null && planes.TryGetValue(idPlan, out var info) && !string.IsNullOrWhiteSpace(info.PlanNombre))
             {
-                throw new InvalidOperationException(
-                    "La configuración 'CatalogosApi:BaseUrl' no está definida. " +
-                    "Debe configurarse en appsettings.json o en las variables de entorno.");
+                _loggerEventGrid.Info(
+                    "Nombre del plan obtenido desde catálogos (gRPC)",
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLogIdPlan, idPlan.ToString() },
+                        { "NombrePlan", info.PlanNombre },
+                        { ClaveLogIdProducto, idProducto.ToString() }
+                    });
+                return info.PlanNombre;
             }
 
-            var idSponsor = idSponsorRequest ?? _configuration.GetValue<long>("CatalogosApi:DefaultSponsorId", 9L);
-            
-            RegistrarLogInicioCatalogos(idPlan, idProducto, idSponsorRequest, idSponsor, catalogosBaseUrl);
-            
-            var response = await ConsultarPlanesDesdeApiAsync(catalogosBaseUrl, idSponsor, cancellationToken);
-            
-            return await ProcesarRespuestaPlanesAsync(response, idPlan, idProducto, cancellationToken);
+            _loggerEventGrid.Warning(
+                $"Plan con ID {idPlan} no encontrado en la respuesta de catálogos (gRPC)",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdPlan, idPlan.ToString() },
+                    { ClaveLogIdProducto, idProducto.ToString() },
+                    { "TotalPlanes", planes?.Count.ToString() ?? "0" }
+                });
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                $"No se pudo obtener el nombre del plan {idPlan} desde el API de catálogos",
+                $"No se pudo obtener el nombre del plan {idPlan} desde el servicio de catálogos",
                 ex,
                 new Dictionary<string, string>
                 {
@@ -399,207 +441,4 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
 
         return null;
     }
-
-    /// <summary>
-    /// Registra el log de inicio de la consulta al API de catálogos
-    /// </summary>
-    private void RegistrarLogInicioCatalogos(int idPlan, int idProducto, long? idSponsorRequest, long idSponsor, string catalogosBaseUrl)
-    {
-        _loggerEventGrid.Info(
-            "Iniciando consulta al API de catálogos para obtener nombre del plan",
-            new Dictionary<string, string>
-            {
-                { ClaveLogIdPlan, idPlan.ToString() },
-                { ClaveLogIdProducto, idProducto.ToString() },
-                { "IdSponsorRequest", idSponsorRequest?.ToString() ?? "null (usando default)" },
-                { "IdSponsorFinal", idSponsor.ToString() },
-                { "CatalogosBaseUrl", catalogosBaseUrl }
-            });
-    }
-
-    /// <summary>
-    /// Consulta los planes desde el API de catálogos
-    /// </summary>
-    private async Task<HttpResponseMessage> ConsultarPlanesDesdeApiAsync(
-        string catalogosBaseUrl,
-        long idSponsor,
-        CancellationToken cancellationToken)
-    {
-        var httpClient = _httpClientFactory.CreateClient();
-        httpClient.BaseAddress = new Uri(catalogosBaseUrl);
-        httpClient.Timeout = TimeSpan.FromSeconds(5);
-
-        var url = $"/api/catalogos/v1/catalogo/planes?idSponsor={idSponsor}";
-
-        _loggerEventGrid.Info(
-            "Enviando request al API de catálogos",
-            new Dictionary<string, string>
-            {
-                { "Url", url },
-                { "IdSponsor", idSponsor.ToString() }
-            });
-
-        var response = await httpClient.GetAsync(url, cancellationToken);
-        
-        _loggerEventGrid.Info(
-            "Respuesta recibida del API de catálogos",
-            new Dictionary<string, string>
-            {
-                { "StatusCode", ((int)response.StatusCode).ToString() },
-                { "IsSuccessStatusCode", response.IsSuccessStatusCode.ToString() }
-            });
-
-        return response;
-    }
-
-    /// <summary>
-    /// Procesa la respuesta del API de catálogos y extrae el nombre del plan
-    /// </summary>
-    private async Task<string?> ProcesarRespuestaPlanesAsync(
-        HttpResponseMessage response,
-        int idPlan,
-        int idProducto,
-        CancellationToken cancellationToken)
-    {
-        if (!response.IsSuccessStatusCode)
-        {
-            await RegistrarErrorRespuestaApiAsync(response, idPlan, idProducto, cancellationToken);
-            return null;
-        }
-
-        var respuestaApi = await DeserializarRespuestaPlanesAsync(response, cancellationToken);
-        
-        if (respuestaApi?.Data == null || respuestaApi.Data.Count == 0)
-        {
-            await RegistrarWarningRespuestaSinPlanesAsync(response, idPlan, idProducto, cancellationToken);
-            return null;
-        }
-
-        return BuscarNombrePlanEnRespuesta(respuestaApi.Data, idPlan, idProducto);
-    }
-
-    /// <summary>
-    /// Deserializa la respuesta JSON del API de catálogos
-    /// </summary>
-    private async Task<RespuestaApi<List<PlanDto>>?> DeserializarRespuestaPlanesAsync(
-        HttpResponseMessage response,
-        CancellationToken cancellationToken)
-    {
-        var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        var respuestaApi = await response.Content.ReadFromJsonAsync<RespuestaApi<List<PlanDto>>>(jsonOptions, cancellationToken);
-        
-        _loggerEventGrid.Info(
-            "Deserialización de respuesta del API de catálogos",
-            new Dictionary<string, string>
-            {
-                { "RespuestaApiEsNull", (respuestaApi == null).ToString() },
-                { "DataEsNull", (respuestaApi?.Data == null).ToString() },
-                { "TotalPlanes", respuestaApi?.Data?.Count.ToString() ?? "0" }
-            });
-
-        return respuestaApi;
-    }
-
-    /// <summary>
-    /// Busca el nombre del plan en la lista de planes deserializada
-    /// </summary>
-    private string? BuscarNombrePlanEnRespuesta(List<PlanDto> planes, int idPlan, int idProducto)
-    {
-        var plan = planes.FirstOrDefault(p => p.PlanId == idPlan);
-        
-        _loggerEventGrid.Info(
-            "Búsqueda del plan en la respuesta",
-            new Dictionary<string, string>
-            {
-                { "IdPlanBuscado", idPlan.ToString() },
-                { "PlanEncontrado", (plan != null).ToString() },
-                { "NombrePlan", plan?.PlanName ?? "N/A" },
-                { "IdsPlanesDisponibles", string.Join(",", planes.Select(p => p.PlanId.ToString())) }
-            });
-        
-        if (plan != null && !string.IsNullOrWhiteSpace(plan.PlanName))
-        {
-            _loggerEventGrid.Info(
-                "Nombre del plan obtenido exitosamente",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogIdPlan, idPlan.ToString() },
-                    { "NombrePlan", plan.PlanName },
-                    { ClaveLogIdProducto, idProducto.ToString() }
-                });
-            return plan.PlanName;
-        }
-
-        _loggerEventGrid.Warning(
-            $"Plan con ID {idPlan} no encontrado en la respuesta del API de catálogos",
-            new Dictionary<string, string>
-            {
-                { ClaveLogIdPlan, idPlan.ToString() },
-                { ClaveLogIdProducto, idProducto.ToString() },
-                { "TotalPlanes", planes.Count.ToString() },
-                { "IdsPlanesDisponibles", string.Join(",", planes.Select(p => p.PlanId.ToString())) }
-            });
-
-        return null;
-    }
-
-    /// <summary>
-    /// Registra el error cuando el API de catálogos responde con código de error
-    /// </summary>
-    private async Task RegistrarErrorRespuestaApiAsync(
-        HttpResponseMessage response,
-        int idPlan,
-        int idProducto,
-        CancellationToken cancellationToken)
-    {
-        var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-        _loggerEventGrid.Error(
-            $"Error al consultar el API de catálogos. Status: {response.StatusCode}",
-            null,
-            new Dictionary<string, string>
-            {
-                { ClaveLogIdPlan, idPlan.ToString() },
-                { ClaveLogIdProducto, idProducto.ToString() },
-                { "StatusCode", ((int)response.StatusCode).ToString() },
-                { "ErrorContent", TruncarContenido(errorContent) }
-            });
-    }
-
-    /// <summary>
-    /// Registra warning cuando la respuesta del API no contiene planes
-    /// </summary>
-    private async Task RegistrarWarningRespuestaSinPlanesAsync(
-        HttpResponseMessage response,
-        int idPlan,
-        int idProducto,
-        CancellationToken cancellationToken)
-    {
-        var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-        _loggerEventGrid.Warning(
-            "La respuesta del API de catálogos no contiene planes",
-            new Dictionary<string, string>
-            {
-                { ClaveLogIdPlan, idPlan.ToString() },
-                { ClaveLogIdProducto, idProducto.ToString() },
-                { "ResponseContent", TruncarContenido(responseContent) }
-            });
-    }
-
-    /// <summary>
-    /// Trunca el contenido a máximo 500 caracteres para logging
-    /// </summary>
-    private static string TruncarContenido(string contenido) =>
-        contenido.Length > 500 ? contenido[..500] : contenido;
-
-    /// <summary>
-    /// DTO temporal para deserializar la respuesta del API de catálogos
-    /// La respuesta es un array directo de planes con la estructura de Affinity
-    /// </summary>
-    private sealed record PlanDto(
-        [property: System.Text.Json.Serialization.JsonPropertyName("plan_id")] int PlanId,
-        [property: System.Text.Json.Serialization.JsonPropertyName("plan_name")] string PlanName,
-        [property: System.Text.Json.Serialization.JsonPropertyName("product_id")] int ProductId,
-        [property: System.Text.Json.Serialization.JsonPropertyName("product_name")] string? ProductName,
-        [property: System.Text.Json.Serialization.JsonPropertyName("product_group_id")] int? ProductGroupId,
-        [property: System.Text.Json.Serialization.JsonPropertyName("product_group_name")] string? ProductGroupName);
 }

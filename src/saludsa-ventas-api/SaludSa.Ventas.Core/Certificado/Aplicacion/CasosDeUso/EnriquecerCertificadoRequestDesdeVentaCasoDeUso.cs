@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -18,6 +19,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     private readonly IDependenciasServiciosObtencionDatos _serviciosObtencionDatos;
     private readonly IConstruccionRequestServicio _construccionRequestServicio;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly ILogger<EnriquecerCertificadoRequestDesdeVentaCasoDeUso>? _loggerConsola;
     private readonly IDependenciasAdicionalesEnriquecerCertificado _dependenciasAdicionales;
     private readonly IObtenerDatosAdicionalesFactory _obtenerDatosAdicionalesFactory;
     private readonly IObtencionDatosAgenciaAsesorServicio _obtencionDatosAgenciaAsesor;
@@ -25,13 +27,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     /// <summary>
     /// Inicializa una nueva instancia del caso de uso para enriquecer un request de certificado desde una venta existente
     /// </summary>
-    /// <param name="repositorios">Dependencias de repositorios de certificado</param>
-    /// <param name="serviciosObtencionDatos">Servicios de obtención de datos asociados a la venta</param>
-    /// <param name="construccionRequestServicio">Servicio para construir el request enriquecido</param>
-    /// <param name="loggerEventGrid">Logger para registrar excepciones</param>
-    /// <param name="dependenciasAdicionales">Dependencias adicionales necesarias para el enriquecimiento</param>
-    /// <param name="obtenerDatosAdicionalesFactory">Factory para obtener el caso de uso de datos adicionales según tipo de plan</param>
-    /// <param name="obtencionDatosAgenciaAsesor">Servicio para obtener datos de agencia, asesor e inmueble</param>
+    /// <param name="loggerConsola">Opcional: logger para escribir en consola (p. ej. ILogger de ASP.NET Core).</param>
     public EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
         IDependenciasRepositoriosCertificado repositorios,
         IDependenciasServiciosObtencionDatos serviciosObtencionDatos,
@@ -39,12 +35,14 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         ILoggerPort loggerEventGrid,
         IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales,
         IObtenerDatosAdicionalesFactory obtenerDatosAdicionalesFactory,
-        IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor)
+        IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor,
+        ILogger<EnriquecerCertificadoRequestDesdeVentaCasoDeUso>? loggerConsola = null)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
         _construccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _loggerConsola = loggerConsola;
         _dependenciasAdicionales = dependenciasAdicionales ?? throw new ArgumentNullException(nameof(dependenciasAdicionales));
         _obtenerDatosAdicionalesFactory = obtenerDatosAdicionalesFactory ?? throw new ArgumentNullException(nameof(obtenerDatosAdicionalesFactory));
         _obtencionDatosAgenciaAsesor = obtencionDatosAgenciaAsesor ?? throw new ArgumentNullException(nameof(obtencionDatosAgenciaAsesor));
@@ -55,34 +53,67 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         GenerarCertificadoDesdeVentaRequest request,
         CancellationToken cancellationToken = default)
     {
+        _loggerEventGrid.Info(
+            "Certificado.Flujo (generar-desde-venta): inicio enriquecimiento sin registro",
+            new Dictionary<string, string> { { "IdVentas", request.IdVentas.ToString() } });
+        _loggerConsola?.LogInformation(
+            "Certificado.Flujo (generar-desde-venta): inicio enriquecimiento sin registro | IdVentas={IdVentas}",
+            request.IdVentas);
+
         // Fase 1: obtener datos básicos de la venta (internamente paraleliza titular + interviniente)
         var datosBasicos = await ObtenerDatosBasicosVentaAsync(request, cancellationToken);
         
-        // Fase 2: documento/pago e información del plan son independientes entre sí
-        var datosDocumentoYPagoTask = ObtenerDatosDocumentoYPagoAsync(request.IdVentas, datosBasicos.Venta, cancellationToken);
-        var informacionPlanTask = ObtenerInformacionPlanAsync(datosBasicos.Venta, datosBasicos.IdEmpresa, cancellationToken);
+        // Fase 2: secuencial para evitar uso concurrente del mismo DbContext
+        var datosDocumentoYPago = await ObtenerDatosDocumentoYPagoAsync(request.IdVentas, datosBasicos.Venta, cancellationToken);
+        var informacionPlan = await ObtenerInformacionPlanAsync(datosBasicos.Venta, datosBasicos.IdEmpresa, cancellationToken);
 
-        await Task.WhenAll(datosDocumentoYPagoTask, informacionPlanTask);
+        var tipoPlanTexto = informacionPlan.EsPersona ? "Persona" : "Bienes";
+        _loggerEventGrid.Info(
+            "Certificado.Flujo (generar-desde-venta): tipo de plan resuelto",
+            new Dictionary<string, string>
+            {
+                { "IdVentas", request.IdVentas.ToString() },
+                { "TipoPlan", tipoPlanTexto },
+                { "NombrePlan", informacionPlan.NombrePlan ?? "(null)" }
+            });
+        _loggerConsola?.LogInformation(
+            "Certificado.Flujo (generar-desde-venta): tipo de plan = {TipoPlan} | IdVentas={IdVentas}, NombrePlan={NombrePlan}",
+            tipoPlanTexto,
+            request.IdVentas,
+            informacionPlan.NombrePlan ?? "(null)");
 
-        var datosDocumentoYPago = await datosDocumentoYPagoTask;
-        var informacionPlan = await informacionPlanTask;
-        
-        // Fase 3: datos adicionales (dependen del tipo de plan) + datos agencia/asesor/inmueble (en paralelo)
+        // Fase 3: secuencial para evitar uso concurrente del mismo DbContext (datos adicionales y agencia/asesor usan repos)
+        string datosAdicionalesFlujo;
+        if (!informacionPlan.EsPersona)
+            datosAdicionalesFlujo = "Bienes";
+        else if (datosBasicos.IdTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes)
+            datosAdicionalesFlujo = "Persona (contratante distinto del titular)";
+        else
+            datosAdicionalesFlujo = "Persona (contratante igual al titular)";
+
+        _loggerEventGrid.Info(
+            "Certificado.Flujo (generar-desde-venta): datos adicionales",
+            new Dictionary<string, string> { { "IdVentas", request.IdVentas.ToString() }, { "Flujo", datosAdicionalesFlujo } });
+        _loggerConsola?.LogInformation(
+            "Certificado.Flujo (generar-desde-venta): datos adicionales = {Flujo} | IdVentas={IdVentas}",
+            datosAdicionalesFlujo,
+            request.IdVentas);
+
         var casoDeUsoAdicionales = _obtenerDatosAdicionalesFactory.ObtenerCasoDeUso(
             informacionPlan.EsPersona,
             datosBasicos.IdTipoCliente);
         
-        var datosAdicionalesTask = casoDeUsoAdicionales.ObtenerDatosAdicionalesAsync(
+        var datosAdicionales = await casoDeUsoAdicionales.ObtenerDatosAdicionalesAsync(
             datosBasicos.Venta,
             datosBasicos.DatosTitular,
             cancellationToken);
-        var datosAgenciaAsesorTask = _obtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(
+        var datosAgenciaAsesor = await _obtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(
             datosBasicos.Venta, cancellationToken);
 
-        await Task.WhenAll(datosAdicionalesTask, datosAgenciaAsesorTask);
-
-        var datosAdicionales = await datosAdicionalesTask;
-        var datosAgenciaAsesor = await datosAgenciaAsesorTask;
+        // Para planes de bienes: dirección asegurada del inmueble (no la del asegurado/solicitante)
+        string? direccionAsegurada = null;
+        if (!informacionPlan.EsPersona)
+            direccionAsegurada = await ObtenerDireccionAseguradaDesdeInmuebleAsync(request.IdVentas, cancellationToken);
         
         // Fase 4: construir el request enriquecido
         var datosRequest = new DatosRequestEnriquecidoDesdeVenta(
@@ -110,6 +141,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             AseguradoIdentificacion: datosAdicionales.AseguradoIdentificacion,
             SolicitanteDireccion: datosAdicionales.SolicitanteDireccion,
             SolicitanteEmail: datosAdicionales.SolicitanteEmail,
+            DireccionAsegurada: direccionAsegurada,
             CiudadAgencia: datosAgenciaAsesor.CiudadAgencia,
             NombreAsesor: datosAgenciaAsesor.NombreAsesor,
             TipoEstructura: datosAgenciaAsesor.TipoEstructura,
@@ -213,5 +245,35 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         }
         
         return (esPersona, nombrePlan, isContentCovered, isStructureCovered, htmlCoberturas);
+    }
+
+    /// <summary>
+    /// Obtiene la dirección asegurada del inmueble (CallePrincipal, CalleSecundaria, Sector) desde Ventas.Inmuebles.
+    /// Solo aplica para planes de bienes.
+    /// </summary>
+    private async Task<string?> ObtenerDireccionAseguradaDesdeInmuebleAsync(Guid idVentas, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var inmueble = await _dependenciasAdicionales.InmuebleRepositorio.ObtenerPorIdVentasAsync(
+                idVentas, cancellationToken);
+
+            if (inmueble == null)
+            {
+                _loggerEventGrid.Info("Certificado.DireccionAsegurada: sin inmueble", new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
+                return null;
+            }
+
+            var direccionAsegurada = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
+            _loggerEventGrid.Info("Certificado.DireccionAsegurada", new Dictionary<string, string> { { "IdVentas", idVentas.ToString() }, { "Valor", direccionAsegurada ?? "(null)" } });
+            return direccionAsegurada;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener dirección asegurada desde inmueble",
+                ex);
+            return null;
+        }
     }
 }

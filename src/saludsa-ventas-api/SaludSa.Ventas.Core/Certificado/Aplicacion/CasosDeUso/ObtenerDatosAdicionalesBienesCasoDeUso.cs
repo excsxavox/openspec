@@ -100,6 +100,7 @@ public class ObtenerDatosAdicionalesBienesCasoDeUso : IObtenerDatosAdicionalesBi
             ObtenerGuidTipoContactoDesdeCatalogoAsync,
             ObtenerNombreCiudadDesdeCatalogoAsync,
             _loggerEventGrid,
+            loggerConsola: null,
             cancellationToken);
     }
 
