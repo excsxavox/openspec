@@ -7,6 +7,8 @@ using SaludSa.Compartido.Logging.KeyVault;
 
 namespace SaludSa.Compartido.PruebasUnitarias.Logging.KeyVault;
 
+#pragma warning disable CS8601 // Asignación en callbacks Moq TryGetValue (out): valores de prueba controlados
+
 /// <summary>
 /// Pruebas unitarias para <see cref="ServicioKeyVault"/>.
 /// Nota: Algunos tests requieren mocking complejo de Azure SDK. Se enfocan en validaciones y casos básicos.
@@ -165,12 +167,11 @@ public class ServicioKeyVaultPruebasUnitarias
         var mockCacheEntry = new Mock<ICacheEntry>();
         mockCacheEntry.Setup(e => e.Value).Returns(valorCache);
 
-        object cacheValue = valorCache;
         _mockCache
             .Setup(c => c.TryGetValue(cacheKey, out It.Ref<object>.IsAny))
             .Returns((string key, out object? value) =>
             {
-                value = cacheValue!;
+                value = valorCache; // const string, no nulo
                 return true;
             });
 
@@ -319,12 +320,11 @@ public class ServicioKeyVaultPruebasUnitarias
         const string valorCache = "valor-existente";
         var cacheKey = $"kv_{nombreSecreto}";
 
-        object cacheValue = valorCache;
         _mockCache
             .Setup(c => c.TryGetValue(cacheKey, out It.Ref<object>.IsAny))
             .Returns((string key, out object? value) =>
             {
-                value = cacheValue!;
+                value = valorCache; // const string, no nulo
                 return true;
             });
 
@@ -356,8 +356,8 @@ public class ServicioKeyVaultPruebasUnitarias
             .Setup(c => c.TryGetValue(cacheKey, out It.Ref<object>.IsAny))
             .Returns((string key, out object? value) =>
             {
-                value = null!;
-                return false; // No existe en cache
+                value = null!; // Simular "no existe en cache"
+                return false;
             });
 
         var servicio = CrearServicioConMockBasico();
@@ -389,3 +389,5 @@ public class ServicioKeyVaultPruebasUnitarias
 
     #endregion
 }
+
+#pragma warning restore CS8601
