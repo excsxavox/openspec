@@ -48,26 +48,12 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         GenerarCertificadoDesdeVentaRequest request,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info(
-            "Certificado.Flujo (generar-desde-venta): inicio enriquecimiento sin registro",
-            new Dictionary<string, string> { { "IdVentas", request.IdVentas.ToString() } });
-
         // Fase 1: obtener datos básicos de la venta (internamente paraleliza titular + interviniente)
         var datosBasicos = await ObtenerDatosBasicosVentaAsync(request, cancellationToken);
         
         // Fase 2: secuencial para evitar uso concurrente del mismo DbContext
         var datosDocumentoYPago = await ObtenerDatosDocumentoYPagoAsync(request.IdVentas, datosBasicos.Venta, cancellationToken);
         var informacionPlan = await ObtenerInformacionPlanAsync(datosBasicos.Venta, datosBasicos.IdEmpresa, cancellationToken);
-
-        var tipoPlanTexto = informacionPlan.EsPersona ? "Persona" : "Bienes";
-        _loggerEventGrid.Info(
-            "Certificado.Flujo (generar-desde-venta): tipo de plan resuelto",
-            new Dictionary<string, string>
-            {
-                { "IdVentas", request.IdVentas.ToString() },
-                { "TipoPlan", tipoPlanTexto },
-                { "NombrePlan", informacionPlan.NombrePlan ?? "(null)" }
-            });
 
         // Fase 3: secuencial para evitar uso concurrente del mismo DbContext (datos adicionales y agencia/asesor usan repos)
         string datosAdicionalesFlujo;
@@ -77,10 +63,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             datosAdicionalesFlujo = "Persona (contratante distinto del titular)";
         else
             datosAdicionalesFlujo = "Persona (contratante igual al titular)";
-
-        _loggerEventGrid.Info(
-            "Certificado.Flujo (generar-desde-venta): datos adicionales",
-            new Dictionary<string, string> { { "IdVentas", request.IdVentas.ToString() }, { "Flujo", datosAdicionalesFlujo } });
 
         var casoDeUsoAdicionales = _obtenerDatosAdicionalesFactory.ObtenerCasoDeUso(
             informacionPlan.EsPersona,

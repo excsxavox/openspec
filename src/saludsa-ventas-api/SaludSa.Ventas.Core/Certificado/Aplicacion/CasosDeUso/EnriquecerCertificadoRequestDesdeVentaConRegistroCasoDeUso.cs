@@ -13,6 +13,9 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     : IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio
 {
+    private const string ClaveLoggingIdVentas = "IdVentas";
+    private const string ValorNullLog = "(null)";
+
     private readonly IDependenciasRepositoriosCertificado _repositorios;
     private readonly IDependenciasServiciosObtencionDatos _serviciosObtencionDatos;
     private readonly IRegistroAffinityServicio _registroAffinityServicio;
@@ -56,26 +59,12 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         Guid? idCompaniaDelToken,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info(
-            "Certificado.Flujo: inicio enriquecimiento con registro",
-            new Dictionary<string, string> { { "IdVentas", request.IdVentas.ToString() } });
-
         var venta = await ObtenerVentaAsync(request.IdVentas, cancellationToken);
         var idEmpresa = await ObtenerIdEmpresaDesdeTokenAsync(idCompaniaDelToken, venta.IdVentas, cancellationToken);
 
         // Fase 1: secuencial para evitar uso concurrente del DbContext (plan fallback usa InmuebleRepositorio)
         var datosTitular = await ObtenerDatosTitularAsync(venta.IdClienteTipoTitular, cancellationToken);
         var plan = await ObtenerTipoPlanYNombreDesdeCatalogoAsync(idEmpresa, venta, cancellationToken);
-
-        var tipoPlanTexto = plan.EsPersona ? "Persona" : "Bienes";
-        _loggerEventGrid.Info(
-            "Certificado.Flujo: tipo de plan resuelto",
-            new Dictionary<string, string>
-            {
-                { "IdVentas", request.IdVentas.ToString() },
-                { "TipoPlan", tipoPlanTexto },
-                { "NombrePlan", plan.NombrePlanDesdeCatalogo ?? "(null)" }
-            });
 
         var coberturas = await ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, cancellationToken);
 
@@ -110,16 +99,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             datosAgenciaAsesor,
             direccionAsegurada);
         var datosRequestConRegistro = ConstruirDatosRequestConRegistro(ctx);
-
-        _loggerEventGrid.Info(
-            "Certificado.Request: contacto enviado a plantilla (@prmemail, @prmdireccion)",
-            new Dictionary<string, string>
-            {
-                { "IdVentas", request.IdVentas.ToString() },
-                { "SolicitanteEmail", datosRequestConRegistro.SolicitanteEmail ?? "(null)" },
-                { "AseguradoEmail", datosRequestConRegistro.AseguradoEmail ?? "(null)" },
-                { "SolicitanteDireccion", datosRequestConRegistro.SolicitanteDireccion ?? "(null)" }
-            });
 
         return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
     }
@@ -232,18 +211,11 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         CancellationToken cancellationToken)
     {
         if (!esPersona)
-        {
-            _loggerEventGrid.Info("Certificado.Flujo: datos adicionales = Bienes", new Dictionary<string, string> { { "IdVentas", venta.IdVentas.ToString() } });
             return await ObtenerDatosAdicionalesParaBienesAsync(venta, cancellationToken);
-        }
 
         if (idTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes)
-        {
-            _loggerEventGrid.Info("Certificado.Flujo: datos adicionales = Persona (contratante distinto del titular)", new Dictionary<string, string> { { "IdVentas", venta.IdVentas.ToString() } });
             return await ObtenerDatosAdicionalesParaPersonaContratanteDiferenteAsync(venta, datosTitular, cancellationToken);
-        }
 
-        _loggerEventGrid.Info("Certificado.Flujo: datos adicionales = Persona (contratante igual al titular)", new Dictionary<string, string> { { "IdVentas", venta.IdVentas.ToString() } });
         return await ObtenerDatosAdicionalesParaPersonaContratanteIgualAsync(venta, datosTitular, cancellationToken);
     }
 
@@ -423,12 +395,12 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
 
             if (inmueble == null)
             {
-                _loggerEventGrid.Info("Certificado.DireccionAsegurada: sin inmueble", new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
+                _loggerEventGrid.Info("Certificado.DireccionAsegurada: sin inmueble", new Dictionary<string, string> { { ClaveLoggingIdVentas, idVentas.ToString() } });
                 return null;
             }
 
             var direccionAsegurada = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
-            _loggerEventGrid.Info("Certificado.DireccionAsegurada", new Dictionary<string, string> { { "IdVentas", idVentas.ToString() }, { "Valor", direccionAsegurada ?? "(null)" } });
+            _loggerEventGrid.Info("Certificado.DireccionAsegurada", new Dictionary<string, string> { { ClaveLoggingIdVentas, idVentas.ToString() }, { "Valor", direccionAsegurada ?? ValorNullLog } });
             return direccionAsegurada;
         }
         catch (Exception ex)

@@ -32,83 +32,18 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
         var diccionario = ConstructorDiccionarioVariables.Construir(request, urlBaseCdn);
 
         // Resolver todos los valores una sola vez (evita que un valor con @ sea reemplazado por otra variable del catálogo, p. ej. @saludsa dentro del email)
-        var valoresResueltos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var kvp in diccionario)
-        {
-            if (!EsVariableDePlan(kvp.Key))
-                valoresResueltos[kvp.Key] = kvp.Value();
-        }
+        var valoresResueltos = diccionario
+            .Where(kvp => !EsVariableDePlan(kvp.Key))
+            .ToDictionary(kvp => kvp.Key, kvp => kvp.Value(), StringComparer.OrdinalIgnoreCase);
 
-        // Placeholder opaco (sin código de variable) para que reemplazos de variables más cortas
-        // (p. ej. @prmNombres) no corrompan el placeholder de variables más largas (p. ej. @prmNombresAsegurado).
         const string PREFIJO_PLACEHOLDER = "{{CERT_PLH_";
         const string SUFIJO_PLACEHOLDER = "_PLH}}";
 
-        var codigosCatalogoActivas = catalogo.Variables
-            .Where(v => v.EstaActiva)
-            .Select(v => ConstructorDiccionarioVariables.NormalizarCodigoVariable(v.CodigoVariable))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        var codigosCatalogoInactivas = catalogo.Variables
-            .Where(v => !v.EstaActiva)
-            .Select(v => ConstructorDiccionarioVariables.NormalizarCodigoVariable(v.CodigoVariable))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var todasLasVariables = codigosCatalogoActivas
-            .Union(diccionario.Keys.Where(k => !codigosCatalogoInactivas.Contains(k)), StringComparer.OrdinalIgnoreCase)
-            .OrderByDescending(x => x.Length)
-            .ToList();
+        var todasLasVariables = ObtenerTodasLasVariablesOrdenadas(catalogo, diccionario);
+        var (resultadoPaso1, reemplazosPaso2) = AplicarPlaceholdersOpacos(html, todasLasVariables, valoresResueltos, PREFIJO_PLACEHOLDER, SUFIJO_PLACEHOLDER);
 
-        var resultado = html;
-        var reemplazosPaso2 = new List<(string Placeholder, string Valor)>();
-
-        // Obtener clave canónica por variable (la del diccionario)
-        string? ObtenerClaveCanonica(string codigo)
-        {
-            return valoresResueltos.Keys.FirstOrDefault(k =>
-                string.Equals(k, codigo, StringComparison.OrdinalIgnoreCase));
-        }
-
-        // Paso 1: reemplazar cada variable por un placeholder opaco (índice) para que nombres cortos no matcheen dentro de largos
-        var indicePlaceholder = 0;
-        foreach (var codigo in todasLasVariables)
-        {
-            if (EsVariableDePlan(codigo))
-                continue;
-
-            var claveCanonica = ObtenerClaveCanonica(codigo);
-            var tieneValor = claveCanonica != null;
-            string reemplazo;
-            if (tieneValor)
-            {
-                var placeholder = PREFIJO_PLACEHOLDER + indicePlaceholder + SUFIJO_PLACEHOLDER;
-                reemplazosPaso2.Add((placeholder, valoresResueltos[claveCanonica!]));
-                reemplazo = placeholder;
-                indicePlaceholder++;
-            }
-            else
-            {
-                reemplazo = string.Empty;
-            }
-
-            resultado = resultado.Replace(codigo, reemplazo, StringComparison.OrdinalIgnoreCase);
-        }
-
-        resultado = MarcarVariablesPlan(resultado, request);
-
-        // Paso 2: reemplazar placeholders opacos por los valores reales
-        foreach (var (placeholder, valor) in reemplazosPaso2)
-            resultado = resultado.Replace(placeholder, valor);
-
-        // Placeholders con formato antiguo (clave o valor dentro) por compatibilidad con plantillas cacheadas
-        foreach (var kvp in valoresResueltos)
-        {
-            var placeholderConClave = PREFIJO_PLACEHOLDER + kvp.Key + SUFIJO_PLACEHOLDER;
-            var placeholderConValor = PREFIJO_PLACEHOLDER + kvp.Value + SUFIJO_PLACEHOLDER;
-            resultado = resultado.Replace(placeholderConClave, kvp.Value);
-            if (!string.IsNullOrEmpty(kvp.Value) && placeholderConValor != placeholderConClave)
-                resultado = resultado.Replace(placeholderConValor, kvp.Value);
-        }
+        var resultado = MarcarVariablesPlan(resultadoPaso1, request);
+        resultado = AplicarValoresPlaceholders(resultado, reemplazosPaso2, valoresResueltos, PREFIJO_PLACEHOLDER, SUFIJO_PLACEHOLDER);
 
         // Limpieza: si la plantilla tenía @prmdireccion seguido de "empresa" (sin espacio), queda "Valorempresa"; quitar el sufijo erróneo
         resultado = QuitarSufijoEmpresaPegadoADireccion(resultado, request.SolicitanteDireccion);
@@ -124,6 +59,95 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
                 return request.DireccionAsegurada;
             return interior;
         });
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Obtiene la lista de códigos de variable (activas del catálogo + del diccionario no inactivas) ordenada por longitud descendente.
+    /// </summary>
+    private static List<string> ObtenerTodasLasVariablesOrdenadas(
+        CatalogoCompleto catalogo,
+        IReadOnlyDictionary<string, Func<string>> diccionario)
+    {
+        var codigosCatalogoActivas = catalogo.Variables
+            .Where(v => v.EstaActiva)
+            .Select(v => ConstructorDiccionarioVariables.NormalizarCodigoVariable(v.CodigoVariable))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var codigosCatalogoInactivas = catalogo.Variables
+            .Where(v => !v.EstaActiva)
+            .Select(v => ConstructorDiccionarioVariables.NormalizarCodigoVariable(v.CodigoVariable))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return codigosCatalogoActivas
+            .Union(diccionario.Keys.Where(k => !codigosCatalogoInactivas.Contains(k)), StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(x => x.Length)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Reemplaza cada variable por un placeholder opaco (índice) para que nombres cortos no matcheen dentro de largos.
+    /// </summary>
+    private static (string Resultado, List<(string Placeholder, string Valor)> ReemplazosPaso2) AplicarPlaceholdersOpacos(
+        string html,
+        List<string> todasLasVariables,
+        IReadOnlyDictionary<string, string> valoresResueltos,
+        string prefijoPlaceholder,
+        string sufijoPlaceholder)
+    {
+        var resultado = html;
+        var reemplazosPaso2 = new List<(string Placeholder, string Valor)>();
+        var indicePlaceholder = 0;
+
+        foreach (var codigo in todasLasVariables)
+        {
+            if (EsVariableDePlan(codigo))
+                continue;
+
+            var claveCanonica = valoresResueltos.Keys.FirstOrDefault(k =>
+                string.Equals(k, codigo, StringComparison.OrdinalIgnoreCase));
+            if (claveCanonica != null)
+            {
+                var placeholder = prefijoPlaceholder + indicePlaceholder + sufijoPlaceholder;
+                reemplazosPaso2.Add((placeholder, valoresResueltos[claveCanonica]));
+                resultado = resultado.Replace(codigo, placeholder, StringComparison.OrdinalIgnoreCase);
+                indicePlaceholder++;
+            }
+            else
+            {
+                resultado = resultado.Replace(codigo, string.Empty, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        return (resultado, reemplazosPaso2);
+    }
+
+    /// <summary>
+    /// Aplica los valores reales a los placeholders opacos y a los de formato antiguo (compatibilidad con plantillas cacheadas).
+    /// </summary>
+    private static string AplicarValoresPlaceholders(
+        string html,
+        List<(string Placeholder, string Valor)> reemplazosPaso2,
+        IReadOnlyDictionary<string, string> valoresResueltos,
+        string prefijoPlaceholder,
+        string sufijoPlaceholder)
+    {
+        var resultado = html;
+        foreach (var (placeholder, valor) in reemplazosPaso2)
+            resultado = resultado.Replace(placeholder, valor);
+
+        foreach (var kvp in valoresResueltos)
+        {
+            var placeholderConClave = prefijoPlaceholder + kvp.Key + sufijoPlaceholder;
+            resultado = resultado.Replace(placeholderConClave, kvp.Value);
+            if (!string.IsNullOrEmpty(kvp.Value))
+            {
+                var placeholderConValor = prefijoPlaceholder + kvp.Value + sufijoPlaceholder;
+                if (placeholderConValor != placeholderConClave)
+                    resultado = resultado.Replace(placeholderConValor, kvp.Value);
+            }
+        }
 
         return resultado;
     }
