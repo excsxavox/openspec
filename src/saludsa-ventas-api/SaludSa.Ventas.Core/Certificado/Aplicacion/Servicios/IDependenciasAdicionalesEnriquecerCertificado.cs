@@ -1,3 +1,4 @@
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
@@ -28,4 +29,14 @@ public interface IDependenciasAdicionalesEnriquecerCertificado
     /// Servicio de catálogos para obtener información de planes (incluyendo propiedades de cobertura)
     /// </summary>
     IServicioCatalogos ServicioCatalogos { get; }
+
+    /// <summary>
+    /// Servicio de usuarios para obtener nombres de lugares y datos de asesores vía gRPC
+    /// </summary>
+    IServicioUsuarios ServicioUsuarios { get; }
+
+    /// <summary>
+    /// Repositorio de inmuebles para obtener datos del inmueble asegurado
+    /// </summary>
+    IInmuebleRepositorio InmuebleRepositorio { get; }
 }

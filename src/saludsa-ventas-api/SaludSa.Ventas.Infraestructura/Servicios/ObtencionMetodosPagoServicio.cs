@@ -9,6 +9,7 @@ using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+using AffinityDtos = SaludSa.Ventas.Infraestructura.Clientes.AffinityDtos;
 using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
 using ClavesJsonInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesJson;
 
@@ -21,15 +22,25 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
 {
     private readonly DependenciasRepositoriosVenta _repositorios;
     private readonly ISeguridadGrpcClient _seguridadGrpcClient;
+    private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Inicializa una nueva instancia del servicio de obtención de métodos de pago
+    /// </summary>
+    /// <param name="repositorios">Dependencias de repositorios de venta</param>
+    /// <param name="seguridadGrpcClient">Cliente gRPC de seguridad para desencriptar datos</param>
+    /// <param name="catalogosGrpcClient">Cliente gRPC de catálogos para resolver tipos de cuenta</param>
+    /// <param name="loggerEventGrid">Logger para registrar excepciones</param>
     public ObtencionMetodosPagoServicio(
         DependenciasRepositoriosVenta repositorios,
         ISeguridadGrpcClient seguridadGrpcClient,
+        ICatalogosGrpcClient catalogosGrpcClient,
         ILoggerPort loggerEventGrid)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
+        _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -297,5 +308,53 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
 
         // Por defecto, si tiene caracteres especiales y es de longitud media, asumir que está encriptado
         return tieneCaracteresEspeciales;
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> ResolverDescripcionTipoCuentaAsync(
+        string? tipoCuentaIdOCodigo,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(tipoCuentaIdOCodigo))
+            return tipoCuentaIdOCodigo;
+
+        var valorNormalizado = tipoCuentaIdOCodigo.Trim();
+
+        if (!long.TryParse(valorNormalizado, out var idTipoCuenta))
+            return tipoCuentaIdOCodigo;
+
+        try
+        {
+            var respuesta = await _catalogosGrpcClient
+                .ObtenerTiposCuentaAsync<AffinityDtos.TipoCuentaDto>(cancellationToken);
+
+            if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count == 0)
+                return tipoCuentaIdOCodigo;
+
+            var tipoCuentaEncontrado = respuesta.Datos
+                .FirstOrDefault(tc => tc.AccountTypeId == idTipoCuenta);
+
+            if (tipoCuentaEncontrado == null)
+                return tipoCuentaIdOCodigo;
+
+            var categoria = tipoCuentaEncontrado.AccountTypeCategoryName?.Trim();
+            var nombre = tipoCuentaEncontrado.AccountTypeName?.Trim();
+
+            if (!string.IsNullOrWhiteSpace(categoria) && !string.IsNullOrWhiteSpace(nombre))
+                return $"{categoria} {nombre}";
+
+            return nombre ?? categoria ?? tipoCuentaIdOCodigo;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al resolver descripción del tipo de cuenta desde catálogo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClavesLoggingInfra.CodigoTipoCuenta, tipoCuentaIdOCodigo }
+                });
+            return tipoCuentaIdOCodigo;
+        }
     }
 }

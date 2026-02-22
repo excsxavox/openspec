@@ -1,6 +1,7 @@
 using AutoMapper;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Infraestructura.Mapping;
@@ -20,7 +21,7 @@ public class ReporteSiniestrosMappingProfile : Profile
                 Poliza: null, // Se mapea con ForMember
                 GrupoProducto: src.GrupoProducto,
                 Producto: src.Producto,
-                Plan: src.Plan,
+                Plan: PlanHelper.NormalizarPlanProducto(src.Plan, src.Producto),
                 ProvinciaSiniestro: src.ProvinciaSiniestro,
                 CiudadSiniestro: src.CiudadSiniestro,
                 NumeroCertificado: src.NumeroCertificado,

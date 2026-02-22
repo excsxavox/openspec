@@ -24,7 +24,9 @@ internal static class DatosClienteMapperHelper
             NumeroIdentificacion = datosClienteCore.NumeroIdentificacion,
             TipoIdentificacion = datosClienteCore.TipoIdentificacion,
             TipoIdentificacion2 = datosClienteCore.TipoIdentificacion2,
-            FechaNacimiento = datosClienteCore.FechaNacimiento
+            FechaNacimiento = datosClienteCore.FechaNacimiento,
+            Genero = datosClienteCore.Genero,
+            Provincia = datosClienteCore.Provincia
         };
     }
 
@@ -43,7 +45,9 @@ internal static class DatosClienteMapperHelper
             NumeroIdentificacion = datosClienteInfraestructura.NumeroIdentificacion,
             TipoIdentificacion = datosClienteInfraestructura.TipoIdentificacion,
             TipoIdentificacion2 = datosClienteInfraestructura.TipoIdentificacion2,
-            FechaNacimiento = datosClienteInfraestructura.FechaNacimiento
+            FechaNacimiento = datosClienteInfraestructura.FechaNacimiento,
+            Genero = datosClienteInfraestructura.Genero,
+            Provincia = datosClienteInfraestructura.Provincia
         };
     }
 }

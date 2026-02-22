@@ -67,7 +67,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
         var dict = new Dictionary<int, string>();
 
         await AgregarNombresDesdeCuotasCobradasAsync(context, ids, dict, cancellationToken);
-        await AgregarNombresDesdeDimProductosAsync(context, ids, dict, cancellationToken);
+        await AgregarNombresDesdeDimProductosSiDisponibleAsync(context, ids, dict, cancellationToken);
         await AgregarNombresDesdeMetricasVentasAsync(context, ids, dict, cancellationToken);
         await AgregarNombresDesdeDetalleVentasAsync(context, ids, dict, cancellationToken);
         await AgregarNombresDesdeDetalleDigitalizacionAsync(context, ids, dict, cancellationToken);
@@ -92,6 +92,26 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
         {
             if (r.IdPlanProducto.HasValue && r.Plan != null && !dict.ContainsKey(r.IdPlanProducto.Value))
                 dict[r.IdPlanProducto.Value] = r.Plan;
+        }
+    }
+
+    /// <summary>
+    /// Agrega nombres desde DimProductos si la tabla tiene columnas IdPlanProducto/PlanProducto.
+    /// Si sl_rp_dim_producto no las tiene, se omite sin error (usa otras fuentes).
+    /// </summary>
+    private static async Task AgregarNombresDesdeDimProductosSiDisponibleAsync(
+        ReportesDbContext context,
+        List<int> ids,
+        Dictionary<int, string> dict,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await AgregarNombresDesdeDimProductosAsync(context, ids, dict, cancellationToken);
+        }
+        catch
+        {
+            // sl_rp_dim_producto puede no tener IdPlanProducto/PlanProducto; continuar con otras fuentes
         }
     }
 

@@ -100,23 +100,20 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 .ToListAsync(cancellationToken);
 
             // Obtener Planes desde la tabla de cuotas cobradas
-            var planes = await context.CuotasCobradas
+            var planesRaw = await context.CuotasCobradas
                 .Where(c => c.IdPlanProducto != null && c.Plan != null)
-                .Select(c => new
-                {
-                    c.IdPlanProducto,
-                    c.Plan,
-                    c.IdProducto
-                })
+                .Select(c => new { c.IdPlanProducto, c.Plan, c.IdProducto, c.CmpProducto })
                 .Distinct()
                 .OrderBy(p => p.Plan)
+                .ToListAsync(cancellationToken);
+
+            var planes = planesRaw
                 .Select(p => new PlanFiltroDto(
                     p.IdPlanProducto!.Value.ToString(),
                     p.IdPlanProducto.Value.ToString(),
-                    p.Plan!,
-                    p.IdProducto != null ? p.IdProducto.ToString()! : ValorIdPorDefecto
-                ))
-                .ToListAsync(cancellationToken);
+                    PlanHelper.NormalizarPlanProducto(p.Plan, p.CmpProducto) ?? p.Plan ?? string.Empty,
+                    p.IdProducto != null ? p.IdProducto.ToString()! : ValorIdPorDefecto))
+                .ToList();
 
             // Zonificaciones - Por ahora vacío, se debe obtener de forma dinámica según sponsor
             var zonificaciones = new List<ZonificacionFiltroDto>();

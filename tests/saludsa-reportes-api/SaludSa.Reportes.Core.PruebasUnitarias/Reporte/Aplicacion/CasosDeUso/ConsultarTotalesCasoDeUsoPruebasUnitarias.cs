@@ -12,27 +12,27 @@ namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
 public class ConsultarTotalesCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<ITotalRepositorio> _mockRepositorio;
-    private readonly Mock<ILoggerPort> _mockLogger;
+    private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
     private readonly ConsultarTotalesCasoDeUso _casoDeUso;
 
     public ConsultarTotalesCasoDeUsoPruebasUnitarias()
     {
         _mockRepositorio = new Mock<ITotalRepositorio>();
-        _mockLogger = new Mock<ILoggerPort>();
-        _casoDeUso = new ConsultarTotalesCasoDeUso(_mockRepositorio.Object, _mockLogger.Object);
+        _mockLoggerEventGrid = new Mock<ILoggerPort>();
+        _casoDeUso = new ConsultarTotalesCasoDeUso(_mockRepositorio.Object, _mockLoggerEventGrid.Object);
     }
 
     [Fact]
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarTotalesCasoDeUso(null!, _mockLogger.Object));
+            new ConsultarTotalesCasoDeUso(null!, _mockLoggerEventGrid.Object));
 
         Assert.Equal("totalRepositorio", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConLoggerEventGridNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarTotalesCasoDeUso(_mockRepositorio.Object, null!));
