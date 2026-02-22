@@ -59,13 +59,10 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var venta = await ObtenerVentaAsync(request.IdVentas, cancellationToken);
         var idEmpresa = await ObtenerIdEmpresaDesdeTokenAsync(idCompaniaDelToken, venta.IdVentas, cancellationToken);
 
-        // Fase 1: plan y coberturas (gRPC/HTTP) en paralelo con datosTitular (DbContext)
-        var planTask = ObtenerTipoPlanYNombreDesdeCatalogoAsync(idEmpresa, venta, cancellationToken);
-        var coberturasTask = ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, cancellationToken);
+        // Fase 1: secuencial para evitar uso concurrente del DbContext (plan fallback usa InmuebleRepositorio)
         var datosTitular = await ObtenerDatosTitularAsync(venta.IdClienteTipoTitular, cancellationToken);
-
-        var plan = await planTask;
-        var coberturas = await coberturasTask;
+        var plan = await ObtenerTipoPlanYNombreDesdeCatalogoAsync(idEmpresa, venta, cancellationToken);
+        var coberturas = await ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, cancellationToken);
 
         // Fase 2: secuencial porque ambos usan DbContext scoped compartido
         var idTipoCliente = ValoresAdicionales.CalcularIdTipoCliente(venta);
@@ -76,6 +73,10 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         // Fase 3: registro en Affinity + datos agencia/asesor/inmueble (secuencial: ambos pueden usar DbContext scoped compartido)
         var resultadoRegistro = await RegistrarEnAffinityAsync(plan.EsPersona, venta, datosRegistro, cancellationToken);
         var datosAgenciaAsesor = await _serviciosEnriquecimiento.ObtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, cancellationToken);
+
+        var direccionAsegurada = !plan.EsPersona
+            ? await ObtenerDireccionAseguradaDesdeInmuebleAsync(venta.IdVentas, cancellationToken)
+            : null;
 
         await GuardarIdContratoAffinitySiAplicaAsync(request.IdVentas, resultadoRegistro.IdContratoAffinity, cancellationToken);
 
@@ -91,7 +92,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var ctx = new ConstruirDatosRequestContext(
             request, venta, idEmpresa, datosRegistro,
             datosRegistroPlan, idUsuario, datosAdicionales,
-            datosAgenciaAsesor);
+            datosAgenciaAsesor,
+            direccionAsegurada);
         var datosRequestConRegistro = ConstruirDatosRequestConRegistro(ctx);
 
         return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
@@ -381,6 +383,45 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
+    /// Obtiene la dirección asegurada del inmueble (CallePrincipal, CalleSecundaria, Sector) desde Ventas.Inmuebles.
+    /// Solo aplica para planes de bienes.
+    /// </summary>
+    private async Task<string?> ObtenerDireccionAseguradaDesdeInmuebleAsync(Guid idVentas, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var inmueble = await _dependenciasAdicionales.InmuebleRepositorio.ObtenerPorIdVentasAsync(
+                idVentas, cancellationToken);
+
+            if (inmueble == null)
+            {
+                _loggerEventGrid.Info(
+                    "DireccionAsegurada: inmueble no encontrado",
+                    new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
+                return null;
+            }
+
+            var direccionAsegurada = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
+            _loggerEventGrid.Info(
+                "DireccionAsegurada (backend) - valor completo enviado al certificado",
+                new Dictionary<string, string>
+                {
+                    { "IdVentas", idVentas.ToString() },
+                    { "DireccionAsegurada", direccionAsegurada ?? "(null)" },
+                    { "DireccionAseguradaLongitud", (direccionAsegurada?.Length ?? 0).ToString() }
+                });
+            return direccionAsegurada;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener dirección asegurada desde inmueble",
+                ex);
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Valida y retorna el nombre del plan requerido para el request
     /// </summary>
     /// <exception cref="InvalidOperationException">Si el nombre de plan no está disponible</exception>
@@ -405,7 +446,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         DatosRegistroPlanCertificado DatosRegistroPlan,
         Guid? IdUsuario,
         DatosAdicionalesConRegistro DatosAdicionales,
-        (string? CiudadAgencia, string? NombreAsesor, string? TipoEstructura) DatosAgenciaAsesor);
+        (string? CiudadAgencia, string? NombreAsesor, string? TipoEstructura) DatosAgenciaAsesor,
+        string? DireccionAsegurada = null);
 
     /// <summary>
     /// Construye el contrato intermedio para generar el request enriquecido con registro
@@ -432,6 +474,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             AseguradoIdentificacion: ctx.DatosAdicionales.AseguradoIdentificacion,
             SolicitanteDireccion: ctx.DatosAdicionales.SolicitanteDireccion,
             SolicitanteEmail: ctx.DatosAdicionales.SolicitanteEmail,
+            DireccionAsegurada: ctx.DireccionAsegurada,
             CiudadAgencia: ctx.DatosAgenciaAsesor.CiudadAgencia,
             NombreAsesor: ctx.DatosAgenciaAsesor.NombreAsesor,
             TipoEstructura: ctx.DatosAgenciaAsesor.TipoEstructura,
@@ -481,17 +524,13 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             venta,
             cancellationToken);
 
-        var intervinienteFacturacionTask = intervinienteRepositorio1.ObtenerPorIdAsync(
+        // Secuencial para evitar uso concurrente del mismo DbContext (InvalidOperationException)
+        var intervinienteFacturacion = await intervinienteRepositorio1.ObtenerPorIdAsync(
             venta.IdIntervinienteTipoFacturacion,
             cancellationToken);
-        var clienteTitularTask = clienteRepositorio2.ObtenerPorIdAsync(
+        var clienteTitular = await clienteRepositorio2.ObtenerPorIdAsync(
             venta.IdClienteTipoTitular,
             cancellationToken);
-
-        await Task.WhenAll(intervinienteFacturacionTask, clienteTitularTask);
-
-        var intervinienteFacturacion = await intervinienteFacturacionTask;
-        var clienteTitular = await clienteTitularTask;
 
         if (intervinienteFacturacion == null)
         {

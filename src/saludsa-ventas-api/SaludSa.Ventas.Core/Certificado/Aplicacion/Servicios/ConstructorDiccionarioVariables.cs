@@ -71,6 +71,7 @@ internal static class ConstructorDiccionarioVariables
             ["@prmdireccion"] = () => request.SolicitanteDireccion ?? string.Empty,
             ["@prmdireccion1"] = () => request.SolicitanteDireccion ?? string.Empty,
             ["@prmdireccionempresa"] = () => request.SolicitanteDireccion ?? string.Empty,
+            ["@prmdireccionasegurada"] = () => request.DireccionAsegurada ?? request.SolicitanteDireccion ?? string.Empty,
             ["@prmruc"] = () => request.NumeroIdentificacion ?? string.Empty,
             ["@prmrucempresa"] = () => request.NumeroIdentificacion ?? string.Empty,
             ["@prmnombreempresa"] = () => request.NombresCompletos ?? string.Empty,

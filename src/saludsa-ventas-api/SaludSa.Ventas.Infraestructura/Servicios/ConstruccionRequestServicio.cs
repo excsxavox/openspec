@@ -142,6 +142,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             AseguradoCiudad: aseguradoCiudad,
             SolicitanteDireccion: datos.SolicitanteDireccion,
             SolicitanteEmail: datos.SolicitanteEmail,
+            DireccionAsegurada: datos.DireccionAsegurada,
             NombrePlan: datos.PlanNombre,
             IsContentCovered: datos.IsContentCovered,
             IsStructureCovered: datos.IsStructureCovered,

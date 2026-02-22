@@ -99,6 +99,12 @@ public record GenerarCertificadoRequest(
     /// Dirección del solicitante (contratante) para planes de bienes
     /// </summary>
     string? SolicitanteDireccion = null,
+
+    /// <summary>
+    /// Dirección asegurada del inmueble (CallePrincipal, CalleSecundaria, Sector desde Ventas.Inmuebles).
+    /// Aplica solo para planes de bienes.
+    /// </summary>
+    string? DireccionAsegurada = null,
     
     /// <summary>
     /// Correo electrónico del solicitante (contratante)

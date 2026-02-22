@@ -55,24 +55,19 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
             : interviniente.RazonSocial;
 
-        var tipoIdentificacionTask = ObtenerValorDesdeGuidAsync(
+        // Secuencial para evitar uso concurrente del mismo DbContext en el flujo de certificados
+        var tipoIdentificacionValor = await ObtenerValorDesdeGuidAsync(
             interviniente.IdCatTipoIdentificacion,
             CodigoCatalogoTiposIdentificacion,
             cancellationToken);
-        var generoTask = ObtenerValorDesdeGuidAsync(
+        var generoValor = await ObtenerValorDesdeGuidAsync(
             cliente.IdCatGenero,
             CodigoCatalogoGeneros,
             cancellationToken);
-        var provinciaTask = ObtenerValorDesdeGuidAsync(
+        var provinciaValor = await ObtenerValorDesdeGuidAsync(
             interviniente.IdCatProvincia,
             CodigoCatalogoProvincias,
             cancellationToken);
-
-        await Task.WhenAll(tipoIdentificacionTask, generoTask, provinciaTask);
-
-        var tipoIdentificacionValor = await tipoIdentificacionTask;
-        var generoValor = await generoTask;
-        var provinciaValor = await provinciaTask;
 
         return new DatosCliente
         {

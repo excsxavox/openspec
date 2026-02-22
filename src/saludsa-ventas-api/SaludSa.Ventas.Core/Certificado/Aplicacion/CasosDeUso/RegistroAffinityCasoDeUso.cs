@@ -279,18 +279,14 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
             var clienteRepositorio1 = await _dependencias.RepositorioFactory.CrearClienteRepositorioAsync(cancellationToken);
             var intervinienteRepositorio2 = await _dependencias.RepositorioFactory.CrearIntervinienteRepositorioAsync(cancellationToken);
             
-            var clienteContratanteTask = clienteRepositorio1.ObtenerPorIdAsync(idClienteContratante, cancellationToken);
-            var datosContratanteTask = _dependencias.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(idClienteContratante, cancellationToken);
-            
-            await Task.WhenAll(clienteContratanteTask, datosContratanteTask);
-            
-            var clienteContratante = await clienteContratanteTask;
+            // Secuencial para evitar uso concurrente del mismo DbContext
+            var clienteContratante = await clienteRepositorio1.ObtenerPorIdAsync(idClienteContratante, cancellationToken);
             if (clienteContratante == null)
             {
                 return null;
             }
 
-            var datosContratante = await datosContratanteTask;
+            var datosContratante = await _dependencias.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(idClienteContratante, cancellationToken);
             var intervinienteContratante = await ObtenerIntervinienteTitularAsyncConRepositorio(clienteContratante, intervinienteRepositorio2, cancellationToken);
             
             var (idProvinciaContratante, idCiudadContratante) = ExtraerGuidsProvinciaYCiudad(
@@ -414,32 +410,23 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         Inmueble inmueble,
         CancellationToken cancellationToken)
     {
-        var ubicacionTask = _dependencias.ServiciosPreparacionDatos.PreparacionDatosUbicacionServicio.ObtenerIdsAffinityDesdeInmuebleAsync(
+        // Secuencial para evitar uso concurrente del mismo DbContext (p. ej. con ObtenerEmailDesdeContactosAsync más abajo).
+        var (provinciaIdAffinity, ciudadIdAffinity) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosUbicacionServicio.ObtenerIdsAffinityDesdeInmuebleAsync(
             datosUbicacion.IdProvincia, datosUbicacion.IdCiudad, cancellationToken);
-        var vendedorTask = _dependencias.ObtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
-        var metodoPagoTask = _dependencias.ServiciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoParaBienesAsync(
+        var vendedorIdAffinity = await _dependencias.ObtencionVendedorAffinityServicio.ObtenerVendedorIdAffinityConFallbackAsync(cancellationToken);
+        var (_, numeroCuenta, tipoCuentaIdAffinity) = await _dependencias.ServiciosPreparacionDatos.PreparacionDatosMetodoPagoServicio.PrepararDatosMetodoPagoParaBienesAsync(
             metodoPagoActivo, cancellationToken);
-        var codigoIdentificacionTask = Task.Run(async () =>
+        var codigo = ValoresAdicionales.Cedula;
+        if (!string.IsNullOrWhiteSpace(tipoIdentificacion))
         {
-            var codigo = ValoresAdicionales.Cedula;
-            if (!string.IsNullOrWhiteSpace(tipoIdentificacion))
+            var codigoObtenido = await _dependencias.ConversionCodigosAffinityServicio.ObtenerCodigoIdentificacionDesdeCatalogoAsync(
+                tipoIdentificacion, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(codigoObtenido))
             {
-                var codigoObtenido = await _dependencias.ConversionCodigosAffinityServicio.ObtenerCodigoIdentificacionDesdeCatalogoAsync(
-                    tipoIdentificacion, cancellationToken);
-                if (!string.IsNullOrWhiteSpace(codigoObtenido))
-                {
-                    codigo = codigoObtenido;
-                }
+                codigo = codigoObtenido;
             }
-            return codigo;
-        });
-        
-        await Task.WhenAll(ubicacionTask, vendedorTask, metodoPagoTask, codigoIdentificacionTask);
-        
-        var (provinciaIdAffinity, ciudadIdAffinity) = await ubicacionTask;
-        var vendedorIdAffinity = await vendedorTask;
-        var (_, numeroCuenta, tipoCuentaIdAffinity) = await metodoPagoTask;
-        var codigoIdentificacion = await codigoIdentificacionTask;
+        }
+        var codigoIdentificacion = codigo;
         
         var email = datosIntervinientes.IntervinienteTitular.CorreoElectronico ?? datosIntervinientes.IntervinienteFacturacion?.CorreoElectronico;
         if (string.IsNullOrWhiteSpace(email))
@@ -582,18 +569,12 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
     private async Task<(int provinciaIdAffinity, int ciudadIdAffinity, int generoIdAffinity)> ObtenerIdsAffinityUbicacionYGeneroAsync(
         Guid idProvincia, Guid idCiudad, bool esGeneroGuid, Guid? guidGenero, string? codigoGenero, CancellationToken cancellationToken)
     {
-        var provinciaTask = _dependencias.ConversionCodigosAffinityServicio.ObtenerIdAffinityProvinciaDesdeGuidAsync(idProvincia, cancellationToken);
-        var ciudadTask = _dependencias.ConversionCodigosAffinityServicio.ObtenerIdAffinityCiudadDesdeGuidAsync(idCiudad, cancellationToken);
-        
-        var generoTask = esGeneroGuid
-            ? _dependencias.ConversionCodigosAffinityServicio.ObtenerIdAffinityGeneroDesdeGuidAsync(guidGenero!.Value, cancellationToken)
-            : _dependencias.ConversionCodigosAffinityServicio.ConvertirCodigoGeneroAIdAffinityAsync(codigoGenero!, cancellationToken);
-        
-        await Task.WhenAll(provinciaTask, ciudadTask, generoTask);
-        
-        var provinciaIdAffinityNullable = await provinciaTask;
-        var ciudadIdAffinityNullable = await ciudadTask;
-        var generoIdAffinityNullable = await generoTask;
+        // Secuencial para evitar uso concurrente del mismo DbContext en el flujo de certificados.
+        var provinciaIdAffinityNullable = await _dependencias.ConversionCodigosAffinityServicio.ObtenerIdAffinityProvinciaDesdeGuidAsync(idProvincia, cancellationToken);
+        var ciudadIdAffinityNullable = await _dependencias.ConversionCodigosAffinityServicio.ObtenerIdAffinityCiudadDesdeGuidAsync(idCiudad, cancellationToken);
+        var generoIdAffinityNullable = esGeneroGuid
+            ? await _dependencias.ConversionCodigosAffinityServicio.ObtenerIdAffinityGeneroDesdeGuidAsync(guidGenero!.Value, cancellationToken)
+            : await _dependencias.ConversionCodigosAffinityServicio.ConvertirCodigoGeneroAIdAffinityAsync(codigoGenero!, cancellationToken);
         
         ValidarIdAffinityProvincia(provinciaIdAffinityNullable, idProvincia);
         ValidarIdAffinityCiudad(ciudadIdAffinityNullable, idCiudad);
