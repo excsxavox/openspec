@@ -17,7 +17,7 @@ namespace SaludSa.ConexionExterna.Core.PruebasUnitarias.Aplicacion.CasosDeUso;
 public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IClienteHttpExterno> _mockClienteHttpExterno;
-    private readonly Mock<IOptions<AffinityClienteOptions>> _mockOpcionesAffinity;
+    private readonly Mock<IOptions<CustomerSupportClienteOptions>> _mockOpcionesCustomerSupport;
     private readonly Mock<IAffinityClientePort> _mockAffinityCliente;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ObtenerProductosRequerimientoAffinityCasoDeUso _casoDeUso;
@@ -25,13 +25,13 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     public ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias()
     {
         _mockClienteHttpExterno = new Mock<IClienteHttpExterno>();
-        _mockOpcionesAffinity = new Mock<IOptions<AffinityClienteOptions>>();
+        _mockOpcionesCustomerSupport = new Mock<IOptions<CustomerSupportClienteOptions>>();
         _mockAffinityCliente = new Mock<IAffinityClientePort>();
         _mockLogger = new Mock<ILoggerPort>();
 
         _casoDeUso = new ObtenerProductosRequerimientoAffinityCasoDeUso(
             _mockClienteHttpExterno.Object,
-            _mockOpcionesAffinity.Object,
+            _mockOpcionesCustomerSupport.Object,
             _mockAffinityCliente.Object,
             _mockLogger.Object);
     }
@@ -44,7 +44,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerProductosRequerimientoAffinityCasoDeUso(
                 null!,
-                _mockOpcionesAffinity.Object,
+                _mockOpcionesCustomerSupport.Object,
                 _mockAffinityCliente.Object,
                 _mockLogger.Object));
 
@@ -52,7 +52,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public void Constructor_ConOpcionesAffinityNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConOpcionesCustomerSupportNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerProductosRequerimientoAffinityCasoDeUso(
@@ -61,7 +61,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
                 _mockAffinityCliente.Object,
                 _mockLogger.Object));
 
-        Assert.Equal("opcionesAffinity", ex.ParamName);
+        Assert.Equal("opcionesCustomerSupport", ex.ParamName);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerProductosRequerimientoAffinityCasoDeUso(
                 _mockClienteHttpExterno.Object,
-                _mockOpcionesAffinity.Object,
+                _mockOpcionesCustomerSupport.Object,
                 null!,
                 _mockLogger.Object));
 
@@ -83,7 +83,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerProductosRequerimientoAffinityCasoDeUso(
                 _mockClienteHttpExterno.Object,
-                _mockOpcionesAffinity.Object,
+                _mockOpcionesCustomerSupport.Object,
                 _mockAffinityCliente.Object,
                 null!));
 
@@ -97,7 +97,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConIdCompaniaVacio_DeberiaRetornarListaVacia()
     {
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
 
         var resultado = await _casoDeUso.EjecutarAsync(("", "1306753698"));
 
@@ -113,7 +113,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConIdCompaniaNull_DeberiaRetornarListaVacia()
     {
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
 
         var resultado = await _casoDeUso.EjecutarAsync((null!, "1306753698"));
 
@@ -124,7 +124,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConIdentificacionVacia_DeberiaRetornarListaVacia()
     {
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
 
         var resultado = await _casoDeUso.EjecutarAsync(("9", ""));
 
@@ -140,7 +140,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConIdentificacionNull_DeberiaRetornarListaVacia()
     {
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
 
         var resultado = await _casoDeUso.EjecutarAsync(("9", null!));
 
@@ -157,7 +157,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
         _mockAffinityCliente
             .Setup(a => a.AutenticarAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error de autenticación"));
@@ -179,8 +179,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        var opciones = new AffinityClienteOptions { BaseUrl = "" };
-        _mockOpcionesAffinity.Setup(o => o.Value).Returns(opciones);
+        var opciones = new CustomerSupportClienteOptions { BaseUrl = "" };
+        _mockOpcionesCustomerSupport.Setup(o => o.Value).Returns(opciones);
         ConfigurarTokenAffinity();
 
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
@@ -205,7 +205,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         const string idCompania = "9";
         const string identificacion = "1306753698";
         const string token = "token-test-123";
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
         ConfigurarTokenAffinity(token);
 
         var productosEsperados = new List<ProductoRequerimientoAffinityDto>
@@ -274,8 +274,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         const string idCompania = "9";
         const string identificacion = "1306753698";
         const string baseUrl = "https://api-affinity.test";
-        var opciones = new AffinityClienteOptions { BaseUrl = baseUrl };
-        _mockOpcionesAffinity.Setup(o => o.Value).Returns(opciones);
+        var opciones = new CustomerSupportClienteOptions { BaseUrl = baseUrl };
+        _mockOpcionesCustomerSupport.Setup(o => o.Value).Returns(opciones);
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -306,7 +306,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
         ConfigurarTokenAffinity();
 
         var respuestaWrapper = new ProductosRequerimientoAffinityRespuesta
@@ -344,7 +344,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -373,7 +373,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -402,7 +402,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -435,7 +435,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
         ConfigurarTokenAffinity();
 
         var respuestaWrapper = new ProductosRequerimientoAffinityRespuesta
@@ -475,7 +475,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -499,7 +499,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
         ConfigurarTokenAffinity();
 
         var respuestaWrapper = new ProductosRequerimientoAffinityRespuesta
@@ -537,7 +537,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -567,7 +567,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        ConfigurarOpcionesAffinity();
+        ConfigurarOpcionesCustomerSupport();
         ConfigurarTokenAffinity();
 
         _mockClienteHttpExterno
@@ -590,10 +590,10 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
 
     #region Métodos helper privados
 
-    private void ConfigurarOpcionesAffinity(string baseUrl = "https://api-affinity.test/")
+    private void ConfigurarOpcionesCustomerSupport(string baseUrl = "https://api-affinity.test/")
     {
-        var opciones = new AffinityClienteOptions { BaseUrl = baseUrl };
-        _mockOpcionesAffinity.Setup(o => o.Value).Returns(opciones);
+        var opciones = new CustomerSupportClienteOptions { BaseUrl = baseUrl };
+        _mockOpcionesCustomerSupport.Setup(o => o.Value).Returns(opciones);
     }
 
     private void ConfigurarTokenAffinity(string token = "token-test-123")

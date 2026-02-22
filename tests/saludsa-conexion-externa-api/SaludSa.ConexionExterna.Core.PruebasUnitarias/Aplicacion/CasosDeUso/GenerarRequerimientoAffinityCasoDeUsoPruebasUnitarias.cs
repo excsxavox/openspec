@@ -332,7 +332,7 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
                     r.Url.Contains("api/CustomerSupport/requirement") &&
                     r.Metodo == "POST" &&
                     r.Cuerpo != null &&
-                    r.Cuerpo.Contains("\"companyId\":9") &&
+                    r.Cuerpo.Contains("\"company_id\":9") &&
                     r.Encabezados != null &&
                     r.Encabezados.ContainsKey("Authorization") &&
                     r.Encabezados["Authorization"] == $"Bearer {token}"),

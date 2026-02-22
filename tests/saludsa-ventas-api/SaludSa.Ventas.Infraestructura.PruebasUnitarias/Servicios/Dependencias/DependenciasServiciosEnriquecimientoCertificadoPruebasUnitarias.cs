@@ -20,21 +20,38 @@ public class DependenciasServiciosEnriquecimientoCertificadoPruebasUnitarias
         _mockObtencionDatosIntervinientes = new Mock<IObtencionDatosIntervinientesServicio>();
     }
 
-    private DependenciasServiciosEnriquecimientoCertificado CrearDependencias()
+    private static DependenciasServiciosEnriquecimientoCertificado CrearSut(
+        IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor,
+        IObtencionDatosCatalogoCertificadoServicio obtencionDatosCatalogo,
+        IObtencionDatosIntervinientesServicio obtencionDatosIntervinientes)
     {
         return new DependenciasServiciosEnriquecimientoCertificado(
+            obtencionDatosAgenciaAsesor,
+            obtencionDatosCatalogo,
+            obtencionDatosIntervinientes);
+    }
+
+    [Fact]
+    public void Constructor_ConParametrosValidos_DeberiaInstanciarseYExponerPropiedades()
+    {
+        var sut = CrearSut(
             _mockObtencionDatosAgenciaAsesor.Object,
             _mockObtencionDatosCatalogo.Object,
             _mockObtencionDatosIntervinientes.Object);
-    }
 
-    #region Constructor
+        Assert.NotNull(sut.ObtencionDatosAgenciaAsesor);
+        Assert.NotNull(sut.ObtencionDatosCatalogo);
+        Assert.NotNull(sut.ObtencionDatosIntervinientes);
+        Assert.Same(_mockObtencionDatosAgenciaAsesor.Object, sut.ObtencionDatosAgenciaAsesor);
+        Assert.Same(_mockObtencionDatosCatalogo.Object, sut.ObtencionDatosCatalogo);
+        Assert.Same(_mockObtencionDatosIntervinientes.Object, sut.ObtencionDatosIntervinientes);
+    }
 
     [Fact]
     public void Constructor_ConObtencionDatosAgenciaAsesorNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new DependenciasServiciosEnriquecimientoCertificado(
+            CrearSut(
                 null!,
                 _mockObtencionDatosCatalogo.Object,
                 _mockObtencionDatosIntervinientes.Object));
@@ -45,7 +62,7 @@ public class DependenciasServiciosEnriquecimientoCertificadoPruebasUnitarias
     public void Constructor_ConObtencionDatosCatalogoNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new DependenciasServiciosEnriquecimientoCertificado(
+            CrearSut(
                 _mockObtencionDatosAgenciaAsesor.Object,
                 null!,
                 _mockObtencionDatosIntervinientes.Object));
@@ -56,25 +73,10 @@ public class DependenciasServiciosEnriquecimientoCertificadoPruebasUnitarias
     public void Constructor_ConObtencionDatosIntervinientesNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new DependenciasServiciosEnriquecimientoCertificado(
+            CrearSut(
                 _mockObtencionDatosAgenciaAsesor.Object,
                 _mockObtencionDatosCatalogo.Object,
                 null!));
         Assert.Equal("obtencionDatosIntervinientes", ex.ParamName);
     }
-
-    [Fact]
-    public void Constructor_ConTodosLosParametrosValidos_DeberiaInicializarPropiedades()
-    {
-        var dependencias = CrearDependencias();
-
-        Assert.NotNull(dependencias.ObtencionDatosAgenciaAsesor);
-        Assert.NotNull(dependencias.ObtencionDatosCatalogo);
-        Assert.NotNull(dependencias.ObtencionDatosIntervinientes);
-        Assert.Equal(_mockObtencionDatosAgenciaAsesor.Object, dependencias.ObtencionDatosAgenciaAsesor);
-        Assert.Equal(_mockObtencionDatosCatalogo.Object, dependencias.ObtencionDatosCatalogo);
-        Assert.Equal(_mockObtencionDatosIntervinientes.Object, dependencias.ObtencionDatosIntervinientes);
-    }
-
-    #endregion
 }

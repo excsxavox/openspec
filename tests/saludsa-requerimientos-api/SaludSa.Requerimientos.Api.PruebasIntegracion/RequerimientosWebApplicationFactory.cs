@@ -92,6 +92,8 @@ public class RequerimientosWebApplicationFactorySinKeyVault : WebApplicationFact
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // Evitar cargar appsettings.Development.json (tiene KeyVault) para que la comprobación de Program lance InvalidOperationException.
+        builder.UseEnvironment("Testing");
         builder.ConfigureAppConfiguration((_, config) =>
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
