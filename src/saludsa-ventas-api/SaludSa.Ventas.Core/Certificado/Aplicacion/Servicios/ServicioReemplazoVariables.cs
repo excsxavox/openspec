@@ -72,6 +72,14 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
                 valorIdAsegurado);
         }
 
+        if (_loggerConsola != null && diccionario.TryGetValue("@prmtelefono", out var resolutorTelefono))
+        {
+            var valorTelefono = resolutorTelefono();
+            _loggerConsola.LogInformation(
+                "Certificado.Asignacion: teléfono para plantilla | @prmtelefono/@prmtelcontacto = {Valor}",
+                valorTelefono);
+        }
+
         // Resolver todos los valores una sola vez (evita que un valor con @ sea reemplazado por otra variable del catálogo, p. ej. @saludsa dentro del email)
         var valoresResueltos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var kvp in diccionario)
