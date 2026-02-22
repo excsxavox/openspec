@@ -15,6 +15,7 @@ public static class DatosBienesEnriquecerHelper
 {
     private const string ClaveLoggingIdVentas = "IdVentas";
     private const string ClaveLoggingMensaje = "Mensaje";
+    private const string ValorNullLog = "(null)";
 
     /// <summary>
     /// Resultado de la obtención de datos para planes de bienes
@@ -70,17 +71,17 @@ public static class DatosBienesEnriquecerHelper
             new Dictionary<string, string>
             {
                 { ClaveLoggingIdVentas, venta.IdVentas.ToString() },
-                { "SolicitanteDireccion", solicitanteDireccion ?? "(null)" },
-                { "SolicitanteEmail", solicitanteEmail ?? "(null)" },
-                { "AseguradoEmail", aseguradoEmail ?? "(null)" },
-                { "AseguradoCiudad", aseguradoCiudad ?? "(null)" }
+                { "SolicitanteDireccion", solicitanteDireccion ?? ValorNullLog },
+                { "SolicitanteEmail", solicitanteEmail ?? ValorNullLog },
+                { "AseguradoEmail", aseguradoEmail ?? ValorNullLog },
+                { "AseguradoCiudad", aseguradoCiudad ?? ValorNullLog }
             });
 
         return new DatosBienesResult(
             null, // datosContratante se obtiene en el caso de uso usando el servicio
             aseguradoNombresCompletos,
             aseguradoEmail,
-            aseguradoTelefono,
+            telefonoParaCertificado,
             aseguradoCiudad,
             aseguradoIdentificacion,
             solicitanteDireccion,
