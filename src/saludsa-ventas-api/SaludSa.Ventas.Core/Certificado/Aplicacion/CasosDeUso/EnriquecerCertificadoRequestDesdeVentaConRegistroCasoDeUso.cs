@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -19,7 +18,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     private readonly IRegistroAffinityServicio _registroAffinityServicio;
     private readonly IConstruccionRequestServicio _construccionRequestServicio;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ILogger<EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso>? _loggerConsola;
     private readonly IDependenciasAdicionalesEnriquecerCertificado _dependenciasAdicionales;
     private readonly IDependenciasServiciosEnriquecimientoCertificado _serviciosEnriquecimiento;
 
@@ -33,7 +31,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     /// <param name="loggerEventGrid">Logger para registrar excepciones</param>
     /// <param name="dependenciasAdicionales">Dependencias adicionales necesarias para el enriquecimiento</param>
     /// <param name="serviciosEnriquecimiento">Servicios agrupados de obtención de datos para el enriquecimiento (agencia, catálogo, intervinientes)</param>
-    /// <param name="loggerConsola">Opcional: logger para escribir en consola (p. ej. ILogger de ASP.NET Core)</param>
     public EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso(
         IDependenciasRepositoriosCertificado repositorios,
         IDependenciasServiciosObtencionDatos serviciosObtencionDatos,
@@ -41,15 +38,13 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         IConstruccionRequestServicio construccionRequestServicio,
         ILoggerPort loggerEventGrid,
         IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales,
-        IDependenciasServiciosEnriquecimientoCertificado serviciosEnriquecimiento,
-        ILogger<EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso>? loggerConsola = null)
+        IDependenciasServiciosEnriquecimientoCertificado serviciosEnriquecimiento)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
         _registroAffinityServicio = registroAffinityServicio ?? throw new ArgumentNullException(nameof(registroAffinityServicio));
         _construccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _loggerConsola = loggerConsola;
         _dependenciasAdicionales = dependenciasAdicionales ?? throw new ArgumentNullException(nameof(dependenciasAdicionales));
         _serviciosEnriquecimiento = serviciosEnriquecimiento ?? throw new ArgumentNullException(nameof(serviciosEnriquecimiento));
     }
@@ -64,7 +59,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         _loggerEventGrid.Info(
             "Certificado.Flujo: inicio enriquecimiento con registro",
             new Dictionary<string, string> { { "IdVentas", request.IdVentas.ToString() } });
-        _loggerConsola?.LogInformation("Certificado.Flujo: inicio enriquecimiento con registro | IdVentas={IdVentas}", request.IdVentas);
 
         var venta = await ObtenerVentaAsync(request.IdVentas, cancellationToken);
         var idEmpresa = await ObtenerIdEmpresaDesdeTokenAsync(idCompaniaDelToken, venta.IdVentas, cancellationToken);
@@ -82,11 +76,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
                 { "TipoPlan", tipoPlanTexto },
                 { "NombrePlan", plan.NombrePlanDesdeCatalogo ?? "(null)" }
             });
-        _loggerConsola?.LogInformation(
-            "Certificado.Flujo: tipo de plan = {TipoPlan} | IdVentas={IdVentas}, NombrePlan={NombrePlan}",
-            tipoPlanTexto,
-            request.IdVentas,
-            plan.NombrePlanDesdeCatalogo ?? "(null)");
 
         var coberturas = await ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, cancellationToken);
 
@@ -131,16 +120,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
                 { "AseguradoEmail", datosRequestConRegistro.AseguradoEmail ?? "(null)" },
                 { "SolicitanteDireccion", datosRequestConRegistro.SolicitanteDireccion ?? "(null)" }
             });
-
-        if (_loggerConsola != null)
-        {
-            _loggerConsola.LogInformation(
-                "Certificado.Request: contacto enviado a plantilla (@prmemail, @prmdireccion) | IdVentas={IdVentas}, SolicitanteEmail={SolicitanteEmail}, AseguradoEmail={AseguradoEmail}, SolicitanteDireccion={SolicitanteDireccion}",
-                request.IdVentas,
-                datosRequestConRegistro.SolicitanteEmail ?? "(null)",
-                datosRequestConRegistro.AseguradoEmail ?? "(null)",
-                datosRequestConRegistro.SolicitanteDireccion ?? "(null)");
-        }
 
         return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
     }
@@ -255,19 +234,16 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         if (!esPersona)
         {
             _loggerEventGrid.Info("Certificado.Flujo: datos adicionales = Bienes", new Dictionary<string, string> { { "IdVentas", venta.IdVentas.ToString() } });
-            _loggerConsola?.LogInformation("Certificado.Flujo: datos adicionales = Bienes | IdVentas={IdVentas}", venta.IdVentas);
             return await ObtenerDatosAdicionalesParaBienesAsync(venta, cancellationToken);
         }
 
         if (idTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes)
         {
             _loggerEventGrid.Info("Certificado.Flujo: datos adicionales = Persona (contratante distinto del titular)", new Dictionary<string, string> { { "IdVentas", venta.IdVentas.ToString() } });
-            _loggerConsola?.LogInformation("Certificado.Flujo: datos adicionales = Persona (contratante distinto del titular) | IdVentas={IdVentas}", venta.IdVentas);
             return await ObtenerDatosAdicionalesParaPersonaContratanteDiferenteAsync(venta, datosTitular, cancellationToken);
         }
 
         _loggerEventGrid.Info("Certificado.Flujo: datos adicionales = Persona (contratante igual al titular)", new Dictionary<string, string> { { "IdVentas", venta.IdVentas.ToString() } });
-        _loggerConsola?.LogInformation("Certificado.Flujo: datos adicionales = Persona (contratante igual al titular) | IdVentas={IdVentas}", venta.IdVentas);
         return await ObtenerDatosAdicionalesParaPersonaContratanteIgualAsync(venta, datosTitular, cancellationToken);
     }
 
@@ -548,7 +524,6 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             _serviciosEnriquecimiento.ObtencionDatosCatalogo.ObtenerGuidTipoContactoAsync,
             _serviciosEnriquecimiento.ObtencionDatosCatalogo.ObtenerNombreCiudadAsync,
             _loggerEventGrid,
-            _loggerConsola,
             cancellationToken);
     }
 

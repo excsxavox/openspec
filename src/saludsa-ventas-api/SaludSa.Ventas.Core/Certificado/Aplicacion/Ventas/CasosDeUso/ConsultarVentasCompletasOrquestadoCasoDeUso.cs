@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -26,21 +25,17 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ILogger<ConsultarVentasCompletasOrquestadoCasoDeUso>? _loggerConsola;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IConfiguration _configuration;
 
-    /// <param name="loggerConsola">Opcional: logger para escribir en consola (p. ej. ILogger de ASP.NET Core).</param>
     public ConsultarVentasCompletasOrquestadoCasoDeUso(
         IServiceScopeFactory scopeFactory,
         ILoggerPort loggerEventGrid,
         IServicioCatalogos servicioCatalogos,
-        IConfiguration configuration,
-        ILogger<ConsultarVentasCompletasOrquestadoCasoDeUso>? loggerConsola = null)
+        IConfiguration configuration)
     {
         _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _loggerConsola = loggerConsola;
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
     }
@@ -59,12 +54,6 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
                 { "Pagina", request.Pagina?.ToString() ?? "null" },
                 { "TamanoPagina", request.TamanoPagina?.ToString() ?? "null" }
             });
-            _loggerConsola?.LogInformation(
-                "Ventas.Flujo: consulta ventas completas iniciada | Paginada={Paginada}, NumeroIdentificacion={NumeroIdentificacion}, Pagina={Pagina}, TamanoPagina={TamanoPagina}",
-                request.Pagina.HasValue && request.TamanoPagina.HasValue,
-                request.Filtros?.NumeroIdentificacion ?? "(null)",
-                request.Pagina?.ToString() ?? "(null)",
-                request.TamanoPagina?.ToString() ?? "(null)");
 
             // Normalizar request con IdCompania del usuario
             var filtrosNormalizados = NormalizarRequest(request.Filtros, request.IdCompaniaUsuario);
@@ -392,17 +381,8 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
                     { ClaveLogIdProducto, idProducto.ToString() },
                     { "IdSponsor", idSponsor.ToString() }
                 });
-            _loggerConsola?.LogInformation(
-                "Ventas.Flujo: llamando catálogos planes (gRPC) | IdPlan={IdPlan}, IdSponsor={IdSponsor}",
-                idPlan,
-                idSponsor);
 
             var planes = await _servicioCatalogos.ObtenerPlanesCompletosAsync(idSponsor, cancellationToken);
-
-            _loggerConsola?.LogInformation(
-                "Ventas.Flujo: respuesta catálogos planes (gRPC) | CantidadPlanes={Cantidad}, IdPlanBuscado={IdPlan}",
-                planes?.Count ?? 0,
-                idPlan);
 
             if (planes != null && planes.TryGetValue(idPlan, out var info) && !string.IsNullOrWhiteSpace(info.PlanNombre))
             {

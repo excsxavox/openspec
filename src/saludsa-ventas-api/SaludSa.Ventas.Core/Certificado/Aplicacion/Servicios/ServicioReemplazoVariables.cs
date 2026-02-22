@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
@@ -13,19 +12,14 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
 {
     private readonly IServicioImagenes _servicioImagenes;
-    private readonly ILogger<ServicioReemplazoVariables>? _loggerConsola;
 
     /// <summary>
     /// Inicializa el servicio de reemplazo de variables
     /// </summary>
     /// <param name="servicioImagenes">Servicio de imágenes para obtener URL base CDN</param>
-    /// <param name="loggerConsola">Opcional: logger para escribir en consola (p. ej. asignación de @prmemail)</param>
-    public ServicioReemplazoVariables(
-        IServicioImagenes servicioImagenes,
-        ILogger<ServicioReemplazoVariables>? loggerConsola = null)
+    public ServicioReemplazoVariables(IServicioImagenes servicioImagenes)
     {
         _servicioImagenes = servicioImagenes ?? throw new ArgumentNullException(nameof(servicioImagenes));
-        _loggerConsola = loggerConsola;
     }
 
     /// <inheritdoc />
@@ -36,49 +30,6 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
 
         var urlBaseCdn = _servicioImagenes.ObtenerUrlBaseCdn() ?? string.Empty;
         var diccionario = ConstructorDiccionarioVariables.Construir(request, urlBaseCdn);
-
-        if (_loggerConsola != null && diccionario.TryGetValue("@prmemail", out var resolutorEmail))
-        {
-            var valorEmail = resolutorEmail();
-            var origen = request.SolicitanteEmail != null ? "SolicitanteEmail" : (request.AseguradoEmail != null ? "AseguradoEmail" : "ninguno");
-            _loggerConsola.LogInformation(
-                "Certificado.Asignacion: @prmemail asignado para plantilla | Valor={Valor}, SolicitanteEmail={SolicitanteEmail}, AseguradoEmail={AseguradoEmail}, Origen={Origen}",
-                valorEmail,
-                request.SolicitanteEmail ?? "(null)",
-                request.AseguradoEmail ?? "(null)",
-                origen);
-        }
-
-        if (_loggerConsola != null && diccionario.TryGetValue("@prmdireccion", out _))
-        {
-            _loggerConsola.LogInformation(
-                "Certificado.Asignacion: dirección para plantilla | @prmdireccion/@prmdireccionempresa/@prmdirsucursal1 = SolicitanteDireccion = {SolicitanteDireccion}",
-                request.SolicitanteDireccion ?? "(null)");
-        }
-
-        if (_loggerConsola != null && diccionario.TryGetValue("@prmdireccionasegurada", out var resolutorDirAsegurada))
-        {
-            var valorDirAsegurada = resolutorDirAsegurada();
-            _loggerConsola.LogInformation(
-                "Certificado.Asignacion: dirección asegurada para plantilla | @prmdireccionasegurada/@direccionasegurada = {Valor}",
-                valorDirAsegurada);
-        }
-
-        if (_loggerConsola != null && diccionario.TryGetValue("@prmidentificacionasegurado", out var resolutorIdAsegurado))
-        {
-            var valorIdAsegurado = resolutorIdAsegurado();
-            _loggerConsola.LogInformation(
-                "Certificado.Asignacion: número asegurado para plantilla | @prmidentificacionasegurado/@prmnumeroidentificacionasegurado = {Valor}",
-                valorIdAsegurado);
-        }
-
-        if (_loggerConsola != null && diccionario.TryGetValue("@prmtelefono", out var resolutorTelefono))
-        {
-            var valorTelefono = resolutorTelefono();
-            _loggerConsola.LogInformation(
-                "Certificado.Asignacion: teléfono para plantilla | @prmtelefono/@prmtelcontacto = {Valor}",
-                valorTelefono);
-        }
 
         // Resolver todos los valores una sola vez (evita que un valor con @ sea reemplazado por otra variable del catálogo, p. ej. @saludsa dentro del email)
         var valoresResueltos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

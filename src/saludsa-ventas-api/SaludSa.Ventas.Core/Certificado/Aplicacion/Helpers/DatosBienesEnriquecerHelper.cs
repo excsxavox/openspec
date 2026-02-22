@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -40,16 +39,13 @@ public static class DatosBienesEnriquecerHelper
 
     /// <summary>
     /// Obtiene los datos del contratante y representante legal cuando el plan es de bienes.
-    /// Si se proporciona <paramref name="loggerConsola"/>, los mensajes de contacto también se escriben en consola.
     /// </summary>
-    /// <param name="loggerConsola">Opcional: logger para escribir en consola (p. ej. ILogger de ASP.NET Core).</param>
     public static async Task<DatosBienesResult> ObtenerDatosBienesAsync(
         Venta venta,
         RepositoriosBienes repositorios,
         Func<string, CancellationToken, Task<Guid?>> obtenerGuidTipoContactoAsync,
         Func<string?, CancellationToken, Task<string?>>? obtenerNombreCiudadAsync,
         ILoggerPort loggerEventGrid,
-        ILogger? loggerConsola = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(venta);
@@ -79,17 +75,6 @@ public static class DatosBienesEnriquecerHelper
                 { "AseguradoEmail", aseguradoEmail ?? "(null)" },
                 { "AseguradoCiudad", aseguradoCiudad ?? "(null)" }
             });
-
-        if (loggerConsola != null)
-        {
-            loggerConsola.LogInformation(
-                "Certificado.Contacto: datos desde BD (interviniente contratante + representante legal) | IdVentas={IdVentas}, SolicitanteDireccion={SolicitanteDireccion}, SolicitanteEmail={SolicitanteEmail}, AseguradoEmail={AseguradoEmail}, AseguradoCiudad={AseguradoCiudad}",
-                venta.IdVentas,
-                solicitanteDireccion ?? "(null)",
-                solicitanteEmail ?? "(null)",
-                aseguradoEmail ?? "(null)",
-                aseguradoCiudad ?? "(null)");
-        }
 
         return new DatosBienesResult(
             null, // datosContratante se obtiene en el caso de uso usando el servicio

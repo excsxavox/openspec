@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -19,7 +18,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     private readonly IDependenciasServiciosObtencionDatos _serviciosObtencionDatos;
     private readonly IConstruccionRequestServicio _construccionRequestServicio;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ILogger<EnriquecerCertificadoRequestDesdeVentaCasoDeUso>? _loggerConsola;
     private readonly IDependenciasAdicionalesEnriquecerCertificado _dependenciasAdicionales;
     private readonly IObtenerDatosAdicionalesFactory _obtenerDatosAdicionalesFactory;
     private readonly IObtencionDatosAgenciaAsesorServicio _obtencionDatosAgenciaAsesor;
@@ -27,7 +25,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     /// <summary>
     /// Inicializa una nueva instancia del caso de uso para enriquecer un request de certificado desde una venta existente
     /// </summary>
-    /// <param name="loggerConsola">Opcional: logger para escribir en consola (p. ej. ILogger de ASP.NET Core).</param>
     public EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
         IDependenciasRepositoriosCertificado repositorios,
         IDependenciasServiciosObtencionDatos serviciosObtencionDatos,
@@ -35,14 +32,12 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         ILoggerPort loggerEventGrid,
         IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales,
         IObtenerDatosAdicionalesFactory obtenerDatosAdicionalesFactory,
-        IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor,
-        ILogger<EnriquecerCertificadoRequestDesdeVentaCasoDeUso>? loggerConsola = null)
+        IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
         _construccionRequestServicio = construccionRequestServicio ?? throw new ArgumentNullException(nameof(construccionRequestServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _loggerConsola = loggerConsola;
         _dependenciasAdicionales = dependenciasAdicionales ?? throw new ArgumentNullException(nameof(dependenciasAdicionales));
         _obtenerDatosAdicionalesFactory = obtenerDatosAdicionalesFactory ?? throw new ArgumentNullException(nameof(obtenerDatosAdicionalesFactory));
         _obtencionDatosAgenciaAsesor = obtencionDatosAgenciaAsesor ?? throw new ArgumentNullException(nameof(obtencionDatosAgenciaAsesor));
@@ -56,9 +51,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         _loggerEventGrid.Info(
             "Certificado.Flujo (generar-desde-venta): inicio enriquecimiento sin registro",
             new Dictionary<string, string> { { "IdVentas", request.IdVentas.ToString() } });
-        _loggerConsola?.LogInformation(
-            "Certificado.Flujo (generar-desde-venta): inicio enriquecimiento sin registro | IdVentas={IdVentas}",
-            request.IdVentas);
 
         // Fase 1: obtener datos básicos de la venta (internamente paraleliza titular + interviniente)
         var datosBasicos = await ObtenerDatosBasicosVentaAsync(request, cancellationToken);
@@ -76,11 +68,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
                 { "TipoPlan", tipoPlanTexto },
                 { "NombrePlan", informacionPlan.NombrePlan ?? "(null)" }
             });
-        _loggerConsola?.LogInformation(
-            "Certificado.Flujo (generar-desde-venta): tipo de plan = {TipoPlan} | IdVentas={IdVentas}, NombrePlan={NombrePlan}",
-            tipoPlanTexto,
-            request.IdVentas,
-            informacionPlan.NombrePlan ?? "(null)");
 
         // Fase 3: secuencial para evitar uso concurrente del mismo DbContext (datos adicionales y agencia/asesor usan repos)
         string datosAdicionalesFlujo;
@@ -94,10 +81,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         _loggerEventGrid.Info(
             "Certificado.Flujo (generar-desde-venta): datos adicionales",
             new Dictionary<string, string> { { "IdVentas", request.IdVentas.ToString() }, { "Flujo", datosAdicionalesFlujo } });
-        _loggerConsola?.LogInformation(
-            "Certificado.Flujo (generar-desde-venta): datos adicionales = {Flujo} | IdVentas={IdVentas}",
-            datosAdicionalesFlujo,
-            request.IdVentas);
 
         var casoDeUsoAdicionales = _obtenerDatosAdicionalesFactory.ObtenerCasoDeUso(
             informacionPlan.EsPersona,
