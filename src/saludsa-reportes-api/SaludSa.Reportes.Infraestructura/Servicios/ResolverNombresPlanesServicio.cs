@@ -66,6 +66,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
     {
         var dict = new Dictionary<int, string>();
 
+        await AgregarNombresDesdeHechosCancelacionesAsync(context, ids, dict, cancellationToken);
         await AgregarNombresDesdeCuotasCobradasAsync(context, ids, dict, cancellationToken);
         await AgregarNombresDesdeDimProductosSiDisponibleAsync(context, ids, dict, cancellationToken);
         await AgregarNombresDesdeMetricasVentasAsync(context, ids, dict, cancellationToken);
@@ -74,6 +75,47 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
         await AgregarNombresDesdeAlertasAsync(context, ids, dict, cancellationToken);
 
         return dict;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<int, string>> ObtenerNombresPlanesPorIdAsync(
+        IReadOnlyList<int> ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids == null || ids.Count == 0)
+        {
+            return new Dictionary<int, string>();
+        }
+
+        var listIds = ids.Distinct().ToList();
+        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var dict = await ObtenerDiccionarioNombresAsync(context, listIds, cancellationToken);
+        return dict;
+    }
+
+    /// <summary>
+    /// Agrega nombres desde HechosCancelaciones (IdPlanProducto / CmpPlanProducto).
+    /// Permite completar la columna PLAN cuando viene vacía en el reporte de cancelaciones.
+    /// </summary>
+    private static async Task AgregarNombresDesdeHechosCancelacionesAsync(
+        ReportesDbContext context,
+        List<int> ids,
+        Dictionary<int, string> dict,
+        CancellationToken cancellationToken)
+    {
+        var registros = await context.HechosCancelaciones
+            .AsNoTracking()
+            .Where(c => c.IdPlanProducto != null && c.CmpPlanProducto != null && ids.Contains(c.IdPlanProducto.Value))
+            .Select(c => new { c.IdPlanProducto, c.CmpPlanProducto })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        foreach (var r in registros)
+        {
+            if (r.IdPlanProducto.HasValue && !string.IsNullOrWhiteSpace(r.CmpPlanProducto) && !dict.ContainsKey(r.IdPlanProducto.Value))
+            {
+                dict[r.IdPlanProducto.Value] = r.CmpPlanProducto;
+            }
+        }
     }
 
     private static async Task AgregarNombresDesdeCuotasCobradasAsync(

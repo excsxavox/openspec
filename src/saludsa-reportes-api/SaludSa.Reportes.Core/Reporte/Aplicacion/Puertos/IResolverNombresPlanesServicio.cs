@@ -16,4 +16,15 @@ public interface IResolverNombresPlanesServicio
     Task<string?> ResolverNombresPlanesAsync(
         string? planesValor,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un diccionario IdPlanProducto -> nombre del plan para los IDs indicados.
+    /// Se usa para completar CmpPlanProducto cuando viene vacío (ej. reporte cancelaciones).
+    /// </summary>
+    /// <param name="ids">IDs de plan de producto a resolver.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Diccionario con los nombres resueltos (solo IDs que se pudieron resolver).</returns>
+    Task<IReadOnlyDictionary<int, string>> ObtenerNombresPlanesPorIdAsync(
+        IReadOnlyList<int> ids,
+        CancellationToken cancellationToken = default);
 }
