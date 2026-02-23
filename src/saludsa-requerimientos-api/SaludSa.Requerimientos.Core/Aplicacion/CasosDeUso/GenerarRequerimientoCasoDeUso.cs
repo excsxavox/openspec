@@ -94,7 +94,7 @@ public class GenerarRequerimientoCasoDeUso
         ValidarSolicitanteYTelefonos(solicitud.NombreSolicitante, solicitud.RelacionConTitular, solicitud.TelefonosContacto);
     }
 
-    private static void ValidarIdTenantEIdentificacion(Guid idTenant, string identificacion)
+    private static void ValidarIdTenantEIdentificacion(Guid idTenant, string? identificacion)
     {
         if (idTenant == Guid.Empty)
             throw new ValidacionDominioException("El IdTenant no puede ser vacío");
@@ -122,7 +122,7 @@ public class GenerarRequerimientoCasoDeUso
             throw new ValidacionDominioException("El IdCatTipoSolicitante debe ser un número entero válido mayor que cero");
     }
 
-    private static void ValidarSolicitanteYTelefonos(string nombreSolicitante, string relacionConTitular, List<TelefonoContactoDto> telefonosContacto)
+    private static void ValidarSolicitanteYTelefonos(string? nombreSolicitante, string? relacionConTitular, List<TelefonoContactoDto>? telefonosContacto)
     {
         if (string.IsNullOrWhiteSpace(nombreSolicitante))
             throw new ValidacionDominioException("El NombreSolicitante es requerido");
