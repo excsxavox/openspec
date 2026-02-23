@@ -7,7 +7,7 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para obtener la plantilla Excel de carga masiva de usuarios
 /// </summary>
-public class ObtenerPlantillaUsuarioCasoDeUso
+public class ObtenerPlantillaUsuarioCasoDeUso : IObtenerPlantillaUsuarioCasoDeUso
 {
     private readonly IProveedorDatosPlantillaUsuario _proveedorDatosPlantillaUsuario;
     private readonly IGeneradorPlantillaUsuario _generadorPlantillaUsuario;

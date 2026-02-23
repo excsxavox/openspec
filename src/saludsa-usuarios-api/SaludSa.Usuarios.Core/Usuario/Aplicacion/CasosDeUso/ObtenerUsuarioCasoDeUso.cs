@@ -1,5 +1,6 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
@@ -12,7 +13,7 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para obtener un usuario por su ID
 /// </summary>
-public class ObtenerUsuarioCasoDeUso
+public class ObtenerUsuarioCasoDeUso : IObtenerUsuarioCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;

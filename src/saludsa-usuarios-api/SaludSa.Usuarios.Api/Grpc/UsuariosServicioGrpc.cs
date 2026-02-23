@@ -1,8 +1,9 @@
 using Grpc.Core;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using Contratos = SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
-using Microsoft.Extensions.Logging;
 using UsuariosGrpc = SaludSa.Compartido.Grpc.Usuarios;
 
 namespace SaludSa.Usuarios.Api.Grpc;
@@ -17,11 +18,11 @@ namespace SaludSa.Usuarios.Api.Grpc;
 /// <param name="ObtenerZonaPorIdAffinity">Caso de uso para obtener zona por IdAffinity.</param>
 /// <param name="ObtenerContextoZonaUsuario">Caso de uso para obtener contexto de zona del usuario (jerarquía ventas).</param>
 public record DependenciasLugarYZonaGrpc(
-    ObtenerLugarPorIdCasoDeUso ObtenerLugarPorId,
-    ObtenerLugarPorIdAffinityCasoDeUso ObtenerLugarPorIdAffinity,
-    ObtenerZonaPorIdCasoDeUso ObtenerZonaPorId,
-    ObtenerZonaPorIdAffinityCasoDeUso ObtenerZonaPorIdAffinity,
-    ObtenerContextoZonaUsuarioCasoDeUso ObtenerContextoZonaUsuario);
+    IObtenerLugarPorIdCasoDeUso ObtenerLugarPorId,
+    IObtenerLugarPorIdAffinityCasoDeUso ObtenerLugarPorIdAffinity,
+    IObtenerZonaPorIdCasoDeUso ObtenerZonaPorId,
+    IObtenerZonaPorIdAffinityCasoDeUso ObtenerZonaPorIdAffinity,
+    IObtenerContextoZonaUsuarioCasoDeUso ObtenerContextoZonaUsuario);
 
 /// <summary>
 /// Implementación del servicio gRPC de Usuarios
@@ -30,27 +31,27 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
 {
     private const string ValorNull = "(null)";
     
-    private readonly ObtenerPorCorreoCasoDeUso _obtenerPorCorreoCasoDeUso;
-    private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
-    private readonly ObtenerIdAffinityPorCompaniaCasoDeUso _obtenerIdAffinityPorCompaniaCasoDeUso;
-    private readonly ObtenerLogoUrlPorIdAffinityCasoDeUso _obtenerLogoUrlPorIdAffinityCasoDeUso;
-    private readonly ObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
-    private readonly ObtenerLugarPorIdAffinityCasoDeUso _obtenerLugarPorIdAffinityCasoDeUso;
-    private readonly ObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
-    private readonly ObtenerZonaPorIdAffinityCasoDeUso _obtenerZonaPorIdAffinityCasoDeUso;
-    private readonly ObtenerContextoZonaUsuarioCasoDeUso _obtenerContextoZonaUsuarioCasoDeUso;
-    private readonly ILogger<UsuariosServicioGrpc> _logger;
+    private readonly IObtenerPorCorreoCasoDeUso _obtenerPorCorreoCasoDeUso;
+    private readonly IObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
+    private readonly IObtenerIdAffinityPorCompaniaCasoDeUso _obtenerIdAffinityPorCompaniaCasoDeUso;
+    private readonly IObtenerLogoUrlPorIdAffinityCasoDeUso _obtenerLogoUrlPorIdAffinityCasoDeUso;
+    private readonly IObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
+    private readonly IObtenerLugarPorIdAffinityCasoDeUso _obtenerLugarPorIdAffinityCasoDeUso;
+    private readonly IObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
+    private readonly IObtenerZonaPorIdAffinityCasoDeUso _obtenerZonaPorIdAffinityCasoDeUso;
+    private readonly IObtenerContextoZonaUsuarioCasoDeUso _obtenerContextoZonaUsuarioCasoDeUso;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Inicializa el servicio gRPC con los casos de uso requeridos.
     /// </summary>
     public UsuariosServicioGrpc(
-        ObtenerPorCorreoCasoDeUso obtenerPorCorreoCasoDeUso,
-        ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
-        ObtenerIdAffinityPorCompaniaCasoDeUso obtenerIdAffinityPorCompaniaCasoDeUso,
-        ObtenerLogoUrlPorIdAffinityCasoDeUso obtenerLogoUrlPorIdAffinityCasoDeUso,
+        IObtenerPorCorreoCasoDeUso obtenerPorCorreoCasoDeUso,
+        IObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
+        IObtenerIdAffinityPorCompaniaCasoDeUso obtenerIdAffinityPorCompaniaCasoDeUso,
+        IObtenerLogoUrlPorIdAffinityCasoDeUso obtenerLogoUrlPorIdAffinityCasoDeUso,
         DependenciasLugarYZonaGrpc dependenciasLugarYZona,
-        ILogger<UsuariosServicioGrpc> logger)
+        ILoggerPort loggerEventGrid)
     {
         _obtenerPorCorreoCasoDeUso = obtenerPorCorreoCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
@@ -61,7 +62,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         _obtenerZonaPorIdCasoDeUso = dependenciasLugarYZona.ObtenerZonaPorId;
         _obtenerZonaPorIdAffinityCasoDeUso = dependenciasLugarYZona.ObtenerZonaPorIdAffinity;
         _obtenerContextoZonaUsuarioCasoDeUso = dependenciasLugarYZona.ObtenerContextoZonaUsuario;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public override async Task<UsuariosGrpc.UsuarioRespuestaGrpc> ObtenerPorCorreo(
@@ -77,12 +78,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener usuario por correo: {Mensaje}", mensaje);
-            }
-            throw new RpcException(new Status(StatusCode.NotFound, mensaje));
+            _loggerEventGrid.Error("Error al obtener usuario por correo", ex);
+            throw new RpcException(new Status(StatusCode.NotFound, ex.Message));
         }
     }
 
@@ -103,12 +100,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener usuario por ID: {Mensaje}", mensaje);
-            }
-            throw new RpcException(new Status(StatusCode.NotFound, mensaje));
+            _loggerEventGrid.Error("Error al obtener usuario por ID", ex);
+            throw new RpcException(new Status(StatusCode.NotFound, ex.Message));
         }
     }
 
@@ -120,16 +113,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         {
             if (!Guid.TryParse(request.IdCompania, out var idCompania))
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("ID de compañía inválido recibido: {IdCompania}", request.IdCompania);
-                }
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de compañía inválido"));
-            }
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Consultando IdAffinity para IdCompania: {IdCompania}", idCompania);
             }
 
             var (idAffinity, encontrado, idCodigoRol, codigoRol, nombreCompania, logoUrl) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
@@ -137,21 +121,6 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 context.CancellationToken);
 
             var idAffinityRespuesta = idAffinity ?? 0; // gRPC no acepta null en int32
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var idAffinityString = idAffinity?.ToString() ?? "null";
-                _logger.LogInformation(
-                    "Resultado de consulta IdAffinity - IdCompania: {IdCompania}, IdAffinity: {IdAffinity}, Encontrado: {Encontrado}, IdAffinityRespuesta: {IdAffinityRespuesta}, IdCodigoRol: {IdCodigoRol}, CodigoRol: {CodigoRol}, NombreCompania: {NombreCompania}, LogoUrl: {LogoUrl}",
-                    idCompania,
-                    idAffinityString,
-                    encontrado,
-                    idAffinityRespuesta,
-                    idCodigoRol?.ToString() ?? string.Empty,
-                    codigoRol ?? string.Empty,
-                    nombreCompania ?? string.Empty,
-                    logoUrl ?? ValorNull);
-            }
 
             return new UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta
             {
@@ -165,12 +134,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener IdAffinity por compañía: {Mensaje}", mensaje);
-            }
-            throw new RpcException(new Status(StatusCode.Internal, mensaje));
+            _loggerEventGrid.Error("Error al obtener IdAffinity por compañía", ex);
+            throw new RpcException(new Status(StatusCode.Internal, ex.Message));
         }
     }
 
@@ -180,52 +145,21 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Consultando LogoUrl para IdAffinity: {IdAffinity}", request.IdAffinity);
-            }
-
             var (encontrado, nombreCompania, logoUrl) = await _obtenerLogoUrlPorIdAffinityCasoDeUso.EjecutarAsync(
                 request.IdAffinity,
                 context.CancellationToken);
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Resultado de consulta LogoUrl por IdAffinity - IdAffinity: {IdAffinity}, Encontrado: {Encontrado}, NombreCompania: {NombreCompania}, LogoUrl: {LogoUrl}",
-                    request.IdAffinity,
-                    encontrado,
-                    nombreCompania ?? ValorNull,
-                    logoUrl ?? ValorNull);
-            }
-
-            var respuesta = new UsuariosGrpc.ObtenerLogoUrlPorIdAffinityRespuesta
+            return new UsuariosGrpc.ObtenerLogoUrlPorIdAffinityRespuesta
             {
                 Encontrado = encontrado,
                 NombreCompania = nombreCompania ?? string.Empty,
                 LogoUrl = logoUrl ?? string.Empty
             };
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Retornando respuesta gRPC ObtenerLogoUrlPorIdAffinity - IdAffinity: {IdAffinity}, Respuesta.Encontrado: {Encontrado}, Respuesta.NombreCompania: {NombreCompania}, Respuesta.LogoUrl: {LogoUrl}",
-                    request.IdAffinity,
-                    respuesta.Encontrado,
-                    respuesta.NombreCompania,
-                    respuesta.LogoUrl);
-            }
-
-            return respuesta;
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener LogoUrl por IdAffinity: {Mensaje}", mensaje);
-            }
-            throw new RpcException(new Status(StatusCode.Internal, mensaje));
+            _loggerEventGrid.Error("Error al obtener LogoUrl por IdAffinity", ex);
+            throw new RpcException(new Status(StatusCode.Internal, ex.Message));
         }
     }
 
@@ -268,21 +202,13 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         }
         catch (EntidadNoEncontradaException ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Lugar no encontrado: {Mensaje}", mensaje);
-            }
-            throw new RpcException(new Status(StatusCode.NotFound, mensaje));
+            _loggerEventGrid.Error("Lugar no encontrado", ex);
+            throw new RpcException(new Status(StatusCode.NotFound, ex.Message));
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener lugar por ID: {Mensaje}", mensaje);
-            }
-            throw new RpcException(new Status(StatusCode.Internal, mensaje));
+            _loggerEventGrid.Error("Error al obtener lugar por ID", ex);
+            throw new RpcException(new Status(StatusCode.Internal, ex.Message));
         }
     }
 
@@ -303,21 +229,13 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         }
         catch (EntidadNoEncontradaException ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Zona no encontrada: {Mensaje}", mensaje);
-            }
-            throw new RpcException(new Status(StatusCode.NotFound, mensaje));
+            _loggerEventGrid.Error("Zona no encontrada", ex);
+            throw new RpcException(new Status(StatusCode.NotFound, ex.Message));
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener zona por ID: {Mensaje}", mensaje);
-            }
-            throw new RpcException(new Status(StatusCode.Internal, mensaje));
+            _loggerEventGrid.Error("Error al obtener zona por ID", ex);
+            throw new RpcException(new Status(StatusCode.Internal, ex.Message));
         }
     }
 

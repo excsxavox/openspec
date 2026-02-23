@@ -1,6 +1,8 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -8,22 +10,22 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// Caso de uso para obtener una zona por su IdAffinity (tabla JerarquiaZonas).
 /// El IdAffinity coincide con el valor que envía el frontend en los filtros de zonificación (region, zona).
 /// </summary>
-public class ObtenerZonaPorIdAffinityCasoDeUso
+public class ObtenerZonaPorIdAffinityCasoDeUso : IObtenerZonaPorIdAffinityCasoDeUso
 {
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
-    private readonly ILogger<ObtenerZonaPorIdAffinityCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso para obtener zona por IdAffinity.
     /// </summary>
     /// <param name="jerarquiaZonaRepositorio">Repositorio para acceso a zonas.</param>
-    /// <param name="logger">Logger para registro de eventos.</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones.</param>
     public ObtenerZonaPorIdAffinityCasoDeUso(
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
-        ILogger<ObtenerZonaPorIdAffinityCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -63,11 +65,7 @@ public class ObtenerZonaPorIdAffinityCasoDeUso
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener zona por IdAffinity: {IdAffinity}", idAffinity);
-            }
-
+            _loggerEventGrid.Error("Error al obtener zona por IdAffinity", ex);
             return null;
         }
     }

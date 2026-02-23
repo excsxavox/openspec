@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using Moq;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
@@ -13,7 +13,7 @@ namespace SaludSa.Usuarios.Core.PruebasUnitarias.Usuario.Aplicacion.CasosDeUso;
 public class ObtenerLugarPorIdAffinityCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<ILugarRepositorio> _mockLugarRepositorio;
-    private readonly Mock<ILogger<ObtenerLugarPorIdAffinityCasoDeUso>> _mockLogger;
+    private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ObtenerLugarPorIdAffinityCasoDeUso _casoDeUso;
 
     /// <summary>
@@ -22,7 +22,7 @@ public class ObtenerLugarPorIdAffinityCasoDeUsoPruebasUnitarias
     public ObtenerLugarPorIdAffinityCasoDeUsoPruebasUnitarias()
     {
         _mockLugarRepositorio = new Mock<ILugarRepositorio>();
-        _mockLogger = new Mock<ILogger<ObtenerLugarPorIdAffinityCasoDeUso>>();
+        _mockLogger = new Mock<ILoggerPort>();
         _casoDeUso = new ObtenerLugarPorIdAffinityCasoDeUso(
             _mockLugarRepositorio.Object,
             _mockLogger.Object);

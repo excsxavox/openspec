@@ -1,3 +1,4 @@
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
@@ -6,7 +7,7 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// Caso de uso para obtener el IdAffinity de CompaniaNegocio por IdTenant
 /// NOTA: El parámetro idCompania en realidad es IdTenant de CompaniaNegocio (viene del token JWT)
 /// </summary>
-public class ObtenerIdAffinityPorCompaniaCasoDeUso
+public class ObtenerIdAffinityPorCompaniaCasoDeUso : IObtenerIdAffinityPorCompaniaCasoDeUso
 {
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
 
