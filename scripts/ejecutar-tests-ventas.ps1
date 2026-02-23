@@ -57,9 +57,14 @@ foreach ($project in $testProjects) {
     try {
         if (-not $SkipBuild) {
             Write-Host "   Restaurando paquetes..." -ForegroundColor Yellow
-            dotnet restore "$project" | Out-Null
+            dotnet restore "$project"
+            if ($LASTEXITCODE -ne 0) {
+                Write-Error "   Error al restaurar: $project"
+                $failedProjects += $projectName
+                continue
+            }
             Write-Host "   Compilando..." -ForegroundColor Yellow
-            dotnet build "$project" -c $Configuration --no-restore | Out-Null
+            dotnet build "$project" -c $Configuration --no-restore
             if ($LASTEXITCODE -ne 0) {
                 Write-Error "   Error al compilar: $project"
                 $failedProjects += $projectName
