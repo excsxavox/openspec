@@ -1,6 +1,5 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Perfil.Api.PuntosFinales.Salud.v1;
 
@@ -11,18 +10,6 @@ namespace SaludSa.Perfil.Api.PuntosFinales.Salud.v1;
 [Route("api/perfil/v1")]
 public class SaludControlador : ControllerBase
 {
-    private readonly ILoggerPort _loggerEventGrid;
-
-    /// <summary>
-    /// Constructor del controlador de salud
-    /// </summary>
-    /// <param name="loggerEventGrid">Logger para Event Grid</param>
-    public SaludControlador(
-        ILoggerPort loggerEventGrid)
-    {
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-    }
-
     /// <summary>
     /// Verifica el estado de salud del microservicio de Perfil.
     /// </summary>

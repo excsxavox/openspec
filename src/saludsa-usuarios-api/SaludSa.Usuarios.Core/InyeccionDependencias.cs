@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
@@ -43,12 +42,11 @@ public static class InyeccionDependencias
             sp.GetRequiredService<JerarquiaHelper>()));
         services.AddScoped(sp => FabricaCrearUsuarioCasoDeUso.Crear(
             sp.GetRequiredService<DatosCrearUsuarioCasoDeUso>()));
-        services.AddScoped<ObtenerUsuarioCasoDeUso>();
-        services.AddScoped<ObtenerPorCorreoCasoDeUso>();
-        services.AddScoped<ObtenerIdAffinityPorCompaniaCasoDeUso>();
-        services.AddScoped(sp => new ObtenerLogoUrlPorIdAffinityCasoDeUso(
-            sp.GetRequiredService<ICompaniaNegocioRepositorio>(),
-            sp.GetRequiredService<ILogger<ObtenerLogoUrlPorIdAffinityCasoDeUso>>()));
+        services.AddScoped<IObtenerUsuarioCasoDeUso, ObtenerUsuarioCasoDeUso>();
+        services.AddScoped<IObtenerPorCorreoCasoDeUso, ObtenerPorCorreoCasoDeUso>();
+        services.AddScoped<IObtenerIdAffinityPorCompaniaCasoDeUso, ObtenerIdAffinityPorCompaniaCasoDeUso>();
+        services.AddScoped<IObtenerLogoUrlPorIdAffinityCasoDeUso>(sp => new ObtenerLogoUrlPorIdAffinityCasoDeUso(
+            sp.GetRequiredService<ICompaniaNegocioRepositorio>()));
         services.AddScoped(sp => new DatosActualizarUsuarioCasoDeUso(
             sp.GetRequiredService<IUsuarioRepositorio>(),
             sp.GetRequiredService<IJerarquiaZonaRepositorio>(),
@@ -56,26 +54,26 @@ public static class InyeccionDependencias
             sp.GetRequiredService<IUsuarioZonaRepositorio>(),
             sp.GetRequiredService<IUsuarioLugarRepositorio>(),
             sp.GetRequiredService<IServicioPerfilUsuario>(),
-            sp.GetRequiredService<ILogger<ActualizarUsuarioCasoDeUso>>(),
+            sp.GetRequiredService<ILoggerPort>(),
             sp.GetRequiredService<JerarquiaHelper>()));
         services.AddScoped<ActualizarUsuarioCasoDeUso>(sp =>
             new ActualizarUsuarioCasoDeUso(sp.GetRequiredService<DatosActualizarUsuarioCasoDeUso>()));
-        services.AddScoped<CambiarEstadoUsuarioCasoDeUso>();
+        services.AddScoped<ICambiarEstadoUsuarioCasoDeUso, CambiarEstadoUsuarioCasoDeUso>();
         services.AddScoped<ListarUsuariosCasoDeUso>();
         services.AddScoped<ExportarUsuariosCasoDeUso>();
         services.AddScoped<ObtenerCompaniasJerarquicasCasoDeUso>();
         services.AddScoped<IObtenerJerarquiaCompaniasCasoDeUso, ObtenerJerarquiaCompaniasCasoDeUso>();
         services.AddScoped<IObtenerNegociosPorRolCasoDeUso, ObtenerNegociosPorRolCasoDeUso>();
         services.AddScoped<IObtenerNegociosCasoDeUso, ObtenerNegociosCasoDeUso>();
-        services.AddScoped<ObtenerJerarquiaZonasCasoDeUso>();
-        services.AddScoped<ObtenerJerarquiaLugaresCasoDeUso>();
-        services.AddScoped<ObtenerLugarPorIdCasoDeUso>();
-        services.AddScoped<ObtenerLugarPorIdAffinityCasoDeUso>();
-        services.AddScoped<ObtenerZonaPorIdCasoDeUso>();
-        services.AddScoped<ObtenerZonaPorIdAffinityCasoDeUso>();
-        services.AddScoped<ObtenerContextoZonaUsuarioCasoDeUso>();
-        services.AddScoped<ObtenerPlantillaUsuarioCasoDeUso>();
-        services.AddScoped<ObtenerUsuariosPorJerarquiaCasoDeUso>();
+        services.AddScoped<IObtenerJerarquiaZonasCasoDeUso, ObtenerJerarquiaZonasCasoDeUso>();
+        services.AddScoped<IObtenerJerarquiaLugaresCasoDeUso, ObtenerJerarquiaLugaresCasoDeUso>();
+        services.AddScoped<IObtenerLugarPorIdCasoDeUso, ObtenerLugarPorIdCasoDeUso>();
+        services.AddScoped<IObtenerLugarPorIdAffinityCasoDeUso, ObtenerLugarPorIdAffinityCasoDeUso>();
+        services.AddScoped<IObtenerZonaPorIdCasoDeUso, ObtenerZonaPorIdCasoDeUso>();
+        services.AddScoped<IObtenerZonaPorIdAffinityCasoDeUso, ObtenerZonaPorIdAffinityCasoDeUso>();
+        services.AddScoped<IObtenerContextoZonaUsuarioCasoDeUso, ObtenerContextoZonaUsuarioCasoDeUso>();
+        services.AddScoped<IObtenerPlantillaUsuarioCasoDeUso, ObtenerPlantillaUsuarioCasoDeUso>();
+        services.AddScoped<IObtenerUsuariosPorJerarquiaCasoDeUso, ObtenerUsuariosPorJerarquiaCasoDeUso>();
         services.AddScoped<IObtenerUsuariosPorLugaresCasoDeUso>(sp => new ObtenerUsuariosPorLugaresCasoDeUso(
             sp.GetRequiredService<IUsuarioRepositorio>(),
             sp.GetRequiredService<ILoggerPort>()));

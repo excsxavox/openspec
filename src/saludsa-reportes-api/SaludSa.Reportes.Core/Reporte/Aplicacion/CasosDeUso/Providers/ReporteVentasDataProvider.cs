@@ -11,16 +11,13 @@ namespace Reportes.Aplicacion.CasosDeUso.Providers;
 public class ReporteVentasDataProvider : IReporteDataProvider<ReporteVentasExportarRequest, ReporteVentasItemDto>
 {
     private readonly ConsultarVentasCasoDeUso _consultarVentasCasoDeUso;
-    private readonly ILogger<ReporteVentasDataProvider> _logger;
 
     public string NombreReporte => "REPORTE DE VENTAS";
 
     public ReporteVentasDataProvider(
-        ConsultarVentasCasoDeUso consultarVentasCasoDeUso,
-        ILogger<ReporteVentasDataProvider> logger)
+        ConsultarVentasCasoDeUso consultarVentasCasoDeUso)
     {
         _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     public async Task<List<ReporteVentasItemDto>> ObtenerDatosAsync(

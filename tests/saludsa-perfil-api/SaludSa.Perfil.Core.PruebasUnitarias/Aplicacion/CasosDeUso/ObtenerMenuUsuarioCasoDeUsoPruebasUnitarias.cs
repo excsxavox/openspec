@@ -2,7 +2,6 @@ using System.Reflection;
 using Moq;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
-using SaludSa.Perfil.Core.Aplicacion.Servicios;
 using SaludSa.Perfil.Core.Dominio.Entidades;
 using SaludSa.Perfil.Core.Dominio.ValueObjects;
 using SaludSa.Perfil.Core.Puertos;
@@ -29,8 +28,7 @@ public class ObtenerMenuUsuarioCasoDeUsoPruebasUnitarias
 
         _casoDeUso = new ObtenerMenuUsuarioCasoDeUso(
             _mockRepositorioUsuarioPerfil.Object,
-            _mockServicioMenu.Object,
-            new ServicioConstruccionMenu());
+            _mockServicioMenu.Object);
     }
 
     [Fact]

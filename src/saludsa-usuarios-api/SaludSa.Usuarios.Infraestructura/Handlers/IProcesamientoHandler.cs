@@ -1,7 +1,7 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Infraestructura.Servicios;
 using Microsoft.Extensions.Logging;
 
@@ -55,9 +55,9 @@ public record ContextoProcesamiento(
     Guid IdCompania,
     BulkLoadJob Job,
     IBulkLoadJobRepositorio JobRepositorio,
-    BulkLoadServiceBusService ServiceBusService,
-    BulkLoadMapperService MapperService,
-    CrearUsuarioCasoDeUso CrearUsuarioCasoDeUso,
+    IBulkLoadServiceBusService ServiceBusService,
+    IBulkLoadMapperService MapperService,
+    ICrearUsuarioCasoDeUso CrearUsuarioCasoDeUso,
     IUsuarioRepositorio UsuarioRepositorio,
     List<ProgresoPasoDto> PasosProgreso,
     ILogger Logger,

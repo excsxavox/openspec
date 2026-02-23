@@ -1,7 +1,7 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -9,26 +9,26 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// Caso de uso para obtener usuarios por jerarquía
 /// Solo retorna usuarios si el usuario autenticado tiene jerarquía superior
 /// </summary>
-public class ObtenerUsuariosPorJerarquiaCasoDeUso
+public class ObtenerUsuariosPorJerarquiaCasoDeUso : IObtenerUsuariosPorJerarquiaCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly ILugarRepositorio _lugarRepositorio;
-    private readonly ILogger<ObtenerUsuariosPorJerarquiaCasoDeUso> _logger;
 
+    /// <summary>
+    /// Constructor del caso de uso para obtener usuarios por jerarquía
+    /// </summary>
     public ObtenerUsuariosPorJerarquiaCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
-        ILugarRepositorio lugarRepositorio,
-        ILogger<ObtenerUsuariosPorJerarquiaCasoDeUso> logger)
+        ILugarRepositorio lugarRepositorio)
     {
-        _usuarioRepositorio = usuarioRepositorio;
-        _usuarioZonaRepositorio = usuarioZonaRepositorio;
-        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
-        _lugarRepositorio = lugarRepositorio;
-        _logger = logger;
+        _usuarioRepositorio = usuarioRepositorio ?? throw new ArgumentNullException(nameof(usuarioRepositorio));
+        _usuarioZonaRepositorio = usuarioZonaRepositorio ?? throw new ArgumentNullException(nameof(usuarioZonaRepositorio));
+        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
+        _lugarRepositorio = lugarRepositorio ?? throw new ArgumentNullException(nameof(lugarRepositorio));
     }
 
     public async Task<List<UsuarioJerarquiaRespuesta>> EjecutarAsync(
@@ -40,7 +40,6 @@ public class ObtenerUsuariosPorJerarquiaCasoDeUso
         var usuarioAutenticado = await _usuarioRepositorio.ObtenerPorIdAsync(idUsuarioAutenticado, cancellationToken);
         if (usuarioAutenticado == null)
         {
-            _logger.LogError("No se encontró el usuario autenticado con ID: {IdUsuarioAutenticado}", idUsuarioAutenticado);
             throw new InvalidOperationException($"No se encontró el usuario autenticado con ID: {idUsuarioAutenticado}");
         }
 
@@ -82,7 +81,6 @@ public class ObtenerUsuariosPorJerarquiaCasoDeUso
         // Si no se proporcionó IdAffinity, retornar solo el usuario autenticado
         if (!nivelObjetivo.HasValue)
         {
-            _logger.LogInformation("Retornando solo usuario autenticado (no se proporcionó IdAffinity)");
             return new List<UsuarioJerarquiaRespuesta>
             {
                 new UsuarioJerarquiaRespuesta(

@@ -12,7 +12,6 @@ public class ServicioConstruccionMenuPruebasUnitarias
     [Fact]
     public void ConstruirArbolRecursivo_ConJerarquiaValida_DeberiaConstruirArbolConHijos()
     {
-        var servicio = new ServicioConstruccionMenu();
         var idRaiz = Guid.NewGuid();
         var idHijo = Guid.NewGuid();
 
@@ -27,7 +26,7 @@ public class ServicioConstruccionMenuPruebasUnitarias
             new(Guid.NewGuid(), idHijo, true, "tester")
         };
 
-        var resultado = servicio.ConstruirArbolRecursivo(componentes, relaciones);
+        var resultado = ServicioConstruccionMenu.ConstruirArbolRecursivo(componentes, relaciones);
 
         Assert.Single(resultado);
         Assert.Single(resultado[0].Children);
@@ -37,7 +36,6 @@ public class ServicioConstruccionMenuPruebasUnitarias
     [Fact]
     public void ConstruirArbolRecursivo_ConComponenteInactivo_DeberiaExcluirComponente()
     {
-        var servicio = new ServicioConstruccionMenu();
         var idRaiz = Guid.NewGuid();
 
         var componentes = new List<ComponenteMenuVO>
@@ -50,7 +48,7 @@ public class ServicioConstruccionMenuPruebasUnitarias
             new(Guid.NewGuid(), idRaiz, true, "tester")
         };
 
-        var resultado = servicio.ConstruirArbolRecursivo(componentes, relaciones);
+        var resultado = ServicioConstruccionMenu.ConstruirArbolRecursivo(componentes, relaciones);
 
         Assert.Empty(resultado);
     }

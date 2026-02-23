@@ -1,9 +1,10 @@
 using Microsoft.Graph;
 using Azure.Identity;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Dominio.Excepciones;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
 
@@ -14,21 +15,27 @@ public class ServicioInternalEntraId : IServicioInternalEntraId
 {
     private readonly IConfiguration _configuration;
     private readonly IServicioKeyVault _servicioKeyVault;
-    private readonly ILogger<ServicioInternalEntraId> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private GraphServiceClient? _graphClient;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
     private string? _tenantId;
     private string? _clientId;
     private string? _clientSecret;
 
+    /// <summary>
+    /// Inicializa una nueva instancia del servicio de Entra ID interno
+    /// </summary>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="servicioKeyVault">Servicio para obtener secretos desde KeyVault</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public ServicioInternalEntraId(
         IConfiguration configuration,
         IServicioKeyVault servicioKeyVault,
-        ILogger<ServicioInternalEntraId> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _configuration = configuration;
-        _servicioKeyVault = servicioKeyVault;
-        _logger = logger;
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -45,18 +52,15 @@ public class ServicioInternalEntraId : IServicioInternalEntraId
             if (_graphClient != null)
                 return _graphClient;
 
-            // Cargar nombres de secretos desde configuración (requeridos)
             var tenantIdSecretName = _configuration["OAuth:Interno:KeyVaultSecrets:TenantId"];
             var clientIdSecretName = _configuration["OAuth:Interno:KeyVaultSecrets:ClientId"];
             var clientSecretName = _configuration["OAuth:Interno:KeyVaultSecrets:ClientSecret"];
 
             if (string.IsNullOrEmpty(tenantIdSecretName) || string.IsNullOrEmpty(clientIdSecretName) || string.IsNullOrEmpty(clientSecretName))
             {
-                _logger.LogError("Configuración OAuth Interno incompleta: faltan nombres de secretos de KeyVault");
                 throw new InvalidOperationException("Configuración OAuth Interno incompleta: faltan nombres de secretos de KeyVault");
             }
 
-            // Cargar configuración desde KeyVault
             if (string.IsNullOrEmpty(_tenantId) || string.IsNullOrEmpty(_clientId) || string.IsNullOrEmpty(_clientSecret))
             {
                 try
@@ -67,14 +71,13 @@ public class ServicioInternalEntraId : IServicioInternalEntraId
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error al obtener configuración de Entra ID interno desde KeyVault");
-                    throw new InvalidOperationException("Error al obtener configuración de Entra ID interno desde KeyVault", ex);
+                    _loggerEventGrid.Error("Error al obtener configuración de Entra ID interno desde KeyVault", ex);
+                    throw new ErrorOperacionException("Error al obtener configuración de Entra ID interno desde KeyVault", ex);
                 }
             }
 
             if (string.IsNullOrEmpty(_tenantId) || string.IsNullOrEmpty(_clientId) || string.IsNullOrEmpty(_clientSecret))
             {
-                _logger.LogError("Configuración de Entra ID interno incompleta. No se puede crear cliente de Graph.");
                 throw new InvalidOperationException("Configuración de Entra ID interno incompleta: faltan valores de secretos");
             }
 
@@ -90,7 +93,7 @@ public class ServicioInternalEntraId : IServicioInternalEntraId
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al crear cliente de Microsoft Graph para Entra ID interno");
+                _loggerEventGrid.Error("Error al crear cliente de Microsoft Graph para Entra ID interno", ex);
                 return null;
             }
         }
@@ -100,22 +103,22 @@ public class ServicioInternalEntraId : IServicioInternalEntraId
         }
     }
 
+    /// <summary>
+    /// Verifica si el usuario existe en Entra ID interno por su correo
+    /// </summary>
+    /// <param name="email">Correo del usuario</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>True si el usuario existe, false en caso contrario</returns>
     public async Task<bool> UsuarioExisteAsync(
         string email,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Verificando existencia del usuario '{Email}' en Entra ID interno", email);
-            }
-
             var graphClient = await GetGraphClientAsync();
             if (graphClient == null)
             {
-                _logger.LogWarning("No se puede verificar usuario: Cliente de Graph no disponible (configuración incompleta)");
-                throw new InvalidOperationException("No se puede verificar usuario: Cliente de Graph no disponible");
+                throw new InvalidOperationException("No se puede verificar usuario: Cliente de Graph no disponible (configuración incompleta)");
             }
 
             var users = await graphClient.Users.GetAsync(config =>
@@ -124,28 +127,16 @@ public class ServicioInternalEntraId : IServicioInternalEntraId
                 config.QueryParameters.Top = 1;
             }, cancellationToken);
 
-            var existe = users?.Value?.Count > 0;
-            
-            if (!existe)
-            {
-                var emailWarning = email;
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Usuario '{Email}' no encontrado en Entra ID interno", emailWarning);
-                }
-            }
-
-            return existe;
+            return users?.Value?.Count > 0;
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
-            var emailError = email;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al verificar existencia del usuario '{Email}' en Entra ID interno", emailError);
-            }
-            throw;
+            _loggerEventGrid.Error("Error al verificar existencia del usuario en Entra ID interno", ex);
+            throw new ErrorOperacionException("Error al verificar existencia del usuario en Entra ID interno", ex);
         }
     }
 }
-

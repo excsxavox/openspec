@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Moq;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Api.PuntosFinales.Salud.v1;
 
 namespace SaludSa.Perfil.Api.PruebasUnitarias.PuntosFinales.Salud.v1;
@@ -14,8 +12,7 @@ public class SaludControladorPruebasUnitarias
     [Fact]
     public void VerificarSalud_DeberiaRetornarOkConObjetoEstado()
     {
-        var logger = new Mock<ILoggerPort>();
-        var controlador = new SaludControlador(logger.Object)
+        var controlador = new SaludControlador
         {
             ControllerContext = new ControllerContext
             {
