@@ -376,8 +376,7 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
         html = html.Replace("@prmPlan1", string.Empty, StringComparison.OrdinalIgnoreCase);
         html = html.Replace("@prmPlan2", string.Empty, StringComparison.OrdinalIgnoreCase);
         html = html.Replace("@prmPlan3", string.Empty, StringComparison.OrdinalIgnoreCase);
-        html = html.Replace("@prmPlan", string.Empty, StringComparison.OrdinalIgnoreCase);
-        html = html.Replace("[@prmPlan]", string.Empty, StringComparison.OrdinalIgnoreCase);
+        // No limpiar @prmPlan ni [@prmPlan]: se reemplazan por NombrePlan en el diccionario de variables
         for (int i = 1; i <= 4; i++)
         {
             html = html.Replace($"@prmCE{i}", string.Empty, StringComparison.OrdinalIgnoreCase);
