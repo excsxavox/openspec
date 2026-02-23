@@ -228,14 +228,6 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>(),
                 sp.GetRequiredService<IServicioCatalogos>()));
 
-        services.AddScoped<DependenciasDigitalizacionControlador>(sp =>
-            new DependenciasDigitalizacionControlador(
-                sp.GetRequiredService<IIntervinienteRepositorio>(),
-                sp.GetRequiredService<IClienteRepositorio>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>(),
-                sp.GetRequiredService<IServicioCatalogos>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio>()));
-        
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasRegistroAffinity, DependenciasRegistroAffinity>(sp =>
             new DependenciasRegistroAffinity
             {
