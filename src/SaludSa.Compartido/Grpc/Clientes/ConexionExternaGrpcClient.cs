@@ -12,6 +12,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
     private const string CLAVE_LOG_STATUS = "Status";
     private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
     private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
+    private const string CLAVE_LOG_CLIENT_ID = "ClientId";
 
     private readonly ConexionExternaGrpc.ConexionExternaGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
@@ -100,6 +101,123 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                 new Dictionary<string, string>
                 {
                     { CLAVE_LOG_ID_CONTRATO, idContrato }
+                });
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ObtenerIncidentesCustomerSupportResponse> ObtenerIncidentesCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerIncidentesCustomerSupportRequest
+            {
+                ClientId = clientId
+            };
+
+            return await _cliente.ObtenerIncidentesCustomerSupportAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener incidentes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId },
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener incidentes desde gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId }
+                });
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ObtenerControlCalidadCustomerSupportResponse> ObtenerControlCalidadCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerControlCalidadCustomerSupportRequest
+            {
+                ClientId = clientId
+            };
+
+            return await _cliente.ObtenerControlCalidadCustomerSupportAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener control de calidad",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId },
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener control de calidad desde gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId }
+                });
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ObtenerCitasCustomerSupportResponse> ObtenerCitasCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerCitasCustomerSupportRequest
+            {
+                ClientId = clientId
+            };
+
+            return await _cliente.ObtenerCitasCustomerSupportAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener citas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId },
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener citas desde gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId }
                 });
             throw;
         }

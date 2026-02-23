@@ -26,4 +26,34 @@ public interface IConexionExternaGrpcClient
     Task<ObtenerPagosInstalmentosResponse> ObtenerPagosInstalmentosAsync(
         string idContrato,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los incidentes de un cliente desde CustomerSupport API
+    /// </summary>
+    /// <param name="clientId">ID del cliente</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con lista de incidentes</returns>
+    Task<ObtenerIncidentesCustomerSupportResponse> ObtenerIncidentesCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el control de calidad de un cliente desde CustomerSupport API
+    /// </summary>
+    /// <param name="clientId">ID del cliente</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con lista de registros de control de calidad</returns>
+    Task<ObtenerControlCalidadCustomerSupportResponse> ObtenerControlCalidadCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene las citas de un cliente desde CustomerSupport API
+    /// </summary>
+    /// <param name="clientId">ID del cliente</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con lista de citas</returns>
+    Task<ObtenerCitasCustomerSupportResponse> ObtenerCitasCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default);
 }

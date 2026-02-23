@@ -7,6 +7,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -31,6 +32,9 @@ public class FichaClienteControlador : ControllerBase
     private readonly IConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
     private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly IConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
+    private readonly IServicioIncidentesCustomerSupport _servicioIncidentesCustomerSupport;
+    private readonly IServicioControlCalidadCustomerSupport _servicioControlCalidadCustomerSupport;
+    private readonly IServicioCitasCustomerSupport _servicioCitasCustomerSupport;
 
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
@@ -38,7 +42,10 @@ public class FichaClienteControlador : ControllerBase
         IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
         IConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
         IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
-        IConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso)
+        IConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso,
+        IServicioIncidentesCustomerSupport servicioIncidentesCustomerSupport,
+        IServicioControlCalidadCustomerSupport servicioControlCalidadCustomerSupport,
+        IServicioCitasCustomerSupport servicioCitasCustomerSupport)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _consultarActividadRecienteCasoDeUso = consultarActividadRecienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarActividadRecienteCasoDeUso));
@@ -46,6 +53,9 @@ public class FichaClienteControlador : ControllerBase
         _consultarProductosClienteCasoDeUso = consultarProductosClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarProductosClienteCasoDeUso));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
         _consultarClientesListadoCasoDeUso = consultarClientesListadoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarClientesListadoCasoDeUso));
+        _servicioIncidentesCustomerSupport = servicioIncidentesCustomerSupport ?? throw new ArgumentNullException(nameof(servicioIncidentesCustomerSupport));
+        _servicioControlCalidadCustomerSupport = servicioControlCalidadCustomerSupport ?? throw new ArgumentNullException(nameof(servicioControlCalidadCustomerSupport));
+        _servicioCitasCustomerSupport = servicioCitasCustomerSupport ?? throw new ArgumentNullException(nameof(servicioCitasCustomerSupport));
     }
 
     /// <summary>
@@ -435,6 +445,108 @@ public class FichaClienteControlador : ControllerBase
     }
 
     /// <summary>
+    /// Obtiene los incidentes de un cliente desde CustomerSupport API (vía Conexión Externa)
+    /// </summary>
+    /// <param name="idCliente">ID del cliente (client_id en CustomerSupport)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de incidentes del cliente</returns>
+    /// <response code="200">Lista de incidentes obtenida exitosamente</response>
+    /// <response code="400">idCliente vacío o inválido</response>
+    /// <response code="500">Error interno del servidor</response>
+    [HttpGet("incidentes")]
+    [ProducesResponseType(typeof(RespuestaApi<List<IncidenteExternoDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerIncidentes(
+        [FromQuery] string idCliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(idCliente))
+            {
+                return this.BadRequest("El idCliente es requerido");
+            }
+
+            var incidentes = await _servicioIncidentesCustomerSupport.ObtenerIncidentesAsync(idCliente, cancellationToken);
+            return this.Ok(incidentes, "Incidentes obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener incidentes", ex);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener incidentes");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el control de calidad de un cliente desde CustomerSupport API (vía Conexión Externa)
+    /// </summary>
+    /// <param name="idCliente">ID del cliente (client_id en CustomerSupport)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de registros de control de calidad del cliente</returns>
+    /// <response code="200">Lista de control de calidad obtenida exitosamente</response>
+    /// <response code="400">idCliente vacío o inválido</response>
+    /// <response code="500">Error interno del servidor</response>
+    [HttpGet("control-calidad")]
+    [ProducesResponseType(typeof(RespuestaApi<List<ControlCalidadExternoDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerControlCalidad(
+        [FromQuery] string idCliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(idCliente))
+            {
+                return this.BadRequest("El idCliente es requerido");
+            }
+
+            var registros = await _servicioControlCalidadCustomerSupport.ObtenerControlCalidadAsync(idCliente, cancellationToken);
+            return this.Ok(registros, "Control de calidad obtenido exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener control de calidad", ex);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener control de calidad");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene las citas de un cliente desde CustomerSupport API (vía Conexión Externa)
+    /// </summary>
+    /// <param name="idCliente">ID del cliente (client_id en CustomerSupport)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de citas del cliente</returns>
+    /// <response code="200">Lista de citas obtenida exitosamente</response>
+    /// <response code="400">idCliente vacío o inválido</response>
+    /// <response code="500">Error interno del servidor</response>
+    [HttpGet("citas")]
+    [ProducesResponseType(typeof(RespuestaApi<List<CitaExternoDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerCitas(
+        [FromQuery] string idCliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(idCliente))
+            {
+                return this.BadRequest("El idCliente es requerido");
+            }
+
+            var citas = await _servicioCitasCustomerSupport.ObtenerCitasAsync(idCliente, cancellationToken);
+            return this.Ok(citas, "Citas obtenidas exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener citas", ex);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener citas");
+        }
+    }
+
+    /// <summary>
     /// Obtiene la lista de clientes con información resumida
     /// </summary>
     /// <param name="request">Request con parámetros de paginación y filtros</param>
@@ -450,14 +562,12 @@ public class FichaClienteControlador : ControllerBase
     {
         try
         {
-            // Si no se proporciona request, crear uno por defecto
             request ??= new ConsultarClientesListadoRequest();
 
-            // Validar y normalizar parámetros de paginación
             var paginaNormalizada = request.Pagina.HasValue ? Math.Max(1, request.Pagina.Value) : 1;
-            var tamanoPaginaNormalizado = request.TamanoPagina.HasValue 
-                ? Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000)) // Máximo 1000 por página
-                : 50; // Por defecto 50 registros por página
+            var tamanoPaginaNormalizado = request.TamanoPagina.HasValue
+                ? Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000))
+                : 50;
 
             _loggerEventGrid.Info("Consulta de clientes", new Dictionary<string, string>
             {
@@ -478,7 +588,6 @@ public class FichaClienteControlador : ControllerBase
 
             var respuesta = await _consultarClientesListadoCasoDeUso.EjecutarAsync(requestNormalizado, cancellationToken);
 
-            // Retornar usando el helper de paginación
             return this.OkPaginado(
                 respuesta.Clientes,
                 respuesta.TotalRegistros,
