@@ -446,8 +446,6 @@ public class AlertasRepositorio : IAlertasRepositorio
         }).ToList();
     }
 
-    private static string? FormatearFecha(DateTime? fecha) => fecha.HasValue ? Formato.DateTimeToString(fecha.Value) : null;
-
     #endregion
 
     #region Cancelaciones Cuota 0 y 1
@@ -849,11 +847,6 @@ public class AlertasRepositorio : IAlertasRepositorio
         return query;
     }
 
-    private static decimal CalcularPorcentaje(int total, int cantidad)
-    {
-        return total > 0 ? Math.Round((decimal)cantidad / total * 100, 2) : 0;
-    }
-
     /// <summary>
     /// Parsea un porcentaje desde formato string (ej: "100.00%") a decimal
     /// </summary>
@@ -1158,75 +1151,5 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     #endregion
 
-    #region Métodos auxiliares para aplicar filtros
-
-    /// <summary>
-    /// Aplica filtro de sponsors a una query base de reventas
-    /// </summary>
-
-    /// <summary>
-    /// Aplica filtro de sponsors a una query base de cancelaciones cuota 01
-    /// </summary>
-    private static IQueryable<JoinResultCancelacionesCuota01> AplicarFiltroSponsorsCancelacionesCuota01(
-        IQueryable<JoinResultCancelacionesCuota01> queryBase,
-        List<string>? sponsors)
-    {
-        if (sponsors == null || sponsors.Count == 0)
-            return queryBase;
-
-        var sponsorIds = sponsors
-            .Where(s => int.TryParse(s, out _))
-            .Select(int.Parse)
-            .ToList();
-
-        if (sponsorIds.Count == 0)
-            return queryBase;
-
-        return queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
-    }
-
-    /// <summary>
-    /// Aplica filtros dinámicos de zonificación (ID_JSON) a una query base de cancelaciones cuota 01
-    /// </summary>
-    private static IQueryable<JoinResultCancelacionesCuota01> AplicarFiltrosDinamicosCancelacionesCuota01(
-        IQueryable<JoinResultCancelacionesCuota01> queryBase,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
-    {
-        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.hecho.IdJson, null);
-    }
-
-    /// <summary>
-    /// Aplica filtro de sponsors a una query base de cancelaciones vendedor
-    /// </summary>
-    private static IQueryable<JoinResultCancelacionesVendedor> AplicarFiltroSponsorsCancelacionesVendedor(
-        IQueryable<JoinResultCancelacionesVendedor> queryBase,
-        List<string>? sponsors)
-    {
-        if (sponsors == null || sponsors.Count == 0)
-            return queryBase;
-
-        var sponsorIds = sponsors
-            .Where(s => int.TryParse(s, out _))
-            .Select(int.Parse)
-            .ToList();
-
-        if (sponsorIds.Count == 0)
-            return queryBase;
-
-        return queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
-    }
-
-    /// <summary>
-    /// Aplica filtros dinámicos de zonificación (ID_JSON) a una query base de cancelaciones vendedor
-    /// </summary>
-    private static IQueryable<JoinResultCancelacionesVendedor> AplicarFiltrosDinamicosCancelacionesVendedor(
-        IQueryable<JoinResultCancelacionesVendedor> queryBase,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
-    {
-        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.hecho.IdJson, null);
-    }
-
-
-    #endregion
 }
 

@@ -7,7 +7,7 @@ namespace SaludSa.Perfil.Core.Aplicacion.Servicios;
 /// <summary>
 /// Servicio del dominio que construye el árbol de menú de forma recursiva
 /// </summary>
-public class ServicioConstruccionMenu
+public static class ServicioConstruccionMenu
 {
     /// <summary>
     /// Construye el árbol de menú de forma recursiva aplicando filtros del perfil
