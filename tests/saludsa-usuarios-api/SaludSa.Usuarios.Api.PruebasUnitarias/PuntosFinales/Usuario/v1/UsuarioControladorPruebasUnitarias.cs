@@ -55,7 +55,6 @@ public class UsuarioControladorPruebasUnitarias
             _mockUsuarioRepositorio.Object,
             mockUsuarioZonaRepositorio.Object,
             mockUsuarioLugarRepositorio.Object,
-            mockJerarquiaZonaRepositorio.Object,
             mockLugarRepositorio.Object,
             _mockServicioPerfilUsuario.Object,
             jerarquiaHelper);
