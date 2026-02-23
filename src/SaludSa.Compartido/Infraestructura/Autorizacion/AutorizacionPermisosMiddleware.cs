@@ -156,7 +156,8 @@ public class AutorizacionPermisosMiddleware
             await ResponderNoAutorizadoAsync(
                 context,
                 "Error interno al validar permisos",
-                "ERROR_VALIDACION");
+                "ERROR_VALIDACION",
+                ex.Message);
         }
     }
 
@@ -237,17 +238,23 @@ public class AutorizacionPermisosMiddleware
     }
 
     /// <summary>
-    /// Responde con error de autorización
+    /// Responde con error de autorización.
     /// </summary>
+    /// <param name="context">Contexto HTTP.</param>
+    /// <param name="mensaje">Mensaje de negocio.</param>
+    /// <param name="codigo">Código de error (p. ej. ERROR_VALIDACION).</param>
+    /// <param name="descripcion">Descripción técnica opcional (p. ej. mensaje de excepción).</param>
     private static Task ResponderNoAutorizadoAsync(
         HttpContext context,
         string mensaje,
-        string codigo)
+        string codigo,
+        string? descripcion = null)
     {
-        return context.Response.WriteAsJsonAsync(RespuestaApi.Error(
-            403,
-            mensaje,
-            new List<string> { codigo, context.TraceIdentifier }));
+        var detalle = new List<string> { codigo, context.TraceIdentifier };
+        var respuesta = descripcion != null
+            ? RespuestaApi.Error(403, mensaje, detalle, descripcion)
+            : RespuestaApi.Error(403, mensaje, detalle);
+        return context.Response.WriteAsJsonAsync(respuesta);
     }
 }
 
