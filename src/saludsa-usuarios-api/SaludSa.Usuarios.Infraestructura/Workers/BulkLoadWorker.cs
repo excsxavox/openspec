@@ -550,35 +550,6 @@ public class BulkLoadWorker : BackgroundService
         }
     }
 
-    private async Task ManejarErroresValidacionAsync(
-        BulkLoadJob job,
-        IBulkLoadJobRepositorio jobRepositorio,
-        BulkLoadServiceBusService serviceBusService,
-        List<ResultadoValidacionFila> filasConErrores,
-        int totalFilas,
-        string mensaje,
-        CancellationToken cancellationToken)
-    {
-        var erroresDto = filasConErrores
-            .SelectMany(r => r.Errores.Select(e => new ErrorValidacionDto(r.NumeroFila, "Validación", e)))
-            .ToList();
-
-        job.ErroresJson = JsonSerializer.Serialize(erroresDto);
-        job.FilasConErrores = filasConErrores.Count;
-        job.FilasExitosas = 0;
-        job.TotalFilas = totalFilas;
-        job.Progreso = 40;
-        job.Estado = EstadoBulkLoadJob.Fallido;
-        job.FechaFinalizacion = DateTime.UtcNow;
-        job.Mensaje = mensaje;
-
-        await jobRepositorio.ActualizarAsync(job, cancellationToken);
-        await serviceBusService.PublicarEventoFallidoAsync(
-            job.Id, job.Mensaje, erroresDto, cancellationToken);
-
-        _logger.LogWarning("Validación fallida. JobId: {JobId}", job.Id);
-    }
-
     /// <summary>
     /// Valida los IDs de perfil. Devuelve la lista de errores encontrados sin marcar el job.
     /// Permite acumular con el resto de validaciones para un único listado.
@@ -680,69 +651,6 @@ public class BulkLoadWorker : BackgroundService
         }
 
         return resultadosActualizados;
-    }
-
-    private static async Task ProcesarFilasValidadasAsync(
-        List<FilaCargaMasivaDto> filasValidadas,
-        ProcesarFilasValidadasContext context,
-        CancellationToken cancellationToken)
-    {
-        int usuariosCreados = 0;
-        int procesadas = 0;
-
-        foreach (var fila in filasValidadas)
-        {
-            try
-            {
-                var crearUsuarioRequest = await context.MapperService.MapearFilaAUsuarioAsync(fila, context.Job.IdCompania, cancellationToken);
-
-                if (crearUsuarioRequest == null)
-                {
-                    context.Logger.LogWarning("No se pudo mapear la fila {Fila} a CrearUsuarioSolicitud", fila.NumeroFila);
-                    context.Job.FilasConErrores++;
-                    context.Job.FilasExitosas--;
-
-                    var erroresActuales = string.IsNullOrWhiteSpace(context.Job.ErroresJson)
-                        ? new List<ErrorValidacionDto>()
-                        : JsonSerializer.Deserialize<List<ErrorValidacionDto>>(context.Job.ErroresJson) ?? new List<ErrorValidacionDto>();
-                    erroresActuales.Add(new ErrorValidacionDto(fila.NumeroFila, "Mapeo", "No se pudo mapear la fila a CrearUsuarioSolicitud"));
-                    context.Job.ErroresJson = JsonSerializer.Serialize(erroresActuales);
-
-                    continue;
-                }
-
-                await context.CrearUsuarioCasoDeUso.EjecutarAsync(crearUsuarioRequest, cancellationToken);
-                usuariosCreados++;
-
-                procesadas++;
-                var progreso = 50 + (int)((procesadas / (double)filasValidadas.Count) * 40);
-                context.Job.Progreso = progreso;
-                context.Job.FilasExitosas = usuariosCreados;
-
-                if (procesadas % 10 == 0 || procesadas == filasValidadas.Count)
-                {
-                    var mensajeProgreso = $"Procesadas {procesadas} de {filasValidadas.Count} filas";
-                    context.PasosProgreso.Add(new ProgresoPasoDto(context.Job.Progreso, mensajeProgreso, DateTime.UtcNow));
-                    await context.JobRepositorio.ActualizarAsync(context.Job, cancellationToken);
-                    await context.ServiceBusService.PublicarEventoProgresoAsync(
-                        new PublicarEventoProgresoRequest(context.Job.Id, context.Job.Estado.ToString(), context.Job.Progreso, context.Job.TotalFilas, context.Job.FilasExitosas, context.Job.FilasConErrores, mensajeProgreso, context.PasosProgreso), cancellationToken);
-                }
-            }
-            catch (Exception ex)
-            {
-                context.Logger.LogError(ex, "Error al procesar fila {Fila}: {Error}", fila.NumeroFila, ex.Message);
-                context.Job.FilasConErrores++;
-                context.Job.FilasExitosas--;
-
-                var erroresActuales = string.IsNullOrWhiteSpace(context.Job.ErroresJson)
-                    ? new List<ErrorValidacionDto>()
-                    : JsonSerializer.Deserialize<List<ErrorValidacionDto>>(context.Job.ErroresJson) ?? new List<ErrorValidacionDto>();
-                erroresActuales.Add(new ErrorValidacionDto(fila.NumeroFila, "Procesamiento", $"Error al crear usuario: {ex.Message}"));
-                context.Job.ErroresJson = JsonSerializer.Serialize(erroresActuales);
-            }
-        }
-
-        context.Job.FilasExitosas = usuariosCreados;
     }
 
     private static async Task FinalizarJobAsync(

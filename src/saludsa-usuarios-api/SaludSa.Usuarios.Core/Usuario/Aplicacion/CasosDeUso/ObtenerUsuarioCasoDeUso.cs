@@ -18,7 +18,6 @@ public class ObtenerUsuarioCasoDeUso : IObtenerUsuarioCasoDeUso
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
     private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
-    private readonly ILugarRepositorio _lugarRepositorio;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly JerarquiaHelper _jerarquiaHelper;
 
@@ -28,22 +27,18 @@ public class ObtenerUsuarioCasoDeUso : IObtenerUsuarioCasoDeUso
     /// <param name="usuarioRepositorio">Repositorio para acceso a usuarios</param>
     /// <param name="usuarioZonaRepositorio">Repositorio para acceso a relaciones usuario-zona</param>
     /// <param name="usuarioLugarRepositorio">Repositorio para acceso a relaciones usuario-lugar</param>
-    /// <param name="jerarquiaZonaRepositorio">Repositorio para acceso a jerarquía de zonas</param>
-    /// <param name="lugarRepositorio">Repositorio para acceso a lugares</param>
     /// <param name="servicioPerfilUsuario">Servicio para obtener información de perfiles de usuarios</param>
     /// <param name="jerarquiaHelper">Helper para construcción de jerarquías</param>
     public ObtenerUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
         IUsuarioLugarRepositorio usuarioLugarRepositorio,
-        ILugarRepositorio lugarRepositorio,
         IServicioPerfilUsuario servicioPerfilUsuario,
         JerarquiaHelper jerarquiaHelper)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _usuarioZonaRepositorio = usuarioZonaRepositorio;
         _usuarioLugarRepositorio = usuarioLugarRepositorio;
-        _lugarRepositorio = lugarRepositorio;
         _servicioPerfilUsuario = servicioPerfilUsuario;
         _jerarquiaHelper = jerarquiaHelper;
     }

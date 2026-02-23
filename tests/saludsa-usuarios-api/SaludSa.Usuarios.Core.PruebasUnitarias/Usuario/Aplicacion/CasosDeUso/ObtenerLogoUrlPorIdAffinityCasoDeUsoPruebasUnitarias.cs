@@ -1,5 +1,4 @@
 using Moq;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
@@ -12,7 +11,6 @@ namespace SaludSa.Usuarios.Core.PruebasUnitarias.Usuario.Aplicacion.CasosDeUso;
 public class ObtenerLogoUrlPorIdAffinityCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<ICompaniaNegocioRepositorio> _mockCompaniaNegocioRepositorio;
-    private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ObtenerLogoUrlPorIdAffinityCasoDeUso _casoDeUso;
 
     /// <summary>
@@ -21,28 +19,17 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUsoPruebasUnitarias
     public ObtenerLogoUrlPorIdAffinityCasoDeUsoPruebasUnitarias()
     {
         _mockCompaniaNegocioRepositorio = new Mock<ICompaniaNegocioRepositorio>();
-        _mockLogger = new Mock<ILoggerPort>();
         _casoDeUso = new ObtenerLogoUrlPorIdAffinityCasoDeUso(
-            _mockCompaniaNegocioRepositorio.Object,
-            _mockLogger.Object);
+            _mockCompaniaNegocioRepositorio.Object);
     }
 
     [Fact]
     public void Constructor_ConCompaniaNegocioRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerLogoUrlPorIdAffinityCasoDeUso(null!, _mockLogger.Object));
+            new ObtenerLogoUrlPorIdAffinityCasoDeUso(null!));
 
         Assert.Equal("companiaNegocioRepositorio", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerLogoUrlPorIdAffinityCasoDeUso(_mockCompaniaNegocioRepositorio.Object, null!));
-
-        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]

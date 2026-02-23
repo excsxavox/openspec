@@ -1,7 +1,6 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
-using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -12,19 +11,15 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 public class ObtenerLogoUrlPorIdAffinityCasoDeUso : IObtenerLogoUrlPorIdAffinityCasoDeUso
 {
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Inicializa el caso de uso con el repositorio y el logger.
+    /// Inicializa el caso de uso con el repositorio.
     /// </summary>
     /// <param name="companiaNegocioRepositorio">Repositorio de CompaniaNegocio.</param>
-    /// <param name="loggerEventGrid">Logger para registro de excepciones.</param>
     public ObtenerLogoUrlPorIdAffinityCasoDeUso(
-        ICompaniaNegocioRepositorio companiaNegocioRepositorio,
-        ILoggerPort loggerEventGrid)
+        ICompaniaNegocioRepositorio companiaNegocioRepositorio)
     {
         _companiaNegocioRepositorio = companiaNegocioRepositorio ?? throw new ArgumentNullException(nameof(companiaNegocioRepositorio));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>

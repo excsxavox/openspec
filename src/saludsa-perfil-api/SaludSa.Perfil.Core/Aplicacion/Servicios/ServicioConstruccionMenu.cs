@@ -12,7 +12,7 @@ public class ServicioConstruccionMenu
     /// <summary>
     /// Construye el árbol de menú de forma recursiva aplicando filtros del perfil
     /// </summary>
-    public List<MenuItemDto> ConstruirArbolRecursivo(
+    public static List<MenuItemDto> ConstruirArbolRecursivo(
         List<ComponenteMenuVO> componentes,
         List<PerfilComponenteUI> perfilComponentes)
     {

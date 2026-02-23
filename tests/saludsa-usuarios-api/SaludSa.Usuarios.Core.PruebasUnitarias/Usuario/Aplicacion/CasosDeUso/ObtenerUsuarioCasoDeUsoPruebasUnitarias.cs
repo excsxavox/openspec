@@ -38,7 +38,6 @@ public class ObtenerUsuarioCasoDeUsoPruebasUnitarias
             _mockUsuarioRepositorio.Object,
             _mockUsuarioZonaRepositorio.Object,
             _mockUsuarioLugarRepositorio.Object,
-            _mockLugarRepositorio.Object,
             _mockServicioPerfilUsuario.Object,
             _jerarquiaHelper);
     }

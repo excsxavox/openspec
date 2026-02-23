@@ -626,25 +626,6 @@ public class AlertasRepositorio : IAlertasRepositorio
         });
     }
 
-    private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ProyectarCancelacionesCuota01Final(IQueryable<CancelacionesCuota01ProyeccionIntermedia> queryIntermedia)
-    {
-        return queryIntermedia.Select(x => new ReporteAlertasCancelacionesCuota01ItemDto
-        {
-            GrupoProducto = x.GrupoProducto,
-            Producto = x.Producto,
-            Plan = x.Plan,
-            IdentificacionTitular = x.IdentificacionTitular,
-            NombreTitular = x.NombreTitular,
-            DireccionInmueble = x.DireccionInmueble,
-            FechaVenta = FormatearFecha(x.FechaVenta),
-            FechaCancelacion = FormatearFecha(x.FechaCancelacion),
-            CuotasCobradas = (int)x.CuotasCobradas,
-            IdentificacionVendedor = x.IdentificacionVendedor,
-            NombreVendedor = x.NombreVendedor,
-            Estado = x.Estado
-        });
-    }
-
     /// <summary>
     /// Procesa los DTOs de cancelaciones cuota 01 después de materializar para agregar campos dinámicos y zonificación concatenada
     /// </summary>

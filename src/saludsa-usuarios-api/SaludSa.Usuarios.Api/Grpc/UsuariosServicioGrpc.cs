@@ -29,7 +29,6 @@ public record DependenciasLugarYZonaGrpc(
 /// </summary>
 public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
 {
-    private const string ValorNull = "(null)";
     
     private readonly IObtenerPorCorreoCasoDeUso _obtenerPorCorreoCasoDeUso;
     private readonly IObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
