@@ -36,7 +36,9 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         
         // Usar datos adicionales del asegurado y solicitante tal como vienen desde el caso de uso
         // No usar fallbacks - los datos deben obtenerse correctamente desde intervinientes
-        string? aseguradoNombresCompletos = datos.AseguradoNombresCompletos;
+        // Si asegurado/solicitante están vacíos pero hay razón social en el interviniente, se usa como fallback
+        string? aseguradoNombresCompletos = datos.AseguradoNombresCompletos
+            ?? (datos.DatosTitular?.RazonSocial);
         string? aseguradoEmail = datos.AseguradoEmail;
         string? aseguradoTelefono = datos.AseguradoTelefono;
         string? aseguradoCiudad = datos.AseguradoCiudad;
@@ -53,7 +55,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             ? datos.AseguradoIdentificacion
             : numeroIdentificacion2EnPersonas;
 
-        var nombreSolicitante = datosSolicitante.NombresCompletos;
+        var nombreSolicitante = datosSolicitante.NombresCompletos ?? datosSolicitante.RazonSocial;
 
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa.HasValue ? (long?)datos.IdEmpresa.Value : null,
@@ -119,21 +121,25 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         if (!contratanteDiferenteTitular)
         {
             if (string.IsNullOrWhiteSpace(aseguradoNombresCompletos))
-                aseguradoNombresCompletos = datosSolicitante.NombresCompletos;
-            
+                aseguradoNombresCompletos = datosSolicitante.NombresCompletos ?? datosSolicitante.RazonSocial;
+
             if (string.IsNullOrWhiteSpace(aseguradoEmail))
                 aseguradoEmail = datos.SolicitanteEmail;
-            
+
             // Teléfono y ciudad se pueden obtener del interviniente si está disponible
         }
-        
+        else if (string.IsNullOrWhiteSpace(aseguradoNombresCompletos))
+        {
+            aseguradoNombresCompletos = datos.DatosRegistro.DatosTitular?.RazonSocial;
+        }
+
         // Para bienes: usar la identificación del asegurado (representante legal) en NumeroIdentificacion2
         // Para personas: usar la lógica existente (interviniente facturación)
         string? numeroIdentificacion2 = esBienes && !string.IsNullOrWhiteSpace(datos.AseguradoIdentificacion)
             ? datos.AseguradoIdentificacion
             : datos.DatosRegistro.IntervinienteFacturacion?.NumeroIdentificacion;
 
-        var nombreSolicitanteConReg = datosSolicitante.NombresCompletos;
+        var nombreSolicitanteConReg = datosSolicitante.NombresCompletos ?? datosSolicitante.RazonSocial;
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa,
             idTipoCliente: datos.DatosRegistro.IdTipoCliente,

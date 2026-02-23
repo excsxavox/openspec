@@ -64,6 +64,8 @@ internal static class ConstructorDiccionarioVariables
             ["@prmncuenta"] = () => EsTipoCuenta(request.TipoCuenta) ? (request.NumeroCuenta ?? string.Empty) : string.Empty,
 
             ["@prmasegurado"] = () => ResolverAsegurado(request),
+            // Nombre del asegurado para el saludo "Estimado (a) ..." (no usar @prmnombres ahí, que es el solicitante/contratante)
+            ["@prmnombreparaestimado"] = () => ResolverAsegurado(request),
             ["@prmemail"] = () => request.SolicitanteEmail ?? request.AseguradoEmail ?? string.Empty,
             ["@prmtelefono"] = () => request.AseguradoTelefono ?? string.Empty,
             ["@prmtelcontacto"] = () => request.AseguradoTelefono ?? string.Empty,

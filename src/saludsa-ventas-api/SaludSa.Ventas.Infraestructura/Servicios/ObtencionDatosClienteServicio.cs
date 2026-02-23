@@ -50,10 +50,18 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             throw new InvalidOperationException($"No se encontró el interviniente con ID {cliente.IdIntervinientes}");
         }
 
-        var nombresCompletos = !string.IsNullOrWhiteSpace(interviniente.Nombres) ||
-                              !string.IsNullOrWhiteSpace(interviniente.Apellidos)
-            ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
-            : interviniente.RazonSocial;
+        // Considerar "Sin nombre"/"Sin apellido" como vacío para usar razón social cuando aplique
+        var nombres = interviniente.Nombres?.Trim();
+        var apellidos = interviniente.Apellidos?.Trim();
+        var nombresSinDefinir = string.IsNullOrWhiteSpace(nombres) || nombres.Equals("Sin nombre", StringComparison.OrdinalIgnoreCase);
+        var apellidosSinDefinir = string.IsNullOrWhiteSpace(apellidos) || apellidos.Equals("Sin apellido", StringComparison.OrdinalIgnoreCase);
+        var consideradosVacios = nombresSinDefinir && apellidosSinDefinir;
+
+        var nombresCompletos = consideradosVacios && !string.IsNullOrWhiteSpace(interviniente.RazonSocial)
+            ? interviniente.RazonSocial
+            : (!string.IsNullOrWhiteSpace(interviniente.Nombres) || !string.IsNullOrWhiteSpace(interviniente.Apellidos)
+                ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
+                : interviniente.RazonSocial);
 
         // Secuencial para evitar uso concurrente del mismo DbContext en el flujo de certificados
         var tipoIdentificacionValor = await ObtenerValorDesdeGuidAsync(
@@ -74,6 +82,7 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             Nombres = interviniente.Nombres,
             Apellidos = interviniente.Apellidos,
             NombresCompletos = nombresCompletos,
+            RazonSocial = interviniente.RazonSocial,
             NumeroIdentificacion = interviniente.NumeroIdentificacion,
             TipoIdentificacion = tipoIdentificacionValor,
             TipoIdentificacion2 = tipoIdentificacionValor,
