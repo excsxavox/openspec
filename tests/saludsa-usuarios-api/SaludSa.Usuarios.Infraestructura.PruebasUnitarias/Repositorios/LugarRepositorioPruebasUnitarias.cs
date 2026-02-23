@@ -7,7 +7,7 @@ namespace SaludSa.Usuarios.Infraestructura.PruebasUnitarias.Repositorios;
 
 /// <summary>
 /// Pruebas unitarias para <see cref="LugarRepositorio"/>.
-/// Utiliza base de datos en memoria para aislar las pruebas.
+/// Utiliza base de datos en memoria.
 /// </summary>
 public class LugarRepositorioPruebasUnitarias
 {
@@ -19,218 +19,284 @@ public class LugarRepositorioPruebasUnitarias
         return new UsuarioContextoDb(opciones);
     }
 
-    private static (Compania Compania, CompaniaNegocio CompaniaNegocio, JerarquiaZona Zona, Lugar LugarRaiz, Lugar LugarHijo) CrearDatosPrueba(UsuarioContextoDb contexto)
+    private static JerarquiaZona CrearZona(Guid idCompania, string nombreZona = "Zona")
     {
-        var compania = new Compania("COD01", "Compania Prueba", TipoUsuario.Interno, "test");
-        var companiaNegocio = new CompaniaNegocio(
-            compania.IdCompania,
+        return new JerarquiaZona(
+            idCompania,
             null,
-            Guid.NewGuid(),
-            "SPONSOR",
-            "Sponsor Test",
-            "test");
-        companiaNegocio.EstablecerIdAffinity(100, "test");
-
-        var zona = new JerarquiaZona(
-            companiaNegocio.IdTenant,
-            null,
-            "REGION",
-            "Region Norte",
-            "/raiz/1",
+            "ZONA",
+            nombreZona,
+            "/ruta",
             0,
             "test");
-        zona.EstablecerIdAffinity(1, "test");
+    }
 
-        var lugarRaiz = new Lugar(
-            compania.IdCompania,
-            zona.IdZona,
-            null,
-            "LUG-001",
-            "Lugar Raíz",
-            "test");
-        lugarRaiz.EstablecerIdAffinity(10, "test");
-
-        var lugarHijo = new Lugar(
-            compania.IdCompania,
-            zona.IdZona,
-            lugarRaiz.IdLugar,
-            "LUG-002",
-            "Lugar Hijo",
-            "test");
-        lugarHijo.EstablecerIdAffinity(11, "test");
-
-        contexto.Companias.Add(compania);
-        contexto.CompaniaNegocios.Add(companiaNegocio);
-        contexto.JerarquiaZonas.Add(zona);
-        contexto.Lugares.Add(lugarRaiz);
-        contexto.Lugares.Add(lugarHijo);
-        contexto.SaveChanges();
-
-        return (compania, companiaNegocio, zona, lugarRaiz, lugarHijo);
+    private static Lugar CrearLugar(
+        Guid idCompania,
+        Guid idZona,
+        Guid? idLugarPadre = null,
+        string codigo = "L001",
+        string nombre = "Lugar Test")
+    {
+        return new Lugar(idCompania, idZona, idLugarPadre, codigo, nombre, "test");
     }
 
     [Fact]
     public async Task ObtenerPorIdAsync_CuandoLugarExiste_DeberiaRetornarLugar()
     {
         await using var contexto = CrearContextoEnMemoria();
-        var (_, _, _, lugarRaiz, _) = CrearDatosPrueba(contexto);
+        var idCompania = Guid.NewGuid();
+        var zona = CrearZona(idCompania);
+        contexto.JerarquiaZonas.Add(zona);
+        await contexto.SaveChangesAsync();
+        var lugar = CrearLugar(idCompania, zona.IdZona, null, "L001", "Sucursal Norte");
+        contexto.Lugares.Add(lugar);
+        await contexto.SaveChangesAsync();
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ObtenerPorIdAsync(lugarRaiz.IdLugar);
+        var resultado = await repositorio.ObtenerPorIdAsync(lugar.IdLugar, CancellationToken.None);
 
         Assert.NotNull(resultado);
-        Assert.Equal(lugarRaiz.IdLugar, resultado.IdLugar);
-        Assert.Equal(lugarRaiz.NombreLugar, resultado.NombreLugar);
+        Assert.Equal(lugar.IdLugar, resultado.IdLugar);
+        Assert.Equal("Sucursal Norte", resultado.NombreLugar);
+        Assert.Equal("L001", resultado.CodigoLugar);
     }
 
     [Fact]
     public async Task ObtenerPorIdAsync_CuandoLugarNoExiste_DeberiaRetornarNull()
     {
         await using var contexto = CrearContextoEnMemoria();
-        CrearDatosPrueba(contexto);
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ObtenerPorIdAsync(Guid.NewGuid());
+        var resultado = await repositorio.ObtenerPorIdAsync(Guid.NewGuid(), CancellationToken.None);
 
         Assert.Null(resultado);
     }
 
     [Fact]
-    public async Task ExisteYEstaActivoAsync_CuandoLugarExisteYEstaActivo_DeberiaRetornarTrue()
+    public async Task ExisteYEstaActivoAsync_CuandoExisteYActivo_DeberiaRetornarTrue()
     {
         await using var contexto = CrearContextoEnMemoria();
-        var (_, _, _, lugarRaiz, _) = CrearDatosPrueba(contexto);
+        var idCompania = Guid.NewGuid();
+        var zona = CrearZona(idCompania);
+        contexto.JerarquiaZonas.Add(zona);
+        await contexto.SaveChangesAsync();
+        var lugar = CrearLugar(idCompania, zona.IdZona);
+        contexto.Lugares.Add(lugar);
+        await contexto.SaveChangesAsync();
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ExisteYEstaActivoAsync(lugarRaiz.IdLugar);
+        var resultado = await repositorio.ExisteYEstaActivoAsync(lugar.IdLugar, CancellationToken.None);
 
         Assert.True(resultado);
     }
 
     [Fact]
-    public async Task ExisteYEstaActivoAsync_CuandoLugarNoExiste_DeberiaRetornarFalse()
+    public async Task ExisteYEstaActivoAsync_CuandoExisteYInactivo_DeberiaRetornarFalse()
     {
         await using var contexto = CrearContextoEnMemoria();
-        CrearDatosPrueba(contexto);
+        var idCompania = Guid.NewGuid();
+        var zona = CrearZona(idCompania);
+        contexto.JerarquiaZonas.Add(zona);
+        await contexto.SaveChangesAsync();
+        var lugar = CrearLugar(idCompania, zona.IdZona);
+        lugar.Desactivar("test");
+        contexto.Lugares.Add(lugar);
+        await contexto.SaveChangesAsync();
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ExisteYEstaActivoAsync(Guid.NewGuid());
+        var resultado = await repositorio.ExisteYEstaActivoAsync(lugar.IdLugar, CancellationToken.None);
 
         Assert.False(resultado);
     }
 
     [Fact]
-    public async Task ExisteYEstaActivoAsync_CuandoLugarEstaInactivo_DeberiaRetornarFalse()
+    public async Task ExisteYEstaActivoAsync_CuandoNoExiste_DeberiaRetornarFalse()
     {
         await using var contexto = CrearContextoEnMemoria();
-        var (_, _, _, lugarRaiz, _) = CrearDatosPrueba(contexto);
-        lugarRaiz.Desactivar("test");
-        contexto.SaveChanges();
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ExisteYEstaActivoAsync(lugarRaiz.IdLugar);
+        var resultado = await repositorio.ExisteYEstaActivoAsync(Guid.NewGuid(), CancellationToken.None);
 
         Assert.False(resultado);
     }
 
     [Fact]
-    public async Task ExistenYEstanActivosAsync_CuandoTodosExisten_DeberiaRetornarTrue()
+    public async Task ExistenYEstanActivosAsync_ConListaVacia_DeberiaRetornarTrue()
     {
         await using var contexto = CrearContextoEnMemoria();
-        var (_, _, _, lugarRaiz, lugarHijo) = CrearDatosPrueba(contexto);
         var repositorio = new LugarRepositorio(contexto);
-        var ids = new List<Guid> { lugarRaiz.IdLugar, lugarHijo.IdLugar };
 
-        var resultado = await repositorio.ExistenYEstanActivosAsync(ids);
+        var resultado = await repositorio.ExistenYEstanActivosAsync(new List<Guid>(), CancellationToken.None);
 
         Assert.True(resultado);
     }
 
     [Fact]
-    public async Task ExistenYEstanActivosAsync_CuandoListaVacia_DeberiaRetornarTrue()
+    public async Task ExistenYEstanActivosAsync_ConListaNull_DeberiaRetornarTrue()
     {
         await using var contexto = CrearContextoEnMemoria();
-        CrearDatosPrueba(contexto);
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ExistenYEstanActivosAsync(new List<Guid>());
+        var resultado = await repositorio.ExistenYEstanActivosAsync(null!, CancellationToken.None);
 
         Assert.True(resultado);
     }
 
     [Fact]
-    public async Task ObtenerPorCompaniaAsync_DeberiaRetornarLugaresOrdenadosPorNombre()
+    public async Task ExistenYEstanActivosAsync_CuandoTodosExistenYActivos_DeberiaRetornarTrue()
     {
         await using var contexto = CrearContextoEnMemoria();
-        var (compania, _, _, _, _) = CrearDatosPrueba(contexto);
+        var idCompania = Guid.NewGuid();
+        var zona = CrearZona(idCompania);
+        contexto.JerarquiaZonas.Add(zona);
+        await contexto.SaveChangesAsync();
+        var l1 = CrearLugar(idCompania, zona.IdZona, null, "L1", "Lugar 1");
+        var l2 = CrearLugar(idCompania, zona.IdZona, null, "L2", "Lugar 2");
+        contexto.Lugares.AddRange(l1, l2);
+        await contexto.SaveChangesAsync();
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ObtenerPorCompaniaAsync(compania.IdCompania);
+        var resultado = await repositorio.ExistenYEstanActivosAsync(
+            new List<Guid> { l1.IdLugar, l2.IdLugar },
+            CancellationToken.None);
 
-        Assert.Equal(2, resultado.Count);
-        Assert.True(resultado[0].NombreLugar.CompareTo(resultado[1].NombreLugar) <= 0);
+        Assert.True(resultado);
     }
 
     [Fact]
-    public async Task ObtenerHijosAsync_DeberiaRetornarSoloLugaresHijos()
+    public async Task ExistenYEstanActivosAsync_CuandoUnoNoExiste_DeberiaRetornarFalse()
     {
         await using var contexto = CrearContextoEnMemoria();
-        var (_, _, _, lugarRaiz, lugarHijo) = CrearDatosPrueba(contexto);
+        var idCompania = Guid.NewGuid();
+        var zona = CrearZona(idCompania);
+        contexto.JerarquiaZonas.Add(zona);
+        await contexto.SaveChangesAsync();
+        var l1 = CrearLugar(idCompania, zona.IdZona);
+        contexto.Lugares.Add(l1);
+        await contexto.SaveChangesAsync();
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ObtenerHijosAsync(lugarRaiz.IdLugar);
+        var resultado = await repositorio.ExistenYEstanActivosAsync(
+            new List<Guid> { l1.IdLugar, Guid.NewGuid() },
+            CancellationToken.None);
+
+        Assert.False(resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerPorCompaniaAsync_DeberiaRetornarSoloActivosDeEsaCompania()
+    {
+        await using var contexto = CrearContextoEnMemoria();
+        var idCompania = Guid.NewGuid();
+        var zona = CrearZona(idCompania);
+        contexto.JerarquiaZonas.Add(zona);
+        await contexto.SaveChangesAsync();
+        var l1 = CrearLugar(idCompania, zona.IdZona, null, "L1", "A");
+        var l2 = CrearLugar(idCompania, zona.IdZona, null, "L2", "B");
+        l2.Desactivar("test");
+        contexto.Lugares.AddRange(l1, l2);
+        await contexto.SaveChangesAsync();
+        var repositorio = new LugarRepositorio(contexto);
+
+        var resultado = await repositorio.ObtenerPorCompaniaAsync(idCompania, CancellationToken.None);
 
         Assert.Single(resultado);
-        Assert.Equal(lugarHijo.IdLugar, resultado[0].IdLugar);
+        Assert.Equal("A", resultado[0].NombreLugar);
     }
 
     [Fact]
-    public async Task ObtenerRaicesPorCompaniaAsync_DeberiaRetornarSoloLugaresSinPadre()
+    public async Task ObtenerHijosAsync_DeberiaRetornarLugaresHijosActivos()
     {
         await using var contexto = CrearContextoEnMemoria();
-        var (compania, _, _, lugarRaiz, _) = CrearDatosPrueba(contexto);
+        var idCompania = Guid.NewGuid();
+        var zona = CrearZona(idCompania);
+        contexto.JerarquiaZonas.Add(zona);
+        await contexto.SaveChangesAsync();
+        var raiz = CrearLugar(idCompania, zona.IdZona, null, "R", "Raíz");
+        contexto.Lugares.Add(raiz);
+        await contexto.SaveChangesAsync();
+        var hijo = CrearLugar(idCompania, zona.IdZona, raiz.IdLugar, "H", "Hijo");
+        contexto.Lugares.Add(hijo);
+        await contexto.SaveChangesAsync();
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ObtenerRaicesPorCompaniaAsync(compania.IdCompania);
+        var resultado = await repositorio.ObtenerHijosAsync(raiz.IdLugar, CancellationToken.None);
 
         Assert.Single(resultado);
-        Assert.Equal(lugarRaiz.IdLugar, resultado[0].IdLugar);
+        Assert.Equal("Hijo", resultado[0].NombreLugar);
+        Assert.Equal(raiz.IdLugar, resultado[0].IdLugarPadre);
     }
 
     [Fact]
-    public async Task ObtenerPorZonaAsync_DeberiaRetornarLugaresDeLaZona()
+    public async Task ObtenerRaicesPorCompaniaAsync_DeberiaRetornarSoloRaicesActivas()
     {
         await using var contexto = CrearContextoEnMemoria();
-        var (_, _, zona, _, _) = CrearDatosPrueba(contexto);
+        var idCompania = Guid.NewGuid();
+        var zona = CrearZona(idCompania);
+        contexto.JerarquiaZonas.Add(zona);
+        await contexto.SaveChangesAsync();
+        var raiz = CrearLugar(idCompania, zona.IdZona, null, "R", "Raíz");
+        var hijo = CrearLugar(idCompania, zona.IdZona, raiz.IdLugar, "H", "Hijo");
+        contexto.Lugares.AddRange(raiz, hijo);
+        await contexto.SaveChangesAsync();
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ObtenerPorZonaAsync(zona.IdZona);
+        var resultado = await repositorio.ObtenerRaicesPorCompaniaAsync(idCompania, CancellationToken.None);
 
-        Assert.Equal(2, resultado.Count);
+        Assert.Single(resultado);
+        Assert.Equal("Raíz", resultado[0].NombreLugar);
+        Assert.Null(resultado[0].IdLugarPadre);
     }
 
     [Fact]
-    public async Task ObtenerPorIdAffinityAsync_CuandoLugarExiste_DeberiaRetornarLugar()
+    public async Task ObtenerPorZonaAsync_DeberiaRetornarLugaresActivosDeEsaZona()
     {
         await using var contexto = CrearContextoEnMemoria();
-        var (_, _, _, lugarRaiz, _) = CrearDatosPrueba(contexto);
+        var idCompania = Guid.NewGuid();
+        var zona = CrearZona(idCompania);
+        contexto.JerarquiaZonas.Add(zona);
+        await contexto.SaveChangesAsync();
+        var l1 = CrearLugar(idCompania, zona.IdZona, null, "L1", "Lugar Zona");
+        contexto.Lugares.Add(l1);
+        await contexto.SaveChangesAsync();
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ObtenerPorIdAffinityAsync(10);
+        var resultado = await repositorio.ObtenerPorZonaAsync(zona.IdZona, CancellationToken.None);
+
+        Assert.Single(resultado);
+        Assert.Equal("Lugar Zona", resultado[0].NombreLugar);
+        Assert.Equal(zona.IdZona, resultado[0].IdZona);
+    }
+
+    [Fact]
+    public async Task ObtenerPorIdAffinityAsync_CuandoExiste_DeberiaRetornarLugar()
+    {
+        await using var contexto = CrearContextoEnMemoria();
+        var idCompania = Guid.NewGuid();
+        var zona = CrearZona(idCompania);
+        contexto.JerarquiaZonas.Add(zona);
+        await contexto.SaveChangesAsync();
+        var lugar = CrearLugar(idCompania, zona.IdZona);
+        lugar.EstablecerIdAffinity(200, "test");
+        contexto.Lugares.Add(lugar);
+        await contexto.SaveChangesAsync();
+        var repositorio = new LugarRepositorio(contexto);
+
+        var resultado = await repositorio.ObtenerPorIdAffinityAsync(200, CancellationToken.None);
 
         Assert.NotNull(resultado);
-        Assert.Equal(lugarRaiz.IdLugar, resultado.IdLugar);
-        Assert.Equal(10, resultado.IdAffinity);
+        Assert.Equal(lugar.IdLugar, resultado.IdLugar);
+        Assert.Equal(200, resultado.IdAffinity);
     }
 
     [Fact]
-    public async Task ObtenerPorIdAffinityAsync_CuandoLugarNoExiste_DeberiaRetornarNull()
+    public async Task ObtenerPorIdAffinityAsync_CuandoNoExiste_DeberiaRetornarNull()
     {
         await using var contexto = CrearContextoEnMemoria();
-        CrearDatosPrueba(contexto);
         var repositorio = new LugarRepositorio(contexto);
 
-        var resultado = await repositorio.ObtenerPorIdAffinityAsync(999);
+        var resultado = await repositorio.ObtenerPorIdAffinityAsync(999, CancellationToken.None);
 
         Assert.Null(resultado);
     }

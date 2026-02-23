@@ -8,6 +8,11 @@ namespace SaludSa.Usuarios.Infraestructura.Servicios;
 public interface IBulkLoadServiceBusService
 {
     /// <summary>
+    /// Envía un job a la cola para procesamiento.
+    /// </summary>
+    Task EnviarJobParaProcesarAsync(string jobId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Publica un evento de progreso al Topic.
     /// </summary>
     Task PublicarEventoProgresoAsync(
