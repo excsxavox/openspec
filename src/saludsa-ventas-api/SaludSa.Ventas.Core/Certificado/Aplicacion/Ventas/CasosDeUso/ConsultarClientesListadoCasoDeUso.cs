@@ -15,21 +15,18 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDeUso
 {
     private readonly IClienteRepositorio _clienteRepositorio;
-    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarClientesListadoCasoDeUso(
         IClienteRepositorio clienteRepositorio,
-        IIntervinienteRepositorio intervinienteRepositorio,
         IVentaRepositorio ventaRepositorio,
         IServicioUsuarios servicioUsuarios,
         IServicioCatalogos servicioCatalogos,
         ILoggerPort loggerEventGrid)
     {
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));

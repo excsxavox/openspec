@@ -6,7 +6,6 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
-using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using ClienteEntidad = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using Venta = SaludSa.Ventas.Core.Certificado.Entidades.Venta;
 
@@ -18,7 +17,6 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Ventas.Cas
 public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IClienteRepositorio> _mockClienteRepositorio;
-    private readonly Mock<IIntervinienteRepositorio> _mockIntervinienteRepositorio;
     private readonly Mock<IVentaRepositorio> _mockVentaRepositorio;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
@@ -31,14 +29,12 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     public ConsultarClientesListadoCasoDeUsoPruebasUnitarias()
     {
         _mockClienteRepositorio = new Mock<IClienteRepositorio>();
-        _mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
         _mockVentaRepositorio = new Mock<IVentaRepositorio>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
         _mockLogger = new Mock<ILoggerPort>();
         _casoDeUso = new ConsultarClientesListadoCasoDeUso(
             _mockClienteRepositorio.Object,
-            _mockIntervinienteRepositorio.Object,
             _mockVentaRepositorio.Object,
             _mockServicioUsuarios.Object,
             _mockServicioCatalogos.Object,
@@ -56,29 +52,11 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarClientesListadoCasoDeUso(
                 null!,
-                _mockIntervinienteRepositorio.Object,
                 _mockVentaRepositorio.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioCatalogos.Object,
                 _mockLogger.Object));
         Assert.Equal("clienteRepositorio", ex.ParamName);
-    }
-
-    /// <summary>
-    /// Verifica que el constructor lance excepción cuando intervinienteRepositorio es null
-    /// </summary>
-    [Fact]
-    public void Constructor_ConIntervinienteRepositorioNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarClientesListadoCasoDeUso(
-                _mockClienteRepositorio.Object,
-                null!,
-                _mockVentaRepositorio.Object,
-                _mockServicioUsuarios.Object,
-                _mockServicioCatalogos.Object,
-                _mockLogger.Object));
-        Assert.Equal("intervinienteRepositorio", ex.ParamName);
     }
 
     /// <summary>
@@ -90,7 +68,6 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarClientesListadoCasoDeUso(
                 _mockClienteRepositorio.Object,
-                _mockIntervinienteRepositorio.Object,
                 null!,
                 _mockServicioUsuarios.Object,
                 _mockServicioCatalogos.Object,
@@ -107,7 +84,6 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarClientesListadoCasoDeUso(
                 _mockClienteRepositorio.Object,
-                _mockIntervinienteRepositorio.Object,
                 _mockVentaRepositorio.Object,
                 _mockServicioUsuarios.Object,
                 null!,
@@ -124,7 +100,6 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarClientesListadoCasoDeUso(
                 _mockClienteRepositorio.Object,
-                _mockIntervinienteRepositorio.Object,
                 _mockVentaRepositorio.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioCatalogos.Object,

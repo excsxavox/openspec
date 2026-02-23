@@ -16,6 +16,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     private readonly Mock<IObtenerDependientesAffinityCasoDeUso> _mockObtenerDependientesCasoDeUso;
     private readonly Mock<IObtenerPagosInstalmentosAffinityCasoDeUso> _mockObtenerPagosInstalmentosCasoDeUso;
     private readonly Mock<IObtenerCancelacionesCustomerSupportCasoDeUso> _mockObtenerCancelacionesCustomerSupportCasoDeUso;
+    private readonly Mock<IObtenerIncidentesCustomerSupportCasoDeUso> _mockObtenerIncidentesCustomerSupportCasoDeUso;
+    private readonly Mock<IObtenerControlCalidadCustomerSupportCasoDeUso> _mockObtenerControlCalidadCustomerSupportCasoDeUso;
+    private readonly Mock<IObtenerCitasCustomerSupportCasoDeUso> _mockObtenerCitasCustomerSupportCasoDeUso;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ConexionExternaServicioGrpc _servicioGrpc;
 
@@ -24,12 +27,18 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         _mockObtenerDependientesCasoDeUso = new Mock<IObtenerDependientesAffinityCasoDeUso>();
         _mockObtenerPagosInstalmentosCasoDeUso = new Mock<IObtenerPagosInstalmentosAffinityCasoDeUso>();
         _mockObtenerCancelacionesCustomerSupportCasoDeUso = new Mock<IObtenerCancelacionesCustomerSupportCasoDeUso>();
+        _mockObtenerIncidentesCustomerSupportCasoDeUso = new Mock<IObtenerIncidentesCustomerSupportCasoDeUso>();
+        _mockObtenerControlCalidadCustomerSupportCasoDeUso = new Mock<IObtenerControlCalidadCustomerSupportCasoDeUso>();
+        _mockObtenerCitasCustomerSupportCasoDeUso = new Mock<IObtenerCitasCustomerSupportCasoDeUso>();
         _mockLogger = new Mock<ILoggerPort>();
 
         _servicioGrpc = new ConexionExternaServicioGrpc(
             _mockObtenerDependientesCasoDeUso.Object,
             _mockObtenerPagosInstalmentosCasoDeUso.Object,
             _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+            _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+            _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+            _mockObtenerCitasCustomerSupportCasoDeUso.Object,
             _mockLogger.Object);
     }
 
@@ -115,6 +124,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 null!,
                 _mockObtenerPagosInstalmentosCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 _mockLogger.Object));
 
         Assert.Equal("obtenerDependientesCasoDeUso", ex.ParamName);
@@ -128,6 +140,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerDependientesCasoDeUso.Object,
                 null!,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 _mockLogger.Object));
 
         Assert.Equal("obtenerPagosInstalmentosCasoDeUso", ex.ParamName);
@@ -141,6 +156,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerDependientesCasoDeUso.Object,
                 _mockObtenerPagosInstalmentosCasoDeUso.Object,
                 null!,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 _mockLogger.Object));
 
         Assert.Equal("obtenerCancelacionesCustomerSupportCasoDeUso", ex.ParamName);
@@ -154,6 +172,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerDependientesCasoDeUso.Object,
                 _mockObtenerPagosInstalmentosCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 null!));
 
         Assert.Equal("logger", ex.ParamName);

@@ -20,6 +20,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
 
     private const string CLAVE_LOG_CLIENT_ID = "ClientId";
+    private const string MENSAJE_CLIENT_ID_REQUERIDO = "El client_id es requerido";
 
     private readonly IObtenerDependientesAffinityCasoDeUso _obtenerDependientesCasoDeUso;
     private readonly IObtenerPagosInstalmentosAffinityCasoDeUso _obtenerPagosInstalmentosCasoDeUso;
@@ -196,7 +197,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCancelacionesCustomerSupportResponse
                 {
                     Exito = false,
-                    Mensaje = "El client_id es requerido"
+                    Mensaje = MENSAJE_CLIENT_ID_REQUERIDO
                 };
             }
 
@@ -251,7 +252,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerIncidentesCustomerSupportResponse
                 {
                     Exito = false,
-                    Mensaje = "El client_id es requerido"
+                    Mensaje = MENSAJE_CLIENT_ID_REQUERIDO
                 };
             }
 
@@ -304,7 +305,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerControlCalidadCustomerSupportResponse
                 {
                     Exito = false,
-                    Mensaje = "El client_id es requerido"
+                    Mensaje = MENSAJE_CLIENT_ID_REQUERIDO
                 };
             }
 
@@ -401,7 +402,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCitasCustomerSupportResponse
                 {
                     Exito = false,
-                    Mensaje = "El client_id es requerido"
+                    Mensaje = MENSAJE_CLIENT_ID_REQUERIDO
                 };
             }
 
