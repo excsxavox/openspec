@@ -183,8 +183,10 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         try
         {
             var planDetalle = await _dependenciasAdicionales.ServicioCatalogos.ObtenerPlanPorIdAsync(
-                (long)venta.IdPlan, 
-                (long)idEmpresa.Value, 
+                (long)venta.IdPlan,
+                (long)idEmpresa.Value,
+                venta.IdProducto,
+                venta.IdGrupoProducto,
                 cancellationToken);
             
             if (planDetalle != null)

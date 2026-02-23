@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
@@ -12,14 +13,17 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
 {
     private readonly IServicioImagenes _servicioImagenes;
+    private readonly ILogger<ServicioReemplazoVariables>? _logger;
 
     /// <summary>
     /// Inicializa el servicio de reemplazo de variables
     /// </summary>
     /// <param name="servicioImagenes">Servicio de imágenes para obtener URL base CDN</param>
-    public ServicioReemplazoVariables(IServicioImagenes servicioImagenes)
+    /// <param name="logger">Logger opcional para trazar marcado de selector de plan (Hogar A-D o Multirriesgo)</param>
+    public ServicioReemplazoVariables(IServicioImagenes servicioImagenes, ILogger<ServicioReemplazoVariables>? logger = null)
     {
         _servicioImagenes = servicioImagenes ?? throw new ArgumentNullException(nameof(servicioImagenes));
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -44,7 +48,7 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
         var todasLasVariables = ObtenerTodasLasVariablesOrdenadas(catalogo, diccionario);
         var (resultadoPaso1, reemplazosPaso2) = AplicarPlaceholdersOpacos(html, todasLasVariables, valoresResueltos, PREFIJO_PLACEHOLDER, SUFIJO_PLACEHOLDER);
 
-        var resultado = MarcarVariablesPlan(resultadoPaso1, request);
+        var resultado = MarcarVariablesPlan(resultadoPaso1, request, _logger);
         resultado = AplicarValoresPlaceholders(resultado, reemplazosPaso2, valoresResueltos, PREFIJO_PLACEHOLDER, SUFIJO_PLACEHOLDER);
 
         // Limpieza: si la plantilla tenía @prmdireccion seguido de "empresa" (sin espacio), queda "Valorempresa"; quitar el sufijo erróneo
@@ -249,8 +253,9 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
     /// </summary>
     /// <param name="html">HTML con variables de plan (@prmC1-4, @prmE1-4, @prmEC1-4)</param>
     /// <param name="request">Request con el nombre del plan y tipo de cobertura</param>
+    /// <param name="logger">Logger opcional para trazar qué selector se marca</param>
     /// <returns>HTML con la variable de plan correcta marcada con "X" y las demás eliminadas</returns>
-    private static string MarcarVariablesPlan(string html, GenerarCertificadoRequest request)
+    private static string MarcarVariablesPlan(string html, GenerarCertificadoRequest request, ILogger<ServicioReemplazoVariables>? logger)
     {
         if (string.IsNullOrWhiteSpace(request.NombrePlan))
             return LimpiarTodasVariablesPlan(html);

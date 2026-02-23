@@ -234,9 +234,6 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     {
         try
         {
-            _logger?.LogInformation(
-                "[Certificado.Generar] Flujo=SinRegistro (endpoint generar-desde-venta). IdVentas={IdVentas}",
-                request.IdVentas);
             // 1. Enriquecer el request desde la venta (incluye obtener IdAffinity mediante gRPC)
             var requestEnriquecido = await _serviciosEnriquecimiento.SinRegistro.EnriquecerDesdeVentaAsync(
                 request,
@@ -267,9 +264,6 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     {
         try
         {
-            _logger?.LogInformation(
-                "[Certificado.Generar] Flujo=ConRegistro (endpoint generar, registro en Affinity). IdVentas={IdVentas}",
-                request.IdVentas);
             // 1. Enriquecer el request desde la venta con registro en Affinity
             // Nota: El IdContratoAffinity ya se guarda automáticamente durante el enriquecimiento
             var requestEnriquecido = await _serviciosEnriquecimiento.ConRegistro.EnriquecerDesdeVentaConRegistroAsync(

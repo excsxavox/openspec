@@ -54,11 +54,6 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             : numeroIdentificacion2EnPersonas;
 
         var nombreSolicitante = datosSolicitante.NombresCompletos;
-        _logger?.LogInformation(
-            "[Certificado.Nombres] ConstruirRequestDesdeVenta - NombreSolicitante (NombresCompletos): {NombreSolicitante}, origen: {OrigenSolicitante}; NombreAsegurado (AseguradoNombresCompletos): {NombreAsegurado}, origen: datosAdicionales",
-            nombreSolicitante ?? "(null)",
-            datos.DatosContratante != null ? "DatosContratante" : "DatosTitular",
-            aseguradoNombresCompletos ?? "(null)");
 
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa.HasValue ? (long?)datos.IdEmpresa.Value : null,
@@ -139,16 +134,6 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             : datos.DatosRegistro.IntervinienteFacturacion?.NumeroIdentificacion;
 
         var nombreSolicitanteConReg = datosSolicitante.NombresCompletos;
-        var origenAsegurado = !contratanteDiferenteTitular && string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos)
-            ? "fallback DatosSolicitante (contratante==titular)"
-            : "DatosAdicionales (AseguradoNombresCompletos)";
-        _logger?.LogInformation(
-            "[Certificado.Nombres] ConstruirRequestConRegistro - NombreSolicitante (NombresCompletos): {NombreSolicitante}, origen: {OrigenSolicitante}; NombreAsegurado (AseguradoNombresCompletos): {NombreAsegurado}, origen: {OrigenAsegurado}",
-            nombreSolicitanteConReg ?? "(null)",
-            datos.DatosContratante != null ? "DatosContratante" : "DatosTitular",
-            aseguradoNombresCompletos ?? "(null)",
-            origenAsegurado);
-
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa,
             idTipoCliente: datos.DatosRegistro.IdTipoCliente,

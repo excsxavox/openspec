@@ -63,7 +63,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var datosTitular = await ObtenerDatosTitularAsync(venta.IdClienteTipoTitular, cancellationToken);
         var plan = await ObtenerTipoPlanYNombreDesdeCatalogoAsync(idEmpresa, venta, cancellationToken);
 
-        var coberturas = await ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, cancellationToken);
+        var coberturas = await ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, venta.IdProducto, venta.IdGrupoProducto, cancellationToken);
 
         // Fase 2: secuencial porque ambos usan DbContext scoped compartido
         var idTipoCliente = ValoresAdicionales.CalcularIdTipoCliente(venta);
@@ -154,11 +154,13 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene las propiedades de cobertura del plan desde el catálogo
+    /// Obtiene las propiedades de cobertura del plan desde el catálogo (valida por IdPlan, IdProducto, IdGrupoProducto).
     /// </summary>
     private async Task<(bool? IsContentCovered, bool? IsStructureCovered, string? HtmlCoberturas)> ObtenerCoberturasPlanAsync(
         long idPlan,
         int idEmpresa,
+        int idProducto,
+        int idGrupoProducto,
         CancellationToken cancellationToken)
     {
         bool? isContentCovered = null;
@@ -170,6 +172,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             var planDetalle = await _dependenciasAdicionales.ServicioCatalogos.ObtenerPlanPorIdAsync(
                 idPlan,
                 (long)idEmpresa,
+                idProducto,
+                idGrupoProducto,
                 cancellationToken);
 
             if (planDetalle != null)

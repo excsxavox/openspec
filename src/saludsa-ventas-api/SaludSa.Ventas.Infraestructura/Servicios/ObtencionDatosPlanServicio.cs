@@ -47,7 +47,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
 
         try
         {
-            var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync((long)idPlan, (long)idEmpresa.Value, cancellationToken);
+            var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync((long)idPlan, (long)idEmpresa.Value, idProducto: null, idGrupoProducto: null, cancellationToken);
             return plan?.Nombre;
         }
         catch (Exception ex)

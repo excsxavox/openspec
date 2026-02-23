@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -20,6 +21,7 @@ public class ServicioCatalogos : IServicioCatalogos
     
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly ILogger<ServicioCatalogos>? _logger;
     private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -28,10 +30,12 @@ public class ServicioCatalogos : IServicioCatalogos
 
     public ServicioCatalogos(
         ICatalogosGrpcClient catalogosGrpcClient,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        ILogger<ServicioCatalogos>? logger = null)
     {
         _catalogosGrpcClient = catalogosGrpcClient;
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _logger = logger;
     }
 
     public async Task<CatalogoCompleto?> ObtenerCatalogoCompletoAsync(
@@ -218,14 +222,26 @@ public class ServicioCatalogos : IServicioCatalogos
     public async Task<PlanDetalle?> ObtenerPlanPorIdAsync(
         long planId,
         long empresaId,
+        int? idProducto = null,
+        int? idGrupoProducto = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            // Obtener el catálogo de planes desde Redis vía gRPC
-            // Nota: empresaId se usa como sponsorId para obtener los planes
+            // Cuando tenemos los 3 IDs, usar planes-con-precios para obtener la variante correcta (Contenido/Estructura/Contenido+Estructura)
+            if (idProducto.HasValue && idGrupoProducto.HasValue)
+            {
+                var planDesdeConPrecios = await ObtenerPlanDesdePlanesConPreciosAsync(
+                    planId, empresaId, idProducto.Value, idGrupoProducto.Value, cancellationToken);
+                if (planDesdeConPrecios != null)
+                {
+                    return planDesdeConPrecios;
+                }
+            }
+
+            // Fallback: catálogo plano "planes" (Redis/gRPC)
             var respuesta = await _catalogosGrpcClient.ObtenerPlanesAsync<PlanAffinityDto>(
-                empresaId, // Este es el sponsorId según el endpoint /api/catalogos/v1/catalogo/planes?idSponsor=9
+                empresaId,
                 cancellationToken);
 
             if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count == 0)
@@ -233,9 +249,15 @@ public class ServicioCatalogos : IServicioCatalogos
                 return null;
             }
 
-            // Buscar el plan específico
-            var plan = respuesta.Datos.FirstOrDefault(p => p.Id == planId);
-            
+            PlanAffinityDto? plan = respuesta.Datos.FirstOrDefault(p =>
+                idProducto.HasValue && idGrupoProducto.HasValue
+                    ? p.Id == planId && p.ProductId == idProducto.Value && (p.ProductGroupId ?? 0) == idGrupoProducto.Value
+                    : p.Id == planId);
+            if (plan == null)
+            {
+                plan = respuesta.Datos.FirstOrDefault(p => p.Id == planId);
+            }
+
             if (plan == null)
             {
                 return null;
@@ -284,7 +306,7 @@ public class ServicioCatalogos : IServicioCatalogos
 
             // Obtener is_content_covered (puede venir con o sin espacio)
             var isContentCovered = plan.IsContentCovered ?? plan.IsContentCoveredWithSpace;
-            
+
             // Mapear al modelo del dominio
             var planDetalle = new PlanDetalle
             {
@@ -323,6 +345,128 @@ public class ServicioCatalogos : IServicioCatalogos
                 });
             return null;
         }
+    }
+
+    /// <summary>
+    /// Obtiene el plan desde la API planes-con-precios para resolver la variante correcta (Contenido/Estructura/Contenido+Estructura)
+    /// usando los 3 identificadores (PlanId, IdProducto, IdGrupoProducto).
+    /// </summary>
+    private async Task<PlanDetalle?> ObtenerPlanDesdePlanesConPreciosAsync(
+        long planId,
+        long empresaId,
+        int idProducto,
+        int idGrupoProducto,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var respuesta = await _catalogosGrpcClient.ObtenerPlanesConPreciosAsync(
+                empresaId,
+                new List<long> { idGrupoProducto },
+                null,
+                null,
+                cancellationToken);
+
+            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
+            {
+                return null;
+            }
+
+            using var doc = JsonDocument.Parse(respuesta.DatosJson);
+            var root = doc.RootElement;
+            // gRPC devuelve ObtenerPlanesConPreciosResponse serializado como raíz (sin wrapper "data")
+            JsonElement planesAgrupados;
+            if (root.TryGetProperty("planesAgrupados", out planesAgrupados) || root.TryGetProperty("PlanesAgrupados", out planesAgrupados))
+            {
+                // planesAgrupados en la raíz (respuesta gRPC)
+            }
+            else if ((root.TryGetProperty("data", out var data) || root.TryGetProperty("Data", out data))
+                && (data.TryGetProperty("planesAgrupados", out planesAgrupados) || data.TryGetProperty("PlanesAgrupados", out planesAgrupados)))
+            {
+                // planesAgrupados dentro de data (por si algún cliente devuelve formato envuelto)
+            }
+            else
+            {
+                return null;
+            }
+
+            if (planesAgrupados.ValueKind != JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            var count = 0;
+            foreach (var item in planesAgrupados.EnumerateArray())
+            {
+                var gidOk = (item.TryGetProperty("grupoProductoId", out var gidEl) || item.TryGetProperty("GrupoProductoId", out gidEl)) && gidEl.GetInt64() == idGrupoProducto;
+                var pidOk = (item.TryGetProperty("productoId", out var pidEl) || item.TryGetProperty("ProductoId", out pidEl)) && pidEl.GetInt64() == idProducto;
+                if (!gidOk || !pidOk)
+                    continue;
+                count++;
+                var (isContent, isStructure, nombrePlan, precio) = BuscarVariantePorPlanId(item, planId);
+                if (nombrePlan != null)
+                {
+                    return new PlanDetalle
+                    {
+                        Id = planId,
+                        Nombre = nombrePlan,
+                        Precio = precio,
+                        CodigoImagen = null,
+                        Coberturas = new List<Cobertura>(),
+                        HtmlCoberturas = null,
+                        IsContentCovered = isContent,
+                        IsStructureCovered = isStructure
+                    };
+                }
+            }
+
+            return null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener plan desde planes-con-precios", ex);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Busca en variantes (contenido, estructura, contenidoEstructura) x (mensual, anual) el PlanId y devuelve (IsContentCovered, IsStructureCovered, NombrePlan, Precio).
+    /// </summary>
+    private static (bool IsContentCovered, bool IsStructureCovered, string? NombrePlan, decimal Precio) BuscarVariantePorPlanId(JsonElement planAgrupado, long planId)
+    {
+        if (!planAgrupado.TryGetProperty("variantes", out var variantes) && !planAgrupado.TryGetProperty("Variantes", out variantes))
+            return (false, false, null, 0);
+
+        var variantesBusqueda = new[]
+        {
+            ("contenido", "Contenido", true, false),
+            ("estructura", "Estructura", false, true),
+            ("contenidoEstructura", "ContenidoEstructura", true, true)
+        };
+
+        foreach (var (nombreCamel, nombrePascal, isContent, isStructure) in variantesBusqueda)
+        {
+            if (!variantes.TryGetProperty(nombreCamel, out var variante) && !variantes.TryGetProperty(nombrePascal, out variante) || variante.ValueKind == JsonValueKind.Null)
+                continue;
+            foreach (var (periodCamel, periodPascal) in new[] { ("mensual", "Mensual"), ("anual", "Anual") })
+            {
+                if (!variante.TryGetProperty(periodCamel, out var detalle) && !variante.TryGetProperty(periodPascal, out detalle) || detalle.ValueKind == JsonValueKind.Null)
+                    continue;
+                if (!detalle.TryGetProperty("planId", out var planIdEl) && !detalle.TryGetProperty("PlanId", out planIdEl))
+                    continue;
+                if (planIdEl.GetInt64() != planId)
+                    continue;
+                var nombre = detalle.TryGetProperty("nombrePlan", out var n) || detalle.TryGetProperty("NombrePlan", out n) ? n.GetString() : null;
+                var precio = (detalle.TryGetProperty("precio", out var p) || detalle.TryGetProperty("Precio", out p)) ? p.GetDecimal() : 0m;
+                return (isContent, isStructure, nombre ?? string.Empty, precio);
+            }
+        }
+
+        return (false, false, null, 0);
     }
 
     public async Task<Dictionary<int, PlanCompletoInfo>> ObtenerPlanesCompletosAsync(
@@ -510,6 +654,12 @@ public class ServicioCatalogos : IServicioCatalogos
         
         [System.Text.Json.Serialization.JsonPropertyName("product_name")]
         public string? ProductName { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("product_id")]
+        public int ProductId { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("product_group_id")]
+        public int? ProductGroupId { get; set; }
     }
 
     /// <summary>
