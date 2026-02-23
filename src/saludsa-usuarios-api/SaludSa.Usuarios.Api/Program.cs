@@ -1,3 +1,4 @@
+using Grpc.AspNetCore.Web;
 using SaludSa.Usuarios.Api.Grpc;
 using SaludSa.Usuarios.Nucleo;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
@@ -106,7 +107,7 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// gRPC
+// gRPC y gRPC-Web (permite clientes que usan HTTP/1.1 cuando el servidor rechaza HTTP/2)
 builder.Services.AddGrpc();
 builder.Services.AddGrpcReflection();
 builder.Services.AddScoped<DependenciasLugarYZonaGrpc>(sp => new DependenciasLugarYZonaGrpc(
@@ -187,9 +188,12 @@ app.UseAuthorization();
 // SignalR Hub debe estar después de UseRouting()
 app.MapHub<SaludSa.Usuarios.Infraestructura.Servicios.BulkLoadJobHub>("/hubs/bulk-load");
 
+// Habilitar gRPC-Web para clientes que usan HTTP/1.1 (evita HTTP_1_1_REQUIRED)
+app.UseGrpcWeb();
+
 // IMPORTANTE: Mapear servicios gRPC ANTES de MapControllers para evitar conflictos
 // gRPC necesita estar en el pipeline antes de los controladores REST
-app.MapGrpcService<UsuariosServicioGrpc>();
+app.MapGrpcService<UsuariosServicioGrpc>().EnableGrpcWeb();
 
 app.MapControllers();
 

@@ -483,7 +483,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         return catalogosPorSponsor;
     }
 
-    private async Task<Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)>> ObtenerZonificacionPorSponsorAsync(
+    private async Task<Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> RutasZonasDict, Dictionary<Guid, string> NombresLugaresDict)>> ObtenerZonificacionPorSponsorAsync(
         List<EntidadesVenta.Venta> ventas,
         List<long> sponsorIdsUnicos,
         Dictionary<long, Guid> sponsorIdCompaniaDict,
@@ -507,7 +507,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         List<EntidadesVenta.Venta> ventas,
         Dictionary<Guid, long> companiaSponsorDict,
         Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)> catalogosPorSponsor,
-        Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)> zonificacionPorSponsor,
+        Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> RutasZonasDict, Dictionary<Guid, string> NombresLugaresDict)> zonificacionPorSponsor,
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
         Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)> vendedoresDict,
         DiccionariosResolucion resolucion)
@@ -516,10 +516,10 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         {
             var sponsorIdVenta = companiaSponsorDict[venta.IdCompania];
             var (productosDict, gruposProductoDict, planesCompletosDict) = catalogosPorSponsor[sponsorIdVenta];
-            var (nombresZonasDict, nombresLugaresDict) = zonificacionPorSponsor[sponsorIdVenta];
+            var (nombresZonasDict, rutasZonasDict, nombresLugaresDict) = zonificacionPorSponsor[sponsorIdVenta];
 
             var catalogosContext = new CatalogosContext(productosDict, gruposProductoDict, planesCompletosDict);
-            var zonificacionContext = new ZonificacionContext(nombresZonasDict, nombresLugaresDict);
+            var zonificacionContext = new ZonificacionContext(nombresZonasDict, rutasZonasDict, nombresLugaresDict);
 
             var (idCatTipoMetodoPago, tipoDeCuenta) = resolucion.TipoCuentaPorVenta.TryGetValue(venta.IdVentas, out var tc) ? tc : (null, null);
             var (idCatTipoVenta, tipoDeVenta) = ResolverTipoVenta(venta.IdCatTipoVenta, resolucion.TipoVentaPorIdCatalogo);
@@ -719,9 +719,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     }
 
     /// <summary>
-    /// Obtiene los nombres de zonas y lugares desde catálogos o servicio de usuarios mediante gRPC usando el sponsorId
+    /// Obtiene los nombres de zonas, rutas de jerarquía y lugares desde catálogos o servicio de usuarios mediante gRPC usando el sponsorId
     /// </summary>
-    private async Task<(Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)> ObtenerNombresZonificacionAsync(
+    private async Task<(Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> RutasZonasDict, Dictionary<Guid, string> NombresLugaresDict)> ObtenerNombresZonificacionAsync(
         List<EntidadesVenta.Venta> ventas,
         Guid? idCompania,
         long sponsorId,
@@ -745,10 +745,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             sponsorId,
             cancellationToken);
 
-        // Si el servicio de catálogos no devolvió datos (porque gRPC falló), usar el servicio de usuarios como fallback
         Dictionary<Guid, string> nombresZonasDict;
-        Dictionary<Guid, string> nombresLugaresDict;
-        
+        var rutasZonasDict = new Dictionary<Guid, string>();
+
         if (nombresZonasDictCatalogo.Count > 0)
         {
             nombresZonasDict = nombresZonasDictCatalogo;
@@ -758,9 +757,25 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             LoggingHelper.LogWarning(_loggerEventGrid, "Catálogos no devolvió zonas, usando servicio de usuarios como fallback",
                 ("SponsorId", sponsorId.ToString()),
                 ("TotalZonas", idsZonas.Count.ToString()));
-            nombresZonasDict = await _servicioUsuarios.ObtenerNombresZonasAsync(idsZonas, idCompania, cancellationToken);
+            var zonasConRuta = await _servicioUsuarios.ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken);
+            nombresZonasDict = zonasConRuta.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Nombre ?? string.Empty);
+            foreach (var kvp in zonasConRuta.Where(k => !string.IsNullOrWhiteSpace(k.Value.RutaJerarquia)))
+            {
+                rutasZonasDict[kvp.Key] = kvp.Value.RutaJerarquia!;
+            }
         }
 
+        // Siempre obtener la ruta de jerarquía desde Usuarios (el catálogo no la expone) para que zonificacion llegue en la respuesta
+        if (idsZonas.Count > 0)
+        {
+            var zonasConRuta = await _servicioUsuarios.ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken);
+            foreach (var kvp in zonasConRuta.Where(k => !string.IsNullOrWhiteSpace(k.Value.RutaJerarquia)))
+            {
+                rutasZonasDict[kvp.Key] = kvp.Value.RutaJerarquia!;
+            }
+        }
+
+        Dictionary<Guid, string> nombresLugaresDict;
         if (nombresLugaresDictCatalogo.Count > 0)
         {
             nombresLugaresDict = nombresLugaresDictCatalogo;
@@ -773,7 +788,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             nombresLugaresDict = await _servicioUsuarios.ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken);
         }
 
-        return (nombresZonasDict, nombresLugaresDict);
+        return (nombresZonasDict, rutasZonasDict, nombresLugaresDict);
     }
 
     /// <summary>
@@ -785,10 +800,11 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         Dictionary<int, PlanCompletoInfo> PlanesCompletosDict);
 
     /// <summary>
-    /// Contexto de zonificación para mapeo de ventas
+    /// Contexto de zonificación para mapeo de ventas (nombres de zona, ruta de jerarquía y nombres de lugar)
     /// </summary>
     private sealed record ZonificacionContext(
         Dictionary<Guid, string> NombresZonasDict,
+        Dictionary<Guid, string> RutasZonasDict,
         Dictionary<Guid, string> NombresLugaresDict);
 
     /// <summary>
@@ -848,6 +864,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         
         var nombreZona = MappingHelper.ObtenerNombreZona(venta.IdJerarquiaZona, zonificacionContext.NombresZonasDict);
         var nombreLugar = MappingHelper.ObtenerNombreLugar(venta.IdLugar, zonificacionContext.NombresLugaresDict);
+        var jerarquiaZonificacion = zonificacionContext.RutasZonasDict.TryGetValue(venta.IdJerarquiaZona, out var ruta) ? ruta : null;
 
         // Obtener información del vendedor desde el diccionario
         var (nombreVendedorCompleto, numeroIdentificacionVendedor) = vendedoresDict.GetValueOrDefault(venta.IdVendedor);
@@ -875,14 +892,23 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 NumeroIdentificacion: numeroIdentificacionVendedor) // Puede ser null si el servicio no devolvió datos
             : null;
 
-        // Crear objeto completo del lugar con nombre obtenido del servicio
+        // Crear objeto completo del lugar con nombre y jerarquía de zonificación
         // Siempre crear el objeto si IdLugar no es Empty, incluso si no hay nombre disponible
         var lugarDto = venta.IdLugar != Guid.Empty
             ? new LugarVentaDto(
                 IdLugar: venta.IdLugar,
-                NombreLugar: nombreLugar, // Puede ser null si el servicio no devolvió datos
+                NombreLugar: nombreLugar,
                 IdJerarquiaZona: venta.IdJerarquiaZona,
-                NombreJerarquiaZona: nombreZona) // Puede ser null si el servicio no devolvió datos
+                NombreJerarquiaZona: nombreZona,
+                JerarquiaZonificacion: jerarquiaZonificacion)
+            : null;
+
+        // Objeto zonificación (parámetro específico para el front: jerarquía por zona)
+        var zonificacionDto = venta.IdJerarquiaZona != Guid.Empty
+            ? new ZonificacionVentaDto(
+                IdJerarquiaZona: venta.IdJerarquiaZona,
+                NombreJerarquiaZona: nombreZona,
+                JerarquiaZonificacion: jerarquiaZonificacion)
             : null;
 
         // Convertir DateTime.MinValue (NULL en BD) a null para el DTO nullable
@@ -915,6 +941,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             MontoPago: venta.Monto,
             IdJerarquiaZona: venta.IdJerarquiaZona,
             NombreJerarquiaZona: nombreZona,
+            JerarquiaZonificacion: jerarquiaZonificacion,
+            Zonificacion: zonificacionDto,
             IdLugar: venta.IdLugar,
             NombreLugar: nombreLugar,
             Lugar: lugarDto,

@@ -32,6 +32,15 @@ public interface IServicioUsuarios
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene nombres y ruta de jerarquía de múltiples zonas por sus IDs.
+    /// La ruta de jerarquía es la cadena completa (ej. "Región > Zona > Agencia") desde el servicio de usuarios.
+    /// </summary>
+    Task<Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>> ObtenerZonasConRutaAsync(
+        IEnumerable<Guid> idsZonas,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene los nombres de múltiples lugares por sus IDs (optimizado)
     /// </summary>
     Task<Dictionary<Guid, string>> ObtenerNombresLugaresAsync(

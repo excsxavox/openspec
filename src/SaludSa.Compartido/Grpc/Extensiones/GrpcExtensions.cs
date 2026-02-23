@@ -1,4 +1,5 @@
 using System.Net.Http;
+using Grpc.Net.Client.Web;
 using GrpcChannelOptions = Grpc.Net.Client.GrpcChannelOptions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,21 @@ using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Compartido.Grpc.Descargas;
 
 namespace SaludSa.Compartido.Infraestructura;
+
+/// <summary>
+/// Handler que fuerza HTTP/1.1 en cada solicitud (evita que el servidor responda HTTP_1_1_REQUIRED).
+/// </summary>
+internal sealed class ForceHttp11Handler : DelegatingHandler
+{
+    public ForceHttp11Handler(HttpMessageHandler inner) : base(inner) { }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        request.Version = new Version(1, 1);
+        request.VersionPolicy = HttpVersionPolicy.RequestVersionExact;
+        return base.SendAsync(request, cancellationToken);
+    }
+}
 
 /// <summary>
 /// Extensiones para registrar clientes gRPC en el contenedor de DI
@@ -323,24 +339,18 @@ public static class GrpcExtensions
                 "La URL del servicio gRPC de Usuarios es requerida");
         }
 
-        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+        // gRPC-Web sobre HTTP/1.1: forzar versión 1.1 en cada solicitud para evitar HTTP_1_1_REQUIRED
+        var httpClientHandler = new HttpClientHandler();
+        var forceHttp11 = new ForceHttp11Handler(httpClientHandler);
+        var grpcWebHandler = new GrpcWebHandler(GrpcWebMode.GrpcWeb, forceHttp11);
 
-        // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
         {
             options.Address = new Uri(grpcUrl);
         })
         .ConfigureChannel(options =>
         {
-            // Usar el método helper que ya maneja la detección de HTTPS y configuración SSL
-            var handler = CrearHttpHandler(grpcUrl, TimeSpan.FromSeconds(10));
-
-            options.HttpHandler = handler;
-
-            // SIEMPRE forzar HTTP/2 para gRPC (requerido por el protocolo)
-            // gRPC requiere HTTP/2, independientemente de si es HTTP o HTTPS
-            options.HttpVersion = new Version(2, 0);
-            ConfigurarCanalGrpc(options, grpcUrl);
+            options.HttpHandler = grpcWebHandler;
         });
 
         // Registrar el wrapper/cliente amigable

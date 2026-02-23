@@ -237,9 +237,11 @@ public class ExportarVentasExcelServicioPruebasUnitarias
             MontoPago: montoPago,
             IdJerarquiaZona: idJerarquia,
             NombreJerarquiaZona: "Zona",
+            JerarquiaZonificacion: null,
+            Zonificacion: new ZonificacionVentaDto(idJerarquia, "Zona", null),
             IdLugar: idLugar,
             NombreLugar: "Sucursal Central",
-            Lugar: new LugarVentaDto(idLugar, "Sucursal Central", idJerarquia, "Zona"),
+            Lugar: new LugarVentaDto(idLugar, "Sucursal Central", idJerarquia, "Zona", null),
             Sucursal: "Sucursal Central");
     }
 
@@ -283,9 +285,11 @@ public class ExportarVentasExcelServicioPruebasUnitarias
             MontoPago: montoPago,
             IdJerarquiaZona: idJerarquia,
             NombreJerarquiaZona: "Zona",
+            JerarquiaZonificacion: null,
+            Zonificacion: new ZonificacionVentaDto(idJerarquia, "Zona", null),
             IdLugar: idLugar,
             NombreLugar: "Sucursal",
-            Lugar: new LugarVentaDto(idLugar, "Sucursal", idJerarquia, "Zona"),
+            Lugar: new LugarVentaDto(idLugar, "Sucursal", idJerarquia, "Zona", null),
             Sucursal: "Sucursal");
     }
 }

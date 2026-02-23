@@ -58,7 +58,7 @@ public class VentasControlador : VentasControladorBase
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de ventas con información de clientes que coinciden con los filtros</returns>
     [HttpGet("ventas")]
-    [ProducesResponseType(typeof(RespuestaApi<RespuestaConsultaRepositorio<VentaConClienteDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ConsultarVentasResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarVentas(
@@ -100,7 +100,9 @@ public class VentasControlador : VentasControladorBase
                 consultarVentasRequest,
                 cancellationToken);
 
-            return this.RespuestaDesdeRepositorio(resultado, "Ventas consultadas exitosamente");
+            var responseDto = ConstruirConsultarVentasResponse(resultado, contextoZona);
+            var respuesta = RespuestaApi<ConsultarVentasResponseDto>.Exito(responseDto, "Ventas consultadas exitosamente");
+            return this.Respuesta(respuesta);
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -110,6 +112,41 @@ public class VentasControlador : VentasControladorBase
         {
             return ManejarErrorGeneral(ex, "consultar ventas");
         }
+    }
+
+    /// <summary>
+    /// Construye la respuesta de consulta de ventas con datos paginados y contexto de zona.
+    /// </summary>
+    /// <param name="resultado">Respuesta del repositorio con ventas y paginación.</param>
+    /// <param name="contextoZona">Contexto de zona del usuario.</param>
+    /// <returns>DTO con datos, paginado y contexto de zona.</returns>
+    private static ConsultarVentasResponseDto ConstruirConsultarVentasResponse(
+        RespuestaConsultaRepositorio<VentaConClienteDto> resultado,
+        ContextoZonaUsuarioDto contextoZona)
+    {
+        var totalRegistros = Math.Max(0, resultado.TotalRegistros ?? 0);
+        var tamanoPagina = resultado.TamanoPagina > 0 ? resultado.TamanoPagina.Value : 1;
+        var paginaActual = Math.Max(1, resultado.Pagina ?? 1);
+        var totalPaginas = totalRegistros <= 0
+            ? 0
+            : (int)Math.Ceiling(totalRegistros / (double)tamanoPagina);
+        if (totalPaginas > 0 && paginaActual > totalPaginas)
+        {
+            paginaActual = totalPaginas;
+        }
+
+        var paginado = new InformacionPaginacion(
+            totalRegistros,
+            paginaActual,
+            tamanoPagina,
+            totalPaginas);
+
+        return new ConsultarVentasResponseDto
+        {
+            Datos = resultado.Datos ?? new List<VentaConClienteDto>(),
+            Paginado = paginado,
+            ContextoZona = ContextoZonaVentasDto.DesdeContextoUsuario(contextoZona)
+        };
     }
 
     /// <summary>
