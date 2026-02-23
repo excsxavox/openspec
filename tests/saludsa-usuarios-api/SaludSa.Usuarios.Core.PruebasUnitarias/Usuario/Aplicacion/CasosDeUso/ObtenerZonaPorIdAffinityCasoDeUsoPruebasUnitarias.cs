@@ -42,7 +42,7 @@ public class ObtenerZonaPorIdAffinityCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerZonaPorIdAffinityCasoDeUso(_mockJerarquiaZonaRepositorio.Object, null!));
 
-        Assert.Equal("logger", ex.ParamName);
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]

@@ -43,7 +43,7 @@ public class ObtenerLugarPorIdAffinityCasoDeUsoPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerLugarPorIdAffinityCasoDeUso(_mockLugarRepositorio.Object, null!));
 
-        Assert.Equal("logger", ex.ParamName);
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
