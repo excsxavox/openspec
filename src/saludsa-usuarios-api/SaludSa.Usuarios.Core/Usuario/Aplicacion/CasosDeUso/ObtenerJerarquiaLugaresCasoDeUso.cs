@@ -1,4 +1,5 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
@@ -10,11 +11,11 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// Caso de uso para obtener la jerarquía de lugares de un tenant (relación de negocio) usando el patrón Composite
 /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
 /// </summary>
-public class ObtenerJerarquiaLugaresCasoDeUso
+public class ObtenerJerarquiaLugaresCasoDeUso : IObtenerJerarquiaLugaresCasoDeUso
 {
     private readonly IServicioJerarquiaLugar _servicioJerarquiaLugar;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
-    private readonly ObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
+    private readonly IObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
 
     /// <summary>
     /// Constructor del caso de uso para obtener jerarquía de lugares
@@ -25,7 +26,7 @@ public class ObtenerJerarquiaLugaresCasoDeUso
     public ObtenerJerarquiaLugaresCasoDeUso(
         IServicioJerarquiaLugar servicioJerarquiaLugar,
         ICompaniaNegocioRepositorio companiaNegocioRepositorio,
-        ObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso)
+        IObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso)
     {
         _servicioJerarquiaLugar = servicioJerarquiaLugar;
         _companiaNegocioRepositorio = companiaNegocioRepositorio;

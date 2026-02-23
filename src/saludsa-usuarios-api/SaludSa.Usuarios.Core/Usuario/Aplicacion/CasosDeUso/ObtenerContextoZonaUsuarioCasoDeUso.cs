@@ -1,4 +1,5 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
@@ -7,7 +8,7 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// Caso de uso para obtener el contexto de zona del usuario (jerarquía para filtrado de ventas).
 /// Determina si el usuario está en el último nivel (solo ve sus ventas) o puede ver ventas de su zona y subzonas.
 /// </summary>
-public class ObtenerContextoZonaUsuarioCasoDeUso
+public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCasoDeUso
 {
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
