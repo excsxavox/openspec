@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
@@ -12,14 +13,17 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
 {
     private readonly IServicioImagenes _servicioImagenes;
+    private readonly ILogger<ServicioReemplazoVariables>? _logger;
 
     /// <summary>
     /// Inicializa el servicio de reemplazo de variables
     /// </summary>
     /// <param name="servicioImagenes">Servicio de imágenes para obtener URL base CDN</param>
-    public ServicioReemplazoVariables(IServicioImagenes servicioImagenes)
+    /// <param name="logger">Logger opcional para depuración (dirección, etc.)</param>
+    public ServicioReemplazoVariables(IServicioImagenes servicioImagenes, ILogger<ServicioReemplazoVariables>? logger = null)
     {
         _servicioImagenes = servicioImagenes ?? throw new ArgumentNullException(nameof(servicioImagenes));
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -27,6 +31,23 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
     {
         if (string.IsNullOrEmpty(html))
             return html;
+
+        LogRequestDesdeFront(request);
+
+        html = MarcarPlanMultirriesgoAlInicio(html, request);
+
+        _logger?.LogInformation(
+            "[Certificado.Direccion] Reemplazo variables - SolicitanteDireccion={SolicitanteDireccion}, DireccionAsegurada={DireccionAsegurada}",
+            request.SolicitanteDireccion ?? "(null)",
+            request.DireccionAsegurada ?? "(null)");
+
+        var numIdLen = (request.NumeroIdentificacion ?? "").Length;
+        var tipoIdentificacionHint = numIdLen == 13 ? "RUC" : (numIdLen == 10 ? "Cedula" : "Otro");
+        _logger?.LogInformation(
+            "[Certificado.Tipo] NombrePlan={NombrePlan}, NumeroIdentificacionLen={NumIdLen}, TipoIdentificacionHint={TipoHint}",
+            request.NombrePlan ?? "(null)",
+            numIdLen,
+            tipoIdentificacionHint);
 
         var urlBaseCdn = _servicioImagenes.ObtenerUrlBaseCdn() ?? string.Empty;
         var diccionario = ConstructorDiccionarioVariables.Construir(request, urlBaseCdn);
@@ -43,6 +64,7 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
         var (resultadoPaso1, reemplazosPaso2) = AplicarPlaceholdersOpacos(html, todasLasVariables, valoresResueltos, PREFIJO_PLACEHOLDER, SUFIJO_PLACEHOLDER);
 
         var resultado = MarcarVariablesPlan(resultadoPaso1, request);
+        LogPlanSeleccionado(request);
         resultado = AplicarValoresPlaceholders(resultado, reemplazosPaso2, valoresResueltos, PREFIJO_PLACEHOLDER, SUFIJO_PLACEHOLDER);
 
         // Limpieza: si la plantilla tenía @prmdireccion seguido de "empresa" (sin espacio), queda "Valorempresa"; quitar el sufijo erróneo
@@ -59,6 +81,9 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
                 return request.DireccionAsegurada;
             return interior;
         });
+
+        // Si la plantilla usa la misma variable para "Dirección" y "Dirección del riesgo", corregir la línea del riesgo para que muestre DireccionAsegurada
+        resultado = CorregirDireccionRiesgoAsegurar(resultado, request.SolicitanteDireccion, request.DireccionAsegurada);
 
         return resultado;
     }
@@ -194,6 +219,32 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
     }
 
     /// <summary>
+    /// Corrige la línea "Dirección del riesgo a asegurar" cuando la plantilla usa la misma variable que la dirección del solicitante:
+    /// reemplaza el valor del solicitante por la dirección asegurada (inmueble) en esa línea.
+    /// </summary>
+    /// <param name="html">HTML ya reemplazado.</param>
+    /// <param name="solicitanteDireccion">Dirección del solicitante (ej. Carcelen Bajo).</param>
+    /// <param name="direccionAsegurada">Dirección del riesgo/inmueble a asegurar.</param>
+    /// <returns>HTML con la corrección aplicada si aplica.</returns>
+    private static string CorregirDireccionRiesgoAsegurar(string html, string? solicitanteDireccion, string? direccionAsegurada)
+    {
+        if (string.IsNullOrEmpty(direccionAsegurada) || string.IsNullOrEmpty(solicitanteDireccion)
+            || string.Equals(solicitanteDireccion, direccionAsegurada, StringComparison.Ordinal))
+            return html;
+
+        const string label = "Dirección del riesgo a asegurar";
+        var labelIdx = html.IndexOf(label, StringComparison.OrdinalIgnoreCase);
+        if (labelIdx < 0)
+            return html;
+
+        var addrIdx = html.IndexOf(solicitanteDireccion, labelIdx, StringComparison.Ordinal);
+        if (addrIdx < 0)
+            return html;
+
+        return html.Remove(addrIdx, solicitanteDireccion.Length).Insert(addrIdx, direccionAsegurada);
+    }
+
+    /// <summary>
     /// Determina si una variable es de tipo plan (C1-4, E1-4, EC1-4) que se manejan en MarcarVariablesPlan
     /// </summary>
     private static bool EsVariableDePlan(string codigoNormalizado)
@@ -202,7 +253,7 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
         return VariablePlanRegex().IsMatch(codigo);
     }
 
-    [GeneratedRegex(@"^@prm(c[1-4]|e[1-4]|ec[1-4])$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"^@prm(c[1-4]|e[1-4]|ec[1-4]|ce[1-4]|se[1-4]|planbasico|planmedio|planfull|plan1|plan2|plan3|plan)$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex VariablePlanRegex();
 
     /// <summary>
@@ -224,8 +275,15 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
             return LimpiarTodasVariablesPlan(html);
 
         var nombrePlan = request.NombrePlan.Trim().ToUpperInvariant();
-        var planLetra = DeterminarLetraPlan(nombrePlan);
+        var variablesMultirriesgo = ObtenerVariablesPlanMultirriesgoAMarcar(request);
+        if (variablesMultirriesgo.Count > 0)
+        {
+            foreach (var variable in variablesMultirriesgo)
+                html = html.Replace(variable, "X", StringComparison.OrdinalIgnoreCase);
+            return LimpiarTodasVariablesPlan(html);
+        }
 
+        var planLetra = DeterminarLetraPlan(request);
         if (!planLetra.HasValue)
             return LimpiarTodasVariablesPlan(html);
 
@@ -237,6 +295,81 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
         html = html.Replace(variableMarcada, "X", StringComparison.OrdinalIgnoreCase);
 
         return LimpiarTodasVariablesPlan(html);
+    }
+
+    /// <summary>
+    /// Marca @prmPlan (y variantes) con "X" al inicio del procesamiento, antes de placeholders y catálogo,
+    /// para que la plantilla Multirriesgo muestre el plan seleccionado sin que ningún paso posterior lo borre.
+    /// Incluye variables por columna (@prmC1/@prmEC1 = Básico, @prmC2/@prmEC2 = Medio, @prmC3/@prmEC3 = Full) por si la tabla usa una por celda.
+    /// </summary>
+    private static string MarcarPlanMultirriesgoAlInicio(string html, GenerarCertificadoRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.NombrePlan))
+            return html;
+        var nombrePlan = request.NombrePlan.Trim().ToUpperInvariant();
+        var variables = ObtenerVariablesPlanMultirriesgoAMarcar(request);
+        if (variables.Count == 0)
+            return html;
+        foreach (var variable in variables)
+            html = html.Replace(variable, "X", StringComparison.OrdinalIgnoreCase);
+        return html;
+    }
+
+    /// <summary>
+    /// Devuelve las variables de plan Multirriesgo a marcar con "X".
+    /// La tabla tiene dos filas: "Estructura + contenidos" (CE1/CE2/CE3) y "Contenidos" (SE1/SE2/SE3).
+    /// Usa lo que envía el front: IsStructureCovered → CE; solo IsContentCovered → SE. Si no vienen, se infiere del nombre del plan.
+    /// </summary>
+    private static IReadOnlyList<string> ObtenerVariablesPlanMultirriesgoAMarcar(GenerarCertificadoRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.NombrePlan))
+            return Array.Empty<string>();
+
+        var nombrePlan = request.NombrePlan.Trim().ToUpperInvariant();
+        const string variableComun = "@prmPlan";
+        const string variableComunConCorchetes = "[@prmPlan]";
+
+        // Lo que envía el front: IsStructureCovered = Estructura+contenidos (CE), solo IsContentCovered = Contenidos (SE).
+        // Si el nombre del plan indica "CON EDIFICACIÓN" o "ESTRUCTURA", priorizar CE por si el catálogo no envía bien los flags.
+        bool usarFilaContenidos; // false = fila CE (Estructura+contenidos), true = fila SE (Contenidos)
+        if (request.IsStructureCovered == true)
+            usarFilaContenidos = false; // Estructura + contenidos → CE
+        else if (nombrePlan.Contains("CON EDIFICACIÓN", StringComparison.OrdinalIgnoreCase)
+                 || nombrePlan.Contains("ESTRUCTURA", StringComparison.OrdinalIgnoreCase))
+            usarFilaContenidos = false; // Nombre indica Estructura+contenidos → CE
+        else if (request.IsContentCovered == true)
+            usarFilaContenidos = true;  // Solo Contenidos / Sin edificación → SE
+        else
+            usarFilaContenidos = nombrePlan.Contains("SIN EDIFICACIÓN", StringComparison.OrdinalIgnoreCase); // fallback por nombre
+
+        if (nombrePlan.Contains("PLAN FULL"))
+        {
+            if (usarFilaContenidos)
+                return new[] { variableComun, variableComunConCorchetes, "@prmPlanFull", "@prmPlan3", "@prmSE3", "[@prmSE3]" };
+            return new[] { variableComun, variableComunConCorchetes, "@prmPlanFull", "@prmPlan3", "@prmC3", "@prmEC3", "@prmCE3", "[@prmCE3]" };
+        }
+        if (nombrePlan.Contains("PLAN MEDIO"))
+        {
+            if (usarFilaContenidos)
+                return new[] { variableComun, variableComunConCorchetes, "@prmPlanMedio", "@prmPlan2", "@prmSE2", "[@prmSE2]" };
+            return new[] { variableComun, variableComunConCorchetes, "@prmPlanMedio", "@prmPlan2", "@prmC2", "@prmEC2", "@prmCE2", "[@prmCE2]" };
+        }
+        if (nombrePlan.Contains("PLAN BÁSICO") || nombrePlan.Contains("PLAN BASICO"))
+        {
+            if (usarFilaContenidos)
+                return new[] { variableComun, variableComunConCorchetes, "@prmPlanBasico", "@prmPlan1", "@prmSE1", "[@prmSE1]" };
+            return new[] { variableComun, variableComunConCorchetes, "@prmPlanBasico", "@prmPlan1", "@prmC1", "@prmEC1", "@prmCE1", "[@prmCE1]" };
+        }
+        return Array.Empty<string>();
+    }
+
+    /// <summary>
+    /// Indica si el plan es Multirriesgo (Básico/Medio/Full) para no confundir con Plan A/B/C/D.
+    /// </summary>
+    private static string? DeterminarVariablePlanMultirriesgo(GenerarCertificadoRequest request)
+    {
+        var list = ObtenerVariablesPlanMultirriesgoAMarcar(request);
+        return list.Count > 0 ? list[0] : null;
     }
 
     /// <summary>
@@ -257,19 +390,93 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
             html = html.Replace($"@prmC{i}", string.Empty, StringComparison.OrdinalIgnoreCase);
             html = html.Replace($"@prmE{i}", string.Empty, StringComparison.OrdinalIgnoreCase);
         }
+        html = html.Replace("@prmPlanBasico", string.Empty, StringComparison.OrdinalIgnoreCase);
+        html = html.Replace("@prmPlanMedio", string.Empty, StringComparison.OrdinalIgnoreCase);
+        html = html.Replace("@prmPlanFull", string.Empty, StringComparison.OrdinalIgnoreCase);
+        html = html.Replace("@prmPlan1", string.Empty, StringComparison.OrdinalIgnoreCase);
+        html = html.Replace("@prmPlan2", string.Empty, StringComparison.OrdinalIgnoreCase);
+        html = html.Replace("@prmPlan3", string.Empty, StringComparison.OrdinalIgnoreCase);
+        html = html.Replace("@prmPlan", string.Empty, StringComparison.OrdinalIgnoreCase);
+        html = html.Replace("[@prmPlan]", string.Empty, StringComparison.OrdinalIgnoreCase);
+        for (int i = 1; i <= 4; i++)
+        {
+            html = html.Replace($"@prmCE{i}", string.Empty, StringComparison.OrdinalIgnoreCase);
+            html = html.Replace($"@prmSE{i}", string.Empty, StringComparison.OrdinalIgnoreCase);
+            html = html.Replace($"[@prmCE{i}]", string.Empty, StringComparison.OrdinalIgnoreCase);
+            html = html.Replace($"[@prmSE{i}]", string.Empty, StringComparison.OrdinalIgnoreCase);
+        }
         return html;
     }
 
     /// <summary>
-    /// Determina la letra del plan (A, B, C o D) a partir del nombre del plan
+    /// Registra cómo llega el request desde el front (o enricher): plan, coberturas y datos usados para marcar CE/SE.
     /// </summary>
-    /// <param name="nombrePlan">Nombre del plan en mayúsculas (ej: "PLAN A CONTENIDO")</param>
-    /// <returns>Letra del plan si se encuentra, null en caso contrario</returns>
-    private static char? DeterminarLetraPlan(string nombrePlan)
+    private void LogRequestDesdeFront(GenerarCertificadoRequest request)
     {
+        if (_logger == null)
+            return;
+        _logger.LogInformation(
+            "[Certificado.Request] Como envia el front - NombrePlan={NombrePlan}, idPlan={IdPlan}, IdGrupoProducto={IdGrupoProducto}, IsStructureCovered={IsStructureCovered}, IsContentCovered={IsContentCovered}, SolicitanteDireccion={SolicitanteDireccion}, DireccionAsegurada={DireccionAsegurada}",
+            request.NombrePlan ?? "(null)",
+            request.idPlan,
+            request.IdGrupoProducto,
+            request.IsStructureCovered.HasValue ? request.IsStructureCovered.Value.ToString() : "(null)",
+            request.IsContentCovered.HasValue ? request.IsContentCovered.Value.ToString() : "(null)",
+            request.SolicitanteDireccion ?? "(null)",
+            request.DireccionAsegurada ?? "(null)");
+    }
+
+    /// <summary>
+    /// Registra en log si el plan seleccionado es tipo Hogar (Plan A/B/C/D) o otro (ej. Multirriesgo Básico/Medio/Full).
+    /// </summary>
+    private void LogPlanSeleccionado(GenerarCertificadoRequest request)
+    {
+        if (_logger == null || string.IsNullOrWhiteSpace(request.NombrePlan))
+            return;
+        var nombrePlan = request.NombrePlan.Trim().ToUpperInvariant();
+        var variableMultirriesgo = DeterminarVariablePlanMultirriesgo(request);
+        if (variableMultirriesgo != null)
+        {
+            _logger.LogInformation(
+                "[Certificado.Plan] NombrePlan={NombrePlan}, PlanMultirriesgo=Si, VariableMarcada={Variable}",
+                request.NombrePlan,
+                variableMultirriesgo);
+            return;
+        }
+        var planLetra = DeterminarLetraPlan(request);
+        if (planLetra.HasValue)
+        {
+            var (esContenidos, esEstructura) = DeterminarTipoCobertura(request, nombrePlan);
+            var prefijo = ObtenerPrefijoPlan(esContenidos, esEstructura, nombrePlan);
+            int indicePlan = planLetra.Value - 'A';
+            var variableMarcada = $"@prm{prefijo}{indicePlan + 1}";
+            _logger.LogInformation(
+                "[Certificado.Plan] NombrePlan={NombrePlan}, PlanHogarA-D=Si, VariableMarcada={Variable}",
+                request.NombrePlan,
+                variableMarcada);
+        }
+        else
+        {
+            _logger.LogInformation(
+                "[Certificado.Plan] NombrePlan={NombrePlan}, PlanHogarA-D=No, PlanMultirriesgo=No (sin mapeo)",
+                request.NombrePlan);
+        }
+    }
+
+    /// <summary>
+    /// Determina la letra del plan (A, B, C o D) para plantilla Hogar.
+    /// No devuelve 'B' para "PLAN BÁSICO" (Multirriesgo); ese caso se trata aparte.
+    /// </summary>
+    private static char? DeterminarLetraPlan(GenerarCertificadoRequest request)
+    {
+        if (DeterminarVariablePlanMultirriesgo(request) != null)
+            return null;
+        var nombrePlan = (request.NombrePlan ?? "").Trim().ToUpperInvariant();
         foreach (var letra in new[] { 'A', 'B', 'C', 'D' })
         {
-            if (nombrePlan.Contains($"PLAN {letra}"))
+            if (nombrePlan.Contains($"PLAN {letra} "))
+                return letra;
+            if (nombrePlan.EndsWith($"PLAN {letra}", StringComparison.OrdinalIgnoreCase))
                 return letra;
         }
         return null;
