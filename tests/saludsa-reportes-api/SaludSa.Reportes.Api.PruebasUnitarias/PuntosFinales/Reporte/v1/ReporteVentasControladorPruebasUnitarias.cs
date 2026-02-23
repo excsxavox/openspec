@@ -85,7 +85,7 @@ public class ReporteVentasControladorPruebasUnitarias
         var mockRequerimientosRepo = new Mock<IRequerimientosRepositorio>();
 
         var ventas = new ReporteCasosDeUsoVentas(
-            new ConsultarVentasCasoDeUso(mockVentaRepo.Object, NullLogger<ConsultarVentasCasoDeUso>.Instance),
+            new ConsultarVentasCasoDeUso(mockVentaRepo.Object),
             new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
             new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object));
 

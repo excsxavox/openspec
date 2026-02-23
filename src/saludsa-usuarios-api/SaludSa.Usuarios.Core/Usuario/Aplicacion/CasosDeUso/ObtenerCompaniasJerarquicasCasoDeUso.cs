@@ -2,7 +2,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -12,14 +12,19 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 public class ObtenerCompaniasJerarquicasCasoDeUso
 {
     private readonly IServicioJerarquiaCompania _servicioJerarquiaCompania;
-    private readonly ILogger<ObtenerCompaniasJerarquicasCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Constructor del caso de uso para obtener compañías jerárquicas
+    /// </summary>
+    /// <param name="servicioJerarquiaCompania">Servicio de jerarquía de compañías</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public ObtenerCompaniasJerarquicasCasoDeUso(
         IServicioJerarquiaCompania servicioJerarquiaCompania,
-        ILogger<ObtenerCompaniasJerarquicasCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _servicioJerarquiaCompania = servicioJerarquiaCompania;
-        _logger = logger;
+        _servicioJerarquiaCompania = servicioJerarquiaCompania ?? throw new ArgumentNullException(nameof(servicioJerarquiaCompania));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -58,11 +63,8 @@ public class ObtenerCompaniasJerarquicasCasoDeUso
         }
         catch (InvalidOperationException ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "No se encontró la relación de negocio (tenant) con ID: {IdTenant}", idCompaniaRaiz);
-            }
-            throw new EntidadNoEncontradaException("Relación de Negocio (Tenant)", idCompaniaRaiz);
+            _loggerEventGrid.Error("Error al obtener compañías jerárquicas", ex);
+            throw new ErrorOperacionException("Error al obtener la jerarquía de compañías", ex);
         }
     }
 }

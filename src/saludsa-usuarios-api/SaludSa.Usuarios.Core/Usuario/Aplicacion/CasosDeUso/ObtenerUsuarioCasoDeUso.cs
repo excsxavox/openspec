@@ -1,5 +1,6 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
@@ -12,13 +13,11 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para obtener un usuario por su ID
 /// </summary>
-public class ObtenerUsuarioCasoDeUso
+public class ObtenerUsuarioCasoDeUso : IObtenerUsuarioCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
     private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
-    private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
-    private readonly ILugarRepositorio _lugarRepositorio;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly JerarquiaHelper _jerarquiaHelper;
 
@@ -28,24 +27,18 @@ public class ObtenerUsuarioCasoDeUso
     /// <param name="usuarioRepositorio">Repositorio para acceso a usuarios</param>
     /// <param name="usuarioZonaRepositorio">Repositorio para acceso a relaciones usuario-zona</param>
     /// <param name="usuarioLugarRepositorio">Repositorio para acceso a relaciones usuario-lugar</param>
-    /// <param name="jerarquiaZonaRepositorio">Repositorio para acceso a jerarquía de zonas</param>
-    /// <param name="lugarRepositorio">Repositorio para acceso a lugares</param>
     /// <param name="servicioPerfilUsuario">Servicio para obtener información de perfiles de usuarios</param>
     /// <param name="jerarquiaHelper">Helper para construcción de jerarquías</param>
     public ObtenerUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
         IUsuarioLugarRepositorio usuarioLugarRepositorio,
-        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
-        ILugarRepositorio lugarRepositorio,
         IServicioPerfilUsuario servicioPerfilUsuario,
         JerarquiaHelper jerarquiaHelper)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _usuarioZonaRepositorio = usuarioZonaRepositorio;
         _usuarioLugarRepositorio = usuarioLugarRepositorio;
-        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
-        _lugarRepositorio = lugarRepositorio;
         _servicioPerfilUsuario = servicioPerfilUsuario;
         _jerarquiaHelper = jerarquiaHelper;
     }

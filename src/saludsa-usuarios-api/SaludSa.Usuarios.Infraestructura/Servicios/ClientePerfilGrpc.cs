@@ -1,6 +1,7 @@
 using Grpc.Net.Client;
 using SaludSa.Perfil.Api.Grpc;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
 
@@ -64,14 +65,14 @@ public interface IClientePerfilGrpc
 public class ClientePerfilGrpc : IClientePerfilGrpc
 {
     private readonly PerfilGrpc.PerfilGrpcClient _client;
-    private readonly ILogger<ClientePerfilGrpc> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ClientePerfilGrpc(
         PerfilGrpc.PerfilGrpcClient client,
-        ILogger<ClientePerfilGrpc> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _client = client;
-        _logger = logger;
+        _client = client ?? throw new ArgumentNullException(nameof(client));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<PerfilRespuestaGrpc?> ObtenerPerfilPorIdAsync(
@@ -91,19 +92,12 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Perfil no encontrado: {IdPerfil}", idPerfil);
-            }
             return null;
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener perfil por ID vía gRPC: {IdPerfil}", idPerfil);
-            }
-            throw;
+            _loggerEventGrid.Error("Error al obtener perfil por ID vía gRPC", ex);
+            throw new ErrorOperacionException("Error al obtener perfil por ID vía gRPC", ex);
         }
     }
 
@@ -124,10 +118,7 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al verificar perfil vía gRPC: {IdPerfil}", idPerfil);
-            }
+            _loggerEventGrid.Error("Error al verificar perfil vía gRPC", ex);
             return (false, false);
         }
     }
@@ -149,28 +140,17 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
-            }
             return null;
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unimplemented)
         {
-            var idUsuarioLog = idUsuario;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "El método ObtenerPerfilActivoPorUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado. Usuario: {IdUsuario}", idUsuarioLog);
-            }
+            _loggerEventGrid.Error("El método gRPC ObtenerPerfilActivoPorUsuario no está disponible en el servidor", ex);
             throw new InvalidOperationException("El método gRPC ObtenerPerfilActivoPorUsuario no está disponible en el servidor. Verifique que el servicio de perfil esté corriendo y actualizado.", ex);
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener perfil activo por usuario vía gRPC: {IdUsuario}", idUsuario);
-            }
-            throw;
+            _loggerEventGrid.Error("Error al obtener perfil activo por usuario vía gRPC", ex);
+            throw new ErrorOperacionException("Error al obtener perfil activo por usuario vía gRPC", ex);
         }
     }
 
@@ -195,19 +175,13 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unimplemented)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "El método AsignarPerfilAUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado.");
-            }
+            _loggerEventGrid.Error("El método gRPC AsignarPerfilAUsuario no está disponible en el servidor", ex);
             throw new InvalidOperationException("El método gRPC AsignarPerfilAUsuario no está disponible en el servidor. Verifique que el servicio de perfil esté corriendo y actualizado.", ex);
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al asignar perfil a usuario vía gRPC: {IdUsuario}, {IdPerfil}", idUsuario, idPerfil);
-            }
-            throw;
+            _loggerEventGrid.Error("Error al asignar perfil a usuario vía gRPC", ex);
+            throw new ErrorOperacionException("Error al asignar perfil a usuario vía gRPC", ex);
         }
     }
 
@@ -232,19 +206,13 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unimplemented)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "El método ActualizarPerfilUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado.");
-            }
+            _loggerEventGrid.Error("El método gRPC ActualizarPerfilUsuario no está disponible en el servidor", ex);
             throw new InvalidOperationException("El método gRPC ActualizarPerfilUsuario no está disponible en el servidor. Verifique que el servicio de perfil esté corriendo y actualizado.", ex);
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al actualizar perfil de usuario vía gRPC: {IdUsuario}, {IdPerfil}", idUsuario, idPerfil);
-            }
-            throw;
+            _loggerEventGrid.Error("Error al actualizar perfil de usuario vía gRPC", ex);
+            throw new ErrorOperacionException("Error al actualizar perfil de usuario vía gRPC", ex);
         }
     }
 
@@ -265,11 +233,8 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener perfiles por compañía vía gRPC: {IdCompania}", idCompania);
-            }
-            throw;
+            _loggerEventGrid.Error("Error al obtener perfiles por compañía vía gRPC", ex);
+            throw new ErrorOperacionException("Error al obtener perfiles por compañía vía gRPC", ex);
         }
     }
 
@@ -305,25 +270,17 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unavailable)
         {
-            _logger.LogError(ex, 
-                "Error gRPC (Unavailable) al obtener usuarios por perfiles en compañía {IdCompania}: {Error}", 
-                idCompania,
-                ex.Status.Detail);
+            _loggerEventGrid.Error("Error gRPC (Unavailable) al obtener usuarios por perfiles", ex);
             return new List<Guid>();
         }
         catch (Grpc.Core.RpcException ex)
         {
-            _logger.LogError(ex, 
-                "Error gRPC al obtener usuarios por perfiles en compañía {IdCompania}: {Error}", 
-                idCompania,
-                ex.Status.Detail);
+            _loggerEventGrid.Error("Error gRPC al obtener usuarios por perfiles", ex);
             return new List<Guid>();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, 
-                "Error al obtener usuarios por perfiles vía gRPC");
-            // Return empty list on error (graceful degradation)
+            _loggerEventGrid.Error("Error al obtener usuarios por perfiles vía gRPC", ex);
             return new List<Guid>();
         }
     }
@@ -380,10 +337,7 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, 
-                "Error al obtener perfiles activos por usuarios en compañía {IdCompania} vía gRPC: {Error}", 
-                idCompania,
-                ex.Message);
+            _loggerEventGrid.Error("Error al obtener perfiles activos por usuarios vía gRPC", ex);
             return new Dictionary<Guid, PerfilRespuestaGrpc?>();
         }
     }

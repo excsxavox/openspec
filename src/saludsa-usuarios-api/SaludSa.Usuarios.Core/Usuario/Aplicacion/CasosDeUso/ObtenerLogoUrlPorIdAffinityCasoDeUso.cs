@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 
@@ -8,20 +8,18 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// Caso de uso para obtener el LogoUrl de CompaniaNegocio por IdAffinity (búsqueda inversa).
 /// Busca CompaniaNegocio con IdAffinity y rol SPONSOR, retorna el LogoUrl desde la tabla Companias.
 /// </summary>
-public class ObtenerLogoUrlPorIdAffinityCasoDeUso
+public class ObtenerLogoUrlPorIdAffinityCasoDeUso : IObtenerLogoUrlPorIdAffinityCasoDeUso
 {
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
-    private readonly ILogger<ObtenerLogoUrlPorIdAffinityCasoDeUso> _logger;
 
     /// <summary>
     /// Inicializa el caso de uso con el repositorio.
     /// </summary>
+    /// <param name="companiaNegocioRepositorio">Repositorio de CompaniaNegocio.</param>
     public ObtenerLogoUrlPorIdAffinityCasoDeUso(
-        ICompaniaNegocioRepositorio companiaNegocioRepositorio,
-        ILogger<ObtenerLogoUrlPorIdAffinityCasoDeUso> logger)
+        ICompaniaNegocioRepositorio companiaNegocioRepositorio)
     {
         _companiaNegocioRepositorio = companiaNegocioRepositorio ?? throw new ArgumentNullException(nameof(companiaNegocioRepositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -39,10 +37,6 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso
 
         if (negociosConCompania == null || negociosConCompania.Count == 0)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("No se encontraron CompaniaNegocio con IdAffinity: {IdAffinity}", idAffinity);
-            }
             return (false, null, null);
         }
 
@@ -50,7 +44,6 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso
 
         if (sponsorNegocio.Negocio == null || string.IsNullOrEmpty(sponsorNegocio.Negocio.CodigoRol))
         {
-            LogRolesEncontrados(negociosConCompania, idAffinity);
             return (false, null, null);
         }
 
@@ -85,22 +78,6 @@ public class ObtenerLogoUrlPorIdAffinityCasoDeUso
 
         return (nombreRol != null && nombreRol.Contains("SPONSOR", StringComparison.OrdinalIgnoreCase)) ||
                (codigoRol != null && codigoRol.Equals("SPONSOR", StringComparison.OrdinalIgnoreCase));
-    }
-
-    private void LogRolesEncontrados(List<(CompaniaNegocio Negocio, Compania Compania)> negociosConCompania, int idAffinity)
-    {
-        if (!_logger.IsEnabled(LogLevel.Warning))
-        {
-            return;
-        }
-
-        var rolesEncontrados = string.Join(", ", negociosConCompania
-            .Where(n => n.Negocio != null)
-            .Select(n => $"{n.Negocio.CodigoRol} (Activo: {n.Negocio.Activo})")
-            .Distinct());
-
-        _logger.LogWarning("No se encontró CompaniaNegocio con rol SPONSOR activo para IdAffinity: {IdAffinity}. Roles encontrados: {RolesEncontrados}", 
-            idAffinity, string.IsNullOrEmpty(rolesEncontrados) ? "(ninguno)" : rolesEncontrados);
     }
 
     private static (bool Encontrado, string? NombreCompania, string? LogoUrl) RetornarResultadoExitoso((CompaniaNegocio Negocio, Compania Compania) sponsorNegocio)

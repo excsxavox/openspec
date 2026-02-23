@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -18,8 +18,8 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Lugar.v1;
 [Authorize]
 public class LugarControlador : JerarquiaControladorBase<LugarControlador>
 {
-    private readonly ObtenerJerarquiaLugaresCasoDeUso _obtenerJerarquiaLugaresCasoDeUso;
-    private readonly ObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
+    private readonly IObtenerJerarquiaLugaresCasoDeUso _obtenerJerarquiaLugaresCasoDeUso;
+    private readonly IObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
 
     /// <summary>
     /// Constructor del controlador de lugares
@@ -28,8 +28,8 @@ public class LugarControlador : JerarquiaControladorBase<LugarControlador>
     /// <param name="obtenerLugarPorIdCasoDeUso">Caso de uso para obtener lugar por ID</param>
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public LugarControlador(
-        ObtenerJerarquiaLugaresCasoDeUso obtenerJerarquiaLugaresCasoDeUso,
-        ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
+        IObtenerJerarquiaLugaresCasoDeUso obtenerJerarquiaLugaresCasoDeUso,
+        IObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
         ILoggerPort loggerEventGrid)
         : base(loggerEventGrid)
     {

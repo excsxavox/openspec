@@ -10,14 +10,11 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Servicios;
 /// </summary>
 public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
 {
-    private readonly ICompaniaRepositorio _companiaRepositorio;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
 
     public ServicioJerarquiaCompania(
-        ICompaniaRepositorio companiaRepositorio,
         ICompaniaNegocioRepositorio companiaNegocioRepositorio)
     {
-        _companiaRepositorio = companiaRepositorio;
         _companiaNegocioRepositorio = companiaNegocioRepositorio;
     }
 

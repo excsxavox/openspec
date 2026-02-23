@@ -44,7 +44,6 @@ public class ServicioMapeoPerfilComponentePruebasUnitarias
     [Fact]
     public void MapearLista_ConDatosMixtos_DeberiaMapearSoloRelacionesConComponente()
     {
-        var servicio = new ServicioMapeoPerfilComponente();
         var idValido = Guid.NewGuid();
         var idSinComponente = Guid.NewGuid();
 
@@ -59,7 +58,7 @@ public class ServicioMapeoPerfilComponentePruebasUnitarias
             new(Guid.NewGuid(), idSinComponente, true, "tester")
         };
 
-        var resultado = servicio.MapearLista(componentes, relaciones);
+        var resultado = ServicioMapeoPerfilComponente.MapearLista(componentes, relaciones);
 
         Assert.Single(resultado);
         Assert.Equal(idValido, resultado[0].IdComponenteUI);
