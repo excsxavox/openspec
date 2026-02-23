@@ -85,20 +85,15 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
             if (!string.IsNullOrWhiteSpace(numeroCuentaEncriptado))
             {
                 bool pareceEncriptado = EsNumeroCuentaEncriptado(numeroCuentaEncriptado);
-                Console.WriteLine($"[DEBUG] Número de cuenta parece encriptado: {pareceEncriptado}");
-                
+
                 if (pareceEncriptado)
                 {
                     try
                     {
-                        Console.WriteLine($"[DEBUG] Desencriptando número de cuenta...");
                         numeroCuenta = await _seguridadGrpcClient.DesencriptarRSAAsync(numeroCuentaEncriptado, cancellationToken);
-                        Console.WriteLine($"[DEBUG] Número de cuenta desencriptado exitosamente");
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"[DEBUG] ERROR al desencriptar número de cuenta: {ex.GetType().Name} - {ex.Message}");
-                        Console.WriteLine($"[DEBUG] Usando número de cuenta encriptado tal cual");
                         _loggerEventGrid.Warning(
                             "No se pudo desencriptar el número de cuenta, usando valor encriptado",
                             new Dictionary<string, string>
@@ -111,7 +106,6 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
                 }
                 else
                 {
-                    Console.WriteLine($"[DEBUG] Número de cuenta no está encriptado, usando tal cual");
                     // El número de cuenta ya está desencriptado, usarlo directamente
                     numeroCuenta = numeroCuentaEncriptado;
                 }

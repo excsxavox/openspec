@@ -12,48 +12,25 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public static class DatosBienesAffinityHelper
 {
     /// <summary>
-    /// Construye la dirección completa desde los campos del inmueble
+    /// Construye la dirección asegurada solo con CallePrincipal, CalleSecundaria y Sector (en mayúsculas, separados por espacio).
     /// </summary>
     public static string ConstruirDireccionDesdeInmueble(Certificado.Entidades.Inmueble inmueble)
     {
         var partesDireccion = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
-        {
             partesDireccion.Add(inmueble.CallePrincipal.Trim());
-        }
 
         if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
-        {
             partesDireccion.Add(inmueble.CalleSecundaria.Trim());
-        }
 
         if (!string.IsNullOrWhiteSpace(inmueble.Sector))
-        {
             partesDireccion.Add(inmueble.Sector.Trim());
-        }
-
-        if (!string.IsNullOrWhiteSpace(inmueble.NombreConjunto))
-        {
-            partesDireccion.Add(inmueble.NombreConjunto.Trim());
-        }
-
-        if (!string.IsNullOrWhiteSpace(inmueble.NumeroManzana))
-        {
-            partesDireccion.Add($"Mzna. {inmueble.NumeroManzana.Trim()}");
-        }
-
-        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
-        {
-            partesDireccion.Add($"Casa {inmueble.NumeroCasa.Trim()}");
-        }
 
         if (partesDireccion.Count == 0)
-        {
-            return "Dirección no especificada";
-        }
+            return "DIRECCIÓN NO ESPECIFICADA";
 
-        return string.Join(", ", partesDireccion);
+        return string.Join(" ", partesDireccion).ToUpperInvariant();
     }
 
     /// <summary>

@@ -39,13 +39,12 @@ public class ObtencionDatosAgenciaAsesorServicio : IObtencionDatosAgenciaAsesorS
         Venta venta,
         CancellationToken cancellationToken)
     {
-        var ciudadAgenciaTask = ObtenerCiudadAgenciaAsync(venta, cancellationToken);
-        var nombreAsesorTask = ObtenerNombreAsesorAsync(venta, cancellationToken);
-        var tipoEstructuraTask = ObtenerTipoEstructuraInmuebleAsync(venta, cancellationToken);
+        // Secuencial: tipoEstructura usa InmuebleRepositorio (DbContext), evitar concurrencia con mismo contexto
+        var ciudadAgencia = await ObtenerCiudadAgenciaAsync(venta, cancellationToken);
+        var nombreAsesor = await ObtenerNombreAsesorAsync(venta, cancellationToken);
+        var tipoEstructura = await ObtenerTipoEstructuraInmuebleAsync(venta, cancellationToken);
 
-        await Task.WhenAll(ciudadAgenciaTask, nombreAsesorTask, tipoEstructuraTask);
-
-        return (await ciudadAgenciaTask, await nombreAsesorTask, await tipoEstructuraTask);
+        return (ciudadAgencia, nombreAsesor, tipoEstructura);
     }
 
     /// <summary>
