@@ -1,5 +1,5 @@
-using System.Text.Json;
 using SaludSa.Compartido.Utilities;
+using Xunit;
 
 namespace SaludSa.Compartido.PruebasUnitarias.Utilities;
 
@@ -8,141 +8,66 @@ namespace SaludSa.Compartido.PruebasUnitarias.Utilities;
 /// </summary>
 public class AffinityErrorHelperPruebasUnitarias
 {
-    #region ObtenerMensajeErrorAffinity - null y vacío
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ObtenerMensajeErrorAffinity_ContenidoNuloOVacio_DevuelveMensajePorDefecto(string? contenido)
+    {
+        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity(contenido, "Error por defecto");
+        Assert.Equal("Error por defecto", resultado);
+    }
 
     [Fact]
-    public void ObtenerMensajeErrorAffinity_ConContenidoNull_DeberiaRetornarMensajePorDefecto()
+    public void ObtenerMensajeErrorAffinity_ContenidoVacio_SinMensajePorDefecto_DevuelveError()
     {
-        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity(null);
-
+        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity("");
         Assert.Equal("Error", resultado);
     }
 
     [Fact]
-    public void ObtenerMensajeErrorAffinity_ConContenidoNullYMensajePorDefecto_DeberiaRetornarMensajePorDefecto()
+    public void ObtenerMensajeErrorAffinity_JsonConErrors_DevuelveContenidoCompleto()
     {
-        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity(null, "Fallback");
-
-        Assert.Equal("Fallback", resultado);
-    }
-
-    [Fact]
-    public void ObtenerMensajeErrorAffinity_ConContenidoVacio_DeberiaRetornarMensajePorDefecto()
-    {
-        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity("   ", "Custom");
-
-        Assert.Equal("Custom", resultado);
-    }
-
-    #endregion
-
-    #region ObtenerMensajeErrorAffinity - JSON Affinity
-
-    [Fact]
-    public void ObtenerMensajeErrorAffinity_ConJsonConteniendoErrors_DeberiaRetornarJsonCompleto()
-    {
-        const string json = "{\"errors\":[{\"message\":\"Invalid\"}]}";
-
-        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity(json);
-
+        var json = "{\"errors\":[{\"message\":\"Algo falló\"}]}";
+        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity(json, "Default");
         Assert.Equal(json, resultado);
     }
 
     [Fact]
-    public void ObtenerMensajeErrorAffinity_ConJsonConteniendoError_DeberiaRetornarJsonCompleto()
+    public void ObtenerMensajeErrorAffinity_JsonConError_DevuelveContenidoCompleto()
     {
-        const string json = "{\"error\":\"not_found\"}";
-
-        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity(json);
-
+        var json = "{\"error\":\"Unauthorized\"}";
+        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity(json, "Default");
         Assert.Equal(json, resultado);
     }
 
-    #endregion
-
-    #region ObtenerMensajeErrorAffinity - message
-
     [Fact]
-    public void ObtenerMensajeErrorAffinity_ConJsonConPropiedadMessage_DeberiaRetornarMensaje()
+    public void ObtenerMensajeErrorAffinity_JsonConMessage_DevuelveMensaje()
     {
-        const string json = "{\"message\":\"El recurso no existe\"}";
-
-        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity(json);
-
-        Assert.Equal("El recurso no existe", resultado);
-    }
-
-    #endregion
-
-    #region ObtenerMensajeErrorAffinity - no JSON
-
-    [Fact]
-    public void ObtenerMensajeErrorAffinity_ConTextoPlano_DeberiaRetornarTextoPlano()
-    {
-        const string texto = "Error de red: connection refused";
-
-        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity(texto);
-
-        Assert.Equal(texto, resultado);
-    }
-
-    #endregion
-
-    #region EsJsonErrorAffinity
-
-    [Fact]
-    public void EsJsonErrorAffinity_ConContenidoNull_DeberiaRetornarFalse()
-    {
-        var resultado = AffinityErrorHelper.EsJsonErrorAffinity(null);
-
-        Assert.False(resultado);
+        var json = "{\"message\":\"Recurso no encontrado\"}";
+        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity(json, "Default");
+        Assert.Equal("Recurso no encontrado", resultado);
     }
 
     [Fact]
-    public void EsJsonErrorAffinity_ConContenidoVacio_DeberiaRetornarFalse()
+    public void ObtenerMensajeErrorAffinity_TextoPlanoNoJson_DevuelveTextoPlano()
     {
-        var resultado = AffinityErrorHelper.EsJsonErrorAffinity("  ");
-
-        Assert.False(resultado);
+        var texto = "Internal Server Error";
+        var resultado = AffinityErrorHelper.ObtenerMensajeErrorAffinity(texto, "Default");
+        Assert.Equal("Internal Server Error", resultado);
     }
 
-    [Fact]
-    public void EsJsonErrorAffinity_ConJsonConErrors_DeberiaRetornarTrue()
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    [InlineData("texto sin json", false)]
+    [InlineData("{\"data\":1}", false)]
+    [InlineData("{\"errors\":[]}", true)]
+    [InlineData("{\"error\":\"x\"}", true)]
+    public void EsJsonErrorAffinity_VariosContenidos_DevuelveEsperado(string? contenido, bool esperado)
     {
-        const string json = "{\"errors\":[]}";
-
-        var resultado = AffinityErrorHelper.EsJsonErrorAffinity(json);
-
-        Assert.True(resultado);
+        var resultado = AffinityErrorHelper.EsJsonErrorAffinity(contenido);
+        Assert.Equal(esperado, resultado);
     }
-
-    [Fact]
-    public void EsJsonErrorAffinity_ConJsonConError_DeberiaRetornarTrue()
-    {
-        const string json = "{\"error\":\"bad_request\"}";
-
-        var resultado = AffinityErrorHelper.EsJsonErrorAffinity(json);
-
-        Assert.True(resultado);
-    }
-
-    [Fact]
-    public void EsJsonErrorAffinity_ConJsonSinErrorsNiError_DeberiaRetornarFalse()
-    {
-        const string json = "{\"data\":\"value\"}";
-
-        var resultado = AffinityErrorHelper.EsJsonErrorAffinity(json);
-
-        Assert.False(resultado);
-    }
-
-    [Fact]
-    public void EsJsonErrorAffinity_ConTextoQueNoEsJson_DeberiaRetornarFalse()
-    {
-        var resultado = AffinityErrorHelper.EsJsonErrorAffinity("not json");
-
-        Assert.False(resultado);
-    }
-
-    #endregion
 }

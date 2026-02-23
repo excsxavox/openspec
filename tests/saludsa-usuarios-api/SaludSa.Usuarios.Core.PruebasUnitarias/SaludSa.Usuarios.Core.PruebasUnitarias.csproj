@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <RootNamespace>SaludSa.Usuarios.Core.PruebasUnitarias</RootNamespace>
+    <!-- Excluir código generado (RegexGenerator, etc.) del reporte de cobertura -->
+    <ExcludeByFile>**/obj/**/*.cs</ExcludeByFile>
   </PropertyGroup>
 
   <ItemGroup>

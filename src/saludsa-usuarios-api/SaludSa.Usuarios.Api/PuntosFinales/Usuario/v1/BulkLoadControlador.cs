@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Infraestructura.Servicios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
@@ -15,19 +15,19 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 public class BulkLoadControlador : ControllerBase
 {
     private readonly BulkLoadJobService _bulkLoadJobService;
-    private readonly ILogger<BulkLoadControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del controlador de carga masiva
     /// </summary>
     /// <param name="bulkLoadJobService">Servicio para gestión de jobs de carga masiva</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public BulkLoadControlador(
         BulkLoadJobService bulkLoadJobService,
-        ILogger<BulkLoadControlador> logger)
+        ILoggerPort loggerEventGrid)
     {
         _bulkLoadJobService = bulkLoadJobService ?? throw new ArgumentNullException(nameof(bulkLoadJobService));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -72,21 +72,12 @@ public class BulkLoadControlador : ControllerBase
                 usuarioCreacion,
                 cancellationToken);
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Job de carga masiva creado y encolado: {JobId}, Archivo: {Archivo}",
-                    response.JobId, archivo.FileName);
-            }
-
             return Ok(response);
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al crear job de carga masiva");
-            }
-
+            _loggerEventGrid.Error("Error al crear job de carga masiva", ex);
+            
             // Crear job con error pero devolver el ID
             var responseError = await _bulkLoadJobService.CrearJobConErrorAsync(
                 mensajeError: $"Error al crear job: {ex.Message}",
@@ -117,18 +108,11 @@ public class BulkLoadControlador : ControllerBase
         try
         {
             var cantidad = await _bulkLoadJobService.ReintentarJobsAtascadosAsync(minutosTimeout, cancellationToken);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Reintentados jobs atascados");
-            }
             return Ok(new { mensaje = "Se reintentaron job(s) atascados", cantidadReintentados = cantidad });
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al reintentar jobs atascados");
-            }
+            _loggerEventGrid.Error("Error al reintentar jobs atascados", ex);
             return StatusCode(500, new { error = "Error al reintentar jobs atascados" });
         }
     }
@@ -155,10 +139,7 @@ public class BulkLoadControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener estado del job: {JobId}", jobId);
-            }
+            _loggerEventGrid.Error("Error al obtener estado del job", ex);
             return StatusCode(500, new { error = "Error al obtener estado del job" });
         }
     }
@@ -211,10 +192,6 @@ public class BulkLoadControlador : ControllerBase
                 return BadRequest(new { error = mensajeError, estadoActual = estado.Estado.ToString() });
             }
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Job ejecutado manualmente: {JobId}", jobId);
-            }
             return Ok(new { 
                 mensaje = "Job reenviado exitosamente a la cola de procesamiento", 
                 jobId,
@@ -223,10 +200,7 @@ public class BulkLoadControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al ejecutar job: {JobId}", jobId);
-            }
+            _loggerEventGrid.Error("Error al ejecutar job", ex);
             return StatusCode(500, new { error = "Error al ejecutar el job", detalle = ex.Message });
         }
     }

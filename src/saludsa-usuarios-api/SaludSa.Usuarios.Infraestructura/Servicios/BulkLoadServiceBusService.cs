@@ -6,7 +6,10 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
 
-public class BulkLoadServiceBusService
+/// <summary>
+/// Implementación del servicio de Service Bus para eventos de carga masiva.
+/// </summary>
+public class BulkLoadServiceBusService : IBulkLoadServiceBusService
 {
     private const string JobTypeKey = "JobType";
     private const string BulkLoadValue = "BulkLoad";

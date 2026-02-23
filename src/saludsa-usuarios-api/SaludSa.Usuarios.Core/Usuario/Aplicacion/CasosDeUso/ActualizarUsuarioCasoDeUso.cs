@@ -4,7 +4,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using System.Text.RegularExpressions;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
 using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
@@ -29,7 +29,7 @@ public partial class ActualizarUsuarioCasoDeUso
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
     private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
-    private readonly ILogger<ActualizarUsuarioCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly JerarquiaHelper _jerarquiaHelper;
 
     /// <summary>
@@ -46,7 +46,7 @@ public partial class ActualizarUsuarioCasoDeUso
         _usuarioZonaRepositorio = datos.UsuarioZonaRepositorio;
         _usuarioLugarRepositorio = datos.UsuarioLugarRepositorio;
         _servicioPerfilUsuario = datos.ServicioPerfilUsuario;
-        _logger = datos.Logger;
+        _loggerEventGrid = datos.LoggerEventGrid;
         _jerarquiaHelper = datos.JerarquiaHelper;
     }
 
@@ -123,15 +123,7 @@ public partial class ActualizarUsuarioCasoDeUso
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                var idPerfil = solicitud.IdPerfil;
-                var idUsuario = usuario.IdUsuario;
-                _logger.LogError(ex, 
-                    "Error al actualizar perfil {IdPerfil} del usuario {IdUsuario}. El usuario fue actualizado pero el perfil no se pudo actualizar.", 
-                    idPerfil, idUsuario);
-            }
-            // No lanzar excepción para no afectar la actualización del usuario, pero registrar el error
+            _loggerEventGrid.Error("Error al actualizar perfil del usuario. El usuario fue actualizado pero el perfil no se pudo actualizar.", ex);
         }
 
         // Manejar actualización de zona jerárquica si se proporcionó
@@ -523,5 +515,5 @@ public sealed record DatosActualizarUsuarioCasoDeUso(
     IUsuarioZonaRepositorio UsuarioZonaRepositorio,
     IUsuarioLugarRepositorio UsuarioLugarRepositorio,
     IServicioPerfilUsuario ServicioPerfilUsuario,
-    ILogger<ActualizarUsuarioCasoDeUso> Logger,
+    ILoggerPort LoggerEventGrid,
     JerarquiaHelper JerarquiaHelper);
