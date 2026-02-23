@@ -60,6 +60,14 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para cancelaciones cuota 01
     /// </summary>
+    [SuppressMessage(
+        "Code Smell",
+        "S1144:Unused private types or members should be removed",
+        Justification = "Las propiedades con set son asignadas por Entity Framework Core al materializar el resultado de la consulta LINQ to SQL. Los setters son necesarios para el mapeo desde el join y no pueden eliminarse.")]
+    [SuppressMessage(
+        "Code Smell",
+        "S3459:Unassigned members should be removed",
+        Justification = "Los miembros son asignados por Entity Framework Core al materializar el resultado del join. No se asignan en código explícito pero son poblados por el ORM.")]
     private sealed class JoinResultCancelacionesCuota01
     {
         public HechoContrato hecho { get; set; } = null!;
@@ -72,6 +80,14 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para cancelaciones vendedor
     /// </summary>
+    [SuppressMessage(
+        "Code Smell",
+        "S1144:Unused private types or members should be removed",
+        Justification = "Las propiedades con set son asignadas por Entity Framework Core al materializar el resultado de la consulta LINQ to SQL. Los setters son necesarios para el mapeo desde el join y no pueden eliminarse.")]
+    [SuppressMessage(
+        "Code Smell",
+        "S3459:Unassigned members should be removed",
+        Justification = "Los miembros son asignados por Entity Framework Core al materializar el resultado del join. No se asignan en código explícito pero son poblados por el ORM.")]
     private sealed class JoinResultCancelacionesVendedor
     {
         public HechoContrato hecho { get; set; } = null!;
