@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
@@ -13,17 +12,14 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
 {
     private readonly IServicioImagenes _servicioImagenes;
-    private readonly ILogger<ServicioReemplazoVariables>? _logger;
 
     /// <summary>
     /// Inicializa el servicio de reemplazo de variables
     /// </summary>
     /// <param name="servicioImagenes">Servicio de imágenes para obtener URL base CDN</param>
-    /// <param name="logger">Logger opcional para depuración (dirección, etc.)</param>
-    public ServicioReemplazoVariables(IServicioImagenes servicioImagenes, ILogger<ServicioReemplazoVariables>? logger = null)
+    public ServicioReemplazoVariables(IServicioImagenes servicioImagenes)
     {
         _servicioImagenes = servicioImagenes ?? throw new ArgumentNullException(nameof(servicioImagenes));
-        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -32,22 +28,7 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
         if (string.IsNullOrEmpty(html))
             return html;
 
-        LogRequestDesdeFront(request);
-
         html = MarcarPlanMultirriesgoAlInicio(html, request);
-
-        _logger?.LogInformation(
-            "[Certificado.Direccion] Reemplazo variables - SolicitanteDireccion={SolicitanteDireccion}, DireccionAsegurada={DireccionAsegurada}",
-            request.SolicitanteDireccion ?? "(null)",
-            request.DireccionAsegurada ?? "(null)");
-
-        var numIdLen = (request.NumeroIdentificacion ?? "").Length;
-        var tipoIdentificacionHint = numIdLen == 13 ? "RUC" : (numIdLen == 10 ? "Cedula" : "Otro");
-        _logger?.LogInformation(
-            "[Certificado.Tipo] NombrePlan={NombrePlan}, NumeroIdentificacionLen={NumIdLen}, TipoIdentificacionHint={TipoHint}",
-            request.NombrePlan ?? "(null)",
-            numIdLen,
-            tipoIdentificacionHint);
 
         var urlBaseCdn = _servicioImagenes.ObtenerUrlBaseCdn() ?? string.Empty;
         var diccionario = ConstructorDiccionarioVariables.Construir(request, urlBaseCdn);
@@ -64,7 +45,6 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
         var (resultadoPaso1, reemplazosPaso2) = AplicarPlaceholdersOpacos(html, todasLasVariables, valoresResueltos, PREFIJO_PLACEHOLDER, SUFIJO_PLACEHOLDER);
 
         var resultado = MarcarVariablesPlan(resultadoPaso1, request);
-        LogPlanSeleccionado(request);
         resultado = AplicarValoresPlaceholders(resultado, reemplazosPaso2, valoresResueltos, PREFIJO_PLACEHOLDER, SUFIJO_PLACEHOLDER);
 
         // Limpieza: si la plantilla tenía @prmdireccion seguido de "empresa" (sin espacio), queda "Valorempresa"; quitar el sufijo erróneo
@@ -406,61 +386,6 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
             html = html.Replace($"[@prmSE{i}]", string.Empty, StringComparison.OrdinalIgnoreCase);
         }
         return html;
-    }
-
-    /// <summary>
-    /// Registra cómo llega el request desde el front (o enricher): plan, coberturas y datos usados para marcar CE/SE.
-    /// </summary>
-    private void LogRequestDesdeFront(GenerarCertificadoRequest request)
-    {
-        if (_logger == null)
-            return;
-        _logger.LogInformation(
-            "[Certificado.Request] Como envia el front - NombrePlan={NombrePlan}, idPlan={IdPlan}, IdGrupoProducto={IdGrupoProducto}, IsStructureCovered={IsStructureCovered}, IsContentCovered={IsContentCovered}, SolicitanteDireccion={SolicitanteDireccion}, DireccionAsegurada={DireccionAsegurada}",
-            request.NombrePlan ?? "(null)",
-            request.idPlan,
-            request.IdGrupoProducto,
-            request.IsStructureCovered.HasValue ? request.IsStructureCovered.Value.ToString() : "(null)",
-            request.IsContentCovered.HasValue ? request.IsContentCovered.Value.ToString() : "(null)",
-            request.SolicitanteDireccion ?? "(null)",
-            request.DireccionAsegurada ?? "(null)");
-    }
-
-    /// <summary>
-    /// Registra en log si el plan seleccionado es tipo Hogar (Plan A/B/C/D) o otro (ej. Multirriesgo Básico/Medio/Full).
-    /// </summary>
-    private void LogPlanSeleccionado(GenerarCertificadoRequest request)
-    {
-        if (_logger == null || string.IsNullOrWhiteSpace(request.NombrePlan))
-            return;
-        var nombrePlan = request.NombrePlan.Trim().ToUpperInvariant();
-        var variableMultirriesgo = DeterminarVariablePlanMultirriesgo(request);
-        if (variableMultirriesgo != null)
-        {
-            _logger.LogInformation(
-                "[Certificado.Plan] NombrePlan={NombrePlan}, PlanMultirriesgo=Si, VariableMarcada={Variable}",
-                request.NombrePlan,
-                variableMultirriesgo);
-            return;
-        }
-        var planLetra = DeterminarLetraPlan(request);
-        if (planLetra.HasValue)
-        {
-            var (esContenidos, esEstructura) = DeterminarTipoCobertura(request, nombrePlan);
-            var prefijo = ObtenerPrefijoPlan(esContenidos, esEstructura, nombrePlan);
-            int indicePlan = planLetra.Value - 'A';
-            var variableMarcada = $"@prm{prefijo}{indicePlan + 1}";
-            _logger.LogInformation(
-                "[Certificado.Plan] NombrePlan={NombrePlan}, PlanHogarA-D=Si, VariableMarcada={Variable}",
-                request.NombrePlan,
-                variableMarcada);
-        }
-        else
-        {
-            _logger.LogInformation(
-                "[Certificado.Plan] NombrePlan={NombrePlan}, PlanHogarA-D=No, PlanMultirriesgo=No (sin mapeo)",
-                request.NombrePlan);
-        }
     }
 
     /// <summary>

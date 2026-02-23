@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -22,7 +21,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     private readonly IDependenciasAdicionalesEnriquecerCertificado _dependenciasAdicionales;
     private readonly IObtenerDatosAdicionalesFactory _obtenerDatosAdicionalesFactory;
     private readonly IObtencionDatosAgenciaAsesorServicio _obtencionDatosAgenciaAsesor;
-    private readonly ILogger<EnriquecerCertificadoRequestDesdeVentaCasoDeUso>? _logger;
 
     /// <summary>
     /// Inicializa una nueva instancia del caso de uso para enriquecer un request de certificado desde una venta existente
@@ -34,8 +32,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         ILoggerPort loggerEventGrid,
         IDependenciasAdicionalesEnriquecerCertificado dependenciasAdicionales,
         IObtenerDatosAdicionalesFactory obtenerDatosAdicionalesFactory,
-        IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor,
-        ILogger<EnriquecerCertificadoRequestDesdeVentaCasoDeUso>? logger = null)
+        IObtencionDatosAgenciaAsesorServicio obtencionDatosAgenciaAsesor)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _serviciosObtencionDatos = serviciosObtencionDatos ?? throw new ArgumentNullException(nameof(serviciosObtencionDatos));
@@ -44,7 +41,6 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         _dependenciasAdicionales = dependenciasAdicionales ?? throw new ArgumentNullException(nameof(dependenciasAdicionales));
         _obtenerDatosAdicionalesFactory = obtenerDatosAdicionalesFactory ?? throw new ArgumentNullException(nameof(obtenerDatosAdicionalesFactory));
         _obtencionDatosAgenciaAsesor = obtencionDatosAgenciaAsesor ?? throw new ArgumentNullException(nameof(obtencionDatosAgenciaAsesor));
-        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -109,12 +105,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             Genero: datosBasicos.DatosTitular.Genero,
             Provincia: datosBasicos.DatosTitular.Provincia,
             FechaFinVigencia: datosBasicos.Venta.CoberturaHasta);
-        
-        _logger?.LogInformation(
-            "[Certificado.Direccion] Enriquecido - SolicitanteDireccion={SolicitanteDireccion}, DireccionAsegurada={DireccionAsegurada}",
-            datosAdicionales.SolicitanteDireccion ?? "(null)",
-            direccionAsegurada ?? "(null)");
-        
+
         return _construccionRequestServicio.ConstruirRequestDesdeVenta(datosRequest);
     }
 
@@ -225,14 +216,9 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
                 idVentas, cancellationToken);
 
             if (inmueble == null)
-            {
-                _loggerEventGrid.Info("Certificado.DireccionAsegurada: sin inmueble", new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
                 return null;
-            }
 
-            var direccionAsegurada = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
-            _loggerEventGrid.Info("Certificado.DireccionAsegurada", new Dictionary<string, string> { { "IdVentas", idVentas.ToString() }, { "Valor", direccionAsegurada ?? "(null)" } });
-            return direccionAsegurada;
+            return DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
         }
         catch (Exception ex)
         {

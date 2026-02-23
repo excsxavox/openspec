@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
@@ -23,7 +22,6 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoVentaCasoDeUso;
     private readonly IConfiguration _configuration;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ILogger<OrquestarGeneracionCertificadoCasoDeUso>? _logger;
 
     public OrquestarGeneracionCertificadoCasoDeUso(
         IGenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
@@ -32,8 +30,7 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         ServiciosEnriquecimientoCertificado serviciosEnriquecimiento,
         ICambiarEstadoVentaCasoDeUso cambiarEstadoVentaCasoDeUso,
         IConfiguration configuration,
-        ILoggerPort loggerEventGrid,
-        ILogger<OrquestarGeneracionCertificadoCasoDeUso>? logger = null)
+        ILoggerPort loggerEventGrid)
     {
         _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;
         _obtenerCertificadoExistenteCasoDeUso = obtenerCertificadoExistenteCasoDeUso;
@@ -42,7 +39,6 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
         _cambiarEstadoVentaCasoDeUso = cambiarEstadoVentaCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoVentaCasoDeUso));
         _configuration = configuration;
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _logger = logger;
     }
 
     public async Task<OrquestarGeneracionCertificadoResponse> EjecutarAsync(
@@ -234,7 +230,6 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     {
         try
         {
-            _logger?.LogInformation("[Certificado.Tipo] Flujo=SinRegistro (persona/Hogar Protegido, sin RUC en Affinity)");
             // 1. Enriquecer el request desde la venta (incluye obtener IdAffinity mediante gRPC)
             var requestEnriquecido = await _serviciosEnriquecimiento.SinRegistro.EnriquecerDesdeVentaAsync(
                 request,
@@ -265,7 +260,6 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     {
         try
         {
-            _logger?.LogInformation("[Certificado.Tipo] Flujo=ConRegistro (con registro Affinity, típico RUC/empresa/Multirriesgo)");
             // 1. Enriquecer el request desde la venta con registro en Affinity
             // Nota: El IdContratoAffinity ya se guarda automáticamente durante el enriquecimiento
             var requestEnriquecido = await _serviciosEnriquecimiento.ConRegistro.EnriquecerDesdeVentaConRegistroAsync(

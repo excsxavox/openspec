@@ -13,9 +13,6 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     : IEnriquecerCertificadoRequestDesdeVentaConRegistroServicio
 {
-    private const string ClaveLoggingIdVentas = "IdVentas";
-    private const string ValorNullLog = "(null)";
-
     private readonly IDependenciasRepositoriosCertificado _repositorios;
     private readonly IDependenciasServiciosObtencionDatos _serviciosObtencionDatos;
     private readonly IRegistroAffinityServicio _registroAffinityServicio;
@@ -394,14 +391,9 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
                 idVentas, cancellationToken);
 
             if (inmueble == null)
-            {
-                _loggerEventGrid.Info("Certificado.DireccionAsegurada: sin inmueble", new Dictionary<string, string> { { ClaveLoggingIdVentas, idVentas.ToString() } });
                 return null;
-            }
 
-            var direccionAsegurada = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
-            _loggerEventGrid.Info("Certificado.DireccionAsegurada", new Dictionary<string, string> { { ClaveLoggingIdVentas, idVentas.ToString() }, { "Valor", direccionAsegurada ?? ValorNullLog } });
-            return direccionAsegurada;
+            return DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
         }
         catch (Exception ex)
         {
