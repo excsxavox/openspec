@@ -68,20 +68,6 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
                 ? (esSoloNumeros || esIgualAIdentificacion ? interviniente.RazonSocial : textoNombresApellidos)
                 : interviniente.RazonSocial);
 
-        _loggerEventGrid.Info("[Certificado.Nombres] ObtencionDatosCliente - No se reemplaza; diagnóstico", new Dictionary<string, string>
-        {
-            { "IdCliente", idCliente.ToString() },
-            { "IntervinienteNombres", interviniente.Nombres ?? "(null)" },
-            { "IntervinienteApellidos", interviniente.Apellidos ?? "(null)" },
-            { "IntervinienteRazonSocial", interviniente.RazonSocial ?? "(null)" },
-            { "IntervinienteNumeroIdentificacion", interviniente.NumeroIdentificacion ?? "(null)" },
-            { "TextoNombresApellidos", textoNombresApellidos },
-            { "EsSoloNumeros", esSoloNumeros.ToString() },
-            { "EsIgualAIdentificacion", esIgualAIdentificacion.ToString() },
-            { "ConsideradosVacios", consideradosVacios.ToString() },
-            { "NombresCompletosResultado", nombresCompletos ?? "(null)" }
-        });
-
         // Secuencial para evitar uso concurrente del mismo DbContext en el flujo de certificados
         var tipoIdentificacionValor = await ObtenerValorDesdeGuidAsync(
             interviniente.IdCatTipoIdentificacion,

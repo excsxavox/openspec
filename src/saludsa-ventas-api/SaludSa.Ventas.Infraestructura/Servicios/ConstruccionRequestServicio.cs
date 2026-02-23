@@ -57,13 +57,6 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
 
         var nombreSolicitante = datosSolicitante.NombresCompletos ?? datosSolicitante.RazonSocial;
 
-        _logger?.LogInformation(
-            "[Certificado.Nombres] ConstruirRequestDesdeVenta - No se reemplaza; solicitante NombresCompletos={NombresCompletos}, RazonSocial={RazonSocial}, nombreSolicitante={NombreSolicitante}, aseguradoNombresCompletos={AseguradoNombresCompletos}",
-            datosSolicitante.NombresCompletos ?? "(null)",
-            datosSolicitante.RazonSocial ?? "(null)",
-            nombreSolicitante ?? "(null)",
-            aseguradoNombresCompletos ?? "(null)");
-
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa.HasValue ? (long?)datos.IdEmpresa.Value : null,
             idTipoCliente: datos.IdTipoCliente,
