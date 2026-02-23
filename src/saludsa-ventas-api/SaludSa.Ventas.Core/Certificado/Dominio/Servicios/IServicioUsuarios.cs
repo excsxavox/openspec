@@ -1,3 +1,5 @@
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+
 namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 /// <summary>
@@ -52,5 +54,14 @@ public interface IServicioUsuarios
     Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>> ObtenerInformacionUsuariosAsync(
         IEnumerable<Guid> idsUsuarios,
         Guid? idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el contexto de zona del usuario para filtrar ventas por jerarquía.
+    /// Si EsUltimoNivel es true, el usuario solo ve sus ventas (filtrar por IdVendedor).
+    /// Si es false, ve ventas de IdsZonasVisibles (su zona y zonas hijas).
+    /// </summary>
+    Task<ContextoZonaUsuarioDto> ObtenerContextoZonaUsuarioAsync(
+        Guid idUsuario,
         CancellationToken cancellationToken = default);
 }

@@ -433,7 +433,10 @@ public class ConstruccionRequestServicioPruebasUnitarias
         string? aseguradoEmail = null,
         string? aseguradoTelefono = null,
         string? aseguradoCiudad = null,
-        string? aseguradoIdentificacion = null)
+        string? aseguradoIdentificacion = null,
+        string? solicitanteDireccion = null,
+        string? solicitanteEmail = null,
+        string? direccionAsegurada = null)
     {
         var id = idVentas ?? Guid.NewGuid();
         return new DatosRequestEnriquecidoDesdeVenta(
@@ -455,7 +458,10 @@ public class ConstruccionRequestServicioPruebasUnitarias
             AseguradoEmail: aseguradoEmail,
             AseguradoTelefono: aseguradoTelefono,
             AseguradoCiudad: aseguradoCiudad,
-            AseguradoIdentificacion: aseguradoIdentificacion);
+            AseguradoIdentificacion: aseguradoIdentificacion,
+            SolicitanteDireccion: solicitanteDireccion,
+            SolicitanteEmail: solicitanteEmail,
+            DireccionAsegurada: direccionAsegurada);
     }
 
     private static DatosRequestRegistrarPersona CrearDatosRequestRegistrarPersona(

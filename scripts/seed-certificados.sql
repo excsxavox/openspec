@@ -80,8 +80,9 @@ INSERT INTO @Variables (Codigo, Valor, Orden) VALUES
 ('[@prmEmail]', 'Correo electrónico', 14),
 ('[@prmTelefono]', 'Teléfono de contacto', 15),
 ('[@prmDireccion]', 'Dirección completa', 16),
-('[@prmCiudad]', 'Ciudad', 17),
-('[@prmProvincia]', 'Provincia', 18),
+('[@prmDireccionAsegurada]', 'Dirección asegurada del inmueble (CallePrincipal, CalleSecundaria, Sector) - planes bienes', 17),
+('[@prmCiudad]', 'Ciudad', 18),
+('[@prmProvincia]', 'Provincia', 19),
 -- PLAN Y PÓLIZA
 ('[@prmPlan]', 'Nombre del plan', 20),
 ('[@prmNombreEmpresa]', 'Nombre de la empresa/sponsor', 21),

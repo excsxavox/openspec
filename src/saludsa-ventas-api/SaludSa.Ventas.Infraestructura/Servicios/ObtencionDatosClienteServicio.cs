@@ -17,6 +17,8 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
 {
     private const string CodigoCatalogoTiposIdentificacion = "TIPOS_IDENTIFICACION";
+    private const string CodigoCatalogoGeneros = "GENEROS";
+    private const string CodigoCatalogoProvincias = "PROVINCIAS";
     
     
     private readonly DependenciasRepositoriosVenta _repositorios;
@@ -53,10 +55,18 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
             : interviniente.RazonSocial;
 
-        // Convertir GUID de tipo de identificación a su valor del catálogo (ej: "Cédula")
+        // Secuencial para evitar uso concurrente del mismo DbContext en el flujo de certificados
         var tipoIdentificacionValor = await ObtenerValorDesdeGuidAsync(
             interviniente.IdCatTipoIdentificacion,
             CodigoCatalogoTiposIdentificacion,
+            cancellationToken);
+        var generoValor = await ObtenerValorDesdeGuidAsync(
+            cliente.IdCatGenero,
+            CodigoCatalogoGeneros,
+            cancellationToken);
+        var provinciaValor = await ObtenerValorDesdeGuidAsync(
+            interviniente.IdCatProvincia,
+            CodigoCatalogoProvincias,
             cancellationToken);
 
         return new DatosCliente
@@ -67,7 +77,9 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             NumeroIdentificacion = interviniente.NumeroIdentificacion,
             TipoIdentificacion = tipoIdentificacionValor,
             TipoIdentificacion2 = tipoIdentificacionValor,
-            FechaNacimiento = cliente.FechaNacimiento
+            FechaNacimiento = cliente.FechaNacimiento,
+            Genero = generoValor,
+            Provincia = provinciaValor
         };
     }
 

@@ -2500,7 +2500,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"estado\": null\n}",
+							"raw": "{\n  \"busqueda\": null,\n  \"filtro\": {\n    \"fechaDesde\": \"2025-01-01T00:00:00.000Z\",\n    \"fechaHasta\": \"2025-12-31T23:59:59.999Z\"\n  }\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2530,7 +2530,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Digitalización con paginación.\n\n**Propósito:**\nProveer un listado de registros de digitalización que permita consultar el estado de los procesos de digitalización de documentos, realizar seguimiento administrativo y de control.\n\n**Filtros obligatorios:**\n- `fechaHasta`: Fecha final del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Filtra por FECHA_DIGITALIZACION\n\n**Filtros opcionales:**\n- `fechaDesde`: Fecha inicial del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss). Si no se envía, no se aplica filtro de fecha desde. Filtra por FECHA_DIGITALIZACION\n- `productos`: Lista de IDs de productos (filtra por ID_PRODUCTO)\n- `planes`: Lista de IDs de planes (filtra por ID_PLAN)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `estado`: Estado de digitalización (filtra por ESTADO) - búsqueda exacta\n\n**Filtros dinámicos de zonificación:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON:\n- `zona`: Filtro por zona\n- `sucursal`: Filtro por sucursal\n- `agencia`: Filtro por agencia\n- `region`: Filtro por región\n- `provincia`: Filtro por provincia\n- `ciudad`: Filtro por ciudad\n\n**10 Campos del reporte:**\n1. NUM. CERTIFICADO\n2. IDENTIFICACIÓN TITULAR\n3. NOMBRE TITULAR\n4. FECHA DIGITALIZACIÓN\n5. FECHA VENTA\n6. ESTADO\n7. SPONSOR\n8. SUCURSAL\n9. PRODUCTO\n10. PLAN\n\n**Reglas de negocio:**\n- El filtro de fechas se aplica SOLO sobre FECHA_DIGITALIZACION\n- El filtro `estado` realiza una búsqueda exacta en el campo ESTADO\n- Los filtros dinámicos se aplican sobre las columnas ID_JSON y DESCRIPCION_JSON"
+						"description": "Consulta el Reporte de Digitalización con paginación.\n\n**Propósito:**\nProveer un listado de registros de digitalización que permita consultar el estado de los procesos de digitalización de documentos, realizar seguimiento administrativo y de control.\n\n**Estructura del Request:**\nEl request utiliza una estructura con dos secciones principales:\n- `busqueda`: Filtros específicos de búsqueda\n- `filtro`: Filtros generales del reporte\n\n**Filtros en `busqueda` (opcionales):**\n- `estado`: ID del estado de digitalización (GUID)\n- `documentos`: ID del documento (GUID)\n- `sponsor`: ID del sponsor/compañía (GUID)\n- `identificacionTitular`: Identificación del titular (búsqueda por identificación)\n\n**Filtros en `filtro` (opcionales):**\n- `fechaDesde`: Fecha inicial del rango (formato ISO 8601: yyyy-MM-ddTHH:mm:ss.fffZ). Filtra por FECHA_DIGITALIZACION\n- `fechaHasta`: Fecha final del rango (formato ISO 8601: yyyy-MM-ddTHH:mm:ss.fffZ). Filtra por FECHA_DIGITALIZACION\n- `gProducto`: Grupo de producto (ej: PLAN_VIDA)\n- `productos`: Producto (ej: PLAN_BASICO)\n- `plan`: Plan (ej: PLATA)\n- `region`: Región (ej: ORIENTE)\n- `zona`: Zona (ej: CENTRO)\n- `agencia`: Agencia (ej: MATRIZ)\n- `asesor`: Asesor (ej: CARLOS_SANCHEZ)\n\n**10 Campos del reporte:**\n1. NUM. CERTIFICADO\n2. IDENTIFICACIÓN TITULAR\n3. NOMBRE TITULAR\n4. FECHA DIGITALIZACIÓN\n5. FECHA VENTA\n6. ESTADO\n7. SPONSOR\n8. SUCURSAL\n9. PRODUCTO\n10. PLAN\n\n**Reglas de negocio:**\n- El filtro de fechas se aplica SOLO sobre FECHA_DIGITALIZACION\n- Los filtros de zonificación (region, zona, agencia) se aplican como filtros dinámicos"
 					},
 					"response": []
 				},
@@ -2557,7 +2557,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaHasta\": \"31/12/2025\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"estado\": \"DIGITALIZADO\"\n}",
+							"raw": "{\n  \"busqueda\": {\n    \"estado\": \"GUID_DEL_ESTADO_DIGITALIZADO\"\n  },\n  \"filtro\": {\n    \"fechaDesde\": \"2025-01-01T00:00:00.000Z\",\n    \"fechaHasta\": \"2025-12-31T23:59:59.999Z\"\n  }\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2577,7 +2577,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte de Digitalización sin paginación (retorna todos los registros).\n\n**Uso:**\nCuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que coincidan con los filtros aplicados.\n\n**Ejemplo de filtros:**\n- Filtro por estado específico (ej: \"DIGITALIZADO\", \"PENDIENTE\")\n- Filtro por rango de fechas\n- Filtros dinámicos de zonificación\n\n**Nota:**\nPara exportaciones grandes, es recomendable usar el endpoint de exportación directamente."
+						"description": "Consulta el Reporte de Digitalización sin paginación (retorna todos los registros).\n\n**Uso:**\nCuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que coincidan con los filtros aplicados.\n\n**Estructura del Request:**\n- `busqueda`: Contiene filtros específicos como estado, documentos, sponsor, identificacionTitular\n- `filtro`: Contiene filtros generales como fechas, productos, planes, zonificación\n\n**Ejemplo de filtros:**\n- Filtro por estado específico (GUID del estado)\n- Filtro por rango de fechas (formato ISO 8601)\n- Filtros de zonificación (region, zona, agencia)\n\n**Nota:**\nPara exportaciones grandes, es recomendable usar el endpoint de exportación directamente."
 					},
 					"response": []
 				},
@@ -2604,7 +2604,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"productos\": [\"1\", \"2\"],\n  \"planes\": [\"10\", \"20\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"estado\": \"DIGITALIZADO\",\n  \"zona\": \"Norte\",\n  \"sucursal\": \"Sucursal Centro\",\n  \"provincia\": \"Pichincha\",\n  \"ciudad\": \"Quito\"\n}",
+							"raw": "{\n  \"busqueda\": {\n    \"estado\": \"GUID_DEL_ESTADO_DIGITALIZADO\",\n    \"sponsor\": \"GUID_DEL_SPONSOR\",\n    \"identificacionTitular\": \"1234567890\",\n    \"documentos\": \"GUID_DEL_DOCUMENTO\"\n  },\n  \"filtro\": {\n    \"fechaDesde\": \"2025-01-01T00:00:00.000Z\",\n    \"fechaHasta\": \"2025-12-31T23:59:59.999Z\",\n    \"gProducto\": \"PLAN_VIDA\",\n    \"productos\": \"PLAN_BASICO\",\n    \"plan\": \"PLATA\",\n    \"region\": \"ORIENTE\",\n    \"zona\": \"CENTRO\",\n    \"agencia\": \"MATRIZ\",\n    \"asesor\": \"CARLOS_SANCHEZ\"\n  }\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2634,7 +2634,7 @@
 								}
 							]
 						},
-						"description": "Consulta con todos los filtros disponibles: productos, planes, sponsors, estado y filtros dinámicos de zonificación."
+						"description": "Consulta con todos los filtros disponibles usando la nueva estructura con `busqueda` y `filtro`.\n\n**Estructura del Request:**\n- `busqueda`: Filtros específicos (estado, documentos, sponsor, identificacionTitular)\n- `filtro`: Filtros generales (fechas, productos, planes, zonificación, asesor)\n\n**Nota:**\nLos valores de ejemplo usan GUIDs y códigos de ejemplo. Reemplazar con valores reales del sistema."
 					},
 					"response": []
 				},
@@ -2661,7 +2661,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DIGITALIZACIÓN\",\n  \"nombreArchivo\": \"RptDigitalizacion_BancoInternacional_aleon_19122025_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"productos\": [\"1\"],\n    \"planes\": [\"10\"],\n    \"sponsors\": [\"9\"],\n    \"estado\": \"DIGITALIZADO\",\n    \"zona\": \"Norte\",\n    \"provincia\": \"Pichincha\",\n    \"ciudad\": \"Quito\"\n  },\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE DIGITALIZACIÓN\",\n  \"nombreArchivo\": \"RptDigitalizacion_BancoInternacional_aleon_19122025_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"busqueda\": {\n      \"estado\": \"GUID_DEL_ESTADO_DIGITALIZADO\",\n      \"sponsor\": \"9\",\n      \"identificacionTitular\": null,\n      \"documentos\": null\n    },\n    \"filtro\": {\n      \"fechaDesde\": \"2025-01-01T00:00:00.000Z\",\n      \"fechaHasta\": \"2025-12-31T23:59:59.999Z\",\n      \"gProducto\": null,\n      \"productos\": \"PLAN_BASICO\",\n      \"plan\": \"PLATA\",\n      \"region\": \"ORIENTE\",\n      \"zona\": \"CENTRO\",\n      \"agencia\": null,\n      \"asesor\": null\n    }\n  },\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2681,12 +2681,12 @@
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte de Digitalización a Excel.\n\n**Nomenclatura del archivo:**\n`RptDigitalizacion_[NombreSponsor]_[usuario]_[fechadeconsulta]_[numsecuencial].xlsx`\n\nEjemplo: `RptDigitalizacion_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Estructura del Excel exportado:**\n- Encabezado con logo Nexsa y logo Sponsor (si está configurado)\n- Título del reporte: \"REPORTE DE DIGITALIZACIÓN\"\n- Texto de filtros aplicados:\n  - Periodo seleccionado: {FechaDesde} - {FechaHasta}\n  - Estado: {Estado}\n  - Filtros de zonificación aplicados\n- Tabla con las 10 columnas del reporte\n\n**Campos exportados:**\nLos 10 campos del reporte en el orden especificado:\n1. NUM. CERTIFICADO\n2. IDENTIFICACIÓN TITULAR\n3. NOMBRE TITULAR\n4. FECHA DIGITALIZACIÓN\n5. FECHA VENTA\n6. ESTADO\n7. SPONSOR\n8. SUCURSAL\n9. PRODUCTO\n10. PLAN\n\n**Nota:**\nEl nombre del archivo debe ser generado por el frontend y enviado en el campo `nombreArchivo`."
+						"description": "Exporta el Reporte de Digitalización a Excel.\n\n**Nomenclatura del archivo:**\n`RptDigitalizacion_[NombreSponsor]_[usuario]_[fechadeconsulta]_[numsecuencial].xlsx`\n\nEjemplo: `RptDigitalizacion_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Estructura del Request:**\nEl endpoint acepta `ExportarReporteRequest` con `filtros` que puede tener:\n- Estructura nueva: `busqueda` y `filtro` (se detecta automáticamente y se mapea)\n- Estructura antigua: campos planos (compatible hacia atrás)\n\n**Estructura de `filtros` con formato nuevo:**\n```json\n{\n  \"busqueda\": {\n    \"estado\": \"GUID\",\n    \"documentos\": \"GUID\",\n    \"sponsor\": \"GUID\",\n    \"identificacionTitular\": \"string\"\n  },\n  \"filtro\": {\n    \"fechaDesde\": \"ISO8601\",\n    \"fechaHasta\": \"ISO8601\",\n    \"gProducto\": \"string\",\n    \"productos\": \"string\",\n    \"plan\": \"string\",\n    \"region\": \"string\",\n    \"zona\": \"string\",\n    \"agencia\": \"string\",\n    \"asesor\": \"string\"\n  }\n}\n```\n\n**Estructura del Excel exportado:**\n- Encabezado con logo Nexsa y logo Sponsor (si está configurado)\n- Título del reporte: \"REPORTE DE DIGITALIZACIÓN\"\n- Texto de filtros aplicados:\n  - Periodo seleccionado: {FechaDesde} - {FechaHasta}\n  - Estado: {Estado}\n  - Filtros de zonificación aplicados\n- Tabla con las 10 columnas del reporte\n\n**Campos exportados:**\nLos 10 campos del reporte en el orden especificado:\n1. NUM. CERTIFICADO\n2. IDENTIFICACIÓN TITULAR\n3. NOMBRE TITULAR\n4. FECHA DIGITALIZACIÓN\n5. FECHA VENTA\n6. ESTADO\n7. SPONSOR\n8. SUCURSAL\n9. PRODUCTO\n10. PLAN\n\n**Nota:**\nEl nombre del archivo debe ser generado por el frontend y enviado en el campo `nombreArchivo`. El endpoint detecta automáticamente si los filtros vienen en formato nuevo (`busqueda`/`filtro`) o formato antiguo (campos planos)."
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints relacionados con el Reporte de Digitalización.\n\n**Propósito:**\nProveer un listado consolidado de registros de digitalización que permita consultar el estado de los procesos de digitalización de documentos, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 10 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Log de auditoría para cada consulta y exportación\n\n**Filtros disponibles:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_DIGITALIZACION (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `productos`: Lista de IDs de productos (filtra por ID_PRODUCTO)\n- `planes`: Lista de IDs de planes (filtra por ID_PLAN)\n- `sponsors`: Lista de IDs de sponsors (filtra por ID_SPONSOR)\n- `estado`: Estado de digitalización (filtra por ESTADO) - búsqueda exacta\n\n**Filtros dinámicos de zonificación:**\nSe pueden agregar filtros adicionales que se aplican sobre las columnas JSON (ID_JSON y DESCRIPCION_JSON):\n- `zona`: Filtro por zona\n- `sucursal`: Filtro por sucursal\n- `agencia`: Filtro por agencia\n- `region`: Filtro por región\n- `provincia`: Filtro por provincia\n- `ciudad`: Filtro por ciudad\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
+			"description": "Endpoints relacionados con el Reporte de Digitalización.\n\n**Propósito:**\nProveer un listado consolidado de registros de digitalización que permita consultar el estado de los procesos de digitalización de documentos, realizar seguimiento administrativo y de control, y exportar la información para análisis, auditoría y conciliaciones internas.\n\n**Características:**\n- ✅ 10 campos en el reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos de zonificación\n- ✅ Log de auditoría para cada consulta y exportación\n- ✅ Nueva estructura de request con `busqueda` y `filtro`\n\n**Estructura del Request:**\nEl endpoint de consulta utiliza `ReporteDigitalizacionConsultaNuevoRequest` con:\n- `busqueda`: Filtros específicos (estado, documentos, sponsor, identificacionTitular)\n- `filtro`: Filtros generales (fechas, productos, planes, zonificación, asesor)\n\n**Filtros en `busqueda`:**\n- `estado`: ID del estado de digitalización (GUID)\n- `documentos`: ID del documento (GUID)\n- `sponsor`: ID del sponsor/compañía (GUID)\n- `identificacionTitular`: Identificación del titular (búsqueda por identificación)\n\n**Filtros en `filtro`:**\n- `fechaDesde` / `fechaHasta`: Filtran por FECHA_DIGITALIZACION (formato ISO 8601: yyyy-MM-ddTHH:mm:ss.fffZ)\n- `gProducto`: Grupo de producto (ej: PLAN_VIDA)\n- `productos`: Producto (ej: PLAN_BASICO)\n- `plan`: Plan (ej: PLATA)\n- `region`: Región (ej: ORIENTE)\n- `zona`: Zona (ej: CENTRO)\n- `agencia`: Agencia (ej: MATRIZ)\n- `asesor`: Asesor (ej: CARLOS_SANCHEZ)\n\n**Exportación:**\nEl endpoint de exportación acepta tanto la estructura nueva (`busqueda`/`filtro` dentro de `filtros`) como la estructura antigua (campos planos), detectando automáticamente el formato.\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Aplicar filtros específicos según necesidad\n3. Exportar a Excel para análisis completo"
 		},
 		{
 			"name": "Reporte de Requerimientos",

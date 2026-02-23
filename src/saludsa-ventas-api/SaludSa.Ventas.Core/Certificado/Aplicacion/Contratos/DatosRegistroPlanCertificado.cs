@@ -8,9 +8,11 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 /// <param name="NombrePlan">Nombre del plan obtenido desde el catálogo</param>
 /// <param name="IsContentCovered">Indica si la cobertura de contenido está incluida</param>
 /// <param name="IsStructureCovered">Indica si la cobertura de estructura está incluida</param>
+/// <param name="HtmlCoberturas">HTML de filas de coberturas procesado desde el catálogo</param>
 public sealed record DatosRegistroPlanCertificado(
     string? NumeroCertificado,
     long? IdContratoAffinity,
     string NombrePlan,
     bool? IsContentCovered,
-    bool? IsStructureCovered);
+    bool? IsStructureCovered,
+    string? HtmlCoberturas = null);

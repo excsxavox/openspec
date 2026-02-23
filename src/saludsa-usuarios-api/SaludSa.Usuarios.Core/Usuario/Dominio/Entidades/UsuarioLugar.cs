@@ -50,7 +50,7 @@ public class UsuarioLugar : EntidadAuditable
     /// <summary>
     /// Desactiva la relación usuario-lugar
     /// </summary>
-    public void Desactivar(string usuarioAuditoria)
+    public new void Desactivar(string usuarioAuditoria)
     {
         MarcarEliminacion(usuarioAuditoria);
     }

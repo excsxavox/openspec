@@ -55,4 +55,13 @@ public interface IUsuariosGrpcClient
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Nombre de la zona o null si no se encuentra.</returns>
     Task<string?> ObtenerNombreZonaPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el contexto de zona del usuario para filtrar ventas por jerarquía.
+    /// Retorna IdZona, EsUltimoNivel (true = solo sus ventas) e IdsZonasVisibles (zona + hijas).
+    /// </summary>
+    /// <param name="idUsuario">ID del usuario.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Contexto con IdZona, EsUltimoNivel e IdsZonasVisibles.</returns>
+    Task<ContextoZonaUsuarioDto> ObtenerContextoZonaUsuarioAsync(Guid idUsuario, CancellationToken cancellationToken = default);
 }

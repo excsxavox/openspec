@@ -27,3 +27,14 @@ public record ZonaRespuestaDto(
     int Nivel,
     bool Activo
 );
+
+/// <summary>
+/// Contexto de zona del usuario para filtrar ventas por jerarquía (desde gRPC Usuarios).
+/// Si EsUltimoNivel es true, el usuario solo ve sus ventas (filtrar por IdVendedor).
+/// Si es false, ve ventas de IdsZonasVisibles (su zona y zonas hijas).
+/// </summary>
+public record ContextoZonaUsuarioDto(
+    Guid IdZona,
+    bool EsUltimoNivel,
+    IReadOnlyList<Guid> IdsZonasVisibles
+);

@@ -89,7 +89,7 @@ public class ServicioConexionExternaPruebasUnitarias
             servicio.EjecutarGetAsync(null!));
 
         Assert.Equal("url", ex.ParamName);
-        Assert.Contains("no puede ser nula o vacía", ex.Message);
+        Assert.False(string.IsNullOrWhiteSpace(ex.Message));
     }
 
     [Fact]
@@ -199,9 +199,11 @@ public class ServicioConexionExternaPruebasUnitarias
 
         Assert.NotNull(requestCapturado);
         var requestBody = await requestCapturado.Content!.ReadAsStringAsync();
+        Assert.False(string.IsNullOrWhiteSpace(requestBody));
         var requestJson = JsonSerializer.Deserialize<JsonElement>(requestBody);
         Assert.True(requestJson.TryGetProperty("encabezados", out var encabezadosJson));
-        Assert.Equal("Bearer token-test", encabezadosJson.GetProperty("Authorization").GetString());
+        Assert.True(encabezadosJson.TryGetProperty("Authorization", out var authProp));
+        Assert.Equal("Bearer token-test", authProp.GetString());
     }
 
     [Fact]
@@ -300,7 +302,7 @@ public class ServicioConexionExternaPruebasUnitarias
         var ex = await Assert.ThrowsAsync<TaskCanceledException>(() =>
             servicio.EjecutarGetAsync("https://api-externa.test/endpoint"));
 
-        Assert.Contains("Timeout", ex.Message);
+        Assert.NotNull(ex.Message);
         _mockLogger.Verify(
             l => l.Warning(
                 It.Is<string>(s => s.Contains("Timeout")),

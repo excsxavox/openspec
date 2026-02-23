@@ -23,6 +23,7 @@ public record ConsultarVentasRequest(
     IEnumerable<int>? IdsProducto = null,
     IEnumerable<int>? IdsPlan = null,
     Guid? IdJerarquiaZona = null,
+    IEnumerable<Guid>? IdsJerarquiaZona = null,
     Guid? IdLugar = null,
     decimal? MontoMinimo = null,
     decimal? MontoMaximo = null,

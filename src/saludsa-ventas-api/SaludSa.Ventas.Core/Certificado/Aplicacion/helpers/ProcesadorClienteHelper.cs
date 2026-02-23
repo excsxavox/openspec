@@ -84,8 +84,7 @@ public class ProcesadorClienteHelper
             {
                 return Resultado<ClienteInfo>.Fallo(
                     $"El interviniente del {tipo} con número de identificación '{intervinienteRequest.NumeroIdentificacion}' " +
-                    $"ya existe pero pertenece a otra compañía (IdCompania: {intervinienteExistente.IdCompania}). " +
-                    $"El IdCompania especificado en el request es: {idCompaniaParaValidar}");
+                    $"ya existe pero pertenece a otra compañía ");
             }
 
             var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
