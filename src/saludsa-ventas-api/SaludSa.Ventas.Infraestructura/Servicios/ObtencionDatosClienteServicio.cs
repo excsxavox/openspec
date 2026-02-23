@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Json;
 using Grpc.Core;
 using SaludSa.Compartido.Grpc.Clientes;
@@ -50,17 +51,21 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             throw new InvalidOperationException($"No se encontró el interviniente con ID {cliente.IdIntervinientes}");
         }
 
-        // Considerar "Sin nombre"/"Sin apellido" como vacío para usar razón social cuando aplique
+        // Considerar "Sin nombre"/"Sin apellido" o solo números (ej. identificación en Nombres) como vacío para usar razón social
         var nombres = interviniente.Nombres?.Trim();
         var apellidos = interviniente.Apellidos?.Trim();
         var nombresSinDefinir = string.IsNullOrWhiteSpace(nombres) || nombres.Equals("Sin nombre", StringComparison.OrdinalIgnoreCase);
         var apellidosSinDefinir = string.IsNullOrWhiteSpace(apellidos) || apellidos.Equals("Sin apellido", StringComparison.OrdinalIgnoreCase);
-        var consideradosVacios = nombresSinDefinir && apellidosSinDefinir;
+        var textoNombresApellidos = $"{interviniente.Nombres} {interviniente.Apellidos}".Trim();
+        var esSoloNumeros = textoNombresApellidos.Length > 0 && textoNombresApellidos.All(char.IsDigit);
+        var esIgualAIdentificacion = !string.IsNullOrWhiteSpace(interviniente.NumeroIdentificacion)
+            && textoNombresApellidos.Trim().Equals(interviniente.NumeroIdentificacion.Trim(), StringComparison.Ordinal);
+        var consideradosVacios = (nombresSinDefinir && apellidosSinDefinir) || esSoloNumeros || esIgualAIdentificacion;
 
         var nombresCompletos = consideradosVacios && !string.IsNullOrWhiteSpace(interviniente.RazonSocial)
             ? interviniente.RazonSocial
             : (!string.IsNullOrWhiteSpace(interviniente.Nombres) || !string.IsNullOrWhiteSpace(interviniente.Apellidos)
-                ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
+                ? (esSoloNumeros || esIgualAIdentificacion ? interviniente.RazonSocial : textoNombresApellidos)
                 : interviniente.RazonSocial);
 
         // Secuencial para evitar uso concurrente del mismo DbContext en el flujo de certificados
