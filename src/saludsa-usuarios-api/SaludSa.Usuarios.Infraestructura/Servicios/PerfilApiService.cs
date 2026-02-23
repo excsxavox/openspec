@@ -1,8 +1,9 @@
-using System.Text.Json.Serialization;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
-using SaludSa.Perfil.Api.Grpc;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using Grpc.Core;
+using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Perfil.Api.Grpc;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
 
@@ -80,7 +81,7 @@ public class PerfilApiService
         }
         catch (Exception ex)
         {
-            throw;
+            throw new ErrorOperacionException("Error al obtener perfiles desde el API de Perfil.", ex);
         }
     }
 

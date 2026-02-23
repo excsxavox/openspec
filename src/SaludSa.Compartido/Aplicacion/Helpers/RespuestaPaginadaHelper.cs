@@ -133,10 +133,7 @@ public static class RespuestaPaginadaHelper
         RespuestaConsultaRepositorio<T> respuestaRepositorio,
         string? mensaje = null)
     {
-        if (respuestaRepositorio == null)
-        {
-            throw new ArgumentNullException(nameof(respuestaRepositorio));
-        }
+        ArgumentNullException.ThrowIfNull(respuestaRepositorio);
 
         // Si es paginada, crear respuesta con paginación
         if (respuestaRepositorio.EsPaginada && respuestaRepositorio.Pagina.HasValue && respuestaRepositorio.TamanoPagina.HasValue)
@@ -165,8 +162,7 @@ public static class RespuestaPaginadaHelper
         RespuestaConsultaRepositorio<T> respuestaRepositorio,
         string? mensaje = null)
     {
-        if (respuestaRepositorio == null)
-            throw new ArgumentNullException(nameof(respuestaRepositorio));
+        ArgumentNullException.ThrowIfNull(respuestaRepositorio);
 
         if (!respuestaRepositorio.EsPaginada || !respuestaRepositorio.Pagina.HasValue || !respuestaRepositorio.TamanoPagina.HasValue)
             throw new InvalidOperationException("La respuesta del repositorio no contiene información de paginación");
@@ -188,8 +184,7 @@ public static class RespuestaPaginadaHelper
         RespuestaConsultaRepositorio<T> respuestaRepositorio,
         string? mensaje = null)
     {
-        if (respuestaRepositorio == null)
-            throw new ArgumentNullException(nameof(respuestaRepositorio));
+        ArgumentNullException.ThrowIfNull(respuestaRepositorio);
 
         return CrearRespuestaSinPaginacion(
             datos: respuestaRepositorio.Datos,

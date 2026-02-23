@@ -17,7 +17,6 @@ public class ObtenerUsuarioCasoDeUso
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
     private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
-    private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly ILugarRepositorio _lugarRepositorio;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly JerarquiaHelper _jerarquiaHelper;
@@ -36,7 +35,6 @@ public class ObtenerUsuarioCasoDeUso
         IUsuarioRepositorio usuarioRepositorio,
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
         IUsuarioLugarRepositorio usuarioLugarRepositorio,
-        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
         ILugarRepositorio lugarRepositorio,
         IServicioPerfilUsuario servicioPerfilUsuario,
         JerarquiaHelper jerarquiaHelper)
@@ -44,7 +42,6 @@ public class ObtenerUsuarioCasoDeUso
         _usuarioRepositorio = usuarioRepositorio;
         _usuarioZonaRepositorio = usuarioZonaRepositorio;
         _usuarioLugarRepositorio = usuarioLugarRepositorio;
-        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
         _lugarRepositorio = lugarRepositorio;
         _servicioPerfilUsuario = servicioPerfilUsuario;
         _jerarquiaHelper = jerarquiaHelper;

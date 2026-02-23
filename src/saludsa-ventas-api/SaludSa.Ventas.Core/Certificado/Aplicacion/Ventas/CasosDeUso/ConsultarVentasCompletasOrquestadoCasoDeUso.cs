@@ -272,14 +272,6 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
         venta.Venta.Activo && (venta.Inmuebles == null || venta.Inmuebles.Count == 0);
 
     /// <summary>
-    /// Construye la dirección completa del inmueble para mostrar
-    /// </summary>
-    private static string ConstruirDireccionCompleta(InmuebleDto inmueble)
-    {
-        return DatosBienesAffinityHelper.ConstruirDireccionCompletaDesdeDto(inmueble);
-    }
-
-    /// <summary>
     /// Normaliza el request aplicando trim a los campos de texto y estableciendo IdCompania si está vacío
     /// </summary>
     private static ConsultarVentasCompletasRequest NormalizarRequest(

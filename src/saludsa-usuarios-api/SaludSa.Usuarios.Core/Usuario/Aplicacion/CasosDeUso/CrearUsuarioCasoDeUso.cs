@@ -505,20 +505,16 @@ public partial class CrearUsuarioCasoDeUso
         var usuarioLugares = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
         var usuarioLugaresDict = usuarioLugares.ToDictionary(ul => ul.IdLugar, ul => ul.FechaCreacion);
 
-        foreach (var lugarSolicitud in lugares)
+        var resultados = await Task.WhenAll(lugares.Select(async lugarSolicitud =>
         {
-            // Obtener FechaCreacion desde la base de datos
             var fechaCreacion = usuarioLugaresDict.TryGetValue(lugarSolicitud.IdLugar, out var fecha) ? fecha : (DateTime?)null;
-            
-            var lugarJerarquia = await _jerarquiaHelper.ConstruirJerarquiaLugarDesdeRaizAsync(
+            return await _jerarquiaHelper.ConstruirJerarquiaLugarDesdeRaizAsync(
                 lugarSolicitud.IdLugar,
                 fechaCreacion,
                 cancellationToken);
-            if (lugarJerarquia != null)
-            {
-                lugaresJerarquia.Add(lugarJerarquia);
-            }
-        }
+        }));
+
+        lugaresJerarquia.AddRange(resultados.Where(x => x != null)!);
 
         return lugaresJerarquia;
     }

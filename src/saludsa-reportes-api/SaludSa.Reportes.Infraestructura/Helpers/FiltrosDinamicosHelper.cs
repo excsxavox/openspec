@@ -97,12 +97,6 @@ public static class FiltrosDinamicosHelper
         return !string.IsNullOrWhiteSpace(filtro.Key) && filtro.Value.ValueKind != JsonValueKind.Null;
     }
 
-    private static string? ExtraerValorFiltro(JsonElement jsonElement, string key, ILogger? logger)
-    {
-        var valores = ExtraerValoresFiltro(jsonElement, key, logger);
-        return valores?.FirstOrDefault();
-    }
-
     /// <summary>
     /// Extrae todos los valores válidos de un JsonElement.
     /// Si es un array, retorna todos los valores. Si es un valor único, retorna una lista con un solo elemento.

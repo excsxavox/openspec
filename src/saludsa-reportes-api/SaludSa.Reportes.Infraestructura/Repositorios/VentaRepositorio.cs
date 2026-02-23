@@ -162,7 +162,7 @@ public class VentaRepositorio : IVentaRepositorio
     /// 
     /// REGLA: Si algún campo de filtro llega en null, ese filtro NO se aplica.
     /// </summary>
-    private IQueryable<DetalleVenta> AplicarFiltrosVentas(
+    private static IQueryable<DetalleVenta> AplicarFiltrosVentas(
         ReportesDbContext context,
         FiltrosVentasConfig filtros)
     {

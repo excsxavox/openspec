@@ -12,47 +12,6 @@ public static class ValidacionVentaConClienteHelper
         return new List<string>();
     }
 
-    private static void ValidarIntervinienteBasico(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
-    {
-        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && string.IsNullOrWhiteSpace(request.RazonSocial))
-            camposFaltantes.Add("NumeroIdentificacion o RazonSocial (al menos uno es requerido)");
-
-        if (string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion))
-            camposFaltantes.Add("IdCatTipoIdentificacion");
-
-        if (string.IsNullOrWhiteSpace(request.RazonSocial))
-        {
-            if (string.IsNullOrWhiteSpace(request.Nombres))
-                camposFaltantes.Add("Nombres (requerido para personas naturales)");
-            if (string.IsNullOrWhiteSpace(request.Apellidos))
-                camposFaltantes.Add("Apellidos (requerido para personas naturales)");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.IdCatProvincia))
-            camposFaltantes.Add("IdCatProvincia");
-
-        if (string.IsNullOrWhiteSpace(request.IdCatCiudad))
-            camposFaltantes.Add("IdCatCiudad");
-
-        if (string.IsNullOrWhiteSpace(request.Direccion))
-            camposFaltantes.Add("Direccion");
-    }
-
-    private static void ValidarDatosCliente(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
-    {
-        if (request.Cliente == null)
-            return;
-
-        var esClienteJuridico = EsClienteJuridico(request);
-
-        if (!esClienteJuridico)
-        {
-            ValidarCamposPersonaNatural(request, camposFaltantes);
-        }
-
-        ValidarCamposComunes(request, camposFaltantes);
-    }
-
     private static void ValidarCamposPersonaNatural(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
     {
         if (request.Cliente == null)
@@ -121,44 +80,6 @@ public static class ValidacionVentaConClienteHelper
     {
         // TODOS LOS CAMPOS SON OPCIONALES - NO SE VALIDAN
         return new List<string>();
-    }
-
-    private static void ValidarProductosYPlan(GuardarVentaCompletaRequest request, List<string> camposFaltantes)
-    {
-        if (request.IdGrupoProducto <= 0)
-            camposFaltantes.Add("IdGrupoProducto");
-        if (request.IdProducto <= 0)
-            camposFaltantes.Add("IdProducto");
-        if (request.IdPlan <= 0)
-            camposFaltantes.Add("IdPlan");
-    }
-
-    private static void ValidarPagoYMontos(GuardarVentaCompletaRequest request, List<string> camposFaltantes)
-    {
-        if (string.IsNullOrWhiteSpace(request.IdCatPeriodicidadPago))
-            camposFaltantes.Add("IdCatPeriodicidadPago");
-        if (request.Monto <= 0)
-            camposFaltantes.Add("Monto (debe ser mayor a cero)");
-        // IdMetodosPago es opcional, no se valida
-    }
-
-    private static void ValidarCatalogosVenta(GuardarVentaCompletaRequest request, List<string> camposFaltantes)
-    {
-        if (string.IsNullOrWhiteSpace(request.IdCatEtapa))
-            camposFaltantes.Add("IdCatEtapa");
-        // IdCatEstado es opcional: si no se env├¡a, se establece "PENDIENTE" por defecto
-        if (string.IsNullOrWhiteSpace(request.IdCatTipoVenta))
-            camposFaltantes.Add("IdCatTipoVenta");
-    }
-
-    private static void ValidarReferencias(GuardarVentaCompletaRequest request, List<string> camposFaltantes)
-    {
-        if (request.IdVendedor == Guid.Empty)
-            camposFaltantes.Add("IdVendedor");
-        if (request.IdJerarquiaZona == Guid.Empty)
-            camposFaltantes.Add("IdJerarquiaZona");
-        if (request.IdLugar == Guid.Empty)
-            camposFaltantes.Add("IdLugar");
     }
 
     // Método eliminado: Los métodos de pago son opcionales, no se validan como obligatorios

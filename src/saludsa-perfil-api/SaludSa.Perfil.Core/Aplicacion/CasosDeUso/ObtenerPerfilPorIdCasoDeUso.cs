@@ -71,7 +71,7 @@ public class ObtenerPerfilPorIdCasoDeUso : IObtenerPerfilPorIdCasoDeUso
                 .Where(pc => pc.Activo)
                 .ToList();
 
-            componentesUI = _servicioMapeo.MapearLista(componentesMenu, relacionesActivas);
+            componentesUI = ServicioMapeoPerfilComponente.MapearLista(componentesMenu, relacionesActivas);
         }
 
         // 5. Construir y retornar DTO completo

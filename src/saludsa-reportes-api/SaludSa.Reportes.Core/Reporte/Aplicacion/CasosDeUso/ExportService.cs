@@ -559,17 +559,6 @@ public class ExportService : IExportService
     }
 
     /// <summary>
-    /// Extrae los filtros de zonificación con sus nombres reales (Agencia, Región, Zona, etc.).
-    /// Prioridad: 1) filtrosDinamicos (agencia, region, zona, sucursal, provincia, ciudad), 2) propiedades en raíz.
-    /// Retorna lista vacía si no hay filtros de zonificación (no mostrar "Zonificación: Todos").
-    /// </summary>
-    private static List<(string Etiqueta, string Valor)> ExtraerFiltrosZonificacionConNombres(System.Text.Json.JsonElement filtros)
-    {
-        var conClaves = ExtraerFiltrosZonificacionConClaves(filtros);
-        return conClaves.Select(x => (x.Etiqueta, x.Valor)).ToList();
-    }
-
-    /// <summary>
     /// Extrae filtros de zonificación preservando la clave técnica para resolución vía Usuarios gRPC.
     /// </summary>
     private static List<(string Clave, string Etiqueta, string Valor)> ExtraerFiltrosZonificacionConClaves(System.Text.Json.JsonElement filtros)
@@ -619,19 +608,6 @@ public class ExportService : IExportService
     {
         "region", "zona", "sucursal", "agencia", "provincia", "ciudad"
     };
-
-    private static void AgregarFiltrosZonificacionDesdeJson(
-        System.Text.Json.JsonElement elemento,
-        List<(string Etiqueta, string Valor)> resultado,
-        bool excluirEstándar = false)
-    {
-        var conClaves = new List<(string Clave, string Etiqueta, string Valor)>();
-        AgregarFiltrosZonificacionDesdeJsonConClaves(elemento, conClaves, excluirEstándar);
-        foreach (var (_, etiqueta, valor) in conClaves)
-        {
-            resultado.Add((etiqueta, valor));
-        }
-    }
 
     /// <summary>
     /// Extrae filtros de zonificación preservando la clave técnica para resolución de nombres.

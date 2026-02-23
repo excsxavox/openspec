@@ -45,7 +45,7 @@ public class ServicioMapeoPerfilComponente
     /// <param name="componentes">Lista de componentes obtenidos vía gRPC</param>
     /// <param name="relaciones">Lista de relaciones entre perfil y componentes</param>
     /// <returns>Lista de DTOs combinados, ordenados por Orden</returns>
-    public List<PerfilComponenteUIDto> MapearLista(
+    public static List<PerfilComponenteUIDto> MapearLista(
         List<ComponenteMenuVO> componentes,
         List<PerfilComponenteUI> relaciones)
     {

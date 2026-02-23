@@ -819,7 +819,6 @@ public class GuardarVentaCompletaCasoDeUso
     }
 
     private static Resultado<GuardarVentaCompletaResponse>? ValidarRequestInicial(
-        GuardarVentaCompletaRequest request,
         Guid idCompania,
         bool esCreacion)
     {
@@ -1055,7 +1054,7 @@ public class GuardarVentaCompletaCasoDeUso
         bool esCreacion,
         CancellationToken cancellationToken)
     {
-        var validacionInicial = ValidarRequestInicial(request, idCompania, esCreacion);
+        var validacionInicial = ValidarRequestInicial(idCompania, esCreacion);
         if (validacionInicial != null)
         {
             return validacionInicial;

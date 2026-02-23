@@ -13,6 +13,8 @@ namespace SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 /// <typeparam name="TContext">Tipo del DbContext</typeparam>
 public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext> where TContext : DbContext
 {
+    private static readonly string[] SqlDatabaseScope = new[] { "https://database.windows.net/.default" };
+
     private readonly FabricConnectionOptions _options;
     private readonly TokenCredential? _tokenCredential;
     private readonly Func<DbContextOptions<TContext>, TContext> _contextFactory;
@@ -82,7 +84,7 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
         {
             // Obtener token de Azure AD con el scope correcto para Fabric/SQL
             // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
-            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
+            var tokenRequestContext = new TokenRequestContext(SqlDatabaseScope);
             var token = _tokenCredential.GetToken(tokenRequestContext, CancellationToken.None);
 
             // Crear conexión con token
@@ -123,7 +125,7 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
         {
             // Obtener token de Azure AD con el scope correcto para Fabric/SQL
             // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
-            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
+            var tokenRequestContext = new TokenRequestContext(SqlDatabaseScope);
             var token = await _tokenCredential.GetTokenAsync(tokenRequestContext, cancellationToken);
 
             // Crear conexión con token

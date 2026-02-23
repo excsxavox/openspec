@@ -51,7 +51,7 @@ public class ServicioConstruccionMenu
     /// <summary>
     /// Construye un nodo del árbol de forma recursiva (Patrón Composite)
     /// </summary>
-    private MenuItemDto ConstruirNodo(
+    private static MenuItemDto ConstruirNodo(
         ComponenteMenuVO componente,
         Dictionary<Guid, List<ComponenteMenuVO>> hijosPorPadre,
         Dictionary<Guid, bool> visibilidadPorComponente)

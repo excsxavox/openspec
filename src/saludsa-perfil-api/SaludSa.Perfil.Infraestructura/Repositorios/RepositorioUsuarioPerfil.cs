@@ -127,36 +127,13 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
     /// <param name="idPerfil">ID del perfil a asignar</param>
     /// <param name="idCompania">ID de la compañía</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    public async Task AsignarPerfilAUsuarioAsync(
+    public Task AsignarPerfilAUsuarioAsync(
         Guid idUsuario,
         Guid idPerfil,
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        // Desactivar todos los perfiles activos del usuario (si existen)
-        var perfilesActivos = await _contexto.UsuarioPerfiles
-            .Where(up => up.IdUsuario == idUsuario && up.Activo)
-            .ToListAsync(cancellationToken);
-
-        foreach (var perfilUsuario in perfilesActivos)
-        {
-            perfilUsuario.Eliminar(UsuarioSistema);
-            _contexto.UsuarioPerfiles.Update(perfilUsuario);
-        }
-
-        // Crear nueva asignación de perfil
-        var ahora = DateTime.UtcNow;
-        var nuevoPerfilUsuario = new PerfilUsuario(
-            idUsuario: idUsuario,
-            idPerfil: idPerfil,
-            idCompania: idCompania,
-            vigenteDesde: ahora,
-            vigenteHasta: null, // Sin fecha de vencimiento
-            usuarioAuditoria: UsuarioSistema
-        );
-
-        await _contexto.UsuarioPerfiles.AddAsync(nuevoPerfilUsuario, cancellationToken);
-        await _contexto.SaveChangesAsync(cancellationToken);
+        return ActualizarPerfilUsuarioAsync(idUsuario, idPerfil, idCompania, cancellationToken);
     }
 
     /// <summary>
