@@ -225,7 +225,8 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
     }
 
     /// <summary>
-    /// Determina si una variable es de tipo plan (C1-4, E1-4, EC1-4) que se manejan en MarcarVariablesPlan
+    /// Determina si una variable es de tipo plan (C1-4, E1-4, EC1-4, Multirriesgo) que se manejan en MarcarVariablesPlan.
+    /// @prmPlan y [@prmPlan] no se consideran aquí: se reemplazan por NombrePlan en el diccionario de variables.
     /// </summary>
     private static bool EsVariableDePlan(string codigoNormalizado)
     {
@@ -233,7 +234,7 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
         return VariablePlanRegex().IsMatch(codigo);
     }
 
-    [GeneratedRegex(@"^@prm(c[1-4]|e[1-4]|ec[1-4]|ce[1-4]|se[1-4]|planbasico|planmedio|planfull|plan1|plan2|plan3|plan)$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"^@prm(c[1-4]|e[1-4]|ec[1-4]|ce[1-4]|se[1-4]|planbasico|planmedio|planfull|plan1|plan2|plan3)$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex VariablePlanRegex();
 
     /// <summary>
