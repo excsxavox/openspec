@@ -1,7 +1,6 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -18,14 +17,12 @@ public class ExportarUsuariosCasoDeUso
     /// </summary>
     /// <param name="usuarioRepositorio">Repositorio para acceso a usuarios</param>
     /// <param name="servicioPerfilUsuario">Servicio para obtener información de perfiles de usuarios</param>
-    /// <param name="logger">Logger para registro de eventos</param>
     public ExportarUsuariosCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
-        IServicioPerfilUsuario servicioPerfilUsuario,
-        ILogger<ExportarUsuariosCasoDeUso> logger)
+        IServicioPerfilUsuario servicioPerfilUsuario)
     {
-        _usuarioRepositorio = usuarioRepositorio;
-        _servicioPerfilUsuario = servicioPerfilUsuario;
+        _usuarioRepositorio = usuarioRepositorio ?? throw new ArgumentNullException(nameof(usuarioRepositorio));
+        _servicioPerfilUsuario = servicioPerfilUsuario ?? throw new ArgumentNullException(nameof(servicioPerfilUsuario));
     }
 
     /// <summary>

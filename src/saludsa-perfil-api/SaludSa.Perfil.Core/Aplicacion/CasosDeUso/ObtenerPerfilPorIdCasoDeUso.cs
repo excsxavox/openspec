@@ -14,7 +14,6 @@ public class ObtenerPerfilPorIdCasoDeUso : IObtenerPerfilPorIdCasoDeUso
 {
     private readonly IRepositorioPerfil _repositorio;
     private readonly IServicioMenuExterno _servicioMenu;
-    private readonly ServicioMapeoPerfilComponente _servicioMapeo;
 
     /// <summary>
     /// Constructor del caso de uso
@@ -24,12 +23,10 @@ public class ObtenerPerfilPorIdCasoDeUso : IObtenerPerfilPorIdCasoDeUso
     /// <param name="servicioMapeo">Servicio para mapear componentes</param>
     public ObtenerPerfilPorIdCasoDeUso(
         IRepositorioPerfil repositorio,
-        IServicioMenuExterno servicioMenu,
-        ServicioMapeoPerfilComponente servicioMapeo)
+        IServicioMenuExterno servicioMenu)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
-        _servicioMapeo = servicioMapeo ?? throw new ArgumentNullException(nameof(servicioMapeo));
     }
 
     /// <summary>
@@ -71,7 +68,7 @@ public class ObtenerPerfilPorIdCasoDeUso : IObtenerPerfilPorIdCasoDeUso
                 .Where(pc => pc.Activo)
                 .ToList();
 
-            componentesUI = _servicioMapeo.MapearLista(componentesMenu, relacionesActivas);
+            componentesUI = ServicioMapeoPerfilComponente.MapearLista(componentesMenu, relacionesActivas);
         }
 
         // 5. Construir y retornar DTO completo

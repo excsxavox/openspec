@@ -241,7 +241,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     /// <summary>
     /// Construye el objeto InfoClienteDominio desde las entidades obtenidas
     /// </summary>
-    private InfoClienteDominio ConstruirInfoClienteDominio(
+    private static InfoClienteDominio ConstruirInfoClienteDominio(
         Interviniente interviniente,
         Cliente.Dominio.Entidades.Cliente cliente,
         List<Contacto> contactos,

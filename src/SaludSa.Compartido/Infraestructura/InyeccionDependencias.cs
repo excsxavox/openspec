@@ -68,12 +68,6 @@ public static class InyeccionDependencias
                     "Verifica que appsettings.json tenga la configuración correcta.");
             }
 
-            // Logging para diagnóstico (solo en desarrollo)
-            var logger = serviceProvider.GetService<ILogger<FabricConnectionOptions>>();
-            logger?.LogInformation(
-                "Configuración de Fabric cargada - Server: {Server}, Database: {Database}, UseManagedIdentity: {UseManagedIdentity}",
-                options.Server, options.Database, options.UseManagedIdentity);
-
             return options;
         });
 

@@ -14,22 +14,18 @@ public class ObtenerMenuUsuarioCasoDeUso : IObtenerMenuUsuarioCasoDeUso
 {
     private readonly IRepositorioUsuarioPerfil _repositorioPerfil;
     private readonly IServicioMenuExterno _servicioMenu;
-    private readonly ServicioConstruccionMenu _constructorMenu;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     /// <param name="repositorioPerfil">Repositorio para obtener perfiles de usuario</param>
     /// <param name="servicioMenu">Servicio externo para obtener componentes de menú</param>
-    /// <param name="constructorMenu">Servicio para construir el árbol de menú</param>
     public ObtenerMenuUsuarioCasoDeUso(
         IRepositorioUsuarioPerfil repositorioPerfil,
-        IServicioMenuExterno servicioMenu,
-        ServicioConstruccionMenu constructorMenu)
+        IServicioMenuExterno servicioMenu)
     {
         _repositorioPerfil = repositorioPerfil ?? throw new ArgumentNullException(nameof(repositorioPerfil));
         _servicioMenu = servicioMenu ?? throw new ArgumentNullException(nameof(servicioMenu));
-        _constructorMenu = constructorMenu ?? throw new ArgumentNullException(nameof(constructorMenu));
     }
 
     /// <summary>
@@ -75,7 +71,7 @@ public class ObtenerMenuUsuarioCasoDeUso : IObtenerMenuUsuarioCasoDeUso
             cancellationToken);
 
         // 4. Construir arbol recursivo con los componentes
-        var menu = _constructorMenu.ConstruirArbolRecursivo(
+        var menu = ServicioConstruccionMenu.ConstruirArbolRecursivo(
             componentes,
             usuarioPerfil.Perfil.PerfilComponentesUI.ToList());
 

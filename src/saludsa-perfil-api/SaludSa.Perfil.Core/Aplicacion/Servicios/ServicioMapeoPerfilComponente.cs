@@ -8,7 +8,7 @@ namespace SaludSa.Perfil.Core.Aplicacion.Servicios;
 /// Servicio de mapeo para combinar datos de ComponenteMenuVO (gRPC) con PerfilComponenteUI (relación)
 /// Encapsula la lógica de transformación de datos de múltiples fuentes
 /// </summary>
-public class ServicioMapeoPerfilComponente
+public static class ServicioMapeoPerfilComponente
 {
     /// <summary>
     /// Mapea un componente individual combinando datos del ComponenteMenuVO con la relación PerfilComponenteUI
@@ -45,7 +45,7 @@ public class ServicioMapeoPerfilComponente
     /// <param name="componentes">Lista de componentes obtenidos vía gRPC</param>
     /// <param name="relaciones">Lista de relaciones entre perfil y componentes</param>
     /// <returns>Lista de DTOs combinados, ordenados por Orden</returns>
-    public List<PerfilComponenteUIDto> MapearLista(
+    public static List<PerfilComponenteUIDto> MapearLista(
         List<ComponenteMenuVO> componentes,
         List<PerfilComponenteUI> relaciones)
     {
