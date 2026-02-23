@@ -42,6 +42,13 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
             .Where(kvp => !EsVariableDePlan(kvp.Key))
             .ToDictionary(kvp => kvp.Key, kvp => kvp.Value(), StringComparer.OrdinalIgnoreCase);
 
+        _logger?.LogInformation(
+            "[Certificado.Nombres] ReemplazarVariables - No se reemplaza; request.NombresCompletos={NombresCompletos}, request.AseguradoNombresCompletos={AseguradoNombresCompletos}, @prmnombres={PrmNombres}, @prmnombresasegurado={PrmNombresAsegurado}",
+            request.NombresCompletos ?? "(null)",
+            request.AseguradoNombresCompletos ?? "(null)",
+            valoresResueltos.GetValueOrDefault("@prmnombres", "(no en dict)"),
+            valoresResueltos.GetValueOrDefault("@prmnombresasegurado", "(no en dict)"));
+
         const string PREFIJO_PLACEHOLDER = "{{CERT_PLH_";
         const string SUFIJO_PLACEHOLDER = "_PLH}}";
 

@@ -57,6 +57,13 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
 
         var nombreSolicitante = datosSolicitante.NombresCompletos ?? datosSolicitante.RazonSocial;
 
+        _logger?.LogInformation(
+            "[Certificado.Nombres] ConstruirRequestDesdeVenta - No se reemplaza; solicitante NombresCompletos={NombresCompletos}, RazonSocial={RazonSocial}, nombreSolicitante={NombreSolicitante}, aseguradoNombresCompletos={AseguradoNombresCompletos}",
+            datosSolicitante.NombresCompletos ?? "(null)",
+            datosSolicitante.RazonSocial ?? "(null)",
+            nombreSolicitante ?? "(null)",
+            aseguradoNombresCompletos ?? "(null)");
+
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa.HasValue ? (long?)datos.IdEmpresa.Value : null,
             idTipoCliente: datos.IdTipoCliente,
@@ -96,7 +103,8 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             EsReimpresion: false,
             NumeroCertificado: datos.NumeroCertificado,
             IdVentas: datos.Request.IdVentas,
-            IdGeneradoPorUsuario: datos.IdGeneradoPorUsuario);
+            IdGeneradoPorUsuario: datos.IdGeneradoPorUsuario,
+            RazonSocial: datosSolicitante.RazonSocial);
     }
 
     public GenerarCertificadoRequest ConstruirRequestConRegistro(DatosRequestEnriquecidoConRegistro datos)
@@ -182,7 +190,8 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             IdGeneradoPorUsuario: datos.IdUsuario,
             IdContratoAffinity: datos.IdContratoAffinity.HasValue && datos.IdContratoAffinity.Value <= int.MaxValue && datos.IdContratoAffinity.Value >= int.MinValue 
                 ? (int?)datos.IdContratoAffinity.Value 
-                : null);
+                : null,
+            RazonSocial: datosSolicitante.RazonSocial);
     }
 
     public object ConstruirRequestRegistrarPersona(DatosRequestRegistrarPersona datos)

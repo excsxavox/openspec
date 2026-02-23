@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
@@ -21,6 +23,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     private readonly IServicioMarcaAgua _servicioMarcaAgua;
     private readonly IServicioReemplazoVariables _servicioReemplazoVariables;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly ILogger<GenerarCertificadoCasoDeUso>? _logger;
 
     /// <summary>
     /// Inicializa una nueva instancia del caso de uso de generación de certificados
@@ -32,6 +35,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     /// <param name="servicioMarcaAgua">Servicio de marca de agua y número de certificado</param>
     /// <param name="servicioReemplazoVariables">Servicio de reemplazo de variables en plantillas</param>
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
+    /// <param name="logger">Logger opcional para consola (plantilla Affinity)</param>
     public GenerarCertificadoCasoDeUso(
         IServicioAffinityApi servicioAffinityApi,
         ICatalogoCertificadosServicio catalogoCertificadosServicio,
@@ -39,7 +43,8 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         IServicioProcesamientoHtml servicioProcesamientoHtml,
         IServicioMarcaAgua servicioMarcaAgua,
         IServicioReemplazoVariables servicioReemplazoVariables,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        ILogger<GenerarCertificadoCasoDeUso>? logger = null)
     {
         _servicioAffinityApi = servicioAffinityApi ?? throw new ArgumentNullException(nameof(servicioAffinityApi));
         _catalogoCertificadosServicio = catalogoCertificadosServicio ?? throw new ArgumentNullException(nameof(catalogoCertificadosServicio));
@@ -48,6 +53,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         _servicioMarcaAgua = servicioMarcaAgua ?? throw new ArgumentNullException(nameof(servicioMarcaAgua));
         _servicioReemplazoVariables = servicioReemplazoVariables ?? throw new ArgumentNullException(nameof(servicioReemplazoVariables));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _logger = logger;
     }
 
     /// <summary>
@@ -68,6 +74,14 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 return Resultado<GenerarCertificadoResponse>.Fallo(
                     "No se encontraron plantillas de certificado configuradas para esta venta. Por favor, contacte al administrador del sistema.");
             }
+
+            _logger?.LogInformation(
+                "[Certificado.PlantillaAffinity] Para descargar esta misma plantilla con el script: client_type_id={ClientTypeId}, plan_id={PlanId}, payment_type_id={PaymentTypeId}",
+                request.idTipoCliente,
+                request.idPlan,
+                request.idTipoPago);
+
+            LogPlantillasDesdeAffinity(plantillas);
 
             var catalogo = await ObtenerCatalogoVariablesAsync(cancellationToken);
             if (catalogo == null)
@@ -134,6 +148,41 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         html = await _servicioImagenes.ProcesarImagenesEnHtmlAsync(html, cancellationToken);
 
         return html;
+    }
+
+    /// <summary>
+    /// Registra cómo llega la plantilla desde Affinity: variables @prm encontradas y fragmento del HTML (cabecera).
+    /// </summary>
+    private void LogPlantillasDesdeAffinity(List<string> plantillas)
+    {
+        const int longitudSnippet = 1200;
+        var regexVariables = new Regex(@"@prm[A-Za-z0-9_]+", RegexOptions.None);
+
+        for (var i = 0; i < plantillas.Count; i++)
+        {
+            var html = plantillas[i] ?? string.Empty;
+            var variables = regexVariables.Matches(html)
+                .Select(m => m.Value)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(v => v, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var variablesTexto = string.Join(", ", variables);
+            var snippet = html.Length <= longitudSnippet ? html : html.Substring(0, longitudSnippet) + "...";
+            var mensaje = $"[Certificado.PlantillaAffinity] Plantilla {i + 1}/{plantillas.Count}: Longitud={html.Length}, Variables: {variablesTexto}";
+
+            _logger?.LogInformation("{Mensaje}", mensaje);
+
+            _loggerEventGrid.Info(
+                mensaje,
+                new Dictionary<string, string>
+                {
+                    { "IndicePlantilla", (i + 1).ToString() },
+                    { "TotalPlantillas", plantillas.Count.ToString() },
+                    { "LongitudHtml", html.Length.ToString() },
+                    { "VariablesPrmEncontradas", variablesTexto },
+                    { "SnippetHtml", snippet }
+                });
+        }
     }
 
     /// <summary>
