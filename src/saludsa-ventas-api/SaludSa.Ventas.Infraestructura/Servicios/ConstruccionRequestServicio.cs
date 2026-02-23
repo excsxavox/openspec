@@ -1,4 +1,5 @@
 using System.Linq;
+using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -15,6 +16,13 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ConstruccionRequestServicio : IConstruccionRequestServicio
 {
+    private readonly ILogger<ConstruccionRequestServicio>? _logger;
+
+    public ConstruccionRequestServicio(ILogger<ConstruccionRequestServicio>? logger = null)
+    {
+        _logger = logger;
+    }
+
     public GenerarCertificadoRequest ConstruirRequestDesdeVenta(DatosRequestEnriquecidoDesdeVenta datos)
     {
         // Determinar qué datos usar para el solicitante (contratante)
@@ -44,14 +52,21 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         string? numeroIdentificacion2 = esBienes && !string.IsNullOrWhiteSpace(datos.AseguradoIdentificacion)
             ? datos.AseguradoIdentificacion
             : numeroIdentificacion2EnPersonas;
-        
+
+        var nombreSolicitante = datosSolicitante.NombresCompletos;
+        _logger?.LogInformation(
+            "[Certificado.Nombres] ConstruirRequestDesdeVenta - NombreSolicitante (NombresCompletos): {NombreSolicitante}, origen: {OrigenSolicitante}; NombreAsegurado (AseguradoNombresCompletos): {NombreAsegurado}, origen: datosAdicionales",
+            nombreSolicitante ?? "(null)",
+            datos.DatosContratante != null ? "DatosContratante" : "DatosTitular",
+            aseguradoNombresCompletos ?? "(null)");
+
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa.HasValue ? (long?)datos.IdEmpresa.Value : null,
             idTipoCliente: datos.IdTipoCliente,
             idPlan: datos.Venta.IdPlan,
             idTipoPago: datos.IdTipoPago,
             IdGrupoProducto: datos.Venta.IdGrupoProducto,
-            NombresCompletos: datosSolicitante.NombresCompletos,
+            NombresCompletos: nombreSolicitante,
             SoloNombres: datosSolicitante.Nombres,
             SoloApellidos: datosSolicitante.Apellidos,
             NumeroIdentificacion: datosSolicitante.NumeroIdentificacion,
@@ -123,13 +138,24 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             ? datos.AseguradoIdentificacion
             : datos.DatosRegistro.IntervinienteFacturacion?.NumeroIdentificacion;
 
+        var nombreSolicitanteConReg = datosSolicitante.NombresCompletos;
+        var origenAsegurado = !contratanteDiferenteTitular && string.IsNullOrWhiteSpace(datos.AseguradoNombresCompletos)
+            ? "fallback DatosSolicitante (contratante==titular)"
+            : "DatosAdicionales (AseguradoNombresCompletos)";
+        _logger?.LogInformation(
+            "[Certificado.Nombres] ConstruirRequestConRegistro - NombreSolicitante (NombresCompletos): {NombreSolicitante}, origen: {OrigenSolicitante}; NombreAsegurado (AseguradoNombresCompletos): {NombreAsegurado}, origen: {OrigenAsegurado}",
+            nombreSolicitanteConReg ?? "(null)",
+            datos.DatosContratante != null ? "DatosContratante" : "DatosTitular",
+            aseguradoNombresCompletos ?? "(null)",
+            origenAsegurado);
+
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa,
             idTipoCliente: datos.DatosRegistro.IdTipoCliente,
             idPlan: datos.Venta.IdPlan,
             idTipoPago: datos.DatosRegistro.IdTipoPago,
             IdGrupoProducto: datos.Venta.IdGrupoProducto,
-            NombresCompletos: datosSolicitante.NombresCompletos,
+            NombresCompletos: nombreSolicitanteConReg,
             SoloNombres: datosSolicitante.Nombres,
             SoloApellidos: datosSolicitante.Apellidos,
             NumeroIdentificacion: datosSolicitante.NumeroIdentificacion,

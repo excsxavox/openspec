@@ -287,7 +287,6 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
     {
         if (string.IsNullOrWhiteSpace(request.NombrePlan))
             return html;
-        var nombrePlan = request.NombrePlan.Trim().ToUpperInvariant();
         var variables = ObtenerVariablesPlanMultirriesgoAMarcar(request);
         if (variables.Count == 0)
             return html;
