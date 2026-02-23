@@ -113,7 +113,8 @@ builder.Services.AddScoped<DependenciasLugarYZonaGrpc>(sp => new DependenciasLug
     sp.GetRequiredService<ObtenerLugarPorIdCasoDeUso>(),
     sp.GetRequiredService<ObtenerLugarPorIdAffinityCasoDeUso>(),
     sp.GetRequiredService<ObtenerZonaPorIdCasoDeUso>(),
-    sp.GetRequiredService<ObtenerZonaPorIdAffinityCasoDeUso>()));
+    sp.GetRequiredService<ObtenerZonaPorIdAffinityCasoDeUso>(),
+    sp.GetRequiredService<ObtenerContextoZonaUsuarioCasoDeUso>()));
 
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);

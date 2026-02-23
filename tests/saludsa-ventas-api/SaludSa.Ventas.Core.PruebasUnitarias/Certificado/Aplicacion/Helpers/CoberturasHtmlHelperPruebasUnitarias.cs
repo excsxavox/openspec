@@ -32,10 +32,10 @@ public class CoberturasHtmlHelperPruebasUnitarias
         var resultado = CoberturasHtmlHelper.ObtenerHtmlCoberturasDesde(planDetalle);
 
         Assert.NotNull(resultado);
-        Assert.DoesNotContain("<thead>", resultado);
-        Assert.DoesNotContain("<th>", resultado);
-        Assert.Contains("<tr>", resultado);
-        Assert.Contains("<td>", resultado);
+        Assert.DoesNotContain("<thead>", resultado, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<th>", resultado, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("<tr>", resultado, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("<td>", resultado, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class CoberturasHtmlHelperPruebasUnitarias
     {
         var coberturas = new List<Cobertura>
         {
-            new() { Nombre = "Cobertura 1", Limite = "1000", AseguradoCubierto = "Sí" },
+            new() { Nombre = "Cobertura 1", Limite = "1000", AseguradoCubierto = "Si" },
             new() { Nombre = "Cobertura 2", Limite = "2000" }
         };
 
@@ -63,8 +63,7 @@ public class CoberturasHtmlHelperPruebasUnitarias
         Assert.Contains("Cobertura 2", resultado);
         Assert.Contains("1000", resultado);
         Assert.Contains("2000", resultado);
-        // WebUtility.HtmlEncode encodes "Sí" as "S&#237;" or similar, so check for the encoded version
-        Assert.True(resultado.Contains("S") && resultado.Contains("í") || resultado.Contains("S&#237;") || resultado.Contains("S&iacute;"));
+        Assert.Contains("Si", resultado);
     }
 
     [Fact]
@@ -105,7 +104,7 @@ public class CoberturasHtmlHelperPruebasUnitarias
         var resultado = CoberturasHtmlHelper.ObtenerHtmlCoberturasDesde(planDetalle);
 
         Assert.NotNull(resultado);
-        Assert.Contains("<tr>", resultado);
+        Assert.Contains("<tr>", resultado, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("<td", resultado);
         Assert.Contains("Cobertura A", resultado);
         Assert.Contains("5000", resultado);
@@ -128,12 +127,30 @@ public class CoberturasHtmlHelperPruebasUnitarias
         Assert.Null(resultado);
     }
 
+    [Fact]
+    public void ObtenerHtmlCoberturasDesde_ConHtmlCoberturasVacioYCoberturasConElementos_DeberiaUsarListaCoberturas()
+    {
+        var planDetalle = new PlanDetalle
+        {
+            Id = 1,
+            Nombre = "Plan",
+            HtmlCoberturas = "",
+            Coberturas = new List<Cobertura> { new() { Nombre = "X", Limite = "1" } }
+        };
+
+        var resultado = CoberturasHtmlHelper.ObtenerHtmlCoberturasDesde(planDetalle);
+
+        Assert.NotNull(resultado);
+        Assert.Contains("X", resultado);
+        Assert.Contains("1", resultado);
+    }
+
     #endregion
 
     #region ExtraerFilasTablaCoberturas
 
     [Fact]
-    public void ExtraerFilasTablaCoberturas_ConHtmlVacio_DeberiaRetornarStringVacio()
+    public void ExtraerFilasTablaCoberturas_ConHtmlVacio_DeberiaRetornarVacio()
     {
         var resultado = CoberturasHtmlHelper.ExtraerFilasTablaCoberturas("");
 
@@ -141,7 +158,7 @@ public class CoberturasHtmlHelperPruebasUnitarias
     }
 
     [Fact]
-    public void ExtraerFilasTablaCoberturas_ConHtmlNull_DeberiaRetornarStringVacio()
+    public void ExtraerFilasTablaCoberturas_ConHtmlNull_DeberiaRetornarVacio()
     {
         var resultado = CoberturasHtmlHelper.ExtraerFilasTablaCoberturas(null!);
 
@@ -235,6 +252,28 @@ public class CoberturasHtmlHelperPruebasUnitarias
         Assert.Contains("Data1", resultado);
         Assert.Contains("Data2", resultado);
         Assert.DoesNotContain("Header", resultado);
+    }
+
+    [Fact]
+    public void ObtenerHtmlCoberturasDesde_ConCoberturaConCaracteresEspeciales_DeberiaCodificarHtml()
+    {
+        var coberturas = new List<Cobertura>
+        {
+            new() { Nombre = "Cobertura <script>", Limite = "100 & 200", AseguradoCubierto = null }
+        };
+        var plan = new PlanDetalle
+        {
+            Id = 1,
+            Nombre = "Plan",
+            Coberturas = coberturas,
+            HtmlCoberturas = null
+        };
+
+        var resultado = CoberturasHtmlHelper.ObtenerHtmlCoberturasDesde(plan);
+
+        Assert.NotNull(resultado);
+        Assert.Contains("&lt;script&gt;", resultado);
+        Assert.Contains("100 &amp; 200", resultado);
     }
 
     #endregion

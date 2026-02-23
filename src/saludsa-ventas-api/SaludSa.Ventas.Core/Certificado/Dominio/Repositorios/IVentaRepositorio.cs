@@ -99,6 +99,7 @@ public record ConsultarVentasFiltros(
     int? IdProducto = null,
     int? IdPlan = null,
     Guid? IdJerarquiaZona = null,
+    IEnumerable<Guid>? IdsJerarquiaZona = null,
     Guid? IdLugar = null,
     decimal? MontoMinimo = null,
     decimal? MontoMaximo = null,
