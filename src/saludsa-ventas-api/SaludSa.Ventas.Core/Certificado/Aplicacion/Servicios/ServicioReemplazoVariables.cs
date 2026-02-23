@@ -257,7 +257,7 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
 
         var nombrePlan = request.NombrePlan.Trim().ToUpperInvariant();
         var variablesMultirriesgo = ObtenerVariablesPlanMultirriesgoAMarcar(request);
-        if (variablesMultirriesgo.Count > 0)
+        if (variablesMultirriesgo.Length > 0)
         {
             foreach (var variable in variablesMultirriesgo)
                 html = html.Replace(variable, "X", StringComparison.OrdinalIgnoreCase);
@@ -288,7 +288,7 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
         if (string.IsNullOrWhiteSpace(request.NombrePlan))
             return html;
         var variables = ObtenerVariablesPlanMultirriesgoAMarcar(request);
-        if (variables.Count == 0)
+        if (variables.Length == 0)
             return html;
         foreach (var variable in variables)
             html = html.Replace(variable, "X", StringComparison.OrdinalIgnoreCase);
@@ -300,46 +300,53 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
     /// La tabla tiene dos filas: "Estructura + contenidos" (CE1/CE2/CE3) y "Contenidos" (SE1/SE2/SE3).
     /// Usa lo que envía el front: IsStructureCovered → CE; solo IsContentCovered → SE. Si no vienen, se infiere del nombre del plan.
     /// </summary>
-    private static IReadOnlyList<string> ObtenerVariablesPlanMultirriesgoAMarcar(GenerarCertificadoRequest request)
+    private static string[] ObtenerVariablesPlanMultirriesgoAMarcar(GenerarCertificadoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.NombrePlan))
             return Array.Empty<string>();
 
         var nombrePlan = request.NombrePlan.Trim().ToUpperInvariant();
+        bool usarFilaContenidos = DeterminarUsarFilaContenidosMultirriesgo(request, nombrePlan);
+        return ObtenerVariablesMultirriesgoPorTipoPlan(nombrePlan, usarFilaContenidos);
+    }
+
+    /// <summary>
+    /// Determina si se usa la fila Contenidos (SE) o Estructura+contenidos (CE).
+    /// Front: IsStructureCovered → CE; solo IsContentCovered → SE. Si no vienen, se infiere del nombre.
+    /// </summary>
+    private static bool DeterminarUsarFilaContenidosMultirriesgo(GenerarCertificadoRequest request, string nombrePlan)
+    {
+        if (request.IsStructureCovered == true)
+            return false; // Estructura + contenidos → CE
+        if (nombrePlan.Contains("CON EDIFICACIÓN", StringComparison.OrdinalIgnoreCase)
+            || nombrePlan.Contains("ESTRUCTURA", StringComparison.OrdinalIgnoreCase))
+            return false; // Nombre indica Estructura+contenidos → CE
+        if (request.IsContentCovered == true)
+            return true; // Solo Contenidos → SE
+        return nombrePlan.Contains("SIN EDIFICACIÓN", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Devuelve el array de variables Multirriesgo según tipo de plan (Full/Medio/Básico) y fila CE o SE.
+    /// </summary>
+    private static string[] ObtenerVariablesMultirriesgoPorTipoPlan(string nombrePlan, bool usarFilaContenidos)
+    {
         const string variableComun = "@prmPlan";
         const string variableComunConCorchetes = "[@prmPlan]";
 
-        // Lo que envía el front: IsStructureCovered = Estructura+contenidos (CE), solo IsContentCovered = Contenidos (SE).
-        // Si el nombre del plan indica "CON EDIFICACIÓN" o "ESTRUCTURA", priorizar CE por si el catálogo no envía bien los flags.
-        bool usarFilaContenidos; // false = fila CE (Estructura+contenidos), true = fila SE (Contenidos)
-        if (request.IsStructureCovered == true)
-            usarFilaContenidos = false; // Estructura + contenidos → CE
-        else if (nombrePlan.Contains("CON EDIFICACIÓN", StringComparison.OrdinalIgnoreCase)
-                 || nombrePlan.Contains("ESTRUCTURA", StringComparison.OrdinalIgnoreCase))
-            usarFilaContenidos = false; // Nombre indica Estructura+contenidos → CE
-        else if (request.IsContentCovered == true)
-            usarFilaContenidos = true;  // Solo Contenidos / Sin edificación → SE
-        else
-            usarFilaContenidos = nombrePlan.Contains("SIN EDIFICACIÓN", StringComparison.OrdinalIgnoreCase); // fallback por nombre
-
         if (nombrePlan.Contains("PLAN FULL"))
-        {
-            if (usarFilaContenidos)
-                return new[] { variableComun, variableComunConCorchetes, "@prmPlanFull", "@prmPlan3", "@prmSE3", "[@prmSE3]" };
-            return new[] { variableComun, variableComunConCorchetes, "@prmPlanFull", "@prmPlan3", "@prmC3", "@prmEC3", "@prmCE3", "[@prmCE3]" };
-        }
+            return usarFilaContenidos
+                ? [variableComun, variableComunConCorchetes, "@prmPlanFull", "@prmPlan3", "@prmSE3", "[@prmSE3]"]
+                : [variableComun, variableComunConCorchetes, "@prmPlanFull", "@prmPlan3", "@prmC3", "@prmEC3", "@prmCE3", "[@prmCE3]"];
         if (nombrePlan.Contains("PLAN MEDIO"))
-        {
-            if (usarFilaContenidos)
-                return new[] { variableComun, variableComunConCorchetes, "@prmPlanMedio", "@prmPlan2", "@prmSE2", "[@prmSE2]" };
-            return new[] { variableComun, variableComunConCorchetes, "@prmPlanMedio", "@prmPlan2", "@prmC2", "@prmEC2", "@prmCE2", "[@prmCE2]" };
-        }
+            return usarFilaContenidos
+                ? [variableComun, variableComunConCorchetes, "@prmPlanMedio", "@prmPlan2", "@prmSE2", "[@prmSE2]"]
+                : [variableComun, variableComunConCorchetes, "@prmPlanMedio", "@prmPlan2", "@prmC2", "@prmEC2", "@prmCE2", "[@prmCE2]"];
         if (nombrePlan.Contains("PLAN BÁSICO") || nombrePlan.Contains("PLAN BASICO"))
-        {
-            if (usarFilaContenidos)
-                return new[] { variableComun, variableComunConCorchetes, "@prmPlanBasico", "@prmPlan1", "@prmSE1", "[@prmSE1]" };
-            return new[] { variableComun, variableComunConCorchetes, "@prmPlanBasico", "@prmPlan1", "@prmC1", "@prmEC1", "@prmCE1", "[@prmCE1]" };
-        }
+            return usarFilaContenidos
+                ? [variableComun, variableComunConCorchetes, "@prmPlanBasico", "@prmPlan1", "@prmSE1", "[@prmSE1]"]
+                : [variableComun, variableComunConCorchetes, "@prmPlanBasico", "@prmPlan1", "@prmC1", "@prmEC1", "@prmCE1", "[@prmCE1]"];
+
         return Array.Empty<string>();
     }
 
@@ -349,7 +356,7 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
     private static string? DeterminarVariablePlanMultirriesgo(GenerarCertificadoRequest request)
     {
         var list = ObtenerVariablesPlanMultirriesgoAMarcar(request);
-        return list.Count > 0 ? list[0] : null;
+        return list.Length > 0 ? list[0] : null;
     }
 
     /// <summary>
