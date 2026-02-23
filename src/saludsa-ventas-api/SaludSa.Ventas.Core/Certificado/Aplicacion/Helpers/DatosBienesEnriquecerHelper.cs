@@ -251,6 +251,8 @@ public static class DatosBienesEnriquecerHelper
             idCliente,
             new ConsultarContactosFiltros(),
             cancellationToken);
+        if (contactos == null)
+            return null;
         foreach (var c in contactos)
         {
             var tel = TelefonosJsonHelper.ObtenerPrimerTelefono(c.Telefonos);
