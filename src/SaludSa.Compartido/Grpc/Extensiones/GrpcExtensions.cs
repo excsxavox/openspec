@@ -44,6 +44,25 @@ public static class GrpcExtensions
     private const string Http2UnencryptedSupportSwitch = "System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport";
 
     /// <summary>
+    /// Indica si la URL apunta a localhost (solo para desarrollo local; no aplicar en entornos desplegados).
+    /// </summary>
+    private static bool EsUrlLocalhost(string grpcUrl)
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl)) return false;
+        try
+        {
+            var uri = new Uri(grpcUrl);
+            var host = uri.Host;
+            return host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+                   || host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Detecta si la aplicaci?n est? ejecut?ndose en ambiente de desarrollo
     /// </summary>
     private static bool EsAmbienteDesarrollo()
@@ -339,19 +358,35 @@ public static class GrpcExtensions
                 "La URL del servicio gRPC de Usuarios es requerida");
         }
 
-        // gRPC-Web sobre HTTP/1.1: forzar versión 1.1 en cada solicitud para evitar HTTP_1_1_REQUIRED
-        var httpClientHandler = new HttpClientHandler();
-        var forceHttp11 = new ForceHttp11Handler(httpClientHandler);
-        var grpcWebHandler = new GrpcWebHandler(GrpcWebMode.GrpcWeb, forceHttp11);
+        // Solo en localhost: gRPC-Web sobre HTTP/1.1 para evitar HTTP_1_1_REQUIRED del servidor en desarrollo.
+        // En entornos desplegados se usa el canal gRPC estándar (HTTP/2) y no se aplica esta configuración.
+        if (EsUrlLocalhost(grpcUrl))
+        {
+            var httpClientHandler = new HttpClientHandler();
+            var forceHttp11 = new ForceHttp11Handler(httpClientHandler);
+            var grpcWebHandler = new GrpcWebHandler(GrpcWebMode.GrpcWeb, forceHttp11);
 
-        services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
+            services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
+            {
+                options.Address = new Uri(grpcUrl);
+            })
+            .ConfigureChannel(options =>
+            {
+                options.HttpHandler = grpcWebHandler;
+            });
+        }
+        else
         {
-            options.Address = new Uri(grpcUrl);
-        })
-        .ConfigureChannel(options =>
-        {
-            options.HttpHandler = grpcWebHandler;
-        });
+            HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+            services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
+            {
+                options.Address = new Uri(grpcUrl);
+            })
+            .ConfigureChannel(options =>
+            {
+                ConfigurarCanalGrpc(options, grpcUrl);
+            });
+        }
 
         // Registrar el wrapper/cliente amigable
         services.AddScoped<IUsuariosGrpcClient, UsuariosGrpcClient>();

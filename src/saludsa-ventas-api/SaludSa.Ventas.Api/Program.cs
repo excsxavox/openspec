@@ -12,10 +12,13 @@ using SaludSa.Ventas.Infraestructura;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Core;
 
-// Habilitar HTTP/2 sin TLS para clientes gRPC que llamen a servicios con URL http:// (ej. Usuarios)
-AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
-
 var builder = WebApplication.CreateBuilder(args);
+
+// Solo en desarrollo local: habilitar HTTP/2 sin TLS para clientes gRPC con URL http:// (ej. Usuarios en localhost)
+if (builder.Environment.IsDevelopment())
+{
+    AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+}
 
 // Métodos auxiliares para reducir complejidad cognitiva
 static void ConfigurarKeyVault(WebApplicationBuilder builder)

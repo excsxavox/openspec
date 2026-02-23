@@ -24,8 +24,11 @@ builder.Configuration.AddKeyVaultIfConfigured();
 // ============================================
 // CONFIGURACIÓN DE KESTREL PARA gRPC (HTTP/2)
 // ============================================
-// Habilitar HTTP/2 sin TLS a nivel de aplicación (requerido para gRPC en desarrollo)
-AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+// Solo en desarrollo local: habilitar HTTP/2 sin TLS (no afecta al entorno desplegado)
+if (builder.Environment.IsDevelopment())
+{
+    AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+}
 
 // Configurar Kestrel para permitir HTTP/1 y HTTP/2 (siempre, no solo en desarrollo)
 // Esto es necesario para que gRPC funcione correctamente
@@ -188,12 +191,19 @@ app.UseAuthorization();
 // SignalR Hub debe estar después de UseRouting()
 app.MapHub<SaludSa.Usuarios.Infraestructura.Servicios.BulkLoadJobHub>("/hubs/bulk-load");
 
-// Habilitar gRPC-Web para clientes que usan HTTP/1.1 (evita HTTP_1_1_REQUIRED)
-app.UseGrpcWeb();
+// Solo en desarrollo local: gRPC-Web sobre HTTP/1.1 (evita HTTP_1_1_REQUIRED). En despliegue se usa gRPC nativo.
+if (app.Environment.IsDevelopment())
+{
+    app.UseGrpcWeb();
+}
 
 // IMPORTANTE: Mapear servicios gRPC ANTES de MapControllers para evitar conflictos
 // gRPC necesita estar en el pipeline antes de los controladores REST
-app.MapGrpcService<UsuariosServicioGrpc>().EnableGrpcWeb();
+var usuariosGrpc = app.MapGrpcService<UsuariosServicioGrpc>();
+if (app.Environment.IsDevelopment())
+{
+    usuariosGrpc.EnableGrpcWeb();
+}
 
 app.MapControllers();
 
