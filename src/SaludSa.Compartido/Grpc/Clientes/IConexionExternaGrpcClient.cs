@@ -42,28 +42,10 @@ public interface IConexionExternaGrpcClient
     /// <summary>
     /// Genera un requerimiento en Affinity API
     /// </summary>
-    /// <param name="companyId">ID de compañía (Affinity Company ID)</param>
-    /// <param name="identificacion">Identificación del cliente</param>
-    /// <param name="clientId">ID del cliente (Affinity Client ID)</param>
-    /// <param name="typeRequirementId">ID del tipo de requerimiento</param>
-    /// <param name="requesterTypeId">ID del tipo de solicitante</param>
-    /// <param name="contractId">ID del contrato</param>
-    /// <param name="relationshipRequester">Relación del solicitante con el titular</param>
-    /// <param name="requesterName">Nombre del solicitante</param>
-    /// <param name="contactPhone">Teléfono de contacto</param>
-    /// <param name="observation">Observaciones (opcional)</param>
+    /// <param name="request">Datos del requerimiento a generar (companyId, identificacion, clientId, etc.)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta gRPC con datos del requerimiento generado</returns>
     Task<GenerarRequerimientoResponse> GenerarRequerimientoAsync(
-        string companyId,
-        string identificacion,
-        string clientId,
-        string typeRequirementId,
-        string requesterTypeId,
-        string contractId,
-        string relationshipRequester,
-        string requesterName,
-        string contactPhone,
-        string observation,
+        GenerarRequerimientoRequest request,
         CancellationToken cancellationToken = default);
 }

@@ -18,6 +18,10 @@
           
           <!-- Excluir atributos generados automáticamente -->
           <ExcludeByAttribute>Obsolete,GeneratedCode,CompilerGenerated</ExcludeByAttribute>
+
+          <!-- Umbral de cobertura: fallar si la cobertura de líneas es menor a 85% -->
+          <Threshold>85</Threshold>
+          <ThresholdType>line</ThresholdType>
         </Configuration>
       </DataCollector>
     </DataCollectors>

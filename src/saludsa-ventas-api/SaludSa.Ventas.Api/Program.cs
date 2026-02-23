@@ -226,7 +226,6 @@ app.UseRouting();
 app.UseAutenticacionJwt();
 
 // Middleware de autorización de permisos
-// app.UseAutorizacionPermisos();
 app.UseAutorizacionPermisos(options =>
 {
     // Agregar ruta pública para testing (solo en desarrollo)

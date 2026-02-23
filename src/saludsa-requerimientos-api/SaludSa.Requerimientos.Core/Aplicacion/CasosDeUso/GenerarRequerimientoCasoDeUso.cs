@@ -1,6 +1,6 @@
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Requerimientos.Core.Aplicacion.Contratos;
 using SaludSa.Requerimientos.Core.Puertos;
 
@@ -13,22 +13,18 @@ public class GenerarRequerimientoCasoDeUso
 {
     private readonly IObtencionDatosEmpresaServicio _obtencionDatosEmpresaServicio;
     private readonly IConexionExternaGrpcClient _conexionExternaGrpcClient;
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     /// <param name="obtencionDatosEmpresaServicio">Servicio para obtener IdAffinity desde IdTenant</param>
     /// <param name="conexionExternaGrpcClient">Cliente gRPC para Conexión Externa</param>
-    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public GenerarRequerimientoCasoDeUso(
         IObtencionDatosEmpresaServicio obtencionDatosEmpresaServicio,
-        IConexionExternaGrpcClient conexionExternaGrpcClient,
-        ILoggerPort loggerEventGrid)
+        IConexionExternaGrpcClient conexionExternaGrpcClient)
     {
         _obtencionDatosEmpresaServicio = obtencionDatosEmpresaServicio ?? throw new ArgumentNullException(nameof(obtencionDatosEmpresaServicio));
         _conexionExternaGrpcClient = conexionExternaGrpcClient ?? throw new ArgumentNullException(nameof(conexionExternaGrpcClient));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -52,18 +48,21 @@ public class GenerarRequerimientoCasoDeUso
 
         var contactPhone = ExtraerTelefonoPrincipal(solicitud.TelefonosContacto);
 
-        var response = await _conexionExternaGrpcClient.GenerarRequerimientoAsync(
-            companyId: idAffinity.ToString(),
-            identificacion: solicitud.Identificacion ?? string.Empty,
-            clientId: solicitud.ClientId?.ToString() ?? string.Empty,
-            typeRequirementId: solicitud.IdCatTipoSolicitud,
-            requesterTypeId: solicitud.IdCatTipoSolicitante,
-            contractId: solicitud.ContractId?.ToString() ?? string.Empty,
-            relationshipRequester: solicitud.RelacionConTitular ?? string.Empty,
-            requesterName: solicitud.NombreSolicitante ?? string.Empty,
-            contactPhone: contactPhone,
-            observation: solicitud.Observacion ?? string.Empty,
-            cancellationToken);
+        var request = new GenerarRequerimientoRequest
+        {
+            CompanyId = idAffinity.ToString(),
+            Identificacion = solicitud.Identificacion ?? string.Empty,
+            ClientId = solicitud.ClientId?.ToString() ?? string.Empty,
+            TypeRequirementId = solicitud.IdCatTipoSolicitud,
+            RequesterTypeId = solicitud.IdCatTipoSolicitante,
+            ContractId = solicitud.ContractId?.ToString() ?? string.Empty,
+            RelationshipRequester = solicitud.RelacionConTitular ?? string.Empty,
+            RequesterName = solicitud.NombreSolicitante ?? string.Empty,
+            ContactPhone = contactPhone,
+            Observation = solicitud.Observacion ?? string.Empty
+        };
+
+        var response = await _conexionExternaGrpcClient.GenerarRequerimientoAsync(request, cancellationToken);
 
         if (!response.Exito)
         {
@@ -89,60 +88,48 @@ public class GenerarRequerimientoCasoDeUso
     /// <exception cref="ValidacionDominioException">Si hay errores de validación</exception>
     private static void ValidarSolicitud(CrearSolicitudSolicitud solicitud, Guid idTenant)
     {
+        ValidarIdTenantEIdentificacion(idTenant, solicitud.Identificacion);
+        ValidarClientIdYContractId(solicitud.ClientId, solicitud.ContractId);
+        ValidarTiposCatalogo(solicitud.IdCatTipoSolicitud, solicitud.IdCatTipoSolicitante);
+        ValidarSolicitanteYTelefonos(solicitud.NombreSolicitante, solicitud.RelacionConTitular, solicitud.TelefonosContacto);
+    }
+
+    private static void ValidarIdTenantEIdentificacion(Guid idTenant, string identificacion)
+    {
         if (idTenant == Guid.Empty)
-        {
             throw new ValidacionDominioException("El IdTenant no puede ser vacío");
-        }
-
-        if (string.IsNullOrWhiteSpace(solicitud.Identificacion))
-        {
+        if (string.IsNullOrWhiteSpace(identificacion))
             throw new ValidacionDominioException("La identificación es requerida");
-        }
+    }
 
-        if (!solicitud.ClientId.HasValue || solicitud.ClientId.Value <= 0)
-        {
+    private static void ValidarClientIdYContractId(int? clientId, int? contractId)
+    {
+        if (!clientId.HasValue || clientId.Value <= 0)
             throw new ValidacionDominioException("El ClientId es requerido y debe ser mayor que cero");
-        }
-
-        if (!solicitud.ContractId.HasValue || solicitud.ContractId.Value <= 0)
-        {
+        if (!contractId.HasValue || contractId.Value <= 0)
             throw new ValidacionDominioException("El ContractId es requerido y debe ser mayor que cero");
-        }
+    }
 
-        if (string.IsNullOrWhiteSpace(solicitud.IdCatTipoSolicitud))
-        {
+    private static void ValidarTiposCatalogo(string idCatTipoSolicitud, string idCatTipoSolicitante)
+    {
+        if (string.IsNullOrWhiteSpace(idCatTipoSolicitud))
             throw new ValidacionDominioException("El IdCatTipoSolicitud es requerido");
-        }
-
-        if (!int.TryParse(solicitud.IdCatTipoSolicitud, out var typeRequirementId) || typeRequirementId <= 0)
-        {
+        if (!int.TryParse(idCatTipoSolicitud, out var typeRequirementId) || typeRequirementId <= 0)
             throw new ValidacionDominioException("El IdCatTipoSolicitud debe ser un número entero válido mayor que cero");
-        }
-
-        if (string.IsNullOrWhiteSpace(solicitud.IdCatTipoSolicitante))
-        {
+        if (string.IsNullOrWhiteSpace(idCatTipoSolicitante))
             throw new ValidacionDominioException("El IdCatTipoSolicitante es requerido");
-        }
-
-        if (!int.TryParse(solicitud.IdCatTipoSolicitante, out var requesterTypeId) || requesterTypeId <= 0)
-        {
+        if (!int.TryParse(idCatTipoSolicitante, out var requesterTypeId) || requesterTypeId <= 0)
             throw new ValidacionDominioException("El IdCatTipoSolicitante debe ser un número entero válido mayor que cero");
-        }
+    }
 
-        if (string.IsNullOrWhiteSpace(solicitud.NombreSolicitante))
-        {
+    private static void ValidarSolicitanteYTelefonos(string nombreSolicitante, string relacionConTitular, List<TelefonoContactoDto> telefonosContacto)
+    {
+        if (string.IsNullOrWhiteSpace(nombreSolicitante))
             throw new ValidacionDominioException("El NombreSolicitante es requerido");
-        }
-
-        if (string.IsNullOrWhiteSpace(solicitud.RelacionConTitular))
-        {
+        if (string.IsNullOrWhiteSpace(relacionConTitular))
             throw new ValidacionDominioException("La RelacionConTitular es requerida");
-        }
-
-        if (solicitud.TelefonosContacto == null || solicitud.TelefonosContacto.Count == 0)
-        {
+        if (telefonosContacto == null || telefonosContacto.Count == 0)
             throw new ValidacionDominioException("Debe proporcionar al menos un teléfono de contacto");
-        }
     }
 
     /// <summary>
@@ -158,7 +145,7 @@ public class GenerarRequerimientoCasoDeUso
             return string.Empty;
         }
 
-        var telefonoPrincipal = telefonos.FirstOrDefault(t => t.EsPrincipal) ?? telefonos.First();
+        var telefonoPrincipal = telefonos.FirstOrDefault(t => t.EsPrincipal) ?? telefonos[0];
 
         return $"{telefonoPrincipal.IdCatCodigoPais}{telefonoPrincipal.NumeroTelefono}";
     }

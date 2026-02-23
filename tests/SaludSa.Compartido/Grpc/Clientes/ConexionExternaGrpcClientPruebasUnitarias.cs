@@ -547,4 +547,148 @@ public class ConexionExternaGrpcClientPruebasUnitarias
     }
 
     #endregion
+
+    #region GenerarRequerimientoAsync
+
+    [Fact]
+    public async Task GenerarRequerimientoAsync_ConRequestValido_DeberiaRetornarRespuesta()
+    {
+        // Arrange
+        var request = new GenerarRequerimientoRequest
+        {
+            CompanyId = "9",
+            Identificacion = "1306753698",
+            ClientId = "1",
+            TypeRequirementId = "1",
+            RequesterTypeId = "1",
+            ContractId = "100",
+            RelationshipRequester = "Titular",
+            RequesterName = "Juan Perez",
+            ContactPhone = "593999999999",
+            Observation = "Observacion"
+        };
+        var respuestaEsperada = new GenerarRequerimientoResponse
+        {
+            Exito = true,
+            Mensaje = "Requerimiento generado",
+            Requerimiento = new GenerarRequerimientoDto { RequirementFlowEventId = 1 }
+        };
+
+        _mockClienteGrpc
+            .Setup(c => c.GenerarRequerimientoAsync(
+                It.Is<GenerarRequerimientoRequest>(r =>
+                    r.CompanyId == request.CompanyId &&
+                    r.Identificacion == request.Identificacion &&
+                    r.ClientId == request.ClientId),
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(new AsyncUnaryCall<GenerarRequerimientoResponse>(
+                Task.FromResult(respuestaEsperada),
+                Task.FromResult(new Metadata()),
+                () => Status.DefaultSuccess,
+                () => new Metadata(),
+                () => { }));
+
+        // Act
+        var resultado = await _cliente.GenerarRequerimientoAsync(request);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.True(resultado.Exito);
+        Assert.NotNull(resultado.Requerimiento);
+        Assert.Equal(1, resultado.Requerimiento.RequirementFlowEventId);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimientoAsync_ConRpcException_DeberiaLoggearYPropagarExcepcion()
+    {
+        // Arrange
+        var request = new GenerarRequerimientoRequest
+        {
+            CompanyId = "9",
+            Identificacion = "1306753698",
+            ClientId = "1",
+            TypeRequirementId = "1"
+        };
+        var rpcException = new RpcException(new Status(StatusCode.Internal, "Error interno"));
+
+        _mockClienteGrpc
+            .Setup(c => c.GenerarRequerimientoAsync(
+                It.IsAny<GenerarRequerimientoRequest>(),
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(new AsyncUnaryCall<GenerarRequerimientoResponse>(
+                Task.FromException<GenerarRequerimientoResponse>(rpcException),
+                Task.FromResult(new Metadata()),
+                () => rpcException.Status,
+                () => new Metadata(),
+                () => { }));
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<RpcException>(() =>
+            _cliente.GenerarRequerimientoAsync(request));
+
+        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        _mockLogger.Verify(
+            l => l.Error(
+                "Error gRPC al generar requerimiento",
+                It.Is<Exception>(e => e == rpcException),
+                It.Is<Dictionary<string, string>>(d =>
+                    d.ContainsKey("IdCompania") &&
+                    d.ContainsKey("Identificacion") &&
+                    d.ContainsKey("ClientId") &&
+                    d.ContainsKey("TypeRequirementId") &&
+                    d.ContainsKey("Status") &&
+                    d["IdCompania"] == request.CompanyId &&
+                    d["Identificacion"] == request.Identificacion)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimientoAsync_ConExcepcionGenerica_DeberiaLoggearYPropagarExcepcion()
+    {
+        // Arrange
+        var request = new GenerarRequerimientoRequest
+        {
+            CompanyId = "9",
+            Identificacion = "1306753698",
+            ClientId = "1",
+            TypeRequirementId = "1"
+        };
+        var excepcion = new InvalidOperationException("Error inesperado");
+
+        _mockClienteGrpc
+            .Setup(c => c.GenerarRequerimientoAsync(
+                It.IsAny<GenerarRequerimientoRequest>(),
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(new AsyncUnaryCall<GenerarRequerimientoResponse>(
+                Task.FromException<GenerarRequerimientoResponse>(excepcion),
+                Task.FromResult(new Metadata()),
+                () => Status.DefaultSuccess,
+                () => new Metadata(),
+                () => { }));
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _cliente.GenerarRequerimientoAsync(request));
+
+        Assert.Equal("Error inesperado", ex.Message);
+        _mockLogger.Verify(
+            l => l.Error(
+                "Error inesperado al generar requerimiento desde gRPC",
+                It.Is<Exception>(e => e == excepcion),
+                It.Is<Dictionary<string, string>>(d =>
+                    d.ContainsKey("IdCompania") &&
+                    d.ContainsKey("Identificacion") &&
+                    d.ContainsKey("ClientId") &&
+                    d.ContainsKey("TypeRequirementId") &&
+                    d["IdCompania"] == request.CompanyId)),
+            Times.Once);
+    }
+
+    #endregion
 }

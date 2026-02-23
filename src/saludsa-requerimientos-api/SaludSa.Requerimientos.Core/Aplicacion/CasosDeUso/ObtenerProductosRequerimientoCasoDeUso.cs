@@ -1,6 +1,5 @@
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Requerimientos.Core.Aplicacion.Contratos;
 using SaludSa.Requerimientos.Core.Puertos;
 
@@ -13,22 +12,18 @@ public class ObtenerProductosRequerimientoCasoDeUso
 {
     private readonly IObtencionDatosEmpresaServicio _obtencionDatosEmpresaServicio;
     private readonly IConexionExternaGrpcClient _conexionExternaGrpcClient;
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso
     /// </summary>
     /// <param name="obtencionDatosEmpresaServicio">Servicio para obtener IdAffinity desde IdTenant</param>
     /// <param name="conexionExternaGrpcClient">Cliente gRPC para Conexión Externa</param>
-    /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public ObtenerProductosRequerimientoCasoDeUso(
         IObtencionDatosEmpresaServicio obtencionDatosEmpresaServicio,
-        IConexionExternaGrpcClient conexionExternaGrpcClient,
-        ILoggerPort loggerEventGrid)
+        IConexionExternaGrpcClient conexionExternaGrpcClient)
     {
         _obtencionDatosEmpresaServicio = obtencionDatosEmpresaServicio ?? throw new ArgumentNullException(nameof(obtencionDatosEmpresaServicio));
         _conexionExternaGrpcClient = conexionExternaGrpcClient ?? throw new ArgumentNullException(nameof(conexionExternaGrpcClient));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>

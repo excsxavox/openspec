@@ -154,34 +154,11 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
 
     /// <inheritdoc />
     public async Task<GenerarRequerimientoResponse> GenerarRequerimientoAsync(
-        string companyId,
-        string identificacion,
-        string clientId,
-        string typeRequirementId,
-        string requesterTypeId,
-        string contractId,
-        string relationshipRequester,
-        string requesterName,
-        string contactPhone,
-        string observation,
+        GenerarRequerimientoRequest request,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var request = new GenerarRequerimientoRequest
-            {
-                CompanyId = companyId,
-                Identificacion = identificacion,
-                ClientId = clientId,
-                TypeRequirementId = typeRequirementId,
-                RequesterTypeId = requesterTypeId,
-                ContractId = contractId,
-                RelationshipRequester = relationshipRequester,
-                RequesterName = requesterName,
-                ContactPhone = contactPhone,
-                Observation = observation ?? string.Empty
-            };
-
             return await _cliente.GenerarRequerimientoAsync(request, cancellationToken: cancellationToken);
         }
         catch (RpcException ex)
@@ -191,10 +168,10 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { CLAVE_LOG_ID_COMPANIA, companyId },
-                    { CLAVE_LOG_IDENTIFICACION, identificacion },
-                    { CLAVE_LOG_CLIENT_ID, clientId },
-                    { CLAVE_LOG_TYPE_REQUIREMENT_ID, typeRequirementId },
+                    { CLAVE_LOG_ID_COMPANIA, request.CompanyId },
+                    { CLAVE_LOG_IDENTIFICACION, request.Identificacion },
+                    { CLAVE_LOG_CLIENT_ID, request.ClientId },
+                    { CLAVE_LOG_TYPE_REQUIREMENT_ID, request.TypeRequirementId },
                     { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
                 });
             throw;
@@ -206,10 +183,10 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                 ex,
                 new Dictionary<string, string>
                 {
-                    { CLAVE_LOG_ID_COMPANIA, companyId },
-                    { CLAVE_LOG_IDENTIFICACION, identificacion },
-                    { CLAVE_LOG_CLIENT_ID, clientId },
-                    { CLAVE_LOG_TYPE_REQUIREMENT_ID, typeRequirementId }
+                    { CLAVE_LOG_ID_COMPANIA, request.CompanyId },
+                    { CLAVE_LOG_IDENTIFICACION, request.Identificacion },
+                    { CLAVE_LOG_CLIENT_ID, request.ClientId },
+                    { CLAVE_LOG_TYPE_REQUIREMENT_ID, request.TypeRequirementId }
                 });
             throw;
         }

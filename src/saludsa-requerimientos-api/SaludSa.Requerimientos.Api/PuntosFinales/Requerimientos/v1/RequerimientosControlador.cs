@@ -29,6 +29,9 @@ public class RequerimientosControlador : ControllerBase
     private const string ClaveMensaje = "Mensaje";
     private const string ClaveError = "Error";
 
+    private const string MensajeTokenSinIdTenant = "El token JWT no contiene el claim id_compania (IdTenant)";
+    private const string MensajeTokenInvalido = "Token inválido o no proporcionado";
+
     private const string AccionCrearRequerimiento = "CrearRequerimiento";
     private const string AccionConsultarRequerimientos = "ConsultarRequerimientos";
     private const string AccionObtenerProductosRequerimiento = "ObtenerProductosRequerimiento";
@@ -143,9 +146,9 @@ public class RequerimientosControlador : ControllerBase
                     {
                         { ClaveAccion, AccionCrearRequerimiento },
                         { ClaveError, ErrorAutenticacion },
-                        { ClaveMensaje, "El token JWT no contiene el claim id_compania (IdTenant)" }
+                        { ClaveMensaje, MensajeTokenSinIdTenant }
                     });
-                var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { "El token JWT no contiene el claim id_compania (IdTenant)" });
+                var respuesta = RespuestaApi.Error(401, MensajeTokenInvalido, new List<string> { MensajeTokenSinIdTenant });
                 return this.Respuesta(respuesta);
             }
 
@@ -167,7 +170,7 @@ public class RequerimientosControlador : ControllerBase
                     { ClaveError, ErrorAutenticacion },
                     { ClaveMensaje, mensaje }
                 });
-            var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { mensaje });
+            var respuesta = RespuestaApi.Error(401, MensajeTokenInvalido, new List<string> { mensaje });
             return this.Respuesta(respuesta);
         }
         catch (ValidacionDominioException ex)
@@ -334,7 +337,7 @@ public class RequerimientosControlador : ControllerBase
                     { ClaveError, ErrorAutenticacion },
                     { ClaveMensaje, mensaje }
                 });
-            var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { mensaje });
+            var respuesta = RespuestaApi.Error(401, MensajeTokenInvalido, new List<string> { mensaje });
             return this.Respuesta(respuesta);
         }
         catch (Exception ex)
@@ -429,9 +432,9 @@ public class RequerimientosControlador : ControllerBase
                     {
                         { ClaveAccion, AccionObtenerProductosRequerimiento },
                         { ClaveError, ErrorAutenticacion },
-                        { ClaveMensaje, "El token JWT no contiene el claim id_compania (IdTenant)" }
+                        { ClaveMensaje, MensajeTokenSinIdTenant }
                     });
-                var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { "El token JWT no contiene el claim id_compania (IdTenant)" });
+                var respuesta = RespuestaApi.Error(401, MensajeTokenInvalido, new List<string> { MensajeTokenSinIdTenant });
                 return this.Respuesta(respuesta);
             }
 
@@ -469,7 +472,7 @@ public class RequerimientosControlador : ControllerBase
                     { ClaveError, ErrorAutenticacion },
                     { ClaveMensaje, mensaje }
                 });
-            var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { mensaje });
+            var respuesta = RespuestaApi.Error(401, MensajeTokenInvalido, new List<string> { mensaje });
             return this.Respuesta(respuesta);
         }
         catch (ValidacionDominioException ex)

@@ -152,7 +152,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
 
             // Deserializar la respuesta con el wrapper
             var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido);
-            var responsePreview = contenidoString.Length > 1000 ? contenidoString.Substring(0, 1000) + "..." : contenidoString;
+            var responsePreview = contenidoString.Length > 1000 ? string.Concat(contenidoString.AsSpan(0, 1000), "...") : contenidoString;
 
             _logger.Info(
                 "Respuesta recibida de Affinity CustomerSupport API",
