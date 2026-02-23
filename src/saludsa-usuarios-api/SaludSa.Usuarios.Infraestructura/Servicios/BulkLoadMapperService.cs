@@ -9,9 +9,9 @@ using System.Text.Json;
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
 
 /// <summary>
-/// Servicio para mapear FilaCargaMasivaDto a CrearUsuarioSolicitud
+/// Servicio para mapear FilaCargaMasivaDto a CrearUsuarioSolicitud.
 /// </summary>
-public class BulkLoadMapperService
+public class BulkLoadMapperService : IBulkLoadMapperService
 {
     private static readonly JsonSerializerOptions JsonOptionsCaseInsensitive = new JsonSerializerOptions
     {

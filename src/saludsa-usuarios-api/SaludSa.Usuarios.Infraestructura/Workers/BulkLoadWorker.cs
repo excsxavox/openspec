@@ -246,15 +246,6 @@ public class BulkLoadWorker : BackgroundService
         int FilasExitosas = 0,
         int FilasConErrores = 0);
 
-    private sealed record ProcesarFilasValidadasContext(
-        BulkLoadJob Job,
-        IBulkLoadJobRepositorio JobRepositorio,
-        BulkLoadServiceBusService ServiceBusService,
-        BulkLoadMapperService MapperService,
-        CrearUsuarioCasoDeUso CrearUsuarioCasoDeUso,
-        List<ProgresoPasoDto> PasosProgreso,
-        ILogger<BulkLoadWorker> Logger);
-
     private sealed record ValidarFilasExcelContext(
         BulkLoadJob Job,
         IBulkLoadJobRepositorio JobRepositorio,

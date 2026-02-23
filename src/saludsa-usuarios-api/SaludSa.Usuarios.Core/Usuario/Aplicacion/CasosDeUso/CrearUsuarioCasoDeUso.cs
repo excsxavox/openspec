@@ -1,5 +1,6 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
@@ -16,9 +17,9 @@ using Lugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar;
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para crear un nuevo usuario según el prompt
+/// Caso de uso para crear un nuevo usuario según el prompt.
 /// </summary>
-public partial class CrearUsuarioCasoDeUso
+public partial class CrearUsuarioCasoDeUso : ICrearUsuarioCasoDeUso
 {
     private const string UsuarioSistema = "sistema";
     
