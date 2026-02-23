@@ -27,6 +27,8 @@ service UsuariosGrpc {
   rpc ObtenerZonaPorId (ObtenerZonaPorIdSolicitud) returns (ZonaRespuestaGrpc);
   // Obtiene una zona por su IdAffinity (tabla JerarquiaZonas)
   rpc ObtenerZonaPorIdAffinity (ObtenerZonaPorIdAffinitySolicitud) returns (ZonaRespuestaGrpc);
+  // Obtiene el contexto de zona del usuario para filtrar ventas por jerarquía (id_zona, es_ultimo_nivel, ids_zonas_visibles)
+  rpc ObtenerContextoZonaUsuario (ObtenerContextoZonaUsuarioSolicitud) returns (ObtenerContextoZonaUsuarioRespuesta);
 }
 
 // Solicitud para obtener usuario por correo
@@ -123,4 +125,16 @@ message ZonaRespuestaGrpc {
   string ruta_zona = 6;
   int32 nivel = 7;
   bool activo = 8;
+}
+
+// Solicitud para obtener contexto de zona del usuario (jerarquía para filtrado de ventas)
+message ObtenerContextoZonaUsuarioSolicitud {
+  string id_usuario = 1;
+}
+
+// Respuesta con contexto de zona: si es_ultimo_nivel el usuario solo ve sus ventas; si no, ve ventas de ids_zonas_visibles
+message ObtenerContextoZonaUsuarioRespuesta {
+  string id_zona = 1;                    // GUID de la zona del usuario (vacío si no tiene)
+  bool es_ultimo_nivel = 2;               // true = solo ve sus ventas (filtrar por IdVendedor)
+  repeated string ids_zonas_visibles = 3; // Zona del usuario + zonas hijas (para filtrar ventas por jerarquía)
 }

@@ -557,15 +557,21 @@ public class ReporteTotalItemDto
     public string? TitularPagador { get; set; }            // TIT.TITULAR_NOMBRE
 
     /// <summary>
-    /// Nombre del producto (oculto)
+    /// Nombre del grupo de producto
     /// </summary>
-    [property: ExcelColumn(Hidden = true)]
-    public string? Producto { get; set; }                   // PRO.CMP_PRODUCTO (oculto)
+    [property: ExcelColumn(Name = "GRUPO DE PRODUCTO", Order = 17)]
+    public string? GrupoProducto { get; set; }              // HECHOS.GRUPO_PRODUCTO
+
+    /// <summary>
+    /// Nombre del producto
+    /// </summary>
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 18)]
+    public string? Producto { get; set; }                   // HECHOS.PRODUCTO
 
     /// <summary>
     /// Nombre del plan de producto
     /// </summary>
-    [property: ExcelColumn(Name = "PLAN", Order = 17)]
+    [property: ExcelColumn(Name = "PLAN", Order = 19)]
     public string? PlanProducto { get; set; }               // PRO.CMP_PLAN_PRODUCTO
 
     /// <summary>
@@ -578,19 +584,19 @@ public class ReporteTotalItemDto
     /// <summary>
     /// Fecha en que se digitalizó el contrato (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)
     /// </summary>
-    [property: ExcelColumn(Name = "FECHA DIGITALIZACIÓN", Order = 18)]
+    [property: ExcelColumn(Name = "FECHA DIGITALIZACIÓN", Order = 20)]
     public string? FechaDigitalizacion { get; set; }        // HECHOS.FECHA_DIGITALIZACION
 
     /// <summary>
     /// Monto total de valores devueltos
     /// </summary>
-    [property: ExcelColumn(Name = "VALORES DEVUELTOS", Order = 19)]
+    [property: ExcelColumn(Name = "VALORES DEVUELTOS", Order = 21)]
     public decimal? ValoresDevueltos { get; set; }         // DEV.VALORES_DEVUELTOS
 
     /// <summary>
     /// Última fecha en que se realizó una devolución (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)
     /// </summary>
-    [property: ExcelColumn(Name = "ÚLTIMA FECHA DE DEVOLUCIÓN", Order = 20)]
+    [property: ExcelColumn(Name = "ÚLTIMA FECHA DE DEVOLUCIÓN", Order = 22)]
     public string? UltimaFechaDevolucion { get; set; }      // DEV.ULTIMA_FECHA_DEVOLUCION
 }
 

@@ -1,6 +1,7 @@
 using AutoMapper;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Utilities.Mapping;
 
 namespace Reportes.Infraestructura.Mapping;
@@ -21,6 +22,10 @@ public class ReporteCancelacionesMappingProfile : Profile
             // Mapeo automático de DateTime? a string? para todas las propiedades con el mismo nombre
             // Esto mapea automáticamente: FechaVenta, FechaRegistro
             .AutoMapDateTimeToString()
+
+            // Cuando el plan es "PRODUCTO SIN PLAN", mostrar el nombre del producto en su lugar
+            .ForMember(dest => dest.CmpPlanProducto, opt => opt.MapFrom(src =>
+                PlanHelper.NormalizarPlanProducto(src.CmpPlanProducto, src.CmpProducto)))
 
             // Mapear DescripcionJson para procesamiento de columnas dinámicas en Excel
             .ForMember(dest => dest.DescripcionJson, opt => opt.MapFrom(src => src.DescripcionJson))

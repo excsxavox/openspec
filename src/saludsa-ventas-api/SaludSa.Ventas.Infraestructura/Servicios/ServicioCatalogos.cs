@@ -345,14 +345,20 @@ public class ServicioCatalogos : IServicioCatalogos
                 .GroupBy(p => (int)p.Id)
                 .ToDictionary(
                     g => g.Key,
-                    g => new PlanCompletoInfo
+                    g =>
                     {
-                        PlanId = g.First().Id,
-                        PlanNombre = g.First().Name ?? string.Empty,
-                        ProductoId = g.First().ProductId,
-                        ProductoNombre = g.First().ProductName,
-                        GrupoProductoId = g.First().ProductGroupId,
-                        GrupoProductoNombre = g.First().ProductGroupName
+                        var plan = g.First();
+                        var nombreRaw = plan.Name ?? string.Empty;
+                        var nombreCorregido = NormalizarNombrePlanParaListado(nombreRaw);
+                        return new PlanCompletoInfo
+                        {
+                            PlanId = plan.Id,
+                            PlanNombre = nombreCorregido,
+                            ProductoId = plan.ProductId,
+                            ProductoNombre = plan.ProductName,
+                            GrupoProductoId = plan.ProductGroupId,
+                            GrupoProductoNombre = plan.ProductGroupName
+                        };
                     });
 
             return planesDict;
@@ -369,6 +375,37 @@ public class ServicioCatalogos : IServicioCatalogos
                 });
             return new Dictionary<int, PlanCompletoInfo>();
         }
+    }
+
+    /// <summary>
+    /// Corrige el nombre del plan para el listado de ventas: reemplaza CONTENIDO por ESTRUCTURA
+    /// cuando el catálogo envía el nombre incorrecto, y normaliza MENSUAL/ANUAL para consistencia.
+    /// </summary>
+    /// <param name="nombrePlan">Nombre del plan tal como viene del catálogo.</param>
+    /// <returns>Nombre corregido para mostrar en listados.</returns>
+    private static string NormalizarNombrePlanParaListado(string nombrePlan)
+    {
+        if (string.IsNullOrWhiteSpace(nombrePlan))
+            return string.Empty;
+
+        var resultado = nombrePlan;
+
+        // Corregir nombre: cuando el catálogo envía "CONTENIDO" pero el plan es de tipo estructura
+        resultado = resultado
+            .Replace("CONTENIDO", "ESTRUCTURA", StringComparison.Ordinal)
+            .Replace("Contenido", "ESTRUCTURA", StringComparison.Ordinal)
+            .Replace("contenido", "ESTRUCTURA", StringComparison.Ordinal);
+
+        // Normalizar periodicidad en el nombre para que MENSUAL y ANUAL se reciban y muestren correctamente
+        resultado = resultado
+            .Replace("Monthly", "MENSUAL", StringComparison.OrdinalIgnoreCase)
+            .Replace("Mensual", "MENSUAL", StringComparison.Ordinal)
+            .Replace("mensual", "MENSUAL", StringComparison.Ordinal)
+            .Replace("Annual", "ANUAL", StringComparison.OrdinalIgnoreCase)
+            .Replace("Anual", "ANUAL", StringComparison.Ordinal)
+            .Replace("anual", "ANUAL", StringComparison.Ordinal);
+
+        return resultado;
     }
 
     public async Task<(Dictionary<Guid, string> NombresZonas, Dictionary<Guid, string> NombresLugares)> ObtenerNombresZonificacionAsync(

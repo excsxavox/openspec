@@ -1,6 +1,7 @@
 using AutoMapper;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Utilities.Mapping;
 using SaludSa.Compartido.Utilities.Fecha;
 
@@ -25,7 +26,7 @@ public class ReporteDigitalizacionMappingProfile : Profile
                 Sponsor: src.Sponsor,
                 Sucursal: src.Sucursal,
                 Producto: src.Producto,
-                Plan: src.Plan
+                Plan: PlanHelper.NormalizarPlanProducto(src.Plan, src.Producto)
             ));
     }
 }

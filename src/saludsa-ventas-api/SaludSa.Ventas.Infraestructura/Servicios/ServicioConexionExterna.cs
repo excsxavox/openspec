@@ -103,7 +103,7 @@ public class ServicioConexionExterna : IServicioConexionExterna
         {
             var httpClient = CrearHttpClient();
             var conexionExternaBaseUrl = ObtenerBaseUrlConexionExterna();
-            var endpointConexionExterna = $"{conexionExternaBaseUrl}api/conexion-externa/v1/llamar";
+            var endpointConexionExterna = $"{conexionExternaBaseUrl.TrimEnd('/')}/api/conexion-externa/v1/llamar";
 
             // Construir el request para la API de conexión externa
             var request = new
@@ -224,14 +224,8 @@ public class ServicioConexionExterna : IServicioConexionExterna
                 "Debe venir de Key Vault: ConexionExternaApi--BaseUrl o configurarse en appsettings.json");
         }
 
-        // Normalizar la URL base asegurando que termine con '/'
-        var normalizedUrl = baseUrl.TrimEnd();
-        if (!normalizedUrl.EndsWith('/'))
-        {
-            normalizedUrl += '/';
-        }
-
-        return normalizedUrl;
+        // Normalizar la URL base sin barra final para evitar doble barra al concatenar con /api/...
+        return baseUrl.TrimEnd().TrimEnd('/');
     }
 
     /// <summary>

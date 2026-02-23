@@ -160,7 +160,7 @@ public class ReportesDbContext : DbContext
 
         modelBuilder.Entity<DimProducto>(entity =>
         {
-            entity.ToTable("sl_rp_dim_productos");
+            entity.ToTable("sl_rp_dim_producto");
             if (Database.IsInMemory())
             {
                 entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();

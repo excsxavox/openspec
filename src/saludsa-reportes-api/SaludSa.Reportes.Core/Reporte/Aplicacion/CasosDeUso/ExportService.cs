@@ -120,6 +120,7 @@ public class ExportService : IExportService
         {
             var provider = ObtenerProveedorDatos<TRequest, TItem>(tipoReporte);
             var filtros = DeserializarFiltros<TRequest>(request.Filtros);
+
             var datos = await provider.ObtenerDatosAsync(filtros, cancellationToken);
 
             var (nombreSponsor, logo) = await ObtenerDatosSponsor(request, filtros, cancellationToken);
@@ -127,6 +128,7 @@ public class ExportService : IExportService
             var fechaHasta = ExtraerFechaHasta<TRequest>(filtros);
 
             var contexto = new ContextoConstruccionReporte(nombreSponsor, logo, fechaDesde, fechaHasta);
+
             var archivoBytes = await ConstruirReporteConBuilderAsync(
                 tipoReporte,
                 request,
@@ -138,7 +140,7 @@ public class ExportService : IExportService
         }
         catch (Exception ex)
         {
-            _logger?.Error($"Error al exportar reporte {tipoReporte}: {ex.Message}", ex);
+            _logger?.Error($"Error al exportar reporte {tipoReporte}: {ex.Message}", ex, new Dictionary<string, string> { { "TipoReporte", tipoReporte.ToString() }, { "Mensaje", ex.Message } });
 
             // Relanzar la excepción con contexto adicional sobre el tipo de reporte
             throw new InvalidOperationException(
@@ -211,7 +213,17 @@ public class ExportService : IExportService
 
         // Extraer y establecer filtros de productos, grupo de productos, plan y zonificación para la fila 5
         // Resuelve IDs a nombres usando tabla Lugares/JerarquiaZonas (IdAffinity) cuando el frontend solo envía códigos
+        _logger?.Info($"Extrayendo filtros productos/zonificación para {tipoReporte}", new Dictionary<string, string>
+        {
+            { "TipoReporte", tipoReporte.ToString() },
+            { "Paso", "4a_AntesExtraerFiltrosProductos" }
+        });
         var (grupoProductos, productos, plan, filtrosZonificacion) = await ExtraerFiltrosProductosYZonificacionAsync(request.Filtros, cancellationToken);
+        _logger?.Info($"Filtros extraídos para {tipoReporte}", new Dictionary<string, string>
+        {
+            { "TipoReporte", tipoReporte.ToString() },
+            { "Paso", "4b_DespuesExtraerFiltrosProductos" }
+        });
         builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, filtrosZonificacion);
 
         // Procesar columnas dinámicas si el tipo de reporte lo requiere

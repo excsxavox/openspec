@@ -30,30 +30,167 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
 
         var urlBaseCdn = _servicioImagenes.ObtenerUrlBaseCdn() ?? string.Empty;
         var diccionario = ConstructorDiccionarioVariables.Construir(request, urlBaseCdn);
-        var resultado = html;
 
-        var codigosOrdenados = catalogo.Variables
+        // Resolver todos los valores una sola vez (evita que un valor con @ sea reemplazado por otra variable del catálogo, p. ej. @saludsa dentro del email)
+        var valoresResueltos = diccionario
+            .Where(kvp => !EsVariableDePlan(kvp.Key))
+            .ToDictionary(kvp => kvp.Key, kvp => kvp.Value(), StringComparer.OrdinalIgnoreCase);
+
+        const string PREFIJO_PLACEHOLDER = "{{CERT_PLH_";
+        const string SUFIJO_PLACEHOLDER = "_PLH}}";
+
+        var todasLasVariables = ObtenerTodasLasVariablesOrdenadas(catalogo, diccionario);
+        var (resultadoPaso1, reemplazosPaso2) = AplicarPlaceholdersOpacos(html, todasLasVariables, valoresResueltos, PREFIJO_PLACEHOLDER, SUFIJO_PLACEHOLDER);
+
+        var resultado = MarcarVariablesPlan(resultadoPaso1, request);
+        resultado = AplicarValoresPlaceholders(resultado, reemplazosPaso2, valoresResueltos, PREFIJO_PLACEHOLDER, SUFIJO_PLACEHOLDER);
+
+        // Limpieza: si la plantilla tenía @prmdireccion seguido de "empresa" (sin espacio), queda "Valorempresa"; quitar el sufijo erróneo
+        resultado = QuitarSufijoEmpresaPegadoADireccion(resultado, request.SolicitanteDireccion);
+        resultado = QuitarSufijoEmpresaPegadoAIdentificacion(resultado, request.NumeroIdentificacion, request.NumeroIdentificacion2);
+
+        // Cualquier placeholder residual se reemplaza por el texto interior, salvo el caso "SolicitanteDireccion+1" que debe mostrar DireccionAsegurada
+        resultado = ReemplazoPlaceholderResidualRegex().Replace(resultado, match =>
+        {
+            var interior = match.Groups[1].Value;
+            var solicitanteMasUno = (request.SolicitanteDireccion ?? "") + "1";
+            if (!string.IsNullOrEmpty(request.DireccionAsegurada) &&
+                string.Equals(interior, solicitanteMasUno, StringComparison.OrdinalIgnoreCase))
+                return request.DireccionAsegurada;
+            return interior;
+        });
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Obtiene la lista de códigos de variable (activas del catálogo + del diccionario no inactivas) ordenada por longitud descendente.
+    /// </summary>
+    private static List<string> ObtenerTodasLasVariablesOrdenadas(
+        CatalogoCompleto catalogo,
+        IReadOnlyDictionary<string, Func<string>> diccionario)
+    {
+        var codigosCatalogoActivas = catalogo.Variables
             .Where(v => v.EstaActiva)
-            .OrderByDescending(v => v.CodigoVariable.Length)
             .Select(v => ConstructorDiccionarioVariables.NormalizarCodigoVariable(v.CodigoVariable))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
+        var codigosCatalogoInactivas = catalogo.Variables
+            .Where(v => !v.EstaActiva)
+            .Select(v => ConstructorDiccionarioVariables.NormalizarCodigoVariable(v.CodigoVariable))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return codigosCatalogoActivas
+            .Union(diccionario.Keys.Where(k => !codigosCatalogoInactivas.Contains(k)), StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(x => x.Length)
+            .ToList();
+    }
 
-        foreach (var codigo in codigosOrdenados)
+    /// <summary>
+    /// Reemplaza cada variable por un placeholder opaco (índice) para que nombres cortos no matcheen dentro de largos.
+    /// </summary>
+    private static (string Resultado, List<(string Placeholder, string Valor)> ReemplazosPaso2) AplicarPlaceholdersOpacos(
+        string html,
+        List<string> todasLasVariables,
+        IReadOnlyDictionary<string, string> valoresResueltos,
+        string prefijoPlaceholder,
+        string sufijoPlaceholder)
+    {
+        var resultado = html;
+        var reemplazosPaso2 = new List<(string Placeholder, string Valor)>();
+        var indicePlaceholder = 0;
+
+        foreach (var codigo in todasLasVariables)
         {
             if (EsVariableDePlan(codigo))
                 continue;
 
-            var claveBusqueda = codigo.ToLowerInvariant();
-            var valor = diccionario.TryGetValue(claveBusqueda, out var resolutor)
-                ? resolutor()
-                : string.Empty;
-            resultado = resultado.Replace(codigo, valor, StringComparison.OrdinalIgnoreCase);
+            var claveCanonica = valoresResueltos.Keys.FirstOrDefault(k =>
+                string.Equals(k, codigo, StringComparison.OrdinalIgnoreCase));
+            if (claveCanonica != null)
+            {
+                var placeholder = prefijoPlaceholder + indicePlaceholder + sufijoPlaceholder;
+                reemplazosPaso2.Add((placeholder, valoresResueltos[claveCanonica]));
+                resultado = resultado.Replace(codigo, placeholder, StringComparison.OrdinalIgnoreCase);
+                indicePlaceholder++;
+            }
+            else
+            {
+                resultado = resultado.Replace(codigo, string.Empty, StringComparison.OrdinalIgnoreCase);
+            }
         }
 
-        resultado = MarcarVariablesPlan(resultado, request);
+        return (resultado, reemplazosPaso2);
+    }
+
+    /// <summary>
+    /// Aplica los valores reales a los placeholders opacos y a los de formato antiguo (compatibilidad con plantillas cacheadas).
+    /// </summary>
+    private static string AplicarValoresPlaceholders(
+        string html,
+        List<(string Placeholder, string Valor)> reemplazosPaso2,
+        IReadOnlyDictionary<string, string> valoresResueltos,
+        string prefijoPlaceholder,
+        string sufijoPlaceholder)
+    {
+        var resultado = html;
+        foreach (var (placeholder, valor) in reemplazosPaso2)
+            resultado = resultado.Replace(placeholder, valor);
+
+        foreach (var kvp in valoresResueltos)
+        {
+            var placeholderConClave = prefijoPlaceholder + kvp.Key + sufijoPlaceholder;
+            resultado = resultado.Replace(placeholderConClave, kvp.Value);
+            if (!string.IsNullOrEmpty(kvp.Value))
+            {
+                var placeholderConValor = prefijoPlaceholder + kvp.Value + sufijoPlaceholder;
+                if (placeholderConValor != placeholderConClave)
+                    resultado = resultado.Replace(placeholderConValor, kvp.Value);
+            }
+        }
 
         return resultado;
+    }
+
+    /// <summary>
+    /// Quita el sufijo literal "empresa" cuando queda pegado al valor de la dirección del solicitante
+    /// (p. ej. plantilla con @prmdireccion seguido de "empresa" sin espacio genera "Carcelen Bajoempresa").
+    /// Solo actúa cuando no hay espacio entre el valor y "empresa".
+    /// </summary>
+    /// <param name="html">HTML ya reemplazado</param>
+    /// <param name="solicitanteDireccion">Valor usado para @prmdireccion / @prmdireccionempresa</param>
+    /// <returns>HTML con el sufijo "empresa" eliminado si estaba pegado a la dirección</returns>
+    private static string QuitarSufijoEmpresaPegadoADireccion(string html, string? solicitanteDireccion)
+    {
+        if (string.IsNullOrEmpty(solicitanteDireccion))
+            return html;
+
+        var textoErroneo = solicitanteDireccion + "empresa";
+        if (!html.Contains(textoErroneo, StringComparison.OrdinalIgnoreCase))
+            return html;
+
+        return html.Replace(textoErroneo, solicitanteDireccion, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Quita el sufijo literal "empresa" cuando queda pegado al número de identificación
+    /// (p. ej. plantilla con @prmidentificacion seguido de "empresa" sin espacio genera "1726568446empresa").
+    /// </summary>
+    private static string QuitarSufijoEmpresaPegadoAIdentificacion(string html, string? numeroIdentificacion, string? numeroIdentificacion2)
+    {
+        if (!string.IsNullOrEmpty(numeroIdentificacion))
+        {
+            var erroneo1 = numeroIdentificacion + "empresa";
+            if (html.Contains(erroneo1, StringComparison.OrdinalIgnoreCase))
+                html = html.Replace(erroneo1, numeroIdentificacion, StringComparison.OrdinalIgnoreCase);
+        }
+        if (!string.IsNullOrEmpty(numeroIdentificacion2) && numeroIdentificacion2 != numeroIdentificacion)
+        {
+            var erroneo2 = numeroIdentificacion2 + "empresa";
+            if (html.Contains(erroneo2, StringComparison.OrdinalIgnoreCase))
+                html = html.Replace(erroneo2, numeroIdentificacion2, StringComparison.OrdinalIgnoreCase);
+        }
+        return html;
     }
 
     /// <summary>
@@ -67,6 +204,12 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
 
     [GeneratedRegex(@"^@prm(c[1-4]|e[1-4]|ec[1-4])$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex VariablePlanRegex();
+
+    /// <summary>
+    /// Coincide con placeholders residuales {{CERT_PLH_X_PLH}} para reemplazarlos por el contenido X.
+    /// </summary>
+    [GeneratedRegex(@"\{\{CERT_PLH_(.+?)_PLH\}\}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ReemplazoPlaceholderResidualRegex();
 
     /// <summary>
     /// Marca con "X" la variable de plan correspondiente según el nombre del plan y tipo de cobertura,
