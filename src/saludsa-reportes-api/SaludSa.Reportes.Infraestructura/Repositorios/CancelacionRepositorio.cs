@@ -78,6 +78,8 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
+            await EnriquecerPlanDesdeCuotasCobradasAsync(context, resultados, cancellationToken);
+
             var datos = _mapper.Map<List<ReporteCancelacionesItemDto>>(resultados);
 
             return (datos, totalRegistros);
@@ -127,6 +129,8 @@ public class CancelacionRepositorio : ICancelacionRepositorio
             var resultados = await query
                 .OrderByDescending(c => c.FechaRegistro)
                 .ToListAsync(cancellationToken);
+
+            await EnriquecerPlanDesdeCuotasCobradasAsync(context, resultados, cancellationToken);
 
             var datos = _mapper.Map<List<ReporteCancelacionesItemDto>>(resultados);
 
@@ -363,6 +367,42 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(query, filtrosDinamicos, c => c.IdJson, null);
+    }
+
+    /// <summary>
+    /// Completa el nombre del plan (CmpPlanProducto) desde la tabla sl_rp_cuotas_cobradas cuando viene vacío en hechos.
+    /// </summary>
+    private static async Task EnriquecerPlanDesdeCuotasCobradasAsync(
+        ReportesDbContext context,
+        List<HechoCancelacion> hechos,
+        CancellationToken cancellationToken)
+    {
+        var idsPlan = hechos
+            .Where(h => h.IdPlanProducto.HasValue && string.IsNullOrWhiteSpace(h.CmpPlanProducto))
+            .Select(h => h.IdPlanProducto!.Value)
+            .Distinct()
+            .ToList();
+
+        if (idsPlan.Count == 0)
+            return;
+
+        var planesPorId = await context.CuotasCobradas
+            .AsNoTracking()
+            .Where(c => c.IdPlanProducto != null && idsPlan.Contains(c.IdPlanProducto.Value) && c.Plan != null)
+            .GroupBy(c => c.IdPlanProducto!.Value)
+            .Select(g => new { IdPlanProducto = g.Key, Plan = g.First().Plan })
+            .ToListAsync(cancellationToken);
+
+        var dict = planesPorId.Where(x => x.Plan != null).ToDictionary(x => x.IdPlanProducto, x => x.Plan!);
+
+        foreach (var h in hechos)
+        {
+            if (string.IsNullOrWhiteSpace(h.CmpPlanProducto) && h.IdPlanProducto.HasValue &&
+                dict.TryGetValue(h.IdPlanProducto.Value, out var plan))
+            {
+                h.CmpPlanProducto = plan;
+            }
+        }
     }
 }
 
