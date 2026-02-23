@@ -130,7 +130,7 @@ public class ValidarPaginacionAttributePruebasUnitarias
         var badRequest = Assert.IsType<BadRequestObjectResult>(context.Result);
         var respuesta = Assert.IsType<RespuestaApi>(badRequest.Value);
         Assert.Equal(400, respuesta.Resultado.Codigo);
-        Assert.True(respuesta.Resultado.Detalle.Any(d => d.Contains("tamanoPagina")));
+        Assert.Contains(respuesta.Resultado.Detalle, d => d.Contains("tamanoPagina"));
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public class ValidarPaginacionAttributePruebasUnitarias
         var badRequest = Assert.IsType<BadRequestObjectResult>(context.Result);
         var respuesta = Assert.IsType<RespuestaApi>(badRequest.Value);
         Assert.Equal(400, respuesta.Resultado.Codigo);
-        Assert.True(respuesta.Resultado.Detalle.Any(d => d.Contains("100")));
+        Assert.Contains(respuesta.Resultado.Detalle, d => d.Contains("100"));
     }
 
     #endregion

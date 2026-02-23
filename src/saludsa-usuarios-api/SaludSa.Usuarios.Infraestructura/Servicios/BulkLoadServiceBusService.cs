@@ -53,7 +53,10 @@ public class BulkLoadServiceBusService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al enviar job a cola: {JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al enviar job a cola: {JobId}", jobId);
+            }
             throw new InvalidOperationException($"Error al enviar job de carga masiva '{jobId}' a la cola de Service Bus. Ver excepción interna para más detalles.", ex);
         }
     }
@@ -110,7 +113,10 @@ public class BulkLoadServiceBusService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al publicar evento de progreso: {JobId}", request.JobId);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al publicar evento de progreso: {JobId}", request.JobId);
+            }
             // No lanzar excepción, es solo un evento
         }
     }
@@ -157,7 +163,10 @@ public class BulkLoadServiceBusService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al publicar evento de completado: {JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al publicar evento de completado: {JobId}", jobId);
+            }
         }
     }
 
@@ -201,7 +210,10 @@ public class BulkLoadServiceBusService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al publicar evento de fallo: {JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al publicar evento de fallo: {JobId}", jobId);
+            }
         }
     }
 

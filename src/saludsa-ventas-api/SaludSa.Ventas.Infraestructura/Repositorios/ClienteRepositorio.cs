@@ -14,7 +14,24 @@ public class ClienteRepositorio : IClienteRepositorio
 {
     private const string ClaveLogIdInterviniente = "IdInterviniente";
     private const string ClaveLogIdCliente = "IdCliente";
-    
+
+    /// <summary>
+    /// Mensajes de logging para evitar literales repetidos (S1192).
+    /// </summary>
+    private static class MensajesLog
+    {
+        public const string ErrorConsultarClientes = "Error al consultar clientes";
+        public const string ErrorConsultarTodosLosClientes = "Error al consultar todos los clientes";
+        public const string ErrorConsultarClientesConInterviniente = "Error al consultar clientes con interviniente";
+        public const string ErrorConsultarTodosConInterviniente = "Error al consultar todos los clientes con interviniente";
+        public const string ErrorObtenerClientePorId = "Error al obtener cliente por ID";
+        public const string ErrorObtenerClientePorIdConTracking = "Error al obtener cliente por ID con tracking";
+        public const string ErrorObtenerClientePorIdInterviniente = "Error al obtener cliente por ID de interviniente";
+        public const string ErrorObtenerClientesPorIdsInterviniente = "Error al obtener clientes por IDs con interviniente";
+        public const string ErrorCrearCliente = "Error al crear cliente";
+        public const string ErrorActualizarCliente = "Error al actualizar cliente";
+    }
+
     private readonly VentasDbContext _contexto;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -68,7 +85,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al consultar clientes",
+                MensajesLog.ErrorConsultarClientes,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -115,7 +132,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al consultar todos los clientes",
+                MensajesLog.ErrorConsultarTodosLosClientes,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -161,7 +178,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al consultar clientes con interviniente",
+                MensajesLog.ErrorConsultarClientesConInterviniente,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -203,7 +220,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al consultar todos los clientes con interviniente",
+                MensajesLog.ErrorConsultarTodosConInterviniente,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -226,7 +243,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al obtener cliente por ID",
+                MensajesLog.ErrorObtenerClientePorId,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -248,7 +265,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al obtener cliente por ID con tracking",
+                MensajesLog.ErrorObtenerClientePorIdConTracking,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -271,7 +288,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al obtener cliente por ID de interviniente",
+                MensajesLog.ErrorObtenerClientePorIdInterviniente,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -302,7 +319,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al obtener clientes por IDs con interviniente",
+                MensajesLog.ErrorObtenerClientesPorIdsInterviniente,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -326,7 +343,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al crear cliente",
+                MensajesLog.ErrorCrearCliente,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -351,7 +368,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al actualizar cliente",
+                MensajesLog.ErrorActualizarCliente,
                 ex,
                 new Dictionary<string, string>
                 {

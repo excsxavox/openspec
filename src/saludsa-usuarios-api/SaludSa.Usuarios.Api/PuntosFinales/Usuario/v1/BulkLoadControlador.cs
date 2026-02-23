@@ -82,8 +82,11 @@ public class BulkLoadControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear job de carga masiva");
-            
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear job de carga masiva");
+            }
+
             // Crear job con error pero devolver el ID
             var responseError = await _bulkLoadJobService.CrearJobConErrorAsync(
                 mensajeError: $"Error al crear job: {ex.Message}",
@@ -114,12 +117,18 @@ public class BulkLoadControlador : ControllerBase
         try
         {
             var cantidad = await _bulkLoadJobService.ReintentarJobsAtascadosAsync(minutosTimeout, cancellationToken);
-            _logger.LogInformation("Reintentados jobs atascados");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Reintentados jobs atascados");
+            }
             return Ok(new { mensaje = "Se reintentaron job(s) atascados", cantidadReintentados = cantidad });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al reintentar jobs atascados");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al reintentar jobs atascados");
+            }
             return StatusCode(500, new { error = "Error al reintentar jobs atascados" });
         }
     }
@@ -146,7 +155,10 @@ public class BulkLoadControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener estado del job: {JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener estado del job: {JobId}", jobId);
+            }
             return StatusCode(500, new { error = "Error al obtener estado del job" });
         }
     }
@@ -211,7 +223,10 @@ public class BulkLoadControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al ejecutar job: {JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al ejecutar job: {JobId}", jobId);
+            }
             return StatusCode(500, new { error = "Error al ejecutar el job", detalle = ex.Message });
         }
     }
