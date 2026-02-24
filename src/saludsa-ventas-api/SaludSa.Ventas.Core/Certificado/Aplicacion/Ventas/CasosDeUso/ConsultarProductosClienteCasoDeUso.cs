@@ -603,6 +603,8 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             var planDetalle = await _servicioCatalogos.ObtenerPlanPorIdAsync(
                 idPlan,
                 empresaId,
+                idProducto: null,
+                idGrupoProducto: null,
                 cancellationToken);
 
             var nombrePlan = planDetalle?.Nombre ?? $"Plan {idPlan}";

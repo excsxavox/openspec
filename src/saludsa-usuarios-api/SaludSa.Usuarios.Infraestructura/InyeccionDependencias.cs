@@ -134,6 +134,7 @@ public static class InyeccionDependencias
 
         // Servicios de carga masiva
         services.AddScoped<BulkLoadServiceBusService>();
+        services.AddScoped<IBulkLoadServiceBusService>(sp => sp.GetRequiredService<BulkLoadServiceBusService>());
         services.AddScoped<ExcelBulkLoadService>();
         services.AddScoped<BulkLoadMapperService>();
         

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.ConexionExterna.Core.Aplicacion;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 
@@ -83,7 +84,6 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUso : IObtenerPagosInstalment
                 return null;
             }
 
-            // Construir la URL completa de Affinity
             var baseUrl = _opcionesAffinity.Value.BaseUrl;
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
@@ -92,29 +92,9 @@ public class ObtenerPagosInstalmentosAffinityCasoDeUso : IObtenerPagosInstalment
                     "Debe venir de Key Vault: Affinity--BaseUrl");
             }
 
-            var normalizedUrl = baseUrl.TrimEnd();
-            if (!normalizedUrl.EndsWith('/'))
-            {
-                normalizedUrl += '/';
-            }
-
-            var urlCompleta = $"{normalizedUrl}api/sales/PaymentInstallments/{idContrato}";
-
-            // Preparar encabezados con el token Bearer
-            var encabezados = new Dictionary<string, string>
-            {
-                { "Authorization", $"Bearer {token}" }
-            };
-
-            // Ejecutar la llamada mediante el cliente HTTP externo
-            var request = new LlamadaExternaRequest
-            {
-                Url = urlCompleta,
-                Metodo = "GET",
-                Encabezados = encabezados,
-                TimeoutSegundos = 30
-            };
-
+            var baseNormalizada = ConstruccionLlamadaExterna.NormalizarBaseUrl(baseUrl);
+            var request = ConstruccionLlamadaExterna.CrearRequestGetConBearer(
+                baseNormalizada, $"api/sales/PaymentInstallments/{idContrato}", token);
             var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);
 
             // Validar código de estado

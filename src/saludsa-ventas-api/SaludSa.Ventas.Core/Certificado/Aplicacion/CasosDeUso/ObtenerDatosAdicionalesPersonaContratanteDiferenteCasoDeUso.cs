@@ -73,7 +73,8 @@ public class ObtenerDatosAdicionalesPersonaContratanteDiferenteCasoDeUso : IObte
     }
 
     /// <summary>
-    /// Obtiene los nombres completos del asegurado desde los datos del titular
+    /// Obtiene los nombres completos del asegurado desde los datos del titular.
+    /// Si nombres/apellidos están vacíos o son "Sin nombre"/"Sin apellido", usa razón social como fallback.
     /// </summary>
     private static string? ObtenerNombresCompletosAsegurado(DatosCliente datosTitular)
     {
@@ -81,16 +82,18 @@ public class ObtenerDatosAdicionalesPersonaContratanteDiferenteCasoDeUso : IObte
         {
             return datosTitular.NombresCompletos;
         }
-        
-        var nombresTitular = datosTitular.Nombres;
-        var apellidosTitular = datosTitular.Apellidos;
-        
-        if (!string.IsNullOrWhiteSpace(nombresTitular) || !string.IsNullOrWhiteSpace(apellidosTitular))
+
+        var nombresTitular = datosTitular.Nombres?.Trim();
+        var apellidosTitular = datosTitular.Apellidos?.Trim();
+        var nombresSinDefinir = string.IsNullOrWhiteSpace(nombresTitular) || (nombresTitular ?? string.Empty).Equals("Sin nombre", StringComparison.OrdinalIgnoreCase);
+        var apellidosSinDefinir = string.IsNullOrWhiteSpace(apellidosTitular) || (apellidosTitular ?? string.Empty).Equals("Sin apellido", StringComparison.OrdinalIgnoreCase);
+
+        if (!nombresSinDefinir || !apellidosSinDefinir)
         {
-            return $"{nombresTitular} {apellidosTitular}".Trim();
+            return $"{datosTitular.Nombres} {datosTitular.Apellidos}".Trim();
         }
-        
-        return null;
+
+        return datosTitular.RazonSocial;
     }
 
     /// <summary>

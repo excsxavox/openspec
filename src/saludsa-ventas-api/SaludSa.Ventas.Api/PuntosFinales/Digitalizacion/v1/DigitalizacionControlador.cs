@@ -8,17 +8,17 @@ using SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Compartido.Dominio.Resultados;
-using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
+using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 
 /// <summary>
-/// Controlador para operaciones de digitalización
-/// Reutiliza la lógica de ventas y agrega funcionalidad de documentos
+/// Controlador para operaciones de digitalización (consulta de ventas, documentos por venta, crear y eliminar documentos).
+/// Respeta arquitectura hexagonal: solo adapta HTTP al contrato del Core y delega en el puerto
+/// <see cref="IConsultarDigitalizacionCasoDeUso"/> para la consulta de ventas; la orquestación (filtros, catálogos, enriquecimiento)
+/// vive en el caso de uso dentro de Core.
 /// </summary>
 [ApiController]
 [ValidarPaginacion]
@@ -26,100 +26,115 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 [Produces("application/json")]
 public class DigitalizacionControlador : VentasControladorBase
 {
-    private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
-    private const string ClaveLogCantidadIntervinientes = "CantidadIntervinientes";
-    private const string ClaveLogCantidadClientes = "CantidadClientes";
-
-    private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
+    private readonly IConsultarDigitalizacionCasoDeUso _consultarDigitalizacionCasoDeUso;
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
     private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
-    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
-    private readonly IClienteRepositorio _clienteRepositorio;
 
+    /// <summary>
+    /// Inicializa el controlador de digitalización inyectando el puerto de consulta y los casos de uso de documentos.
+    /// </summary>
+    /// <param name="loggerEventGrid">Logger para eventos y errores</param>
+    /// <param name="consultarDigitalizacionCasoDeUso">Puerto de entrada para consultar ventas de digitalización (Core)</param>
+    /// <param name="consultarDocumentosCasoDeUso">Caso de uso para consultar documentos por venta</param>
+    /// <param name="crearDocumentoCasoDeUso">Caso de uso para crear documento asociado a una venta</param>
+    /// <param name="eliminarDocumentoCasoDeUso">Caso de uso para eliminar (soft delete) un documento</param>
     public DigitalizacionControlador(
         ILoggerPort loggerEventGrid,
-        ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
+        IConsultarDigitalizacionCasoDeUso consultarDigitalizacionCasoDeUso,
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
         CrearDocumentoCasoDeUso crearDocumentoCasoDeUso,
-        EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso,
-        IIntervinienteRepositorio intervinienteRepositorio,
-        IClienteRepositorio clienteRepositorio)
+        EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso)
         : base(loggerEventGrid)
     {
-        _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
+        _consultarDigitalizacionCasoDeUso = consultarDigitalizacionCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDigitalizacionCasoDeUso));
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
         _crearDocumentoCasoDeUso = crearDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(crearDocumentoCasoDeUso));
         _eliminarDocumentoCasoDeUso = eliminarDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(eliminarDocumentoCasoDeUso));
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
     }
 
     /// <summary>
-    /// Consulta una lista de ventas para digitalización con información de clientes y filtros opcionales.
-    /// Igual que Reportes: POST con body, soporta FiltrosDinamicos para zonificación dinámica (region, zona, agencia, sucursal, lugar).
-    /// Paginación en query params: ?pagina=1&amp;tamanoPagina=25
+    /// Consulta ventas para digitalización por query params (GET).
+    /// Convierte la query a <see cref="ConsultarDigitalizacionSolicitud"/> y delega en <see cref="IConsultarDigitalizacionCasoDeUso"/>.
     /// </summary>
-    /// <param name="request">Filtros de consulta en body (sponsor, estado, fechas, FiltrosDinamicos para zonificación)</param>
-    /// <param name="pagina">Número de página (query param)</param>
-    /// <param name="tamanoPagina">Tamaño de página (query param)</param>
+    /// <param name="parametros">Filtros desde query (idTenant, estados, fechaDesde, fechaHasta, pagina, tamanoPagina, grupos/productos/planes, region)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de ventas con información de clientes que coinciden con los filtros</returns>
+    /// <returns>Lista paginada de ventas con cliente y número de certificado/cantidad de documentos</returns>
+    /// <response code="200">Consulta exitosa</response>
+    /// <response code="400">Error de validación o filtros</response>
+    /// <response code="500">Error interno</response>
+    [HttpGet("buscar")]
+    [ProducesResponseType(typeof(RespuestaApi<RespuestaConsultaRepositorio<VentaConClienteDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarDigitalizacionGet(
+        [FromQuery] ConsultarDigitalizacionParametrosQuery? parametros = null,
+        CancellationToken cancellationToken = default)
+    {
+        parametros ??= new ConsultarDigitalizacionParametrosQuery();
+        var request = new ConsultarDigitalizacionRequest(
+            Sponsor: parametros.IdTenant?.ToString(),
+            Estados: parametros.Estados?.Where(e => !string.IsNullOrWhiteSpace(e)).ToList(),
+            GruposProducto: parametros.GruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList(),
+            Productos: parametros.Productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList(),
+            Planes: parametros.Planes?.Where(pl => !string.IsNullOrWhiteSpace(pl)).Distinct().ToList(),
+            Region: parametros.Region,
+            FechaDesde: parametros.FechaDesde,
+            FechaHasta: parametros.FechaHasta);
+        return await EjecutarConsultarDigitalizacionAsync(request, parametros.Pagina, parametros.TamanoPagina, cancellationToken);
+    }
+
+    /// <summary>
+    /// Consulta ventas para digitalización con body (POST). Soporta FiltrosDinamicos (zonificación, estados, productos).
+    /// Mapea el body a <see cref="ConsultarDigitalizacionSolicitud"/> y delega en <see cref="IConsultarDigitalizacionCasoDeUso"/>.
+    /// </summary>
+    /// <param name="request">Filtros en body (sponsor, identificacionTitular, estados, grupos/productos/planes, zona, region, lugar, fechas, FiltrosDinamicos)</param>
+    /// <param name="pagina">Número de página (query)</param>
+    /// <param name="tamanoPagina">Tamaño de página (query)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista paginada de ventas con cliente y número de certificado/cantidad de documentos</returns>
+    /// <response code="200">Consulta exitosa</response>
+    /// <response code="400">Error de validación o filtros</response>
+    /// <response code="500">Error interno</response>
     [HttpPost("buscar")]
     [ProducesResponseType(typeof(RespuestaApi<RespuestaConsultaRepositorio<VentaConClienteDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ConsultarDigitalizacion(
+    public async Task<IActionResult> ConsultarDigitalizacionPost(
         [FromBody] ConsultarDigitalizacionRequest? request = null,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
+        request ??= new ConsultarDigitalizacionRequest();
+        return await EjecutarConsultarDigitalizacionAsync(request, pagina, tamanoPagina, cancellationToken);
+    }
+
+    /// <summary>
+    /// Construye la solicitud del Core desde el request HTTP, resuelve idCompania (sponsor o token) y ejecuta el caso de uso.
+    /// </summary>
+    /// <param name="request">Request de la API (GET o POST ya normalizado)</param>
+    /// <param name="pagina">Página de paginación</param>
+    /// <param name="tamanoPagina">Tamaño de página</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Resultado HTTP (OK, BadRequest o error general)</returns>
+    private async Task<IActionResult> EjecutarConsultarDigitalizacionAsync(
+        ConsultarDigitalizacionRequest request,
+        int? pagina,
+        int? tamanoPagina,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            // Si request es null, crear uno vacío para mantener compatibilidad
-            request ??= new ConsultarDigitalizacionRequest();
-
-            // Buscar clientes por número de identificación del titular si se proporciona
-            List<Guid>? idsClientes = null;
-            if (!string.IsNullOrWhiteSpace(request.IdentificacionTitular))
-            {
-                idsClientes = await BuscarClientesPorIdentificacionTitularAsync(
-                    request.IdentificacionTitular,
-                    cancellationToken);
-            }
-
-            // Extraer zonificación dinámica (zona, agencia, lugar) desde request y FiltrosDinamicos
-            var idJerarquiaZona = FiltrosZonificacionDigitalizacionHelper.ExtraerIdJerarquiaZona(request);
-            var idLugar = FiltrosZonificacionDigitalizacionHelper.ExtraerIdLugar(request);
-
-            // Construir el request con los filtros disponibles
-            var parametros = new ParametrosConsultaDigitalizacion(
-                IdCatEstado: request.Estado,
-                IdGrupoProducto: request.GrupoProducto,
-                IdProducto: request.Producto,
-                IdPlan: request.Plan,
-                IdJerarquiaZona: idJerarquiaZona,
-                IdLugar: idLugar,
-                FechaVentaDesde: request.FechaDesde,
-                FechaVentaHasta: request.FechaHasta,
-                IdsClientes: idsClientes);
-            var consultarVentasRequest = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
-
-            // Si se proporciona sponsor, usarlo como idCompania
+            var solicitud = MapRequestToSolicitud(request);
             Guid? idCompania = null;
             if (!string.IsNullOrEmpty(request.Sponsor) && Guid.TryParse(request.Sponsor, out var sponsorGuid))
-            {
                 idCompania = sponsorGuid;
-            }
             else
-            {
-                // Si no se proporciona sponsor, obtener del token
                 idCompania = User.ObtenerIdCompania();
-            }
 
-            var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
-                consultarVentasRequest,
+            var resultado = await _consultarDigitalizacionCasoDeUso.EjecutarAsync(
+                solicitud,
                 idCompania,
                 pagina,
                 tamanoPagina,
@@ -127,14 +142,84 @@ public class DigitalizacionControlador : VentasControladorBase
 
             return this.RespuestaDesdeRepositorio(resultado, "Digitalización consultada exitosamente");
         }
+        catch (OperationCanceledException ex)
+        {
+            return BadRequest(ex.Message);
+        }
         catch (UnauthorizedAccessException ex)
         {
             return ManejarErrorAutorizacion(ex, "consultar digitalización");
         }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "consultar digitalización");
             return ManejarErrorGeneral(ex, "consultar digitalización");
         }
+    }
+
+    /// <summary>
+    /// Convierte el request de la API a <see cref="ConsultarDigitalizacionSolicitud"/> del Core.
+    /// Extrae zonificación (zona, lugar) y listas (estados, grupos, productos, planes) desde campos explícitos y FiltrosDinamicos.
+    /// </summary>
+    /// <param name="request">Request HTTP (query o body con FiltrosDinamicos opcional)</param>
+    /// <returns>Solicitud lista para el caso de uso</returns>
+    private static ConsultarDigitalizacionSolicitud MapRequestToSolicitud(ConsultarDigitalizacionRequest request)
+    {
+        var idJerarquiaZona = FiltrosZonificacionDigitalizacionHelper.ExtraerIdJerarquiaZona(request);
+        var idLugar = FiltrosZonificacionDigitalizacionHelper.ExtraerIdLugar(request);
+        var estados = ObtenerCodigosEstadoDesdeRequest(request);
+        var grupos = FiltrosZonificacionDigitalizacionHelper.ExtraerValoresGruposProducto(request)
+            .Select(x => x?.ToString())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Cast<string>()
+            .Distinct()
+            .ToList();
+        var productos = FiltrosZonificacionDigitalizacionHelper.ExtraerValoresProductos(request)
+            .Select(x => x?.ToString())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Cast<string>()
+            .Distinct()
+            .ToList();
+        var planes = FiltrosZonificacionDigitalizacionHelper.ExtraerValoresPlanes(request)
+            .Select(x => x?.ToString())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Cast<string>()
+            .Distinct()
+            .ToList();
+
+        return new ConsultarDigitalizacionSolicitud(
+            Sponsor: request.Sponsor,
+            IdentificacionTitular: request.IdentificacionTitular,
+            Estados: estados.Count > 0 ? estados : null,
+            GruposProducto: grupos.Count > 0 ? grupos : null,
+            Productos: productos.Count > 0 ? productos : null,
+            Planes: planes.Count > 0 ? planes : null,
+            Zona: idJerarquiaZona?.ToString() ?? request.Zona ?? request.Region,
+            Region: request.Region,
+            Lugar: idLugar?.ToString() ?? request.Lugar,
+            FechaDesde: request.FechaDesde,
+            FechaHasta: request.FechaHasta);
+    }
+
+    /// <summary>
+    /// Obtiene los códigos de estado desde el request: lista explícita Estados o FiltrosDinamicos.estados.
+    /// </summary>
+    private static List<string> ObtenerCodigosEstadoDesdeRequest(ConsultarDigitalizacionRequest request)
+    {
+        if (request.Estados != null && request.Estados.Any())
+        {
+            return request.Estados
+                .Where(e => !string.IsNullOrWhiteSpace(e))
+                .Select(e => e!.Trim())
+                .Distinct()
+                .ToList();
+        }
+        return FiltrosZonificacionDigitalizacionHelper.ExtraerEstadosDesdeFiltrosDinamicos(request.FiltrosDinamicos);
     }
 
     /// <summary>
@@ -174,12 +259,10 @@ public class DigitalizacionControlador : VentasControladorBase
 
             return this.RespuestaDesdeRepositorio(resultado, "Documentos consultados exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "consultar documentos");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "consultar documentos");
             return ManejarErrorGeneral(ex, "consultar documentos de la venta",
                 new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
         }
@@ -269,12 +352,10 @@ public class DigitalizacionControlador : VentasControladorBase
 
             return this.Created(resultado.Valor, "Documento creado exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "crear documento");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "crear documento");
             return ManejarErrorGeneral(ex, "crear documento",
                 new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
         }
@@ -328,82 +409,12 @@ public class DigitalizacionControlador : VentasControladorBase
 
             return this.Ok(resultado.Valor, "Documento eliminado exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "eliminar documento");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "eliminar documento");
             return ManejarErrorGeneral(ex, "eliminar documento",
                 new Dictionary<string, string> { { "IdDocumento", idDocumento.ToString() } });
-        }
-    }
-
-    /// <summary>
-    /// Busca clientes por número de identificación del titular
-    /// </summary>
-    private async Task<List<Guid>> BuscarClientesPorIdentificacionTitularAsync(
-        string numeroIdentificacion,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            // Buscar TODOS los intervinientes con este número de identificación
-            // porque puede haber duplicados en la base de datos
-            var filtrosInterviniente = new ConsultarIntervinientesFiltros(
-                IdCompania: null, // Buscar en todas las compañías
-                NumeroIdentificacion: numeroIdentificacion);
-
-            var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
-                filtrosInterviniente,
-                cancellationToken);
-
-            var idsIntervinientes = intervinientes
-                .Where(p => p.Activo)
-                .Select(p => p.IdIntervinientes)
-                .ToList();
-
-            if (idsIntervinientes.Count == 0)
-            {
-                LoggerEventGrid.Info("No se encontraron intervinientes con el número de identificación proporcionado",
-                    new Dictionary<string, string> { { ClaveLogNumeroIdentificacion, numeroIdentificacion } });
-                return new List<Guid>();
-            }
-
-            LoggerEventGrid.Info("Búsqueda de intervinientes por número de identificación completada",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogNumeroIdentificacion, numeroIdentificacion },
-                    { ClaveLogCantidadIntervinientes, idsIntervinientes.Count.ToString() }
-                });
-
-            // Buscar TODOS los clientes de TODOS los intervinientes encontrados
-            var idsClientes = new List<Guid>();
-            foreach (var idInterviniente in idsIntervinientes)
-            {
-                var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente);
-                var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
-                var clientesActivos = VentaConsultaHelper.ObtenerIdsClientesActivos(clientes);
-                idsClientes.AddRange(clientesActivos);
-            }
-
-            // Eliminar duplicados
-            idsClientes = idsClientes.Distinct().ToList();
-
-            LoggerEventGrid.Info("Búsqueda de clientes asociados completada",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogNumeroIdentificacion, numeroIdentificacion },
-                    { ClaveLogCantidadClientes, idsClientes.Count.ToString() }
-                });
-
-            return idsClientes;
-        }
-        catch (Exception ex)
-        {
-            LoggerEventGrid.Error("Error al buscar clientes por número de identificación del titular", ex,
-                new Dictionary<string, string> { { ClaveLogNumeroIdentificacion, numeroIdentificacion } });
-            return new List<Guid>();
         }
     }
 

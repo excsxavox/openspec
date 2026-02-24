@@ -78,6 +78,181 @@ public class ServicioCatalogos : IServicioCatalogos
         }
     }
 
+    public async Task<string?> ObtenerIdCatalogoDetallePorCodigoVariableAsync(
+        string codigoCatalogo,
+        string codigoVariable,
+        CancellationToken cancellationToken = default)
+    {
+        var catalogo = await ObtenerCatalogoCompletoAsync(codigoCatalogo, cancellationToken);
+        if (catalogo?.Variables == null || string.IsNullOrWhiteSpace(codigoVariable))
+        {
+            return null;
+        }
+
+        var codigoBuscado = codigoVariable.Trim();
+        var variable = catalogo.Variables
+            .FirstOrDefault(v => v.EstaActiva
+                && v.IdCatalogoDetalles.HasValue
+                && (string.Equals(v.CodigoVariable?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(v.Descripcion?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)));
+
+        return variable?.IdCatalogoDetalles?.ToString();
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> ObtenerCodigoVariableParaFiltroAsync(
+        string codigoCatalogo,
+        string codigoBuscado,
+        CancellationToken cancellationToken = default)
+    {
+        var catalogo = await ObtenerCatalogoCompletoAsync(codigoCatalogo, cancellationToken);
+        if (catalogo?.Variables == null || string.IsNullOrWhiteSpace(codigoBuscado))
+            return null;
+
+        var buscado = codigoBuscado.Trim();
+        var variable = catalogo.Variables
+            .FirstOrDefault(v => v.EstaActiva
+                && (string.Equals(v.CodigoVariable?.Trim(), buscado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(v.Descripcion?.Trim(), buscado, StringComparison.OrdinalIgnoreCase)));
+
+        return variable?.CodigoVariable?.Trim();
+    }
+
+    /// <inheritdoc />
+    public async Task<List<string>> ObtenerValoresEstadoParaFiltroAsync(
+        string codigoCatalogo,
+        IEnumerable<string> codigosBuscados,
+        CancellationToken cancellationToken = default)
+    {
+        var codigosNormalizados = NormalizarCodigosBuscados(codigosBuscados);
+        if (codigosNormalizados.Count == 0)
+        {
+            return new List<string>();
+        }
+
+        var catalogo = await ObtenerCatalogoCompletoAsync(codigoCatalogo, cancellationToken);
+        var resultado = ObtenerValoresDesdeCatalogo(catalogo, codigosNormalizados);
+
+        if (resultado.Count == 0)
+        {
+            AgregarValoresFallbackEstado(codigosNormalizados, resultado);
+        }
+
+        return resultado.ToList();
+    }
+
+    /// <summary>
+    /// Normaliza y filtra los códigos buscados eliminando vacíos y duplicados.
+    /// </summary>
+    private static List<string> NormalizarCodigosBuscados(IEnumerable<string>? codigosBuscados)
+    {
+        if (codigosBuscados == null)
+        {
+            return new List<string>();
+        }
+
+        return codigosBuscados
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Obtiene valores de estado desde el catálogo resolviendo cada código buscado.
+    /// </summary>
+    private static HashSet<string> ObtenerValoresDesdeCatalogo(
+        CatalogoCompleto? catalogo,
+        List<string> codigosNormalizados)
+    {
+        var resultado = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+        {
+            return resultado;
+        }
+
+        foreach (var codigoBuscado in codigosNormalizados)
+        {
+            ResolverYAgregarVariable(catalogo.Variables, codigoBuscado, resultado);
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Mapeo de sinónimos de estado cuando el catálogo no los tiene o para búsqueda ampliada.
+    /// </summary>
+    private static readonly Dictionary<string, string> MapeoAlternativosEstado = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        { "ACTIVO", "VIGENTE" },
+        { "ACTIVA", "VIGENTE" },
+        { "ANULADO", "CANCELADO" }
+    };
+
+    private static void ResolverYAgregarVariable(
+        List<CatalogoVariable> variables,
+        string codigoBuscado,
+        HashSet<string> resultado)
+    {
+        var variable = BuscarVariablePorCodigo(variables, codigoBuscado)
+            ?? BuscarVariablePorAlternativo(variables, codigoBuscado);
+
+        if (variable == null)
+        {
+            return;
+        }
+
+        AgregarValoresVariable(variable, resultado);
+    }
+
+    private static CatalogoVariable? BuscarVariablePorCodigo(List<CatalogoVariable> variables, string codigoBuscado)
+    {
+        return variables.FirstOrDefault(v => v.EstaActiva
+            && (string.Equals(v.CodigoVariable?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(v.Descripcion?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private static CatalogoVariable? BuscarVariablePorAlternativo(List<CatalogoVariable> variables, string codigoBuscado)
+    {
+        var codigoUpper = codigoBuscado.ToUpperInvariant();
+        if (!MapeoAlternativosEstado.TryGetValue(codigoUpper, out var alternativo))
+        {
+            return null;
+        }
+
+        return variables.FirstOrDefault(v => v.EstaActiva
+            && string.Equals(v.CodigoVariable?.Trim(), alternativo, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void AgregarValoresVariable(CatalogoVariable variable, HashSet<string> resultado)
+    {
+        var codigo = variable.CodigoVariable?.Trim();
+        if (!string.IsNullOrEmpty(codigo))
+        {
+            resultado.Add(codigo);
+        }
+
+        if (variable.IdCatalogoDetalles.HasValue)
+        {
+            resultado.Add(variable.IdCatalogoDetalles.Value.ToString());
+        }
+    }
+
+    private static void AgregarValoresFallbackEstado(List<string> codigosSolicitados, HashSet<string> resultado)
+    {
+        // Ventas.IdCatEstado suele almacenar: VIGENTE, COMPLETADO, CANCELADO, ANULADO, PENDIENTE, etc.
+        foreach (var codigo in codigosSolicitados)
+        {
+            var upper = codigo.ToUpperInvariant();
+            resultado.Add(upper);
+
+            if (MapeoAlternativosEstado.TryGetValue(upper, out var alternativo))
+            {
+                resultado.Add(alternativo);
+            }
+        }
+    }
+
     private void LogErrorRespuestaNoExitosa(string codigo, string mensaje)
     {
         _loggerEventGrid.Error(
@@ -218,14 +393,21 @@ public class ServicioCatalogos : IServicioCatalogos
     public async Task<PlanDetalle?> ObtenerPlanPorIdAsync(
         long planId,
         long empresaId,
+        int? idProducto = null,
+        int? idGrupoProducto = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            // Obtener el catálogo de planes desde Redis vía gRPC
-            // Nota: empresaId se usa como sponsorId para obtener los planes
+            var planDesdeConPrecios = await IntentarObtenerDesdePlanesConPreciosAsync(
+                planId, empresaId, idProducto, idGrupoProducto, cancellationToken);
+            if (planDesdeConPrecios != null)
+            {
+                return planDesdeConPrecios;
+            }
+
             var respuesta = await _catalogosGrpcClient.ObtenerPlanesAsync<PlanAffinityDto>(
-                empresaId, // Este es el sponsorId según el endpoint /api/catalogos/v1/catalogo/planes?idSponsor=9
+                empresaId,
                 cancellationToken);
 
             if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count == 0)
@@ -233,72 +415,14 @@ public class ServicioCatalogos : IServicioCatalogos
                 return null;
             }
 
-            // Buscar el plan específico
-            var plan = respuesta.Datos.FirstOrDefault(p => p.Id == planId);
-            
+            var plan = BuscarPlanEnDatos(respuesta.Datos, planId, idProducto, idGrupoProducto);
             if (plan == null)
             {
                 return null;
             }
 
-            // Procesar coberturas: pueden venir como string HTML o como lista de objetos
-            List<Cobertura>? coberturasLista = null;
-            string? coberturasHtml = null;
-
-            if (plan.Coverages.HasValue)
-            {
-                var jsonElement = plan.Coverages.Value;
-                
-                if (jsonElement.ValueKind == JsonValueKind.String)
-                {
-                    // Es un string HTML
-                    coberturasHtml = jsonElement.GetString();
-                }
-                else if (jsonElement.ValueKind == JsonValueKind.Array)
-                {
-                    // Es una lista de objetos
-                    try
-                    {
-                        var coberturasDto = JsonSerializer.Deserialize<List<CoberturaAffinityDto>>(jsonElement.GetRawText());
-                        coberturasLista = coberturasDto?
-                            .Select(c => new Cobertura
-                            {
-                                Nombre = c.Name ?? string.Empty,
-                                Limite = c.Limit ?? string.Empty,
-                                AseguradoCubierto = c.InsuredCovered
-                            })
-                            .ToList() ?? new List<Cobertura>();
-                    }
-                    catch (Exception ex)
-                    {
-                        _loggerEventGrid.Warning(
-                            "Error al deserializar coberturas como lista para plan",
-                            new Dictionary<string, string>
-                            {
-                                { "PlanId", planId.ToString() },
-                                { ClaveLogMensaje, ex.Message }
-                            });
-                    }
-                }
-            }
-
-            // Obtener is_content_covered (puede venir con o sin espacio)
-            var isContentCovered = plan.IsContentCovered ?? plan.IsContentCoveredWithSpace;
-            
-            // Mapear al modelo del dominio
-            var planDetalle = new PlanDetalle
-            {
-                Id = plan.Id,
-                Nombre = plan.Name ?? string.Empty,
-                Precio = plan.Cost,
-                CodigoImagen = plan.ImageCode,
-                Coberturas = coberturasLista ?? new List<Cobertura>(),
-                HtmlCoberturas = coberturasHtml, // Agregar HTML de coberturas si existe
-                IsContentCovered = isContentCovered,
-                IsStructureCovered = plan.IsStructureCovered
-            };
-
-            return planDetalle;
+            var (coberturasLista, coberturasHtml) = ObtenerCoberturasDesdePlanAffinity(plan, planId);
+            return CrearPlanDetalleDesdeAffinity(plan, coberturasLista, coberturasHtml);
         }
         catch (JsonException ex)
         {
@@ -323,6 +447,281 @@ public class ServicioCatalogos : IServicioCatalogos
                 });
             return null;
         }
+    }
+
+    /// <summary>
+    /// Intenta obtener el plan desde planes-con-precios cuando se dispone de idProducto e idGrupoProducto.
+    /// </summary>
+    private async Task<PlanDetalle?> IntentarObtenerDesdePlanesConPreciosAsync(
+        long planId,
+        long empresaId,
+        int? idProducto,
+        int? idGrupoProducto,
+        CancellationToken cancellationToken)
+    {
+        if (!idProducto.HasValue || !idGrupoProducto.HasValue)
+        {
+            return null;
+        }
+
+        return await ObtenerPlanDesdePlanesConPreciosAsync(
+            planId, empresaId, idProducto.Value, idGrupoProducto.Value, cancellationToken);
+    }
+
+    /// <summary>
+    /// Busca un plan en la lista de datos por planId y opcionalmente por idProducto e idGrupoProducto.
+    /// </summary>
+    private static PlanAffinityDto? BuscarPlanEnDatos(
+        IReadOnlyList<PlanAffinityDto> datos,
+        long planId,
+        int? idProducto,
+        int? idGrupoProducto)
+    {
+        var plan = idProducto.HasValue && idGrupoProducto.HasValue
+            ? datos.FirstOrDefault(p =>
+                p.Id == planId && p.ProductId == idProducto.Value && (p.ProductGroupId ?? 0) == idGrupoProducto.Value)
+            : datos.FirstOrDefault(p => p.Id == planId);
+
+        return plan ?? datos.FirstOrDefault(p => p.Id == planId);
+    }
+
+    /// <summary>
+    /// Extrae coberturas del plan Affinity (string HTML o lista de objetos).
+    /// </summary>
+    private (List<Cobertura>? CoberturasLista, string? CoberturasHtml) ObtenerCoberturasDesdePlanAffinity(
+        PlanAffinityDto plan,
+        long planId)
+    {
+        if (!plan.Coverages.HasValue)
+        {
+            return (null, null);
+        }
+
+        var jsonElement = plan.Coverages.Value;
+
+        if (jsonElement.ValueKind == JsonValueKind.String)
+        {
+            return (null, jsonElement.GetString());
+        }
+
+        if (jsonElement.ValueKind == JsonValueKind.Array)
+        {
+            var lista = DeserializarCoberturasDesdeJson(jsonElement, planId);
+            return (lista, null);
+        }
+
+        return (null, null);
+    }
+
+    /// <summary>
+    /// Deserializa la lista de coberturas desde un JsonElement de tipo Array.
+    /// </summary>
+    private List<Cobertura> DeserializarCoberturasDesdeJson(JsonElement jsonElement, long planId)
+    {
+        try
+        {
+            var coberturasDto = JsonSerializer.Deserialize<List<CoberturaAffinityDto>>(jsonElement.GetRawText());
+            return coberturasDto?
+                .Select(c => new Cobertura
+                {
+                    Nombre = c.Name ?? string.Empty,
+                    Limite = c.Limit ?? string.Empty,
+                    AseguradoCubierto = c.InsuredCovered
+                })
+                .ToList() ?? new List<Cobertura>();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al deserializar coberturas como lista para plan",
+                new Dictionary<string, string>
+                {
+                    { "PlanId", planId.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return new List<Cobertura>();
+        }
+    }
+
+    /// <summary>
+    /// Crea un PlanDetalle a partir del DTO Affinity y las coberturas ya resueltas.
+    /// </summary>
+    private static PlanDetalle CrearPlanDetalleDesdeAffinity(
+        PlanAffinityDto plan,
+        List<Cobertura>? coberturasLista,
+        string? coberturasHtml)
+    {
+        var isContentCovered = plan.IsContentCovered ?? plan.IsContentCoveredWithSpace;
+        return new PlanDetalle
+        {
+            Id = plan.Id,
+            Nombre = plan.Name ?? string.Empty,
+            Precio = plan.Cost,
+            CodigoImagen = plan.ImageCode,
+            Coberturas = coberturasLista ?? new List<Cobertura>(),
+            HtmlCoberturas = coberturasHtml,
+            IsContentCovered = isContentCovered,
+            IsStructureCovered = plan.IsStructureCovered
+        };
+    }
+
+    /// <summary>
+    /// Obtiene el plan desde la API planes-con-precios para resolver la variante correcta (Contenido/Estructura/Contenido+Estructura)
+    /// usando los 3 identificadores (PlanId, IdProducto, IdGrupoProducto).
+    /// </summary>
+    private async Task<PlanDetalle?> ObtenerPlanDesdePlanesConPreciosAsync(
+        long planId,
+        long empresaId,
+        int idProducto,
+        int idGrupoProducto,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var respuesta = await _catalogosGrpcClient.ObtenerPlanesConPreciosAsync(
+                empresaId,
+                new List<long> { idGrupoProducto },
+                null,
+                null,
+                cancellationToken);
+
+            if (!respuesta.Exito || string.IsNullOrWhiteSpace(respuesta.DatosJson))
+            {
+                return null;
+            }
+
+            using var doc = JsonDocument.Parse(respuesta.DatosJson);
+            var root = doc.RootElement;
+
+            if (!TryObtenerPlanesAgrupados(root, out var planesAgrupados))
+            {
+                return null;
+            }
+
+            if (planesAgrupados.ValueKind != JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            return BuscarPlanDetalleEnPlanesAgrupados(planesAgrupados, planId, idProducto, idGrupoProducto);
+        }
+        catch (JsonException ex)
+        {
+            _loggerEventGrid.Error("Error al parsear JSON de planes-con-precios", ex);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener plan desde planes-con-precios", ex);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Intenta obtener el elemento planesAgrupados desde la raíz o desde data (formato gRPC o envuelto).
+    /// </summary>
+    private static bool TryObtenerPlanesAgrupados(JsonElement root, out JsonElement planesAgrupados)
+    {
+        planesAgrupados = default;
+
+        if (root.TryGetProperty("planesAgrupados", out planesAgrupados) || root.TryGetProperty("PlanesAgrupados", out planesAgrupados))
+        {
+            return true;
+        }
+
+        if ((root.TryGetProperty("data", out var data) || root.TryGetProperty("Data", out data))
+            && (data.TryGetProperty("planesAgrupados", out planesAgrupados) || data.TryGetProperty("PlanesAgrupados", out planesAgrupados)))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Busca en el array de planes agrupados el item que coincide con producto/grupo y contiene el planId.
+    /// </summary>
+    private static PlanDetalle? BuscarPlanDetalleEnPlanesAgrupados(
+        JsonElement planesAgrupados,
+        long planId,
+        int idProducto,
+        int idGrupoProducto)
+    {
+        foreach (var item in planesAgrupados.EnumerateArray())
+        {
+            if (!ItemCoincideConProductoYGrupo(item, idProducto, idGrupoProducto))
+            {
+                continue;
+            }
+
+            var (isContent, isStructure, nombrePlan, precio) = BuscarVariantePorPlanId(item, planId);
+            if (nombrePlan == null)
+            {
+                continue;
+            }
+
+            return new PlanDetalle
+            {
+                Id = planId,
+                Nombre = nombrePlan,
+                Precio = precio,
+                CodigoImagen = null,
+                Coberturas = new List<Cobertura>(),
+                HtmlCoberturas = null,
+                IsContentCovered = isContent,
+                IsStructureCovered = isStructure
+            };
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Indica si el item del JSON tiene grupoProductoId e productoId coincidentes con los dados.
+    /// </summary>
+    private static bool ItemCoincideConProductoYGrupo(JsonElement item, int idProducto, int idGrupoProducto)
+    {
+        var gidOk = (item.TryGetProperty("grupoProductoId", out var gidEl) || item.TryGetProperty("GrupoProductoId", out gidEl))
+            && gidEl.GetInt64() == idGrupoProducto;
+        var pidOk = (item.TryGetProperty("productoId", out var pidEl) || item.TryGetProperty("ProductoId", out pidEl))
+            && pidEl.GetInt64() == idProducto;
+        return gidOk && pidOk;
+    }
+
+    /// <summary>
+    /// Busca en variantes (contenido, estructura, contenidoEstructura) x (mensual, anual) el PlanId y devuelve (IsContentCovered, IsStructureCovered, NombrePlan, Precio).
+    /// </summary>
+    private static (bool IsContentCovered, bool IsStructureCovered, string? NombrePlan, decimal Precio) BuscarVariantePorPlanId(JsonElement planAgrupado, long planId)
+    {
+        if (!planAgrupado.TryGetProperty("variantes", out var variantes) && !planAgrupado.TryGetProperty("Variantes", out variantes))
+            return (false, false, null, 0);
+
+        var variantesBusqueda = new[]
+        {
+            ("contenido", "Contenido", true, false),
+            ("estructura", "Estructura", false, true),
+            ("contenidoEstructura", "ContenidoEstructura", true, true)
+        };
+
+        foreach (var (nombreCamel, nombrePascal, isContent, isStructure) in variantesBusqueda)
+        {
+            if (!variantes.TryGetProperty(nombreCamel, out var variante) && !variantes.TryGetProperty(nombrePascal, out variante) || variante.ValueKind == JsonValueKind.Null)
+                continue;
+            foreach (var (periodCamel, periodPascal) in new[] { ("mensual", "Mensual"), ("anual", "Anual") })
+            {
+                if (!variante.TryGetProperty(periodCamel, out var detalle) && !variante.TryGetProperty(periodPascal, out detalle) || detalle.ValueKind == JsonValueKind.Null)
+                    continue;
+                if (!detalle.TryGetProperty("planId", out var planIdEl) && !detalle.TryGetProperty("PlanId", out planIdEl))
+                    continue;
+                if (planIdEl.GetInt64() != planId)
+                    continue;
+                var nombre = detalle.TryGetProperty("nombrePlan", out var n) || detalle.TryGetProperty("NombrePlan", out n) ? n.GetString() : null;
+                var precio = (detalle.TryGetProperty("precio", out var p) || detalle.TryGetProperty("Precio", out p)) ? p.GetDecimal() : 0m;
+                return (isContent, isStructure, nombre ?? string.Empty, precio);
+            }
+        }
+
+        return (false, false, null, 0);
     }
 
     public async Task<Dictionary<int, PlanCompletoInfo>> ObtenerPlanesCompletosAsync(
@@ -510,6 +909,12 @@ public class ServicioCatalogos : IServicioCatalogos
         
         [System.Text.Json.Serialization.JsonPropertyName("product_name")]
         public string? ProductName { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("product_id")]
+        public int ProductId { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("product_group_id")]
+        public int? ProductGroupId { get; set; }
     }
 
     /// <summary>

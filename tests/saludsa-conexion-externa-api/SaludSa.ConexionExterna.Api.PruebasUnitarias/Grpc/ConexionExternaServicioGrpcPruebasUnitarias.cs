@@ -19,6 +19,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     private readonly Mock<IObtenerIncidentesCustomerSupportCasoDeUso> _mockObtenerIncidentesCustomerSupportCasoDeUso;
     private readonly Mock<IObtenerControlCalidadCustomerSupportCasoDeUso> _mockObtenerControlCalidadCustomerSupportCasoDeUso;
     private readonly Mock<IObtenerCitasCustomerSupportCasoDeUso> _mockObtenerCitasCustomerSupportCasoDeUso;
+    private readonly Mock<IObtenerNombreArchivoDigitalizacionCasoDeUso> _mockObtenerNombreArchivoDigitalizacionCasoDeUso;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ConexionExternaServicioGrpc _servicioGrpc;
 
@@ -30,6 +31,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         _mockObtenerIncidentesCustomerSupportCasoDeUso = new Mock<IObtenerIncidentesCustomerSupportCasoDeUso>();
         _mockObtenerControlCalidadCustomerSupportCasoDeUso = new Mock<IObtenerControlCalidadCustomerSupportCasoDeUso>();
         _mockObtenerCitasCustomerSupportCasoDeUso = new Mock<IObtenerCitasCustomerSupportCasoDeUso>();
+        _mockObtenerNombreArchivoDigitalizacionCasoDeUso = new Mock<IObtenerNombreArchivoDigitalizacionCasoDeUso>();
         _mockLogger = new Mock<ILoggerPort>();
 
         _servicioGrpc = new ConexionExternaServicioGrpc(
@@ -39,6 +41,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
             _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
             _mockObtenerCitasCustomerSupportCasoDeUso.Object,
+            _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
             _mockLogger.Object);
     }
 
@@ -67,6 +70,25 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         }
 
         return solicitud;
+    }
+
+    /// <summary>
+    /// Crea ObtenerNombreArchivoDigitalizacionRequest usando el tipo del ensamblado Api para evitar CS0433 (ambigüedad con Compartido).
+    /// </summary>
+    private static object CrearObtenerNombreArchivoDigitalizacionRequest(int contractId)
+    {
+        var nombreCompletoTipo = "SaludSa.Compartido.Grpc.ConexionExterna.ObtenerNombreArchivoDigitalizacionRequest";
+        var tipoRequest = typeof(ConexionExternaServicioGrpc).Assembly.GetType(nombreCompletoTipo);
+        Assert.NotNull(tipoRequest);
+
+        var request = Activator.CreateInstance(tipoRequest);
+        Assert.NotNull(request);
+
+        var propContractId = tipoRequest.GetProperty("ContractId");
+        Assert.NotNull(propContractId);
+        propContractId.SetValue(request, contractId);
+
+        return request;
     }
 
     /// <summary>
@@ -127,6 +149,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
                 _mockObtenerCitasCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
                 _mockLogger.Object));
 
         Assert.Equal("obtenerDependientesCasoDeUso", ex.ParamName);
@@ -143,6 +166,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
                 _mockObtenerCitasCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
                 _mockLogger.Object));
 
         Assert.Equal("obtenerPagosInstalmentosCasoDeUso", ex.ParamName);
@@ -159,9 +183,24 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
                 _mockObtenerCitasCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
                 _mockLogger.Object));
 
         Assert.Equal("obtenerCancelacionesCustomerSupportCasoDeUso", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConObtenerNombreArchivoDigitalizacionCasoDeUsoNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConexionExternaServicioGrpc(
+                _mockObtenerDependientesCasoDeUso.Object,
+                _mockObtenerPagosInstalmentosCasoDeUso.Object,
+                _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                null!,
+                _mockLogger.Object));
+
+        Assert.Equal("obtenerNombreArchivoDigitalizacionCasoDeUso", ex.ParamName);
     }
 
     [Fact]
@@ -175,6 +214,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
                 _mockObtenerCitasCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
                 null!));
 
         Assert.Equal("logger", ex.ParamName);
@@ -386,6 +426,144 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 It.Is<string>(s => s.Contains("Error en gRPC ObtenerPagosInstalmentos")),
                 It.IsAny<Exception>(),
                 It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerNombreArchivoDigitalizacion_ConRespuestaJsonExitoso_DeberiaRetornarNombreArchivo()
+    {
+        const int contractId = 2245523;
+        const string nombreArchivoEsperado = "contrato_2245523.pdf";
+        var contenidoJson = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            status = true,
+            data = new { file_name = nombreArchivoEsperado },
+            error = new { code = 0, title = "", message = "", debugMessage = "" },
+            message = "OK"
+        });
+        var resultadoCasoDeUso = new ResultadoObtenerNombreArchivoDigitalizacion
+        {
+            CodigoEstado = 200,
+            TipoContenido = "application/json",
+            Contenido = System.Text.Encoding.UTF8.GetBytes(contenidoJson)
+        };
+
+        _mockObtenerNombreArchivoDigitalizacionCasoDeUso
+            .Setup(c => c.EjecutarAsync(contractId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoCasoDeUso);
+
+        var request = CrearObtenerNombreArchivoDigitalizacionRequest(contractId);
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.ObtenerNombreArchivoDigitalizacion((dynamic)request, context);
+
+        Assert.True(resultado.Exito);
+        Assert.Equal(nombreArchivoEsperado, resultado.NombreArchivo);
+        Assert.Contains("correctamente", (string)resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ObtenerNombreArchivoDigitalizacion_ConRespuestaJsonError_DeberiaRetornarExitoFalse()
+    {
+        const int contractId = 2245523;
+        var contenidoJson = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            status = false,
+            data = (object?)null,
+            error = new { code = -1, title = "Error", message = "Object reference not set to an instance of an object.", debugMessage = "" },
+            message = "Ha ocurrido un error"
+        });
+        var resultadoCasoDeUso = new ResultadoObtenerNombreArchivoDigitalizacion
+        {
+            CodigoEstado = 200,
+            TipoContenido = "application/json",
+            Contenido = System.Text.Encoding.UTF8.GetBytes(contenidoJson)
+        };
+
+        _mockObtenerNombreArchivoDigitalizacionCasoDeUso
+            .Setup(c => c.EjecutarAsync(contractId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoCasoDeUso);
+
+        var request = CrearObtenerNombreArchivoDigitalizacionRequest(contractId);
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.ObtenerNombreArchivoDigitalizacion((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Empty(resultado.NombreArchivo);
+        Assert.Contains("Object reference", (string)resultado.Mensaje);
+    }
+
+    [Fact]
+    public async Task ObtenerNombreArchivoDigitalizacion_ConRespuestaTextPlain_DeberiaRetornarNombreArchivo()
+    {
+        const int contractId = 123;
+        const string nombreArchivoEsperado = "documento_123.txt";
+        var resultadoCasoDeUso = new ResultadoObtenerNombreArchivoDigitalizacion
+        {
+            CodigoEstado = 200,
+            TipoContenido = "text/plain",
+            Contenido = System.Text.Encoding.UTF8.GetBytes(nombreArchivoEsperado)
+        };
+
+        _mockObtenerNombreArchivoDigitalizacionCasoDeUso
+            .Setup(c => c.EjecutarAsync(contractId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoCasoDeUso);
+
+        var request = CrearObtenerNombreArchivoDigitalizacionRequest(contractId);
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.ObtenerNombreArchivoDigitalizacion((dynamic)request, context);
+
+        Assert.True(resultado.Exito);
+        Assert.Equal(nombreArchivoEsperado, resultado.NombreArchivo);
+    }
+
+    [Fact]
+    public async Task ObtenerNombreArchivoDigitalizacion_ConContenidoVacio_DeberiaRetornarExitoFalse()
+    {
+        const int contractId = 999;
+        var resultadoCasoDeUso = new ResultadoObtenerNombreArchivoDigitalizacion
+        {
+            CodigoEstado = 200,
+            TipoContenido = "application/json",
+            Contenido = Array.Empty<byte>()
+        };
+
+        _mockObtenerNombreArchivoDigitalizacionCasoDeUso
+            .Setup(c => c.EjecutarAsync(contractId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoCasoDeUso);
+
+        var request = CrearObtenerNombreArchivoDigitalizacionRequest(contractId);
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.ObtenerNombreArchivoDigitalizacion((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Empty(resultado.NombreArchivo);
+        Assert.Contains("No se recibió respuesta", (string)resultado.Mensaje);
+    }
+
+    [Fact]
+    public async Task ObtenerNombreArchivoDigitalizacion_ConExcepcion_DeberiaLanzarRpcException()
+    {
+        const int contractId = 2245523;
+        _mockObtenerNombreArchivoDigitalizacionCasoDeUso
+            .Setup(c => c.EjecutarAsync(contractId, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("BaseUrl no configurado"));
+
+        var request = CrearObtenerNombreArchivoDigitalizacionRequest(contractId);
+        var context = CrearServerCallContext();
+
+        var ex = await Assert.ThrowsAsync<RpcException>(() =>
+            _servicioGrpc.ObtenerNombreArchivoDigitalizacion((dynamic)request, context));
+
+        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        Assert.Contains("Error al obtener nombre de archivo", ex.Status.Detail);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(s => s.Contains("Error en gRPC ObtenerNombreArchivoDigitalizacion")),
+                It.IsAny<Exception>()),
             Times.Once);
     }
 }

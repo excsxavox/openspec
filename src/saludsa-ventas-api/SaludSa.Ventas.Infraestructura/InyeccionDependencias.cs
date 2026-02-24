@@ -178,6 +178,7 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<IServicioControlCalidadCustomerSupport>(),
                 sp.GetRequiredService<IServicioCitasCustomerSupport>()));
         services.AddScoped<IServicioPagosInstalmentos, ServicioPagosInstalmentos>();
+        services.AddScoped<IObtenerNombreArchivoDigitalizacionServicio, ObtenerNombreArchivoDigitalizacionServicio>();
         services.AddScoped<IServicioUsuarios>(sp =>
             new ServicioUsuarios(
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
@@ -228,7 +229,14 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IVentaRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>()));
-        
+
+        services.AddScoped<DependenciasDigitalizacionGrpc>(sp =>
+            new DependenciasDigitalizacionGrpc(
+                sp.GetRequiredService<IIntervinienteRepositorio>(),
+                sp.GetRequiredService<IClienteRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>(),
+                sp.GetRequiredService<IServicioCatalogos>()));
+
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasRegistroAffinity, DependenciasRegistroAffinity>(sp =>
             new DependenciasRegistroAffinity
             {

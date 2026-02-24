@@ -240,7 +240,9 @@ public class ExportarVentasExcelServicioPruebasUnitarias
             IdLugar: idLugar,
             NombreLugar: "Sucursal Central",
             Lugar: new LugarVentaDto(idLugar, "Sucursal Central", idJerarquia, "Zona"),
-            Sucursal: "Sucursal Central");
+            Sucursal: "Sucursal Central",
+            NumeroCertificado: null,
+            CantidadDocumentos: 0);
     }
 
     private static VentaConClienteDto CrearVentaCompletadaConFecha(DateTime fecha)
@@ -286,6 +288,8 @@ public class ExportarVentasExcelServicioPruebasUnitarias
             IdLugar: idLugar,
             NombreLugar: "Sucursal",
             Lugar: new LugarVentaDto(idLugar, "Sucursal", idJerarquia, "Zona"),
-            Sucursal: "Sucursal");
+            Sucursal: "Sucursal",
+            NumeroCertificado: null,
+            CantidadDocumentos: 0);
     }
 }

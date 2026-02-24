@@ -23,6 +23,9 @@ service ConexionExternaGrpc {
   
   // Obtiene las citas de un cliente desde CustomerSupport API
   rpc ObtenerCitasCustomerSupport (ObtenerCitasCustomerSupportRequest) returns (ObtenerCitasCustomerSupportResponse);
+
+  // Obtiene el nombre de archivo de digitalización por contract_id (API getFileName)
+  rpc ObtenerNombreArchivoDigitalizacion (ObtenerNombreArchivoDigitalizacionRequest) returns (ObtenerNombreArchivoDigitalizacionResponse);
 }
 
 // Solicitud para obtener dependientes
@@ -237,4 +240,16 @@ message CitaCustomerSupportDto {
   string specialty_type = 15;
   string status = 16;
   string promotion_benefit_name = 17;
+}
+
+// Solicitud para obtener el nombre de archivo de digitalización (getFileName)
+message ObtenerNombreArchivoDigitalizacionRequest {
+  int32 contract_id = 1;
+}
+
+// Respuesta con solo el nombre del archivo de digitalización
+message ObtenerNombreArchivoDigitalizacionResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string nombre_archivo = 3;
 }

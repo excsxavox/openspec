@@ -215,5 +215,17 @@ public record GenerarCertificadoRequest(
     /// ID del contrato en Affinity.
     /// Se utilizará en el campo IdContratoAffinity de la tabla Documentos.
     /// </summary>
-    int? IdContratoAffinity = null
+    int? IdContratoAffinity = null,
+
+    /// <summary>
+    /// Razón social del interviniente (empresa/contratante). Procede de la tabla Interviniente.
+    /// Se usa para @prmEmpresa y @prmNombreEmpresa (Nombre de la compañía) en plantillas de certificado.
+    /// </summary>
+    string? RazonSocial = null,
+
+    /// <summary>
+    /// Giro de negocio del interviniente (empresas). Procede de la tabla Interviniente.
+    /// Se usa para @prmGiroNegocio en plantillas de certificado.
+    /// </summary>
+    string? GiroNegocio = null
 );

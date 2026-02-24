@@ -1,4 +1,5 @@
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -15,17 +16,32 @@ public class CrearDocumentoCasoDeUso
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
     private readonly IServicioBlobStorage _servicioBlobStorage;
+    private readonly IObtenerNombreArchivoDigitalizacionServicio _obtenerNombreArchivoDigitalizacionServicio;
+    private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Inicializa el caso de uso con sus dependencias.
+    /// </summary>
+    /// <param name="repositorio">Repositorio de documentos.</param>
+    /// <param name="ventaRepositorio">Repositorio de ventas.</param>
+    /// <param name="actualizarNumeroCertificadoServicio">Servicio para actualizar numero de certificado en reportes.</param>
+    /// <param name="servicioBlobStorage">Servicio de almacenamiento blob.</param>
+    /// <param name="obtenerNombreArchivoDigitalizacionServicio">Servicio para obtener nombre de archivo de digitalizacion.</param>
+    /// <param name="loggerEventGrid">Logger para Event Grid (errores).</param>
     public CrearDocumentoCasoDeUso(
         IDocumentoRepositorio repositorio,
         IVentaRepositorio ventaRepositorio,
         IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
-        IServicioBlobStorage servicioBlobStorage)
+        IServicioBlobStorage servicioBlobStorage,
+        IObtenerNombreArchivoDigitalizacionServicio obtenerNombreArchivoDigitalizacionServicio,
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
         _servicioBlobStorage = servicioBlobStorage ?? throw new ArgumentNullException(nameof(servicioBlobStorage));
+        _obtenerNombreArchivoDigitalizacionServicio = obtenerNombreArchivoDigitalizacionServicio ?? throw new ArgumentNullException(nameof(obtenerNombreArchivoDigitalizacionServicio));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -69,12 +85,20 @@ public class CrearDocumentoCasoDeUso
             var documentoDto = MapearADocumentoDto(documentoGuardado);
             var response = new CrearDocumentoResponse(Documento: documentoDto);
 
+            var nombreArchivoDigitalizacion = await ObtenerNombreArchivoDigitalizacionSiAplicaAsync(
+                request.IdVentas,
+                cancellationToken);
+            if (nombreArchivoDigitalizacion != null)
+            {
+                response = response with { NombreArchivoDigitalizacion = nombreArchivoDigitalizacion };
+            }
+
             return Resultado<CrearDocumentoResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            return Resultado<CrearDocumentoResponse>.Fallo(
-                $"Error al crear documento: {ex.Message}");
+            _loggerEventGrid.Error("Error al crear documento", ex);
+            return Resultado<CrearDocumentoResponse>.Fallo("Error al crear documento.");
         }
     }
 
@@ -196,9 +220,41 @@ public class CrearDocumentoCasoDeUso
                 documentoGuardado.NumeroCertificado,
                 cancellationToken);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Si falla la actualización del número de certificado, continuar sin afectar la creación del documento
+            _loggerEventGrid.Error("Error al actualizar numero de certificado en reportes; se continua sin afectar la creacion del documento", ex);
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de archivo de digitalización si la venta tiene IdContratoAffinity y el servicio externo lo devuelve.
+    /// </summary>
+    private async Task<string?> ObtenerNombreArchivoDigitalizacionSiAplicaAsync(
+        Guid idVentas,
+        CancellationToken cancellationToken)
+    {
+        var venta = await _ventaRepositorio.ObtenerPorIdAsync(idVentas, cancellationToken);
+        if (venta?.IdContratoAffinity == null)
+        {
+            return null;
+        }
+
+        var valor = venta.IdContratoAffinity.Value;
+        if (valor < int.MinValue || valor > int.MaxValue)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _obtenerNombreArchivoDigitalizacionServicio.ObtenerNombreArchivoAsync(
+                (int)valor,
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener nombre de archivo de digitalizacion; se continua sin el nombre", ex);
+            return null;
         }
     }
 
