@@ -129,6 +129,34 @@ public static class FiltrosZonificacionDigitalizacionHelper
         return ExtraerValoresArrayDeFiltrosDinamicos(request.FiltrosDinamicos, "planes");
     }
 
+    private static object? ObtenerValorDeJsonElement(JsonElement item)
+    {
+        if (item.ValueKind == JsonValueKind.Number && item.TryGetInt32(out var num))
+            return num;
+        if (item.ValueKind == JsonValueKind.String)
+            return item.GetString();
+        return item.GetRawText()?.Trim('"');
+    }
+
+    private static bool EsValorValidoParaFiltro(object? valor)
+    {
+        if (valor == null)
+            return false;
+        if (valor is int n)
+            return n > 0;
+        return !string.IsNullOrWhiteSpace(valor.ToString());
+    }
+
+    private static IEnumerable<object?> ExtraerValoresDeUnArray(JsonElement elemento)
+    {
+        foreach (var item in elemento.EnumerateArray())
+        {
+            var valor = ObtenerValorDeJsonElement(item);
+            if (EsValorValidoParaFiltro(valor))
+                yield return valor;
+        }
+    }
+
     private static IEnumerable<object?> ExtraerValoresArrayDeFiltrosDinamicos(
         Dictionary<string, JsonElement>? filtrosDinamicos,
         params string[] clavesBuscar)
@@ -141,16 +169,8 @@ public static class FiltrosZonificacionDigitalizacionHelper
             if (!filtrosDinamicos.TryGetValue(clave, out var elemento) || elemento.ValueKind != JsonValueKind.Array)
                 continue;
 
-            foreach (var item in elemento.EnumerateArray())
-            {
-                object? valor = item.ValueKind == JsonValueKind.Number && item.TryGetInt32(out var num)
-                    ? num
-                    : item.ValueKind == JsonValueKind.String
-                        ? item.GetString()
-                        : item.GetRawText()?.Trim('"');
-                if (valor != null && (valor is int n ? n > 0 : !string.IsNullOrWhiteSpace(valor.ToString())))
-                    yield return valor;
-            }
+            foreach (var valor in ExtraerValoresDeUnArray(elemento))
+                yield return valor;
             yield break;
         }
     }

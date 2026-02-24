@@ -182,7 +182,7 @@ public class ServicioCatalogos : IServicioCatalogos
     /// <summary>
     /// Mapeo de sinónimos de estado cuando el catálogo no los tiene o para búsqueda ampliada.
     /// </summary>
-    private static readonly IReadOnlyDictionary<string, string> MapeoAlternativosEstado = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string> MapeoAlternativosEstado = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         { "ACTIVO", "VIGENTE" },
         { "ACTIVA", "VIGENTE" },
