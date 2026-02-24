@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Moq;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Usuarios.Infraestructura.Servicios;
@@ -57,5 +58,46 @@ public class ServicioInternalEntraIdPruebasUnitarias
         var servicio = new ServicioInternalEntraId(config, mockKeyVault.Object, mockLogger.Object);
 
         Assert.NotNull(servicio);
+    }
+
+    [Fact]
+    public async Task UsuarioExisteAsync_ConfigIncompletaSinNombresSecretos_DeberiaLanzarInvalidOperationException()
+    {
+        var config = new ConfigurationBuilder().Build(); // Sin OAuth:Interno:KeyVaultSecrets
+        var mockKeyVault = new Mock<IServicioKeyVault>();
+        var mockLogger = new Mock<ILoggerPort>();
+
+        var servicio = new ServicioInternalEntraId(config, mockKeyVault.Object, mockLogger.Object);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            servicio.UsuarioExisteAsync("test@test.com", CancellationToken.None));
+
+        Assert.Contains("OAuth Interno incompleta", ex.Message);
+    }
+
+    [Fact]
+    public async Task UsuarioExisteAsync_KeyVaultLanzaAlObtenerSecretos_DeberiaLanzarErrorOperacionException()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["OAuth:Interno:KeyVaultSecrets:TenantId"] = "tenant-secret",
+                ["OAuth:Interno:KeyVaultSecrets:ClientId"] = "client-secret",
+                ["OAuth:Interno:KeyVaultSecrets:ClientSecret"] = "secret-name"
+            })
+            .Build();
+        var mockKeyVault = new Mock<IServicioKeyVault>();
+        mockKeyVault
+            .Setup(k => k.ObtenerSecretoAsync(It.IsAny<string>()))
+            .ThrowsAsync(new InvalidOperationException("KeyVault no disponible"));
+        var mockLogger = new Mock<ILoggerPort>();
+
+        var servicio = new ServicioInternalEntraId(config, mockKeyVault.Object, mockLogger.Object);
+
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            servicio.UsuarioExisteAsync("test@test.com", CancellationToken.None));
+
+        Assert.Contains("Error al verificar existencia del usuario en Entra ID interno", ex.Message);
+        Assert.NotNull(ex.InnerException);
     }
 }

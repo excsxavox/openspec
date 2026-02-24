@@ -12,13 +12,13 @@ namespace SaludSa.Usuarios.Infraestructura.Servicios;
 public class BulkLoadJobService
 {
     private readonly IBulkLoadJobRepositorio _jobRepositorio;
-    private readonly BulkLoadServiceBusService _serviceBusService;
+    private readonly IBulkLoadServiceBusService _serviceBusService;
     private readonly IBlobStorageService _blobStorageService;
     private readonly ILogger<BulkLoadJobService> _logger;
 
     public BulkLoadJobService(
         IBulkLoadJobRepositorio jobRepositorio,
-        BulkLoadServiceBusService serviceBusService,
+        IBulkLoadServiceBusService serviceBusService,
         IBlobStorageService blobStorageService,
         ILogger<BulkLoadJobService> logger)
     {
