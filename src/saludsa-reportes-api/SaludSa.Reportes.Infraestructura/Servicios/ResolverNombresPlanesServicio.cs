@@ -97,7 +97,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
 
     /// <summary>
     /// Agrega nombres desde DimProductos si la tabla tiene columnas IdPlanProducto/PlanProducto.
-    /// Si sl_rp_dim_producto no las tiene, se omite sin error (usa otras fuentes).
+    /// Si sl_rp_dim_producto no las tiene (están [NotMapped]) o la consulta no se puede traducir, se omite sin error.
     /// </summary>
     private static async Task AgregarNombresDesdeDimProductosSiDisponibleAsync(
         ReportesDbContext context,
@@ -108,6 +108,10 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
         try
         {
             await AgregarNombresDesdeDimProductosAsync(context, ids, dict, cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+            // IdPlanProducto/PlanProducto están [NotMapped] en DimProducto; la consulta no se puede traducir a SQL.
         }
     }
 

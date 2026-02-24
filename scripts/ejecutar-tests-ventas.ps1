@@ -132,7 +132,8 @@ if ($coverageFiles.Count -gt 0) {
         dotnet tool install --global dotnet-reportgenerator-globaltool
     }
 
-    $coveragePaths = ($coverageFiles | ForEach-Object { $_.FullName }) -join ";"
+    $rootPath = (Get-Location).Path.TrimEnd('\')
+    $coveragePaths = ($coverageFiles | ForEach-Object { $_.FullName.Replace("$rootPath\", "") }) -join ";"
     $consolidatedCoverageDir = Join-Path $ResultsDirectory "consolidated"
 
     if (Test-Path $consolidatedCoverageDir) {
