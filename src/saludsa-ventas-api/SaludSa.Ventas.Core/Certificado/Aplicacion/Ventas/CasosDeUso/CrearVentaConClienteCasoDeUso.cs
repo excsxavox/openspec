@@ -1713,26 +1713,6 @@ public class CrearVentaConClienteCasoDeUso
                 Mensaje: "Clientes procesados exitosamente. No se creó venta porque no se proporcionaron los datos necesarios."));
     }
 
-    private static Resultado<CrearVentaConClienteResponse> CrearRespuestaConCamposFaltantes(
-        ClienteInfo contratanteInfo,
-        ClienteInfo titularInfo,
-        ClienteInfo facturacionInfo,
-        List<string> camposFaltantes)
-    {
-        var mensaje = $"Clientes procesados exitosamente. Para crear la venta, faltan los siguientes campos obligatorios: {string.Join(", ", camposFaltantes)}";
-
-        return Resultado<CrearVentaConClienteResponse>.Exito(
-            new CrearVentaConClienteResponse(
-                Venta: null,
-                ClienteCreado: contratanteInfo.ClienteCreado || titularInfo.ClienteCreado || facturacionInfo.ClienteCreado,
-                ClienteActualizado: false, // Nunca se actualiza
-                IdClienteContratante: contratanteInfo.IdCliente,
-                IdClienteTitular: titularInfo.IdCliente,
-                IdIntervinienteFacturacion: facturacionInfo.IdInterviniente,
-                CamposFaltantesParaVenta: camposFaltantes,
-                Mensaje: mensaje));
-    }
-
     private static Resultado<CrearVentaConClienteResponse> CrearRespuestaExito(
         ClienteInfo? contratanteInfo,
         ClienteInfo titularInfo,

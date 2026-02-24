@@ -1,7 +1,7 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
-using SaludSa.Compartido.Dominio.Excepciones;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -9,22 +9,22 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// Caso de uso para obtener un lugar por su IdAffinity (tabla Lugares).
 /// El IdAffinity coincide con el valor que envía el frontend en los filtros de zonificación.
 /// </summary>
-public class ObtenerLugarPorIdAffinityCasoDeUso
+public class ObtenerLugarPorIdAffinityCasoDeUso : IObtenerLugarPorIdAffinityCasoDeUso
 {
     private readonly ILugarRepositorio _lugarRepositorio;
-    private readonly ILogger<ObtenerLugarPorIdAffinityCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso para obtener lugar por IdAffinity.
     /// </summary>
     /// <param name="lugarRepositorio">Repositorio para acceso a lugares.</param>
-    /// <param name="logger">Logger para registro de eventos.</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones.</param>
     public ObtenerLugarPorIdAffinityCasoDeUso(
         ILugarRepositorio lugarRepositorio,
-        ILogger<ObtenerLugarPorIdAffinityCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _lugarRepositorio = lugarRepositorio ?? throw new ArgumentNullException(nameof(lugarRepositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -64,11 +64,7 @@ public class ObtenerLugarPorIdAffinityCasoDeUso
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener lugar por IdAffinity: {IdAffinity}", idAffinity);
-            }
-
+            _loggerEventGrid.Error("Error al obtener lugar por IdAffinity", ex);
             return null;
         }
     }

@@ -63,7 +63,7 @@ public class CrearPerfilCasoDeUso : ICrearPerfilCasoDeUso
     /// <param name="idCompaniaDelToken">ID de compañía del token JWT (opcional)</param>
     /// <returns>ID de compañía determinado</returns>
     /// <exception cref="ValidacionDominioException">Si no se puede determinar el ID de compañía</exception>
-    private Guid DeterminarIdCompania(Guid? idCompaniaSolicitud, Guid? idCompaniaDelToken)
+    private static Guid DeterminarIdCompania(Guid? idCompaniaSolicitud, Guid? idCompaniaDelToken)
     {
         var idCompania = idCompaniaSolicitud ?? idCompaniaDelToken;
         
@@ -127,7 +127,7 @@ public class CrearPerfilCasoDeUso : ICrearPerfilCasoDeUso
         ValidarVisibilidadComponentes(solicitud.ComponentesUI, componentesMenu);
     }
 
-    private void ValidarComponentesExisten(
+    private static void ValidarComponentesExisten(
         List<Guid> idsComponentes,
         List<ComponenteMenuVO> componentesMenu)
     {
@@ -149,7 +149,7 @@ public class CrearPerfilCasoDeUso : ICrearPerfilCasoDeUso
     /// <param name="componentesSolicitud">Componentes de la solicitud con su visibilidad</param>
     /// <param name="componentesMenu">Componentes obtenidos del servicio de menú</param>
     /// <exception cref="ValidacionDominioException">Si un componente no visible se marca como visible</exception>
-    private void ValidarVisibilidadComponentes(
+    private static void ValidarVisibilidadComponentes(
         List<ComponenteUICrearDto> componentesSolicitud,
         List<ComponenteMenuVO> componentesMenu)
     {
@@ -173,7 +173,7 @@ public class CrearPerfilCasoDeUso : ICrearPerfilCasoDeUso
     /// <param name="idCompania">ID de la compañía</param>
     /// <param name="usuarioAuditoria">Usuario que realiza la operación</param>
     /// <returns>Entidad de perfil creada</returns>
-    private PerfilEntidad CrearEntidadPerfil(
+    private static PerfilEntidad CrearEntidadPerfil(
         CrearPerfilSolicitud solicitud,
         Guid idCompania,
         string usuarioAuditoria)
@@ -193,7 +193,7 @@ public class CrearPerfilCasoDeUso : ICrearPerfilCasoDeUso
         return perfil;
     }
 
-    private void AsignarComponentesAlPerfil(
+    private static void AsignarComponentesAlPerfil(
         PerfilEntidad perfil,
         CrearPerfilSolicitud solicitud,
         string usuarioAuditoria)

@@ -542,12 +542,12 @@ public class ConversionCodigosAffinityServicio : IConversionCodigosAffinityServi
         Guid idCatalogoDetalles,
         string codigoCatalogo)
     {
-        var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
-            d.IdCatalogoDetalles == idCatalogoDetalles);
+        var detalle = (catalogoCompleto.Detalles ?? Enumerable.Empty<SaludSa.Compartido.Grpc.Contratos.CatalogoDetalleDto>())
+            .FirstOrDefault(d => d.IdCatalogoDetalles == idCatalogoDetalles);
 
         if (detalle == null)
         {
-            LogDetalleNoEncontrado(codigoCatalogo, idCatalogoDetalles, catalogoCompleto.Detalles.Count);
+            LogDetalleNoEncontrado(codigoCatalogo, idCatalogoDetalles, catalogoCompleto.Detalles?.Count ?? 0);
             return null;
         }
 

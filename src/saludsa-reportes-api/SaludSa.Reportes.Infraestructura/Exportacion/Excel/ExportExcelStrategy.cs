@@ -9,13 +9,12 @@ namespace Reportes.Infraestructura.Exportacion.Excel;
 /// </summary>
 public class ExportExcelStrategy : IExportStrategy
 {
-    private readonly IReporteBuilder _builder;
 
     public ExportType Tipo => ExportType.Excel;
 
-    public ExportExcelStrategy(IReporteBuilder builder)
+    public ExportExcelStrategy()
     {
-        _builder = builder ?? throw new ArgumentNullException(nameof(builder));
+        
     }
 
     public byte[] Exportar(IReporte reporte, IReporteBuilder builder)

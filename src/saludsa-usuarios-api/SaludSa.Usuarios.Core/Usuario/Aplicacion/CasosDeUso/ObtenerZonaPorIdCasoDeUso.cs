@@ -1,29 +1,30 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Excepciones;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para obtener una zona por su ID con su información completa
 /// </summary>
-public class ObtenerZonaPorIdCasoDeUso
+public class ObtenerZonaPorIdCasoDeUso : IObtenerZonaPorIdCasoDeUso
 {
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
-    private readonly ILogger<ObtenerZonaPorIdCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso para obtener zona por ID
     /// </summary>
     /// <param name="jerarquiaZonaRepositorio">Repositorio para acceso a zonas</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public ObtenerZonaPorIdCasoDeUso(
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
-        ILogger<ObtenerZonaPorIdCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -69,12 +70,8 @@ public class ObtenerZonaPorIdCasoDeUso
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener zona por ID: {IdZona}", idZona);
-            }
-            // En caso de error genérico, lanzar como NotFound con mensaje limpio
-            throw new EntidadNoEncontradaException("Zona", $"No se encontró la zona con ID: {idZona}");
+            _loggerEventGrid.Error("Error al obtener zona por ID", ex);
+            throw new ErrorOperacionException("Error al obtener la zona", ex);
         }
     }
 }

@@ -1,6 +1,6 @@
 using SaludSa.Usuarios.Api.Grpc;
 using SaludSa.Usuarios.Nucleo;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
@@ -110,11 +110,11 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddGrpc();
 builder.Services.AddGrpcReflection();
 builder.Services.AddScoped<DependenciasLugarYZonaGrpc>(sp => new DependenciasLugarYZonaGrpc(
-    sp.GetRequiredService<ObtenerLugarPorIdCasoDeUso>(),
-    sp.GetRequiredService<ObtenerLugarPorIdAffinityCasoDeUso>(),
-    sp.GetRequiredService<ObtenerZonaPorIdCasoDeUso>(),
-    sp.GetRequiredService<ObtenerZonaPorIdAffinityCasoDeUso>(),
-    sp.GetRequiredService<ObtenerContextoZonaUsuarioCasoDeUso>()));
+    sp.GetRequiredService<IObtenerLugarPorIdCasoDeUso>(),
+    sp.GetRequiredService<IObtenerLugarPorIdAffinityCasoDeUso>(),
+    sp.GetRequiredService<IObtenerZonaPorIdCasoDeUso>(),
+    sp.GetRequiredService<IObtenerZonaPorIdAffinityCasoDeUso>(),
+    sp.GetRequiredService<IObtenerContextoZonaUsuarioCasoDeUso>()));
 
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);

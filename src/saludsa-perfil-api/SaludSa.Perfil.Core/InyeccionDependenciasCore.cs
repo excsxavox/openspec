@@ -17,10 +17,6 @@ public static class InyeccionDependenciasCore
     /// <returns>Colección de servicios para encadenamiento</returns>
     public static IServiceCollection AgregarNucleoPerfil(this IServiceCollection services)
     {
-        // Servicios de dominio
-        services.AddScoped<ServicioConstruccionMenu>();
-        services.AddScoped<ServicioMapeoPerfilComponente>();
-
         // Casos de uso
         services.AddScoped<IObtenerMenuUsuarioCasoDeUso, ObtenerMenuUsuarioCasoDeUso>();
         services.AddScoped<IListarPerfilesCasoDeUso, ListarPerfilesCasoDeUso>();
