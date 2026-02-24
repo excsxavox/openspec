@@ -119,7 +119,7 @@ public class UsuarioControladorPruebasUnitarias
                 idUsuarioAutenticado,
                 It.Is<ObtenerUsuariosPorPerfilYLugaresSolicitud>(s =>
                     s.IdCompania == idCompania &&
-                    s.IdPerfil == idPerfil &&
+                    s.IdPerfiles != null && s.IdPerfiles.Count == 1 && s.IdPerfiles[0] == idPerfil &&
                     s.IdLugares.Count == idLugaresGuid.Count),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(usuariosEsperados);
@@ -127,7 +127,7 @@ public class UsuarioControladorPruebasUnitarias
         // Act
         var resultado = await _controlador.ObtenerPorPerfilYLugares(
             idCompania,
-            idPerfil,
+            new List<Guid> { idPerfil },
             idLugares);
 
         // Assert
@@ -149,7 +149,7 @@ public class UsuarioControladorPruebasUnitarias
         // Act
         var resultado = await _controlador.ObtenerPorPerfilYLugares(
             idCompania,
-            Guid.Empty,
+            new List<Guid>(), // Lista vacía para simular idPerfil inválido
             idLugares);
 
         // Assert
@@ -179,7 +179,7 @@ public class UsuarioControladorPruebasUnitarias
                 idUsuarioAutenticado,
                 It.Is<ObtenerUsuariosPorPerfilYLugaresSolicitud>(s =>
                     s.IdCompania == null &&
-                    s.IdPerfil == idPerfil &&
+                    s.IdPerfiles != null && s.IdPerfiles.Count == 1 && s.IdPerfiles[0] == idPerfil &&
                     s.IdLugares.Count == 1),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(usuariosEsperados);
@@ -187,7 +187,7 @@ public class UsuarioControladorPruebasUnitarias
         // Act
         var resultado = await _controlador.ObtenerPorPerfilYLugares(
             null,
-            idPerfil,
+            new List<Guid> { idPerfil },
             idLugares);
 
         // Assert
@@ -217,7 +217,7 @@ public class UsuarioControladorPruebasUnitarias
         // Act
         var resultado = await _controlador.ObtenerPorPerfilYLugares(
             idCompania,
-            idPerfil,
+            new List<Guid> { idPerfil },
             idLugares);
 
         // Assert
@@ -250,7 +250,7 @@ public class UsuarioControladorPruebasUnitarias
         // Act
         var resultado = await _controlador.ObtenerPorPerfilYLugares(
             idCompania,
-            idPerfil,
+            new List<Guid> { idPerfil },
             idLugares);
 
         // Assert

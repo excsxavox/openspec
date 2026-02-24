@@ -276,7 +276,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     /// Obtiene usuarios por perfil y lugares especificados
     /// </summary>
     /// <param name="idCompania">ID de la compañía (opcional, si no viene se toma del token)</param>
-    /// <param name="idPerfil">ID del perfil para filtrar usuarios</param>
+    /// <param name="idPerfil">Uno o más IDs de perfil (repetir el parámetro para varios). Ej: idPerfil=guid1&amp;idPerfil=guid2</param>
     /// <param name="idLugares">Lista de IDs de lugares: acepta Guid o IdAffinity (numérico) enviado por zonificación en el frontend</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de usuarios con idUsuario, idAffinity, nombres y apellidos que tienen el perfil y pertenecen a los lugares especificados</returns>
@@ -289,7 +289,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> ObtenerPorPerfilYLugares(
         [FromQuery] Guid? idCompania = null,
-        [FromQuery] Guid idPerfil = default,
+        [FromQuery] List<Guid>? idPerfil = null,
         [FromQuery] List<string>? idLugares = null,
         CancellationToken cancellationToken = default)
     {
@@ -298,10 +298,16 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
             // Obtener usuario autenticado del token
             var idUsuarioAutenticado = User.ObtenerIdUsuario();
 
-            // Validar que se proporcionó el perfil
-            if (idPerfil == Guid.Empty)
+            // Validar que se proporcionó al menos un perfil (soporta uno o varios: idPerfil=guid1&idPerfil=guid2)
+            if (idPerfil == null || idPerfil.Count == 0)
             {
-                return this.BadRequest("El idPerfil es requerido y debe ser un GUID válido", "Parámetro 'idPerfil' inválido");
+                return this.BadRequest("Se requiere al menos un idPerfil (GUID válido). Para varios perfiles, repetir el parámetro idPerfil.", "Parámetro 'idPerfil' inválido");
+            }
+
+            var idPerfilesValidos = idPerfil.Where(g => g != Guid.Empty).Distinct().ToList();
+            if (idPerfilesValidos.Count == 0)
+            {
+                return this.BadRequest("El idPerfil debe ser un GUID válido", "Parámetro 'idPerfil' inválido");
             }
 
             // Resolver idLugares: el frontend de zonificación envía IdAffinity (numérico); el API trabaja con Guid. Aceptamos ambos.
@@ -309,7 +315,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
 
             // Crear solicitud
             var solicitud = new ObtenerUsuariosPorPerfilYLugaresSolicitud(
-                IdPerfil: idPerfil,
+                IdPerfiles: idPerfilesValidos,
                 IdCompania: idCompania,
                 IdLugares: idLugaresGuid
             );
