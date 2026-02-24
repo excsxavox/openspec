@@ -197,6 +197,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerDependientesCasoDeUso.Object,
                 _mockObtenerPagosInstalmentosCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 null!,
                 _mockLogger.Object));
 

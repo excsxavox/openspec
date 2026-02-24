@@ -45,6 +45,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     private const string ClaveLogClaveCache = "ClaveCache";
     private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
     private const string ClaveLogIdCliente = "IdCliente";
+    private const string ClaveLogIdCompania = "IdCompania";
     private const string ClaveLogNumeroCertificado = "NumeroCertificado";
     private const string ClaveLogIdVenta = "IdVenta";
 
@@ -54,6 +55,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     // Semáforos para evitar cache stampede (múltiples consultas simultáneas cuando expira el cache)
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Dependencias del caso de uso; agrupar en contenedor requeriría refactor mayor.")]
     public ConsultarProductosClienteCasoDeUso(
         RepositoriosProductosCliente repositorios,
         IServicioCatalogos servicioCatalogos,
@@ -567,7 +569,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     "Error al obtener planes completos por compañía para productos del cliente",
                     new Dictionary<string, string>
                     {
-                        { "IdCompania", idCompania.ToString() },
+                        { ClaveLogIdCompania, idCompania.ToString() },
                         { ClaveLogMensaje, ex.Message }
                     });
                 catalogosPorCompania[idCompania] = new Dictionary<int, PlanCompletoInfo>();
@@ -575,64 +577,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         }
 
         return catalogosPorCompania;
-    }
-
-    /// <summary>
-    /// Obtiene el nombre del plan desde el catálogo (con cache)
-    /// </summary>
-    private async Task<string> ObtenerNombrePlanAsync(
-        int idPlan,
-        Guid idCompania,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            // Generar clave de cache para el nombre del plan
-            var claveCache = GenerarClaveCacheNombrePlan(idPlan, idCompania);
-
-            // Intentar obtener desde cache
-            if (_cache.TryGetValue(claveCache, out string? nombrePlanCache) && !string.IsNullOrWhiteSpace(nombrePlanCache))
-            {
-                return nombrePlanCache;
-            }
-
-            // Convertir Guid a long para el servicio de catálogos
-            // Nota: Esto es una aproximación, puede necesitar ajuste según cómo se almacene el ID de compañía
-            var empresaId = ConvertirGuidALong(idCompania);
-
-            var planDetalle = await _servicioCatalogos.ObtenerPlanPorIdAsync(
-                idPlan,
-                empresaId,
-                idProducto: null,
-                idGrupoProducto: null,
-                cancellationToken);
-
-            var nombrePlan = planDetalle?.Nombre ?? $"Plan {idPlan}";
-
-            // Guardar en cache con tiempo de expiración más largo (los nombres de planes cambian menos)
-            var opcionesCache = new MemoryCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = TiempoExpiracionNombresPlanes,
-                SlidingExpiration = TimeSpan.FromMinutes(10), // Renovar si se accede dentro de 10 minutos
-                Priority = CacheItemPriority.Normal
-            };
-
-            _cache.Set(claveCache, nombrePlan, opcionesCache);
-
-            return nombrePlan;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Warning(
-                "Error al obtener nombre del plan desde catálogo",
-                new Dictionary<string, string>
-                {
-                    { "IdPlan", idPlan.ToString() },
-                    { "IdCompania", idCompania.ToString() },
-                    { ClaveLogMensaje, ex.Message }
-                });
-            return $"Plan {idPlan}";
-        }
     }
 
     /// <summary>
@@ -707,7 +651,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 {
                     { ClaveLogClaveCache, claveCache },
                     { "IdPlan", idPlan.ToString() },
-                    { "IdCompania", idCompania.ToString() }
+                    { ClaveLogIdCompania, idCompania.ToString() }
                 });
         }
         catch (Exception ex)
@@ -717,7 +661,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 new Dictionary<string, string>
                 {
                     { "IdPlan", idPlan.ToString() },
-                    { "IdCompania", idCompania.ToString() },
+                    { ClaveLogIdCompania, idCompania.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
         }
