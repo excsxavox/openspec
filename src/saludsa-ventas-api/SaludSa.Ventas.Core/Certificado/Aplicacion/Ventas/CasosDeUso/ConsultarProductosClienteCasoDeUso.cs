@@ -172,10 +172,12 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     // Determinar rol del cliente
                     var rol = DeterminarRol(producto);
 
-                    // Calcular fecha de cobertura hasta
-                    var fechaCoberturaHasta = CalcularFechaCoberturaHasta(
-                        producto.FechaCreacion,
-                        producto.IdCatPeriodicidadPago);
+                    // Usar fecha de cobertura hasta de la venta si existe; si no, calcular según periodicidad
+                    var fechaCoberturaHasta = producto.CoberturaHasta.HasValue
+                        ? FormatearFecha(producto.CoberturaHasta)
+                        : CalcularFechaCoberturaHasta(
+                            producto.FechaCreacion,
+                            producto.IdCatPeriodicidadPago);
 
                     // Obtener dependientes desde la API externa si hay número de certificado
                     var dependientes = new List<DependienteDto>();
@@ -228,7 +230,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                         Certificado = producto.NumeroCertificado ?? string.Empty,
                         Tarifa = FormatearTarifa(producto.Monto),
                         FechaCoberturaHasta = fechaCoberturaHasta,
-                        FechaVenta = FormatearFecha(producto.FechaVenta),
+                        FechaVenta = FormatearFecha(producto.FechaVenta ?? producto.FechaCreacion),
                         FechaCreacion = FormatearFecha(producto.FechaCreacion),
                         Activo = producto.Activo,
                         Rol = rol,
@@ -404,7 +406,8 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 IdClienteTipoTitular = venta.IdClienteTipoTitular,
                 IdClienteConsulta = idClienteConsulta,
                 NumeroCertificado = documento?.NumeroCertificado,
-                IdContratoAffinity = documento?.IdContratoAffinity
+                IdContratoAffinity = documento?.IdContratoAffinity,
+                CoberturaHasta = venta.CoberturaHasta
             };
 
             productos.Add(producto);
