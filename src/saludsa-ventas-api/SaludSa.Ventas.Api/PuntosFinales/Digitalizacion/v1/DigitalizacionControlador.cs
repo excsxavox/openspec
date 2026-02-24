@@ -9,6 +9,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 
@@ -26,10 +28,12 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 [Produces("application/json")]
 public class DigitalizacionControlador : VentasControladorBase
 {
+    private const string ContentTypePdf = "application/pdf";
     private readonly IConsultarDigitalizacionCasoDeUso _consultarDigitalizacionCasoDeUso;
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
     private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
+    private readonly IObtenerPdfDocumentoPorIdDocumentoCasoDeUso _obtenerPdfDocumentoPorIdDocumentoCasoDeUso;
 
     /// <summary>
     /// Inicializa el controlador de digitalización inyectando el puerto de consulta y los casos de uso de documentos.
@@ -39,18 +43,21 @@ public class DigitalizacionControlador : VentasControladorBase
     /// <param name="consultarDocumentosCasoDeUso">Caso de uso para consultar documentos por venta</param>
     /// <param name="crearDocumentoCasoDeUso">Caso de uso para crear documento asociado a una venta</param>
     /// <param name="eliminarDocumentoCasoDeUso">Caso de uso para eliminar (soft delete) un documento</param>
+    /// <param name="obtenerPdfDocumentoPorIdDocumentoCasoDeUso">Caso de uso para descargar el PDF de un documento por ID</param>
     public DigitalizacionControlador(
         ILoggerPort loggerEventGrid,
         IConsultarDigitalizacionCasoDeUso consultarDigitalizacionCasoDeUso,
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
         CrearDocumentoCasoDeUso crearDocumentoCasoDeUso,
-        EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso)
+        EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso,
+        IObtenerPdfDocumentoPorIdDocumentoCasoDeUso obtenerPdfDocumentoPorIdDocumentoCasoDeUso)
         : base(loggerEventGrid)
     {
         _consultarDigitalizacionCasoDeUso = consultarDigitalizacionCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDigitalizacionCasoDeUso));
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
         _crearDocumentoCasoDeUso = crearDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(crearDocumentoCasoDeUso));
         _eliminarDocumentoCasoDeUso = eliminarDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(eliminarDocumentoCasoDeUso));
+        _obtenerPdfDocumentoPorIdDocumentoCasoDeUso = obtenerPdfDocumentoPorIdDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerPdfDocumentoPorIdDocumentoCasoDeUso));
     }
 
     /// <summary>
@@ -360,6 +367,49 @@ public class DigitalizacionControlador : VentasControladorBase
         {
             return ManejarErrorGeneral(ex, "crear documento",
                 new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
+        }
+    }
+
+    /// <summary>
+    /// Descarga el archivo (PDF) de un documento por su ID.
+    /// </summary>
+    /// <param name="idDocumento">ID del documento a descargar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Archivo PDF (Content-Disposition: attachment)</returns>
+    [HttpGet("documentos/{idDocumento}/descargar")]
+    [Produces("application/pdf", "application/json")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status503ServiceUnavailable)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> DescargarDocumento(
+        [FromRoute] Guid idDocumento,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var resultado = await _obtenerPdfDocumentoPorIdDocumentoCasoDeUso.EjecutarAsync(idDocumento, cancellationToken);
+            return File(resultado.Contenido, ContentTypePdf, resultado.NombreArchivo);
+        }
+        catch (DocumentoNoEncontradoException ex)
+        {
+            return this.NotFound(ex.Message);
+        }
+        catch (PdfNoDisponibleException ex)
+        {
+            return new ObjectResult(RespuestaApi.Error(503, ex.Message, (List<string>?)null))
+            {
+                StatusCode = 503
+            };
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return ManejarErrorAutorizacion(ex, "descargar documento");
+        }
+        catch (Exception ex)
+        {
+            return ManejarErrorGeneral(ex, "descargar documento",
+                new Dictionary<string, string> { { "IdDocumento", idDocumento.ToString() } });
         }
     }
 
