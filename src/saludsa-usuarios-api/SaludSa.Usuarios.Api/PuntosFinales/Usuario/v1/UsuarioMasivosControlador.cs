@@ -6,6 +6,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Infraestructura.Servicios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 
@@ -18,7 +19,7 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 [Authorize]
 public class UsuarioMasivosControlador : UsuarioControladorBase
 {
-    private readonly ObtenerPlantillaUsuarioCasoDeUso _obtenerPlantillaUsuarioCasoDeUso;
+    private readonly IObtenerPlantillaUsuarioCasoDeUso _obtenerPlantillaUsuarioCasoDeUso;
     private readonly ExportarUsuariosCasoDeUso _exportarUsuariosCasoDeUso;
     private readonly ExcelExportService _excelExportService;
 
@@ -31,7 +32,7 @@ public class UsuarioMasivosControlador : UsuarioControladorBase
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
     /// <param name="auditoria">Servicio de auditoría</param>
     public UsuarioMasivosControlador(
-        ObtenerPlantillaUsuarioCasoDeUso obtenerPlantillaUsuarioCasoDeUso,
+        IObtenerPlantillaUsuarioCasoDeUso obtenerPlantillaUsuarioCasoDeUso,
         ExportarUsuariosCasoDeUso exportarUsuariosCasoDeUso,
         ExcelExportService excelExportService,
         ILoggerPort loggerEventGrid,
