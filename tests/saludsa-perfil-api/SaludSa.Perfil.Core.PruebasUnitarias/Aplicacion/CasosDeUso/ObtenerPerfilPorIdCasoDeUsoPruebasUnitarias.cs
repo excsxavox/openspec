@@ -1,7 +1,6 @@
 using Moq;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
-using SaludSa.Perfil.Core.Aplicacion.Servicios;
 using SaludSa.Perfil.Core.Dominio.Entidades;
 using SaludSa.Perfil.Core.Dominio.ValueObjects;
 using SaludSa.Perfil.Core.Puertos;
@@ -28,8 +27,7 @@ public class ObtenerPerfilPorIdCasoDeUsoPruebasUnitarias
 
         _casoDeUso = new ObtenerPerfilPorIdCasoDeUso(
             _mockRepositorio.Object,
-            _mockServicioMenu.Object,
-            new ServicioMapeoPerfilComponente());
+            _mockServicioMenu.Object);
     }
 
     [Fact]

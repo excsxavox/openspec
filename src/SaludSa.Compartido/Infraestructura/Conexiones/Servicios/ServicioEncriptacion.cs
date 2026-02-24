@@ -17,11 +17,10 @@ public class ServicioEncriptacion : IServicioEncriptacion
             throw new ArgumentException("La clave de encriptación es requerida", nameof(claveEncriptacion));
 
         // Generar clave de 256 bits desde la clave proporcionada
-        using var sha256 = SHA256.Create();
-        _clave = sha256.ComputeHash(Encoding.UTF8.GetBytes(claveEncriptacion));
-        
+        _clave = SHA256.HashData(Encoding.UTF8.GetBytes(claveEncriptacion));
+
         // IV fijo derivado de la clave (en producción considerar IV aleatorio por mensaje)
-        _iv = sha256.ComputeHash(_clave).Take(16).ToArray();
+        _iv = SHA256.HashData(_clave).AsSpan(0, 16).ToArray();
     }
 
     public string Encriptar(string textoPlano)

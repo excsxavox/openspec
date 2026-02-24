@@ -18,7 +18,7 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 public class UsuarioConsultaControlador : UsuarioControladorBase
 {
     private readonly ListarUsuariosCasoDeUso _listarUsuariosCasoDeUso;
-    private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
+    private readonly IObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
     private readonly IObtenerUsuariosPorLugaresCasoDeUso _obtenerUsuariosPorLugaresCasoDeUso;
     private readonly IObtenerUsuariosPorPerfilYLugaresCasoDeUso _obtenerUsuariosPorPerfilYLugaresCasoDeUso;
     private readonly ObtenerLugarPorIdAffinityCasoDeUso _obtenerLugarPorIdAffinityCasoDeUso;
@@ -35,7 +35,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     /// <param name="auditoria">Servicio de auditoría</param>
     public UsuarioConsultaControlador(
         ListarUsuariosCasoDeUso listarUsuariosCasoDeUso,
-        ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
+        IObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
         IObtenerUsuariosPorLugaresCasoDeUso obtenerUsuariosPorLugaresCasoDeUso,
         IObtenerUsuariosPorPerfilYLugaresCasoDeUso obtenerUsuariosPorPerfilYLugaresCasoDeUso,
         ObtenerLugarPorIdAffinityCasoDeUso obtenerLugarPorIdAffinityCasoDeUso,

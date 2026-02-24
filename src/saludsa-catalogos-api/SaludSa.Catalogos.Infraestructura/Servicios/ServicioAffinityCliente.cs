@@ -482,53 +482,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     // Clases auxiliares para deserialización
 
     /// <summary>
-    /// Respuesta dinámica de Affinity usando JsonElement para máxima flexibilidad
-    /// </summary>
-    /// <summary>
-    /// DTO para deserialización de respuestas de Affinity API
-    /// Las propiedades se asignan durante la deserialización JSON y se usan después
-    /// </summary>
-    private sealed class AffinityRespuestaDinamica
-    {
-        [System.Text.Json.Serialization.JsonPropertyName("status")]
-        [System.Text.Json.Serialization.JsonInclude]
-        [System.Diagnostics.CodeAnalysis.SuppressMessage(
-            "Major Code Smell",
-            "S1144:Unused private types or members should be removed",
-            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
-        public bool Status { get; private set; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("data")]
-        [System.Text.Json.Serialization.JsonInclude]
-        [System.Diagnostics.CodeAnalysis.SuppressMessage(
-            "Major Code Smell",
-            "S1144:Unused private types or members should be removed",
-            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
-        public System.Text.Json.JsonElement Data { get; private set; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("message")]
-        [System.Text.Json.Serialization.JsonInclude]
-        [System.Diagnostics.CodeAnalysis.SuppressMessage(
-            "Major Code Smell",
-            "S1144:Unused private types or members should be removed",
-            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
-        public string? Message { get; private set; }
-    }
-
-    /// <summary>
-    /// DTO para deserialización de token de autenticación de Affinity
-    /// La propiedad Token se asigna durante la deserialización JSON y se usa después
-    /// </summary>
-    private sealed class TokenResponse
-    {
-        [System.Diagnostics.CodeAnalysis.SuppressMessage(
-            "Major Code Smell",
-            "S1144:Unused private types or members should be removed",
-            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
-        public string? Token { get; set; }
-    }
-
-    /// <summary>
     /// DTO para deserialización de respuesta de plantillas de certificado de Affinity
     /// </summary>
     private sealed class AffinityRespuestaPlantillas

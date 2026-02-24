@@ -1,8 +1,9 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -10,22 +11,22 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// Caso de uso para obtener la jerarquía de zonas de un tenant (relación de negocio) usando el patrón Composite
 /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
 /// </summary>
-public class ObtenerJerarquiaZonasCasoDeUso
+public class ObtenerJerarquiaZonasCasoDeUso : IObtenerJerarquiaZonasCasoDeUso
 {
     private readonly IServicioJerarquiaZona _servicioJerarquiaZona;
-    private readonly ILogger<ObtenerJerarquiaZonasCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso para obtener jerarquía de zonas
     /// </summary>
     /// <param name="servicioJerarquiaZona">Servicio para construcción de jerarquía de zonas</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public ObtenerJerarquiaZonasCasoDeUso(
         IServicioJerarquiaZona servicioJerarquiaZona,
-        ILogger<ObtenerJerarquiaZonasCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _servicioJerarquiaZona = servicioJerarquiaZona;
-        _logger = logger;
+        _servicioJerarquiaZona = servicioJerarquiaZona ?? throw new ArgumentNullException(nameof(servicioJerarquiaZona));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -64,11 +65,8 @@ public class ObtenerJerarquiaZonasCasoDeUso
         }
         catch (InvalidOperationException ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error al obtener jerarquía de zonas para IdCompania: {IdCompania}", idCompania);
-            }
-            throw new EntidadNoEncontradaException("Zonas", $"No se encontraron zonas para la compañía {idCompania}");
+            _loggerEventGrid.Error("Error al obtener jerarquía de zonas", ex);
+            throw new ErrorOperacionException("Error al obtener la jerarquía de zonas", ex);
         }
     }
 

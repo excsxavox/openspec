@@ -88,10 +88,6 @@ public class ResultadoOperacion
 /// </summary>
 public class RespuestaApi : RespuestaApi<object>
 {
-    public RespuestaApi() : base()
-    {
-    }
-
     public RespuestaApi(int codigo = 200, string mensaje = "Operación exitosa", List<string>? detalle = null)
         : base(null, codigo, mensaje, detalle)
     {
