@@ -116,7 +116,7 @@ public class RespuestaApi : RespuestaApi<object>
     /// <summary>
     /// Crea una respuesta de error sin datos con un solo detalle
     /// </summary>
-    public static new RespuestaApi Error(int codigo, string mensaje, string detalle)
+    public static RespuestaApi Error(int codigo, string mensaje, string detalle)
     {
         return new RespuestaApi(codigo, mensaje, new List<string> { detalle });
     }
@@ -128,7 +128,7 @@ public class RespuestaApi : RespuestaApi<object>
     /// <param name="mensaje">Mensaje de negocio.</param>
     /// <param name="detalle">Lista de detalles técnicos (p. ej. código de error, trace id).</param>
     /// <param name="descripcion">Descripción técnica adicional (p. ej. mensaje de excepción).</param>
-    public static new RespuestaApi Error(int codigo, string mensaje, List<string>? detalle, string? descripcion)
+    public static RespuestaApi Error(int codigo, string mensaje, List<string>? detalle, string? descripcion)
     {
         var respuesta = new RespuestaApi(codigo, mensaje, detalle);
         respuesta.Resultado.Descripcion = descripcion;
