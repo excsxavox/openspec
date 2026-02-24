@@ -20,10 +20,10 @@ public class DimProductoPruebasUnitarias
             NombreEmpresa = "Empresa Test"
         };
 
-        Assert.Equal((int?)1, entidad.IdProducto);
+        Assert.True(entidad.IdProducto == 1);
         Assert.Equal("Producto Test", entidad.Producto);
-        Assert.Equal((short?)10, entidad.IdGrupoProducto);
-        Assert.Equal((short?)5, entidad.IdEmpresa);
+        Assert.True(entidad.IdGrupoProducto == 10);
+        Assert.True(entidad.IdEmpresa == 5);
         Assert.Equal("Empresa Test", entidad.NombreEmpresa);
     }
 
@@ -31,9 +31,9 @@ public class DimProductoPruebasUnitarias
     public void IdSponsor_NotMapped_DeberiaReflejarIdEmpresa()
     {
         var entidad = new DimProducto { IdEmpresa = 7 };
-        Assert.Equal((short?)7, entidad.IdSponsor);
+        Assert.True(entidad.IdSponsor == 7);
         entidad.IdSponsor = 8;
-        Assert.Equal((short?)8, entidad.IdEmpresa);
+        Assert.True(entidad.IdEmpresa == 8);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class DimProductoPruebasUnitarias
             PlanProducto = "Plan Premium"
         };
         Assert.Equal("Grupo 1", entidad.CmpNombreGrupoProducto);
-        Assert.Equal((int?)20, entidad.IdPlanProducto);
+        Assert.True(entidad.IdPlanProducto == 20);
         Assert.Equal("Plan Premium", entidad.PlanProducto);
     }
 }
