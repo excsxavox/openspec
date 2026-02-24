@@ -430,8 +430,9 @@ public class ServicioCatalogos : IServicioCatalogos
 
             return BuscarPlanDetalleEnPlanesAgrupados(planesAgrupados, planId, idProducto, idGrupoProducto);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            _loggerEventGrid.Error("Error al parsear JSON de planes-con-precios", ex);
             return null;
         }
         catch (Exception ex)

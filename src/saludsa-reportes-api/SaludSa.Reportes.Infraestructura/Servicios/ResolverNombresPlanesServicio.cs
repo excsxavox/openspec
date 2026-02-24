@@ -109,10 +109,6 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
         {
             await AgregarNombresDesdeDimProductosAsync(context, ids, dict, cancellationToken);
         }
-        catch
-        {
-            // sl_rp_dim_producto puede no tener IdPlanProducto/PlanProducto; continuar con otras fuentes
-        }
     }
 
     private static async Task AgregarNombresDesdeDimProductosAsync(
