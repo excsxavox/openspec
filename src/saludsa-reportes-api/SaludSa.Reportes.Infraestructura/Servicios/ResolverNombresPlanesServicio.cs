@@ -122,7 +122,6 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al agregar nombres desde DimProductos (tabla sl_rp_dim_producto no disponible o sin columnas IdPlanProducto/PlanProducto)", ex);
-            return;
         }
     }
 
