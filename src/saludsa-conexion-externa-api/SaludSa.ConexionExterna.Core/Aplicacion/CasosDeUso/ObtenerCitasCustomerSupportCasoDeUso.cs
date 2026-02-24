@@ -77,16 +77,7 @@ public class ObtenerCitasCustomerSupportCasoDeUso : IObtenerCitasCustomerSupport
 
         try
         {
-            string token;
-            try
-            {
-                token = await _affinityCliente.AutenticarAsync(cancellationToken);
-            }
-            catch (Exception authEx)
-            {
-                _logger.Error("Error al autenticar con Affinity para obtener citas", authEx);
-                return new List<CitaCustomerSupportDto>();
-            }
+            var token = await _affinityCliente.AutenticarAsync(cancellationToken);
 
             var baseNormalizada = baseUrl.TrimEnd();
             if (!baseNormalizada.EndsWith('/'))
@@ -168,14 +159,12 @@ public class ObtenerCitasCustomerSupportCasoDeUso : IObtenerCitasCustomerSupport
 
             return respuestaWrapper.Data ?? new List<CitaCustomerSupportDto>();
         }
-        catch (JsonException ex)
-        {
-            _logger.Error("Error al deserializar respuesta de citas desde CustomerSupport", ex);
-            return new List<CitaCustomerSupportDto>();
-        }
         catch (Exception ex)
         {
-            _logger.Error("Error inesperado al consultar citas desde CustomerSupport", ex);
+            var mensaje = ex is JsonException
+                ? "Error al deserializar respuesta de citas desde CustomerSupport"
+                : "Error inesperado al consultar citas desde CustomerSupport";
+            _logger.Error(mensaje, ex);
             return new List<CitaCustomerSupportDto>();
         }
     }

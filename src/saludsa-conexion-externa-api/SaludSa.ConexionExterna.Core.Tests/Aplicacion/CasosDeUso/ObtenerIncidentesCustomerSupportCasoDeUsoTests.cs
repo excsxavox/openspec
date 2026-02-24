@@ -60,7 +60,7 @@ public class ObtenerIncidentesCustomerSupportCasoDeUsoTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task EjecutarAsync_ClientIdNuloOVacio_DevuelveListaVaciaYRegistraWarning(string? clientId)
+    public async Task EjecutarAsync_ClientIdNuloOVacio_LanzaArgumentException(string? clientId)
     {
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
@@ -68,13 +68,10 @@ public class ObtenerIncidentesCustomerSupportCasoDeUsoTests
             _affinityClienteMock.Object,
             _loggerMock.Object);
 
-        var resultado = await sut.EjecutarAsync(clientId!);
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => sut.EjecutarAsync(clientId!));
 
-        Assert.NotNull(resultado);
-        Assert.Empty(resultado);
-        _loggerMock.Verify(
-            x => x.Warning(It.Is<string>(s => s.Contains("client_id vacío")), It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
+        Assert.Equal("clientId", ex.ParamName);
+        Assert.Contains("requerido", ex.Message, StringComparison.OrdinalIgnoreCase);
         _affinityClienteMock.Verify(x => x.AutenticarAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -105,7 +102,7 @@ public class ObtenerIncidentesCustomerSupportCasoDeUsoTests
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
         _loggerMock.Verify(
-            x => x.Error(It.Is<string>(s => s.Contains("autenticar con Affinity")), It.IsAny<Exception>(), It.IsAny<Dictionary<string, string>>()),
+            x => x.Error(It.Is<string>(s => s.Contains("inesperado") && s.Contains("incidentes")), It.IsAny<Exception>()),
             Times.Once);
         _clienteHttpMock.Verify(x => x.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }

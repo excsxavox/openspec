@@ -94,7 +94,7 @@ public class ObtenerCitasCustomerSupportCasoDeUsoTests
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
         _loggerMock.Verify(
-            x => x.Error(It.Is<string>(s => s.Contains("autenticar con Affinity")), It.IsAny<Exception>()),
+            x => x.Error(It.Is<string>(s => s.Contains("inesperado") && s.Contains("citas")), It.IsAny<Exception>()),
             Times.Once);
         _clienteHttpMock.Verify(x => x.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }

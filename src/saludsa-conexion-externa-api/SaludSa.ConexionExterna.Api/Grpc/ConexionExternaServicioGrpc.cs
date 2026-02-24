@@ -247,15 +247,6 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(request.ClientId))
-            {
-                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerIncidentesCustomerSupportResponse
-                {
-                    Exito = false,
-                    Mensaje = MENSAJE_CLIENT_ID_REQUERIDO
-                };
-            }
-
             var incidentes = await _obtenerIncidentesCustomerSupportCasoDeUso.EjecutarAsync(
                 request.ClientId,
                 context.CancellationToken);
@@ -284,6 +275,14 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
 
             return response;
         }
+        catch (ArgumentException ex)
+        {
+            return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerIncidentesCustomerSupportResponse
+            {
+                Exito = false,
+                Mensaje = ex.Message
+            };
+        }
         catch (Exception ex)
         {
             _logger.Error("Error en gRPC ObtenerIncidentesCustomerSupport", ex);
@@ -300,15 +299,6 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(request.ClientId))
-            {
-                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerControlCalidadCustomerSupportResponse
-                {
-                    Exito = false,
-                    Mensaje = MENSAJE_CLIENT_ID_REQUERIDO
-                };
-            }
-
             var registros = await _obtenerControlCalidadCustomerSupportCasoDeUso.EjecutarAsync(
                 request.ClientId,
                 context.CancellationToken);
@@ -380,6 +370,14 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
             }
 
             return response;
+        }
+        catch (ArgumentException ex)
+        {
+            return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerControlCalidadCustomerSupportResponse
+            {
+                Exito = false,
+                Mensaje = ex.Message
+            };
         }
         catch (Exception ex)
         {

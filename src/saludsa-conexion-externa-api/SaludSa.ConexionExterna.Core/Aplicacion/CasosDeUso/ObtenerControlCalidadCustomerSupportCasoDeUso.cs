@@ -58,13 +58,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
     {
         if (string.IsNullOrWhiteSpace(clientId))
         {
-            _logger.Warning(
-                "Se intentó consultar control de calidad con client_id vacío",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_CLIENT_ID, "null o vacío" }
-                });
-            return new List<ControlCalidadCustomerSupportDto>();
+            throw new ArgumentException("El client_id es requerido", nameof(clientId));
         }
 
         var baseUrl = _opcionesCustomerSupport.Value.BaseUrl;

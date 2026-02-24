@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.Extensions.Caching.Memory;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -19,8 +20,11 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// </summary>
 public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCasoDeUso
 {
+    private const long SPONSOR_ID_DEFAULT = 9L;
+
     private readonly RepositoriosProductosCliente _repositorios;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IServicioDependientes _servicioDependientes;
     private readonly IServicioPagosInstalmentos _servicioPagosInstalmentos;
     private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
@@ -53,6 +57,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     public ConsultarProductosClienteCasoDeUso(
         RepositoriosProductosCliente repositorios,
         IServicioCatalogos servicioCatalogos,
+        IServicioUsuarios servicioUsuarios,
         IServicioDependientes servicioDependientes,
         IServicioPagosInstalmentos servicioPagosInstalmentos,
         IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
@@ -61,6 +66,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _servicioDependientes = servicioDependientes ?? throw new ArgumentNullException(nameof(servicioDependientes));
         _servicioPagosInstalmentos = servicioPagosInstalmentos ?? throw new ArgumentNullException(nameof(servicioPagosInstalmentos));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
@@ -146,16 +152,20 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     infoClienteResponse.DatosGenerales.IdCiudad,
                     cancellationToken);
 
+                // Obtener nombres de planes por compañía (mismo criterio que listado de ventas: ObtenerPlanesCompletosAsync + MappingHelper)
+                var catalogosPorCompania = await ObtenerCatalogosPlanesPorCompaniaAsync(
+                    productosDominio,
+                    cancellationToken);
+
                 // Transformar a DTOs de aplicación
                 var productosDto = new List<ProductoClienteDto>();
 
                 foreach (var producto in productosDominio)
                 {
-                    // Obtener nombre del plan desde el catálogo (con cache)
-                    var nombrePlan = await ObtenerNombrePlanAsync(
-                        producto.IdPlan,
-                        producto.IdCompania,
-                        cancellationToken);
+                    var planesDict = catalogosPorCompania.GetValueOrDefault(producto.IdCompania)
+                        ?? new Dictionary<int, PlanCompletoInfo>();
+                    var nombrePlan = MappingHelper.ObtenerNombrePlan(producto.IdPlan, planesDict)
+                        ?? $"Plan {producto.IdPlan}";
 
                     // Determinar rol del cliente
                     var rol = DeterminarRol(producto);
@@ -524,6 +534,47 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 });
             return null;
         }
+    }
+
+    /// <summary>
+    /// Obtiene los catálogos de planes por compañía (mismo criterio que listado de ventas).
+    /// Usa IdAffinity (sponsorId) del servicio de usuarios por IdCompania, no la conversión Guid->long.
+    /// </summary>
+    /// <param name="productos">Productos del cliente para extraer IdCompania distintos</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Diccionario IdCompania -> diccionario IdPlan -> PlanCompletoInfo</returns>
+    private async Task<Dictionary<Guid, Dictionary<int, PlanCompletoInfo>>> ObtenerCatalogosPlanesPorCompaniaAsync(
+        IEnumerable<ProductoClienteDominio> productos,
+        CancellationToken cancellationToken)
+    {
+        var idsCompaniaDistintos = productos.Select(p => p.IdCompania).Distinct().ToList();
+        var catalogosPorCompania = new Dictionary<Guid, Dictionary<int, PlanCompletoInfo>>();
+
+        foreach (var idCompania in idsCompaniaDistintos)
+        {
+            try
+            {
+                var (idAffinity, encontrado) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                    idCompania, cancellationToken);
+                var sponsorId = encontrado && idAffinity.HasValue ? (long)idAffinity.Value : SPONSOR_ID_DEFAULT;
+
+                var planesDict = await _servicioCatalogos.ObtenerPlanesCompletosAsync(sponsorId, cancellationToken);
+                catalogosPorCompania[idCompania] = planesDict;
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Warning(
+                    "Error al obtener planes completos por compañía para productos del cliente",
+                    new Dictionary<string, string>
+                    {
+                        { "IdCompania", idCompania.ToString() },
+                        { ClaveLogMensaje, ex.Message }
+                    });
+                catalogosPorCompania[idCompania] = new Dictionary<int, PlanCompletoInfo>();
+            }
+        }
+
+        return catalogosPorCompania;
     }
 
     /// <summary>
