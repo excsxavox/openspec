@@ -19,6 +19,5 @@ extends:
     appNameTest: 'app-menu-nexsa-test'
     environmentDev: 'app-menu-nexsa-dev'
     environmentTest: 'app-menu-nexsa-test'
-    requireDevApproval: true
     enableDev: false
     enableTest: true

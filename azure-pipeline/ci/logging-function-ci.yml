@@ -3,9 +3,11 @@ trigger:
     include:
       - develop
       - test
+      - master
   paths:
     include:
       - tools/SaludSaLoggingFunction/**
+      - src/SaludSa.Compartido/**
       - azure-pipeline/ci/logging-function-ci.yml
       - azure-pipeline/templates/**
 
@@ -14,9 +16,11 @@ pr:
     include:
       - develop
       - test
+      - master
   paths:
     include:
       - tools/SaludSaLoggingFunction/**
+      - src/SaludSa.Compartido/**
       - azure-pipeline/ci/logging-function-ci.yml
       - azure-pipeline/templates/**
 

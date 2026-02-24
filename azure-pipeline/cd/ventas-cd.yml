@@ -8,17 +8,15 @@ resources:
       trigger:
         branches:
           include:
-            - develop
+            - master
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
     serviceName: 'Ventas API'
-    azureSubscriptionDev: 'Nexsa dev'
-    azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-ventas-nexsa-dev'
-    appNameTest: 'app-ventas-nexsa-test'
-    environmentDev: 'app-ventas-nexsa-dev'
-    environmentTest: 'app-ventas-nexsa-test'
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    appNameProd: 'app-ventas-nexsa'
+    environmentProd: 'app-ventas-nexsa'
+    useEnvironmentProd: true
     startUpCommand: 'bash startup.sh'
-    enableDev: true
-    enableTest: false
+    enableProd: true

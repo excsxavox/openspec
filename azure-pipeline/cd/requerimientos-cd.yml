@@ -8,13 +8,14 @@ resources:
       trigger:
         branches:
           include:
-            - develop
+            - master
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
     serviceName: 'Requerimientos API'
-    enableTest: false
-    azureSubscriptionDev: 'Nexsa dev'
-    appNameDev: 'app-requerimientos-nexsa-dev'
-    environmentDev: 'app-requerimientos-nexsa-dev'
-    enableDev: true
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    appNameProd: 'app-requerimientos-nexsa'
+    environmentProd: 'app-requerimientos-nexsa'
+    useEnvironmentProd: true
+    enableProd: true
