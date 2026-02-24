@@ -13,8 +13,8 @@ public static class DatosBienesAffinityHelper
 {
     /// <summary>
     /// Construye la dirección asegurada concatenando todos los campos del inmueble (en mayúsculas, separados por espacio).
-    /// Orden: CallePrincipal, CalleSecundaria, Sector, NombreConjunto, NumeroManzana, NumeroCasa. Solo se incluyen valores no vacíos.
-    /// Usado por registro Affinity y por certificado (dirección asegurada).
+    /// Campos incluidos (en este orden): CallePrincipal, CalleSecundaria, Sector, NombreConjunto, NumeroManzana, NumeroCasa.
+    /// Solo se incluyen valores no vacíos. Usado por registro Affinity y por certificado (dirección asegurada).
     /// </summary>
     public static string ConstruirDireccionDesdeInmueble(Certificado.Entidades.Inmueble inmueble)
     {

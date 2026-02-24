@@ -93,7 +93,11 @@ internal static class ConstructorDiccionarioVariables
             ["@prmruc"] = () => request.NumeroIdentificacion ?? string.Empty,
             ["@prmrucempresa"] = () => request.NumeroIdentificacion ?? string.Empty,
             ["@prmempresa"] = () => request.RazonSocial ?? string.Empty,
-            ["@prmnombreempresa"] = () => request.NombresCompletos ?? string.Empty,
+            // Nombre de la compañía: razón social (Interviniente) cuando existe; si no, nombres completos
+            ["@prmnombreempresa"] = () => request.RazonSocial ?? request.NombresCompletos ?? string.Empty,
+            ["@prmgironegocio"] = () => request.GiroNegocio ?? string.Empty,
+            ["@prmgiro_negocio"] = () => request.GiroNegocio ?? string.Empty, // Variante con guión bajo (plantilla/catálogo)
+            ["@prmcodigogironegocio"] = () => string.Empty, // Código giro: no disponible en Interviniente por ahora
             ["@prmtid"] = () => request.TipoIdentificacion ?? string.Empty,
             ["@prmnombreasesor"] = () => request.NombreAsesor ?? string.Empty,
             ["@prmasesor"] = () => request.NombreAsesor ?? string.Empty,
