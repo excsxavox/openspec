@@ -170,6 +170,7 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioConexionExterna, ServicioConexionExterna>();
         services.AddScoped<IServicioDependientes, ServicioDependientes>();
         services.AddScoped<IServicioPagosInstalmentos, ServicioPagosInstalmentos>();
+        services.AddScoped<IObtenerNombreArchivoDigitalizacionServicio, ObtenerNombreArchivoDigitalizacionServicio>();
         services.AddScoped<IServicioUsuarios>(sp =>
             new ServicioUsuarios(
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
