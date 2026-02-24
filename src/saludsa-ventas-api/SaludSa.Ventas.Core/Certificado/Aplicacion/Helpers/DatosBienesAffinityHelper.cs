@@ -12,7 +12,9 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public static class DatosBienesAffinityHelper
 {
     /// <summary>
-    /// Construye la dirección asegurada solo con CallePrincipal, CalleSecundaria y Sector (en mayúsculas, separados por espacio).
+    /// Construye la dirección asegurada concatenando todos los campos del inmueble (en mayúsculas, separados por espacio).
+    /// Orden: CallePrincipal, CalleSecundaria, Sector, NombreConjunto, NumeroManzana, NumeroCasa. Solo se incluyen valores no vacíos.
+    /// Usado por registro Affinity y por certificado (dirección asegurada).
     /// </summary>
     public static string ConstruirDireccionDesdeInmueble(Certificado.Entidades.Inmueble inmueble)
     {
@@ -27,10 +29,39 @@ public static class DatosBienesAffinityHelper
         if (!string.IsNullOrWhiteSpace(inmueble.Sector))
             partesDireccion.Add(inmueble.Sector.Trim());
 
+        if (!string.IsNullOrWhiteSpace(inmueble.NombreConjunto))
+            partesDireccion.Add(inmueble.NombreConjunto.Trim());
+
+        if (!string.IsNullOrWhiteSpace(inmueble.NumeroManzana))
+            partesDireccion.Add(inmueble.NumeroManzana.Trim());
+
+        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
+            partesDireccion.Add(inmueble.NumeroCasa.Trim());
+
         if (partesDireccion.Count == 0)
             return "DIRECCIÓN NO ESPECIFICADA";
 
         return string.Join(" ", partesDireccion).ToUpperInvariant();
+    }
+
+    /// <summary>
+    /// Construye la dirección asegurada para el certificado: formato completo (CallePrincipal, NumeroCasa, Sector, CalleSecundaria) con " Y ".
+    /// Si el resultado es solo texto de placeholders (ej. "CALLE PRINCIPAL Y SECUNDARIA Y SECTOR"), retorna "DIRECCIÓN NO ESPECIFICADA".
+    /// </summary>
+    public static string ConstruirDireccionAseguradaParaCertificado(Certificado.Entidades.Inmueble inmueble)
+    {
+        var direccion = ConstruirDireccionCompleta(inmueble);
+        return EsTextoPlaceholderDireccion(direccion) ? "DIRECCIÓN NO ESPECIFICADA" : direccion;
+    }
+
+    private static bool EsTextoPlaceholderDireccion(string direccion)
+    {
+        if (string.IsNullOrWhiteSpace(direccion)) return true;
+        var n = direccion.Trim().ToUpperInvariant();
+        return n == "CALLE PRINCIPAL SECUNDARIA SECTOR"
+            || n == "CALLE PRINCIPAL Y SECUNDARIA Y SECTOR"
+            || n == "CALLE PRINCIPAL Y SECTOR"
+            || n == "CALLE PRINCIPAL SECUNDARIA";
     }
 
     /// <summary>
