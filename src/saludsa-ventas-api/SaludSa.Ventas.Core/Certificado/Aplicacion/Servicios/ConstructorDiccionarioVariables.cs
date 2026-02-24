@@ -61,8 +61,8 @@ internal static class ConstructorDiccionarioVariables
             ["@prmnpoliza"] = () => request.NumeroPoliza ?? string.Empty,
             ["@prmnumeropoliza"] = () => request.NumeroPoliza ?? string.Empty,
             ["@prmtipocuenta"] = () => LimpiarTipoCuenta(request.TipoCuenta ?? string.Empty),
-            // @prmNCuenta en plantilla: mismo placeholder para cuenta y tarjeta; rellenar si es cuenta bancaria O tarjeta
-            ["@prmncuenta"] = () => (EsTipoCuenta(request.TipoCuenta) || EsTipoTarjeta(request.TipoCuenta)) ? (request.NumeroCuenta ?? string.Empty) : string.Empty,
+            // @prmNCuenta: solo para cuenta bancaria; para tarjeta se usa @prmNTarjeta (seguridad / diseño certificado)
+            ["@prmncuenta"] = () => EsTipoCuenta(request.TipoCuenta) ? (request.NumeroCuenta ?? string.Empty) : string.Empty,
 
             ["@prmasegurado"] = () => ResolverAsegurado(request),
             // Nombre del asegurado para el saludo "Estimado (a) ..." (no usar @prmnombres ahí, que es el solicitante/contratante)
