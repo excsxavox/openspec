@@ -3,6 +3,7 @@ trigger:
     include:
       - develop
       - test
+      - master
   paths:
     include:
       - src/saludsa-autenticacion-api/**
@@ -15,6 +16,7 @@ pr:
     include:
       - develop
       - test
+      - master
   paths:
     include:
       - src/saludsa-autenticacion-api/**

@@ -8,16 +8,14 @@ resources:
       trigger:
         branches:
           include:
-            - develop
+            - master
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
     serviceName: 'Perfil API'
-    azureSubscriptionDev: 'Nexsa dev'
-    azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-perfil-nexsa-dev'
-    appNameTest: 'app-perfil-nexsa-test'
-    environmentDev: 'app-perfil-nexsa-dev'
-    environmentTest: 'app-perfil-nexsa-test'
-    enableDev: true
-    enableTest: false
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    appNameProd: 'app-perfil-nexsa'
+    environmentProd: 'app-perfil-nexsa'
+    useEnvironmentProd: true
+    enableProd: true
