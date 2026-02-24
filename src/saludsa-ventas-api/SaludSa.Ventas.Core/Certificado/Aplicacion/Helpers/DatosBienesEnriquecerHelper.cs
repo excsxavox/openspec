@@ -15,7 +15,6 @@ public static class DatosBienesEnriquecerHelper
 {
     private const string ClaveLoggingIdVentas = "IdVentas";
     private const string ClaveLoggingMensaje = "Mensaje";
-    private const string ValorNullLog = "(null)";
 
     /// <summary>
     /// Resultado de la obtención de datos para planes de bienes

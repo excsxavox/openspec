@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
@@ -22,7 +21,6 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     private readonly IServicioMarcaAgua _servicioMarcaAgua;
     private readonly IServicioReemplazoVariables _servicioReemplazoVariables;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ILogger<GenerarCertificadoCasoDeUso>? _logger;
 
     /// <summary>
     /// Inicializa una nueva instancia del caso de uso de generación de certificados
@@ -34,7 +32,6 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     /// <param name="servicioMarcaAgua">Servicio de marca de agua y número de certificado</param>
     /// <param name="servicioReemplazoVariables">Servicio de reemplazo de variables en plantillas</param>
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
-    /// <param name="logger">Logger opcional para consola (plantilla Affinity)</param>
     public GenerarCertificadoCasoDeUso(
         IServicioAffinityApi servicioAffinityApi,
         ICatalogoCertificadosServicio catalogoCertificadosServicio,
@@ -42,8 +39,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         IServicioProcesamientoHtml servicioProcesamientoHtml,
         IServicioMarcaAgua servicioMarcaAgua,
         IServicioReemplazoVariables servicioReemplazoVariables,
-        ILoggerPort loggerEventGrid,
-        ILogger<GenerarCertificadoCasoDeUso>? logger = null)
+        ILoggerPort loggerEventGrid)
     {
         _servicioAffinityApi = servicioAffinityApi ?? throw new ArgumentNullException(nameof(servicioAffinityApi));
         _catalogoCertificadosServicio = catalogoCertificadosServicio ?? throw new ArgumentNullException(nameof(catalogoCertificadosServicio));
@@ -52,7 +48,6 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         _servicioMarcaAgua = servicioMarcaAgua ?? throw new ArgumentNullException(nameof(servicioMarcaAgua));
         _servicioReemplazoVariables = servicioReemplazoVariables ?? throw new ArgumentNullException(nameof(servicioReemplazoVariables));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _logger = logger;
     }
 
     /// <summary>

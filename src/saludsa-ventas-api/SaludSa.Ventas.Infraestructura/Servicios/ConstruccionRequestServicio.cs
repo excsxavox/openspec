@@ -1,5 +1,4 @@
 using System.Linq;
-using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -16,11 +15,11 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ConstruccionRequestServicio : IConstruccionRequestServicio
 {
-    private readonly ILogger<ConstruccionRequestServicio>? _logger;
-
-    public ConstruccionRequestServicio(ILogger<ConstruccionRequestServicio>? logger = null)
+    /// <summary>
+    /// Inicializa una nueva instancia del servicio de construcción de request.
+    /// </summary>
+    public ConstruccionRequestServicio()
     {
-        _logger = logger;
     }
 
     public GenerarCertificadoRequest ConstruirRequestDesdeVenta(DatosRequestEnriquecidoDesdeVenta datos)
