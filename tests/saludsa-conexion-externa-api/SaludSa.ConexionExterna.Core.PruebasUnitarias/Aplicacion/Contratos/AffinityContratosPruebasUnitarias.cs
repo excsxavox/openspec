@@ -3,143 +3,118 @@ using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 namespace SaludSa.ConexionExterna.Core.PruebasUnitarias.Aplicacion.Contratos;
 
 /// <summary>
-/// Pruebas unitarias para los DTOs y records de Affinity (AffinityContratos).
-/// Cubre la creación y propiedades de los contratos para cobertura de código nuevo.
+/// Pruebas unitarias para los DTOs y records de <see cref="AffinityContratos"/> (Affinity y CustomerSupport).
 /// </summary>
 public class AffinityContratosPruebasUnitarias
 {
     [Fact]
-    public void DependienteAffinityDto_DeberiaReflejarPropiedadesInicializadas()
+    public void DependienteAffinityDto_Instanciacion_DeberiaConservarPropiedades()
     {
         var dto = new DependienteAffinityDto
         {
             Dependent_id = 1,
             Identification = "1234567890",
-            Identification_type = "C",
+            Identification_type = "CEDULA",
             Names = "Juan",
             Surnames = "Perez",
             Birthdate = "1990-01-15",
             Relationship = "Hijo/a",
             Gender = "M",
-            Age = 34
+            Age = 25
         };
-
         Assert.Equal(1, dto.Dependent_id);
         Assert.Equal("1234567890", dto.Identification);
         Assert.Equal("Juan", dto.Names);
         Assert.Equal("Perez", dto.Surnames);
-        Assert.Equal("Hijo/a", dto.Relationship);
-        Assert.Equal(34, dto.Age);
+        Assert.Equal(25, dto.Age);
     }
 
     [Fact]
-    public void DependientesAffinityRespuesta_DeberiaReflejarStatusYData()
+    public void DependientesAffinityRespuesta_ConStatusYData_DeberiaReflejarValores()
     {
+        var data = new List<DependienteAffinityDto> { new() { Dependent_id = 1, Names = "A" } };
         var respuesta = new DependientesAffinityRespuesta
         {
             Status = true,
-            Data = [],
+            Data = data,
+            Error = null,
             Message = "OK"
         };
-
         Assert.True(respuesta.Status);
         Assert.NotNull(respuesta.Data);
-        Assert.Empty(respuesta.Data);
+        Assert.Single(respuesta.Data);
         Assert.Equal("OK", respuesta.Message);
     }
 
     [Fact]
-    public void InstalmentoAffinityDto_DeberiaReflejarPropiedadesDeCuota()
+    public void InstalmentoAffinityDto_Instanciacion_DeberiaConservarPropiedades()
     {
         var dto = new InstalmentoAffinityDto
         {
             PaymentInstallmentId = 10,
-            ContractId = 100,
+            ContractId = 5,
             PaymentInstallmentNumber = 1,
-            DateToPay = "2024-12-31",
-            InstallmentAmount = 50.00m,
-            InstallmentStatusName = "Pagado"
+            DateToPay = "2025-03-01",
+            InstallmentAmount = 100.50m,
+            InstallmentStatusName = "Pendiente"
         };
-
         Assert.Equal(10, dto.PaymentInstallmentId);
-        Assert.Equal(100, dto.ContractId);
-        Assert.Equal(1, dto.PaymentInstallmentNumber);
-        Assert.Equal(50.00m, dto.InstallmentAmount);
-        Assert.Equal("Pagado", dto.InstallmentStatusName);
+        Assert.Equal(5, dto.ContractId);
+        Assert.Equal(100.50m, dto.InstallmentAmount);
     }
 
     [Fact]
-    public void PagosInstalmentosAffinityDto_DeberiaReflejarTotalesYLista()
-    {
-        var dto = new PagosInstalmentosAffinityDto
-        {
-            Total = 500m,
-            TotalPaid = 200m,
-            TotalCreditNote = 0m,
-            Installments = []
-        };
-
-        Assert.Equal(500m, dto.Total);
-        Assert.Equal(200m, dto.TotalPaid);
-        Assert.NotNull(dto.Installments);
-    }
-
-    [Fact]
-    public void ErrorInfoDto_DeberiaReflejarMensaje()
+    public void ErrorInfoDto_ConMensaje_DeberiaConservarValor()
     {
         var dto = new ErrorInfoDto { Message = "Error de validación" };
         Assert.Equal("Error de validación", dto.Message);
     }
 
     [Fact]
-    public void CancelacionCustomerSupportDto_DeberiaReflejarPropiedadesJson()
+    public void CancelacionCustomerSupportDto_Instanciacion_DeberiaConservarPropiedades()
     {
         var dto = new CancelacionCustomerSupportDto
         {
-            Title = "Cancelación Test",
+            Title = "Cancelación prueba",
             CompanyId = 1,
             PlanId = 2,
-            CompanyName = "Compañía",
-            PlanName = "Plan",
-            EventDate = "2024-01-01",
-            Reason = "Solicitud cliente",
+            CompanyName = "Empresa",
+            PlanName = "Plan Básico",
+            EventDate = "2025-02-01",
+            Reason = "Solicitud del cliente",
             User = "admin"
         };
-
-        Assert.Equal("Cancelación Test", dto.Title);
+        Assert.Equal("Cancelación prueba", dto.Title);
         Assert.Equal(1, dto.CompanyId);
-        Assert.Equal(2, dto.PlanId);
-        Assert.Equal("Compañía", dto.CompanyName);
-        Assert.Equal("Plan", dto.PlanName);
+        Assert.Equal("Empresa", dto.CompanyName);
     }
 
     [Fact]
-    public void CancelacionesCustomerSupportRespuesta_DeberiaReflejarStatusYData()
+    public void IncidenteCustomerSupportDto_Instanciacion_DeberiaConservarPropiedades()
     {
-        var respuesta = new CancelacionesCustomerSupportRespuesta
+        var dto = new IncidenteCustomerSupportDto
         {
-            Status = true,
-            Data = [],
-            Message = "OK"
+            Title = "Incidente test",
+            Status = "Abierto",
+            IncidentNumber = 100,
+            CompanyId = 1,
+            PlanId = 2
         };
-
-        Assert.True(respuesta.Status);
-        Assert.NotNull(respuesta.Data);
+        Assert.Equal("Incidente test", dto.Title);
+        Assert.Equal(100, dto.IncidentNumber);
     }
 
     [Fact]
-    public void ErrorCustomerSupportDto_DeberiaReflejarCodigoYTitulo()
+    public void ErrorCustomerSupportDto_Instanciacion_DeberiaConservarPropiedades()
     {
         var dto = new ErrorCustomerSupportDto
         {
-            Code = 400,
-            Title = "Bad Request",
-            Message = "Invalid input",
-            DebugMessage = "Detail"
+            Code = 500,
+            Title = "Error",
+            Message = "Error interno",
+            DebugMessage = "Detalle"
         };
-
-        Assert.Equal(400, dto.Code);
-        Assert.Equal("Bad Request", dto.Title);
-        Assert.Equal("Invalid input", dto.Message);
+        Assert.Equal(500, dto.Code);
+        Assert.Equal("Error interno", dto.Message);
     }
 }

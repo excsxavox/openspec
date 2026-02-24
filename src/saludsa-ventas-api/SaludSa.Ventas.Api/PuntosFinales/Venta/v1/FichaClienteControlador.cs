@@ -25,6 +25,7 @@ public class FichaClienteControlador : ControllerBase
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
     private const string ClaveLogIdSponsor = "IdSponsor";
+    private const string MensajeIdClienteRequerido = "El idCliente es requerido";
 
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IConsultarActividadRecienteCasoDeUso _consultarActividadRecienteCasoDeUso;
@@ -32,10 +33,11 @@ public class FichaClienteControlador : ControllerBase
     private readonly IConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
     private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly IConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
-    private readonly IServicioIncidentesCustomerSupport _servicioIncidentesCustomerSupport;
-    private readonly IServicioControlCalidadCustomerSupport _servicioControlCalidadCustomerSupport;
-    private readonly IServicioCitasCustomerSupport _servicioCitasCustomerSupport;
+    private readonly IDependenciasServiciosCustomerSupportFichaCliente _serviciosCustomerSupport;
 
+    /// <summary>
+    /// Inicializa una nueva instancia del controlador de ficha de cliente.
+    /// </summary>
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
         IConsultarActividadRecienteCasoDeUso consultarActividadRecienteCasoDeUso,
@@ -43,9 +45,7 @@ public class FichaClienteControlador : ControllerBase
         IConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
         IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
         IConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso,
-        IServicioIncidentesCustomerSupport servicioIncidentesCustomerSupport,
-        IServicioControlCalidadCustomerSupport servicioControlCalidadCustomerSupport,
-        IServicioCitasCustomerSupport servicioCitasCustomerSupport)
+        IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _consultarActividadRecienteCasoDeUso = consultarActividadRecienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarActividadRecienteCasoDeUso));
@@ -53,9 +53,7 @@ public class FichaClienteControlador : ControllerBase
         _consultarProductosClienteCasoDeUso = consultarProductosClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarProductosClienteCasoDeUso));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
         _consultarClientesListadoCasoDeUso = consultarClientesListadoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarClientesListadoCasoDeUso));
-        _servicioIncidentesCustomerSupport = servicioIncidentesCustomerSupport ?? throw new ArgumentNullException(nameof(servicioIncidentesCustomerSupport));
-        _servicioControlCalidadCustomerSupport = servicioControlCalidadCustomerSupport ?? throw new ArgumentNullException(nameof(servicioControlCalidadCustomerSupport));
-        _servicioCitasCustomerSupport = servicioCitasCustomerSupport ?? throw new ArgumentNullException(nameof(servicioCitasCustomerSupport));
+        _serviciosCustomerSupport = serviciosCustomerSupport ?? throw new ArgumentNullException(nameof(serviciosCustomerSupport));
     }
 
     /// <summary>
@@ -85,7 +83,7 @@ public class FichaClienteControlador : ControllerBase
             // Validar que el ID del cliente esté presente
             if (idCliente == Guid.Empty)
             {
-                return this.BadRequest("El idCliente es requerido");
+                return this.BadRequest(MensajeIdClienteRequerido);
             }
             // Validar límite
             if (limite <= 0 || limite > 100)
@@ -465,10 +463,10 @@ public class FichaClienteControlador : ControllerBase
         {
             if (string.IsNullOrWhiteSpace(idCliente))
             {
-                return this.BadRequest("El idCliente es requerido");
+                return this.BadRequest(MensajeIdClienteRequerido);
             }
 
-            var incidentes = await _servicioIncidentesCustomerSupport.ObtenerIncidentesAsync(idCliente, cancellationToken);
+            var incidentes = await _serviciosCustomerSupport.Incidentes.ObtenerIncidentesAsync(idCliente, cancellationToken);
             return this.Ok(incidentes, "Incidentes obtenidos exitosamente");
         }
         catch (Exception ex)
@@ -499,10 +497,10 @@ public class FichaClienteControlador : ControllerBase
         {
             if (string.IsNullOrWhiteSpace(idCliente))
             {
-                return this.BadRequest("El idCliente es requerido");
+                return this.BadRequest(MensajeIdClienteRequerido);
             }
 
-            var registros = await _servicioControlCalidadCustomerSupport.ObtenerControlCalidadAsync(idCliente, cancellationToken);
+            var registros = await _serviciosCustomerSupport.ControlCalidad.ObtenerControlCalidadAsync(idCliente, cancellationToken);
             return this.Ok(registros, "Control de calidad obtenido exitosamente");
         }
         catch (Exception ex)
@@ -533,10 +531,10 @@ public class FichaClienteControlador : ControllerBase
         {
             if (string.IsNullOrWhiteSpace(idCliente))
             {
-                return this.BadRequest("El idCliente es requerido");
+                return this.BadRequest(MensajeIdClienteRequerido);
             }
 
-            var citas = await _servicioCitasCustomerSupport.ObtenerCitasAsync(idCliente, cancellationToken);
+            var citas = await _serviciosCustomerSupport.Citas.ObtenerCitasAsync(idCliente, cancellationToken);
             return this.Ok(citas, "Citas obtenidas exitosamente");
         }
         catch (Exception ex)
