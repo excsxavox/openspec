@@ -88,7 +88,7 @@ public class ObtencionDatosPlanServicioPruebasUnitarias
         var resultado = await sut.ObtenerNombrePlanAsync(1, null);
 
         Assert.Null(resultado);
-        mockCatalogos.Verify(s => s.ObtenerPlanPorIdAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+        mockCatalogos.Verify(s => s.ObtenerPlanPorIdAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class ObtencionDatosPlanServicioPruebasUnitarias
         var plan = new PlanDetalle { Id = 10, Nombre = nombreEsperado, Precio = 100m };
         var mockCatalogos = new Mock<IServicioCatalogos>();
         mockCatalogos
-            .Setup(s => s.ObtenerPlanPorIdAsync(10, 5, It.IsAny<CancellationToken>()))
+            .Setup(s => s.ObtenerPlanPorIdAsync(10, 5, It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(plan);
         var mockLogger = new Mock<ILoggerPort>();
         var mockGrpc = new Mock<ICatalogosGrpcClient>();
@@ -115,7 +115,7 @@ public class ObtencionDatosPlanServicioPruebasUnitarias
     {
         var mockCatalogos = new Mock<IServicioCatalogos>();
         mockCatalogos
-            .Setup(s => s.ObtenerPlanPorIdAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .Setup(s => s.ObtenerPlanPorIdAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error catálogo"));
         var mockLogger = new Mock<ILoggerPort>();
         var mockGrpc = new Mock<ICatalogosGrpcClient>();

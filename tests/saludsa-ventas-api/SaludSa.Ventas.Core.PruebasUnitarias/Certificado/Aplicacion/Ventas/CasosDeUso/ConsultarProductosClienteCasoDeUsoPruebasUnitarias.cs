@@ -516,7 +516,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((CatalogoCompleto?)null);
         _mockServicioCatalogos
-            .Setup(s => s.ObtenerPlanPorIdAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .Setup(s => s.ObtenerPlanPorIdAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new PlanDetalle { Nombre = "Plan Test" });
 
         var resultado = await casoDeUso.EjecutarAsync(request);

@@ -245,7 +245,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUsoPruebasUn
 
         var mockServicioCatalogos = new Mock<IServicioCatalogos>();
         mockServicioCatalogos
-            .Setup(s => s.ObtenerPlanPorIdAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .Setup(s => s.ObtenerPlanPorIdAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((PlanDetalle?)null);
 
         // ObtenerDatosParaRegistroAsync is a private method in the use case, not a service
