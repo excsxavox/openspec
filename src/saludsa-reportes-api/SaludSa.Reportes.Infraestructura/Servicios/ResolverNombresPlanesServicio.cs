@@ -3,7 +3,7 @@ using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Data;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
- 
+
 namespace Reportes.Infraestructura.Servicios;
  
 /// <summary>
@@ -14,7 +14,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
- 
+
     /// <summary>
     /// Inicializa el servicio con la factoría de contexto de Fabric y el logger EventGrid.
     /// </summary>
