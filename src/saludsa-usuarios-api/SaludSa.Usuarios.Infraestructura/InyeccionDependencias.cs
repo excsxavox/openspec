@@ -154,6 +154,7 @@ public static class InyeccionDependencias
 
         // Casos de uso
         services.AddScoped<BulkLoadJobService>();
+        services.AddScoped<IBulkLoadJobService>(sp => sp.GetRequiredService<BulkLoadJobService>());
 
         // SignalR Notification Service
         services.AddScoped<IRealtimeNotificationService, BulkLoadSignalRNotificationService>();
