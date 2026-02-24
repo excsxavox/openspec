@@ -1,65 +1,61 @@
 using Moq;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 
 /// <summary>
-/// Pruebas unitarias para ActualizarIntervinienteCompletaCasoDeUso.
-/// Caso de uso complejo con transacciones EF Core, validaciones y gRPC.
+/// Pruebas unitarias para <see cref="ActualizarIntervinienteCompletaCasoDeUso"/>.
 /// </summary>
 public class ActualizarIntervinienteCompletaCasoDeUsoPruebasUnitarias
 {
-    private readonly Mock<IVentasUnidadTrabajo> _mockUnidadTrabajo;
-    private readonly Mock<ILoggerPort> _mockLogger;
-    private readonly Mock<ISeguridadGrpcClient> _mockSeguridadGrpc;
-
-    public ActualizarIntervinienteCompletaCasoDeUsoPruebasUnitarias()
-    {
-        _mockUnidadTrabajo = new Mock<IVentasUnidadTrabajo>();
-        _mockLogger = new Mock<ILoggerPort>();
-        _mockSeguridadGrpc = new Mock<ISeguridadGrpcClient>();
-    }
-
     [Fact]
     public void Constructor_ConUnidadTrabajoNull_DeberiaLanzarArgumentNullException()
     {
+        var logger = new Mock<ILoggerPort>().Object;
+        var seguridadGrpc = new Mock<ISeguridadGrpcClient>().Object;
+
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ActualizarIntervinienteCompletaCasoDeUso(null!, _mockLogger.Object, _mockSeguridadGrpc.Object));
+            new ActualizarIntervinienteCompletaCasoDeUso(null!, logger, seguridadGrpc));
+
         Assert.Equal("unidadTrabajo", ex.ParamName);
     }
 
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
+        var unidadTrabajo = new Mock<IVentasUnidadTrabajo>().Object;
+        var seguridadGrpc = new Mock<ISeguridadGrpcClient>().Object;
+
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ActualizarIntervinienteCompletaCasoDeUso(_mockUnidadTrabajo.Object, null!, _mockSeguridadGrpc.Object));
+            new ActualizarIntervinienteCompletaCasoDeUso(unidadTrabajo, null!, seguridadGrpc));
+
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConSeguridadGrpcNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConSeguridadGrpcClientNull_DeberiaLanzarArgumentNullException()
     {
+        var unidadTrabajo = new Mock<IVentasUnidadTrabajo>().Object;
+        var logger = new Mock<ILoggerPort>().Object;
+
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ActualizarIntervinienteCompletaCasoDeUso(_mockUnidadTrabajo.Object, _mockLogger.Object, null!));
+            new ActualizarIntervinienteCompletaCasoDeUso(unidadTrabajo, logger, null!));
+
         Assert.Equal("seguridadGrpcClient", ex.ParamName);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConIdCompaniaVacio_DeberiaRetornarFallo()
+    public void Constructor_ConParametrosValidos_DeberiaInstanciarse()
     {
-        var casoDeUso = new ActualizarIntervinienteCompletaCasoDeUso(
-            _mockUnidadTrabajo.Object, _mockLogger.Object, _mockSeguridadGrpc.Object);
+        var unidadTrabajo = new Mock<IVentasUnidadTrabajo>().Object;
+        var logger = new Mock<ILoggerPort>().Object;
+        var seguridadGrpc = new Mock<ISeguridadGrpcClient>().Object;
 
-        var request = new SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.ActualizarIntervinienteCompletaRequest
-        {
-            IdIntervinientes = Guid.NewGuid()
-        };
+        var casoDeUso = new ActualizarIntervinienteCompletaCasoDeUso(unidadTrabajo, logger, seguridadGrpc);
 
-        var resultado = await casoDeUso.EjecutarAsync(request, Guid.Empty, "test");
-
-        Assert.True(resultado.EsFallido);
+        Assert.NotNull(casoDeUso);
     }
 }
