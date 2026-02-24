@@ -90,9 +90,10 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     [Fact]
     public void Constructor_ConServicioCatalogosNull_DeberiaLanzarArgumentNullException()
     {
+        var repos = CrearRepositoriosProductosCliente();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarProductosClienteCasoDeUso(
-                _mockRepositorios.Object,
+                repos,
                 null!,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
@@ -106,9 +107,10 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
+        var repos = CrearRepositoriosProductosCliente();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarProductosClienteCasoDeUso(
-                _mockRepositorios.Object,
+                repos,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
@@ -122,9 +124,10 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     [Fact]
     public void Constructor_ConCacheNull_DeberiaLanzarArgumentNullException()
     {
+        var repos = CrearRepositoriosProductosCliente();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarProductosClienteCasoDeUso(
-                _mockRepositorios.Object,
+                repos,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
