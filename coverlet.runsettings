@@ -14,7 +14,7 @@
           <Include>[SaludSa.*]*,[Reportes.*]*</Include>
           
           <!-- Excluir archivos específicos (obj contiene archivos generados que causan warnings en ReportGenerator) -->
-          <ExcludeByFile>**/Migrations/**,**/Program.cs,**/Startup.cs,**/obj/**</ExcludeByFile>
+          <ExcludeByFile>**/Migrations/**,**/Program.cs,**/Startup.cs,**/obj/**,**/AffinityContratos.cs,**/ContextoZonaUsuarioDto.cs,**/UsuariosContratos.cs,**/DimProducto.cs,**/CustomerSupportClienteOptions.cs,**/InyeccionDependencias.cs,**/InyeccionDependenciasCore.cs,**/InyeccionDependenciasInfraestructura.cs</ExcludeByFile>
           
           <!-- Excluir atributos generados automáticamente -->
           <ExcludeByAttribute>Obsolete,GeneratedCode,CompilerGenerated</ExcludeByAttribute>

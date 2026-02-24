@@ -121,7 +121,8 @@ public class RespuestaApiPruebasUnitarias
         var respuesta = new RespuestaApi();
 
         Assert.NotNull(respuesta.Resultado);
-        Assert.Equal(0, respuesta.Resultado.Codigo);
+        Assert.Equal(200, respuesta.Resultado.Codigo);
+        Assert.Equal("Operación exitosa", respuesta.Resultado.Mensaje);
         Assert.NotNull(respuesta.Resultado.Detalle);
     }
 
