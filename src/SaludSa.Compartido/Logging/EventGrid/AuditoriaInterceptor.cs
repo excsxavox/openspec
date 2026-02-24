@@ -84,9 +84,8 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
         var usuario = ObtenerUsuario();
         var ipCliente = ObtenerIpCliente();
 
-        foreach (var item in snapshot)
+        foreach (var evento in snapshot.Select(item => item.Evento))
         {
-            var evento = item.Evento;
             evento.CorrelacionId = correlacionId;
             evento.ServicioOrigen = _servicioOrigen;
             evento.Usuario = usuario;
