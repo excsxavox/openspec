@@ -254,12 +254,10 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
             return Task.FromResult(respuesta);
         }
-        catch (ArgumentException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
+            if (ex is ArgumentException)
+                throw;
             _loggerEventGrid.Error(
                 "Error al cargar configuración de formulario",
                 ex,

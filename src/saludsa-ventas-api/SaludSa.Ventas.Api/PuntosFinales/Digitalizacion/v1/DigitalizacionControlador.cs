@@ -127,12 +127,10 @@ public class DigitalizacionControlador : VentasControladorBase
 
             return this.RespuestaDesdeRepositorio(resultado, "Digitalización consultada exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "consultar digitalización");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "consultar digitalización");
             return ManejarErrorGeneral(ex, "consultar digitalización");
         }
     }
@@ -174,12 +172,10 @@ public class DigitalizacionControlador : VentasControladorBase
 
             return this.RespuestaDesdeRepositorio(resultado, "Documentos consultados exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "consultar documentos");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "consultar documentos");
             return ManejarErrorGeneral(ex, "consultar documentos de la venta",
                 new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
         }
@@ -269,12 +265,10 @@ public class DigitalizacionControlador : VentasControladorBase
 
             return this.Created(resultado.Valor, "Documento creado exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "crear documento");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "crear documento");
             return ManejarErrorGeneral(ex, "crear documento",
                 new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
         }
@@ -328,12 +322,10 @@ public class DigitalizacionControlador : VentasControladorBase
 
             return this.Ok(resultado.Valor, "Documento eliminado exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "eliminar documento");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "eliminar documento");
             return ManejarErrorGeneral(ex, "eliminar documento",
                 new Dictionary<string, string> { { "IdDocumento", idDocumento.ToString() } });
         }
