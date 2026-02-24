@@ -77,23 +77,7 @@ public class ObtenerIncidentesCustomerSupportCasoDeUso : IObtenerIncidentesCusto
 
         try
         {
-            string token;
-            try
-            {
-                token = await _affinityCliente.AutenticarAsync(cancellationToken);
-            }
-            catch (Exception authEx)
-            {
-                _logger.Error(
-                    "Error al autenticar con Affinity para obtener incidentes",
-                    authEx,
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId },
-                        { CLAVE_LOG_MENSAJE, authEx.Message }
-                    });
-                return new List<IncidenteCustomerSupportDto>();
-            }
+            var token = await _affinityCliente.AutenticarAsync(cancellationToken);
 
             var baseNormalizada = baseUrl.TrimEnd();
             if (!baseNormalizada.EndsWith('/'))
@@ -175,14 +159,12 @@ public class ObtenerIncidentesCustomerSupportCasoDeUso : IObtenerIncidentesCusto
 
             return respuestaWrapper.Data ?? new List<IncidenteCustomerSupportDto>();
         }
-        catch (JsonException ex)
-        {
-            _logger.Error("Error al deserializar respuesta de incidentes desde CustomerSupport", ex);
-            return new List<IncidenteCustomerSupportDto>();
-        }
         catch (Exception ex)
         {
-            _logger.Error("Error inesperado al consultar incidentes desde CustomerSupport", ex);
+            var mensaje = ex is JsonException
+                ? "Error al deserializar respuesta de incidentes desde CustomerSupport"
+                : "Error inesperado al consultar incidentes desde CustomerSupport";
+            _logger.Error(mensaje, ex);
             return new List<IncidenteCustomerSupportDto>();
         }
     }

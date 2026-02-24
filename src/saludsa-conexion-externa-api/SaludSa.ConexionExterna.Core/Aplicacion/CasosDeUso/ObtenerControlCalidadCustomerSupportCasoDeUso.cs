@@ -77,16 +77,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
 
         try
         {
-            string token;
-            try
-            {
-                token = await _affinityCliente.AutenticarAsync(cancellationToken);
-            }
-            catch (Exception authEx)
-            {
-                _logger.Error("Error al autenticar con Affinity para obtener control de calidad", authEx);
-                return new List<ControlCalidadCustomerSupportDto>();
-            }
+            var token = await _affinityCliente.AutenticarAsync(cancellationToken);
 
             var baseNormalizada = baseUrl.TrimEnd();
             if (!baseNormalizada.EndsWith('/'))
@@ -168,14 +159,12 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
 
             return respuestaWrapper.Data ?? new List<ControlCalidadCustomerSupportDto>();
         }
-        catch (JsonException ex)
-        {
-            _logger.Error("Error al deserializar respuesta de control de calidad desde CustomerSupport", ex);
-            return new List<ControlCalidadCustomerSupportDto>();
-        }
         catch (Exception ex)
         {
-            _logger.Error("Error inesperado al consultar control de calidad desde CustomerSupport", ex);
+            var mensaje = ex is JsonException
+                ? "Error al deserializar respuesta de control de calidad desde CustomerSupport"
+                : "Error inesperado al consultar control de calidad desde CustomerSupport";
+            _logger.Error(mensaje, ex);
             return new List<ControlCalidadCustomerSupportDto>();
         }
     }
