@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Moq;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -171,8 +172,10 @@ public class VentaRepositorioPruebasUnitarias
         var mockLogger = new Mock<ILoggerPort>();
         var sut = new VentaRepositorio(context, mockLogger.Object);
 
-        await Assert.ThrowsAsync<ObjectDisposedException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             sut.ObtenerEstadoActualAsync(Guid.NewGuid(), CancellationToken.None));
+
+        Assert.IsType<ObjectDisposedException>(ex.InnerException);
 
         mockLogger.Verify(
             l => l.Error(

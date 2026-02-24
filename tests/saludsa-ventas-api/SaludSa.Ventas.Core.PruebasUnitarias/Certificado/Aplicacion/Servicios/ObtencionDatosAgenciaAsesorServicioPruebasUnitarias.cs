@@ -132,9 +132,9 @@ public class ObtencionDatosAgenciaAsesorServicioPruebasUnitarias
                 It.Is<IEnumerable<Guid>>(ids => ids.Contains(idUsuario)),
                 idCompania,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)>
+            .ReturnsAsync(new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>
             {
-                { idUsuario, ("Juan Pérez", "1234567890") }
+                { idUsuario, ("Juan Pérez", "1234567890", "juan.perez") }
             });
 
         _mockInmuebleRepositorio
