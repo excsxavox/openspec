@@ -204,6 +204,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
             null,
             null,
             null,
+            null,
             false,
             null,
             null);
@@ -223,7 +224,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     public void SonDireccionesIguales_ConProvinciaDiferente_DeberiaRetornarFalse()
     {
         var request = new InmuebleCompletoRequest(
-            null, "PROV1", "CIUDAD1", "Calle", null, "Sector", null, null, "1", null, null, null, null, null, false, null, null);
+            null, "PROV1", "CIUDAD1", "Calle", null, "Sector", null, null, "1", null, null, null, null, null, null, false, null, null);
         var inmueble = new Inmueble
         {
             IdCatProvincia = "PROV2",
