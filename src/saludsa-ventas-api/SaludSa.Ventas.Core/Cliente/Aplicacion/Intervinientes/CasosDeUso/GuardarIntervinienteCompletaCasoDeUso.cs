@@ -407,20 +407,42 @@ public class GuardarIntervinienteCompletaCasoDeUso
         CancellationToken cancellationToken)
     {
         var esCreacion = request.IdContactos == null || request.IdContactos == Guid.Empty;
+        var identificacion = request.Identificacion?.Trim() ?? string.Empty;
 
         if (esCreacion)
         {
-            var configuracion = new Contacto.ContactoConfiguracion
+            // Evitar duplicado por índice único (IdClientes + Identificacion): si ya existe, actualizar en lugar de insertar
+            var contactoExistente = await _unidadTrabajo.Contactos
+                .FirstOrDefaultAsync(
+                    c => c.IdClientes == cliente.IdClientes && c.Identificacion == identificacion,
+                    cancellationToken);
+
+            if (contactoExistente != null)
+            {
+                var configuracion = new Contacto.ContactoConfiguracion
+                {
+                    IdCatTipoContacto = request.IdCatTipoContacto ?? string.Empty,
+                    Identificacion = identificacion,
+                    Nombres = request.Nombres ?? string.Empty,
+                    Apellidos = request.Apellidos ?? string.Empty,
+                    Correo = request.Correo ?? string.Empty,
+                    Telefonos = request.Telefonos ?? string.Empty
+                };
+                contactoExistente.Actualizar(configuracion, usuarioAuditoria);
+                return Resultado<Contacto>.Exito(contactoExistente);
+            }
+
+            var configuracionNuevo = new Contacto.ContactoConfiguracion
             {
                 IdCatTipoContacto = request.IdCatTipoContacto ?? string.Empty,
-                Identificacion = request.Identificacion ?? string.Empty,
+                Identificacion = identificacion,
                 Nombres = request.Nombres ?? string.Empty,
                 Apellidos = request.Apellidos ?? string.Empty,
                 Correo = request.Correo ?? string.Empty,
                 Telefonos = request.Telefonos ?? string.Empty
             };
-            
-            var contacto = new Contacto(cliente.IdClientes, configuracion, usuarioAuditoria);
+
+            var contacto = new Contacto(cliente.IdClientes, configuracionNuevo, usuarioAuditoria);
 
             await _unidadTrabajo.Contactos.AddAsync(contacto, cancellationToken);
             return Resultado<Contacto>.Exito(contacto);
@@ -442,12 +464,12 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
             var configuracionContacto = new Contacto.ContactoConfiguracion
             {
-                IdCatTipoContacto = request.IdCatTipoContacto,
-                Identificacion = request.Identificacion,
-                Nombres = request.Nombres,
-                Apellidos = request.Apellidos,
-                Correo = request.Correo,
-                Telefonos = request.Telefonos
+                IdCatTipoContacto = request.IdCatTipoContacto ?? string.Empty,
+                Identificacion = request.Identificacion ?? string.Empty,
+                Nombres = request.Nombres ?? string.Empty,
+                Apellidos = request.Apellidos ?? string.Empty,
+                Correo = request.Correo ?? string.Empty,
+                Telefonos = request.Telefonos ?? string.Empty
             };
 
             contacto.Actualizar(configuracionContacto, usuarioAuditoria);

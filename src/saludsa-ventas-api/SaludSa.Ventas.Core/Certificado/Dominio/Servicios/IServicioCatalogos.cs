@@ -42,9 +42,13 @@ public interface IServicioCatalogos
     /// <summary>
     /// Obtiene un plan específico por su ID y el ID de la empresa desde el catálogo de planes.
     /// </summary>
+    /// <param name="idProducto">Opcional. Si se indica junto con idGrupoProducto, se filtra por los 3 IDs.</param>
+    /// <param name="idGrupoProducto">Opcional. Si se indica junto con idProducto, se filtra por los 3 IDs.</param>
     Task<PlanDetalle?> ObtenerPlanPorIdAsync(
         long planId,
         long empresaId,
+        int? idProducto = null,
+        int? idGrupoProducto = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

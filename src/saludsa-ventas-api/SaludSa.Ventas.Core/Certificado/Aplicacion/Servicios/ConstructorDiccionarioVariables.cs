@@ -61,24 +61,44 @@ internal static class ConstructorDiccionarioVariables
             ["@prmnpoliza"] = () => request.NumeroPoliza ?? string.Empty,
             ["@prmnumeropoliza"] = () => request.NumeroPoliza ?? string.Empty,
             ["@prmtipocuenta"] = () => LimpiarTipoCuenta(request.TipoCuenta ?? string.Empty),
-            ["@prmncuenta"] = () => EsTipoCuenta(request.TipoCuenta) ? (request.NumeroCuenta ?? string.Empty) : string.Empty,
+            // @prmNCuenta: en plantilla se usa para "Nro." en autorización de débito (cuenta o tarjeta); rellenar en ambos casos
+            ["@prmncuenta"] = () => (EsTipoCuenta(request.TipoCuenta) || EsTipoTarjeta(request.TipoCuenta)) ? (request.NumeroCuenta ?? string.Empty) : string.Empty,
 
             ["@prmasegurado"] = () => ResolverAsegurado(request),
+            // Nombre del asegurado para el saludo "Estimado (a) ..." (no usar @prmnombres ahí, que es el solicitante/contratante)
+            ["@prmnombreparaestimado"] = () => ResolverAsegurado(request),
             ["@prmemail"] = () => request.SolicitanteEmail ?? request.AseguradoEmail ?? string.Empty,
             ["@prmtelefono"] = () => request.AseguradoTelefono ?? string.Empty,
             ["@prmtelcontacto"] = () => request.AseguradoTelefono ?? string.Empty,
             ["@prmciudad"] = () => request.AseguradoCiudad ?? string.Empty,
             ["@prmprovincia"] = () => request.Provincia ?? string.Empty,
             ["@prmdireccion"] = () => request.SolicitanteDireccion ?? string.Empty,
-            ["@prmdireccion1"] = () => request.SolicitanteDireccion ?? string.Empty,
+            ["@prmdireccion1"] = () => ResolverDireccionAseguradaOPrndireccion1(request),
+            ["@prmdireccion2"] = () => ResolverDireccionAseguradaOPrndireccion1(request),
             ["@prmdireccionempresa"] = () => request.SolicitanteDireccion ?? string.Empty,
             ["@prmdireccionasegurada"] = () => ResolverDireccionAsegurada(request),
             ["@direccionasegurada"] = () => ResolverDireccionAsegurada(request),
             ["@direccion_asegurada"] = () => ResolverDireccionAsegurada(request),
             ["@prmdireccion_asegurada"] = () => ResolverDireccionAsegurada(request),
+            ["@prmdireccionriesgo"] = () => ResolverDireccionAsegurada(request),
+            ["@direccionriesgo"] = () => ResolverDireccionAsegurada(request),
+            ["@prmdireccion_riesgo"] = () => ResolverDireccionAsegurada(request),
+            ["@direccion_riesgo"] = () => ResolverDireccionAsegurada(request),
+            ["@prmdirecciondelriesgo"] = () => ResolverDireccionAsegurada(request),
+            ["@direcciondelriesgo"] = () => ResolverDireccionAsegurada(request),
+            ["@prmdireccionriesgoasegurar"] = () => ResolverDireccionAsegurada(request),
+            ["@direccionriesgoasegurar"] = () => ResolverDireccionAsegurada(request),
+            ["@prmdireccion_riesgo_asegurar"] = () => ResolverDireccionAsegurada(request),
+            ["@direcciondelriesgoasegurar"] = () => ResolverDireccionAsegurada(request),
             ["@prmruc"] = () => request.NumeroIdentificacion ?? string.Empty,
             ["@prmrucempresa"] = () => request.NumeroIdentificacion ?? string.Empty,
-            ["@prmnombreempresa"] = () => request.NombresCompletos ?? string.Empty,
+            ["@prmempresa"] = () => request.RazonSocial ?? string.Empty,
+            // Nombre de la compañía: razón social (Interviniente) cuando existe; si no, nombres completos
+            ["@prmnombreempresa"] = () => request.RazonSocial ?? request.NombresCompletos ?? string.Empty,
+            ["@prmgironegocio"] = () => request.GiroNegocio ?? string.Empty,
+            ["@prmgiro_negocio"] = () => request.GiroNegocio ?? string.Empty, // Variante con guión bajo (plantilla/catálogo)
+            ["@prmcodigogironegocio"] = () => string.Empty, // Código giro: no disponible en Interviniente por ahora
+            ["@prmtid"] = () => request.TipoIdentificacion ?? string.Empty,
             ["@prmnombreasesor"] = () => request.NombreAsesor ?? string.Empty,
             ["@prmasesor"] = () => request.NombreAsesor ?? string.Empty,
             ["@prmciudadagencia"] = () => request.CiudadAgencia ?? string.Empty,
@@ -126,6 +146,20 @@ internal static class ConstructorDiccionarioVariables
     internal static string ResolverDireccionAsegurada(GenerarCertificadoRequest request)
     {
         return request.DireccionAsegurada?.Trim() ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Resuelve el valor para @prmdireccion1 (usado en plantillas para "Dirección asegurada").
+    /// Para bienes devuelve la dirección del inmueble; para personas devuelve la del solicitante como fallback.
+    /// </summary>
+    /// <param name="request">Request con los datos del certificado</param>
+    /// <returns>Dirección asegurada del inmueble si existe, si no la dirección del solicitante</returns>
+    internal static string ResolverDireccionAseguradaOPrndireccion1(GenerarCertificadoRequest request)
+    {
+        var asegurada = ResolverDireccionAsegurada(request);
+        return !string.IsNullOrWhiteSpace(asegurada)
+            ? asegurada
+            : (request.SolicitanteDireccion ?? string.Empty);
     }
 
     /// <summary>

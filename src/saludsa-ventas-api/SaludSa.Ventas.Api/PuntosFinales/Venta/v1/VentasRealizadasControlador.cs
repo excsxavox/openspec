@@ -78,12 +78,10 @@ public class VentasRealizadasControlador : VentasControladorBase
 
             return this.RespuestaDesdeRepositorio(resultado, "Ventas realizadas consultadas exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "consultar ventas realizadas");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "consultar ventas realizadas");
             return ManejarErrorGeneral(ex, "consultar ventas realizadas");
         }
     }
@@ -156,12 +154,10 @@ public class VentasRealizadasControlador : VentasControladorBase
 
             return File(excelStream, ContentTypeExcel, nombreArchivo);
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "exportar ventas realizadas");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "exportar ventas realizadas");
             return ManejarErrorGeneral(ex, "exportar ventas realizadas a Excel");
         }
     }

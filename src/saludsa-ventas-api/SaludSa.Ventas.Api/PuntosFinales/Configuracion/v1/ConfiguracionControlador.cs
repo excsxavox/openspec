@@ -68,12 +68,10 @@ public class ConfiguracionControlador : ControllerBase
             var config = await _configuracionServicio.ObtenerConfigFormularioAsync("datosContratante", tipoCliente, tipoProducto);
             return Ok(Resultado<FormularioDinamicoConfigRespuesta>.Exito(config));
         }
-        catch (ArgumentException ex)
+        catch (Exception ex)
         {
-            return BadRequest(Resultado<string>.Fallo(ex.Message));
-        }
-        catch (Exception)
-        {
+            if (ex is ArgumentException)
+                return BadRequest(Resultado<string>.Fallo(ex.Message));
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener configuración del formulario"));
         }
     }
@@ -92,12 +90,10 @@ public class ConfiguracionControlador : ControllerBase
             var config = await _configuracionServicio.ObtenerConfigFormularioAsync("datosBien");
             return Ok(Resultado<FormularioDinamicoConfigRespuesta>.Exito(config));
         }
-        catch (ArgumentException ex)
+        catch (Exception ex)
         {
-            return BadRequest(Resultado<string>.Fallo(ex.Message));
-        }
-        catch (Exception)
-        {
+            if (ex is ArgumentException)
+                return BadRequest(Resultado<string>.Fallo(ex.Message));
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener configuración del formulario"));
         }
     }
@@ -117,12 +113,10 @@ public class ConfiguracionControlador : ControllerBase
             var config = await _configuracionServicio.ObtenerConfigFormularioAsync("datosFacturacion", tipoPersona, null);
             return Ok(Resultado<FormularioDinamicoConfigRespuesta>.Exito(config));
         }
-        catch (ArgumentException ex)
+        catch (Exception ex)
         {
-            return BadRequest(Resultado<string>.Fallo(ex.Message));
-        }
-        catch (Exception)
-        {
+            if (ex is ArgumentException)
+                return BadRequest(Resultado<string>.Fallo(ex.Message));
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener configuración del formulario"));
         }
     }

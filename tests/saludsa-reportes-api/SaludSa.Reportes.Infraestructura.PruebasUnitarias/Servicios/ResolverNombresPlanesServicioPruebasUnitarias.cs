@@ -7,7 +7,7 @@ using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Servicios;
-
+ 
 /// <summary>
 /// Pruebas unitarias para <see cref="ResolverNombresPlanesServicio"/>.
 /// </summary>
@@ -23,7 +23,7 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var options = new DbContextOptionsBuilder<ReportesDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
-
+ 
         var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         mockFactory
             .Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
@@ -35,7 +35,7 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
             });
         return mockFactory.Object;
     }
-
+ 
     private static async Task<ReportesDbContext> CrearContextoConDatosAsync(
         List<CuotaCobrada>? cuotasCobradas = null,
         List<DimProducto>? dimProductos = null,
@@ -44,31 +44,31 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var options = new DbContextOptionsBuilder<ReportesDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
-
+ 
         var context = new ReportesDbContext(options);
         await context.Database.EnsureCreatedAsync();
-
+ 
         if (cuotasCobradas != null)
         {
             await context.CuotasCobradas.AddRangeAsync(cuotasCobradas);
             await context.SaveChangesAsync();
         }
-
+ 
         if (dimProductos != null)
         {
             await context.DimProductos.AddRangeAsync(dimProductos);
             await context.SaveChangesAsync();
         }
-
+ 
         if (metricas != null)
         {
             await context.MetricasVentasEjecutivo.AddRangeAsync(metricas);
             await context.SaveChangesAsync();
         }
-
+ 
         return context;
     }
-
+ 
     private static IFabricDbContextFactory<ReportesDbContext> CrearFactoryConContexto(ReportesDbContext context)
     {
         var mockFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
@@ -77,7 +77,7 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
             .ReturnsAsync(context);
         return mockFactory.Object;
     }
-
+ 
     [Fact]
     public void Constructor_ConDbContextFactoryNull_DeberiaLanzarArgumentNullException()
     {
@@ -103,10 +103,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync(null);
-
+ 
         Assert.Null(resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConStringVacio_DeberiaRetornarVacio()
     {
@@ -114,10 +114,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("");
-
+ 
         Assert.Equal("", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConTodos_DeberiaRetornarTodos()
     {
@@ -125,10 +125,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("Todos");
-
+ 
         Assert.Equal("Todos", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConTodosConEspacios_DeberiaRetornarTodos()
     {
@@ -136,10 +136,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("  Todos  ");
-
+ 
         Assert.Equal("  Todos  ", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConNombresNoIds_DeberiaRetornarValorOriginal()
     {
@@ -147,10 +147,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("Plan Básico, Plan Full");
-
+ 
         Assert.Equal("Plan Básico, Plan Full", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConIdsInvalidos_DeberiaRetornarValorOriginal()
     {
@@ -158,10 +158,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("abc,xyz");
-
+ 
         Assert.Equal("abc,xyz", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConIdCero_DeberiaRetornarValorOriginal()
     {
@@ -169,10 +169,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("1,0,2");
-
+ 
         Assert.Equal("1,0,2", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConCuotasCobradas_DeberiaResolverNombres()
     {
@@ -186,10 +186,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("10,20");
-
+ 
         Assert.Equal("Plan Cuotas 1, Plan Cuotas 2", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConDimProductos_DeberiaResolverNombres()
     {
@@ -205,10 +205,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("1,2");
-
+ 
         Assert.Equal("Plan Básico, Plan Full", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConMetricasVentas_DeberiaResolverNombres()
     {
@@ -221,10 +221,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("30");
-
+ 
         Assert.Equal("Plan Métricas", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConIdNoEncontrado_DeberiaRetornarValorOriginal()
     {
@@ -232,10 +232,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("999,1000");
-
+ 
         Assert.Equal("999,1000", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConPrioridadCuotasCobradas_DeberiaUsarCuotasAntesQueDimProductos()
     {
@@ -254,10 +254,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("5");
-
+ 
         Assert.Equal("Desde Cuotas", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConMezclaIdsYNombres_DeberiaResolverSoloIds()
     {
@@ -270,10 +270,10 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("Plan Original, 1, Otro Plan");
-
+ 
         Assert.Equal("Plan Original, Encontrado, Otro Plan", resultado);
     }
-
+ 
     [Fact]
     public async Task ResolverNombresPlanesAsync_ConIdParcialmenteEncontrado_DeberiaMostrarNombreOId()
     {
@@ -286,7 +286,7 @@ public class ResolverNombresPlanesServicioPruebasUnitarias
         var servicio = new ResolverNombresPlanesServicio(factory, CrearLoggerEventGrid());
 
         var resultado = await servicio.ResolverNombresPlanesAsync("1,999");
-
+ 
         Assert.Equal("Encontrado, 999", resultado);
     }
 }

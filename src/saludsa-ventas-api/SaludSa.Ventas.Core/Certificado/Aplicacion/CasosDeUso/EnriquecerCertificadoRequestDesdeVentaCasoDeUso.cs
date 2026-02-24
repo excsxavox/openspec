@@ -105,7 +105,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             Genero: datosBasicos.DatosTitular.Genero,
             Provincia: datosBasicos.DatosTitular.Provincia,
             FechaFinVigencia: datosBasicos.Venta.CoberturaHasta);
-        
+
         return _construccionRequestServicio.ConstruirRequestDesdeVenta(datosRequest);
     }
 
@@ -148,7 +148,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
 
         var tipoCuentaDescripcion = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio
             .ResolverDescripcionTipoCuentaAsync(tipoCuenta, cancellationToken);
-        
+
         var numeroPoliza = documentoCertificado?.IdContratoAffinity.HasValue == true
             ? documentoCertificado.IdContratoAffinity.Value.ToString()
             : null;
@@ -183,8 +183,10 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         try
         {
             var planDetalle = await _dependenciasAdicionales.ServicioCatalogos.ObtenerPlanPorIdAsync(
-                (long)venta.IdPlan, 
-                (long)idEmpresa.Value, 
+                (long)venta.IdPlan,
+                (long)idEmpresa.Value,
+                venta.IdProducto,
+                venta.IdGrupoProducto,
                 cancellationToken);
             
             if (planDetalle != null)
@@ -216,14 +218,9 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
                 idVentas, cancellationToken);
 
             if (inmueble == null)
-            {
-                _loggerEventGrid.Info("Certificado.DireccionAsegurada: sin inmueble", new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
                 return null;
-            }
 
-            var direccionAsegurada = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
-            _loggerEventGrid.Info("Certificado.DireccionAsegurada", new Dictionary<string, string> { { "IdVentas", idVentas.ToString() }, { "Valor", direccionAsegurada ?? "(null)" } });
-            return direccionAsegurada;
+            return DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
         }
         catch (Exception ex)
         {
