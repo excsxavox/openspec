@@ -17,17 +17,28 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly string _servicioOrigen;
     private readonly Func<EntityEntry, AuditoriaEventoBase>? _eventoFactory;
+    private readonly bool _runAuditoriaEnSegundoPlano;
 
+    /// <summary>
+    /// Inicializa una nueva instancia de <see cref="AuditoriaInterceptor"/>.
+    /// </summary>
+    /// <param name="auditoria">Puerto de auditoría para registrar eventos.</param>
+    /// <param name="httpContextAccessor">Acceso al contexto HTTP (opcional).</param>
+    /// <param name="servicioOrigen">Nombre del servicio que origina los eventos.</param>
+    /// <param name="eventoFactory">Factory opcional para crear eventos de auditoría personalizados.</param>
+    /// <param name="runAuditoriaEnSegundoPlano">Si es true, la auditoría se ejecuta en segundo plano (por defecto). Si es false, se espera a que termine; útil para pruebas unitarias.</param>
     public AuditoriaInterceptor(
         IAuditoriaPort auditoria,
         IHttpContextAccessor? httpContextAccessor,
         string servicioOrigen,
-        Func<EntityEntry, AuditoriaEventoBase>? eventoFactory = null)
+        Func<EntityEntry, AuditoriaEventoBase>? eventoFactory = null,
+        bool runAuditoriaEnSegundoPlano = true)
     {
         _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _httpContextAccessor = httpContextAccessor;
         _servicioOrigen = servicioOrigen ?? throw new ArgumentNullException(nameof(servicioOrigen));
         _eventoFactory = eventoFactory;
+        _runAuditoriaEnSegundoPlano = runAuditoriaEnSegundoPlano;
     }
 
     public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
@@ -37,11 +48,19 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
     {
         if (eventData.Context != null)
         {
-            _ = Task.Run(async () =>
+            if (_runAuditoriaEnSegundoPlano)
+            {
+                _ = Task.Run(async () =>
+                {
+                    try { await ProcesarCambiosAsync(eventData.Context); }
+                    catch { /* Fallo silencioso */ }
+                }, cancellationToken);
+            }
+            else
             {
                 try { await ProcesarCambiosAsync(eventData.Context); }
                 catch { /* Fallo silencioso */ }
-            }, cancellationToken);
+            }
         }
 
         return await base.SavingChangesAsync(eventData, result, cancellationToken);
