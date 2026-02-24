@@ -47,7 +47,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         // Para bienes: usar la identificación del asegurado (representante legal) en NumeroIdentificacion2
         // Para personas: usar la lógica existente (titular cuando contratante != titular, o interviniente facturación)
         string? numeroIdentificacion2EnPersonas = contratanteDiferenteTitular
-            ? datos.DatosTitular.NumeroIdentificacion
+            ? datos.DatosTitular?.NumeroIdentificacion
             : datos.IntervinienteFacturacion?.NumeroIdentificacion;
 
         string? numeroIdentificacion2 = esBienes && !string.IsNullOrWhiteSpace(datos.AseguradoIdentificacion)
@@ -69,7 +69,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             TipoIdentificacion: datosSolicitante.TipoIdentificacion,
             TipoIdentificacion2: datosSolicitante.TipoIdentificacion2,
             NumeroIdentificacion2: numeroIdentificacion2,
-            FechaNacimiento: datosSolicitante.FechaNacimiento,
+            FechaNacimiento: datos.DatosTitular?.FechaNacimiento,
             AseguradoNombresCompletos: aseguradoNombresCompletos,
             AseguradoEmail: aseguradoEmail,
             AseguradoTelefono: aseguradoTelefono,
@@ -153,7 +153,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             TipoIdentificacion: datosSolicitante.TipoIdentificacion,
             TipoIdentificacion2: datosSolicitante.TipoIdentificacion2,
             NumeroIdentificacion2: numeroIdentificacion2,
-            FechaNacimiento: datosSolicitante.FechaNacimiento,
+            FechaNacimiento: datos.DatosRegistro.DatosTitular?.FechaNacimiento,
             AseguradoNombresCompletos: aseguradoNombresCompletos,
             AseguradoEmail: aseguradoEmail,
             AseguradoTelefono: aseguradoTelefono,

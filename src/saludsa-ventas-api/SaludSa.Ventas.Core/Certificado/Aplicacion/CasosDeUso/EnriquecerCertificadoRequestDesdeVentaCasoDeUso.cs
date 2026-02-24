@@ -148,7 +148,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
 
         var tipoCuentaDescripcion = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio
             .ResolverDescripcionTipoCuentaAsync(tipoCuenta, cancellationToken);
-        
+
         var numeroPoliza = documentoCertificado?.IdContratoAffinity.HasValue == true
             ? documentoCertificado.IdContratoAffinity.Value.ToString()
             : null;
