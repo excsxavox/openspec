@@ -188,16 +188,20 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerConfigFormularioAsync_CuandoLectorLanzaExcepcionNoArgumentException_DeberiaLoguearYRelanzar()
+    public async Task ObtenerConfigFormularioAsync_CuandoLectorLanzaExcepcionNoArgumentException_DeberiaLoguearYRetornarRespuestaVacia()
     {
         var excepcion = new FileNotFoundException("No encontrado");
         _mockLector.Setup(l => l.ObtenerContenidoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
         var sut = CrearSut();
 
-        await Assert.ThrowsAsync<FileNotFoundException>(() =>
-            sut.ObtenerConfigFormularioAsync("datosbien", "NATURAL", null));
+        var resultado = await sut.ObtenerConfigFormularioAsync("datosbien", "NATURAL", null);
 
+        Assert.NotNull(resultado);
+        Assert.Equal("datosbien", resultado.Tipo);
+        Assert.Equal(string.Empty, resultado.Titulo);
+        Assert.NotNull(resultado.Campos);
+        Assert.Empty(resultado.Campos);
         _mockLogger.Verify(
             l => l.Error(
                 "Error al cargar configuración de formulario",

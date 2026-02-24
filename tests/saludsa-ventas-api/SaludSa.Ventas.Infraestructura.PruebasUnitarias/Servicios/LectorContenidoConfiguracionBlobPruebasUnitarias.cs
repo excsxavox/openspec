@@ -81,7 +81,7 @@ public class LectorContenidoConfiguracionBlobPruebasUnitarias
     #region ObtenerContenidoAsync - Key Vault retorna connection string vacía
 
     [Fact]
-    public async Task ObtenerContenidoAsync_CuandoKeyVaultRetornaNull_DeberiaLanzarInvalidOperationException()
+    public async Task ObtenerContenidoAsync_CuandoKeyVaultRetornaNull_DeberiaLanzarErrorOperacionException()
     {
         var mockKeyVault = new Mock<IServicioKeyVault>();
         mockKeyVault.Setup(k => k.ObtenerSecretoAsync(It.IsAny<string>()))
@@ -89,15 +89,16 @@ public class LectorContenidoConfiguracionBlobPruebasUnitarias
         var opciones = Options.Create(CrearOpciones("contenedor-test", "secreto-test"));
         var sut = new LectorContenidoConfiguracionBlob(mockKeyVault.Object, opciones);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             sut.ObtenerContenidoAsync("NuevaVenta/consultar-cliente-config.json"));
 
-        Assert.Contains("No se pudo obtener la connection string", ex.Message);
+        Assert.NotNull(ex.InnerException);
+        Assert.Contains("No se pudo obtener la connection string", ex.InnerException.Message);
         mockKeyVault.Verify(k => k.ObtenerSecretoAsync("secreto-test"), Times.Once);
     }
 
     [Fact]
-    public async Task ObtenerContenidoAsync_CuandoKeyVaultRetornaCadenaVacia_DeberiaLanzarInvalidOperationException()
+    public async Task ObtenerContenidoAsync_CuandoKeyVaultRetornaCadenaVacia_DeberiaLanzarErrorOperacionException()
     {
         var mockKeyVault = new Mock<IServicioKeyVault>();
         mockKeyVault.Setup(k => k.ObtenerSecretoAsync(It.IsAny<string>()))
@@ -105,10 +106,11 @@ public class LectorContenidoConfiguracionBlobPruebasUnitarias
         var opciones = Options.Create(CrearOpciones("contenedor-test", "secreto-test"));
         var sut = new LectorContenidoConfiguracionBlob(mockKeyVault.Object, opciones);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             sut.ObtenerContenidoAsync("NuevaVenta/consultar-cliente-config.json"));
 
-        Assert.Contains("No se pudo obtener la connection string", ex.Message);
+        Assert.NotNull(ex.InnerException);
+        Assert.Contains("No se pudo obtener la connection string", ex.InnerException.Message);
     }
 
     #endregion

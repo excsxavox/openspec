@@ -237,14 +237,14 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                     { ClaveLogTipoCliente, tipoCliente },
                     { "TipoProducto", tipoProducto ?? "null" }
                 });
-            return Task.FromResult(new FormularioDinamicoConfigRespuesta
+            return new FormularioDinamicoConfigRespuesta
             {
                 Tipo = tipo,
                 Titulo = string.Empty,
                 Campos = new List<CampoFormulario>(),
                 Validaciones = new Dictionary<string, string>(),
                 ConfiguracionAdicional = new Dictionary<string, object>()
-            });
+            };
         }
     }
 
