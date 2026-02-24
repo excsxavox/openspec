@@ -58,14 +58,6 @@ public class ObtenerPdfDocumentoPorIdDocumentoCasoDeUso : IObtenerPdfDocumentoPo
 
             return new PdfDocumentoBinarioRespuesta(Contenido: pdfBytes, NombreArchivo: nombreArchivo);
         }
-        catch (DocumentoNoEncontradoException)
-        {
-            throw;
-        }
-        catch (PdfNoDisponibleException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error inesperado al obtener PDF del documento por ID", ex);

@@ -175,7 +175,11 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         return new List<string>();
     }
 
-    /// <summary>Enriquece cada venta con NumeroCertificado (prioridad DIGITALIZACION, luego CERTIFICADO) y CantidadDocumentos.</summary>
+    /// <summary>
+    /// Enriquece cada venta con NumeroCertificado y CantidadDocumentos.
+    /// NumeroCertificado se toma de la tabla Documentos (relación por IdVentas): solo se asigna cuando
+    /// existe un documento con NumeroCertificado no null ni vacío (prioridad: tipo DIGITALIZACION, luego CERTIFICADO).
+    /// </summary>
     private async Task<List<VentaConClienteDto>> EnriquecerVentasConNumeroCertificadoAsync(
         List<VentaConClienteDto> ventas,
         CancellationToken cancellationToken)
@@ -189,10 +193,14 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         return ventas.Select(venta =>
         {
             var documentos = documentosPorVenta.GetValueOrDefault(venta.IdVentas) ?? new List<Documento>();
-            var docPrincipal = documentos
+            // Solo considerar documentos con NumeroCertificado no null ni vacío (equivalente a LEFT JOIN + filtro)
+            var documentosConNumero = documentos
+                .Where(d => !string.IsNullOrWhiteSpace(d.NumeroCertificado))
+                .ToList();
+            var docPrincipal = documentosConNumero
                 .FirstOrDefault(d => string.Equals(d.IdCatTipoDocumento, ValoresConstantes.IdCatTipoDocumentoDigitalizacion, StringComparison.OrdinalIgnoreCase))
-                ?? documentos.FirstOrDefault(d => string.Equals(d.IdCatTipoDocumento, ValoresConstantes.IdCatTipoDocumentoCertificado, StringComparison.OrdinalIgnoreCase))
-                ?? documentos.FirstOrDefault();
+                ?? documentosConNumero.FirstOrDefault(d => string.Equals(d.IdCatTipoDocumento, ValoresConstantes.IdCatTipoDocumentoCertificado, StringComparison.OrdinalIgnoreCase))
+                ?? documentosConNumero.FirstOrDefault();
 
             var numeroCertificado = docPrincipal?.NumeroCertificado;
             return venta with { NumeroCertificado = numeroCertificado, CantidadDocumentos = documentos.Count };
