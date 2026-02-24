@@ -240,7 +240,7 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
     private static InfoUsuarioMicrosoftRespuesta MapearInfoUsuario(UserInfoResponseDto userInfo)
     {
         return new InfoUsuarioMicrosoftRespuesta(
-            userInfo.mail ?? userInfo.userPrincipalName ?? userInfo.email ??
+            userInfo.userPrincipalName ?? userInfo.mail ?? userInfo.email ??
             throw new InvalidOperationException("Correo no encontrado en respuesta"),
             userInfo.displayName ?? userInfo.name,
             userInfo.id);

@@ -134,8 +134,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     public async Task<RespuestaConsultaRepositorio<VentaConClienteDto>> EjecutarAsync(
         ConsultarVentasRequest request,
         Guid? idCompania,
-        int? pagina = null,
-        int? tamanoPagina = null,
+        int? pagina,
+        int? tamanoPagina,
         CancellationToken cancellationToken = default)
     {
         try

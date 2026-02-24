@@ -3,9 +3,11 @@ trigger:
     include:
       - develop
       - test
+      - master
   paths:
     include:
       - tools/SaludSaNotifyExportJobFunction/**
+      - src/SaludSa.Compartido/**
       - azure-pipeline/ci/notify-export-job-function-ci.yml
       - azure-pipeline/templates/**
 
@@ -14,9 +16,11 @@ pr:
     include:
       - develop
       - test
+      - master
   paths:
     include:
       - tools/SaludSaNotifyExportJobFunction/**
+      - src/SaludSa.Compartido/**
       - azure-pipeline/ci/notify-export-job-function-ci.yml
       - azure-pipeline/templates/**
 

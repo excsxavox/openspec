@@ -74,26 +74,20 @@ public class IntervinientesControlador : ControllerBase
             // Para POST, siempre retornar 201 Created
             return this.Created(resultado.Valor, "Interviniente completo creado exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            _loggerEventGrid.Error(
-                "Error de autorización al guardar interviniente completo",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message }
-                });
-            return this.BadRequest("Error de autorización", ex.Message);
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+            {
+                _loggerEventGrid.Error(
+                    "Error de autorización al guardar interviniente completo",
+                    uex,
+                    new Dictionary<string, string> { { ClaveLogMensaje, uex.Message } });
+                return this.BadRequest("Error de autorización", uex.Message);
+            }
             _loggerEventGrid.Error(
                 "Error al guardar interviniente completo",
                 ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message }
-                });
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
             return this.ErrorDesdeExcepcion(ex, "Error al guardar interviniente completo");
         }
     }
@@ -223,26 +217,20 @@ public class IntervinientesControlador : ControllerBase
 
             return this.RespuestaDesdeRepositorio(respuestaRepositorio, "Consulta completada exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            _loggerEventGrid.Error(
-                "Error de autorización al consultar intervinientes completos",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message }
-                });
-            return this.BadRequest("Error de autorización", ex.Message);
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+            {
+                _loggerEventGrid.Error(
+                    "Error de autorización al consultar intervinientes completos",
+                    uex,
+                    new Dictionary<string, string> { { ClaveLogMensaje, uex.Message } });
+                return this.BadRequest("Error de autorización", uex.Message);
+            }
             _loggerEventGrid.Error(
                 "Error al consultar intervinientes completos",
                 ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message }
-                });
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar intervinientes completos");
         }
     }

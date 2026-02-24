@@ -1,0 +1,23 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'seguridad-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Seguridad API'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-seguridad-nexsa-dev'
+    appNameTest: 'app-seguridad-nexsa-test'
+    environmentDev: 'app-seguridad-nexsa-dev'
+    environmentTest: 'app-seguridad-nexsa-test'
+    enableDev: true
+    enableTest: false
