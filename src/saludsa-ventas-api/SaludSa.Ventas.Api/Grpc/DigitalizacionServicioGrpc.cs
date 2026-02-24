@@ -492,7 +492,8 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             NombreLugar = venta.NombreLugar ?? string.Empty,
             Sucursal = venta.Sucursal ?? string.Empty,
             NumeroCertificado = venta.NumeroCertificado ?? string.Empty,
-            CantidadDocumentos = venta.CantidadDocumentos
+            CantidadDocumentos = venta.CantidadDocumentos,
+            Escaneado = venta.Escaneado ?? string.Empty
         };
     }
 

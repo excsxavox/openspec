@@ -63,4 +63,5 @@ public record VentaConClienteDto(
     LugarVentaDto? Lugar,         // Objeto completo del lugar
     string? Sucursal,              // Nombre de la sucursal (alias de NombreLugar para compatibilidad con frontend)
     string? NumeroCertificado = null,   // Número de certificado del documento relacionado (para digitalización)
-    int CantidadDocumentos = 0);        // Cantidad de documentos asociados a la venta (para digitalización)
+    int CantidadDocumentos = 0,         // Cantidad de documentos asociados a la venta (para digitalización)
+    string Escaneado = "");             // Códigos CodigoDigitalizacion de la tabla Documentos de la venta, separados por coma (vacío si no hay)

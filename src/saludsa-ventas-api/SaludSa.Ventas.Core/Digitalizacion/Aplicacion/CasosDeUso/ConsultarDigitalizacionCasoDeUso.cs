@@ -203,7 +203,11 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
                 ?? documentosConNumero.FirstOrDefault();
 
             var numeroCertificado = docPrincipal?.NumeroCertificado;
-            return venta with { NumeroCertificado = numeroCertificado, CantidadDocumentos = documentos.Count };
+            var escaneado = string.Join(",", documentos
+                .Where(d => !string.IsNullOrWhiteSpace(d.CodigoDigitalizacion))
+                .Select(d => d.CodigoDigitalizacion!.Trim()));
+            var escaneadoFinal = string.IsNullOrWhiteSpace(escaneado) ? string.Empty : escaneado;
+            return venta with { NumeroCertificado = numeroCertificado, CantidadDocumentos = documentos.Count, Escaneado = escaneadoFinal };
         }).ToList();
     }
 

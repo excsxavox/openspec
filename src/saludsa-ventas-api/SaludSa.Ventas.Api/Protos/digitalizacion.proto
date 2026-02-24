@@ -118,6 +118,7 @@ message VentaConClienteDto {
   string sucursal = 19;                  // Nombre de la sucursal (opcional, alias de nombre_lugar)
   string numero_certificado = 20;        // Número de certificado del documento relacionado (opcional)
   int32 cantidad_documentos = 21;        // Cantidad de documentos asociados a la venta
+  string escaneado = 23;                 // CodigoDigitalizacion de todos los documentos de la venta, separados por coma
 }
 
 // DTO de documento

@@ -926,7 +926,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             Lugar: lugarDto,
             Sucursal: nombreLugar, // Alias de NombreLugar para compatibilidad con el frontend
             NumeroCertificado: null,
-            CantidadDocumentos: 0);
+            CantidadDocumentos: 0,
+            Escaneado: string.Empty);
     }
 
 
