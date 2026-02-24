@@ -14,6 +14,9 @@ service ConexionExternaGrpc {
   
   // Obtiene las cancelaciones de un cliente desde CustomerSupport API
   rpc ObtenerCancelacionesCustomerSupport (ObtenerCancelacionesCustomerSupportRequest) returns (ObtenerCancelacionesCustomerSupportResponse);
+
+  // Obtiene el nombre de archivo de digitalización por contract_id (API getFileName)
+  rpc ObtenerNombreArchivoDigitalizacion (ObtenerNombreArchivoDigitalizacionRequest) returns (ObtenerNombreArchivoDigitalizacionResponse);
 }
 
 // Solicitud para obtener dependientes
@@ -95,4 +98,16 @@ message CancelacionCustomerSupportDto {
   string event_date = 6;
   string reason = 7;
   string user = 8;
+}
+
+// Solicitud para obtener el nombre de archivo de digitalización (getFileName)
+message ObtenerNombreArchivoDigitalizacionRequest {
+  int32 contract_id = 1;
+}
+
+// Respuesta con solo el nombre del archivo de digitalización
+message ObtenerNombreArchivoDigitalizacionResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string nombre_archivo = 3;
 }
