@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -61,7 +62,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar documentos", ex);
         }
     }
 
@@ -94,7 +95,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar todos los documentos", ex);
         }
     }
 
@@ -117,7 +118,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener documento por ID", ex);
         }
     }
 
@@ -139,7 +140,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener documento por ID con tracking", ex);
         }
     }
 
@@ -164,7 +165,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener documentos por IdVentas", ex);
         }
     }
 
@@ -196,7 +197,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 "Error al obtener documentos por IdsVentas",
                 ex,
                 new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            throw;
+            throw new ErrorOperacionException("Error al obtener documentos por IdsVentas", ex);
         }
     }
 
@@ -219,7 +220,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al crear documento", ex);
         }
     }
 
@@ -243,7 +244,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al actualizar documento", ex);
         }
     }
 
@@ -268,7 +269,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                     { ClaveLogMensaje, ex.Message },
                     { "NumeroCertificado", numeroCertificado }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener documento por numero de certificado", ex);
         }
     }
 

@@ -142,9 +142,9 @@ public class DigitalizacionControlador : VentasControladorBase
 
             return this.RespuestaDesdeRepositorio(resultado, "Digitalización consultada exitosamente");
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException ex)
         {
-            throw;
+            return BadRequest(ex.Message);
         }
         catch (UnauthorizedAccessException ex)
         {
