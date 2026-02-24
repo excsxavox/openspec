@@ -13,14 +13,11 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
     private const string CLAVE_LOG_STATUS = "Status";
     private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
     private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
-<<<<<<< HEAD
     private const string CLAVE_LOG_ID_COMPANIA = "IdCompania";
     private const string CLAVE_LOG_IDENTIFICACION = "Identificacion";
     private const string CLAVE_LOG_CLIENT_ID = "ClientId";
     private const string CLAVE_LOG_TYPE_REQUIREMENT_ID = "TypeRequirementId";
-=======
     private const string CLAVE_LOG_CONTRACT_ID = "ContractId";
->>>>>>> develop
 
     private readonly ConexionExternaGrpc.ConexionExternaGrpcClient _cliente;
     private readonly ILoggerPort _loggerEventGrid;
