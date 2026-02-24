@@ -3,10 +3,12 @@ trigger:
     include:
       - develop
       - test
+      - master
   paths:
     include:
       - src/saludsa-ventas-api/**
       - src/SaludSa.Compartido/**
+      - src/SaludSa.ExcelReportes/**
       - azure-pipeline/ci/ventas-ci.yml
       - azure-pipeline/templates/**
 
@@ -15,10 +17,12 @@ pr:
     include:
       - develop
       - test
+      - master
   paths:
     include:
       - src/saludsa-ventas-api/**
       - src/SaludSa.Compartido/**
+      - src/SaludSa.ExcelReportes/**
       - azure-pipeline/ci/ventas-ci.yml
       - azure-pipeline/templates/**
 
