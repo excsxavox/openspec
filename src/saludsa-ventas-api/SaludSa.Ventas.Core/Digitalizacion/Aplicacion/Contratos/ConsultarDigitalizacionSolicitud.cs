@@ -1,0 +1,30 @@
+namespace SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
+
+/// <summary>
+/// Contrato de entrada para el caso de uso de consulta de ventas de digitalización.
+/// La capa API (controlador) mapea query/body HTTP a esta solicitud; el caso de uso solo recibe datos ya normalizados.
+/// Incluye filtros por sponsor, identificación del titular, estados, productos/planes, zonificación y rango de fechas.
+/// </summary>
+/// <param name="Sponsor">Filtro opcional por sponsor (idCompania como string)</param>
+/// <param name="IdentificacionTitular">Filtro opcional por número de identificación del titular (busca intervinientes y clientes)</param>
+/// <param name="Estados">Filtro opcional por códigos de estado de la venta (se resuelven contra catálogo ESTADO)</param>
+/// <param name="GruposProducto">Filtro opcional por grupos de producto (códigos Affinity o GUIDs de catálogo)</param>
+/// <param name="Productos">Filtro opcional por productos (códigos Affinity o GUIDs)</param>
+/// <param name="Planes">Filtro opcional por planes (códigos Affinity o GUIDs)</param>
+/// <param name="Zona">Filtro opcional por zona (IdJerarquiaZona como string/GUID)</param>
+/// <param name="Region">Filtro opcional por región (GUID como string)</param>
+/// <param name="Lugar">Filtro opcional por lugar/agencia (IdLugar como string/GUID)</param>
+/// <param name="FechaDesde">Filtro opcional por fecha de venta desde (inclusive)</param>
+/// <param name="FechaHasta">Filtro opcional por fecha de venta hasta (inclusive)</param>
+public record ConsultarDigitalizacionSolicitud(
+    string? Sponsor = null,
+    string? IdentificacionTitular = null,
+    IEnumerable<string>? Estados = null,
+    IEnumerable<string>? GruposProducto = null,
+    IEnumerable<string>? Productos = null,
+    IEnumerable<string>? Planes = null,
+    string? Zona = null,
+    string? Region = null,
+    string? Lugar = null,
+    DateTime? FechaDesde = null,
+    DateTime? FechaHasta = null);

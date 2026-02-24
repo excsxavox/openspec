@@ -95,9 +95,9 @@ public class ObtencionDatosAgenciaAsesorServicioPruebasUnitarias
             .ReturnsAsync("Quito");
         _mockServicioUsuarios
             .Setup(s => s.ObtenerInformacionUsuariosAsync(It.IsAny<Guid[]>(), idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)>
+            .ReturnsAsync(new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>
             {
-                { idUsuario, ("Asesor Test", "1234567890") }
+                { idUsuario, ("Asesor Test", "1234567890", "usuario.test") }
             });
         _mockInmuebleRepositorio
             .Setup(r => r.ObtenerPorIdVentasAsync(venta.IdVentas, It.IsAny<CancellationToken>()))

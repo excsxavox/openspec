@@ -346,7 +346,7 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
                 It.IsAny<IEnumerable<Guid>>(),
                 It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)>());
+            .ReturnsAsync(new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>());
 
         var planesDict = new Dictionary<int, PlanCompletoInfo>
         {

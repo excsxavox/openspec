@@ -13,9 +13,34 @@ public interface IServicioCatalogos
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene un plan específico desde el catálogo de planes.
-    /// Se debe validar por los tres identificadores (IdPlan, IdProducto, IdGrupoProducto) cuando se disponga de ellos
-    /// para obtener la fila correcta de cobertura (estructura/contenido).
+    /// Obtiene el IdCatalogoDetalles (GUID) de una variable por su código dentro de un catálogo.
+    /// Resuelve ej. "COMPLETADO" en catálogo "estadoVenta" -> GUID correspondiente.
+    /// </summary>
+    Task<string?> ObtenerIdCatalogoDetallePorCodigoVariableAsync(
+        string codigoCatalogo,
+        string codigoVariable,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el CodigoVariable (ej. "VIGENTE", "COMPLETADO") que existe en el catálogo para filtrar.
+    /// Ventas.IdCatEstado puede almacenar el Codigo, no el GUID.
+    /// </summary>
+    Task<string?> ObtenerCodigoVariableParaFiltroAsync(
+        string codigoCatalogo,
+        string codigoBuscado,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene todos los valores posibles para filtrar por estado: CodigoVariable y IdCatalogoDetalles (GUID).
+    /// Ventas.IdCatEstado puede almacenar código o GUID según la fuente; este método devuelve ambos para cubrir ambos casos.
+    /// </summary>
+    Task<List<string>> ObtenerValoresEstadoParaFiltroAsync(
+        string codigoCatalogo,
+        IEnumerable<string> codigosBuscados,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un plan específico por su ID y el ID de la empresa desde el catálogo de planes.
     /// </summary>
     /// <param name="idProducto">Opcional. Si se indica junto con idGrupoProducto, se filtra por los 3 IDs.</param>
     /// <param name="idGrupoProducto">Opcional. Si se indica junto con idProducto, se filtra por los 3 IDs.</param>
