@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -70,7 +71,7 @@ public class VentaRepositorio : IVentaRepositorio
                     { "VentaId", ventaId.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar estado de venta", ex);
         }
     }
 
@@ -126,7 +127,7 @@ public class VentaRepositorio : IVentaRepositorio
                     { "VentaId", ventaId.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al actualizar estado de venta", ex);
         }
     }
 
@@ -239,7 +240,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar ventas", ex);
         }
     }
 
@@ -287,7 +288,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar todas las ventas", ex);
         }
     }
 
@@ -537,7 +538,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener venta por ID", ex);
         }
     }
 
@@ -559,7 +560,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener venta por ID con tracking", ex);
         }
     }
 
@@ -582,7 +583,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al crear venta", ex);
         }
     }
 
@@ -616,7 +617,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al actualizar venta", ex);
         }
     }
 
@@ -647,7 +648,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al contar ventas completadas", ex);
         }
     }
 }
