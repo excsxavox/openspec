@@ -1,5 +1,4 @@
 using System.Net.Http;
-using Grpc.Net.Client.Web;
 using GrpcChannelOptions = Grpc.Net.Client.GrpcChannelOptions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,46 +20,12 @@ using SaludSa.Compartido.Grpc.Descargas;
 namespace SaludSa.Compartido.Infraestructura;
 
 /// <summary>
-/// Handler que fuerza HTTP/1.1 en cada solicitud (evita que el servidor responda HTTP_1_1_REQUIRED).
-/// </summary>
-internal sealed class ForceHttp11Handler : DelegatingHandler
-{
-    public ForceHttp11Handler(HttpMessageHandler inner) : base(inner) { }
-
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-    {
-        request.Version = new Version(1, 1);
-        request.VersionPolicy = HttpVersionPolicy.RequestVersionExact;
-        return base.SendAsync(request, cancellationToken);
-    }
-}
-
-/// <summary>
 /// Extensiones para registrar clientes gRPC en el contenedor de DI
 /// </summary>
 public static class GrpcExtensions
 {
     private const string HttpsScheme = "https://";
     private const string Http2UnencryptedSupportSwitch = "System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport";
-
-    /// <summary>
-    /// Indica si la URL apunta a localhost (solo para desarrollo local; no aplicar en entornos desplegados).
-    /// </summary>
-    private static bool EsUrlLocalhost(string grpcUrl)
-    {
-        if (string.IsNullOrWhiteSpace(grpcUrl)) return false;
-        try
-        {
-            var uri = new Uri(grpcUrl);
-            var host = uri.Host;
-            return host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-                   || host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase);
-        }
-        catch
-        {
-            return false;
-        }
-    }
 
     /// <summary>
     /// Detecta si la aplicaci?n est? ejecut?ndose en ambiente de desarrollo
@@ -110,7 +75,7 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Configura el handler HTTP para clientes gRPC con las opciones estándar.
+    /// Configura el handler HTTP para clientes gRPC con las opciones est?ndar.
     /// </summary>
     private static SocketsHttpHandler CrearHttpHandler(string grpcUrl, TimeSpan? connectTimeout = null)
     {
@@ -134,7 +99,7 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Configura el canal gRPC con las opciones estándar.
+    /// Configura el canal gRPC con las opciones est?ndar.
     /// </summary>
     private static void ConfigurarCanalGrpc(GrpcChannelOptions options, string grpcUrl, TimeSpan? connectTimeout = null)
     {
@@ -162,7 +127,7 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Obtiene la URL de configuración o lanza una excepción si no está definida.
+    /// Obtiene la URL de configuraci?n o lanza una excepci?n si no est? definida.
     /// </summary>
     private static string ObtenerUrlDesdeConfiguracion(IConfiguration configuration, string configKey)
     {
@@ -358,35 +323,15 @@ public static class GrpcExtensions
                 "La URL del servicio gRPC de Usuarios es requerida");
         }
 
-        // Solo en localhost: gRPC-Web sobre HTTP/1.1 para evitar HTTP_1_1_REQUIRED del servidor en desarrollo.
-        // En entornos desplegados se usa el canal gRPC estándar (HTTP/2) y no se aplica esta configuración.
-        if (EsUrlLocalhost(grpcUrl))
+        HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
+        services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
         {
-            var httpClientHandler = new HttpClientHandler();
-            var forceHttp11 = new ForceHttp11Handler(httpClientHandler);
-            var grpcWebHandler = new GrpcWebHandler(GrpcWebMode.GrpcWeb, forceHttp11);
-
-            services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
-            {
-                options.Address = new Uri(grpcUrl);
-            })
-            .ConfigureChannel(options =>
-            {
-                options.HttpHandler = grpcWebHandler;
-            });
-        }
-        else
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
         {
-            HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
-            services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
-            {
-                options.Address = new Uri(grpcUrl);
-            })
-            .ConfigureChannel(options =>
-            {
-                ConfigurarCanalGrpc(options, grpcUrl);
-            });
-        }
+            ConfigurarCanalGrpc(options, grpcUrl);
+        });
 
         // Registrar el wrapper/cliente amigable
         services.AddScoped<IUsuariosGrpcClient, UsuariosGrpcClient>();
@@ -496,10 +441,10 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de Conexión Externa en el contenedor de DI
+    /// Registra el cliente gRPC de Conexi?n Externa en el contenedor de DI
     /// </summary>
-    /// <param name="services">Colección de servicios</param>
-    /// <param name="grpcUrl">URL del servicio gRPC de Conexión Externa (ej: http://localhost:7012)</param>
+    /// <param name="services">Colecci?n de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Conexi?n Externa (ej: http://localhost:7012)</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     public static IServiceCollection AgregarClienteGrpcConexionExterna(
         this IServiceCollection services,
@@ -508,7 +453,7 @@ public static class GrpcExtensions
         if (string.IsNullOrWhiteSpace(grpcUrl))
         {
             throw new ArgumentNullException(nameof(grpcUrl),
-                "La URL del servicio gRPC de Conexión Externa es requerida");
+                "La URL del servicio gRPC de Conexi?n Externa es requerida");
         }
 
         HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
@@ -530,11 +475,11 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de Conexión Externa con configuración desde IConfiguration
+    /// Registra el cliente gRPC de Conexi?n Externa con configuraci?n desde IConfiguration
     /// </summary>
-    /// <param name="services">Colección de servicios</param>
-    /// <param name="configuration">Configuración de la aplicación</param>
-    /// <param name="configKey">Clave de configuración (default: "gRPC:ConexionExternaUrl")</param>
+    /// <param name="services">Colecci?n de servicios</param>
+    /// <param name="configuration">Configuraci?n de la aplicaci?n</param>
+    /// <param name="configKey">Clave de configuraci?n (default: "gRPC:ConexionExternaUrl")</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     public static IServiceCollection AgregarClienteGrpcConexionExterna(
         this IServiceCollection services,
@@ -546,13 +491,13 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de Perfil y el servicio para obtener el nombre del perfil activo por usuario (auditorías).
+    /// Registra el cliente gRPC de Perfil y el servicio para obtener el nombre del perfil activo por usuario (auditor?as).
     /// La URL puede venir de appsettings o de Key Vault (secret gRPC--PerfilUrl o clave gRPC:PerfilUrl en config).
-    /// Si no está configurada, no se registra el cliente y las auditorías quedarán sin Perfil (no falla el arranque).
+    /// Si no est? configurada, no se registra el cliente y las auditor?as quedar?n sin Perfil (no falla el arranque).
     /// </summary>
-    /// <param name="services">Colección de servicios</param>
-    /// <param name="configuration">Configuración de la aplicación</param>
-    /// <param name="configKey">Clave de configuración (default: "gRPC:PerfilUrl")</param>
+    /// <param name="services">Colecci?n de servicios</param>
+    /// <param name="configuration">Configuraci?n de la aplicaci?n</param>
+    /// <param name="configKey">Clave de configuraci?n (default: "gRPC:PerfilUrl")</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     public static IServiceCollection AgregarClienteGrpcPerfil(
         this IServiceCollection services,
@@ -563,7 +508,7 @@ public static class GrpcExtensions
 
         if (string.IsNullOrWhiteSpace(grpcUrl))
         {
-            // No lanzar: permite arranque sin Key Vault o sin secreto; las auditorías tendrán Perfil = null
+            // No lanzar: permite arranque sin Key Vault o sin secreto; las auditor?as tendr?n Perfil = null
             return services;
         }
 
@@ -586,7 +531,7 @@ public static class GrpcExtensions
     /// <summary>
     /// Registra el cliente gRPC de Permisos en el contenedor de DI
     /// </summary>
-    /// <param name="services">Colección de servicios</param>
+    /// <param name="services">Colecci?n de servicios</param>
     /// <param name="grpcUrl">URL del servicio gRPC de Permisos (ej: http://localhost:5003)</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     public static IServiceCollection AgregarClienteGrpcPermisos(
@@ -632,11 +577,11 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de Permisos con configuración desde IConfiguration
+    /// Registra el cliente gRPC de Permisos con configuraci?n desde IConfiguration
     /// </summary>
-    /// <param name="services">Colección de servicios</param>
-    /// <param name="configuration">Configuración de la aplicación</param>
-    /// <param name="configKey">Clave de configuración (default: "gRPC:PermisosUrl")</param>
+    /// <param name="services">Colecci?n de servicios</param>
+    /// <param name="configuration">Configuraci?n de la aplicaci?n</param>
+    /// <param name="configKey">Clave de configuraci?n (default: "gRPC:PermisosUrl")</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     public static IServiceCollection AgregarClienteGrpcPermisos(
         this IServiceCollection services,
@@ -651,9 +596,9 @@ public static class GrpcExtensions
     /// Registra el cliente gRPC de Descargas de Reportes.
     /// Usado por Ventas para generar nombres de archivo y registrar descargas en la tabla DescargasReportes.
     /// </summary>
-    /// <param name="services">Colección de servicios.</param>
-    /// <param name="configuration">Configuración de la aplicación.</param>
-    /// <param name="configKey">Clave de configuración (default: "gRPC:ReportesUrl").</param>
+    /// <param name="services">Colecci?n de servicios.</param>
+    /// <param name="configuration">Configuraci?n de la aplicaci?n.</param>
+    /// <param name="configKey">Clave de configuraci?n (default: "gRPC:ReportesUrl").</param>
     /// <returns>IServiceCollection para encadenamiento.</returns>
     public static IServiceCollection AgregarClienteGrpcDescargas(
         this IServiceCollection services,

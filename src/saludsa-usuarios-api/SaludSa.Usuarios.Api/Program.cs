@@ -1,4 +1,3 @@
-using Grpc.AspNetCore.Web;
 using SaludSa.Usuarios.Api.Grpc;
 using SaludSa.Usuarios.Nucleo;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
@@ -24,12 +23,6 @@ builder.Configuration.AddKeyVaultIfConfigured();
 // ============================================
 // CONFIGURACIÓN DE KESTREL PARA gRPC (HTTP/2)
 // ============================================
-// Solo en desarrollo local: habilitar HTTP/2 sin TLS (no afecta al entorno desplegado)
-if (builder.Environment.IsDevelopment())
-{
-    AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
-}
-
 // Configurar Kestrel para permitir HTTP/1 y HTTP/2 (siempre, no solo en desarrollo)
 // Esto es necesario para que gRPC funcione correctamente
 builder.WebHost.ConfigureKestrel(options =>
@@ -110,7 +103,7 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// gRPC y gRPC-Web (permite clientes que usan HTTP/1.1 cuando el servidor rechaza HTTP/2)
+// gRPC
 builder.Services.AddGrpc();
 builder.Services.AddGrpcReflection();
 builder.Services.AddScoped<DependenciasLugarYZonaGrpc>(sp => new DependenciasLugarYZonaGrpc(
@@ -191,19 +184,9 @@ app.UseAuthorization();
 // SignalR Hub debe estar después de UseRouting()
 app.MapHub<SaludSa.Usuarios.Infraestructura.Servicios.BulkLoadJobHub>("/hubs/bulk-load");
 
-// Solo en desarrollo local: gRPC-Web sobre HTTP/1.1 (evita HTTP_1_1_REQUIRED). En despliegue se usa gRPC nativo.
-if (app.Environment.IsDevelopment())
-{
-    app.UseGrpcWeb();
-}
-
 // IMPORTANTE: Mapear servicios gRPC ANTES de MapControllers para evitar conflictos
 // gRPC necesita estar en el pipeline antes de los controladores REST
-var usuariosGrpc = app.MapGrpcService<UsuariosServicioGrpc>();
-if (app.Environment.IsDevelopment())
-{
-    usuariosGrpc.EnableGrpcWeb();
-}
+app.MapGrpcService<UsuariosServicioGrpc>();
 
 app.MapControllers();
 
