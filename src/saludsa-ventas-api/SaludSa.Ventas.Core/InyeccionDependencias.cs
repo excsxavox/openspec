@@ -143,6 +143,7 @@ public static class InyeccionDependencias
         // Casos de uso de Digitalización (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
+        services.AddScoped<IConsultarDigitalizacionCasoDeUso, ConsultarDigitalizacionCasoDeUso>();
 
         // Casos de uso de Ventas Affinity (registro directo en Affinity)
         services.AddScoped<IRegistrarPersonaAffinityCasoDeUso, RegistrarPersonaAffinityCasoDeUso>();

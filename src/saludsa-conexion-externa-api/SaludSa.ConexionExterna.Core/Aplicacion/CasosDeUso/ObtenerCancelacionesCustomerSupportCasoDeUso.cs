@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.ConexionExterna.Core.Aplicacion;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 
@@ -98,31 +99,10 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
                 return new List<CancelacionCustomerSupportDto>();
             }
 
-            // Solo la base viene de Key Vault; el path y la query se arman aquí
-
-            var baseNormalizada = baseUrl.TrimEnd();
-            if (!baseNormalizada.EndsWith('/'))
-            {
-                baseNormalizada += '/';
-            }
-
-            var urlCompleta = $"{baseNormalizada}{RUTA_CANCELACIONES}?client_id={Uri.EscapeDataString(clientId)}";
-
-            // Preparar encabezados con el token Bearer
-            var encabezados = new Dictionary<string, string>
-            {
-                { "Authorization", $"Bearer {token}" }
-            };
-
-            // Ejecutar la llamada mediante el cliente HTTP externo
-            var request = new LlamadaExternaRequest
-            {
-                Url = urlCompleta,
-                Metodo = "GET",
-                Encabezados = encabezados,
-                TimeoutSegundos = 30
-            };
-
+            var baseNormalizada = ConstruccionLlamadaExterna.NormalizarBaseUrl(baseUrl);
+            var rutaYQuery = $"{RUTA_CANCELACIONES}?client_id={Uri.EscapeDataString(clientId)}";
+            var request = ConstruccionLlamadaExterna.CrearRequestGetConBearer(
+                baseNormalizada, rutaYQuery, token);
             var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);
 
             // Validar código de estado

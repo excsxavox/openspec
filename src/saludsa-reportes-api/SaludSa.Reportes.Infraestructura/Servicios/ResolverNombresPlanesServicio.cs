@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Data;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Infraestructura.Servicios;
 
@@ -12,14 +13,19 @@ namespace Reportes.Infraestructura.Servicios;
 public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServicio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Inicializa el servicio con la factoría de contexto de Fabric.
+    /// Inicializa el servicio con la factoría de contexto de Fabric y el logger EventGrid.
     /// </summary>
     /// <param name="dbContextFactory">Factoría para crear el DbContext de reportes.</param>
-    public ResolverNombresPlanesServicio(IFabricDbContextFactory<ReportesDbContext> dbContextFactory)
+    /// <param name="loggerEventGrid">Logger para EventGrid (registro de excepciones).</param>
+    public ResolverNombresPlanesServicio(
+        IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
+        ILoggerPort loggerEventGrid)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -59,7 +65,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
     /// <param name="ids">IDs de planes a resolver.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Diccionario con los nombres resueltos.</returns>
-    private static async Task<Dictionary<int, string>> ObtenerDiccionarioNombresAsync(
+    private async Task<Dictionary<int, string>> ObtenerDiccionarioNombresAsync(
         ReportesDbContext context,
         List<int> ids,
         CancellationToken cancellationToken)
@@ -99,7 +105,11 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
     /// Agrega nombres desde DimProductos si la tabla tiene columnas IdPlanProducto/PlanProducto.
     /// Si sl_rp_dim_producto no las tiene, se omite sin error (usa otras fuentes).
     /// </summary>
-    private static async Task AgregarNombresDesdeDimProductosSiDisponibleAsync(
+    /// <param name="context">Contexto de base de datos.</param>
+    /// <param name="ids">IDs de planes a resolver.</param>
+    /// <param name="dict">Diccionario donde agregar nombres.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    private async Task AgregarNombresDesdeDimProductosSiDisponibleAsync(
         ReportesDbContext context,
         List<int> ids,
         Dictionary<int, string> dict,
@@ -109,9 +119,9 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
         {
             await AgregarNombresDesdeDimProductosAsync(context, ids, dict, cancellationToken);
         }
-        catch
+        catch (Exception ex)
         {
-            // sl_rp_dim_producto puede no tener IdPlanProducto/PlanProducto; continuar con otras fuentes
+            _loggerEventGrid.Error("Error al agregar nombres desde DimProductos (tabla sl_rp_dim_producto no disponible o sin columnas IdPlanProducto/PlanProducto)", ex);
         }
     }
 

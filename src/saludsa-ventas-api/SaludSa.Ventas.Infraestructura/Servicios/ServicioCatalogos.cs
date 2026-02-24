@@ -78,6 +78,181 @@ public class ServicioCatalogos : IServicioCatalogos
         }
     }
 
+    public async Task<string?> ObtenerIdCatalogoDetallePorCodigoVariableAsync(
+        string codigoCatalogo,
+        string codigoVariable,
+        CancellationToken cancellationToken = default)
+    {
+        var catalogo = await ObtenerCatalogoCompletoAsync(codigoCatalogo, cancellationToken);
+        if (catalogo?.Variables == null || string.IsNullOrWhiteSpace(codigoVariable))
+        {
+            return null;
+        }
+
+        var codigoBuscado = codigoVariable.Trim();
+        var variable = catalogo.Variables
+            .FirstOrDefault(v => v.EstaActiva
+                && v.IdCatalogoDetalles.HasValue
+                && (string.Equals(v.CodigoVariable?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(v.Descripcion?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)));
+
+        return variable?.IdCatalogoDetalles?.ToString();
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> ObtenerCodigoVariableParaFiltroAsync(
+        string codigoCatalogo,
+        string codigoBuscado,
+        CancellationToken cancellationToken = default)
+    {
+        var catalogo = await ObtenerCatalogoCompletoAsync(codigoCatalogo, cancellationToken);
+        if (catalogo?.Variables == null || string.IsNullOrWhiteSpace(codigoBuscado))
+            return null;
+
+        var buscado = codigoBuscado.Trim();
+        var variable = catalogo.Variables
+            .FirstOrDefault(v => v.EstaActiva
+                && (string.Equals(v.CodigoVariable?.Trim(), buscado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(v.Descripcion?.Trim(), buscado, StringComparison.OrdinalIgnoreCase)));
+
+        return variable?.CodigoVariable?.Trim();
+    }
+
+    /// <inheritdoc />
+    public async Task<List<string>> ObtenerValoresEstadoParaFiltroAsync(
+        string codigoCatalogo,
+        IEnumerable<string> codigosBuscados,
+        CancellationToken cancellationToken = default)
+    {
+        var codigosNormalizados = NormalizarCodigosBuscados(codigosBuscados);
+        if (codigosNormalizados.Count == 0)
+        {
+            return new List<string>();
+        }
+
+        var catalogo = await ObtenerCatalogoCompletoAsync(codigoCatalogo, cancellationToken);
+        var resultado = ObtenerValoresDesdeCatalogo(catalogo, codigosNormalizados);
+
+        if (resultado.Count == 0)
+        {
+            AgregarValoresFallbackEstado(codigosNormalizados, resultado);
+        }
+
+        return resultado.ToList();
+    }
+
+    /// <summary>
+    /// Normaliza y filtra los códigos buscados eliminando vacíos y duplicados.
+    /// </summary>
+    private static List<string> NormalizarCodigosBuscados(IEnumerable<string>? codigosBuscados)
+    {
+        if (codigosBuscados == null)
+        {
+            return new List<string>();
+        }
+
+        return codigosBuscados
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Select(c => c!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Obtiene valores de estado desde el catálogo resolviendo cada código buscado.
+    /// </summary>
+    private static HashSet<string> ObtenerValoresDesdeCatalogo(
+        CatalogoCompleto? catalogo,
+        List<string> codigosNormalizados)
+    {
+        var resultado = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+        {
+            return resultado;
+        }
+
+        foreach (var codigoBuscado in codigosNormalizados)
+        {
+            ResolverYAgregarVariable(catalogo.Variables, codigoBuscado, resultado);
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Mapeo de sinónimos de estado cuando el catálogo no los tiene o para búsqueda ampliada.
+    /// </summary>
+    private static readonly Dictionary<string, string> MapeoAlternativosEstado = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        { "ACTIVO", "VIGENTE" },
+        { "ACTIVA", "VIGENTE" },
+        { "ANULADO", "CANCELADO" }
+    };
+
+    private static void ResolverYAgregarVariable(
+        List<CatalogoVariable> variables,
+        string codigoBuscado,
+        HashSet<string> resultado)
+    {
+        var variable = BuscarVariablePorCodigo(variables, codigoBuscado)
+            ?? BuscarVariablePorAlternativo(variables, codigoBuscado);
+
+        if (variable == null)
+        {
+            return;
+        }
+
+        AgregarValoresVariable(variable, resultado);
+    }
+
+    private static CatalogoVariable? BuscarVariablePorCodigo(List<CatalogoVariable> variables, string codigoBuscado)
+    {
+        return variables.FirstOrDefault(v => v.EstaActiva
+            && (string.Equals(v.CodigoVariable?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(v.Descripcion?.Trim(), codigoBuscado, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private static CatalogoVariable? BuscarVariablePorAlternativo(List<CatalogoVariable> variables, string codigoBuscado)
+    {
+        var codigoUpper = codigoBuscado.ToUpperInvariant();
+        if (!MapeoAlternativosEstado.TryGetValue(codigoUpper, out var alternativo))
+        {
+            return null;
+        }
+
+        return variables.FirstOrDefault(v => v.EstaActiva
+            && string.Equals(v.CodigoVariable?.Trim(), alternativo, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void AgregarValoresVariable(CatalogoVariable variable, HashSet<string> resultado)
+    {
+        var codigo = variable.CodigoVariable?.Trim();
+        if (!string.IsNullOrEmpty(codigo))
+        {
+            resultado.Add(codigo);
+        }
+
+        if (variable.IdCatalogoDetalles.HasValue)
+        {
+            resultado.Add(variable.IdCatalogoDetalles.Value.ToString());
+        }
+    }
+
+    private static void AgregarValoresFallbackEstado(List<string> codigosSolicitados, HashSet<string> resultado)
+    {
+        // Ventas.IdCatEstado suele almacenar: VIGENTE, COMPLETADO, CANCELADO, ANULADO, PENDIENTE, etc.
+        foreach (var codigo in codigosSolicitados)
+        {
+            var upper = codigo.ToUpperInvariant();
+            resultado.Add(upper);
+
+            if (MapeoAlternativosEstado.TryGetValue(upper, out var alternativo))
+            {
+                resultado.Add(alternativo);
+            }
+        }
+    }
+
     private void LogErrorRespuestaNoExitosa(string codigo, string mensaje)
     {
         _loggerEventGrid.Error(

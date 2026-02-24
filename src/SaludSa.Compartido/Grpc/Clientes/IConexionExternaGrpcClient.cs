@@ -28,6 +28,16 @@ public interface IConexionExternaGrpcClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene el nombre de archivo de digitalización por contract_id (API getFileName).
+    /// </summary>
+    /// <param name="contractId">ID del contrato (IdContratoAffinity de la venta)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con exito, mensaje y nombre del archivo</returns>
+    Task<ObtenerNombreArchivoDigitalizacionResponse> ObtenerNombreArchivoDigitalizacionAsync(
+        int contractId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene los productos de requerimiento desde Affinity API
     /// </summary>
     /// <param name="idCompania">ID de compañía (Affinity Company ID)</param>

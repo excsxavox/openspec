@@ -20,6 +20,7 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerProductosRequerimientoAffinityCasoDeUso, ObtenerProductosRequerimientoAffinityCasoDeUso>();
         services.AddScoped<IGenerarRequerimientoAffinityCasoDeUso, GenerarRequerimientoAffinityCasoDeUso>();
         services.AddScoped<IObtenerCancelacionesCustomerSupportCasoDeUso, ObtenerCancelacionesCustomerSupportCasoDeUso>();
+        services.AddScoped<IObtenerNombreArchivoDigitalizacionCasoDeUso, ObtenerNombreArchivoDigitalizacionCasoDeUso>();
         return services;
     }
 }
