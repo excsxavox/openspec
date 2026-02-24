@@ -96,7 +96,8 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             NumeroCertificado: datos.NumeroCertificado,
             IdVentas: datos.Request.IdVentas,
             IdGeneradoPorUsuario: datos.IdGeneradoPorUsuario,
-            RazonSocial: datosSolicitante.RazonSocial);
+            RazonSocial: datosSolicitante.RazonSocial,
+            GiroNegocio: datosSolicitante.GiroNegocio);
     }
 
     public GenerarCertificadoRequest ConstruirRequestConRegistro(DatosRequestEnriquecidoConRegistro datos)
@@ -183,7 +184,8 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             IdContratoAffinity: datos.IdContratoAffinity.HasValue && datos.IdContratoAffinity.Value <= int.MaxValue && datos.IdContratoAffinity.Value >= int.MinValue 
                 ? (int?)datos.IdContratoAffinity.Value 
                 : null,
-            RazonSocial: datosSolicitante.RazonSocial);
+            RazonSocial: datosSolicitante.RazonSocial,
+            GiroNegocio: datosSolicitante.GiroNegocio);
     }
 
     public object ConstruirRequestRegistrarPersona(DatosRequestRegistrarPersona datos)

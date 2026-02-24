@@ -712,10 +712,10 @@ public class ServicioReemplazoVariablesPruebasUnitarias
     }
 
     /// <summary>
-    /// @prmNCuenta debería estar vacío cuando es tarjeta de crédito
+    /// @prmNCuenta debería mostrar el número cuando es tarjeta (para "Nro." en autorización de débito del certificado)
     /// </summary>
     [Fact]
-    public void ReemplazarVariables_NCuenta_CuandoEsTarjeta_DeberiaEstarVacio()
+    public void ReemplazarVariables_NCuenta_CuandoEsTarjeta_DeberiaMostrarNumero()
     {
         var catalogo = CrearCatalogoConVariables("@prmNCuenta");
         var request = CrearRequestBasico() with
@@ -726,7 +726,7 @@ public class ServicioReemplazoVariablesPruebasUnitarias
 
         var resultado = _servicio.ReemplazarVariables("<td>@prmNCuenta</td>", catalogo, request);
 
-        Assert.Equal("<td></td>", resultado);
+        Assert.Equal("<td>4111111111111111</td>", resultado);
     }
 
     /// <summary>
@@ -933,7 +933,8 @@ public class ServicioReemplazoVariablesPruebasUnitarias
 
         var resultado = _servicio.ReemplazarVariables(html, catalogo, request);
 
-        Assert.Equal("<td></td><td></td><td></td><td>X</td><td></td><td>4111111111111111</td><td>X</td><td></td>", resultado);
+        // @prmNCuenta y @prmNTarjeta muestran el número cuando es tarjeta (columnas 3 y 6)
+        Assert.Equal("<td></td><td></td><td>4111111111111111</td><td>X</td><td></td><td>4111111111111111</td><td>X</td><td></td>", resultado);
     }
 
     #endregion

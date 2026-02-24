@@ -218,8 +218,14 @@ public record GenerarCertificadoRequest(
     int? IdContratoAffinity = null,
 
     /// <summary>
-    /// Razón social del interviniente (empresa/contratante).
-    /// Se usa siempre para la variable @prmEmpresa en plantillas de certificado.
+    /// Razón social del interviniente (empresa/contratante). Procede de la tabla Interviniente.
+    /// Se usa para @prmEmpresa y @prmNombreEmpresa (Nombre de la compañía) en plantillas de certificado.
     /// </summary>
-    string? RazonSocial = null
+    string? RazonSocial = null,
+
+    /// <summary>
+    /// Giro de negocio del interviniente (empresas). Procede de la tabla Interviniente.
+    /// Se usa para @prmGiroNegocio en plantillas de certificado.
+    /// </summary>
+    string? GiroNegocio = null
 );
