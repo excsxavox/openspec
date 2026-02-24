@@ -18,6 +18,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<RepositoriosProductosCliente> _mockRepositorios;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
+    private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<IServicioDependientes> _mockServicioDependientes;
     private readonly Mock<IServicioPagosInstalmentos> _mockServicioPagos;
     private readonly Mock<IConsultarInfoClienteCasoDeUso> _mockConsultarInfoCliente;
@@ -28,6 +29,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     {
         _mockRepositorios = new Mock<RepositoriosProductosCliente>();
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
+        _mockServicioUsuarios = new Mock<IServicioUsuarios>();
         _mockServicioDependientes = new Mock<IServicioDependientes>();
         _mockServicioPagos = new Mock<IServicioPagosInstalmentos>();
         _mockConsultarInfoCliente = new Mock<IConsultarInfoClienteCasoDeUso>();
@@ -38,6 +40,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     private static ConsultarProductosClienteCasoDeUso CrearCasoDeUso(
         RepositoriosProductosCliente repositorios,
         IServicioCatalogos servicioCatalogos,
+        IServicioUsuarios servicioUsuarios,
         IServicioDependientes servicioDependientes,
         IServicioPagosInstalmentos servicioPagos,
         IConsultarInfoClienteCasoDeUso consultarInfoCliente,
@@ -47,6 +50,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         return new ConsultarProductosClienteCasoDeUso(
             repositorios,
             servicioCatalogos,
+            servicioUsuarios,
             servicioDependientes,
             servicioPagos,
             consultarInfoCliente,
@@ -74,9 +78,10 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             new ConsultarProductosClienteCasoDeUso(
                 null!,
                 _mockServicioCatalogos.Object,
+                _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
                 _mockServicioPagos.Object,
-                null!,
+                _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("repositorios", ex.ParamName);
@@ -87,15 +92,15 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarProductosClienteCasoDeUso(
+                _mockRepositorios.Object,
                 null!,
-                null!,
+                _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
                 _mockServicioPagos.Object,
-                null!,
+                _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 _cache));
-        // Lanza primero por repositorios
-        Assert.Equal("repositorios", ex.ParamName);
+        Assert.Equal("servicioCatalogos", ex.ParamName);
     }
 
     [Fact]
@@ -103,14 +108,15 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarProductosClienteCasoDeUso(
-                null!,
+                _mockRepositorios.Object,
                 _mockServicioCatalogos.Object,
+                _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
                 _mockServicioPagos.Object,
-                null!,
+                _mockConsultarInfoCliente.Object,
                 null!,
                 _cache));
-        Assert.Equal("repositorios", ex.ParamName);
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
@@ -118,14 +124,15 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarProductosClienteCasoDeUso(
-                null!,
+                _mockRepositorios.Object,
                 _mockServicioCatalogos.Object,
+                _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
                 _mockServicioPagos.Object,
-                null!,
+                _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 null!));
-        Assert.Equal("repositorios", ex.ParamName);
+        Assert.Equal("cache", ex.ParamName);
     }
 
     [Fact]
@@ -135,6 +142,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             repos,
             _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
             _mockServicioPagos.Object,
             _mockConsultarInfoCliente.Object,
@@ -156,6 +164,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             repos,
             _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
             _mockServicioPagos.Object,
             _mockConsultarInfoCliente.Object,
@@ -177,6 +186,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             repos,
             _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
             _mockServicioPagos.Object,
             _mockConsultarInfoCliente.Object,
@@ -197,6 +207,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             repos,
             _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
             _mockServicioPagos.Object,
             _mockConsultarInfoCliente.Object,
@@ -217,6 +228,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso(
             repos,
             _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
             _mockServicioPagos.Object,
             _mockConsultarInfoCliente.Object,
