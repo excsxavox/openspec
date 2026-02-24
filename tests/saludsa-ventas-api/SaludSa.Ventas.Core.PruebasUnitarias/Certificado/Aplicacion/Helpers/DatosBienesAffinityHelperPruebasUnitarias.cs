@@ -191,23 +191,23 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     {
         var request = new InmuebleCompletoRequest(
             IdInmuebles: null,
-            "PROV1",
-            "CIUDAD1",
-            "Calle Principal",
-            "y Sec",
-            "Sector A",
-            null,
-            null,
-            "100",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            false,
-            null,
-            null);
+            IdCatTipoBien: "TIPO",
+            IdCatProvincia: "PROV1",
+            IdCatCiudad: "CIUDAD1",
+            CallePrincipal: "Calle Principal",
+            CalleSecundaria: "y Sec",
+            Sector: "Sector A",
+            NombreConjunto: null,
+            NumeroManzana: null,
+            NumeroCasa: "100",
+            AnioConstruccion: null,
+            NumeroPisos: null,
+            DistanciaMarMetros: null,
+            EsRegionInsular: null,
+            EsZonaUrbana: null,
+            CumpleValidaciones: false,
+            Observaciones: null,
+            DetalleEstructura: null);
         var inmueble = new Inmueble
         {
             IdCatProvincia = "PROV1",
@@ -224,7 +224,24 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     public void SonDireccionesIguales_ConProvinciaDiferente_DeberiaRetornarFalse()
     {
         var request = new InmuebleCompletoRequest(
-            null, "PROV1", "CIUDAD1", "Calle", null, "Sector", null, null, "1", null, null, null, null, null, null, false, null, null);
+            IdInmuebles: null,
+            IdCatTipoBien: "TIPO",
+            IdCatProvincia: "PROV1",
+            IdCatCiudad: "CIUDAD1",
+            CallePrincipal: "Calle",
+            CalleSecundaria: null,
+            Sector: "Sector",
+            NombreConjunto: null,
+            NumeroManzana: null,
+            NumeroCasa: "1",
+            AnioConstruccion: null,
+            NumeroPisos: null,
+            DistanciaMarMetros: null,
+            EsRegionInsular: null,
+            EsZonaUrbana: null,
+            CumpleValidaciones: false,
+            Observaciones: null,
+            DetalleEstructura: null);
         var inmueble = new Inmueble
         {
             IdCatProvincia = "PROV2",
