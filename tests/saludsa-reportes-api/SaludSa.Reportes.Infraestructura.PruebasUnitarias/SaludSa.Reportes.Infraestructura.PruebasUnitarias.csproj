@@ -23,6 +23,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\saludsa-reportes-api\SaludSa.Reportes.Core\SaludSa.Reportes.Core.csproj" />
     <ProjectReference Include="..\..\..\src\saludsa-reportes-api\SaludSa.Reportes.Infraestructura\SaludSa.Reportes.Infraestructura.csproj" />
   </ItemGroup>
 

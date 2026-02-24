@@ -1,6 +1,7 @@
 using Moq;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
+using Reportes.Dominio.Entidades;
 using Reportes.Infraestructura.Exportacion.Excel;
 
 namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Exportacion.Excel;
