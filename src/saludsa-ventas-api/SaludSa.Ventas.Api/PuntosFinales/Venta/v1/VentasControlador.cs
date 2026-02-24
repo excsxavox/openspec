@@ -75,13 +75,16 @@ public class VentasControlador : VentasControladorBase
 
             Guid? idVendedorFiltro = null;
             IEnumerable<Guid>? idsJerarquiaZonaFiltro = null;
-            if (contextoZona.EsUltimoNivel)
+            if (!contextoZona.IgnorarZonificacion)
             {
-                idVendedorFiltro = idUsuario;
-            }
-            else if (contextoZona.IdsZonasVisibles.Count > 0)
-            {
-                idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+                if (contextoZona.EsUltimoNivel)
+                {
+                    idVendedorFiltro = idUsuario;
+                }
+                else if (contextoZona.IdsZonasVisibles.Count > 0)
+                {
+                    idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+                }
             }
 
             var consultarVentasRequest = new ConsultarVentasConFiltrosClienteRequest(
@@ -185,9 +188,10 @@ public class VentasControlador : VentasControladorBase
             var idUsuario = User.ObtenerIdUsuario();
             var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
 
-            var tieneAcceso = contextoZona.EsUltimoNivel
-                ? ventaCompleta.Venta.IdVendedor == idUsuario
-                : contextoZona.IdsZonasVisibles.Count > 0 && contextoZona.IdsZonasVisibles.Contains(ventaCompleta.Venta.IdJerarquiaZona);
+            var tieneAcceso = contextoZona.IgnorarZonificacion
+                || (contextoZona.EsUltimoNivel
+                    ? ventaCompleta.Venta.IdVendedor == idUsuario
+                    : contextoZona.IdsZonasVisibles.Count > 0 && contextoZona.IdsZonasVisibles.Contains(ventaCompleta.Venta.IdJerarquiaZona));
 
             if (!tieneAcceso)
             {
@@ -230,15 +234,18 @@ public class VentasControlador : VentasControladorBase
             var idUsuario = User.ObtenerIdUsuario();
             var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
 
-            Guid? idVendedorFiltro = request.IdVendedor;
+            Guid? idVendedorFiltro = contextoZona.IgnorarZonificacion ? null : request.IdVendedor;
             IEnumerable<Guid>? idsJerarquiaZonaFiltro = null;
-            if (contextoZona.EsUltimoNivel)
+            if (!contextoZona.IgnorarZonificacion)
             {
-                idVendedorFiltro = idUsuario;
-            }
-            else if (contextoZona.IdsZonasVisibles.Count > 0)
-            {
-                idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+                if (contextoZona.EsUltimoNivel)
+                {
+                    idVendedorFiltro = idUsuario;
+                }
+                else if (contextoZona.IdsZonasVisibles.Count > 0)
+                {
+                    idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+                }
             }
 
             var consultarRequest = new ConsultarVentasConFiltrosClienteRequest(

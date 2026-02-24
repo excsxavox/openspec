@@ -354,7 +354,8 @@ public class ServicioUsuarios : IServicioUsuarios
             return new ContextoZonaUsuarioDto(
                 respuesta.IdZona,
                 respuesta.EsUltimoNivel,
-                respuesta.IdsZonasVisibles);
+                respuesta.IdsZonasVisibles,
+                respuesta.IgnorarZonificacion);
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Unimplemented || ex.StatusCode == StatusCode.Unavailable)
         {
@@ -367,7 +368,7 @@ public class ServicioUsuarios : IServicioUsuarios
                     { "StatusCode", ex.StatusCode.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
-            return new ContextoZonaUsuarioDto(Guid.Empty, EsUltimoNivel: true, IdsZonasVisibles: Array.Empty<Guid>());
+            return new ContextoZonaUsuarioDto(Guid.Empty, EsUltimoNivel: true, IdsZonasVisibles: Array.Empty<Guid>(), IgnorarZonificacion: false);
         }
         catch (Exception ex)
         {
