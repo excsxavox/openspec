@@ -118,7 +118,7 @@ public class DocumentosGrpcClientPruebasUnitarias
     public async Task ConvertirHtmlAPdfAsync_ConOpcionesPersonalizadas_DeberiaIncluirOpcionesEnSolicitud()
     {
         var htmlPlantillas = new List<string> { "<html></html>" };
-        var opciones = new OpcionesPdfContrato
+        var opciones = new SaludSa.Compartido.Grpc.Contratos.OpcionesPdf
         {
             Orientacion = "Landscape",
             TamanoPapel = "A4",

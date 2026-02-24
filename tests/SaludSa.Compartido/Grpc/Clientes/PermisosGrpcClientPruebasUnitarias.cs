@@ -95,7 +95,7 @@ public class PermisosGrpcClientPruebasUnitarias
                 () => new Metadata(),
                 () => { }));
 
-        var resultado = await _cliente.ValidarPermisoAsync(idUsuario, rutaApi);
+        var resultado = await _cliente.ValidarPermisoAsync(idUsuario, rutaApi, "GET");
 
         Assert.False(resultado.Permitido);
         Assert.Equal("Error al validar permiso", resultado.Mensaje);
