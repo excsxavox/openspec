@@ -23,9 +23,7 @@ public class FichaClienteControladorPruebasUnitarias
     private readonly Mock<IConsultarProductosClienteCasoDeUso> _mockConsultarProductosCliente;
     private readonly Mock<IConsultarInfoClienteCasoDeUso> _mockConsultarInfoCliente;
     private readonly Mock<IConsultarClientesListadoCasoDeUso> _mockConsultarClientesListado;
-    private readonly Mock<IServicioIncidentesCustomerSupport> _mockServicioIncidentesCustomerSupport;
-    private readonly Mock<IServicioControlCalidadCustomerSupport> _mockServicioControlCalidadCustomerSupport;
-    private readonly Mock<IServicioCitasCustomerSupport> _mockServicioCitasCustomerSupport;
+    private readonly Mock<IDependenciasServiciosCustomerSupportFichaCliente> _mockServiciosCustomerSupport;
     private readonly FichaClienteControlador _controlador;
 
     public FichaClienteControladorPruebasUnitarias()
@@ -36,9 +34,13 @@ public class FichaClienteControladorPruebasUnitarias
         _mockConsultarProductosCliente = new Mock<IConsultarProductosClienteCasoDeUso>();
         _mockConsultarInfoCliente = new Mock<IConsultarInfoClienteCasoDeUso>();
         _mockConsultarClientesListado = new Mock<IConsultarClientesListadoCasoDeUso>();
-        _mockServicioIncidentesCustomerSupport = new Mock<IServicioIncidentesCustomerSupport>();
-        _mockServicioControlCalidadCustomerSupport = new Mock<IServicioControlCalidadCustomerSupport>();
-        _mockServicioCitasCustomerSupport = new Mock<IServicioCitasCustomerSupport>();
+        _mockServiciosCustomerSupport = new Mock<IDependenciasServiciosCustomerSupportFichaCliente>();
+        var mockIncidentes = new Mock<IServicioIncidentesCustomerSupport>();
+        var mockControlCalidad = new Mock<IServicioControlCalidadCustomerSupport>();
+        var mockCitas = new Mock<IServicioCitasCustomerSupport>();
+        _mockServiciosCustomerSupport.Setup(x => x.Incidentes).Returns(mockIncidentes.Object);
+        _mockServiciosCustomerSupport.Setup(x => x.ControlCalidad).Returns(mockControlCalidad.Object);
+        _mockServiciosCustomerSupport.Setup(x => x.Citas).Returns(mockCitas.Object);
 
         _controlador = new FichaClienteControlador(
             _mockLogger.Object,
@@ -47,9 +49,7 @@ public class FichaClienteControladorPruebasUnitarias
             _mockConsultarProductosCliente.Object,
             _mockConsultarInfoCliente.Object,
             _mockConsultarClientesListado.Object,
-            _mockServicioIncidentesCustomerSupport.Object,
-            _mockServicioControlCalidadCustomerSupport.Object,
-            _mockServicioCitasCustomerSupport.Object)
+            _mockServiciosCustomerSupport.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -71,9 +71,7 @@ public class FichaClienteControladorPruebasUnitarias
                 _mockConsultarProductosCliente.Object,
                 _mockConsultarInfoCliente.Object,
                 _mockConsultarClientesListado.Object,
-                _mockServicioIncidentesCustomerSupport.Object,
-                _mockServicioControlCalidadCustomerSupport.Object,
-                _mockServicioCitasCustomerSupport.Object));
+                _mockServiciosCustomerSupport.Object));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
@@ -89,9 +87,7 @@ public class FichaClienteControladorPruebasUnitarias
                 _mockConsultarProductosCliente.Object,
                 _mockConsultarInfoCliente.Object,
                 _mockConsultarClientesListado.Object,
-                _mockServicioIncidentesCustomerSupport.Object,
-                _mockServicioControlCalidadCustomerSupport.Object,
-                _mockServicioCitasCustomerSupport.Object));
+                _mockServiciosCustomerSupport.Object));
 
         Assert.Equal("consultarActividadRecienteCasoDeUso", ex.ParamName);
     }
