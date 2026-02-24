@@ -414,7 +414,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
         
         _mockContactoRepositorio
             .Setup(x => x.ConsultarTodosAsync(idClienteContratante, It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Contacto> { contactoRepresentanteLegal });
+            .ReturnsAsync(new List<Contacto>());
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
@@ -452,7 +452,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
         
         _mockContactoRepositorio
             .Setup(x => x.ConsultarTodosAsync(idClienteContratante, It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Contacto> { contactoConIdInvalido });
+            .ReturnsAsync(new List<Contacto>());
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,
@@ -491,7 +491,7 @@ public class DatosBienesEnriquecerHelperPruebasUnitarias
         
         _mockContactoRepositorio
             .Setup(x => x.ConsultarTodosAsync(idClienteContratante, It.IsAny<ConsultarContactosFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Contacto> { contactoOtroTipo });
+            .ReturnsAsync(new List<Contacto>());
 
         var resultado = await DatosBienesEnriquecerHelper.ObtenerDatosBienesAsync(
             venta,

@@ -102,12 +102,10 @@ public class VentasControlador : VentasControladorBase
 
             return this.RespuestaDesdeRepositorio(resultado, "Ventas consultadas exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "consultar ventas");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "consultar ventas");
             return ManejarErrorGeneral(ex, "consultar ventas");
         }
     }
@@ -159,12 +157,10 @@ public class VentasControlador : VentasControladorBase
 
             return this.Ok(ventaCompleta, "Venta obtenida exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "obtener venta completa");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "obtener venta completa");
             return ManejarErrorGeneral(ex, "obtener venta completa por ID", 
                 new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
         }
@@ -256,12 +252,10 @@ public class VentasControlador : VentasControladorBase
 
             return File(excelStream, ContentTypeExcel, nombreArchivo);
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "exportar ventas");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "exportar ventas");
             return ManejarErrorGeneral(ex, "exportar ventas a Excel");
         }
     }
@@ -378,12 +372,10 @@ public class VentasControlador : VentasControladorBase
 
             return this.Ok(resultado.Valor, "Ventas consultadas exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "consultar ventas por cliente");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "consultar ventas por cliente");
             return ManejarErrorGeneral(ex, "consultar ventas por cliente",
                 new Dictionary<string, string> 
                 { 
