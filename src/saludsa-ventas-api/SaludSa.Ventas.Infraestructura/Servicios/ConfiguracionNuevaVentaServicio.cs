@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.Extensions.Hosting;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Contratos.NuevaVenta;
 using SaludSa.Ventas.Core.Servicios;
@@ -7,7 +6,8 @@ using SaludSa.Ventas.Core.Servicios;
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
 /// <summary>
-/// Implementación del servicio de configuración para nueva venta
+/// Implementación del servicio de configuración para nueva venta.
+/// Obtiene el contenido de los JSON desde disco local o Azure Blob Storage según configuración.
 /// </summary>
 public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 {
@@ -17,16 +17,20 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
     private const string TipoFormularioDatosContratante = "datoscontratante";
     private const string TipoFormularioDatosBien = "datosbien";
     private const string TipoFormularioDatosFacturacion = "datosfacturacion";
+    private const string RutaBaseNuevaVenta = "NuevaVenta";
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IHostEnvironment _hostEnvironment;
+    private readonly ILectorContenidoConfiguracion _lector;
     private readonly JsonSerializerOptions _jsonOptions;
 
+    /// <summary>
+    /// Inicializa el servicio con el lector de contenido (local o Blob) y el logger.
+    /// </summary>
     public ConfiguracionNuevaVentaServicio(
         ILoggerPort loggerEventGrid,
-        IHostEnvironment hostEnvironment)
+        ILectorContenidoConfiguracion lector)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _hostEnvironment = hostEnvironment;
+        _lector = lector ?? throw new ArgumentNullException(nameof(lector));
         _jsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
@@ -34,48 +38,18 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         };
     }
 
-    private string ObtenerRutaConfiguracion(string nombreArchivo, string? subcarpeta = null)
+    private static string RutaRelativa(string nombreArchivo, string? subcarpeta = null)
     {
-        var partesRuta = new List<string> { "Configuraciones", "NuevaVenta" };
-        if (!string.IsNullOrEmpty(subcarpeta))
-        {
-            partesRuta.Add(subcarpeta);
-        }
-        partesRuta.Add(nombreArchivo);
-
-        // Primero intenta desde ContentRootPath (directorio de ejecución)
-        var rutaEjecucion = Path.Combine(_hostEnvironment.ContentRootPath, Path.Combine(partesRuta.ToArray()));
-        if (File.Exists(rutaEjecucion))
-        {
-            return rutaEjecucion;
-        }
-
-        // Si no existe, intenta desde el directorio de la aplicación (para desarrollo)
-        var rutaAplicacion = Path.Combine(AppContext.BaseDirectory, Path.Combine(partesRuta.ToArray()));
-        if (File.Exists(rutaAplicacion))
-        {
-            return rutaAplicacion;
-        }
-
-        // Si tampoco existe, intenta desde el directorio del proyecto (último recurso)
-        var partesProyecto = new List<string> { _hostEnvironment.ContentRootPath, "..", "..", "..", "SaludSa.Ventas.Api" };
-        partesProyecto.AddRange(partesRuta);
-        var rutaProyecto = Path.Combine(partesProyecto.ToArray());
-        var rutaProyectoNormalizada = Path.GetFullPath(rutaProyecto);
-        if (File.Exists(rutaProyectoNormalizada))
-        {
-            return rutaProyectoNormalizada;
-        }
-
-        throw new FileNotFoundException($"No se encontró el archivo de configuración: {nombreArchivo}. Buscado en: {rutaEjecucion}, {rutaAplicacion}, {rutaProyectoNormalizada}");
+        return string.IsNullOrEmpty(subcarpeta)
+            ? $"{RutaBaseNuevaVenta}/{nombreArchivo}"
+            : $"{RutaBaseNuevaVenta}/{subcarpeta}/{nombreArchivo}";
     }
 
-    public Task<ConsultarClienteConfigRespuesta> ObtenerConfigConsultarClienteAsync()
+    public async Task<ConsultarClienteConfigRespuesta> ObtenerConfigConsultarClienteAsync()
     {
         try
         {
-            var rutaArchivo = ObtenerRutaConfiguracion("consultar-cliente-config.json");
-            var jsonContent = File.ReadAllText(rutaArchivo);
+            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa("consultar-cliente-config.json")).ConfigureAwait(false);
             var datos = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent, _jsonOptions)
                 ?? throw new InvalidOperationException("No se pudo deserializar el archivo consultar-cliente-config.json");
 
@@ -101,7 +75,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                 Validaciones = validaciones
             };
 
-            return Task.FromResult(respuesta);
+            return respuesta;
         }
         catch (Exception ex)
         {
@@ -115,18 +89,17 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     private sealed record OpcionSelectJson(string Value, string Label);
 
-    public Task<AgenciaCardConfigRespuesta> ObtenerConfigAgenciaCardAsync()
+    public async Task<AgenciaCardConfigRespuesta> ObtenerConfigAgenciaCardAsync()
     {
         try
         {
-            var rutaArchivo = ObtenerRutaConfiguracion("agencia-card-config.json");
-            var jsonContent = File.ReadAllText(rutaArchivo);
-            
+            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa("agencia-card-config.json")).ConfigureAwait(false);
+
             // Deserializar directamente al DTO específico
             var respuesta = JsonSerializer.Deserialize<AgenciaCardConfigRespuesta>(jsonContent, _jsonOptions)
                 ?? throw new InvalidOperationException("No se pudo deserializar el archivo agencia-card-config.json");
 
-            return Task.FromResult(respuesta);
+            return respuesta;
         }
         catch (Exception ex)
         {
@@ -138,12 +111,11 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
-    public Task<GruposProductosConfigRespuesta> ObtenerGruposProductosAsync(string tipoCliente)
+    public async Task<GruposProductosConfigRespuesta> ObtenerGruposProductosAsync(string tipoCliente)
     {
         try
         {
-            var rutaArchivo = ObtenerRutaConfiguracion("grupos-productos.json");
-            var jsonContent = File.ReadAllText(rutaArchivo);
+            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa("grupos-productos.json")).ConfigureAwait(false);
             var datos = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent, _jsonOptions)
                 ?? throw new InvalidOperationException("No se pudo deserializar el archivo grupos-productos.json");
 
@@ -207,7 +179,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                 DescripcionesPorTipoProducto = descripcionesPorTipoProducto
             };
 
-            return Task.FromResult(respuesta);
+            return respuesta;
         }
         catch (Exception ex)
         {
@@ -228,17 +200,15 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     private sealed record AccordionItemJson(string Id, string Title, string Icon);
 
-    public Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo, string tipoCliente = "NATURAL", string? tipoProducto = null)
+    public async Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo, string tipoCliente = "NATURAL", string? tipoProducto = null)
     {
         try
         {
             var esJuridico = string.Equals(tipoCliente, "JURIDICO", StringComparison.OrdinalIgnoreCase);
             var esProductoPersona = string.Equals(tipoProducto, "PERSONA", StringComparison.OrdinalIgnoreCase);
-            
-            var nombreArchivo = ObtenerNombreArchivoFormulario(tipo, esJuridico, esProductoPersona);
 
-            var rutaArchivo = ObtenerRutaConfiguracion(nombreArchivo, "formularios");
-            var jsonContent = File.ReadAllText(rutaArchivo);
+            var nombreArchivo = ObtenerNombreArchivoFormulario(tipo, esJuridico, esProductoPersona);
+            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa(nombreArchivo, "formularios")).ConfigureAwait(false);
             
             // Los archivos JSON de formularios tienen una estructura específica con "secciones"
             // Retornamos el JSON completo como configuración adicional
@@ -252,7 +222,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                 ConfiguracionAdicional = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonContent, _jsonOptions) ?? new Dictionary<string, object>()
             };
 
-            return Task.FromResult(respuesta);
+            return respuesta;
         }
         catch (ArgumentException)
         {
@@ -343,12 +313,11 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         return string.Empty;
     }
 
-    public Task<List<PlanDisponibleRespuesta>> ObtenerPlanesDisponiblesAsync(string tipoCliente)
+    public async Task<List<PlanDisponibleRespuesta>> ObtenerPlanesDisponiblesAsync(string tipoCliente)
     {
         try
         {
-            var rutaArchivo = ObtenerRutaConfiguracion("planes-disponibles.json");
-            var jsonContent = File.ReadAllText(rutaArchivo);
+            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa("planes-disponibles.json")).ConfigureAwait(false);
             var datos = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent, _jsonOptions)
                 ?? throw new InvalidOperationException("No se pudo deserializar el archivo planes-disponibles.json");
 
@@ -383,7 +352,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                 Caracteristicas = new List<string>()
             }).ToList();
 
-            return Task.FromResult(planes);
+            return planes;
         }
         catch (Exception ex)
         {
@@ -400,12 +369,11 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     private sealed record PlanDisponibleJson(string Id, string Nombre, string FormaPago, decimal Valor);
 
-    public Task<List<PlanHogarRespuesta>> ObtenerPlanesHogarAsync(string tipoCliente)
+    public async Task<List<PlanHogarRespuesta>> ObtenerPlanesHogarAsync(string tipoCliente)
     {
         try
         {
-            var rutaArchivo = ObtenerRutaConfiguracion("planes-hogar.json");
-            var jsonContent = File.ReadAllText(rutaArchivo);
+            var jsonContent = await _lector.ObtenerContenidoAsync(RutaRelativa("planes-hogar.json")).ConfigureAwait(false);
             var datos = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent, _jsonOptions)
                 ?? throw new InvalidOperationException("No se pudo deserializar el archivo planes-hogar.json");
 
@@ -439,7 +407,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                 Coberturas = new List<string>()
             }).ToList();
 
-            return Task.FromResult(planes);
+            return planes;
         }
         catch (Exception ex)
         {
