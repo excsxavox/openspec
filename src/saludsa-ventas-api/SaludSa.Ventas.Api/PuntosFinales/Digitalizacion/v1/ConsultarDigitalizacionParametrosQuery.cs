@@ -1,0 +1,58 @@
+namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
+
+/// <summary>
+/// Parámetros de consulta para GET /buscar. Binding desde query string.
+/// Agrupa los filtros para cumplir S107 (máximo 7 parámetros por método).
+/// </summary>
+public class ConsultarDigitalizacionParametrosQuery
+{
+    /// <summary>
+    /// ID del tenant/sponsor (idCompania)
+    /// </summary>
+    public Guid? IdTenant { get; set; }
+
+    /// <summary>
+    /// Región/zona (IdJerarquiaZona como GUID)
+    /// </summary>
+    public string? Region { get; set; }
+
+    /// <summary>
+    /// Estados de la venta (array: estados=Activo&amp;estados=Anulado). Uno o varios.
+    /// </summary>
+    public string[]? Estados { get; set; }
+
+    /// <summary>
+    /// Lista de grupos de producto (gruposProducto=1&amp;gruposProducto=10)
+    /// </summary>
+    public string[]? GruposProducto { get; set; }
+
+    /// <summary>
+    /// Lista de productos (productos=1&amp;productos=2)
+    /// </summary>
+    public string[]? Productos { get; set; }
+
+    /// <summary>
+    /// Lista de planes (planes=1&amp;planes=2)
+    /// </summary>
+    public string[]? Planes { get; set; }
+
+    /// <summary>
+    /// Fecha de venta desde (inclusive)
+    /// </summary>
+    public DateTime? FechaDesde { get; set; }
+
+    /// <summary>
+    /// Fecha de venta hasta (inclusive)
+    /// </summary>
+    public DateTime? FechaHasta { get; set; }
+
+    /// <summary>
+    /// Número de página
+    /// </summary>
+    public int? Pagina { get; set; }
+
+    /// <summary>
+    /// Tamaño de página
+    /// </summary>
+    public int? TamanoPagina { get; set; }
+}

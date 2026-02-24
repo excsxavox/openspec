@@ -25,11 +25,13 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
 
     /// <summary>
     /// Código del catálogo estado de venta para resolver IdCatEstado (GUID o código) a descripción.
+    /// Corresponde a [Sistema].[Catalogo].Codigo = 'ESTADO'.
     /// </summary>
-    private const string CodigoCatalogoEstadoVenta = "estadoVenta";
+    private const string CodigoCatalogoEstadoVenta = "ESTADO";
 
     /// <summary>
     /// Catálogo estático fallback para estados de venta cuando el catálogo no está disponible.
+    /// Solo códigos; los GUIDs se resuelven exclusivamente desde el catálogo.
     /// </summary>
     private static readonly Dictionary<string, string> CatalogoEstadoVentaFallback = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -215,7 +217,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     private static ConsultarVentasFiltros CrearFiltros(
         ConsultarVentasRequest request,
         Guid? idCompania,
-        string? idCatEstadoFiltro)
+        string? idCatEstadoFiltro,
+        IEnumerable<string>? idsCatEstadoFiltro = null)
     {
         return new ConsultarVentasFiltros(
             IdCompania: idCompania,
@@ -225,11 +228,15 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IdInterviniente: request.IdInterviniente,
             IdCatEtapa: request.IdCatEtapa,
             IdCatEstado: idCatEstadoFiltro,
+            IdsCatEstado: idsCatEstadoFiltro ?? request.IdsCatEstado,
             IdCatTipoVenta: request.IdCatTipoVenta,
             IdVendedor: request.IdVendedor,
             IdGrupoProducto: request.IdGrupoProducto,
             IdProducto: request.IdProducto,
             IdPlan: request.IdPlan,
+            IdsGrupoProducto: request.IdsGrupoProducto,
+            IdsProducto: request.IdsProducto,
+            IdsPlan: request.IdsPlan,
             IdJerarquiaZona: request.IdJerarquiaZona,
             IdsJerarquiaZona: request.IdsJerarquiaZona,
             IdLugar: request.IdLugar,
@@ -427,7 +434,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         return idCompaniaFallback != Guid.Empty ? idCompaniaFallback : null;
     }
 
-    private async Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)>> ObtenerVendedoresDictAsync(
+    private async Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>> ObtenerVendedoresDictAsync(
         List<EntidadesVenta.Venta> ventas,
         Guid? idCompaniaParaUsuarios,
         Guid? idCompaniaUsuario,
@@ -509,7 +516,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)> catalogosPorSponsor,
         Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> RutasZonasDict, Dictionary<Guid, string> NombresLugaresDict)> zonificacionPorSponsor,
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
-        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)> vendedoresDict,
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> vendedoresDict,
         DiccionariosResolucion resolucion)
     {
         return ventas.Select(venta =>
@@ -832,7 +839,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
     private VentaConClienteDto MapearVentaIndividual(
         EntidadesVenta.Venta venta,
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
-        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)> vendedoresDict,
+        Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)> vendedoresDict,
         CatalogosContext catalogosContext,
         ZonificacionContext zonificacionContext,
         DatosCatalogoVenta datosCatalogo)
@@ -866,12 +873,11 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         var nombreLugar = MappingHelper.ObtenerNombreLugar(venta.IdLugar, zonificacionContext.NombresLugaresDict);
         var jerarquiaZonificacion = zonificacionContext.RutasZonasDict.TryGetValue(venta.IdJerarquiaZona, out var ruta) ? ruta : null;
 
-        // Obtener información del vendedor desde el diccionario
-        var (nombreVendedorCompleto, numeroIdentificacionVendedor) = vendedoresDict.GetValueOrDefault(venta.IdVendedor);
-        // Usar el nombre completo del servicio de usuarios si está disponible
-        // NOTA: Si nombreVendedorCompleto es null o vacío, significa que el servicio de usuarios no devolvió datos
-        // En ese caso, dejamos el nombre como null (no usamos UsuarioCreacion porque ese es el usuario que creó la venta, no el vendedor)
-        var nombreVendedorFinal = nombreVendedorCompleto; // Puede ser null si el vendedor no existe o no se pudo obtener
+        // Obtener información del vendedor desde el diccionario (resuelto vía gRPC de Usuarios)
+        var infoVendedor = vendedoresDict.GetValueOrDefault(venta.IdVendedor);
+        var nombreVendedorFinal = infoVendedor.Item1;
+        var numeroIdentificacionVendedor = infoVendedor.Item2;
+        var usuarioVendedor = infoVendedor.Item3;
 
         // Crear objeto completo del cliente (RazonSocial para persona jurídica / datos-contratante-juridico-persona)
         var razonSocialCliente = cliente?.Interviniente?.RazonSocial;
@@ -883,13 +889,13 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
                 NumeroIdentificacion: numeroIdentificacionCliente)
             : null;
 
-        // Crear objeto completo del vendedor con información del servicio de usuarios
-        // Siempre crear el objeto si IdVendedor no es Empty, incluso si no hay nombre disponible
+        // Crear objeto completo del vendedor con información del servicio de usuarios (nombre, identificación, usuario/correo)
         var vendedorDto = venta.IdVendedor != Guid.Empty
             ? new VendedorVentaDto(
                 IdVendedor: venta.IdVendedor,
-                NombreVendedor: nombreVendedorFinal, // Puede ser null si el servicio no devolvió datos
-                NumeroIdentificacion: numeroIdentificacionVendedor) // Puede ser null si el servicio no devolvió datos
+                NombreVendedor: nombreVendedorFinal,
+                NumeroIdentificacion: numeroIdentificacionVendedor,
+                Usuario: usuarioVendedor)
             : null;
 
         // Crear objeto completo del lugar con nombre y jerarquía de zonificación
@@ -946,7 +952,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IdLugar: venta.IdLugar,
             NombreLugar: nombreLugar,
             Lugar: lugarDto,
-            Sucursal: nombreLugar); // Alias de NombreLugar para compatibilidad con el frontend
+            Sucursal: nombreLugar, // Alias de NombreLugar para compatibilidad con el frontend
+            NumeroCertificado: null,
+            CantidadDocumentos: 0);
     }
 
 

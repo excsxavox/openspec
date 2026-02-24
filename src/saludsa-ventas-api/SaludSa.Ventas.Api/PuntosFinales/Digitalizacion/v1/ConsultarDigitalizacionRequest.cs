@@ -31,24 +31,27 @@ public record ConsultarDigitalizacionRequest(
     string? Documentos = null,
 
     /// <summary>
-    /// Filtro opcional por estado de la venta
+    /// Filtro opcional por estados de la venta (lista: uno o varios).
     /// </summary>
-    string? Estado = null,
+    IEnumerable<string>? Estados = null,
 
     /// <summary>
-    /// Filtro opcional por grupo de producto
+    /// Filtro opcional por lista de grupos de producto (IDs, CodigoAffinity o GUID).
+    /// Siempre lista desde el front.
     /// </summary>
-    int? GrupoProducto = null,
+    IEnumerable<string>? GruposProducto = null,
 
     /// <summary>
-    /// Filtro opcional por producto
+    /// Filtro opcional por lista de productos (IDs, CodigoAffinity o GUID).
+    /// Siempre lista desde el front.
     /// </summary>
-    int? Producto = null,
+    IEnumerable<string>? Productos = null,
 
     /// <summary>
-    /// Filtro opcional por plan
+    /// Filtro opcional por lista de planes (IDs, CodigoAffinity o GUID).
+    /// Siempre lista desde el front.
     /// </summary>
-    int? Plan = null,
+    IEnumerable<string>? Planes = null,
 
     /// <summary>
     /// Filtro opcional por zona (IdJerarquiaZona, GUID como string).
@@ -79,8 +82,9 @@ public record ConsultarDigitalizacionRequest(
     DateTime? FechaHasta = null)
 {
     /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos de zonificación).
-    /// Claves soportadas: region, zona, agencia, sucursal, lugar (valores: GUID como string o número IdAffinity).
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos).
+    /// Claves soportadas: region, zona, agencia, sucursal, lugar (zonificación), grupoProducto, producto, plan (productos).
+    /// Valores: GUID como string o número IdAffinity/CodigoAffinity.
     /// </summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }

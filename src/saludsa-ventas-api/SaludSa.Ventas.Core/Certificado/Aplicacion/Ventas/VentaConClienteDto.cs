@@ -10,12 +10,14 @@ public record ClienteVentaDto(
     string? NumeroIdentificacion);
 
 /// <summary>
-/// DTO simple para vendedor en ventas pendientes
+/// DTO simple para vendedor en ventas pendientes.
+/// Incluye Usuario (correo electrónico) resuelto vía gRPC de Usuarios para detalle en reportes.
 /// </summary>
 public record VendedorVentaDto(
     Guid IdVendedor,
     string? NombreVendedor,
-    string? NumeroIdentificacion);
+    string? NumeroIdentificacion,
+    string? Usuario = null);
 
 /// <summary>
 /// DTO con datos de zonificación por jerarquía (zona y ruta completa)
@@ -70,5 +72,7 @@ public record VentaConClienteDto(
     ZonificacionVentaDto? Zonificacion, // Objeto con datos de zonificación por jerarquía (parámetro específico para el front)
     Guid IdLugar,                 // ID de lugar (mantenido para compatibilidad)
     string? NombreLugar,          // Nombre del lugar (mantenido para compatibilidad)
-    LugarVentaDto? Lugar,         // Objeto completo del lugar (incluye jerarquía y lugar)
-    string? Sucursal);             // Nombre de la sucursal (alias de NombreLugar para compatibilidad con frontend)
+    LugarVentaDto? Lugar,         // Objeto completo del lugar
+    string? Sucursal,              // Nombre de la sucursal (alias de NombreLugar para compatibilidad con frontend)
+    string? NumeroCertificado = null,   // Número de certificado del documento relacionado (para digitalización)
+    int CantidadDocumentos = 0);        // Cantidad de documentos asociados a la venta (para digitalización)

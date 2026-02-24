@@ -241,8 +241,10 @@ public class ExportarVentasExcelServicioPruebasUnitarias
             Zonificacion: new ZonificacionVentaDto(idJerarquia, "Zona", null),
             IdLugar: idLugar,
             NombreLugar: "Sucursal Central",
-            Lugar: new LugarVentaDto(idLugar, "Sucursal Central", idJerarquia, "Zona", null),
-            Sucursal: "Sucursal Central");
+            Lugar: new LugarVentaDto(idLugar, "Sucursal Central", idJerarquia, "Zona"),
+            Sucursal: "Sucursal Central",
+            NumeroCertificado: null,
+            CantidadDocumentos: 0);
     }
 
     private static VentaConClienteDto CrearVentaCompletadaConFecha(DateTime fecha)
@@ -289,7 +291,9 @@ public class ExportarVentasExcelServicioPruebasUnitarias
             Zonificacion: new ZonificacionVentaDto(idJerarquia, "Zona", null),
             IdLugar: idLugar,
             NombreLugar: "Sucursal",
-            Lugar: new LugarVentaDto(idLugar, "Sucursal", idJerarquia, "Zona", null),
-            Sucursal: "Sucursal");
+            Lugar: new LugarVentaDto(idLugar, "Sucursal", idJerarquia, "Zona"),
+            Sucursal: "Sucursal",
+            NumeroCertificado: null,
+            CantidadDocumentos: 0);
     }
 }
