@@ -37,26 +37,30 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
     {
         if (eventData.Context != null)
         {
-            _ = Task.Run(async () =>
+            var snapshot = CapturarSnapshotEntradas(eventData.Context);
+            if (snapshot.Count > 0)
             {
-                try { await ProcesarCambiosAsync(eventData.Context); }
-                catch { /* Fallo silencioso */ }
-            }, cancellationToken);
+                _ = Task.Run(async () =>
+                {
+                    try { await ProcesarCambiosDesdeSnapshotAsync(snapshot); }
+                    catch { /* Fallo silencioso */ }
+                }, cancellationToken);
+            }
         }
 
         return await base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 
-    private async Task ProcesarCambiosAsync(DbContext context)
+    /// <summary>
+    /// Captura los datos de las entidades con cambios antes del save, para no depender del contexto después.
+    /// </summary>
+    private List<SnapshotEntradaAuditoria> CapturarSnapshotEntradas(DbContext context)
     {
-        var correlacionId = ObtenerCorrelacionId();
-        var usuario = ObtenerUsuario();
-        var ipCliente = ObtenerIpCliente();
-
         var entries = context.ChangeTracker.Entries()
             .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified || e.State == EntityState.Deleted)
             .ToList();
 
+        var snapshot = new List<SnapshotEntradaAuditoria>(entries.Count);
         foreach (var entry in entries)
         {
             AuditoriaEventoBase evento = _eventoFactory != null
@@ -69,7 +73,20 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
                     ValoresAntes = ObtenerValoresAntes(entry),
                     ValoresDespues = ObtenerValoresDespues(entry)
                 };
+            snapshot.Add(new SnapshotEntradaAuditoria(evento));
+        }
+        return snapshot;
+    }
 
+    private async Task ProcesarCambiosDesdeSnapshotAsync(List<SnapshotEntradaAuditoria> snapshot)
+    {
+        var correlacionId = ObtenerCorrelacionId();
+        var usuario = ObtenerUsuario();
+        var ipCliente = ObtenerIpCliente();
+
+        foreach (var item in snapshot)
+        {
+            var evento = item.Evento;
             evento.CorrelacionId = correlacionId;
             evento.ServicioOrigen = _servicioOrigen;
             evento.Usuario = usuario;
@@ -80,6 +97,8 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
             await _auditoria.RegistrarEventoAsync(evento);
         }
     }
+
+    private readonly record struct SnapshotEntradaAuditoria(AuditoriaEventoBase Evento);
 
     private static string ObtenerIdEntidad(EntityEntry entry) =>
         entry.Entity.GetType().GetProperty("Id")?.GetValue(entry.Entity)?.ToString() ?? Guid.NewGuid().ToString();
