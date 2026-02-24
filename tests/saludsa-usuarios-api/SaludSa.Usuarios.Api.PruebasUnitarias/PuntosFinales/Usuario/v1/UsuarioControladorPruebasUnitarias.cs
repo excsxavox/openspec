@@ -1,7 +1,6 @@
 using Moq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using System.Security.Claims;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
@@ -30,6 +29,7 @@ public class UsuarioControladorPruebasUnitarias
     private readonly Mock<IObtenerUsuariosPorPerfilYLugaresCasoDeUso> _mockObtenerUsuariosPorPerfilYLugaresCasoDeUso;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly Mock<IAuditoriaPort> _mockAuditoria;
+    private readonly ObtenerLugarPorIdAffinityCasoDeUso _obtenerLugarPorIdAffinityCasoDeUso;
     private readonly UsuarioConsultaControlador _controlador;
 
     public UsuarioControladorPruebasUnitarias()
@@ -61,17 +61,16 @@ public class UsuarioControladorPruebasUnitarias
             _mockServicioPerfilUsuario.Object,
             jerarquiaHelper);
 
-        var mockLoggerLugar = new Mock<ILogger<ObtenerLugarPorIdAffinityCasoDeUso>>();
-        var obtenerLugarPorIdAffinityCasoDeUso = new ObtenerLugarPorIdAffinityCasoDeUso(
+        _obtenerLugarPorIdAffinityCasoDeUso = new ObtenerLugarPorIdAffinityCasoDeUso(
             mockLugarRepositorio.Object,
-            mockLoggerLugar.Object);
+            _mockLogger.Object);
 
         _controlador = new UsuarioConsultaControlador(
             _listarUsuariosCasoDeUso,
             _obtenerUsuarioCasoDeUso,
             _mockObtenerUsuariosPorLugaresCasoDeUso.Object,
             _mockObtenerUsuariosPorPerfilYLugaresCasoDeUso.Object,
-            obtenerLugarPorIdAffinityCasoDeUso,
+            _obtenerLugarPorIdAffinityCasoDeUso,
             _mockLogger.Object,
             _mockAuditoria.Object);
 
@@ -420,6 +419,7 @@ public class UsuarioControladorPruebasUnitarias
             mockObtenerUsuario.Object,
             _mockObtenerUsuariosPorLugaresCasoDeUso.Object,
             _mockObtenerUsuariosPorPerfilYLugaresCasoDeUso.Object,
+            _obtenerLugarPorIdAffinityCasoDeUso,
             _mockLogger.Object,
             _mockAuditoria.Object);
         controladorConMock.ControllerContext = _controlador.ControllerContext;
@@ -446,6 +446,7 @@ public class UsuarioControladorPruebasUnitarias
             mockObtenerUsuario.Object,
             _mockObtenerUsuariosPorLugaresCasoDeUso.Object,
             _mockObtenerUsuariosPorPerfilYLugaresCasoDeUso.Object,
+            _obtenerLugarPorIdAffinityCasoDeUso,
             _mockLogger.Object,
             _mockAuditoria.Object);
         controladorConMock.ControllerContext = _controlador.ControllerContext;
@@ -471,6 +472,7 @@ public class UsuarioControladorPruebasUnitarias
             mockObtenerUsuario.Object,
             _mockObtenerUsuariosPorLugaresCasoDeUso.Object,
             _mockObtenerUsuariosPorPerfilYLugaresCasoDeUso.Object,
+            _obtenerLugarPorIdAffinityCasoDeUso,
             _mockLogger.Object,
             _mockAuditoria.Object);
         controladorConMock.ControllerContext = _controlador.ControllerContext;

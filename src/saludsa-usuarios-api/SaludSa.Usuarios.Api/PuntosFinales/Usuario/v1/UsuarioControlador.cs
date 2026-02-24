@@ -349,33 +349,37 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
 
         foreach (var valor in idLugares)
         {
-            if (string.IsNullOrWhiteSpace(valor))
+            var guid = await ResolverUnIdLugarAsync(valor, cancellationToken);
+            if (guid.HasValue && idsAgregados.Add(guid.Value))
             {
-                continue;
-            }
-
-            // Si es un Guid válido, usarlo directamente
-            if (Guid.TryParse(valor, out var guid) && guid != Guid.Empty)
-            {
-                if (idsAgregados.Add(guid))
-                {
-                    resultado.Add(guid);
-                }
-
-                continue;
-            }
-
-            // Si es un número (IdAffinity de zonificación), resolver a IdLugar
-            if (int.TryParse(valor, out var idAffinity) && idAffinity > 0)
-            {
-                var lugar = await _obtenerLugarPorIdAffinityCasoDeUso.EjecutarAsync(idAffinity, cancellationToken);
-                if (lugar != null && idsAgregados.Add(lugar.IdLugar))
-                {
-                    resultado.Add(lugar.IdLugar);
-                }
+                resultado.Add(guid.Value);
             }
         }
 
         return resultado;
+    }
+
+    /// <summary>
+    /// Resuelve un valor (Guid o IdAffinity) a IdLugar (Guid), o null si no es válido.
+    /// </summary>
+    private async Task<Guid?> ResolverUnIdLugarAsync(string? valor, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+        {
+            return null;
+        }
+
+        if (Guid.TryParse(valor, out var guid) && guid != Guid.Empty)
+        {
+            return guid;
+        }
+
+        if (int.TryParse(valor, out var idAffinity) && idAffinity > 0)
+        {
+            var lugar = await _obtenerLugarPorIdAffinityCasoDeUso.EjecutarAsync(idAffinity, cancellationToken);
+            return lugar?.IdLugar;
+        }
+
+        return null;
     }
 }
