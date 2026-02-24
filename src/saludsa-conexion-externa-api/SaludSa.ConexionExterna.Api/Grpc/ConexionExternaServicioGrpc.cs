@@ -208,45 +208,10 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
 
         try
         {
-            if (string.IsNullOrWhiteSpace(request.IdCompania))
-            {
-                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoResponse
-                {
-                    Exito = false,
-                    Mensaje = "El ID de compañía es requerido"
-                };
-            }
-
-            if (string.IsNullOrWhiteSpace(request.Identificacion))
-            {
-                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoResponse
-                {
-                    Exito = false,
-                    Mensaje = "La identificación es requerida"
-                };
-            }
-
-            var productos = await _obtenerProductosRequerimientoCasoDeUso.EjecutarAsync(
+            var resultadoUseCase = await _obtenerProductosRequerimientoCasoDeUso.EjecutarAsync(
                 (request.IdCompania, request.Identificacion),
                 context.CancellationToken);
-
-            var response = new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoResponse
-            {
-                Exito = true,
-                Mensaje = "Productos obtenidos exitosamente"
-            };
-
-            response.Productos.AddRange(productos.Select(p => new SaludSa.Compartido.Grpc.ConexionExterna.ProductoRequerimientoDto
-            {
-                Plan = p.ProductName,
-                ClientId = p.ClientId,
-                StartDate = p.StartDate ?? string.Empty,
-                EndDate = p.EndDate ?? string.Empty,
-                ContractId = p.ContractId,
-                CertificateNumber = p.CertificateNumber ?? string.Empty
-            }));
-
-            return response;
+            return MapearRespuestaProductosRequerimientoServidor(resultadoUseCase);
         }
         catch (Exception ex)
         {
@@ -495,6 +460,32 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         }
 
         return "Error en el servicio de digitalización.";
+    }
+
+    /// <summary>
+    /// Mapea el resultado del caso de uso (Core) a la respuesta gRPC del servidor.
+    /// </summary>
+    private static SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoResponse MapearRespuestaProductosRequerimientoServidor(
+        ObtenerProductosRequerimientoResultado resultado)
+    {
+        var response = new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoResponse
+        {
+            Exito = resultado.Exito,
+            Mensaje = resultado.Mensaje
+        };
+        foreach (var p in resultado.Productos)
+        {
+            response.Productos.Add(new SaludSa.Compartido.Grpc.ConexionExterna.ProductoRequerimientoDto
+            {
+                Plan = p.Plan,
+                ClientId = p.ClientId,
+                StartDate = p.StartDate,
+                EndDate = p.EndDate,
+                ContractId = p.ContractId,
+                CertificateNumber = p.CertificateNumber
+            });
+        }
+        return response;
     }
 #pragma warning restore CS0436
 }

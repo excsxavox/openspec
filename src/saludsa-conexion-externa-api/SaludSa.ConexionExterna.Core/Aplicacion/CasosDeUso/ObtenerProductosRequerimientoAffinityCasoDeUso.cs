@@ -48,7 +48,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
     /// <summary>
     /// Ejecuta la obtención de productos de requerimiento desde Affinity API
     /// </summary>
-    public async Task<List<ProductoRequerimientoAffinityDto>> EjecutarAsync(
+    public async Task<ObtenerProductosRequerimientoResultado> EjecutarAsync(
         (string IdCompania, string Identificacion) parametros,
         CancellationToken cancellationToken = default)
     {
@@ -62,7 +62,11 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                 {
                     { CLAVE_LOG_ID_COMPANIA, "null o vacío" }
                 });
-            return new List<ProductoRequerimientoAffinityDto>();
+            return new ObtenerProductosRequerimientoResultado
+            {
+                Exito = false,
+                Mensaje = "El ID de compañía es requerido"
+            };
         }
 
         if (string.IsNullOrWhiteSpace(identificacion))
@@ -73,7 +77,11 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                 {
                     { CLAVE_LOG_IDENTIFICACION, "null o vacío" }
                 });
-            return new List<ProductoRequerimientoAffinityDto>();
+            return new ObtenerProductosRequerimientoResultado
+            {
+                Exito = false,
+                Mensaje = "La identificación es requerida"
+            };
         }
 
         try
@@ -103,7 +111,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                         { CLAVE_LOG_IDENTIFICACION, identificacion },
                         { CLAVE_LOG_MENSAJE, authEx.Message }
                     });
-                return new List<ProductoRequerimientoAffinityDto>();
+                return CrearRespuestaExitoConProductosVacios();
             }
 
             // Construir la URL completa de CustomerSupport
@@ -174,7 +182,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                         { CLAVE_LOG_ID_COMPANIA, idCompania },
                         { CLAVE_LOG_IDENTIFICACION, identificacion }
                     });
-                return new List<ProductoRequerimientoAffinityDto>();
+                return CrearRespuestaExitoConProductosVacios();
             }
 
             if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
@@ -188,7 +196,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                         { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
                         { CLAVE_LOG_MENSAJE, contenidoString }
                     });
-                return new List<ProductoRequerimientoAffinityDto>();
+                return CrearRespuestaExitoConProductosVacios();
             }
 
             var respuestaWrapper = JsonSerializer.Deserialize<ProductosRequerimientoAffinityRespuesta>(
@@ -205,7 +213,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                         { CLAVE_LOG_ID_COMPANIA, idCompania },
                         { CLAVE_LOG_IDENTIFICACION, identificacion }
                     });
-                return new List<ProductoRequerimientoAffinityDto>();
+                return CrearRespuestaExitoConProductosVacios();
             }
 
             // Si status es false, loguear el error y retornar lista vacía
@@ -221,11 +229,26 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                         { CLAVE_LOG_STATUS, respuestaWrapper.Status.ToString() },
                         { CLAVE_LOG_MENSAJE, errorMessage }
                     });
-                return new List<ProductoRequerimientoAffinityDto>();
+                return CrearRespuestaExitoConProductosVacios();
             }
 
-            // Retornar los productos del campo data
-            return respuestaWrapper.Data ?? new List<ProductoRequerimientoAffinityDto>();
+            // Mapear a DTO de aplicación y retornar resultado listo para el handler
+            var datos = respuestaWrapper.Data ?? new List<ProductoRequerimientoAffinityDto>();
+            var productos = datos.Select(p => new ProductoRequerimientoItemDto
+            {
+                Plan = p.ProductName ?? string.Empty,
+                ClientId = p.ClientId,
+                StartDate = p.StartDate ?? string.Empty,
+                EndDate = p.EndDate ?? string.Empty,
+                ContractId = p.ContractId,
+                CertificateNumber = p.CertificateNumber ?? string.Empty
+            }).ToList();
+            return new ObtenerProductosRequerimientoResultado
+            {
+                Exito = true,
+                Mensaje = "Productos obtenidos exitosamente",
+                Productos = productos
+            };
         }
         catch (JsonException ex)
         {
@@ -238,7 +261,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                     { CLAVE_LOG_IDENTIFICACION, identificacion },
                     { CLAVE_LOG_MENSAJE, ex.Message }
                 });
-            return new List<ProductoRequerimientoAffinityDto>();
+            return CrearRespuestaExitoConProductosVacios();
         }
         catch (Exception ex)
         {
@@ -251,7 +274,19 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                     { CLAVE_LOG_IDENTIFICACION, identificacion },
                     { CLAVE_LOG_MENSAJE, ex.Message }
                 });
-            return new List<ProductoRequerimientoAffinityDto>();
+            return CrearRespuestaExitoConProductosVacios();
         }
+    }
+
+    /// <summary>
+    /// Crea un resultado exitoso con lista de productos vacía (para errores o sin datos).
+    /// </summary>
+    private static ObtenerProductosRequerimientoResultado CrearRespuestaExitoConProductosVacios()
+    {
+        return new ObtenerProductosRequerimientoResultado
+        {
+            Exito = true,
+            Mensaje = "Productos obtenidos exitosamente"
+        };
     }
 }

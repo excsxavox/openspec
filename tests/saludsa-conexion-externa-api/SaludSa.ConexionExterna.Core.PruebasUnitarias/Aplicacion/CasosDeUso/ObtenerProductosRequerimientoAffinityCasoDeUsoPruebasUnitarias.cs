@@ -95,14 +95,16 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     #region Validaciones de entrada
 
     [Fact]
-    public async Task EjecutarAsync_ConIdCompaniaVacio_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConIdCompaniaVacio_DeberiaRetornarRespuestaConExitoFalse()
     {
         ConfigurarOpcionesCustomerSupport();
 
         var resultado = await _casoDeUso.EjecutarAsync(("", "1306753698"));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.False(resultado.Exito);
+        Assert.Contains("compañía", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(resultado.Productos);
         _mockLogger.Verify(
             l => l.Warning(
                 It.Is<string>(m => m.Contains("ID de compañía vacío")),
@@ -111,25 +113,28 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConIdCompaniaNull_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConIdCompaniaNull_DeberiaRetornarRespuestaConExitoFalse()
     {
         ConfigurarOpcionesCustomerSupport();
 
         var resultado = await _casoDeUso.EjecutarAsync((null!, "1306753698"));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.False(resultado.Exito);
+        Assert.Empty(resultado.Productos);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConIdentificacionVacia_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConIdentificacionVacia_DeberiaRetornarRespuestaConExitoFalse()
     {
         ConfigurarOpcionesCustomerSupport();
 
         var resultado = await _casoDeUso.EjecutarAsync(("9", ""));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.False(resultado.Exito);
+        Assert.Contains("identificación", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(resultado.Productos);
         _mockLogger.Verify(
             l => l.Warning(
                 It.Is<string>(m => m.Contains("identificación vacía")),
@@ -138,14 +143,15 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConIdentificacionNull_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConIdentificacionNull_DeberiaRetornarRespuestaConExitoFalse()
     {
         ConfigurarOpcionesCustomerSupport();
 
         var resultado = await _casoDeUso.EjecutarAsync(("9", null!));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.False(resultado.Exito);
+        Assert.Empty(resultado.Productos);
     }
 
     #endregion
@@ -153,7 +159,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     #region Autenticación
 
     [Fact]
-    public async Task EjecutarAsync_ConErrorDeAutenticacion_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConErrorDeAutenticacion_DeberiaRetornarRespuestaConProductosVacios()
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
@@ -165,7 +171,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al autenticar con Affinity")),
@@ -175,7 +182,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConBaseUrlVacia_DeberiaRetornarListaVaciaYLoguearError()
+    public async Task EjecutarAsync_ConBaseUrlVacia_DeberiaRetornarRespuestaConProductosVaciosYLoguearError()
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
@@ -186,7 +193,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error inesperado")),
@@ -262,10 +270,12 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Equal(2, resultado.Count);
-        Assert.Equal(productosEsperados[0].ProductName, resultado[0].ProductName);
-        Assert.Equal(productosEsperados[0].ClientId, resultado[0].ClientId);
-        Assert.Equal(productosEsperados[1].ProductName, resultado[1].ProductName);
+        Assert.True(resultado.Exito);
+        Assert.Equal(2, resultado.Productos.Count);
+        Assert.Equal(productosEsperados[0].ProductName, resultado.Productos[0].Plan);
+        Assert.Equal(productosEsperados[0].ClientId, resultado.Productos[0].ClientId);
+        Assert.Equal(productosEsperados[1].ProductName, resultado.Productos[1].Plan);
+        Assert.Equal("Productos obtenidos exitosamente", resultado.Mensaje);
     }
 
     [Fact]
@@ -332,7 +342,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
     }
 
     #endregion
@@ -360,7 +371,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
         _mockLogger.Verify(
             l => l.Info(
                 It.Is<string>(m => m.Contains("No se encontraron productos")),
@@ -369,7 +381,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConStatusCode500_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConStatusCode500_DeberiaRetornarRespuestaConProductosVacios()
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
@@ -389,7 +401,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
         _mockLogger.Verify(
             l => l.Warning(
                 It.Is<string>(m => m.Contains("Error al consultar productos")),
@@ -398,7 +411,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConStatusCodeNo2xx_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConStatusCodeNo2xx_DeberiaRetornarRespuestaConProductosVacios()
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
@@ -418,7 +431,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
         _mockLogger.Verify(
             l => l.Warning(
                 It.Is<string>(m => m.Contains("Error al consultar productos")),
@@ -431,7 +445,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     #region Respuestas de Affinity
 
     [Fact]
-    public async Task EjecutarAsync_ConStatusFalse_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConStatusFalse_DeberiaRetornarRespuestaConProductosVacios()
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
@@ -462,7 +476,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
         _mockLogger.Verify(
             l => l.Warning(
                 It.Is<string>(m => m.Contains("Affinity retornó status false")),
@@ -471,7 +486,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConRespuestaNull_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConRespuestaNull_DeberiaRetornarRespuestaConProductosVacios()
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
@@ -491,11 +506,12 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConDataNull_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConDataNull_DeberiaRetornarRespuestaConProductosVacios()
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
@@ -525,7 +541,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
     }
 
     #endregion
@@ -533,7 +550,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     #region Errores de deserialización
 
     [Fact]
-    public async Task EjecutarAsync_ConJsonInvalido_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConJsonInvalido_DeberiaRetornarRespuestaConProductosVacios()
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
@@ -553,7 +570,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error al deserializar respuesta")),
@@ -563,7 +581,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConExcepcionDelClienteHttp_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConExcepcionDelClienteHttp_DeberiaRetornarRespuestaConProductosVacios()
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
@@ -577,7 +595,8 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
 
         Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error inesperado")),

@@ -618,7 +618,7 @@ public class ConexionExternaGrpcClientPruebasUnitarias
     }
 
     [Fact]
-    public async Task GenerarRequerimientoAsync_ConRpcException_DeberiaLoggearYPropagarExcepcion()
+    public async Task GenerarRequerimientoAsync_ConRpcException_DeberiaLoggearYLanzarErrorOperacionException()
     {
         // Arrange
         var request = new GenerarRequerimientoRequest
@@ -644,10 +644,12 @@ public class ConexionExternaGrpcClientPruebasUnitarias
                 () => { }));
 
         // Act & Assert
-        var ex = await Assert.ThrowsAsync<RpcException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.GenerarRequerimientoAsync(request));
 
-        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        Assert.NotNull(ex.InnerException);
+        Assert.Equal(rpcException, ex.InnerException);
+        Assert.Equal(StatusCode.Internal, ((RpcException)ex.InnerException).StatusCode);
         _mockLogger.Verify(
             l => l.Error(
                 "Error gRPC al generar requerimiento",
@@ -664,7 +666,7 @@ public class ConexionExternaGrpcClientPruebasUnitarias
     }
 
     [Fact]
-    public async Task GenerarRequerimientoAsync_ConExcepcionGenerica_DeberiaLoggearYPropagarExcepcion()
+    public async Task GenerarRequerimientoAsync_ConExcepcionGenerica_DeberiaLoggearYLanzarErrorOperacionException()
     {
         // Arrange
         var request = new GenerarRequerimientoRequest
@@ -690,10 +692,12 @@ public class ConexionExternaGrpcClientPruebasUnitarias
                 () => { }));
 
         // Act & Assert
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.GenerarRequerimientoAsync(request));
 
-        Assert.Equal("Error inesperado", ex.Message);
+        Assert.NotNull(ex.InnerException);
+        Assert.Equal(excepcion, ex.InnerException);
+        Assert.Equal("Error inesperado", ex.InnerException.Message);
         _mockLogger.Verify(
             l => l.Error(
                 "Error inesperado al generar requerimiento desde gRPC",

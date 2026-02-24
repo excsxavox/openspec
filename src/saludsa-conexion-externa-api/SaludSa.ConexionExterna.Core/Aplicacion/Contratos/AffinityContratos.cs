@@ -220,6 +220,63 @@ public record ProductoRequerimientoAffinityDto
 }
 
 /// <summary>
+/// Resultado del caso de uso de productos de requerimiento (listo para que el adaptador lo exponga por gRPC).
+/// </summary>
+public record ObtenerProductosRequerimientoResultado
+{
+    /// <summary>
+    /// Indica si la operación fue exitosa
+    /// </summary>
+    public bool Exito { get; init; }
+
+    /// <summary>
+    /// Mensaje descriptivo
+    /// </summary>
+    public string Mensaje { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Lista de productos de requerimiento
+    /// </summary>
+    public List<ProductoRequerimientoItemDto> Productos { get; init; } = new();
+}
+
+/// <summary>
+/// DTO de salida del caso de uso de productos de requerimiento (forma normalizada para la aplicación).
+/// </summary>
+public record ProductoRequerimientoItemDto
+{
+    /// <summary>
+    /// Nombre del plan/producto
+    /// </summary>
+    public string Plan { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del cliente
+    /// </summary>
+    public int ClientId { get; init; }
+
+    /// <summary>
+    /// Fecha de inicio
+    /// </summary>
+    public string StartDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de fin
+    /// </summary>
+    public string EndDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del contrato
+    /// </summary>
+    public int ContractId { get; init; }
+
+    /// <summary>
+    /// Número de certificado
+    /// </summary>
+    public string CertificateNumber { get; init; } = string.Empty;
+}
+
+/// <summary>
 /// DTO que representa la respuesta completa de la API de productos de requerimiento de Affinity
 /// </summary>
 public record ProductosRequerimientoAffinityRespuesta

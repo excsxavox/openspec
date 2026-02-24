@@ -476,31 +476,58 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     [Fact]
     public async Task ObtenerProductosRequerimiento_ConIdCompaniaVacio_DeberiaRetornarRespuestaConExitoFalse()
     {
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
+        {
+            Exito = false,
+            Mensaje = "El ID de compañía es requerido"
+        };
+        _mockObtenerProductosRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.Is<(string, string)>(p => string.IsNullOrWhiteSpace(p.Item1)), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoUseCase);
+
         var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", "");
         var context = CrearServerCallContext();
 
         dynamic resultado = await _servicioGrpc.ObtenerProductosRequerimiento((dynamic)request, context);
 
         Assert.False(resultado.Exito);
-        Assert.Contains("ID de compañía", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("compañía", (string)resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(resultado.Productos);
     }
 
     [Fact]
     public async Task ObtenerProductosRequerimiento_ConIdCompaniaNull_DeberiaRetornarRespuestaConExitoFalse()
     {
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
+        {
+            Exito = false,
+            Mensaje = "El ID de compañía es requerido"
+        };
+        _mockObtenerProductosRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.Is<(string, string)>(p => string.IsNullOrWhiteSpace(p.Item1)), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoUseCase);
+
         var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", null);
         var context = CrearServerCallContext();
 
         dynamic resultado = await _servicioGrpc.ObtenerProductosRequerimiento((dynamic)request, context);
 
         Assert.False(resultado.Exito);
-        Assert.Contains("ID de compañía", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("compañía", (string)resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public async Task ObtenerProductosRequerimiento_ConIdentificacionVacia_DeberiaRetornarRespuestaConExitoFalse()
     {
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
+        {
+            Exito = false,
+            Mensaje = "La identificación es requerida"
+        };
+        _mockObtenerProductosRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.Is<(string, string)>(p => string.IsNullOrWhiteSpace(p.Item2)), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoUseCase);
+
         var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", "9");
         var tipo = request.GetType();
         tipo.GetProperty("Identificacion")?.SetValue(request, "");
@@ -509,12 +536,21 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         dynamic resultado = await _servicioGrpc.ObtenerProductosRequerimiento((dynamic)request, context);
 
         Assert.False(resultado.Exito);
-        Assert.Contains("identificación", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("identificación", (string)resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public async Task ObtenerProductosRequerimiento_ConIdentificacionNull_DeberiaRetornarRespuestaConExitoFalse()
     {
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
+        {
+            Exito = false,
+            Mensaje = "La identificación es requerida"
+        };
+        _mockObtenerProductosRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.Is<(string, string)>(p => string.IsNullOrWhiteSpace(p.Item2)), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoUseCase);
+
         var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", "9");
         var tipo = request.GetType();
         tipo.GetProperty("Identificacion")?.SetValue(request, "");
@@ -523,7 +559,7 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         dynamic resultado = await _servicioGrpc.ObtenerProductosRequerimiento((dynamic)request, context);
 
         Assert.False(resultado.Exito);
-        Assert.Contains("identificación", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("identificación", (string)resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -531,32 +567,37 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
-        var productosEsperados = new List<ProductoRequerimientoAffinityDto>
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
         {
-            new()
+            Exito = true,
+            Mensaje = "Productos obtenidos exitosamente",
+            Productos = new List<ProductoRequerimientoItemDto>
             {
-                ProductName = "Plan Básico",
-                ClientId = 123,
-                StartDate = "2024-01-01",
-                EndDate = "2024-12-31",
-                ContractId = 456,
-                CertificateNumber = "CERT-123"
-            },
-            new()
-            {
-                ProductName = "Plan Premium",
-                ClientId = 123,
-                StartDate = "2024-06-01",
-                EndDate = "2025-05-31",
-                ContractId = 789,
-                CertificateNumber = "CERT-456"
+                new()
+                {
+                    Plan = "Plan Básico",
+                    ClientId = 123,
+                    StartDate = "2024-01-01",
+                    EndDate = "2024-12-31",
+                    ContractId = 456,
+                    CertificateNumber = "CERT-123"
+                },
+                new()
+                {
+                    Plan = "Plan Premium",
+                    ClientId = 123,
+                    StartDate = "2024-06-01",
+                    EndDate = "2025-05-31",
+                    ContractId = 789,
+                    CertificateNumber = "CERT-456"
+                }
             }
         };
 
         var parametros = (idCompania, identificacion);
         _mockObtenerProductosRequerimientoCasoDeUso
             .Setup(c => c.EjecutarAsync(parametros, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(productosEsperados);
+            .ReturnsAsync(resultadoUseCase);
 
         var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", idCompania);
         var propiedadIdentificacion = request.GetType().GetProperty("Identificacion");
@@ -567,9 +608,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
 
         Assert.True(resultado.Exito);
         Assert.Equal(2, resultado.Productos.Count);
-        Assert.Equal(productosEsperados[0].ProductName, resultado.Productos[0].Plan);
-        Assert.Equal(productosEsperados[0].ClientId, resultado.Productos[0].ClientId);
-        Assert.Equal(productosEsperados[1].ProductName, resultado.Productos[1].Plan);
+        Assert.Equal("Plan Básico", (string)resultado.Productos[0].Plan);
+        Assert.Equal(123, (int)resultado.Productos[0].ClientId);
+        Assert.Equal("Plan Premium", (string)resultado.Productos[1].Plan);
     }
 
     [Fact]
@@ -577,10 +618,16 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     {
         const string idCompania = "9";
         const string identificacion = "1306753698";
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
+        {
+            Exito = true,
+            Mensaje = "Productos obtenidos exitosamente"
+        };
+
         var parametros = (idCompania, identificacion);
         _mockObtenerProductosRequerimientoCasoDeUso
             .Setup(c => c.EjecutarAsync(parametros, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<ProductoRequerimientoAffinityDto>());
+            .ReturnsAsync(resultadoUseCase);
 
         var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", idCompania);
         var propiedadIdentificacion = request.GetType().GetProperty("Identificacion");

@@ -177,7 +177,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { CLAVE_LOG_IDENTIFICACION, identificacion },
                     { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener productos de requerimiento desde Conexion Externa (gRPC).", ex);
         }
         catch (Exception ex)
         {
@@ -189,7 +189,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { CLAVE_LOG_ID_COMPANIA, idCompania },
                     { CLAVE_LOG_IDENTIFICACION, identificacion }
                 });
-            throw;
+            throw new ErrorOperacionException("Error inesperado al obtener productos de requerimiento desde Conexion Externa.", ex);
         }
     }
 
@@ -215,7 +215,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { CLAVE_LOG_TYPE_REQUIREMENT_ID, request.TypeRequirementId },
                     { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al generar requerimiento desde Conexion Externa (gRPC).", ex);
         }
         catch (Exception ex)
         {
@@ -229,7 +229,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { CLAVE_LOG_CLIENT_ID, request.ClientId },
                     { CLAVE_LOG_TYPE_REQUIREMENT_ID, request.TypeRequirementId }
                 });
-            throw;
+            throw new ErrorOperacionException("Error inesperado al generar requerimiento desde Conexion Externa.", ex);
         }
     }
 }
