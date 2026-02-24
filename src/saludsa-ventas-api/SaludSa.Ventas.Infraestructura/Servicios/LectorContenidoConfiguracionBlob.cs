@@ -1,7 +1,7 @@
 using Azure.Storage.Blobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
-using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Core.Servicios;
 
@@ -48,7 +48,6 @@ public class LectorContenidoConfiguracionBlob : ILectorContenidoConfiguracion
 {
     private readonly IServicioKeyVault _servicioKeyVault;
     private readonly ConfiguracionNuevaVentaBlobOpciones _opciones;
-    private readonly ILoggerPort _logger;
     private BlobContainerClient? _containerClient;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
 
@@ -57,12 +56,10 @@ public class LectorContenidoConfiguracionBlob : ILectorContenidoConfiguracion
     /// </summary>
     public LectorContenidoConfiguracionBlob(
         IServicioKeyVault servicioKeyVault,
-        IOptions<ConfiguracionNuevaVentaBlobOpciones> opciones,
-        ILoggerPort logger)
+        IOptions<ConfiguracionNuevaVentaBlobOpciones> opciones)
     {
         _servicioKeyVault = servicioKeyVault ?? throw new ArgumentNullException(nameof(servicioKeyVault));
         _opciones = opciones?.Value ?? throw new ArgumentNullException(nameof(opciones));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <inheritdoc />
@@ -117,15 +114,8 @@ public class LectorContenidoConfiguracionBlob : ILectorContenidoConfiguracion
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error al obtener el cliente de Blob Storage para configuraciones de Nueva Venta",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Contenedor", _opciones.NombreContenedor },
-                    { "Secreto", _opciones.NombreSecretoConnectionString }
-                });
-            throw;
+            var mensaje = $"Error al obtener el cliente de Blob Storage para configuraciones de Nueva Venta. Contenedor: {_opciones.NombreContenedor}, Secreto: {_opciones.NombreSecretoConnectionString}.";
+            throw new ErrorOperacionException(mensaje, ex);
         }
         finally
         {
