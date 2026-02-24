@@ -51,11 +51,22 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
             var snapshot = CapturarSnapshotEntradas(eventData.Context);
             if (snapshot.Count > 0)
             {
-                _ = Task.Run(async () =>
+                if (_runAuditoriaEnSegundoPlano)
                 {
-                    try { await ProcesarCambiosDesdeSnapshotAsync(snapshot); }
+                    _ = Task.Run(async () =>
+                    {
+                        try { await ProcesarCambiosDesdeSnapshotAsync(snapshot); }
+                        catch { /* Fallo silencioso */ }
+                    }, cancellationToken);
+                }
+                else
+                {
+                    try
+                    {
+                        await ProcesarCambiosDesdeSnapshotAsync(snapshot);
+                    }
                     catch { /* Fallo silencioso */ }
-                }, cancellationToken);
+                }
             }
         }
 

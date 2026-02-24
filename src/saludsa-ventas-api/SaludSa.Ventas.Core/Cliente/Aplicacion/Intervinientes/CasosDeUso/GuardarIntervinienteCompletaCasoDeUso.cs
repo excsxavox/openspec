@@ -469,7 +469,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 Nombres = request.Nombres,
                 Apellidos = request.Apellidos,
                 Correo = request.Correo,
-                Telefonos = request.Telefonos
+                Telefonos = request.Telefonos ?? string.Empty
             };
 
             contacto.Actualizar(configuracionContacto, usuarioAuditoria);
