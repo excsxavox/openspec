@@ -21,6 +21,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
     private readonly IObtenerUsuariosPorLugaresCasoDeUso _obtenerUsuariosPorLugaresCasoDeUso;
     private readonly IObtenerUsuariosPorPerfilYLugaresCasoDeUso _obtenerUsuariosPorPerfilYLugaresCasoDeUso;
+    private readonly ObtenerLugarPorIdAffinityCasoDeUso _obtenerLugarPorIdAffinityCasoDeUso;
 
     /// <summary>
     /// Constructor del controlador de consultas de usuario
@@ -29,6 +30,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     /// <param name="obtenerUsuarioCasoDeUso">Caso de uso para obtener usuario por ID</param>
     /// <param name="obtenerUsuariosPorLugaresCasoDeUso">Caso de uso para obtener usuarios por lugares</param>
     /// <param name="obtenerUsuariosPorPerfilYLugaresCasoDeUso">Caso de uso para obtener usuarios por perfil y lugares</param>
+    /// <param name="obtenerLugarPorIdAffinityCasoDeUso">Caso de uso para resolver IdAffinity (zonificación) a IdLugar (Guid)</param>
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
     /// <param name="auditoria">Servicio de auditoría</param>
     public UsuarioConsultaControlador(
@@ -36,6 +38,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
         IObtenerUsuariosPorLugaresCasoDeUso obtenerUsuariosPorLugaresCasoDeUso,
         IObtenerUsuariosPorPerfilYLugaresCasoDeUso obtenerUsuariosPorPerfilYLugaresCasoDeUso,
+        ObtenerLugarPorIdAffinityCasoDeUso obtenerLugarPorIdAffinityCasoDeUso,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria)
         : base(loggerEventGrid, auditoria)
@@ -44,6 +47,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
         _obtenerUsuariosPorLugaresCasoDeUso = obtenerUsuariosPorLugaresCasoDeUso;
         _obtenerUsuariosPorPerfilYLugaresCasoDeUso = obtenerUsuariosPorPerfilYLugaresCasoDeUso;
+        _obtenerLugarPorIdAffinityCasoDeUso = obtenerLugarPorIdAffinityCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerLugarPorIdAffinityCasoDeUso));
     }
 
     /// <summary>
@@ -273,7 +277,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     /// </summary>
     /// <param name="idCompania">ID de la compañía (opcional, si no viene se toma del token)</param>
     /// <param name="idPerfil">ID del perfil para filtrar usuarios</param>
-    /// <param name="idLugares">Lista de IDs de lugares para filtrar usuarios</param>
+    /// <param name="idLugares">Lista de IDs de lugares: acepta Guid o IdAffinity (numérico) enviado por zonificación en el frontend</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de usuarios con idUsuario, idAffinity, nombres y apellidos que tienen el perfil y pertenecen a los lugares especificados</returns>
     /// <response code="200">Usuarios obtenidos exitosamente</response>
@@ -286,7 +290,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     public async Task<IActionResult> ObtenerPorPerfilYLugares(
         [FromQuery] Guid? idCompania = null,
         [FromQuery] Guid idPerfil = default,
-        [FromQuery] List<Guid>? idLugares = null,
+        [FromQuery] List<string>? idLugares = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -300,11 +304,14 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
                 return this.BadRequest("El idPerfil es requerido y debe ser un GUID válido", "Parámetro 'idPerfil' inválido");
             }
 
+            // Resolver idLugares: el frontend de zonificación envía IdAffinity (numérico); el API trabaja con Guid. Aceptamos ambos.
+            var idLugaresGuid = await ResolverIdLugaresAsync(idLugares, cancellationToken);
+
             // Crear solicitud
             var solicitud = new ObtenerUsuariosPorPerfilYLugaresSolicitud(
                 IdPerfil: idPerfil,
                 IdCompania: idCompania,
-                IdLugares: idLugares ?? new List<Guid>()
+                IdLugares: idLugaresGuid
             );
 
             var resultado = await _obtenerUsuariosPorPerfilYLugaresCasoDeUso.EjecutarAsync(
@@ -324,5 +331,51 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
             _loggerEventGrid.Error("Error al obtener usuarios por perfil y lugares", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener usuarios por perfil y lugares");
         }
+    }
+
+    /// <summary>
+    /// Convierte la lista de idLugares (strings) a List&lt;Guid&gt;.
+    /// Acepta valores como Guid o como IdAffinity (numérico) enviados por zonificación en el frontend; en ese caso los resuelve a IdLugar (Guid).
+    /// </summary>
+    private async Task<List<Guid>> ResolverIdLugaresAsync(List<string>? idLugares, CancellationToken cancellationToken)
+    {
+        if (idLugares == null || idLugares.Count == 0)
+        {
+            return new List<Guid>();
+        }
+
+        var resultado = new List<Guid>();
+        var idsAgregados = new HashSet<Guid>();
+
+        foreach (var valor in idLugares)
+        {
+            if (string.IsNullOrWhiteSpace(valor))
+            {
+                continue;
+            }
+
+            // Si es un Guid válido, usarlo directamente
+            if (Guid.TryParse(valor, out var guid) && guid != Guid.Empty)
+            {
+                if (idsAgregados.Add(guid))
+                {
+                    resultado.Add(guid);
+                }
+
+                continue;
+            }
+
+            // Si es un número (IdAffinity de zonificación), resolver a IdLugar
+            if (int.TryParse(valor, out var idAffinity) && idAffinity > 0)
+            {
+                var lugar = await _obtenerLugarPorIdAffinityCasoDeUso.EjecutarAsync(idAffinity, cancellationToken);
+                if (lugar != null && idsAgregados.Add(lugar.IdLugar))
+                {
+                    resultado.Add(lugar.IdLugar);
+                }
+            }
+        }
+
+        return resultado;
     }
 }

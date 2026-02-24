@@ -1,6 +1,7 @@
 using Moq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using System.Security.Claims;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
@@ -60,11 +61,17 @@ public class UsuarioControladorPruebasUnitarias
             _mockServicioPerfilUsuario.Object,
             jerarquiaHelper);
 
+        var mockLoggerLugar = new Mock<ILogger<ObtenerLugarPorIdAffinityCasoDeUso>>();
+        var obtenerLugarPorIdAffinityCasoDeUso = new ObtenerLugarPorIdAffinityCasoDeUso(
+            mockLugarRepositorio.Object,
+            mockLoggerLugar.Object);
+
         _controlador = new UsuarioConsultaControlador(
             _listarUsuariosCasoDeUso,
             _obtenerUsuarioCasoDeUso,
             _mockObtenerUsuariosPorLugaresCasoDeUso.Object,
             _mockObtenerUsuariosPorPerfilYLugaresCasoDeUso.Object,
+            obtenerLugarPorIdAffinityCasoDeUso,
             _mockLogger.Object,
             _mockAuditoria.Object);
 
@@ -90,7 +97,8 @@ public class UsuarioControladorPruebasUnitarias
         // Arrange
         var idCompania = Guid.NewGuid();
         var idPerfil = Guid.NewGuid();
-        var idLugares = new List<Guid> { Guid.NewGuid(), Guid.NewGuid() };
+        var idLugaresGuid = new List<Guid> { Guid.NewGuid(), Guid.NewGuid() };
+        var idLugares = idLugaresGuid.ConvertAll(g => g.ToString());
         var idUsuarioAutenticado = Guid.Parse(_controlador.ControllerContext.HttpContext.User.FindFirst("sub")!.Value);
 
         var usuariosEsperados = new List<UsuarioJerarquiaRespuesta>
@@ -113,7 +121,7 @@ public class UsuarioControladorPruebasUnitarias
                 It.Is<ObtenerUsuariosPorPerfilYLugaresSolicitud>(s =>
                     s.IdCompania == idCompania &&
                     s.IdPerfil == idPerfil &&
-                    s.IdLugares.Count == idLugares.Count),
+                    s.IdLugares.Count == idLugaresGuid.Count),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(usuariosEsperados);
 
@@ -137,7 +145,7 @@ public class UsuarioControladorPruebasUnitarias
     {
         // Arrange
         var idCompania = Guid.NewGuid();
-        var idLugares = new List<Guid> { Guid.NewGuid() };
+        var idLugares = new List<string> { Guid.NewGuid().ToString() };
 
         // Act
         var resultado = await _controlador.ObtenerPorPerfilYLugares(
@@ -162,7 +170,7 @@ public class UsuarioControladorPruebasUnitarias
     {
         // Arrange
         var idPerfil = Guid.NewGuid();
-        var idLugares = new List<Guid> { Guid.NewGuid() };
+        var idLugares = new List<string> { Guid.NewGuid().ToString() };
         var idUsuarioAutenticado = Guid.Parse(_controlador.ControllerContext.HttpContext.User.FindFirst("sub")!.Value);
 
         var usuariosEsperados = new List<UsuarioJerarquiaRespuesta>();
@@ -173,7 +181,7 @@ public class UsuarioControladorPruebasUnitarias
                 It.Is<ObtenerUsuariosPorPerfilYLugaresSolicitud>(s =>
                     s.IdCompania == null &&
                     s.IdPerfil == idPerfil &&
-                    s.IdLugares.Count == idLugares.Count),
+                    s.IdLugares.Count == 1),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(usuariosEsperados);
 
@@ -196,7 +204,7 @@ public class UsuarioControladorPruebasUnitarias
         // Arrange
         var idCompania = Guid.NewGuid();
         var idPerfil = Guid.NewGuid();
-        var idLugares = new List<Guid> { Guid.NewGuid() };
+        var idLugares = new List<string> { Guid.NewGuid().ToString() };
         var idUsuarioAutenticado = Guid.Parse(_controlador.ControllerContext.HttpContext.User.FindFirst("sub")!.Value);
         var excepcion = new InvalidOperationException("Error de operación");
 
@@ -229,7 +237,7 @@ public class UsuarioControladorPruebasUnitarias
         // Arrange
         var idCompania = Guid.NewGuid();
         var idPerfil = Guid.NewGuid();
-        var idLugares = new List<Guid> { Guid.NewGuid() };
+        var idLugares = new List<string> { Guid.NewGuid().ToString() };
         var idUsuarioAutenticado = Guid.Parse(_controlador.ControllerContext.HttpContext.User.FindFirst("sub")!.Value);
         var excepcion = new Exception("Error inesperado");
 
