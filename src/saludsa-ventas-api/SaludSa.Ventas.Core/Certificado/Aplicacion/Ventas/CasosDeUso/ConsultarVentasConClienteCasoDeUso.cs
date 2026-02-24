@@ -764,7 +764,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             LoggingHelper.LogWarning(_loggerEventGrid, "Catálogos no devolvió zonas, usando servicio de usuarios como fallback",
                 ("SponsorId", sponsorId.ToString()),
                 ("TotalZonas", idsZonas.Count.ToString()));
-            var zonasConRuta = await _servicioUsuarios.ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken);
+            var zonasConRuta = await _servicioUsuarios.ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken)
+                ?? new Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>();
             nombresZonasDict = zonasConRuta.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Nombre ?? string.Empty);
             foreach (var kvp in zonasConRuta.Where(k => !string.IsNullOrWhiteSpace(k.Value.RutaJerarquia)))
             {
@@ -775,7 +776,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         // Siempre obtener la ruta de jerarquía desde Usuarios (el catálogo no la expone) para que zonificacion llegue en la respuesta
         if (idsZonas.Count > 0)
         {
-            var zonasConRuta = await _servicioUsuarios.ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken);
+            var zonasConRuta = await _servicioUsuarios.ObtenerZonasConRutaAsync(idsZonas, idCompania, cancellationToken)
+                ?? new Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>();
             foreach (var kvp in zonasConRuta.Where(k => !string.IsNullOrWhiteSpace(k.Value.RutaJerarquia)))
             {
                 rutasZonasDict[kvp.Key] = kvp.Value.RutaJerarquia!;
@@ -792,7 +794,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             LoggingHelper.LogWarning(_loggerEventGrid, "Catálogos no devolvió lugares, usando servicio de usuarios como fallback",
                 ("SponsorId", sponsorId.ToString()),
                 ("TotalLugares", idsLugares.Count.ToString()));
-            nombresLugaresDict = await _servicioUsuarios.ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken);
+            nombresLugaresDict = await _servicioUsuarios.ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken)
+                ?? new Dictionary<Guid, string>();
         }
 
         return (nombresZonasDict, rutasZonasDict, nombresLugaresDict);

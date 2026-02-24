@@ -241,7 +241,7 @@ public class ExportarVentasExcelServicioPruebasUnitarias
             Zonificacion: new ZonificacionVentaDto(idJerarquia, "Zona", null),
             IdLugar: idLugar,
             NombreLugar: "Sucursal Central",
-            Lugar: new LugarVentaDto(idLugar, "Sucursal Central", idJerarquia, "Zona"),
+            Lugar: new LugarVentaDto(idLugar, "Sucursal Central", idJerarquia, "Zona", null),
             Sucursal: "Sucursal Central",
             NumeroCertificado: null,
             CantidadDocumentos: 0);
@@ -291,7 +291,7 @@ public class ExportarVentasExcelServicioPruebasUnitarias
             Zonificacion: new ZonificacionVentaDto(idJerarquia, "Zona", null),
             IdLugar: idLugar,
             NombreLugar: "Sucursal",
-            Lugar: new LugarVentaDto(idLugar, "Sucursal", idJerarquia, "Zona"),
+            Lugar: new LugarVentaDto(idLugar, "Sucursal", idJerarquia, "Zona", null),
             Sucursal: "Sucursal",
             NumeroCertificado: null,
             CantidadDocumentos: 0);
