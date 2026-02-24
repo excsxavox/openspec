@@ -286,7 +286,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         var tipoContenido = resultado.TipoContenido ?? string.Empty;
         var contenidoStr = System.Text.Encoding.UTF8.GetString(resultado.Contenido);
 
-        if (tipoContenido.IndexOf("application/json", StringComparison.OrdinalIgnoreCase) >= 0)
+        if (tipoContenido.Contains("application/json", StringComparison.OrdinalIgnoreCase))
         {
             var wrapper = JsonSerializer.Deserialize<RespuestaGetFileNameDigitalizacion>(
                 contenidoStr,
@@ -312,7 +312,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         var tipoContenido = resultado.TipoContenido ?? string.Empty;
         var contenidoStr = System.Text.Encoding.UTF8.GetString(resultado.Contenido);
 
-        if (tipoContenido.IndexOf("application/json", StringComparison.OrdinalIgnoreCase) >= 0)
+        if (tipoContenido.Contains("application/json", StringComparison.OrdinalIgnoreCase))
         {
             var wrapper = JsonSerializer.Deserialize<RespuestaGetFileNameDigitalizacion>(
                 contenidoStr,
