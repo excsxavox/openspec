@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -61,7 +62,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar documentos", ex);
         }
     }
 
@@ -94,7 +95,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar todos los documentos", ex);
         }
     }
 
@@ -117,7 +118,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener documento por ID", ex);
         }
     }
 
@@ -139,7 +140,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener documento por ID con tracking", ex);
         }
     }
 
@@ -164,7 +165,39 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener documentos por IdVentas", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, List<Documento>>> ObtenerPorIdsVentasAsync(
+        IReadOnlyList<Guid> idsVentas,
+        CancellationToken cancellationToken = default)
+    {
+        if (idsVentas == null || idsVentas.Count == 0)
+        {
+            return new Dictionary<Guid, List<Documento>>();
+        }
+
+        try
+        {
+            var documentos = await _contexto.Documentos
+                .AsNoTracking()
+                .Where(d => idsVentas.Contains(d.IdVentas) && d.Activo)
+                .OrderByDescending(d => d.FechaCreacion)
+                .ToListAsync(cancellationToken);
+
+            return documentos
+                .GroupBy(d => d.IdVentas)
+                .ToDictionary(g => g.Key, g => g.ToList());
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener documentos por IdsVentas",
+                ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            throw new ErrorOperacionException("Error al obtener documentos por IdsVentas", ex);
         }
     }
 
@@ -187,7 +220,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al crear documento", ex);
         }
     }
 
@@ -211,7 +244,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al actualizar documento", ex);
         }
     }
 
@@ -236,7 +269,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                     { ClaveLogMensaje, ex.Message },
                     { "NumeroCertificado", numeroCertificado }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener documento por numero de certificado", ex);
         }
     }
 

@@ -8,53 +8,60 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
 /// <summary>
 /// Helper compartido para métodos relacionados con la preparación de datos de bienes para Affinity.
-/// Reduce duplicidad entre RegistroAffinityCasoDeUso y EnriquecerCertificadoRequestDesdeVentaServicio.
 /// </summary>
 public static class DatosBienesAffinityHelper
 {
     /// <summary>
-    /// Construye la dirección completa desde los campos del inmueble
+    /// Construye la dirección asegurada concatenando todos los campos del inmueble (en mayúsculas, separados por espacio).
+    /// Campos incluidos (en este orden): CallePrincipal, CalleSecundaria, Sector, NombreConjunto, NumeroManzana, NumeroCasa.
+    /// Solo se incluyen valores no vacíos. Usado por registro Affinity y por certificado (dirección asegurada).
     /// </summary>
     public static string ConstruirDireccionDesdeInmueble(Certificado.Entidades.Inmueble inmueble)
     {
         var partesDireccion = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
-        {
             partesDireccion.Add(inmueble.CallePrincipal.Trim());
-        }
 
         if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
-        {
             partesDireccion.Add(inmueble.CalleSecundaria.Trim());
-        }
 
         if (!string.IsNullOrWhiteSpace(inmueble.Sector))
-        {
             partesDireccion.Add(inmueble.Sector.Trim());
-        }
 
         if (!string.IsNullOrWhiteSpace(inmueble.NombreConjunto))
-        {
             partesDireccion.Add(inmueble.NombreConjunto.Trim());
-        }
 
         if (!string.IsNullOrWhiteSpace(inmueble.NumeroManzana))
-        {
-            partesDireccion.Add($"Mzna. {inmueble.NumeroManzana.Trim()}");
-        }
+            partesDireccion.Add(inmueble.NumeroManzana.Trim());
 
         if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
-        {
-            partesDireccion.Add($"Casa {inmueble.NumeroCasa.Trim()}");
-        }
+            partesDireccion.Add(inmueble.NumeroCasa.Trim());
 
         if (partesDireccion.Count == 0)
-        {
-            return "Dirección no especificada";
-        }
+            return "DIRECCIÓN NO ESPECIFICADA";
 
-        return string.Join(", ", partesDireccion);
+        return string.Join(" ", partesDireccion).ToUpperInvariant();
+    }
+
+    /// <summary>
+    /// Construye la dirección asegurada para el certificado: formato completo (CallePrincipal, NumeroCasa, Sector, CalleSecundaria) con " Y ".
+    /// Si el resultado es solo texto de placeholders (ej. "CALLE PRINCIPAL Y SECUNDARIA Y SECTOR"), retorna "DIRECCIÓN NO ESPECIFICADA".
+    /// </summary>
+    public static string ConstruirDireccionAseguradaParaCertificado(Certificado.Entidades.Inmueble inmueble)
+    {
+        var direccion = ConstruirDireccionCompleta(inmueble);
+        return EsTextoPlaceholderDireccion(direccion) ? "DIRECCIÓN NO ESPECIFICADA" : direccion;
+    }
+
+    private static bool EsTextoPlaceholderDireccion(string direccion)
+    {
+        if (string.IsNullOrWhiteSpace(direccion)) return true;
+        var n = direccion.Trim().ToUpperInvariant();
+        return n == "CALLE PRINCIPAL SECUNDARIA SECTOR"
+            || n == "CALLE PRINCIPAL Y SECUNDARIA Y SECTOR"
+            || n == "CALLE PRINCIPAL Y SECTOR"
+            || n == "CALLE PRINCIPAL SECUNDARIA";
     }
 
     /// <summary>

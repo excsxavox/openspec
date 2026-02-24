@@ -5,6 +5,7 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -202,9 +203,10 @@ public class ServicioUsuarios : IServicioUsuarios
     }
 
     /// <summary>
-    /// Obtiene información de múltiples usuarios/vendedores por sus IDs mediante gRPC
+    /// Obtiene información de múltiples usuarios/vendedores por sus IDs mediante gRPC.
+    /// Incluye Usuario (correo) para detalle en reportes e integraciones.
     /// </summary>
-    public async Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)>> ObtenerInformacionUsuariosAsync(
+    public async Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>> ObtenerInformacionUsuariosAsync(
         IEnumerable<Guid> idsUsuarios,
         Guid? idCompania,
         CancellationToken cancellationToken = default)
@@ -220,10 +222,10 @@ public class ServicioUsuarios : IServicioUsuarios
         if (idsUsuariosList.Count == 0)
         {
             _loggerEventGrid.Info("No hay usuarios para consultar", new Dictionary<string, string>());
-            return new Dictionary<Guid, (string?, string?)>();
+            return new Dictionary<Guid, (string?, string?, string?)>();
         }
 
-        var usuariosDict = new Dictionary<Guid, (string?, string?)>();
+        var usuariosDict = new Dictionary<Guid, (string?, string?, string?)>();
 
         // Consultar cada usuario individualmente usando gRPC
         var tareasUsuarios = idsUsuariosList.Select(async idUsuario =>
@@ -239,7 +241,7 @@ public class ServicioUsuarios : IServicioUsuarios
         return usuariosDict;
     }
 
-    private async Task<(Guid idUsuario, (string? nombreCompleto, string? numeroIdentificacion) info)> ObtenerInformacionUsuarioPorGrpcAsync(
+    private async Task<(Guid idUsuario, (string? nombreCompleto, string? numeroIdentificacion, string? usuario) info)> ObtenerInformacionUsuarioPorGrpcAsync(
         Guid idUsuario,
         CancellationToken cancellationToken)
     {
@@ -258,7 +260,7 @@ public class ServicioUsuarios : IServicioUsuarios
                 {
                     { ClaveLogIdUsuario, idUsuario.ToString() }
                 });
-                return (idUsuario, ((string?)null, (string?)null));
+                return (idUsuario, ((string?)null, (string?)null, (string?)null));
             }
 
             var nombreCompleto = !string.IsNullOrWhiteSpace(respuesta.Nombre) && !string.IsNullOrWhiteSpace(respuesta.Apellido)
@@ -269,14 +271,19 @@ public class ServicioUsuarios : IServicioUsuarios
                 ? respuesta.Documento
                 : null;
 
+            var usuario = !string.IsNullOrWhiteSpace(respuesta.Correo)
+                ? respuesta.Correo
+                : null;
+
             _loggerEventGrid.Info("Usuario obtenido exitosamente por gRPC", new Dictionary<string, string>
             {
                 { ClaveLogIdUsuario, idUsuario.ToString() },
                 { "NombreCompleto", nombreCompleto ?? "null" },
-                { "Identificacion", numeroIdentificacion ?? "null" }
+                { "Identificacion", numeroIdentificacion ?? "null" },
+                { "Usuario", usuario ?? "null" }
             });
 
-            return (idUsuario, (nombreCompleto, numeroIdentificacion));
+            return (idUsuario, (nombreCompleto, numeroIdentificacion, usuario));
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
@@ -290,21 +297,60 @@ public class ServicioUsuarios : IServicioUsuarios
                 });
         }
         
-        return (idUsuario, ((string?)null, (string?)null));
+        return (idUsuario, ((string?)null, (string?)null, (string?)null));
     }
 
-
+    /// <inheritdoc />
+    public async Task<ContextoZonaUsuarioDto> ObtenerContextoZonaUsuarioAsync(
+        Guid idUsuario,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuesta = await _usuariosGrpcClient.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
+            return new ContextoZonaUsuarioDto(
+                respuesta.IdZona,
+                respuesta.EsUltimoNivel,
+                respuesta.IdsZonasVisibles);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Unimplemented || ex.StatusCode == StatusCode.Unavailable)
+        {
+            // API Usuarios sin implementar el método o no disponible: fallback a "solo sus ventas" (último nivel)
+            _loggerEventGrid.Warning(
+                "ObtenerContextoZonaUsuario no disponible en API Usuarios; se aplica filtro por IdVendedor (solo ventas del usuario)",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdUsuario, idUsuario.ToString() },
+                    { "StatusCode", ex.StatusCode.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return new ContextoZonaUsuarioDto(Guid.Empty, EsUltimoNivel: true, IdsZonasVisibles: Array.Empty<Guid>());
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener contexto de zona del usuario",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdUsuario, idUsuario.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
 
     private void LogResumenUsuariosObtenidos(
         List<Guid> idsUsuariosList,
-        Dictionary<Guid, (string?, string?)> usuariosDict)
+        Dictionary<Guid, (string?, string?, string?)> usuariosDict)
     {
         _loggerEventGrid.Info("Información de usuarios obtenida por gRPC", new Dictionary<string, string>
         {
             { "TotalUsuariosSolicitados", idsUsuariosList.Count.ToString() },
             { "TotalUsuariosObtenidos", usuariosDict.Count.ToString() },
             { "UsuariosConNombre", usuariosDict.Count(kvp => !string.IsNullOrWhiteSpace(kvp.Value.Item1)).ToString() },
-            { "UsuariosConIdentificacion", usuariosDict.Count(kvp => !string.IsNullOrWhiteSpace(kvp.Value.Item2)).ToString() }
+            { "UsuariosConIdentificacion", usuariosDict.Count(kvp => !string.IsNullOrWhiteSpace(kvp.Value.Item2)).ToString() },
+            { "UsuariosConCorreo", usuariosDict.Count(kvp => !string.IsNullOrWhiteSpace(kvp.Value.Item3)).ToString() }
         });
     }
 }

@@ -1456,17 +1456,46 @@ public class CrearVentaConClienteCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var configuracion = new Contacto.ContactoConfiguracion
+        var identificacion = contactoRequest.Identificacion?.Trim() ?? string.Empty;
+
+        // Evitar duplicado por índice único (IdClientes + Identificacion): si ya existe, actualizar
+        var existentes = await _contactoRepositorio.ConsultarTodosAsync(
+            cliente.IdClientes,
+            new ConsultarContactosFiltros(Identificacion: identificacion),
+            cancellationToken);
+        var contactoExistente = existentes.FirstOrDefault(c => c.Identificacion == identificacion);
+
+        if (contactoExistente != null)
         {
-            IdCatTipoContacto = contactoRequest.IdCatTipoContacto,
-            Identificacion = contactoRequest.Identificacion,
-            Nombres = contactoRequest.Nombres,
-            Apellidos = contactoRequest.Apellidos,
-            Correo = contactoRequest.Correo,
-            Telefonos = contactoRequest.Telefonos
+            var conTracking = await _contactoRepositorio.ObtenerPorIdConTrackingAsync(contactoExistente.IdContactos, cancellationToken);
+            if (conTracking != null)
+            {
+                var configuracion = new Contacto.ContactoConfiguracion
+                {
+                    IdCatTipoContacto = contactoRequest.IdCatTipoContacto ?? string.Empty,
+                    Identificacion = identificacion,
+                    Nombres = contactoRequest.Nombres ?? string.Empty,
+                    Apellidos = contactoRequest.Apellidos ?? string.Empty,
+                    Correo = contactoRequest.Correo ?? string.Empty,
+                    Telefonos = contactoRequest.Telefonos ?? string.Empty
+                };
+                conTracking.Actualizar(configuracion, usuarioAuditoria);
+                await _contactoRepositorio.ActualizarAsync(conTracking, cancellationToken);
+            }
+            return;
+        }
+
+        var configuracionNuevo = new Contacto.ContactoConfiguracion
+        {
+            IdCatTipoContacto = contactoRequest.IdCatTipoContacto ?? string.Empty,
+            Identificacion = identificacion,
+            Nombres = contactoRequest.Nombres ?? string.Empty,
+            Apellidos = contactoRequest.Apellidos ?? string.Empty,
+            Correo = contactoRequest.Correo ?? string.Empty,
+            Telefonos = contactoRequest.Telefonos ?? string.Empty
         };
-        
-        var contacto = new Contacto(cliente.IdClientes, configuracion, usuarioAuditoria);
+
+        var contacto = new Contacto(cliente.IdClientes, configuracionNuevo, usuarioAuditoria);
 
         await _contactoRepositorio.CrearAsync(contacto, cancellationToken);
     }
@@ -1682,26 +1711,6 @@ public class CrearVentaConClienteCasoDeUso
                 IdIntervinienteFacturacion: facturacionInfo.IdInterviniente,
                 CamposFaltantesParaVenta: null,
                 Mensaje: "Clientes procesados exitosamente. No se creó venta porque no se proporcionaron los datos necesarios."));
-    }
-
-    private static Resultado<CrearVentaConClienteResponse> CrearRespuestaConCamposFaltantes(
-        ClienteInfo contratanteInfo,
-        ClienteInfo titularInfo,
-        ClienteInfo facturacionInfo,
-        List<string> camposFaltantes)
-    {
-        var mensaje = $"Clientes procesados exitosamente. Para crear la venta, faltan los siguientes campos obligatorios: {string.Join(", ", camposFaltantes)}";
-
-        return Resultado<CrearVentaConClienteResponse>.Exito(
-            new CrearVentaConClienteResponse(
-                Venta: null,
-                ClienteCreado: contratanteInfo.ClienteCreado || titularInfo.ClienteCreado || facturacionInfo.ClienteCreado,
-                ClienteActualizado: false, // Nunca se actualiza
-                IdClienteContratante: contratanteInfo.IdCliente,
-                IdClienteTitular: titularInfo.IdCliente,
-                IdIntervinienteFacturacion: facturacionInfo.IdInterviniente,
-                CamposFaltantesParaVenta: camposFaltantes,
-                Mensaje: mensaje));
     }
 
     private static Resultado<CrearVentaConClienteResponse> CrearRespuestaExito(

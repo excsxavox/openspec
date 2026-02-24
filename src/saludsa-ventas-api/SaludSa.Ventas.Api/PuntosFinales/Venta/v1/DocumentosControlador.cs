@@ -64,12 +64,10 @@ public class DocumentosControlador : VentasControladorBase
                 StatusCode = 503
             };
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "obtener documento PDF");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "obtener documento PDF");
             return ManejarErrorGeneral(ex, "obtener documento PDF por IdVentas",
                 new Dictionary<string, string> { { "IdVentas", idVentas.ToString() } });
         }

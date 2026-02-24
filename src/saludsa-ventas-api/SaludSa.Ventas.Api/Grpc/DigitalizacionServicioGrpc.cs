@@ -10,8 +10,9 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
+using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using System.Globalization;
 
 namespace SaludSa.Ventas.Api.Grpc;
@@ -25,23 +26,20 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
     private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
-    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
-    private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly DependenciasDigitalizacionGrpc _dependencias;
 
     public DigitalizacionServicioGrpc(
         ConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
         CrearDocumentoCasoDeUso crearDocumentoCasoDeUso,
         EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso,
-        IIntervinienteRepositorio intervinienteRepositorio,
-        IClienteRepositorio clienteRepositorio)
+        DependenciasDigitalizacionGrpc dependencias)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
         _crearDocumentoCasoDeUso = crearDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(crearDocumentoCasoDeUso));
         _eliminarDocumentoCasoDeUso = eliminarDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(eliminarDocumentoCasoDeUso));
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _dependencias = dependencias ?? throw new ArgumentNullException(nameof(dependencias));
     }
 
     public override async Task<ConsultarDigitalizacionRespuesta> ConsultarDigitalizacion(
@@ -52,7 +50,23 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         {
             var idsClientes = await ObtenerIdsClientesSiExisteAsync(request, context.CancellationToken);
             var (fechaDesde, fechaHasta) = ParsearFechas(request);
-            var consultarVentasRequest = ConstruirRequestConsulta(request, idsClientes, fechaDesde, fechaHasta);
+
+            // Resolver filtro de estado: solo los que envía el front. Se usa IdsCatEstado con código y GUID para cubrir ambos casos en Ventas.IdCatEstado.
+            string? idCatEstado = null;
+            List<string>? idsCatEstado = null;
+            var codigosEstado = ObtenerCodigosEstadoDesdeRequestGrpc(request);
+            if (codigosEstado.Count > 0)
+            {
+                idsCatEstado = await _dependencias.ServicioCatalogos.ObtenerValoresEstadoParaFiltroAsync(
+                    "ESTADO", codigosEstado, context.CancellationToken);
+                if (idsCatEstado.Count == 0)
+                {
+                    throw new RpcException(new Status(StatusCode.FailedPrecondition,
+                        $"No se pudo resolver ningún estado desde el catálogo. Códigos enviados: {string.Join(", ", codigosEstado)}"));
+                }
+            }
+
+            var consultarVentasRequest = ConstruirRequestConsulta(request, idsClientes, fechaDesde, fechaHasta, idCatEstado, idsCatEstado);
             var idCompania = ObtenerIdCompania(request);
 
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
@@ -61,6 +75,11 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
                 request.Pagina > 0 ? request.Pagina : null,
                 request.TamanoPagina > 0 ? request.TamanoPagina : null,
                 context.CancellationToken);
+
+            var ventasEnriquecidas = await EnriquecerVentasConNumeroCertificadoAsync(
+                resultado.Datos ?? new List<Core.Certificado.Aplicacion.Ventas.VentaConClienteDto>(),
+                context.CancellationToken);
+            resultado.Datos = ventasEnriquecidas;
 
             return ConstruirRespuesta(resultado);
         }
@@ -261,7 +280,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             IdCompania: null, // Buscar en todas las compañías
             NumeroIdentificacion: numeroIdentificacion);
 
-        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
+        var intervinientes = await _dependencias.IntervinienteRepositorio.ConsultarTodosAsync(
             filtrosInterviniente,
             cancellationToken);
 
@@ -280,7 +299,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         foreach (var idInterviniente in idsIntervinientes)
         {
             var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente);
-            var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
+            var clientes = await _dependencias.ClienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
             var clientesActivos = VentaConsultaHelper.ObtenerIdsClientesActivos(clientes);
             idsClientes.AddRange(clientesActivos);
         }
@@ -338,13 +357,16 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         ConsultarDigitalizacionSolicitud request,
         List<Guid>? idsClientes,
         DateTime? fechaDesde,
-        DateTime? fechaHasta)
+        DateTime? fechaHasta,
+        string? idCatEstado,
+        List<string>? idsCatEstado)
     {
         var idJerarquiaZona = ExtraerGuid(request.Zona) ?? ExtraerGuid(request.Region);
         var idLugar = ExtraerGuid(request.Lugar);
 
         var parametros = new ParametrosConsultaDigitalizacion(
-            IdCatEstado: string.IsNullOrWhiteSpace(request.Estado) ? null : request.Estado,
+            IdCatEstado: idCatEstado,
+            IdsCatEstado: idsCatEstado,
             IdGrupoProducto: request.GrupoProducto > 0 ? request.GrupoProducto : null,
             IdProducto: request.Producto > 0 ? request.Producto : null,
             IdPlan: request.Plan > 0 ? request.Plan : null,
@@ -374,6 +396,48 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Obtiene los códigos de estado desde el request gRPC (estados).
+    /// </summary>
+    private static List<string> ObtenerCodigosEstadoDesdeRequestGrpc(ConsultarDigitalizacionSolicitud request)
+    {
+        if (request.Estados == null || request.Estados.Count == 0)
+            return [];
+        return request.Estados
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e!.Trim())
+            .Distinct()
+            .ToList();
+    }
+
+    /// <summary>
+    /// Enriquece las ventas con NumeroCertificado del documento relacionado.
+    /// </summary>
+    private async Task<List<Core.Certificado.Aplicacion.Ventas.VentaConClienteDto>> EnriquecerVentasConNumeroCertificadoAsync(
+        List<Core.Certificado.Aplicacion.Ventas.VentaConClienteDto> ventas,
+        CancellationToken cancellationToken)
+    {
+        if (ventas.Count == 0)
+        {
+            return ventas;
+        }
+
+        var idsVentas = ventas.Select(v => v.IdVentas).Distinct().ToList();
+        var documentosPorVenta = await _dependencias.DocumentoRepositorio.ObtenerPorIdsVentasAsync(idsVentas, cancellationToken);
+
+        return ventas.Select(venta =>
+        {
+            var documentos = documentosPorVenta.GetValueOrDefault(venta.IdVentas) ?? [];
+            var docPrincipal = documentos
+                .FirstOrDefault(d => string.Equals(d.IdCatTipoDocumento, ValoresConstantes.IdCatTipoDocumentoDigitalizacion, StringComparison.OrdinalIgnoreCase))
+                ?? documentos.FirstOrDefault(d => string.Equals(d.IdCatTipoDocumento, ValoresConstantes.IdCatTipoDocumentoCertificado, StringComparison.OrdinalIgnoreCase))
+                ?? documentos.FirstOrDefault();
+
+            var numeroCertificado = docPrincipal?.NumeroCertificado;
+            return venta with { NumeroCertificado = numeroCertificado, CantidadDocumentos = documentos.Count };
+        }).ToList();
     }
 
     /// <summary>
@@ -418,6 +482,7 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             NombrePlan = venta.NombrePlan ?? string.Empty,
             IdVendedor = venta.IdVendedor.ToString(),
             NombreVendedor = venta.NombreVendedor ?? string.Empty,
+            UsuarioVendedor = venta.Vendedor?.Usuario ?? string.Empty,
             IdCliente = venta.IdCliente.ToString(),
             NombreCliente = venta.NombreCliente ?? string.Empty,
             IdCatEstado = venta.IdCatEstado,
@@ -425,7 +490,9 @@ public class DigitalizacionServicioGrpc : DigitalizacionGrpc.DigitalizacionGrpcB
             NombreJerarquiaZona = venta.NombreJerarquiaZona ?? string.Empty,
             IdLugar = venta.IdLugar.ToString(),
             NombreLugar = venta.NombreLugar ?? string.Empty,
-            Sucursal = venta.Sucursal ?? string.Empty
+            Sucursal = venta.Sucursal ?? string.Empty,
+            NumeroCertificado = venta.NumeroCertificado ?? string.Empty,
+            CantidadDocumentos = venta.CantidadDocumentos
         };
     }
 

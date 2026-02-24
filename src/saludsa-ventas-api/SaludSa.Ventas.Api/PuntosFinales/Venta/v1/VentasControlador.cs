@@ -29,6 +29,7 @@ public class VentasControlador : VentasControladorBase
     private readonly IConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
     private readonly IGenerarNombreArchivoDescargasServicio _generarNombreArchivoDescargasServicio;
     private readonly IServicioCompania _servicioCompania;
+    private readonly IServicioUsuarios _servicioUsuarios;
 
     public VentasControlador(
         ILoggerPort loggerEventGrid,
@@ -37,7 +38,8 @@ public class VentasControlador : VentasControladorBase
         ObtenerVentaCompletaPorIdCasoDeUso obtenerVentaCompletaPorIdCasoDeUso,
         IConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
         IGenerarNombreArchivoDescargasServicio generarNombreArchivoDescargasServicio,
-        IServicioCompania servicioCompania)
+        IServicioCompania servicioCompania,
+        IServicioUsuarios servicioUsuarios)
         : base(loggerEventGrid)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
@@ -46,6 +48,7 @@ public class VentasControlador : VentasControladorBase
         _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
         _generarNombreArchivoDescargasServicio = generarNombreArchivoDescargasServicio ?? throw new ArgumentNullException(nameof(generarNombreArchivoDescargasServicio));
         _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
     }
 
     /// <summary>
@@ -67,7 +70,20 @@ public class VentasControlador : VentasControladorBase
             request ??= new ConsultarVentasRequest();
             
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-            
+            var idUsuario = User.ObtenerIdUsuario();
+            var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
+
+            Guid? idVendedorFiltro = null;
+            IEnumerable<Guid>? idsJerarquiaZonaFiltro = null;
+            if (contextoZona.EsUltimoNivel)
+            {
+                idVendedorFiltro = idUsuario;
+            }
+            else if (contextoZona.IdsZonasVisibles.Count > 0)
+            {
+                idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+            }
+
             var consultarVentasRequest = new ConsultarVentasConFiltrosClienteRequest(
                 IdCompania: idCompania,
                 IdCatEstado: request.IdCatEstado,
@@ -75,6 +91,8 @@ public class VentasControlador : VentasControladorBase
                 FechaVentaHasta: request.FechaVentaHasta,
                 NumeroIdentificacion: request.NumeroIdentificacion,
                 NombreCliente: request.NombreCliente,
+                IdVendedor: idVendedorFiltro,
+                IdsJerarquiaZona: idsJerarquiaZonaFiltro,
                 Pagina: request.Pagina,
                 TamanoPagina: request.TamanoPagina);
 
@@ -84,12 +102,10 @@ public class VentasControlador : VentasControladorBase
 
             return this.RespuestaDesdeRepositorio(resultado, "Ventas consultadas exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "consultar ventas");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "consultar ventas");
             return ManejarErrorGeneral(ex, "consultar ventas");
         }
     }
@@ -104,6 +120,7 @@ public class VentasControlador : VentasControladorBase
     [HttpGet("ventas/{idVenta}")]
     [ProducesResponseType(typeof(RespuestaApi<VentaCompletaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerVentaCompletaPorId(
@@ -125,14 +142,25 @@ public class VentasControlador : VentasControladorBase
                 return this.BadRequest("Error al obtener la venta", resultado.Errores);
             }
 
-            return this.Ok(resultado.Valor, "Venta obtenida exitosamente");
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "obtener venta completa");
+            var ventaCompleta = resultado.Valor!;
+            var idUsuario = User.ObtenerIdUsuario();
+            var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
+
+            var tieneAcceso = contextoZona.EsUltimoNivel
+                ? ventaCompleta.Venta.IdVendedor == idUsuario
+                : contextoZona.IdsZonasVisibles.Count > 0 && contextoZona.IdsZonasVisibles.Contains(ventaCompleta.Venta.IdJerarquiaZona);
+
+            if (!tieneAcceso)
+            {
+                return this.Forbid("No tiene acceso a esta venta. Solo puede ver y editar ventas dentro de su jerarquía.");
+            }
+
+            return this.Ok(ventaCompleta, "Venta obtenida exitosamente");
         }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "obtener venta completa");
             return ManejarErrorGeneral(ex, "obtener venta completa por ID", 
                 new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
         }
@@ -158,7 +186,20 @@ public class VentasControlador : VentasControladorBase
             request ??= new ExportarVentasRequest();
             
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-            
+            var idUsuario = User.ObtenerIdUsuario();
+            var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
+
+            Guid? idVendedorFiltro = request.IdVendedor;
+            IEnumerable<Guid>? idsJerarquiaZonaFiltro = null;
+            if (contextoZona.EsUltimoNivel)
+            {
+                idVendedorFiltro = idUsuario;
+            }
+            else if (contextoZona.IdsZonasVisibles.Count > 0)
+            {
+                idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+            }
+
             var consultarRequest = new ConsultarVentasConFiltrosClienteRequest(
                 IdCompania: idCompania,
                 IdCatEstado: request.IdCatEstado,
@@ -166,9 +207,10 @@ public class VentasControlador : VentasControladorBase
                 FechaVentaHasta: request.FechaVentaHasta,
                 NumeroIdentificacion: request.NumeroIdentificacion,
                 NombreCliente: request.NombreCliente,
-                IdVendedor: request.IdVendedor,
+                IdVendedor: idVendedorFiltro,
                 IdCliente: request.IdCliente,
                 IdPlan: request.IdPlan,
+                IdsJerarquiaZona: idsJerarquiaZonaFiltro,
                 Pagina: null,
                 TamanoPagina: null);
 
@@ -210,12 +252,10 @@ public class VentasControlador : VentasControladorBase
 
             return File(excelStream, ContentTypeExcel, nombreArchivo);
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "exportar ventas");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "exportar ventas");
             return ManejarErrorGeneral(ex, "exportar ventas a Excel");
         }
     }
@@ -332,12 +372,10 @@ public class VentasControlador : VentasControladorBase
 
             return this.Ok(resultado.Valor, "Ventas consultadas exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            return ManejarErrorAutorizacion(ex, "consultar ventas por cliente");
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "consultar ventas por cliente");
             return ManejarErrorGeneral(ex, "consultar ventas por cliente",
                 new Dictionary<string, string> 
                 { 

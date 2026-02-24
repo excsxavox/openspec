@@ -9,6 +9,7 @@ using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+using AffinityDtos = SaludSa.Ventas.Infraestructura.Clientes.AffinityDtos;
 using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
 using ClavesJsonInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesJson;
 
@@ -21,15 +22,21 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
 {
     private readonly DependenciasRepositoriosVenta _repositorios;
     private readonly ISeguridadGrpcClient _seguridadGrpcClient;
+    private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Inicializa una nueva instancia del servicio de obtención de métodos de pago
+    /// </summary>
     public ObtencionMetodosPagoServicio(
         DependenciasRepositoriosVenta repositorios,
         ISeguridadGrpcClient seguridadGrpcClient,
+        ICatalogosGrpcClient catalogosGrpcClient,
         ILoggerPort loggerEventGrid)
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
+        _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -56,7 +63,6 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
             using var doc = JsonDocument.Parse(metodoPago.InformacionMetodoPago);
             var root = doc.RootElement;
 
-            // Si existe estructura con "payload", extraer datos desde ahí
             JsonElement elementoParaExtraer = root;
             if (root.TryGetProperty("payload", out var payloadElement) && payloadElement.ValueKind == JsonValueKind.Object)
             {
@@ -67,27 +73,19 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
             var (tipoCuenta, numeroCuentaEncriptado) = ExtraerDatosCuenta(elementoParaExtraer);
             var idAffinity = ExtraerIdAffinity(elementoParaExtraer);
 
-            // Desencriptar el número de cuenta solo si está encriptado
-            // Verificar si está encriptado: los números encriptados RSA suelen ser strings largos con caracteres especiales
-            // Los números de cuenta normales son típicamente numéricos y más cortos
             string? numeroCuenta = numeroCuentaEncriptado;
             if (!string.IsNullOrWhiteSpace(numeroCuentaEncriptado))
             {
                 bool pareceEncriptado = EsNumeroCuentaEncriptado(numeroCuentaEncriptado);
-                Console.WriteLine($"[DEBUG] Número de cuenta parece encriptado: {pareceEncriptado}");
-                
+
                 if (pareceEncriptado)
                 {
                     try
                     {
-                        Console.WriteLine($"[DEBUG] Desencriptando número de cuenta...");
                         numeroCuenta = await _seguridadGrpcClient.DesencriptarRSAAsync(numeroCuentaEncriptado, cancellationToken);
-                        Console.WriteLine($"[DEBUG] Número de cuenta desencriptado exitosamente");
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"[DEBUG] ERROR al desencriptar número de cuenta: {ex.GetType().Name} - {ex.Message}");
-                        Console.WriteLine($"[DEBUG] Usando número de cuenta encriptado tal cual");
                         _loggerEventGrid.Warning(
                             "No se pudo desencriptar el número de cuenta, usando valor encriptado",
                             new Dictionary<string, string>
@@ -95,21 +93,24 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
                                 { "TipoExcepcion", ex.GetType().Name },
                                 { "Mensaje", ex.Message }
                             });
-                        // Continuar con el valor encriptado si falla la desencriptación
                     }
                 }
                 else
                 {
-                    Console.WriteLine($"[DEBUG] Número de cuenta no está encriptado, usando tal cual");
-                    // El número de cuenta ya está desencriptado, usarlo directamente
                     numeroCuenta = numeroCuentaEncriptado;
                 }
             }
 
             return (idTipoPago, tipoCuenta, numeroCuenta, idAffinity);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            _loggerEventGrid.Warning("InformacionMetodoPago con JSON inválido",
+                new Dictionary<string, string>
+                {
+                    { "IdMetodosPago", metodoPago.IdMetodosPago.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             return (1, null, null, null);
         }
     }
@@ -142,8 +143,14 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
 
             return metodosPagoEncontrados.Count > 0 ? metodosPagoEncontrados : null;
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            _loggerEventGrid.Warning("IdMetodosPago de la venta con JSON inválido",
+                new Dictionary<string, string>
+                {
+                    { "IdVentas", venta.IdVentas.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             return null;
         }
     }
@@ -297,5 +304,53 @@ public class ObtencionMetodosPagoServicio : IObtencionMetodosPagoServicio
 
         // Por defecto, si tiene caracteres especiales y es de longitud media, asumir que está encriptado
         return tieneCaracteresEspeciales;
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> ResolverDescripcionTipoCuentaAsync(
+        string? tipoCuentaIdOCodigo,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(tipoCuentaIdOCodigo))
+            return tipoCuentaIdOCodigo;
+
+        var valorNormalizado = tipoCuentaIdOCodigo.Trim();
+
+        if (!long.TryParse(valorNormalizado, out var idTipoCuenta))
+            return tipoCuentaIdOCodigo;
+
+        try
+        {
+            var respuesta = await _catalogosGrpcClient
+                .ObtenerTiposCuentaAsync<AffinityDtos.TipoCuentaDto>(cancellationToken);
+
+            if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count == 0)
+                return tipoCuentaIdOCodigo;
+
+            var tipoCuentaEncontrado = respuesta.Datos
+                .FirstOrDefault(tc => tc.AccountTypeId == idTipoCuenta);
+
+            if (tipoCuentaEncontrado == null)
+                return tipoCuentaIdOCodigo;
+
+            var categoria = tipoCuentaEncontrado.AccountTypeCategoryName?.Trim();
+            var nombre = tipoCuentaEncontrado.AccountTypeName?.Trim();
+
+            if (!string.IsNullOrWhiteSpace(categoria) && !string.IsNullOrWhiteSpace(nombre))
+                return $"{categoria} {nombre}";
+
+            return nombre ?? categoria ?? tipoCuentaIdOCodigo;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al resolver descripción del tipo de cuenta desde catálogo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClavesLoggingInfra.CodigoTipoCuenta, tipoCuentaIdOCodigo }
+                });
+            return tipoCuentaIdOCodigo;
+        }
     }
 }

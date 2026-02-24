@@ -1,0 +1,141 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.EventGrid;
+using Xunit;
+
+namespace SaludSa.Compartido.PruebasUnitarias.Logging.EventGrid;
+
+/// <summary>
+/// Pruebas unitarias para <see cref="AuditoriaInterceptor"/>.
+/// </summary>
+public class AuditoriaInterceptorPruebasUnitarias
+{
+    private sealed class EntidadPrueba
+    {
+        public int Id { get; set; }
+        public string Nombre { get; set; } = string.Empty;
+    }
+
+    private sealed class ContextoPrueba : DbContext
+    {
+        public ContextoPrueba(DbContextOptions<ContextoPrueba> options) : base(options) { }
+        public DbSet<EntidadPrueba> Entidades => Set<EntidadPrueba>();
+    }
+
+    [Fact]
+    public void Constructor_AuditoriaNull_LanzaArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() =>
+            new AuditoriaInterceptor(null!, null, "Servicio"));
+    }
+
+    [Fact]
+    public void Constructor_ServicioOrigenNull_LanzaArgumentNullException()
+    {
+        var auditoria = new Mock<IAuditoriaPort>().Object;
+        Assert.Throws<ArgumentNullException>(() =>
+            new AuditoriaInterceptor(auditoria, null, null!));
+    }
+
+    [Fact]
+    public async Task SavingChangesAsync_ContextConEntidadAdded_RegistraEventoEnAuditoria()
+    {
+        var mockAuditoria = new Mock<IAuditoriaPort>();
+        mockAuditoria
+            .Setup(a => a.RegistrarEventoAsync(It.IsAny<AuditoriaEventoBase>()))
+            .Returns(Task.CompletedTask);
+
+        var options = new DbContextOptionsBuilder<ContextoPrueba>()
+            .UseInMemoryDatabase(databaseName: "AuditoriaInterceptor_" + Guid.NewGuid())
+            .AddInterceptors(new AuditoriaInterceptor(
+                mockAuditoria.Object,
+                null,
+                "ServicioPrueba"))
+            .Options;
+
+        await using (var context = new ContextoPrueba(options))
+        {
+            context.Entidades.Add(new EntidadPrueba { Id = 1, Nombre = "Test" });
+            await context.SaveChangesAsync();
+        }
+
+        await Task.Delay(300);
+        mockAuditoria.Verify(
+            a => a.RegistrarEventoAsync(It.Is<AuditoriaEventoBase>(e =>
+                e.ServicioOrigen == "ServicioPrueba" &&
+                e.TipoEvento == "auditoria.cambio.critico")),
+            Times.AtLeastOnce);
+    }
+
+    [Fact]
+    public async Task SavingChangesAsync_ContextConEntidadModificada_RegistraEventoConAccionUpdate()
+    {
+        var mockAuditoria = new Mock<IAuditoriaPort>();
+        mockAuditoria
+            .Setup(a => a.RegistrarEventoAsync(It.IsAny<AuditoriaEventoBase>()))
+            .Returns(Task.CompletedTask);
+
+        var dbName = "AuditoriaInterceptor_Mod_" + Guid.NewGuid();
+        var options = new DbContextOptionsBuilder<ContextoPrueba>()
+            .UseInMemoryDatabase(databaseName: dbName)
+            .AddInterceptors(new AuditoriaInterceptor(
+                mockAuditoria.Object,
+                null,
+                "ServicioPrueba"))
+            .Options;
+
+        await using (var context = new ContextoPrueba(options))
+        {
+            context.Entidades.Add(new EntidadPrueba { Id = 1, Nombre = "Original" });
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = new ContextoPrueba(options))
+        {
+            var entidad = await context.Entidades.FindAsync(1);
+            Assert.NotNull(entidad);
+            entidad.Nombre = "Modificado";
+            await context.SaveChangesAsync();
+        }
+
+        await Task.Delay(500);
+        mockAuditoria.Verify(
+            a => a.RegistrarEventoAsync(It.IsAny<AuditoriaEventoBase>()),
+            Times.AtLeastOnce);
+    }
+
+    [Fact]
+    public async Task SavingChangesAsync_ConHttpContextAccessor_EjecutaSinFallar()
+    {
+        var mockAuditoria = new Mock<IAuditoriaPort>();
+        mockAuditoria
+            .Setup(a => a.RegistrarEventoAsync(It.IsAny<AuditoriaEventoBase>()))
+            .Returns(Task.CompletedTask);
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Headers["X-Correlation-Id"] = "correlacion-123";
+        var accessor = new HttpContextAccessor { HttpContext = httpContext };
+
+        var options = new DbContextOptionsBuilder<ContextoPrueba>()
+            .UseInMemoryDatabase(databaseName: "AuditoriaInterceptor_Http_" + Guid.NewGuid())
+            .AddInterceptors(new AuditoriaInterceptor(
+                mockAuditoria.Object,
+                accessor,
+                "ServicioPrueba"))
+            .Options;
+
+        await using (var context = new ContextoPrueba(options))
+        {
+            context.Entidades.Add(new EntidadPrueba { Id = 1, Nombre = "Test" });
+            await context.SaveChangesAsync();
+            await Task.Delay(800);
+        }
+
+        // El interceptor puede ejecutarse en segundo plano; cubrimos el camino con HttpContextAccessor
+        mockAuditoria.Verify(a => a.RegistrarEventoAsync(It.IsAny<AuditoriaEventoBase>()), Times.AtMost(1));
+    }
+}

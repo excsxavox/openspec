@@ -1,3 +1,5 @@
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+
 namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 /// <summary>
@@ -45,11 +47,21 @@ public interface IServicioUsuarios
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene información de múltiples usuarios/vendedores por sus IDs
-    /// Retorna un diccionario con IdUsuario como clave y tupla (NombreCompleto, NumeroIdentificacion) como valor
+    /// Obtiene información de múltiples usuarios/vendedores por sus IDs vía gRPC de Usuarios.
+    /// Retorna un diccionario con IdUsuario como clave y tupla (NombreCompleto, NumeroIdentificacion, Usuario) como valor.
+    /// Usuario es el correo electrónico del vendedor (para detalle en reportes e integraciones).
     /// </summary>
-    Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion)>> ObtenerInformacionUsuariosAsync(
+    Task<Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>> ObtenerInformacionUsuariosAsync(
         IEnumerable<Guid> idsUsuarios,
         Guid? idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el contexto de zona del usuario para filtrar ventas por jerarquía.
+    /// Si EsUltimoNivel es true, el usuario solo ve sus ventas (filtrar por IdVendedor).
+    /// Si es false, ve ventas de IdsZonasVisibles (su zona y zonas hijas).
+    /// </summary>
+    Task<ContextoZonaUsuarioDto> ObtenerContextoZonaUsuarioAsync(
+        Guid idUsuario,
         CancellationToken cancellationToken = default);
 }

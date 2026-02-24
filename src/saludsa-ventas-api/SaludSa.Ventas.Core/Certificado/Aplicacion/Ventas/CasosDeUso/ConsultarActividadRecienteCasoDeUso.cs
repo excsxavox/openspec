@@ -1,5 +1,6 @@
 using System.Globalization;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -9,7 +10,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// <summary>
 /// Caso de uso para consultar la actividad reciente de un cliente o vendedor
 /// </summary>
-public class ConsultarActividadRecienteCasoDeUso
+public class ConsultarActividadRecienteCasoDeUso : IConsultarActividadRecienteCasoDeUso
 {
     private readonly IVentaRepositorio _repositorio;
     private readonly ILoggerPort _loggerEventGrid;

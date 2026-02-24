@@ -1,5 +1,6 @@
 using System.Globalization;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
@@ -13,7 +14,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// <summary>
 /// Caso de uso para consultar información completa del cliente
 /// </summary>
-public class ConsultarInfoClienteCasoDeUso
+public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
 {
     private const string KeyMensaje = "Mensaje";
 
@@ -21,7 +22,7 @@ public class ConsultarInfoClienteCasoDeUso
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
     private readonly IClienteDireccionRepositorio _clienteDireccionRepositorio;
-    private readonly ConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
+    private readonly IConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -30,7 +31,7 @@ public class ConsultarInfoClienteCasoDeUso
         IClienteRepositorio clienteRepositorio,
         IContactoRepositorio contactoRepositorio,
         IClienteDireccionRepositorio clienteDireccionRepositorio,
-        ConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
+        IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
         IServicioCatalogos servicioCatalogos,
         ILoggerPort loggerEventGrid)
     {
@@ -240,7 +241,7 @@ public class ConsultarInfoClienteCasoDeUso
     /// <summary>
     /// Construye el objeto InfoClienteDominio desde las entidades obtenidas
     /// </summary>
-    private InfoClienteDominio ConstruirInfoClienteDominio(
+    private static InfoClienteDominio ConstruirInfoClienteDominio(
         Interviniente interviniente,
         Cliente.Dominio.Entidades.Cliente cliente,
         List<Contacto> contactos,

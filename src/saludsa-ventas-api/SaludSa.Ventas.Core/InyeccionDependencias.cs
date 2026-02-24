@@ -59,11 +59,11 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarVentasCompletasCasoDeUso>();
         services.AddScoped<ConsultarVentasConClienteCasoDeUso>();
         services.AddScoped<ConsultarMetricasVentasCasoDeUso>();
-        services.AddScoped<ConsultarActividadRecienteCasoDeUso>();
-        services.AddScoped<ConsultarDatosClientePorSponsorCasoDeUso>();
-        services.AddScoped<ConsultarProductosClienteCasoDeUso>();
-        services.AddScoped<ConsultarInfoClienteCasoDeUso>();
-        services.AddScoped<ConsultarClientesListadoCasoDeUso>();
+        services.AddScoped<IConsultarActividadRecienteCasoDeUso, ConsultarActividadRecienteCasoDeUso>();
+        services.AddScoped<IConsultarDatosClientePorSponsorCasoDeUso, ConsultarDatosClientePorSponsorCasoDeUso>();
+        services.AddScoped<IConsultarInfoClienteCasoDeUso, ConsultarInfoClienteCasoDeUso>();
+        services.AddScoped<IConsultarProductosClienteCasoDeUso, ConsultarProductosClienteCasoDeUso>();
+        services.AddScoped<IConsultarClientesListadoCasoDeUso, ConsultarClientesListadoCasoDeUso>();
         services.AddScoped<ObtenerVentaCasoDeUso>();
         services.AddScoped<ObtenerVentaCompletaPorIdCasoDeUso>();
         services.AddScoped<CrearVentaCasoDeUso>();
@@ -122,6 +122,11 @@ public static class InyeccionDependencias
             return new CreadorVentaCompletaHelper(context);
         });
         
+        // Servicios de procesamiento HTML de Certificados
+        services.AddSingleton<IServicioProcesamientoHtml, ServicioProcesamientoHtml>();
+        services.AddSingleton<IServicioMarcaAgua, ServicioMarcaAgua>();
+        services.AddScoped<IServicioReemplazoVariables, ServicioReemplazoVariables>();
+        
         // Casos de uso de Certificados
         services.AddScoped<IGenerarCertificadoCasoDeUso, GenerarCertificadoCasoDeUso>();
         services.AddScoped<IObtenerCertificadoExistenteCasoDeUso, ObtenerCertificadoExistenteCasoDeUso>();
@@ -137,6 +142,7 @@ public static class InyeccionDependencias
         // Casos de uso de Digitalización (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
+        services.AddScoped<IConsultarDigitalizacionCasoDeUso, ConsultarDigitalizacionCasoDeUso>();
 
         // Casos de uso de Ventas Affinity (registro directo en Affinity)
         services.AddScoped<IRegistrarPersonaAffinityCasoDeUso, RegistrarPersonaAffinityCasoDeUso>();

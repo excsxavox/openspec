@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Grpc.Core;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 // No importar el namespace SaludSa.Compartido.Grpc.ConexionExterna para evitar conflictos
 // El compilador usará automáticamente los tipos generados localmente (servidor) cuando se compila el .proto con GrpcServices="Server"
@@ -19,9 +21,18 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
     private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
 
+    private const string CLAVE_LOG_CLIENT_ID = "ClientId";
+
     private readonly IObtenerDependientesAffinityCasoDeUso _obtenerDependientesCasoDeUso;
     private readonly IObtenerPagosInstalmentosAffinityCasoDeUso _obtenerPagosInstalmentosCasoDeUso;
+    private readonly IObtenerCancelacionesCustomerSupportCasoDeUso _obtenerCancelacionesCustomerSupportCasoDeUso;
+    private readonly IObtenerNombreArchivoDigitalizacionCasoDeUso _obtenerNombreArchivoDigitalizacionCasoDeUso;
     private readonly ILoggerPort _logger;
+
+    private static readonly JsonSerializerOptions OpcionesJsonDigitalizacion = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     /// <summary>
     /// Inicializa el servicio gRPC con los casos de uso necesarios
@@ -29,12 +40,18 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     public ConexionExternaServicioGrpc(
         IObtenerDependientesAffinityCasoDeUso obtenerDependientesCasoDeUso,
         IObtenerPagosInstalmentosAffinityCasoDeUso obtenerPagosInstalmentosCasoDeUso,
+        IObtenerCancelacionesCustomerSupportCasoDeUso obtenerCancelacionesCustomerSupportCasoDeUso,
+        IObtenerNombreArchivoDigitalizacionCasoDeUso obtenerNombreArchivoDigitalizacionCasoDeUso,
         ILoggerPort logger)
     {
         _obtenerDependientesCasoDeUso = obtenerDependientesCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerDependientesCasoDeUso));
         _obtenerPagosInstalmentosCasoDeUso = obtenerPagosInstalmentosCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerPagosInstalmentosCasoDeUso));
+        _obtenerCancelacionesCustomerSupportCasoDeUso = obtenerCancelacionesCustomerSupportCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerCancelacionesCustomerSupportCasoDeUso));
+        _obtenerNombreArchivoDigitalizacionCasoDeUso = obtenerNombreArchivoDigitalizacionCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerNombreArchivoDigitalizacionCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -162,6 +179,153 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener pagos: {ex.Message}"));
         }
+    }
+
+    /// <summary>
+    /// Obtiene las cancelaciones de un cliente desde CustomerSupport API
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCancelacionesCustomerSupportResponse> ObtenerCancelacionesCustomerSupport(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCancelacionesCustomerSupportRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.ClientId))
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCancelacionesCustomerSupportResponse
+                {
+                    Exito = false,
+                    Mensaje = "El client_id es requerido"
+                };
+            }
+
+            var cancelaciones = await _obtenerCancelacionesCustomerSupportCasoDeUso.EjecutarAsync(
+                request.ClientId,
+                context.CancellationToken);
+
+            var response = new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCancelacionesCustomerSupportResponse
+            {
+                Exito = true,
+                Mensaje = "Cancelaciones obtenidas exitosamente"
+            };
+
+            response.Cancelaciones.AddRange(cancelaciones.Select(c => new SaludSa.Compartido.Grpc.ConexionExterna.CancelacionCustomerSupportDto
+            {
+                Title = c.Title,
+                CompanyId = c.CompanyId,
+                PlanId = c.PlanId,
+                CompanyName = c.CompanyName,
+                PlanName = c.PlanName,
+                EventDate = c.EventDate,
+                Reason = c.Reason,
+                User = c.User
+            }));
+
+            return response;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC ObtenerCancelacionesCustomerSupport",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, request.ClientId }
+                });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener cancelaciones: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene solo el nombre del archivo de digitalización para el contract_id indicado (API getFileName).
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerNombreArchivoDigitalizacionResponse> ObtenerNombreArchivoDigitalizacion(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerNombreArchivoDigitalizacionRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var resultado = await _obtenerNombreArchivoDigitalizacionCasoDeUso.EjecutarAsync(
+                request.ContractId,
+                context.CancellationToken);
+
+            var nombreArchivo = ExtraerNombreArchivoDeRespuesta(resultado);
+
+            if (nombreArchivo != null)
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerNombreArchivoDigitalizacionResponse
+                {
+                    Exito = true,
+                    Mensaje = "Nombre de archivo obtenido correctamente",
+                    NombreArchivo = nombreArchivo
+                };
+            }
+
+            var mensajeError = ObtenerMensajeErrorDeRespuesta(resultado);
+            return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerNombreArchivoDigitalizacionResponse
+            {
+                Exito = false,
+                Mensaje = mensajeError,
+                NombreArchivo = string.Empty
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Error en gRPC ObtenerNombreArchivoDigitalizacion", ex);
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener nombre de archivo: {ex.Message}"));
+        }
+    }
+
+    private static string? ExtraerNombreArchivoDeRespuesta(ResultadoObtenerNombreArchivoDigitalizacion resultado)
+    {
+        if (resultado.Contenido == null || resultado.Contenido.Length == 0)
+        {
+            return null;
+        }
+
+        var tipoContenido = resultado.TipoContenido ?? string.Empty;
+        var contenidoStr = System.Text.Encoding.UTF8.GetString(resultado.Contenido);
+
+        if (tipoContenido.Contains("application/json", StringComparison.OrdinalIgnoreCase))
+        {
+            var wrapper = JsonSerializer.Deserialize<RespuestaGetFileNameDigitalizacion>(
+                contenidoStr,
+                OpcionesJsonDigitalizacion);
+            if (wrapper != null && wrapper.Status && wrapper.Data != null)
+            {
+                return wrapper.Data.FileName ?? string.Empty;
+            }
+
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(contenidoStr) ? null : contenidoStr.Trim();
+    }
+
+    private static string ObtenerMensajeErrorDeRespuesta(ResultadoObtenerNombreArchivoDigitalizacion resultado)
+    {
+        if (resultado.Contenido == null || resultado.Contenido.Length == 0)
+        {
+            return "No se recibió respuesta del servicio de digitalización.";
+        }
+
+        var tipoContenido = resultado.TipoContenido ?? string.Empty;
+        var contenidoStr = System.Text.Encoding.UTF8.GetString(resultado.Contenido);
+
+        if (tipoContenido.Contains("application/json", StringComparison.OrdinalIgnoreCase))
+        {
+            var wrapper = JsonSerializer.Deserialize<RespuestaGetFileNameDigitalizacion>(
+                contenidoStr,
+                OpcionesJsonDigitalizacion);
+            if (wrapper?.Error != null)
+            {
+                return wrapper.Error.Message ?? wrapper.Message ?? "Error en el servicio de digitalización.";
+            }
+
+            return wrapper?.Message ?? "Error en el servicio de digitalización.";
+        }
+
+        return "Error en el servicio de digitalización.";
     }
 #pragma warning restore CS0436
 }

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -70,7 +71,7 @@ public class VentaRepositorio : IVentaRepositorio
                     { "VentaId", ventaId.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar estado de venta", ex);
         }
     }
 
@@ -126,7 +127,7 @@ public class VentaRepositorio : IVentaRepositorio
                     { "VentaId", ventaId.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al actualizar estado de venta", ex);
         }
     }
 
@@ -142,7 +143,7 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo);
 
-            // Aplicar filtros antes de cualquier operación costosa
+            // Aplicar filtros
             query = AplicarFiltros(query, filtros);
 
             // Logging de filtros aplicados (sin COUNT costoso)
@@ -154,9 +155,6 @@ public class VentaRepositorio : IVentaRepositorio
                 { "TamanoPagina", tamanoPagina.ToString() },
                 { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
-
-            // Aplicar filtros
-            query = AplicarFiltros(query, filtros);
             
             // DIAGNÓSTICO: Consultar valores reales en la BD antes de aplicar filtros
             if (filtros.IdCompania.HasValue && !string.IsNullOrWhiteSpace(filtros.IdCatEstado))
@@ -242,7 +240,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar ventas", ex);
         }
     }
 
@@ -290,7 +288,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar todas las ventas", ex);
         }
     }
 
@@ -323,6 +321,7 @@ public class VentaRepositorio : IVentaRepositorio
         query = AplicarFiltroIdProducto(query, filtros);
         query = AplicarFiltroIdPlan(query, filtros);
         query = AplicarFiltroIdJerarquiaZona(query, filtros);
+        query = AplicarFiltroIdsJerarquiaZona(query, filtros);
         query = AplicarFiltroIdLugar(query, filtros);
         return query;
     }
@@ -375,26 +374,58 @@ public class VentaRepositorio : IVentaRepositorio
 
     private static IQueryable<Venta> AplicarFiltroIdGrupoProducto(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
-        if (!filtros.IdGrupoProducto.HasValue) return query;
-        return query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto!.Value);
+        if (filtros.IdsGrupoProducto != null && filtros.IdsGrupoProducto.Any())
+        {
+            var lista = filtros.IdsGrupoProducto.Where(x => x > 0).Distinct().ToList();
+            if (lista.Count > 0)
+                return query.Where(v => lista.Contains(v.IdGrupoProducto));
+        }
+        if (filtros.IdGrupoProducto.HasValue && filtros.IdGrupoProducto.Value > 0)
+            return query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto!.Value);
+        return query;
     }
 
     private static IQueryable<Venta> AplicarFiltroIdProducto(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
-        if (!filtros.IdProducto.HasValue) return query;
-        return query.Where(v => v.IdProducto == filtros.IdProducto!.Value);
+        if (filtros.IdsProducto != null && filtros.IdsProducto.Any())
+        {
+            var lista = filtros.IdsProducto.Where(x => x > 0).Distinct().ToList();
+            if (lista.Count > 0)
+                return query.Where(v => lista.Contains(v.IdProducto));
+        }
+        if (filtros.IdProducto.HasValue && filtros.IdProducto.Value > 0)
+            return query.Where(v => v.IdProducto == filtros.IdProducto!.Value);
+        return query;
     }
 
     private static IQueryable<Venta> AplicarFiltroIdPlan(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
-        if (!filtros.IdPlan.HasValue) return query;
-        return query.Where(v => v.IdPlan == filtros.IdPlan!.Value);
+        if (filtros.IdsPlan != null && filtros.IdsPlan.Any())
+        {
+            var lista = filtros.IdsPlan.Where(x => x > 0).Distinct().ToList();
+            if (lista.Count > 0)
+                return query.Where(v => lista.Contains(v.IdPlan));
+        }
+        if (filtros.IdPlan.HasValue && filtros.IdPlan.Value > 0)
+            return query.Where(v => v.IdPlan == filtros.IdPlan!.Value);
+        return query;
     }
 
     private static IQueryable<Venta> AplicarFiltroIdJerarquiaZona(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
         if (!filtros.IdJerarquiaZona.HasValue || filtros.IdJerarquiaZona.Value == Guid.Empty) return query;
         return query.Where(v => v.IdJerarquiaZona == filtros.IdJerarquiaZona!.Value);
+    }
+
+    /// <summary>
+    /// Aplica filtro por múltiples zonas (jerarquía: zona del usuario + zonas hijas).
+    /// </summary>
+    private static IQueryable<Venta> AplicarFiltroIdsJerarquiaZona(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (filtros.IdsJerarquiaZona == null || !filtros.IdsJerarquiaZona.Any()) return query;
+        var ids = filtros.IdsJerarquiaZona.Where(id => id != Guid.Empty).ToList();
+        if (ids.Count == 0) return query;
+        return query.Where(v => ids.Contains(v.IdJerarquiaZona));
     }
 
     private static IQueryable<Venta> AplicarFiltroIdLugar(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
@@ -412,13 +443,23 @@ public class VentaRepositorio : IVentaRepositorio
             query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa);
         }
 
-        if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
+        if (filtros.IdsCatEstado != null && filtros.IdsCatEstado.Any())
         {
-            // Comparación case-insensitive usando ToUpper() que Entity Framework Core puede traducir a SQL
-            // EF Core traduce esto a UPPER() en SQL Server, que es eficiente y funciona correctamente
+            var estadosLista = filtros.IdsCatEstado
+                .Where(e => !string.IsNullOrWhiteSpace(e))
+                .Select(e => e!.Trim())
+                .Distinct()
+                .ToList();
+            if (estadosLista.Count > 0)
+            {
+                query = query.Where(v => v.IdCatEstado != null && estadosLista.Contains(v.IdCatEstado));
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
+        {
             var estadoBuscado = filtros.IdCatEstado.Trim().ToUpper();
-#pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
-            query = query.Where(v => v.IdCatEstado != null && 
+#pragma warning disable CA1862
+            query = query.Where(v => v.IdCatEstado != null &&
                 v.IdCatEstado.ToUpper() == estadoBuscado);
 #pragma warning restore CA1862
         }
@@ -497,7 +538,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener venta por ID", ex);
         }
     }
 
@@ -519,7 +560,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener venta por ID con tracking", ex);
         }
     }
 
@@ -542,7 +583,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al crear venta", ex);
         }
     }
 
@@ -576,7 +617,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al actualizar venta", ex);
         }
     }
 
@@ -607,7 +648,7 @@ public class VentaRepositorio : IVentaRepositorio
                 {
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al contar ventas completadas", ex);
         }
     }
 }

@@ -11,6 +11,12 @@ service ConexionExternaGrpc {
   
   // Obtiene los pagos e instalmentos de un contrato desde Affinity API
   rpc ObtenerPagosInstalmentos (ObtenerPagosInstalmentosRequest) returns (ObtenerPagosInstalmentosResponse);
+  
+  // Obtiene las cancelaciones de un cliente desde CustomerSupport API
+  rpc ObtenerCancelacionesCustomerSupport (ObtenerCancelacionesCustomerSupportRequest) returns (ObtenerCancelacionesCustomerSupportResponse);
+
+  // Obtiene el nombre de archivo de digitalización por contract_id (API getFileName)
+  rpc ObtenerNombreArchivoDigitalizacion (ObtenerNombreArchivoDigitalizacionRequest) returns (ObtenerNombreArchivoDigitalizacionResponse);
 }
 
 // Solicitud para obtener dependientes
@@ -68,4 +74,40 @@ message InstalmentoDto {
   string date_paid = 6;
   double installment_amount = 7;
   string installment_status_name = 8;
+}
+
+// Solicitud para obtener cancelaciones de CustomerSupport
+message ObtenerCancelacionesCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de cancelaciones de CustomerSupport
+message ObtenerCancelacionesCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated CancelacionCustomerSupportDto cancelaciones = 3;
+}
+
+// DTO que representa una cancelación de CustomerSupport
+message CancelacionCustomerSupportDto {
+  string title = 1;
+  int32 company_id = 2;
+  int32 plan_id = 3;
+  string company_name = 4;
+  string plan_name = 5;
+  string event_date = 6;
+  string reason = 7;
+  string user = 8;
+}
+
+// Solicitud para obtener el nombre de archivo de digitalización (getFileName)
+message ObtenerNombreArchivoDigitalizacionRequest {
+  int32 contract_id = 1;
+}
+
+// Respuesta con solo el nombre del archivo de digitalización
+message ObtenerNombreArchivoDigitalizacionResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string nombre_archivo = 3;
 }

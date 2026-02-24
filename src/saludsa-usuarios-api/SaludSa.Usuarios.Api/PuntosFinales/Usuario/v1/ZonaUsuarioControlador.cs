@@ -1,12 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 
@@ -19,24 +18,20 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 [Authorize]
 public class ZonaUsuarioControlador : ControllerBase
 {
-    private readonly ObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
-    private readonly ILogger<ZonaUsuarioControlador> _logger;
+    private readonly IObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del controlador de zonas de usuario
     /// </summary>
     /// <param name="obtenerZonaPorIdCasoDeUso">Caso de uso para obtener zona por ID</param>
-    /// <param name="logger">Logger estándar</param>
-    /// <param name="loggerEventGrid">Logger para Event Grid</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public ZonaUsuarioControlador(
-        ObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
-        ILogger<ZonaUsuarioControlador> logger,
+        IObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
-        _obtenerZonaPorIdCasoDeUso = obtenerZonaPorIdCasoDeUso;
-        _logger = logger;
-        _loggerEventGrid = loggerEventGrid;
+        _obtenerZonaPorIdCasoDeUso = obtenerZonaPorIdCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerZonaPorIdCasoDeUso));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -57,35 +52,22 @@ public class ZonaUsuarioControlador : ControllerBase
     {
         try
         {
-            _loggerEventGrid.Info("Solicitud de zona por ID", new Dictionary<string, string>
-            {
-                { "Accion", "ObtenerZonaPorId" },
-                { "IdZona", idZona.ToString() }
-            });
-
             var resultado = await _obtenerZonaPorIdCasoDeUso.EjecutarAsync(idZona, cancellationToken);
-
-            _loggerEventGrid.Info("Zona obtenida exitosamente", new Dictionary<string, string>
-            {
-                { "IdZona", idZona.ToString() },
-                { "NombreZona", resultado.NombreZona }
-            });
-
             return this.Ok(resultado, "Zona obtenida exitosamente");
         }
         catch (ArgumentException ex)
         {
-            _logger.LogWarning(ex, "Error de validación al obtener zona por ID");
+            _loggerEventGrid.Error("Error de validación al obtener zona por ID", ex);
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
         catch (EntidadNoEncontradaException ex)
         {
-            _logger.LogWarning(ex, "Zona no encontrada");
+            _loggerEventGrid.Error("Zona no encontrada", ex);
             return this.NotFound("Zona no encontrada", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener zona por ID");
+            _loggerEventGrid.Error("Error al obtener zona por ID", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener la zona");
         }
     }

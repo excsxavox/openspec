@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
 using SaludSa.Perfil.Core.Dominio.Entidades;
 using SaludSa.Perfil.Core.Dominio.ValueObjects;
@@ -9,19 +8,8 @@ namespace SaludSa.Perfil.Core.Aplicacion.Servicios;
 /// Servicio de mapeo para combinar datos de ComponenteMenuVO (gRPC) con PerfilComponenteUI (relación)
 /// Encapsula la lógica de transformación de datos de múltiples fuentes
 /// </summary>
-public class ServicioMapeoPerfilComponente
+public static class ServicioMapeoPerfilComponente
 {
-    private readonly ILogger<ServicioMapeoPerfilComponente> _logger;
-
-    /// <summary>
-    /// Constructor del servicio
-    /// </summary>
-    /// <param name="logger">Logger para registro de eventos</param>
-    public ServicioMapeoPerfilComponente(ILogger<ServicioMapeoPerfilComponente> logger)
-    {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-    }
-
     /// <summary>
     /// Mapea un componente individual combinando datos del ComponenteMenuVO con la relación PerfilComponenteUI
     /// </summary>
@@ -57,7 +45,7 @@ public class ServicioMapeoPerfilComponente
     /// <param name="componentes">Lista de componentes obtenidos vía gRPC</param>
     /// <param name="relaciones">Lista de relaciones entre perfil y componentes</param>
     /// <returns>Lista de DTOs combinados, ordenados por Orden</returns>
-    public List<PerfilComponenteUIDto> MapearLista(
+    public static List<PerfilComponenteUIDto> MapearLista(
         List<ComponenteMenuVO> componentes,
         List<PerfilComponenteUI> relaciones)
     {
@@ -66,29 +54,12 @@ public class ServicioMapeoPerfilComponente
 
         // Crear diccionarios para lookup rápido
         var componentesDict = componentes.ToDictionary(c => c.Id);
-        var relacionesDict = relaciones.ToDictionary(r => r.IdComponenteUI);
-
         // Filtrar relaciones que tienen componente correspondiente y mapear
         var resultado = relaciones
             .Where(r => componentesDict.TryGetValue(r.IdComponenteUI, out var componente) && componente != null)
             .Select(r => Mapear(componentesDict[r.IdComponenteUI], r))
             .OrderBy(c => c.Orden)
             .ToList();
-
-        // Log de componentes sin relación (para debugging)
-        var componentesSinRelacion = componentes
-            .Where(c => !relacionesDict.TryGetValue(c.Id, out _))
-            .ToList();
-        if (componentesSinRelacion.Count > 0)
-        {
-            var count = componentesSinRelacion.Count;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(
-                    "Se encontraron {Count} componentes sin relación en el perfil",
-                    count);
-            }
-        }
 
         return resultado;
     }

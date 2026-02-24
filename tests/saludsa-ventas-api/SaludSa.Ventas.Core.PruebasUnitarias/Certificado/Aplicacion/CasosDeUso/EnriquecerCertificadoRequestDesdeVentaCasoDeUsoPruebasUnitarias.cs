@@ -21,11 +21,11 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IDependenciasRepositoriosCertificado> _mockRepositorios;
     private readonly Mock<IDependenciasServiciosObtencionDatos> _mockServiciosObtencion;
-    private readonly Mock<IRegistroAffinityServicio> _mockRegistroAffinity;
     private readonly Mock<IConstruccionRequestServicio> _mockConstruccionRequest;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly Mock<IDependenciasAdicionalesEnriquecerCertificado> _mockDependenciasAdicionales;
     private readonly Mock<IObtenerDatosAdicionalesFactory> _mockFactory;
+    private readonly Mock<IObtencionDatosAgenciaAsesorServicio> _mockObtencionDatosAgenciaAsesor;
 
     /// <summary>
     /// Inicializa los mocks para cada prueba
@@ -34,11 +34,11 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
     {
         _mockRepositorios = new Mock<IDependenciasRepositoriosCertificado>();
         _mockServiciosObtencion = new Mock<IDependenciasServiciosObtencionDatos>();
-        _mockRegistroAffinity = new Mock<IRegistroAffinityServicio>();
         _mockConstruccionRequest = new Mock<IConstruccionRequestServicio>();
         _mockLogger = new Mock<ILoggerPort>();
         _mockDependenciasAdicionales = new Mock<IDependenciasAdicionalesEnriquecerCertificado>();
         _mockFactory = new Mock<IObtenerDatosAdicionalesFactory>();
+        _mockObtencionDatosAgenciaAsesor = new Mock<IObtencionDatosAgenciaAsesorServicio>();
     }
 
     /// <summary>
@@ -49,11 +49,11 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
         return new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
             _mockRepositorios.Object,
             _mockServiciosObtencion.Object,
-            _mockRegistroAffinity.Object,
             _mockConstruccionRequest.Object,
             _mockLogger.Object,
             _mockDependenciasAdicionales.Object,
-            _mockFactory.Object);
+            _mockFactory.Object,
+            _mockObtencionDatosAgenciaAsesor.Object);
     }
 
     #region Constructor null checks
@@ -66,9 +66,9 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
-                null!, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
-                _mockConstruccionRequest.Object, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object, _mockFactory.Object));
+                null!, _mockServiciosObtencion.Object, _mockConstruccionRequest.Object,
+                _mockLogger.Object, _mockDependenciasAdicionales.Object, _mockFactory.Object,
+                _mockObtencionDatosAgenciaAsesor.Object));
         Assert.Equal("repositorios", ex.ParamName);
     }
 
@@ -80,24 +80,10 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
-                _mockRepositorios.Object, null!, _mockRegistroAffinity.Object,
-                _mockConstruccionRequest.Object, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object, _mockFactory.Object));
+                _mockRepositorios.Object, null!, _mockConstruccionRequest.Object,
+                _mockLogger.Object, _mockDependenciasAdicionales.Object, _mockFactory.Object,
+                _mockObtencionDatosAgenciaAsesor.Object));
         Assert.Equal("serviciosObtencionDatos", ex.ParamName);
-    }
-
-    /// <summary>
-    /// Verifica que lance excepción cuando registroAffinityServicio es null
-    /// </summary>
-    [Fact]
-    public void Constructor_ConRegistroAffinityNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
-                _mockRepositorios.Object, _mockServiciosObtencion.Object, null!,
-                _mockConstruccionRequest.Object, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object, _mockFactory.Object));
-        Assert.Equal("registroAffinityServicio", ex.ParamName);
     }
 
     /// <summary>
@@ -108,9 +94,9 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
-                _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
-                null!, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object, _mockFactory.Object));
+                _mockRepositorios.Object, _mockServiciosObtencion.Object, null!,
+                _mockLogger.Object, _mockDependenciasAdicionales.Object, _mockFactory.Object,
+                _mockObtencionDatosAgenciaAsesor.Object));
         Assert.Equal("construccionRequestServicio", ex.ParamName);
     }
 
@@ -122,9 +108,9 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
-                _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
-                _mockConstruccionRequest.Object, null!,
-                _mockDependenciasAdicionales.Object, _mockFactory.Object));
+                _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockConstruccionRequest.Object,
+                null!, _mockDependenciasAdicionales.Object, _mockFactory.Object,
+                _mockObtencionDatosAgenciaAsesor.Object));
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
@@ -136,9 +122,9 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
-                _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
-                _mockConstruccionRequest.Object, _mockLogger.Object,
-                null!, _mockFactory.Object));
+                _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockConstruccionRequest.Object,
+                _mockLogger.Object, null!, _mockFactory.Object,
+                _mockObtencionDatosAgenciaAsesor.Object));
         Assert.Equal("dependenciasAdicionales", ex.ParamName);
     }
 
@@ -150,10 +136,24 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
-                _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockRegistroAffinity.Object,
-                _mockConstruccionRequest.Object, _mockLogger.Object,
-                _mockDependenciasAdicionales.Object, null!));
+                _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockConstruccionRequest.Object,
+                _mockLogger.Object, _mockDependenciasAdicionales.Object, null!,
+                _mockObtencionDatosAgenciaAsesor.Object));
         Assert.Equal("obtenerDatosAdicionalesFactory", ex.ParamName);
+    }
+
+    /// <summary>
+    /// Verifica que lance excepción cuando obtencionDatosAgenciaAsesor es null
+    /// </summary>
+    [Fact]
+    public void Constructor_ConObtencionDatosAgenciaAsesorNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new EnriquecerCertificadoRequestDesdeVentaCasoDeUso(
+                _mockRepositorios.Object, _mockServiciosObtencion.Object, _mockConstruccionRequest.Object,
+                _mockLogger.Object, _mockDependenciasAdicionales.Object, _mockFactory.Object,
+                null!));
+        Assert.Equal("obtencionDatosAgenciaAsesor", ex.ParamName);
     }
 
     #endregion
@@ -471,7 +471,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
         var mockServicioCatalogos = new Mock<IServicioCatalogos>();
         mockServicioCatalogos
             .Setup(s => s.ObtenerPlanPorIdAsync(
-                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((PlanDetalle?)null);
 
         var mockCasoDeUsoAdicionales = new Mock<IObtenerDatosAdicionalesCasoDeUso>();

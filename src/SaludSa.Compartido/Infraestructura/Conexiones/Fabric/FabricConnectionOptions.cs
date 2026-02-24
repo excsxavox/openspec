@@ -58,7 +58,7 @@ public class FabricConnectionOptions
     {
         // Agregar puerto 1433 al servidor si no está presente
         var serverWithPort = Server;
-        if (!serverWithPort.Contains(",") && !serverWithPort.Contains(":"))
+        if (!serverWithPort.Contains(',') && !serverWithPort.Contains(':'))
         {
             serverWithPort = $"{Server},1433";
         }

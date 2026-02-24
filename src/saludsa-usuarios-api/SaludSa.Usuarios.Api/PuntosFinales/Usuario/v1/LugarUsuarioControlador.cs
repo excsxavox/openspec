@@ -1,12 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 
@@ -19,24 +18,20 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 [Authorize]
 public class LugarUsuarioControlador : ControllerBase
 {
-    private readonly ObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
-    private readonly ILogger<LugarUsuarioControlador> _logger;
+    private readonly IObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del controlador de lugares de usuario
     /// </summary>
     /// <param name="obtenerLugarPorIdCasoDeUso">Caso de uso para obtener lugar por ID</param>
-    /// <param name="logger">Logger estándar</param>
-    /// <param name="loggerEventGrid">Logger para Event Grid</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public LugarUsuarioControlador(
-        ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
-        ILogger<LugarUsuarioControlador> logger,
+        IObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
-        _obtenerLugarPorIdCasoDeUso = obtenerLugarPorIdCasoDeUso;
-        _logger = logger;
-        _loggerEventGrid = loggerEventGrid;
+        _obtenerLugarPorIdCasoDeUso = obtenerLugarPorIdCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerLugarPorIdCasoDeUso));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -57,35 +52,22 @@ public class LugarUsuarioControlador : ControllerBase
     {
         try
         {
-            _loggerEventGrid.Info("Solicitud de lugar por ID", new Dictionary<string, string>
-            {
-                { "Accion", "ObtenerLugarPorId" },
-                { "IdLugar", idLugar.ToString() }
-            });
-
             var resultado = await _obtenerLugarPorIdCasoDeUso.EjecutarAsync(idLugar, cancellationToken);
-
-            _loggerEventGrid.Info("Lugar obtenido exitosamente", new Dictionary<string, string>
-            {
-                { "IdLugar", idLugar.ToString() },
-                { "NombreLugar", resultado.NombreLugar }
-            });
-
             return this.Ok(resultado, "Lugar obtenido exitosamente");
         }
         catch (ArgumentException ex)
         {
-            _logger.LogWarning(ex, "Error de validación al obtener lugar por ID");
+            _loggerEventGrid.Error("Error de validación al obtener lugar por ID", ex);
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
         catch (EntidadNoEncontradaException ex)
         {
-            _logger.LogWarning(ex, "Lugar no encontrado");
+            _loggerEventGrid.Error("Lugar no encontrado", ex);
             return this.NotFound("Lugar no encontrado", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener lugar por ID");
+            _loggerEventGrid.Error("Error al obtener lugar por ID", ex);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el lugar");
         }
     }

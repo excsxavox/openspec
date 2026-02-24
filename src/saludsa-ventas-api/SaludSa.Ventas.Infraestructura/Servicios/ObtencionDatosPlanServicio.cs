@@ -6,6 +6,9 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using Microsoft.EntityFrameworkCore;
+using SaludSa.Ventas.Infraestructura.DbContext;
+using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 using ClavesLoggingInfra = SaludSa.Ventas.Infraestructura.Constantes.ClavesLogging;
 using ClavesLoggingCore = SaludSa.Ventas.Core.Certificado.Dominio.Constantes.ClavesLogging;
@@ -21,18 +24,18 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ILoggerPort _logger;
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
-    private readonly DependenciasRepositoriosVenta _repositorios;
+    private readonly IDbContextFactory<VentasDbContext> _dbContextFactory;
 
     public ObtencionDatosPlanServicio(
         IServicioCatalogos servicioCatalogos,
         ILoggerPort logger,
         ICatalogosGrpcClient catalogosGrpcClient,
-        DependenciasRepositoriosVenta repositorios)
+        IDbContextFactory<VentasDbContext> dbContextFactory)
     {
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
-        _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
+        _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
     }
 
     public async Task<string?> ObtenerNombrePlanAsync(int idPlan, int? idEmpresa, CancellationToken cancellationToken = default)
@@ -44,7 +47,7 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
 
         try
         {
-            var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync((long)idPlan, (long)idEmpresa.Value, cancellationToken);
+            var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync((long)idPlan, (long)idEmpresa.Value, idProducto: null, idGrupoProducto: null, cancellationToken);
             return plan?.Nombre;
         }
         catch (Exception ex)
@@ -285,18 +288,19 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
         throw new InvalidOperationException(mensajeError);
     }
 
+    /// <summary>
+    /// Usa un DbContext nuevo (factory) para evitar uso concurrente con el contexto del request.
+    /// </summary>
     private async Task<bool> VerificarSiVentaTieneInmueblesAsync(
         Guid idVentas,
         CancellationToken cancellationToken)
     {
         try
         {
-            var inmuebles = await _repositorios.InmuebleRepositorio.ObtenerTodosPorIdVentasAsync(
-                idVentas, cancellationToken);
-            
-            var tieneInmuebles = inmuebles != null && inmuebles.Count > 0;
-            
-            return tieneInmuebles;
+            await using var contexto = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            var repositorioInmuebles = new InmuebleRepositorio(contexto, _logger);
+            var inmuebles = await repositorioInmuebles.ObtenerTodosPorIdVentasAsync(idVentas, cancellationToken);
+            return inmuebles != null && inmuebles.Count > 0;
         }
         catch (Exception ex)
         {
@@ -307,8 +311,6 @@ public class ObtencionDatosPlanServicio : IObtencionDatosPlanServicio
                 {
                     { ClavesLoggingCore.IdVentas, idVentas.ToString() }
                 });
-            
-            // En caso de error, asumir que NO tiene inmuebles (es persona) para evitar errores
             return false;
         }
     }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
+using SaludSa.Perfil.Core.Aplicacion.Puertos;
 using SaludSa.Perfil.Core.Aplicacion.Servicios;
 
 namespace SaludSa.Perfil.Core;
@@ -16,29 +17,25 @@ public static class InyeccionDependenciasCore
     /// <returns>Colección de servicios para encadenamiento</returns>
     public static IServiceCollection AgregarNucleoPerfil(this IServiceCollection services)
     {
-        // Servicios de dominio
-        services.AddScoped<ServicioConstruccionMenu>();
-        services.AddScoped<ServicioMapeoPerfilComponente>();
-
         // Casos de uso
-        services.AddScoped<ObtenerMenuUsuarioCasoDeUso>();
-        services.AddScoped<ListarPerfilesCasoDeUso>();
-        services.AddScoped<BuscarPerfilesCasoDeUso>();
-        services.AddScoped<ObtenerPerfilPorIdCasoDeUso>();
-        services.AddScoped<CrearPerfilCasoDeUso>();
-        services.AddScoped<ActualizarPerfilCasoDeUso>();
-        services.AddScoped<CambiarEstadoPerfilCasoDeUso>();
+        services.AddScoped<IObtenerMenuUsuarioCasoDeUso, ObtenerMenuUsuarioCasoDeUso>();
+        services.AddScoped<IListarPerfilesCasoDeUso, ListarPerfilesCasoDeUso>();
+        services.AddScoped<IBuscarPerfilesCasoDeUso, BuscarPerfilesCasoDeUso>();
+        services.AddScoped<IObtenerPerfilPorIdCasoDeUso, ObtenerPerfilPorIdCasoDeUso>();
+        services.AddScoped<ICrearPerfilCasoDeUso, CrearPerfilCasoDeUso>();
+        services.AddScoped<IActualizarPerfilCasoDeUso, ActualizarPerfilCasoDeUso>();
+        services.AddScoped<ICambiarEstadoPerfilCasoDeUso, CambiarEstadoPerfilCasoDeUso>();
 
         // Agrupar casos de uso para reducir parámetros del constructor del controlador
         services.AddScoped<CasosDeUsoPerfilOpciones>(sp => new CasosDeUsoPerfilOpciones
         {
-            ObtenerMenuUsuario = sp.GetRequiredService<ObtenerMenuUsuarioCasoDeUso>(),
-            ListarPerfiles = sp.GetRequiredService<ListarPerfilesCasoDeUso>(),
-            BuscarPerfiles = sp.GetRequiredService<BuscarPerfilesCasoDeUso>(),
-            ObtenerPerfilPorId = sp.GetRequiredService<ObtenerPerfilPorIdCasoDeUso>(),
-            CrearPerfil = sp.GetRequiredService<CrearPerfilCasoDeUso>(),
-            ActualizarPerfil = sp.GetRequiredService<ActualizarPerfilCasoDeUso>(),
-            CambiarEstadoPerfil = sp.GetRequiredService<CambiarEstadoPerfilCasoDeUso>()
+            ObtenerMenuUsuario = sp.GetRequiredService<IObtenerMenuUsuarioCasoDeUso>(),
+            ListarPerfiles = sp.GetRequiredService<IListarPerfilesCasoDeUso>(),
+            BuscarPerfiles = sp.GetRequiredService<IBuscarPerfilesCasoDeUso>(),
+            ObtenerPerfilPorId = sp.GetRequiredService<IObtenerPerfilPorIdCasoDeUso>(),
+            CrearPerfil = sp.GetRequiredService<ICrearPerfilCasoDeUso>(),
+            ActualizarPerfil = sp.GetRequiredService<IActualizarPerfilCasoDeUso>(),
+            CambiarEstadoPerfil = sp.GetRequiredService<ICambiarEstadoPerfilCasoDeUso>()
         });
 
         return services;
