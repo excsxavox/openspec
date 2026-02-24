@@ -224,12 +224,10 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
             return respuesta;
         }
-        catch (ArgumentException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
+            if (ex is ArgumentException)
+                throw;
             _loggerEventGrid.Error(
                 "Error al cargar configuración de formulario",
                 ex,
@@ -239,7 +237,14 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                     { ClaveLogTipoCliente, tipoCliente },
                     { "TipoProducto", tipoProducto ?? "null" }
                 });
-            throw;
+            return Task.FromResult(new FormularioDinamicoConfigRespuesta
+            {
+                Tipo = tipo,
+                Titulo = string.Empty,
+                Campos = new List<CampoFormulario>(),
+                Validaciones = new Dictionary<string, string>(),
+                ConfiguracionAdicional = new Dictionary<string, object>()
+            });
         }
     }
 

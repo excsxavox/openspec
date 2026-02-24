@@ -471,7 +471,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUsoPruebasUnitarias
         var mockServicioCatalogos = new Mock<IServicioCatalogos>();
         mockServicioCatalogos
             .Setup(s => s.ObtenerPlanPorIdAsync(
-                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((PlanDetalle?)null);
 
         var mockCasoDeUsoAdicionales = new Mock<IObtenerDatosAdicionalesCasoDeUso>();

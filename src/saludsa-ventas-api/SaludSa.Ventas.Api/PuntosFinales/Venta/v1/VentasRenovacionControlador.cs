@@ -71,14 +71,14 @@ public class VentasRenovacionControlador : ControllerBase
 
             return this.Created(resultado.Valor, "Renovación creada exitosamente");
         }
-        catch (UnauthorizedAccessException ex)
-        {
-            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al renovar venta", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
-        }
         catch (Exception ex)
         {
+            if (ex is UnauthorizedAccessException uex)
+            {
+                _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al renovar venta", uex,
+                    new Dictionary<string, string> { { ClaveLogMensaje, uex.Message } });
+                return this.BadRequest(MensajeErrorAutorizacion, uex.Message);
+            }
             _loggerEventGrid.Error("Error al renovar venta", ex,
                 new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
             return this.ErrorDesdeExcepcion(ex, "Error al renovar venta");

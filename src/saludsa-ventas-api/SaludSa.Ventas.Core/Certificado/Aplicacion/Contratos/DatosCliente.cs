@@ -22,4 +22,9 @@ public sealed class DatosCliente
     /// Nombre de la provincia del interviniente (resuelto desde IdCatProvincia vía catálogo PROVINCIAS)
     /// </summary>
     public string? Provincia { get; set; }
+
+    /// <summary>
+    /// Razón social del interviniente (para persona jurídica). Se usa como fallback cuando Nombres/Apellidos están vacíos.
+    /// </summary>
+    public string? RazonSocial { get; set; }
 }
