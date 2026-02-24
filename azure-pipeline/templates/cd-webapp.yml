@@ -7,16 +7,25 @@ parameters:
   - name: azureSubscriptionTest
     type: string
     default: ''
+  - name: azureSubscriptionProd
+    type: string
+    default: ''
   - name: appNameDev
     type: string
     default: ''
   - name: appNameTest
     type: string
     default: ''
+  - name: appNameProd
+    type: string
+    default: ''
   - name: environmentDev
     type: string
     default: ''
   - name: environmentTest
+    type: string
+    default: ''
+  - name: environmentProd
     type: string
     default: ''
   - name: appType
@@ -27,22 +36,40 @@ parameters:
     default: ''
   - name: enableDev
     type: boolean
-    default: true
+    default: false
   - name: enableTest
     type: boolean
-    default: true
+    default: false
+  - name: enableProd
+    type: boolean
+    default: false
   - name: requireDevApproval
+    type: boolean
+    default: false
+  - name: requireProdApproval
     type: boolean
     default: false
   - name: useEnvironmentDev
     type: boolean
     default: false
+  - name: useEnvironmentProd
+    type: boolean
+    default: false
+  - name: deploymentBranchDev
+    type: string
+    default: 'refs/heads/develop'
+  - name: deploymentBranchTest
+    type: string
+    default: 'refs/heads/test'
+  - name: deploymentBranchProd
+    type: string
+    default: 'refs/heads/master'
 
 stages:
   - ${{ if eq(parameters.enableDev, true) }}:
       - stage: Deploy_Dev
         displayName: 'Deploy to Dev'
-        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], '${{ parameters.deploymentBranchDev }}'))
         jobs:
           - ${{ if eq(parameters.requireDevApproval, true) }}:
               - job: WaitForApproval_Dev
@@ -105,7 +132,7 @@ stages:
   - ${{ if eq(parameters.enableTest, true) }}:
       - stage: Deploy_Test
         displayName: 'Deploy to Test'
-        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/test'))
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], '${{ parameters.deploymentBranchTest }}'))
         jobs:
           - deployment: Deploy_Test
             displayName: 'Deploy Test'
@@ -127,3 +154,67 @@ stages:
                         package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
                         ${{ if ne(parameters.startUpCommand, '') }}:
                           startUpCommand: '${{ parameters.startUpCommand }}'
+
+  - ${{ if eq(parameters.enableProd, true) }}:
+      - stage: Deploy_Prod
+        displayName: 'Deploy to Production'
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], '${{ parameters.deploymentBranchProd }}'))
+        jobs:
+          - ${{ if eq(parameters.requireProdApproval, true) }}:
+              - job: WaitForApproval_Prod
+                displayName: 'Esperar aprobacion Production'
+                pool: server
+                steps:
+                  - task: ManualValidation@0
+                    displayName: 'Aprobar despliegue a Production'
+                    inputs:
+                      instructions: |
+                        Aprobar despliegue a Production para ${{ parameters.serviceName }}.
+                        Branch: $(resources.pipeline.ci.sourceBranch)
+                        Build: $(resources.pipeline.ci.runName)
+                    timeoutInMinutes: 4320
+
+          - ${{ if eq(parameters.useEnvironmentProd, true) }}:
+              - deployment: Deploy_Prod
+                displayName: 'Deploy Production'
+                ${{ if eq(parameters.requireProdApproval, true) }}:
+                  dependsOn: WaitForApproval_Prod
+                environment: ${{ parameters.environmentProd }}
+                strategy:
+                  runOnce:
+                    deploy:
+                      steps:
+                        - download: ci
+                          artifact: drop
+                          patterns: '**/*.zip'
+
+                        - task: AzureWebApp@1
+                          displayName: 'Deploy web app (Prod)'
+                          inputs:
+                            azureSubscription: ${{ parameters.azureSubscriptionProd }}
+                            appType: ${{ parameters.appType }}
+                            appName: ${{ parameters.appNameProd }}
+                            package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+                            ${{ if ne(parameters.startUpCommand, '') }}:
+                              startUpCommand: '${{ parameters.startUpCommand }}'
+
+          - ${{ if ne(parameters.useEnvironmentProd, true) }}:
+              - job: Deploy_Prod
+                displayName: 'Deploy Production'
+                ${{ if eq(parameters.requireProdApproval, true) }}:
+                  dependsOn: WaitForApproval_Prod
+                steps:
+                  - download: ci
+                    artifact: drop
+                    patterns: '**/*.zip'
+
+                  - task: AzureWebApp@1
+                    displayName: 'Deploy web app (Prod)'
+                    inputs:
+                      azureSubscription: ${{ parameters.azureSubscriptionProd }}
+                      appType: ${{ parameters.appType }}
+                      appName: ${{ parameters.appNameProd }}
+                      package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+                      ${{ if ne(parameters.startUpCommand, '') }}:
+                        startUpCommand: '${{ parameters.startUpCommand }}'
+

@@ -8,16 +8,13 @@ resources:
       trigger:
         branches:
           include:
-            - develop
+            - master
 extends:
   template: ../templates/cd-function.yml
   parameters:
     serviceName: 'Logging Function'
-    azureSubscriptionDev: 'Nexsa dev'
-    azureSubscriptionTest: 'Nexsa test'
-    functionAppDev: 'fn-auditoria-nexsa-dev'
-    functionAppTest: 'fn-auditoria-nexsa-test'
-    environmentDev: 'fn-auditoria-nexsa-dev'
-    environmentTest: 'fn-auditoria-nexsa-test'
-    enableDev: true
-    enableTest: false
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    functionAppProd: 'fn-auditoria-nexsa'
+    environmentProd: 'fn-auditoria-nexsa'
+    enableProd: true

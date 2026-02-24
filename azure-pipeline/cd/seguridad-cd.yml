@@ -8,16 +8,14 @@ resources:
       trigger:
         branches:
           include:
-            - develop
+            - master
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
     serviceName: 'Seguridad API'
-    azureSubscriptionDev: 'Nexsa dev'
-    azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-seguridad-nexsa-dev'
-    appNameTest: 'app-seguridad-nexsa-test'
-    environmentDev: 'app-seguridad-nexsa-dev'
-    environmentTest: 'app-seguridad-nexsa-test'
-    enableDev: true
-    enableTest: false
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    appNameProd: 'app-seguridad-nexsa'
+    environmentProd: 'app-seguridad-nexsa'
+    useEnvironmentProd: true
+    enableProd: true
