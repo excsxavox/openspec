@@ -64,10 +64,6 @@ public class BuscarClientePorContratanteTitularCasoDeUso : IBuscarClientePorCont
 
             return await ConsultarSinPaginacionAsync(filtros, cancellationToken);
         }
-        catch (ValidacionDominioException)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(MensajeErrorBuscar, ex);

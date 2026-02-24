@@ -54,10 +54,20 @@ public class BuscarClientePorContratanteTitularCasoDeUsoPruebasUnitarias
     #region Validación
 
     [Fact]
-    public async Task EjecutarAsync_ConIdCompaniaVacio_DeberiaLanzarValidacionDominioException()
+    public async Task EjecutarAsync_ConIdCompaniaVacio_DeberiaLoguearYLanzarErrorOperacionExceptionConInnerValidacionDominio()
     {
-        await Assert.ThrowsAsync<ValidacionDominioException>(() =>
+        var excepcion = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _casoDeUso.EjecutarAsync(Guid.Empty, "test", 1, 10));
+
+        Assert.Contains("Error al buscar clientes por contratante/titular", excepcion.Message);
+        var inner = Assert.IsType<ValidacionDominioException>(excepcion.InnerException);
+        Assert.Equal("El IdCompania no puede ser vacío", inner.Message);
+
+        _mockLogger.Verify(
+            l => l.Error(
+                It.IsAny<string>(),
+                It.IsAny<Exception>()),
+            Times.Once);
     }
 
     #endregion
@@ -364,7 +374,7 @@ public class BuscarClientePorContratanteTitularCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConValidacionDominioException_DeberiaRelanzarSinLoggear()
+    public async Task EjecutarAsync_ConValidacionDominioExceptionDelRepositorio_DeberiaLoggearYLanzarErrorOperacionExceptionConInnerValidacionDominio()
     {
         var idCompania = Guid.NewGuid();
         var excepcionValidacion = new ValidacionDominioException("Validación fallida");
@@ -376,17 +386,18 @@ public class BuscarClientePorContratanteTitularCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcionValidacion);
 
-        var excepcion = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
+        var excepcion = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _casoDeUso.EjecutarAsync(idCompania, "test", 1, 10));
 
-        Assert.Equal("Validación fallida", excepcion.Message);
+        Assert.Contains("Error al buscar clientes por contratante/titular", excepcion.Message);
+        var inner = Assert.IsType<ValidacionDominioException>(excepcion.InnerException);
+        Assert.Equal("Validación fallida", inner.Message);
 
-        // No debe loggear ValidacionDominioException
         _mockLogger.Verify(
             l => l.Error(
                 It.IsAny<string>(),
                 It.IsAny<Exception>()),
-            Times.Never);
+            Times.Once);
     }
 
     #endregion
