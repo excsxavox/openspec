@@ -6,6 +6,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
+using CrearBulkLoadJobRequestForm = SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1.CrearBulkLoadJobRequest;
 
 namespace SaludSa.Usuarios.Api.PruebasUnitarias.PuntosFinales.Usuario.v1;
 
@@ -48,7 +49,7 @@ public class BulkLoadControladorPruebasUnitarias
     [Fact]
     public async Task CrearJob_ConArchivoNull_DeberiaRetornarBadRequest()
     {
-        var request = new CrearBulkLoadJobRequest
+        var request = new CrearBulkLoadJobRequestForm
         {
             Archivo = null!,
             IdCompania = Guid.NewGuid()
@@ -69,7 +70,7 @@ public class BulkLoadControladorPruebasUnitarias
         var mockArchivo = new Mock<IFormFile>();
         mockArchivo.Setup(f => f.Length).Returns(0);
         mockArchivo.Setup(f => f.FileName).Returns("test.xlsx");
-        var request = new CrearBulkLoadJobRequest
+        var request = new CrearBulkLoadJobRequestForm
         {
             Archivo = mockArchivo.Object,
             IdCompania = Guid.NewGuid()
@@ -130,7 +131,7 @@ public class BulkLoadControladorPruebasUnitarias
 
         var resultado = await _controlador.ReintentarJobsAtascados(5, CancellationToken.None);
 
-        var ok = Assert.IsType<OkObjectResult>(resultado.Result);
+        var ok = Assert.IsType<OkObjectResult>(resultado);
         Assert.NotNull(ok.Value);
     }
 }
