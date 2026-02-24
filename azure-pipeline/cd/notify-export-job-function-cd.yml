@@ -8,16 +8,13 @@ resources:
       trigger:
         branches:
           include:
-            - develop
+            - master
 extends:
   template: ../templates/cd-function.yml
   parameters:
     serviceName: 'Notify Export Job Function'
-    azureSubscriptionDev: 'Nexsa dev'
-    azureSubscriptionTest: 'Nexsa test'
-    functionAppDev: 'fn-notificaciones-nexsa-dev'
-    functionAppTest: 'fn-notificaciones-nexsa-test'
-    environmentDev: 'fn-notificaciones-nexsa-dev'
-    environmentTest: 'fn-notificaciones-nexsa-test'
-    enableDev: true
-    enableTest: false
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    functionAppProd: 'fn-notificaciones-nexsa'
+    environmentProd: 'fn-notificaciones-nexsa'
+    enableProd: true

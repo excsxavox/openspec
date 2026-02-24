@@ -6,6 +6,7 @@ using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 
@@ -20,7 +21,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
 {
     private readonly CrearUsuarioCasoDeUso _crearUsuarioCasoDeUso;
     private readonly ActualizarUsuarioCasoDeUso _actualizarUsuarioCasoDeUso;
-    private readonly CambiarEstadoUsuarioCasoDeUso _cambiarEstadoUsuarioCasoDeUso;
+    private readonly ICambiarEstadoUsuarioCasoDeUso _cambiarEstadoUsuarioCasoDeUso;
 
     /// <summary>
     /// Constructor del controlador de comandos de usuario
@@ -33,7 +34,7 @@ public class UsuarioComandoControlador : UsuarioControladorBase
     public UsuarioComandoControlador(
         CrearUsuarioCasoDeUso crearUsuarioCasoDeUso,
         ActualizarUsuarioCasoDeUso actualizarUsuarioCasoDeUso,
-        CambiarEstadoUsuarioCasoDeUso cambiarEstadoUsuarioCasoDeUso,
+        ICambiarEstadoUsuarioCasoDeUso cambiarEstadoUsuarioCasoDeUso,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria)
         : base(loggerEventGrid, auditoria)

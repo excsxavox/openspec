@@ -63,6 +63,7 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             Apellidos = interviniente.Apellidos,
             NombresCompletos = nombresCompletos,
             RazonSocial = interviniente.RazonSocial,
+            GiroNegocio = interviniente.GiroNegocio,
             NumeroIdentificacion = interviniente.NumeroIdentificacion,
             TipoIdentificacion = tipoIdentificacionValor,
             TipoIdentificacion2 = tipoIdentificacionValor,
