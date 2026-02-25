@@ -503,23 +503,4 @@ public class RequerimientosControlador : ControllerBase
             return this.ErrorDesdeExcepcion(ex, "Error al obtener productos de requerimiento");
         }
     }
-
-    /// <summary>
-    /// Obtiene el usuario de auditoría desde el token JWT
-    /// Retorna el ID del usuario como string para guardar en campos de auditoría
-    /// </summary>
-    /// <returns>ID del usuario como string</returns>
-    private string ObtenerUsuarioAuditoria()
-    {
-        try
-        {
-            var idUsuario = User.ObtenerIdUsuario();
-            return idUsuario.ToString();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // Si no hay token válido, lanzar excepción
-            throw new UnauthorizedAccessException("Token inválido o no proporcionado. Se requiere autenticación.");
-        }
-    }
 }
