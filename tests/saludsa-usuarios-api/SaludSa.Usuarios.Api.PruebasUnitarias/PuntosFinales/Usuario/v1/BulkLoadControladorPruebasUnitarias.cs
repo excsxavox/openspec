@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 using SaludSa.Usuarios.Infraestructura.Servicios;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 
 namespace SaludSa.Usuarios.Api.PruebasUnitarias.PuntosFinales.Usuario.v1;
 
@@ -36,7 +36,7 @@ public class BulkLoadControladorPruebasUnitarias
     [Fact]
     public async Task CrearJob_CuandoArchivoEsNull_DeberiaRetornarBadRequest()
     {
-        var request = new CrearBulkLoadJobRequest
+        var request = new SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1.CrearBulkLoadJobRequest
         {
             Archivo = null!,
             IdCompania = Guid.NewGuid()
@@ -56,7 +56,7 @@ public class BulkLoadControladorPruebasUnitarias
         {
             Headers = new HeaderDictionary()
         };
-        var request = new CrearBulkLoadJobRequest
+        var request = new SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1.CrearBulkLoadJobRequest
         {
             Archivo = formFile,
             IdCompania = Guid.NewGuid()

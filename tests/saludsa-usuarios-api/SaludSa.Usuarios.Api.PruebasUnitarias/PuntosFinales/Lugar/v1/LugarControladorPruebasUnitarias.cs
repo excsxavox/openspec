@@ -46,7 +46,7 @@ public class LugarControladorPruebasUnitarias
         var idCompania = Guid.NewGuid();
         var respuesta = new JerarquiaLugaresRespuesta(idCompania, null, new List<JerarquiaLugarDto>(), new List<JerarquiaZonaDto>());
         _mockObtenerJerarquiaLugares
-            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<CancellationToken>()))
+            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(respuesta);
 
         var resultado = await _controlador.ObtenerJerarquiaLugares(idCompania, default);
@@ -104,7 +104,7 @@ public class LugarControladorPruebasUnitarias
     {
         var idCompania = Guid.NewGuid();
         _mockObtenerJerarquiaLugares
-            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<CancellationToken>()))
+            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new Exception("Error inesperado"));
 
         var resultado = await _controlador.ObtenerJerarquiaLugares(idCompania, default);
