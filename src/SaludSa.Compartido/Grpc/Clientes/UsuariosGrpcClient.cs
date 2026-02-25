@@ -142,11 +142,40 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             .Where(g => g != Guid.Empty)
             .ToList();
 
+        IReadOnlyList<Guid>? idsLugaresVisibles = null;
+        if (respuesta.IdsLugaresVisibles != null && respuesta.IdsLugaresVisibles.Count > 0)
+        {
+            idsLugaresVisibles = respuesta.IdsLugaresVisibles
+                .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty)
+                .Where(g => g != Guid.Empty)
+                .ToList();
+        }
+
         return new ContextoZonaUsuarioDto(
             IdZona: idZona,
             EsUltimoNivel: respuesta.EsUltimoNivel,
             IdsZonasVisibles: idsZonasVisibles,
-            IgnorarZonificacion: respuesta.IgnorarZonificacion);
+            IgnorarZonificacion: respuesta.IgnorarZonificacion,
+            IdsLugaresVisibles: idsLugaresVisibles);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> ObtenerIdsLugaresIncluyendoHijosAsync(
+        Guid idLugar,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        var solicitud = new ObtenerIdsLugaresIncluyendoHijosSolicitud
+        {
+            IdLugar = idLugar.ToString(),
+            IdCompania = idCompania?.ToString() ?? string.Empty
+        };
+
+        var respuesta = await _cliente.ObtenerIdsLugaresIncluyendoHijosAsync(solicitud, cancellationToken: cancellationToken);
+        return respuesta.IdsLugares
+            .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty)
+            .Where(g => g != Guid.Empty)
+            .ToList();
     }
 
     public async Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerIdAffinityPorCompaniaAsync(

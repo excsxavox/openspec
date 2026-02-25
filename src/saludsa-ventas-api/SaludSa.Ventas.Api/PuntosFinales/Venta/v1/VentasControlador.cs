@@ -83,8 +83,47 @@ public class VentasControlador : VentasControladorBase
                 }
                 else if (contextoZona.IdsZonasVisibles.Count > 0)
                 {
-                    idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+                    idsJerarquiaZonaFiltro = request.SoloZonasHijas == true
+                        ? contextoZona.IdsZonasVisibles.Where(id => id != contextoZona.IdZona).ToList()
+                        : contextoZona.IdsZonasVisibles;
                 }
+            }
+
+            Guid? idLugarFiltro = null;
+            IEnumerable<Guid>? idsLugaresFiltro = null;
+            if (request.IdLugar.HasValue && request.IdLugar.Value != Guid.Empty)
+            {
+                if (request.SoloEsteLugar == true)
+                {
+                    idLugarFiltro = request.IdLugar;
+                }
+                else
+                {
+                    var idsLugares = await _servicioUsuarios.ObtenerIdsLugaresIncluyendoHijosAsync(
+                        request.IdLugar.Value,
+                        idCompania,
+                        cancellationToken);
+                    if (request.SoloLugaresHijos == true)
+                    {
+                        // Solo ventas de lugares hijas: excluir el lugar actual
+                        idsLugaresFiltro = idsLugares
+                            .Where(id => id != request.IdLugar!.Value)
+                            .ToList();
+                    }
+                    else if (idsLugares.Count > 0)
+                    {
+                        idsLugaresFiltro = idsLugares;
+                    }
+                    else
+                    {
+                        idLugarFiltro = request.IdLugar;
+                    }
+                }
+            }
+            else if (!contextoZona.IgnorarZonificacion && contextoZona.IdsLugaresVisibles != null && contextoZona.IdsLugaresVisibles.Count > 0)
+            {
+                // Filtro por lugares del usuario (su lugar y sucursales hijas) desde el contexto: solo ventas de su lugar y lugares hijos
+                idsLugaresFiltro = contextoZona.IdsLugaresVisibles;
             }
 
             var consultarVentasRequest = new ConsultarVentasConFiltrosClienteRequest(
@@ -96,6 +135,8 @@ public class VentasControlador : VentasControladorBase
                 NombreCliente: request.NombreCliente,
                 IdVendedor: idVendedorFiltro,
                 IdsJerarquiaZona: idsJerarquiaZonaFiltro,
+                IdLugar: idLugarFiltro,
+                IdsLugares: idsLugaresFiltro,
                 Pagina: request.Pagina,
                 TamanoPagina: request.TamanoPagina);
 
@@ -103,7 +144,18 @@ public class VentasControlador : VentasControladorBase
                 consultarVentasRequest,
                 cancellationToken);
 
-            var responseDto = ConstruirConsultarVentasResponse(resultado, contextoZona);
+            var contextoLugar = request.IdLugar.HasValue && request.IdLugar.Value != Guid.Empty
+                ? new ContextoLugarVentasDto(
+                    request.IdLugar,
+                    EsSoloEsteLugar: request.SoloEsteLugar == true,
+                    Descripcion: request.SoloLugaresHijos == true
+                        ? "Solo ventas de sucursales dependientes (excluye este lugar)"
+                        : request.SoloEsteLugar == true
+                            ? "Solo ventas de este lugar"
+                            : "Ventas de este lugar y sucursales dependientes")
+                : null;
+
+            var responseDto = ConstruirConsultarVentasResponse(resultado, contextoZona, contextoLugar);
             var respuesta = RespuestaApi<ConsultarVentasResponseDto>.Exito(responseDto, "Ventas consultadas exitosamente");
             return this.Respuesta(respuesta);
         }
@@ -116,14 +168,16 @@ public class VentasControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Construye la respuesta de consulta de ventas con datos paginados y contexto de zona.
+    /// Construye la respuesta de consulta de ventas con datos paginados, contexto de zona y opcionalmente contexto de lugar.
     /// </summary>
     /// <param name="resultado">Respuesta del repositorio con ventas y paginación.</param>
     /// <param name="contextoZona">Contexto de zona del usuario.</param>
-    /// <returns>DTO con datos, paginado y contexto de zona.</returns>
+    /// <param name="contextoLugar">Contexto de lugar cuando se aplicó filtro por lugar (opcional).</param>
+    /// <returns>DTO con datos, paginado, contexto de zona y contexto de lugar.</returns>
     private static ConsultarVentasResponseDto ConstruirConsultarVentasResponse(
         RespuestaConsultaRepositorio<VentaConClienteDto> resultado,
-        ContextoZonaUsuarioDto contextoZona)
+        ContextoZonaUsuarioDto contextoZona,
+        ContextoLugarVentasDto? contextoLugar = null)
     {
         var totalRegistros = Math.Max(0, resultado.TotalRegistros ?? 0);
         var tamanoPagina = resultado.TamanoPagina > 0 ? resultado.TamanoPagina.Value : 1;
@@ -146,7 +200,8 @@ public class VentasControlador : VentasControladorBase
         {
             Datos = resultado.Datos ?? new List<VentaConClienteDto>(),
             Paginado = paginado,
-            ContextoZona = ContextoZonaVentasDto.DesdeContextoUsuario(contextoZona)
+            ContextoZona = ContextoZonaVentasDto.DesdeContextoUsuario(contextoZona),
+            ContextoLugar = contextoLugar
         };
     }
 

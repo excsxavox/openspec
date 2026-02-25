@@ -73,4 +73,16 @@ public interface IServicioUsuarios
     Task<ContextoZonaUsuarioDto> ObtenerContextoZonaUsuarioAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el ID del lugar y todos los IDs de sus descendientes (para filtro "lugar y sucursales hijas" en ventas).
+    /// </summary>
+    /// <param name="idLugar">ID del lugar raíz.</param>
+    /// <param name="idCompania">IdTenant de CompaniaNegocio (opcional).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista con idLugar y todos los descendientes activos.</returns>
+    Task<IReadOnlyList<Guid>> ObtenerIdsLugaresIncluyendoHijosAsync(
+        Guid idLugar,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default);
 }
