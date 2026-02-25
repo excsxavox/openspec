@@ -49,15 +49,48 @@ public class ObtencionDatosIntervinientesServicioPruebasUnitarias
         return new Interviniente(datos, "test");
     }
 
-    [Fact]
-    public void Constructor_ConParametroNull_DeberiaLanzarArgumentNullException()
+    /// <summary>
+    /// Crea un cliente con IdIntervinientes configurado (usando reflexión porque la entidad tiene constructor privado).
+    /// </summary>
+    private static ClienteEntity CrearClienteConInterviniente(Guid idIntervinientes)
     {
-        Assert.Throws<ArgumentNullException>(() =>
-            new ObtencionDatosIntervinientesServicio(null!, _mockIntervinienteRepositorio.Object, _mockLogger.Object));
-        Assert.Throws<ArgumentNullException>(() =>
-            new ObtencionDatosIntervinientesServicio(_mockClienteRepositorio.Object, null!, _mockLogger.Object));
-        Assert.Throws<ArgumentNullException>(() =>
-            new ObtencionDatosIntervinientesServicio(_mockClienteRepositorio.Object, _mockIntervinienteRepositorio.Object, null!));
+        var cliente = (ClienteEntity)FormatterServices.GetUninitializedObject(typeof(ClienteEntity));
+        typeof(ClienteEntity).GetProperty(nameof(ClienteEntity.IdIntervinientes))!.SetValue(cliente, idIntervinientes);
+        typeof(ClienteEntity).GetProperty(nameof(ClienteEntity.IdClientes))!.SetValue(cliente, Guid.NewGuid());
+        return cliente;
+    }
+
+    [Fact]
+    public void Constructor_ConClienteRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtencionDatosIntervinientesServicio(
+                null!,
+                _mockIntervinienteRepositorio.Object,
+                _mockLogger.Object));
+        Assert.Equal("clienteRepositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConIntervinienteRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtencionDatosIntervinientesServicio(
+                _mockClienteRepositorio.Object,
+                null!,
+                _mockLogger.Object));
+        Assert.Equal("intervinienteRepositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtencionDatosIntervinientesServicio(
+                _mockClienteRepositorio.Object,
+                _mockIntervinienteRepositorio.Object,
+                null!));
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
@@ -145,16 +178,5 @@ public class ObtencionDatosIntervinientesServicioPruebasUnitarias
         Assert.Null(direccion);
         Assert.Null(email);
         _mockLogger.Verify(l => l.Error(It.IsAny<string>(), It.IsAny<Exception>()), Times.Once);
-    }
-
-    /// <summary>
-    /// Crea un cliente con IdIntervinientes configurado (usando reflexión porque la entidad tiene constructor privado).
-    /// </summary>
-    private static ClienteEntity CrearClienteConInterviniente(Guid idIntervinientes)
-    {
-        var cliente = (ClienteEntity)FormatterServices.GetUninitializedObject(typeof(ClienteEntity));
-        typeof(ClienteEntity).GetProperty(nameof(ClienteEntity.IdIntervinientes))!.SetValue(cliente, idIntervinientes);
-        typeof(ClienteEntity).GetProperty(nameof(ClienteEntity.IdClientes))!.SetValue(cliente, Guid.NewGuid());
-        return cliente;
     }
 }
