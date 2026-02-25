@@ -1,9 +1,11 @@
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
+using SaludSa.Ventas.Infraestructura.DbContext;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 
@@ -82,5 +84,60 @@ public class ActualizarIntervinienteCompletaCasoDeUsoPruebasUnitarias
 
         Assert.True(resultado.EsFallido);
         Assert.Contains("IdCompania", resultado.Error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static VentasDbContext CrearContextoInMemory()
+    {
+        var opciones = new DbContextOptionsBuilder<VentasDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(new Microsoft.Extensions.Logging.EventId(30000, "TransactionIgnoredWarning")))
+            .Options;
+        return new VentasDbContext(opciones);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConIntervinienteNoEncontrado_DeberiaRetornarFallo()
+    {
+        await using var ctx = CrearContextoInMemory();
+        var logger = new Mock<ILoggerPort>().Object;
+        var seguridadGrpc = new Mock<ISeguridadGrpcClient>().Object;
+        var casoDeUso = new ActualizarIntervinienteCompletaCasoDeUso(ctx, logger, seguridadGrpc);
+
+        var idCompania = Guid.NewGuid();
+        var request = new ActualizarIntervinienteCompletaRequest
+        {
+            IdIntervinientes = Guid.NewGuid(),
+            IdCompania = idCompania
+        };
+
+        var resultado = await casoDeUso.EjecutarAsync(
+            request,
+            idCompania,
+            "test",
+            CancellationToken.None);
+
+        Assert.True(resultado.EsFallido);
+        Assert.Contains("No se encontró el interviniente", resultado.Error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConIdCompaniaEnRequestVacio_DeberiaAsignarIdCompaniaAlRequest()
+    {
+        await using var ctx = CrearContextoInMemory();
+        var logger = new Mock<ILoggerPort>().Object;
+        var seguridadGrpc = new Mock<ISeguridadGrpcClient>().Object;
+        var casoDeUso = new ActualizarIntervinienteCompletaCasoDeUso(ctx, logger, seguridadGrpc);
+
+        var idCompania = Guid.NewGuid();
+        var request = new ActualizarIntervinienteCompletaRequest
+        {
+            IdIntervinientes = Guid.NewGuid(),
+            IdCompania = Guid.Empty
+        };
+
+        var resultado = await casoDeUso.EjecutarAsync(request, idCompania, "test", CancellationToken.None);
+
+        Assert.True(resultado.EsFallido);
+        Assert.Equal(idCompania, request.IdCompania);
     }
 }

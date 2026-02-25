@@ -69,4 +69,54 @@ public class GuardarIntervinienteCompletaCasoDeUsoPruebasUnitarias
 
         Assert.True(resultado.EsFallido);
     }
+
+    [Fact]
+    public async Task EjecutarAsync_SinCorreoElectronico_DeberiaRetornarFallo()
+    {
+        var request = new SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.GuardarIntervinienteCompletaRequest(
+            IdIntervinientes: null,
+            IdCompania: Guid.NewGuid(),
+            IdCatTipoIdentificacion: "CEDULA",
+            NumeroIdentificacion: "1234567890",
+            Nombres: "Juan",
+            Apellidos: "Pérez",
+            IdCatProvincia: "PICHINCHA",
+            IdCatCiudad: "QUITO",
+            Direccion: "Calle 1",
+            CorreoElectronico: "");
+
+        var casoDeUso = new GuardarIntervinienteCompletaCasoDeUso(
+            _mockUnidadTrabajo.Object, _mockLogger.Object, _mockSeguridadGrpc.Object);
+
+        var resultado = await casoDeUso.EjecutarAsync(request, request.IdCompania, "test");
+
+        Assert.True(resultado.EsFallido);
+        Assert.Contains("correo", resultado.Error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_SinNumeroIdentificacionNiRazonSocial_DeberiaRetornarFallo()
+    {
+        var request = new SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.GuardarIntervinienteCompletaRequest(
+            IdIntervinientes: null,
+            IdCompania: Guid.NewGuid(),
+            IdCatTipoIdentificacion: "CEDULA",
+            NumeroIdentificacion: null,
+            Nombres: "Juan",
+            Apellidos: "Pérez",
+            IdCatProvincia: "PICHINCHA",
+            IdCatCiudad: "QUITO",
+            Direccion: "Calle 1",
+            RazonSocial: null,
+            CorreoElectronico: "juan@test.com");
+
+        var casoDeUso = new GuardarIntervinienteCompletaCasoDeUso(
+            _mockUnidadTrabajo.Object, _mockLogger.Object, _mockSeguridadGrpc.Object);
+
+        var resultado = await casoDeUso.EjecutarAsync(request, request.IdCompania, "test");
+
+        Assert.True(resultado.EsFallido);
+        Assert.Contains("identificación", resultado.Error, StringComparison.OrdinalIgnoreCase);
+    }
+
 }
