@@ -83,11 +83,15 @@ public static class DataProtectionService
             }
         }
 
-        // Detectar si estamos en Azure
-        var estaEnAzure = EstaEnAzure();
-
-        // Crear credencial apropiada según el entorno
-        TokenCredential credential = CrearCredencial(configuration, estaEnAzure, usarManagedIdentity);
+        // Solo crear credencial de Azure cuando vayamos a usar Blob/Key Vault con cuenta o vault URI.
+        // Así evitamos llamar a DefaultAzureCredential en entornos de test o desarrollo sin Azure configurado.
+        var necesitaCredencial = !string.IsNullOrEmpty(blobStorageAccountName) || !string.IsNullOrEmpty(keyVaultUri);
+        TokenCredential? credential = null;
+        if (necesitaCredencial)
+        {
+            var estaEnAzure = EstaEnAzure();
+            credential = CrearCredencial(configuration, estaEnAzure, usarManagedIdentity);
+        }
 
         // Activar Data Protection como mecanismo estándar de cifrado e integridad
         // Esto evita cifrados "manuales" difíciles de auditar
@@ -105,7 +109,7 @@ public static class DataProtectionService
                 blobContainerName,
                 "keys.xml");
         }
-        else if (!string.IsNullOrEmpty(blobStorageAccountName))
+        else if (!string.IsNullOrEmpty(blobStorageAccountName) && credential != null)
         {
             // Usar Managed Identity o credenciales de Azure AD
             // Usar la sobrecarga que acepta Uri y TokenCredential
@@ -116,7 +120,7 @@ public static class DataProtectionService
 
         // 2. PROTEGER (ENCRYPT) EL KEY RING USANDO KEY VAULT (Master Key)
         // El Key Ring en Blob Storage estará cifrado con la clave maestra de Key Vault
-        if (!string.IsNullOrEmpty(keyVaultUri))
+        if (!string.IsNullOrEmpty(keyVaultUri) && credential != null)
         {
             // Construir el URI completo de la clave en Key Vault
             // Formato: https://{vault-name}.vault.azure.net/keys/{key-name}
