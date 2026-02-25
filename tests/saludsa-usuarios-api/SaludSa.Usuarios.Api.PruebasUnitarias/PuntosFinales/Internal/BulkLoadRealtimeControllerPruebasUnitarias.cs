@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Api.PuntosFinales.Internal;
@@ -27,11 +28,7 @@ public class BulkLoadRealtimeControllerPruebasUnitarias
     [Fact]
     public async Task Notificar_CuandoTipoEventoInvalido_DeberiaRetornarBadRequest()
     {
-        var notification = new BulkLoadJobNotificationDto
-        {
-            JobId = "job-1",
-            TipoEvento = "evento_desconocido"
-        };
+        var notification = new BulkLoadJobNotificationDto("evento_desconocido", "job-1");
 
         var resultado = await _controlador.Notificar(notification);
 
@@ -42,11 +39,7 @@ public class BulkLoadRealtimeControllerPruebasUnitarias
     [Fact]
     public async Task Notificar_CuandoServicioLanzaExcepcion_DeberiaRetornar500()
     {
-        var notification = new BulkLoadJobNotificationDto
-        {
-            JobId = "job-1",
-            TipoEvento = "progreso"
-        };
+        var notification = new BulkLoadJobNotificationDto("progreso", "job-1");
         _mockNotificationService
             .Setup(s => s.NotificarProgresoAsync(It.IsAny<string>(), It.IsAny<BulkLoadProgresoDto>()))
             .ThrowsAsync(new InvalidOperationException("Error de hub"));
