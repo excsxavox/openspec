@@ -28,7 +28,11 @@ public record CrearSolicitudSolicitud(
     Guid? IdEjecutivoCallCenter,
     string? IdEjecutivoCallCenterAffinity,
     int? IdAffinity,
-    List<TelefonoContactoDto> TelefonosContacto
+    List<TelefonoContactoDto> TelefonosContacto,
+    // New fields for Affinity API integration
+    string? Identificacion,       // Customer identification number
+    int? ClientId,                // Affinity client ID (from GET products)
+    int? ContractId               // Affinity contract ID (from GET products)
 );
 
 /// <summary>
@@ -146,6 +150,41 @@ public record RequerimientoReporteItemDto(
     string? UsuarioCreacion,
     string? UsuarioModificacion,
     List<TelefonoContactoDto> TelefonosContacto
+);
+
+#endregion
+
+#region DTOs para Obtener Productos Requerimiento
+
+/// <summary>
+/// Solicitud para obtener productos de requerimiento
+/// </summary>
+public record ObtenerProductosRequerimientoSolicitud(
+    string Identificacion,
+    Guid IdTenant
+);
+
+/// <summary>
+/// DTO que representa un producto de requerimiento
+/// </summary>
+public record ProductoRequerimientoItemDto(
+    string Plan,
+    int ClientId,
+    string StartDate,
+    string EndDate,
+    int ContractId,
+    string CertificateNumber
+);
+
+#endregion
+
+#region DTOs para Generar Requerimiento
+
+/// <summary>
+/// DTO para respuesta de requerimiento generado en Affinity API
+/// </summary>
+public record RequerimientoGeneradoDto(
+    int RequirementFlowEventId
 );
 
 #endregion

@@ -59,71 +59,262 @@ public class ObtencionDatosAgenciaAsesorServicioPruebasUnitarias
     }
 
     [Fact]
-    public void Constructor_ConParametroNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConServicioUsuariosNull_DeberiaLanzarArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() =>
-            new ObtencionDatosAgenciaAsesorServicio(null!, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object));
-        Assert.Throws<ArgumentNullException>(() =>
-            new ObtencionDatosAgenciaAsesorServicio(_mockServicioUsuarios.Object, null!, _mockServicioCatalogos.Object, _mockLogger.Object));
-        Assert.Throws<ArgumentNullException>(() =>
-            new ObtencionDatosAgenciaAsesorServicio(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, null!, _mockLogger.Object));
-        Assert.Throws<ArgumentNullException>(() =>
-            new ObtencionDatosAgenciaAsesorServicio(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, null!));
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtencionDatosAgenciaAsesorServicio(
+                null!,
+                _mockInmuebleRepositorio.Object,
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
+        Assert.Equal("servicioUsuarios", ex.ParamName);
     }
 
     [Fact]
-    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_ConIdLugarVacio_DeberiaRetornarCiudadNull()
+    public void Constructor_ConInmuebleRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtencionDatosAgenciaAsesorServicio(
+                _mockServicioUsuarios.Object,
+                null!,
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
+        Assert.Equal("inmuebleRepositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConServicioCatalogosNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtencionDatosAgenciaAsesorServicio(
+                _mockServicioUsuarios.Object,
+                _mockInmuebleRepositorio.Object,
+                null!,
+                _mockLogger.Object));
+        Assert.Equal("servicioCatalogos", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtencionDatosAgenciaAsesorServicio(
+                _mockServicioUsuarios.Object,
+                _mockInmuebleRepositorio.Object,
+                _mockServicioCatalogos.Object,
+                null!));
+        Assert.Equal("loggerEventGrid", ex.ParamName);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_ConDatosCompletos_DeberiaRetornarTodosLosDatos()
+    {
+        var idLugar = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        var idUsuario = Guid.NewGuid();
+        var idVentas = Guid.NewGuid();
+        var idTipoBien = Guid.NewGuid().ToString();
+        var venta = CrearVenta(idVentas, idCompania, idLugar, idUsuario.ToString());
+
+        var inmueble = new Inmueble
+        {
+            IdInmuebles = Guid.NewGuid(),
+            IdVentas = idVentas,
+            IdCatTipoBien = idTipoBien
+        };
+
+        _mockServicioUsuarios
+            .Setup(s => s.ObtenerNombreLugarAsync(idLugar, idCompania, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("Quito");
+
+        _mockServicioUsuarios
+            .Setup(s => s.ObtenerInformacionUsuariosAsync(
+                It.Is<IEnumerable<Guid>>(ids => ids.Contains(idUsuario)),
+                idCompania,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>
+            {
+                { idUsuario, ("Juan Pérez", "1234567890", "juan.perez") }
+            });
+
+        _mockInmuebleRepositorio
+            .Setup(r => r.ObtenerPorIdVentasAsync(idVentas, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inmueble);
+
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = Guid.Parse(idTipoBien),
+                    Descripcion = "Casa",
+                    EstaActiva = true
+                }
+            }
+        };
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPO_ESTRUCTURAS", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogo);
+
+        var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
+        var (ciudad, nombreAsesor, tipoEstructura) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
+
+        Assert.Equal("Quito", ciudad);
+        Assert.Equal("Juan Pérez", nombreAsesor);
+        Assert.Equal("Casa", tipoEstructura);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_ConIdLugarVacio_DeberiaRetornarNullParaCiudad()
     {
         var venta = CrearVenta(Guid.NewGuid(), Guid.NewGuid(), Guid.Empty);
         var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
 
-        var (ciudad, nombreAsesor, tipoEstructura) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
+        var (ciudad, _, _) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
 
         Assert.Null(ciudad);
         _mockServicioUsuarios.Verify(s => s.ObtenerNombreLugarAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
-    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_ConDatosValidos_DeberiaRetornarTuplaConValores()
+    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_ConUsuarioCreacionVacio_DeberiaRetornarNullParaAsesor()
     {
-        var idLugar = Guid.NewGuid();
-        var idCompania = Guid.NewGuid();
-        var idUsuario = Guid.NewGuid();
-        var venta = CrearVenta(Guid.NewGuid(), idCompania, idLugar, idUsuario.ToString());
-        _mockServicioUsuarios
-            .Setup(s => s.ObtenerNombreLugarAsync(idLugar, idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync("Quito");
-        _mockServicioUsuarios
-            .Setup(s => s.ObtenerInformacionUsuariosAsync(It.IsAny<Guid[]>(), idCompania, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Dictionary<Guid, (string? NombreCompleto, string? NumeroIdentificacion, string? Usuario)>
-            {
-                { idUsuario, ("Asesor Test", "1234567890", "usuario.test") }
-            });
-        _mockInmuebleRepositorio
-            .Setup(r => r.ObtenerPorIdVentasAsync(venta.IdVentas, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Inmueble?)null);
+        var venta = CrearVenta(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "");
         var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
 
-        var (ciudad, nombreAsesor, tipoEstructura) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
+        var (_, nombreAsesor, _) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
 
-        Assert.Equal("Quito", ciudad);
-        Assert.Equal("Asesor Test", nombreAsesor);
+        Assert.Null(nombreAsesor);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_ConUsuarioCreacionInvalido_DeberiaRetornarNullParaAsesor()
+    {
+        var venta = CrearVenta(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "no-es-un-guid");
+        var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
+
+        var (_, nombreAsesor, _) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
+
+        Assert.Null(nombreAsesor);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_ConInmuebleNull_DeberiaRetornarNullParaTipoEstructura()
+    {
+        var idVentas = Guid.NewGuid();
+        var venta = CrearVenta(idVentas, Guid.NewGuid(), Guid.NewGuid());
+
+        _mockInmuebleRepositorio
+            .Setup(r => r.ObtenerPorIdVentasAsync(idVentas, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Inmueble?)null);
+
+        var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
+        var (_, _, tipoEstructura) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
+
         Assert.Null(tipoEstructura);
     }
 
     [Fact]
-    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_CuandoServicioUsuariosLanzaExcepcion_DeberiaRetornarNullYRegistrarError()
+    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_ConIdCatTipoBienVacio_DeberiaRetornarNullParaTipoEstructura()
+    {
+        var idVentas = Guid.NewGuid();
+        var venta = CrearVenta(idVentas, Guid.NewGuid(), Guid.NewGuid());
+
+        var inmueble = new Inmueble
+        {
+            IdInmuebles = Guid.NewGuid(),
+            IdVentas = idVentas,
+            IdCatTipoBien = ""
+        };
+
+        _mockInmuebleRepositorio
+            .Setup(r => r.ObtenerPorIdVentasAsync(idVentas, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inmueble);
+
+        var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
+        var (_, _, tipoEstructura) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
+
+        Assert.Null(tipoEstructura);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_ConExcepcionEnCiudad_DeberiaRetornarNullYLoggear()
     {
         var idLugar = Guid.NewGuid();
-        var venta = CrearVenta(Guid.NewGuid(), Guid.NewGuid(), idLugar);
-        _mockServicioUsuarios
-            .Setup(s => s.ObtenerNombreLugarAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("Error gRPC"));
-        var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
+        var idCompania = Guid.NewGuid();
+        var venta = CrearVenta(Guid.NewGuid(), idCompania, idLugar);
 
+        _mockServicioUsuarios
+            .Setup(s => s.ObtenerNombreLugarAsync(idLugar, idCompania, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
         var (ciudad, _, _) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
 
         Assert.Null(ciudad);
-        _mockLogger.Verify(l => l.Error(It.IsAny<string>(), It.IsAny<Exception>()), Times.AtLeastOnce);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("Error al obtener ciudad de la agencia")),
+                It.IsAny<Exception>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_ConExcepcionEnAsesor_DeberiaRetornarNullYLoggear()
+    {
+        var idUsuario = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        var venta = CrearVenta(Guid.NewGuid(), idCompania, Guid.NewGuid(), idUsuario.ToString());
+
+        _mockServicioUsuarios
+            .Setup(s => s.ObtenerInformacionUsuariosAsync(
+                It.IsAny<IEnumerable<Guid>>(),
+                idCompania,
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
+        var (_, nombreAsesor, _) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
+
+        Assert.Null(nombreAsesor);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("Error al obtener nombre del asesor")),
+                It.IsAny<Exception>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosAgenciaAsesorInmuebleAsync_ConExcepcionEnTipoEstructura_DeberiaRetornarNullYLoggear()
+    {
+        var idVentas = Guid.NewGuid();
+        var venta = CrearVenta(idVentas, Guid.NewGuid(), Guid.NewGuid());
+
+        var inmueble = new Inmueble
+        {
+            IdInmuebles = Guid.NewGuid(),
+            IdVentas = idVentas,
+            IdCatTipoBien = Guid.NewGuid().ToString()
+        };
+
+        _mockInmuebleRepositorio
+            .Setup(r => r.ObtenerPorIdVentasAsync(idVentas, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inmueble);
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPO_ESTRUCTURAS", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var sut = CrearSut(_mockServicioUsuarios.Object, _mockInmuebleRepositorio.Object, _mockServicioCatalogos.Object, _mockLogger.Object);
+        var (_, _, tipoEstructura) = await sut.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, CancellationToken.None);
+
+        Assert.Null(tipoEstructura);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("Error al obtener tipo de estructura del inmueble")),
+                It.IsAny<Exception>()),
+            Times.Once);
     }
 }
