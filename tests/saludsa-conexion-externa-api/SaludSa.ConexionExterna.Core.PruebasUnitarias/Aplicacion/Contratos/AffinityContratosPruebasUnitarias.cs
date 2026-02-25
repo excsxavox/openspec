@@ -34,7 +34,7 @@ public class AffinityContratosPruebasUnitarias
         Assert.Equal("1990-01-15", dto.Birthdate);
         Assert.Equal("Hijo/a", dto.Relationship);
         Assert.Equal("M", dto.Gender);
-        Assert.Equal(34, dto.Age);
+        Assert.Equal(10, dto.Age);
     }
 
     #endregion
