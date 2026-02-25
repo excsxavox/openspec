@@ -1,6 +1,7 @@
 using Moq;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 
@@ -57,5 +58,29 @@ public class ActualizarIntervinienteCompletaCasoDeUsoPruebasUnitarias
         var casoDeUso = new ActualizarIntervinienteCompletaCasoDeUso(unidadTrabajo, logger, seguridadGrpc);
 
         Assert.NotNull(casoDeUso);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConIdCompaniaVacio_DeberiaRetornarFallo()
+    {
+        var unidadTrabajo = new Mock<IVentasUnidadTrabajo>().Object;
+        var logger = new Mock<ILoggerPort>().Object;
+        var seguridadGrpc = new Mock<ISeguridadGrpcClient>().Object;
+        var casoDeUso = new ActualizarIntervinienteCompletaCasoDeUso(unidadTrabajo, logger, seguridadGrpc);
+
+        var request = new ActualizarIntervinienteCompletaRequest
+        {
+            IdIntervinientes = Guid.NewGuid(),
+            IdCompania = Guid.Empty
+        };
+
+        var resultado = await casoDeUso.EjecutarAsync(
+            request,
+            idCompania: Guid.Empty,
+            usuarioAuditoria: "test",
+            CancellationToken.None);
+
+        Assert.True(resultado.EsFallido);
+        Assert.Contains("IdCompania", resultado.Error, StringComparison.OrdinalIgnoreCase);
     }
 }
