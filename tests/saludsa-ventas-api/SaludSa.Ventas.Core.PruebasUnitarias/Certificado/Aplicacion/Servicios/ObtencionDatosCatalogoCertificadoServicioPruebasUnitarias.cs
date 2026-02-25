@@ -27,12 +27,57 @@ public class ObtencionDatosCatalogoCertificadoServicioPruebasUnitarias
     }
 
     [Fact]
-    public void Constructor_ConParametroNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConServicioCatalogosNull_DeberiaLanzarArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() =>
+        var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtencionDatosCatalogoCertificadoServicio(null!, _mockLogger.Object));
-        Assert.Throws<ArgumentNullException>(() =>
+        Assert.Equal("servicioCatalogos", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtencionDatosCatalogoCertificadoServicio(_mockServicioCatalogos.Object, null!));
+        Assert.Equal("loggerEventGrid", ex.ParamName);
+    }
+
+    [Fact]
+    public async Task ObtenerGuidTipoContactoAsync_ConCodigoValido_DeberiaRetornarGuid()
+    {
+        var guidEsperado = Guid.NewGuid();
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    CodigoVariable = "EMAIL",
+                    IdCatalogoDetalles = guidEsperado,
+                    EstaActiva = true,
+                    Orden = 1
+                }
+            }
+        };
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPO_CONTACTO", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogo);
+
+        var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
+        var resultado = await sut.ObtenerGuidTipoContactoAsync("EMAIL", CancellationToken.None);
+
+        Assert.Equal(guidEsperado, resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerGuidTipoContactoAsync_ConCodigoNull_DeberiaRetornarNull()
+    {
+        var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
+
+        var resultado = await sut.ObtenerGuidTipoContactoAsync(null!, CancellationToken.None);
+
+        Assert.Null(resultado);
     }
 
     [Fact]
@@ -48,6 +93,21 @@ public class ObtencionDatosCatalogoCertificadoServicioPruebasUnitarias
     }
 
     [Fact]
+    public async Task ObtenerGuidTipoContactoAsync_ConCatalogoVacio_DeberiaRetornarNull()
+    {
+        var catalogo = new CatalogoCompleto { Variables = new List<CatalogoVariable>() };
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPO_CONTACTO", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogo);
+
+        var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
+        var resultado = await sut.ObtenerGuidTipoContactoAsync("EMAIL", CancellationToken.None);
+
+        Assert.Null(resultado);
+    }
+
+    [Fact]
     public async Task ObtenerGuidTipoContactoAsync_ConCatalogoNull_DeberiaRetornarNull()
     {
         _mockServicioCatalogos
@@ -55,36 +115,120 @@ public class ObtencionDatosCatalogoCertificadoServicioPruebasUnitarias
             .ReturnsAsync((CatalogoCompleto?)null);
         var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
 
-        var resultado = await sut.ObtenerGuidTipoContactoAsync("CELULAR", CancellationToken.None);
+        var resultado = await sut.ObtenerGuidTipoContactoAsync("EMAIL", CancellationToken.None);
 
         Assert.Null(resultado);
     }
 
     [Fact]
-    public async Task ObtenerGuidTipoContactoAsync_ConVariableEncontrada_DeberiaRetornarGuid()
+    public async Task ObtenerGuidTipoContactoAsync_ConCodigoConGuion_DeberiaNormalizarYBuscar()
     {
-        var idEsperado = Guid.NewGuid();
+        var guidEsperado = Guid.NewGuid();
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    CodigoVariable = "TIPO_CONTACTO_EMAIL",
+                    IdCatalogoDetalles = guidEsperado,
+                    EstaActiva = true,
+                    Orden = 1
+                }
+            }
+        };
+
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPO_CONTACTO", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CatalogoCompleto
+            .ReturnsAsync(catalogo);
+
+        var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
+        var resultado = await sut.ObtenerGuidTipoContactoAsync("TIPO_CONTACTO_EMAIL", CancellationToken.None);
+
+        Assert.Equal(guidEsperado, resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerGuidTipoContactoAsync_ConExcepcion_DeberiaRetornarNullYLoggear()
+    {
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("TIPO_CONTACTO", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
+        var resultado = await sut.ObtenerGuidTipoContactoAsync("EMAIL", CancellationToken.None);
+
+        Assert.Null(resultado);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("Error al obtener GUID de tipo de contacto")),
+                It.IsAny<Exception>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerNombreCiudadAsync_ConCodigoValido_DeberiaRetornarNombre()
+    {
+        var nombreEsperado = "Quito";
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
             {
-                Codigo = "TIPO_CONTACTO",
-                Variables =
-                [
-                    new CatalogoVariable
-                    {
-                        CodigoVariable = "CELULAR",
-                        IdCatalogoDetalles = idEsperado,
-                        EstaActiva = true,
-                        Orden = 1
-                    }
-                ]
-            });
+                new()
+                {
+                    CodigoVariable = "UIO",
+                    Descripcion = nombreEsperado,
+                    EstaActiva = true
+                }
+            }
+        };
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogo);
+
+        var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
+        var resultado = await sut.ObtenerNombreCiudadAsync("UIO", CancellationToken.None);
+
+        Assert.Equal(nombreEsperado, resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerNombreCiudadAsync_ConGuidValido_DeberiaRetornarNombre()
+    {
+        var guidCiudad = Guid.NewGuid();
+        var nombreEsperado = "Quito";
+        var catalogo = new CatalogoCompleto
+        {
+            Variables = new List<CatalogoVariable>
+            {
+                new()
+                {
+                    IdCatalogoDetalles = guidCiudad,
+                    Descripcion = nombreEsperado,
+                    EstaActiva = true
+                }
+            }
+        };
+
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(catalogo);
+
+        var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
+        var resultado = await sut.ObtenerNombreCiudadAsync(guidCiudad.ToString(), CancellationToken.None);
+
+        Assert.Equal(nombreEsperado, resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerNombreCiudadAsync_ConCodigoNull_DeberiaRetornarNull()
+    {
         var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
 
-        var resultado = await sut.ObtenerGuidTipoContactoAsync("CELULAR", CancellationToken.None);
+        var resultado = await sut.ObtenerNombreCiudadAsync(null, CancellationToken.None);
 
-        Assert.Equal(idEsperado, resultado);
+        Assert.Null(resultado);
     }
 
     [Fact]
@@ -113,41 +257,20 @@ public class ObtencionDatosCatalogoCertificadoServicioPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerNombreCiudadAsync_ConVariableEncontradaPorCodigo_DeberiaRetornarDescripcion()
+    public async Task ObtenerNombreCiudadAsync_ConExcepcion_DeberiaRetornarNullYLoggear()
     {
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CatalogoCompleto
-            {
-                Codigo = "ciudades",
-                Variables =
-                [
-                    new CatalogoVariable
-                    {
-                        CodigoVariable = "UIO",
-                        Descripcion = "Quito",
-                        EstaActiva = true
-                    }
-                ]
-            });
-        var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
 
+        var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
         var resultado = await sut.ObtenerNombreCiudadAsync("UIO", CancellationToken.None);
 
-        Assert.Equal("Quito", resultado);
-    }
-
-    [Fact]
-    public async Task ObtenerGuidTipoContactoAsync_CuandoServicioLanzaExcepcion_DeberiaRetornarNullYRegistrarError()
-    {
-        _mockServicioCatalogos
-            .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("Error gRPC"));
-        var sut = CrearSut(_mockServicioCatalogos.Object, _mockLogger.Object);
-
-        var resultado = await sut.ObtenerGuidTipoContactoAsync("CEL", CancellationToken.None);
-
         Assert.Null(resultado);
-        _mockLogger.Verify(l => l.Error(It.IsAny<string>(), It.IsAny<Exception>()), Times.Once);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(m => m.Contains("Error al obtener nombre de ciudad")),
+                It.IsAny<Exception>()),
+            Times.Once);
     }
 }

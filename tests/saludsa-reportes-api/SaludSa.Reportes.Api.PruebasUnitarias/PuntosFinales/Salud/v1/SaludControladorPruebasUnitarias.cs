@@ -1,8 +1,5 @@
-using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Moq;
 using Reportes.Api.PuntosFinales.Salud.v1;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -16,17 +13,12 @@ namespace SaludSa.Reportes.Api.PruebasUnitarias.PuntosFinales.Salud.v1;
 /// </summary>
 public class SaludControladorPruebasUnitarias
 {
-    private readonly Mock<ILogger<SaludControlador>> _mockLogger;
     private readonly Mock<ILoggerPort> _mockLoggerEventGrid;
-    private readonly Mock<IOptions<FabricConnectionOptions>> _mockFabricOptions;
     private readonly FabricConnectionOptions _fabricOptions;
 
     public SaludControladorPruebasUnitarias()
     {
-        _mockLogger = new Mock<ILogger<SaludControlador>>();
         _mockLoggerEventGrid = new Mock<ILoggerPort>();
-        _mockFabricOptions = new Mock<IOptions<FabricConnectionOptions>>();
-        
         _fabricOptions = new FabricConnectionOptions
         {
             Server = "test-server",
@@ -39,16 +31,13 @@ public class SaludControladorPruebasUnitarias
             Encrypt = true,
             TrustServerCertificate = false
         };
-        
-        _mockFabricOptions.Setup(x => x.Value).Returns(_fabricOptions);
     }
 
     private static SaludControlador CrearControlador(
-        ILogger<SaludControlador> logger,
         ILoggerPort loggerEventGrid,
         FabricConnectionOptions fabricOptions)
     {
-        var controlador = new SaludControlador(logger, loggerEventGrid, fabricOptions);
+        var controlador = new SaludControlador(loggerEventGrid, fabricOptions);
         controlador.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext()
@@ -60,7 +49,6 @@ public class SaludControladorPruebasUnitarias
     public void Constructor_ConParametrosValidos_DeberiaCrearInstancia()
     {
         var controlador = CrearControlador(
-            _mockLogger.Object,
             _mockLoggerEventGrid.Object,
             _fabricOptions);
 
@@ -71,7 +59,6 @@ public class SaludControladorPruebasUnitarias
     public void VerificarSalud_DeberiaRetornarOkConDatosCorrectos()
     {
         var controlador = CrearControlador(
-            _mockLogger.Object,
             _mockLoggerEventGrid.Object,
             _fabricOptions);
 
@@ -106,30 +93,9 @@ public class SaludControladorPruebasUnitarias
     }
 
     [Fact]
-    public void VerificarSalud_DeberiaRegistrarEnLogger()
-    {
-        var controlador = CrearControlador(
-            _mockLogger.Object,
-            _mockLoggerEventGrid.Object,
-            _fabricOptions);
-
-        controlador.VerificarSalud();
-
-        _mockLogger.Verify(
-            x => x.Log(
-                LogLevel.Information,
-                It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => true),
-                It.IsAny<Exception>(),
-                It.Is<Func<It.IsAnyType, Exception?, string>>((v, t) => true)),
-            Times.Once);
-    }
-
-    [Fact]
     public void VerificarSalud_DeberiaRegistrarEnLoggerEventGrid()
     {
         var controlador = CrearControlador(
-            _mockLogger.Object,
             _mockLoggerEventGrid.Object,
             _fabricOptions);
 
@@ -148,7 +114,6 @@ public class SaludControladorPruebasUnitarias
     public void VerificarConfiguracionFabric_DeberiaRetornarOkConConfiguracion()
     {
         var controlador = CrearControlador(
-            _mockLogger.Object,
             _mockLoggerEventGrid.Object,
             _fabricOptions);
 
@@ -186,7 +151,6 @@ public class SaludControladorPruebasUnitarias
     public void VerificarConfiguracionFabric_ConConfiguracionCompleta_DeberiaMostrarValores()
     {
         var controlador = CrearControlador(
-            _mockLogger.Object,
             _mockLoggerEventGrid.Object,
             _fabricOptions);
 
@@ -224,7 +188,6 @@ public class SaludControladorPruebasUnitarias
         } ?? new FabricConnectionOptions();
 
         var controlador = CrearControlador(
-            _mockLogger.Object,
             _mockLoggerEventGrid.Object,
             fabricOptionsSinSecret);
 
@@ -252,7 +215,6 @@ public class SaludControladorPruebasUnitarias
         };
 
         var controlador = CrearControlador(
-            _mockLogger.Object,
             _mockLoggerEventGrid.Object,
             fabricOptionsNull);
 
@@ -274,30 +236,9 @@ public class SaludControladorPruebasUnitarias
     }
 
     [Fact]
-    public void VerificarConfiguracionFabric_DeberiaRegistrarEnLogger()
-    {
-        var controlador = CrearControlador(
-            _mockLogger.Object,
-            _mockLoggerEventGrid.Object,
-            _fabricOptions);
-
-        controlador.VerificarConfiguracionFabric();
-
-        _mockLogger.Verify(
-            x => x.Log(
-                LogLevel.Information,
-                It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => true),
-                It.IsAny<Exception>(),
-                It.Is<Func<It.IsAnyType, Exception?, string>>((v, t) => true)),
-            Times.Once);
-    }
-
-    [Fact]
     public void VerificarConfiguracionFabric_DeberiaRegistrarEnLoggerEventGrid()
     {
         var controlador = CrearControlador(
-            _mockLogger.Object,
             _mockLoggerEventGrid.Object,
             _fabricOptions);
 
