@@ -45,7 +45,7 @@ public partial class ServicioImagenes : IServicioImagenes
 
         _urlBaseCdn = ObtenerUrlBaseCdnDesdeKeyVault(configuration, servicioKeyVault, environment);
         _urlMarcaAgua = configuration["BlobStorage:UrlMarcaAgua"] ?? string.Empty;
-        _blobServiceClient = CrearBlobServiceClient(servicioKeyVault);
+        _blobServiceClient = CrearBlobServiceClient(configuration, servicioKeyVault);
     }
 
     /// <inheritdoc />
@@ -451,9 +451,14 @@ public partial class ServicioImagenes : IServicioImagenes
         return cdnBaseUrl;
     }
 
-    private static BlobServiceClient CrearBlobServiceClient(IServicioKeyVault servicioKeyVault)
+    private static BlobServiceClient CrearBlobServiceClient(
+        IConfiguration configuration,
+        IServicioKeyVault servicioKeyVault)
     {
-        const string nombreSecreto = "AzureStorage--ConnectionString";
+        var nombreSecreto = configuration["KeyVault:BlobStorageConnectionSecret"]
+            ?? throw new InvalidOperationException(
+                "KeyVault:BlobStorageConnectionSecret no está configurado. " +
+                "Agregue en appsettings la clave KeyVault:BlobStorageConnectionSecret con el nombre del secreto en Key Vault.");
 
         var connectionString = servicioKeyVault.ObtenerSecretoAsync(nombreSecreto)
             .GetAwaiter()
