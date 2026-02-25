@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.Contratos;
@@ -23,6 +24,16 @@ namespace Reportes.Api.PuntosFinales.Reporte.v1;
 [Produces("application/json")]
 public class ReporteOperativoControlador : ReporteBaseControlador
 {
+    /// <summary>
+    /// Opciones JSON para serializar filtros de exportación; deben coincidir con las usadas en ExportService al deserializar (camelCase y enums como string).
+    /// </summary>
+    private static readonly JsonSerializerOptions ExportarFiltrosJsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() },
+        AllowTrailingCommas = true
+    };
+
     private const string ReporteAlertas = "Alertas";
     private const string ReporteMovimientoAgencias = "MovimientoAgencias";
     private const string ReporteSiniestros = "Siniestros";
@@ -583,7 +594,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
             request.TipoExportacion,
             request.NombreReporte,
             request.NombreArchivo,
-            JsonSerializer.SerializeToElement(filtrosEspecificos),
+            JsonSerializer.SerializeToElement(filtrosEspecificos, ExportarFiltrosJsonOptions),
             request.SponsorId,
             request.ColumnMappings);
 

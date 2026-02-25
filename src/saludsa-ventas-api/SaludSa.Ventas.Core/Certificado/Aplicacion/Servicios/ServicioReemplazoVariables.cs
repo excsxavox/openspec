@@ -279,14 +279,14 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
     }
 
     /// <summary>
-    /// Marca @prmPlan (y variantes) con "X" al inicio del procesamiento, antes de placeholders y catálogo,
-    /// para que la plantilla Multirriesgo muestre el plan seleccionado sin que ningún paso posterior lo borre.
-    /// Incluye variables por columna (@prmC1/@prmEC1 = Básico, @prmC2/@prmEC2 = Medio, @prmC3/@prmEC3 = Full) por si la tabla usa una por celda.
+    /// Marca con "X" las variables de celda de la tabla Multirriesgo (@prmPlan1/2/3, @prmC1/2/3, @prmSE1/2/3, etc.)
+    /// al inicio del procesamiento. No toca @prmPlan ni [@prmPlan], que se reemplazan por el nombre del plan en el diccionario.
     /// </summary>
     private static string MarcarPlanMultirriesgoAlInicio(string html, GenerarCertificadoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.NombrePlan))
             return html;
+
         var variables = ObtenerVariablesPlanMultirriesgoAMarcar(request);
         if (variables.Length == 0)
             return html;
@@ -328,24 +328,23 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
 
     /// <summary>
     /// Devuelve el array de variables Multirriesgo según tipo de plan (Full/Medio/Básico) y fila CE o SE.
+    /// No incluye @prmPlan ni [@prmPlan]: esas se reemplazan por el nombre del plan en el diccionario (ej. "Plan a contratar: Empresa Protegida @prmPlan").
+    /// Solo se marcan con "X" las variables de celda (@prmPlan1/2/3, @prmC1/2/3, @prmSE1/2/3, etc.) para la tabla de opciones.
     /// </summary>
     private static string[] ObtenerVariablesMultirriesgoPorTipoPlan(string nombrePlan, bool usarFilaContenidos)
     {
-        const string variableComun = "@prmPlan";
-        const string variableComunConCorchetes = "[@prmPlan]";
-
         if (nombrePlan.Contains("PLAN FULL"))
             return usarFilaContenidos
-                ? [variableComun, variableComunConCorchetes, "@prmPlanFull", "@prmPlan3", "@prmSE3", "[@prmSE3]"]
-                : [variableComun, variableComunConCorchetes, "@prmPlanFull", "@prmPlan3", "@prmC3", "@prmEC3", "@prmCE3", "[@prmCE3]"];
+                ? ["@prmPlanFull", "@prmPlan3", "@prmSE3", "[@prmSE3]"]
+                : ["@prmPlanFull", "@prmPlan3", "@prmC3", "@prmEC3", "@prmCE3", "[@prmCE3]"];
         if (nombrePlan.Contains("PLAN MEDIO"))
             return usarFilaContenidos
-                ? [variableComun, variableComunConCorchetes, "@prmPlanMedio", "@prmPlan2", "@prmSE2", "[@prmSE2]"]
-                : [variableComun, variableComunConCorchetes, "@prmPlanMedio", "@prmPlan2", "@prmC2", "@prmEC2", "@prmCE2", "[@prmCE2]"];
+                ? ["@prmPlanMedio", "@prmPlan2", "@prmSE2", "[@prmSE2]"]
+                : ["@prmPlanMedio", "@prmPlan2", "@prmC2", "@prmEC2", "@prmCE2", "[@prmCE2]"];
         if (nombrePlan.Contains("PLAN BÁSICO") || nombrePlan.Contains("PLAN BASICO"))
             return usarFilaContenidos
-                ? [variableComun, variableComunConCorchetes, "@prmPlanBasico", "@prmPlan1", "@prmSE1", "[@prmSE1]"]
-                : [variableComun, variableComunConCorchetes, "@prmPlanBasico", "@prmPlan1", "@prmC1", "@prmEC1", "@prmCE1", "[@prmCE1]"];
+                ? ["@prmPlanBasico", "@prmPlan1", "@prmSE1", "[@prmSE1]"]
+                : ["@prmPlanBasico", "@prmPlan1", "@prmC1", "@prmEC1", "@prmCE1", "[@prmCE1]"];
 
         return Array.Empty<string>();
     }

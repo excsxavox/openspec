@@ -1,6 +1,5 @@
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Ventas.Core.Contratos.NuevaVenta;
 using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -38,14 +37,13 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
     [Fact]
     public void Constructor_ConLectorNull_DeberiaLanzarArgumentNullException()
     {
+        var mockLogger = new Mock<ILoggerPort>();
+
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConfiguracionNuevaVentaServicio(_mockLogger.Object, null!));
+            new ConfiguracionNuevaVentaServicio(mockLogger.Object, null!));
+
         Assert.Equal("lector", ex.ParamName);
     }
-
-    #endregion
-
-    #region ObtenerConfigConsultarClienteAsync
 
     [Fact]
     public async Task ObtenerConfigConsultarClienteAsync_ConJsonValido_DeberiaRetornarConfiguracion()
