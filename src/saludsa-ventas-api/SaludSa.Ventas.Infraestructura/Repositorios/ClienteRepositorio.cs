@@ -14,7 +14,24 @@ public class ClienteRepositorio : IClienteRepositorio
 {
     private const string ClaveLogIdInterviniente = "IdInterviniente";
     private const string ClaveLogIdCliente = "IdCliente";
-    
+
+    /// <summary>
+    /// Mensajes de logging para evitar literales repetidos (S1192).
+    /// </summary>
+    private static class MensajesLog
+    {
+        public const string ErrorConsultarClientes = "Error al consultar clientes";
+        public const string ErrorConsultarTodosLosClientes = "Error al consultar todos los clientes";
+        public const string ErrorConsultarClientesConInterviniente = "Error al consultar clientes con interviniente";
+        public const string ErrorConsultarTodosConInterviniente = "Error al consultar todos los clientes con interviniente";
+        public const string ErrorObtenerClientePorId = "Error al obtener cliente por ID";
+        public const string ErrorObtenerClientePorIdConTracking = "Error al obtener cliente por ID con tracking";
+        public const string ErrorObtenerClientePorIdInterviniente = "Error al obtener cliente por ID de interviniente";
+        public const string ErrorObtenerClientesPorIdsInterviniente = "Error al obtener clientes por IDs con interviniente";
+        public const string ErrorCrearCliente = "Error al crear cliente";
+        public const string ErrorActualizarCliente = "Error al actualizar cliente";
+    }
+
     private readonly VentasDbContext _contexto;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -68,7 +85,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al consultar clientes",
+                MensajesLog.ErrorConsultarClientes,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -115,7 +132,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al consultar todos los clientes",
+                MensajesLog.ErrorConsultarTodosLosClientes,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -161,7 +178,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al consultar clientes con interviniente",
+                MensajesLog.ErrorConsultarClientesConInterviniente,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -203,7 +220,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al consultar todos los clientes con interviniente",
+                MensajesLog.ErrorConsultarTodosConInterviniente,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -226,7 +243,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al obtener cliente por ID",
+                MensajesLog.ErrorObtenerClientePorId,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -248,7 +265,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al obtener cliente por ID con tracking",
+                MensajesLog.ErrorObtenerClientePorIdConTracking,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -271,7 +288,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al obtener cliente por ID de interviniente",
+                MensajesLog.ErrorObtenerClientePorIdInterviniente,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -302,7 +319,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al obtener clientes por IDs con interviniente",
+                MensajesLog.ErrorObtenerClientesPorIdsInterviniente,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -326,7 +343,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al crear cliente",
+                MensajesLog.ErrorCrearCliente,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -351,7 +368,7 @@ public class ClienteRepositorio : IClienteRepositorio
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al actualizar cliente",
+                MensajesLog.ErrorActualizarCliente,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -371,6 +388,7 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         return !string.IsNullOrWhiteSpace(filtros.NombresApellidos) ||
                !string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion) ||
+               !string.IsNullOrWhiteSpace(filtros.TextoBusquedaCombinada) ||
                !string.IsNullOrWhiteSpace(filtros.Busqueda) ||
                filtros.IdCompania.HasValue;
     }
@@ -378,7 +396,7 @@ public class ClienteRepositorio : IClienteRepositorio
     /// <summary>
     /// Aplica los filtros de búsqueda a la consulta de clientes
     /// </summary>
-    private static IQueryable<Entidades.Cliente> AplicarFiltros(
+    private IQueryable<Entidades.Cliente> AplicarFiltros(
         IQueryable<Entidades.Cliente> query,
         ConsultarClientesFiltros filtros)
     {
@@ -387,6 +405,17 @@ public class ClienteRepositorio : IClienteRepositorio
         query = AplicarFiltroNombresApellidos(query, filtros);
         query = AplicarFiltroNumeroIdentificacion(query, filtros);
         query = AplicarFiltroBusquedaGeneral(query, filtros);
+        
+        if (!string.IsNullOrWhiteSpace(filtros.TextoBusquedaCombinada))
+        {
+            query = AplicarFiltroBusquedaCombinada(query, filtros.TextoBusquedaCombinada);
+        }
+
+        if (filtros.SoloConClienteEnVentas)
+        {
+            query = AplicarFiltroClienteEnVentas(query);
+        }
+        
         query = AplicarFiltrosCatalogo(query, filtros);
         return query;
     }
@@ -520,5 +549,59 @@ public class ClienteRepositorio : IClienteRepositorio
         }
 
         return query;
+    }
+
+    /// <summary>
+    /// Aplica búsqueda combinada: identificación (exacto/LIKE) O nombres/apellidos (LIKE) O razón social/nombre comercial (LIKE)
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltroBusquedaCombinada(
+        IQueryable<Entidades.Cliente> query,
+        string textoBusqueda)
+    {
+        var texto = textoBusqueda.Trim().ToUpper();
+
+#pragma warning disable CA1862 // EF Core traduce ToUpper() a SQL eficientemente
+        return query.Where(c =>
+            c.Interviniente != null && (
+                (c.Interviniente.NumeroIdentificacion != null &&
+                 (c.Interviniente.NumeroIdentificacion == textoBusqueda.Trim() ||
+                  c.Interviniente.NumeroIdentificacion.ToUpper().Contains(texto))) ||
+                (c.Interviniente.Nombres != null &&
+                 c.Interviniente.Nombres.ToUpper().Contains(texto)) ||
+                (c.Interviniente.Apellidos != null &&
+                 c.Interviniente.Apellidos.ToUpper().Contains(texto)) ||
+                (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
+                 (c.Interviniente.Nombres.ToUpper() + " " + c.Interviniente.Apellidos.ToUpper()).Contains(texto)) ||
+                (c.Interviniente.RazonSocial != null &&
+                 c.Interviniente.RazonSocial.ToUpper().Contains(texto)) ||
+                (c.Interviniente.NombreComercial != null &&
+                 c.Interviniente.NombreComercial.ToUpper().Contains(texto))));
+#pragma warning restore CA1862
+    }
+
+    /// <summary>
+    /// Filtra clientes que aparecen en Ventas como contratante O titular.
+    /// Usa UNION para combinar ambos tipos de IDs y evitar duplicados.
+    /// </summary>
+    private IQueryable<Entidades.Cliente> AplicarFiltroClienteEnVentas(
+        IQueryable<Entidades.Cliente> query)
+    {
+        // Obtener IDs de clientes que aparecen como contratantes
+        var idsContratantes = _contexto.Ventas
+            .Where(v => v.Activo)
+            .Select(v => v.IdClienteTipoContratante)
+            .Distinct();
+
+        // Obtener IDs de clientes que aparecen como titulares
+        var idsTitulares = _contexto.Ventas
+            .Where(v => v.Activo)
+            .Select(v => v.IdClienteTipoTitular)
+            .Distinct();
+
+        // Combinar ambos conjuntos usando UNION (Entity Framework traduce esto correctamente)
+        var idsClientesEnVentas = idsContratantes
+            .Union(idsTitulares);
+
+        return query.Where(c => idsClientesEnVentas.Contains(c.IdClientes));
     }
 }
