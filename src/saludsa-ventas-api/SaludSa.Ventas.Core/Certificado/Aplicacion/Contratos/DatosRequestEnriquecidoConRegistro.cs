@@ -29,6 +29,7 @@ public sealed record DatosRequestEnriquecidoConRegistro(
     string? DireccionNombreConjunto = null,
     string? DireccionNumeroManzana = null,
     string? DireccionNumeroCasa = null,
+    string? DireccionNumeracion = null,
     // Propiedades de cobertura del plan (is_content_covered e is_structure_covered del catálogo)
     bool? IsContentCovered = null,
     bool? IsStructureCovered = null,

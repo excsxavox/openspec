@@ -105,6 +105,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             DireccionNombreConjunto: direccionPartes?.NombreConjunto,
             DireccionNumeroManzana: direccionPartes?.NumeroManzana,
             DireccionNumeroCasa: direccionPartes?.NumeroCasa,
+            DireccionNumeracion: direccionPartes?.Numeracion,
             CiudadAgencia: datosAgenciaAsesor.CiudadAgencia,
             NombreAsesor: datosAgenciaAsesor.NombreAsesor,
             TipoEstructura: datosAgenciaAsesor.TipoEstructura,

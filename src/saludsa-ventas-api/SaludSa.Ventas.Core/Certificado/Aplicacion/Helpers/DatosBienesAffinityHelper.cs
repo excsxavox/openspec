@@ -13,8 +13,8 @@ public static class DatosBienesAffinityHelper
 {
     /// <summary>
     /// Construye la dirección asegurada concatenando todos los campos del inmueble (en mayúsculas, separados por espacio).
-    /// Campos incluidos (en este orden): CallePrincipal, CalleSecundaria, Sector, NombreConjunto, NumeroManzana, NumeroCasa.
-    /// Solo se incluyen valores no vacíos. Usado por registro Affinity y por certificado (dirección asegurada).
+    /// Campos incluidos (en este orden): CallePrincipal, CalleSecundaria, Sector, NombreConjunto, NumeroManzana, NumeroCasa, Numeracion.
+    /// Solo se incluyen valores no vacíos; NumeroCasa y Numeracion usan "S/N" si están vacíos. Usado por registro Affinity y por certificado (dirección asegurada).
     /// </summary>
     public static string ConstruirDireccionDesdeInmueble(Certificado.Entidades.Inmueble inmueble)
     {
@@ -35,8 +35,11 @@ public static class DatosBienesAffinityHelper
         if (!string.IsNullOrWhiteSpace(inmueble.NumeroManzana))
             partesDireccion.Add(inmueble.NumeroManzana.Trim());
 
-        // NumeroCasa: siempre incluir como 6.º campo; si está vacío se muestra "S/N" para que el certificado tenga los 6 campos
+        // NumeroCasa: siempre incluir como 6.º campo; si está vacío se muestra "S/N"
         partesDireccion.Add(!string.IsNullOrWhiteSpace(inmueble.NumeroCasa) ? inmueble.NumeroCasa.Trim() : "S/N");
+
+        // Numeracion: siempre incluir como 7.º campo; si está vacío se muestra "S/N"
+        partesDireccion.Add(!string.IsNullOrWhiteSpace(inmueble.Numeracion) ? inmueble.Numeracion.Trim() : "S/N");
 
         if (partesDireccion.Count == 0)
             return "DIRECCIÓN NO ESPECIFICADA";
@@ -45,7 +48,7 @@ public static class DatosBienesAffinityHelper
     }
 
     /// <summary>
-    /// Resultado con la dirección asegurada completa y los 6 campos por separado para plantillas que muestran cada campo (incl. Número de casa).
+    /// Resultado con la dirección asegurada completa y los 7 campos por separado para plantillas que muestran cada campo (incl. Número de casa y Numeración).
     /// </summary>
     public sealed record DireccionAseguradaPartes(
         string Full,
@@ -54,23 +57,25 @@ public static class DatosBienesAffinityHelper
         string Sector,
         string NombreConjunto,
         string NumeroManzana,
-        string NumeroCasa);
+        string NumeroCasa,
+        string Numeracion);
 
     /// <summary>
-    /// Construye la dirección asegurada y sus 6 partes desde el inmueble (para variables @prm por campo en plantillas).
-    /// NumeroCasa se devuelve como "S/N" cuando está vacío.
+    /// Construye la dirección asegurada y sus 7 partes desde el inmueble (para variables @prm por campo en plantillas).
+    /// NumeroCasa y Numeracion se devuelven como "S/N" cuando están vacíos.
     /// </summary>
     public static DireccionAseguradaPartes ConstruirDireccionConPartes(Certificado.Entidades.Inmueble inmueble)
     {
         static string V(string? v) => string.IsNullOrWhiteSpace(v) ? string.Empty : v.Trim().ToUpperInvariant();
         var numeroCasa = !string.IsNullOrWhiteSpace(inmueble.NumeroCasa) ? inmueble.NumeroCasa.Trim().ToUpperInvariant() : "S/N";
+        var numeracion = !string.IsNullOrWhiteSpace(inmueble.Numeracion) ? inmueble.Numeracion.Trim().ToUpperInvariant() : "S/N";
         var callePrincipal = V(inmueble.CallePrincipal);
         var calleSecundaria = V(inmueble.CalleSecundaria);
         var sector = V(inmueble.Sector);
         var nombreConjunto = V(inmueble.NombreConjunto);
         var numeroManzana = V(inmueble.NumeroManzana);
         var full = ConstruirDireccionDesdeInmueble(inmueble);
-        return new DireccionAseguradaPartes(full, callePrincipal, calleSecundaria, sector, nombreConjunto, numeroManzana, numeroCasa);
+        return new DireccionAseguradaPartes(full, callePrincipal, calleSecundaria, sector, nombreConjunto, numeroManzana, numeroCasa, numeracion);
     }
 
     /// <summary>

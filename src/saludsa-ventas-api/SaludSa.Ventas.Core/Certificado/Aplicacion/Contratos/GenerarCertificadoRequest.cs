@@ -118,7 +118,9 @@ public record GenerarCertificadoRequest(
     string? DireccionNumeroManzana = null,
     /// <summary>Número de casa del inmueble asegurado (o "S/N" si está vacío).</summary>
     string? DireccionNumeroCasa = null,
-    
+    /// <summary>Numeración del inmueble asegurado (campo 7 de dirección asegurada; "S/N" si está vacío).</summary>
+    string? DireccionNumeracion = null,
+
     /// <summary>
     /// Correo electrónico del solicitante (contratante)
     /// </summary>

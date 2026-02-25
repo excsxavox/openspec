@@ -280,12 +280,13 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
 
     /// <summary>
     /// Marca con "X" las variables de celda de la tabla Multirriesgo (@prmPlan1/2/3, @prmC1/2/3, @prmSE1/2/3, etc.)
-    /// al inicio del procesamiento. No toca @prmPlan ni [@prmPlan], que se reemplazan por el nombre del plan en el diccionario (ej. "Plan a contratar: ... @prmPlan").
+    /// al inicio del procesamiento. No toca @prmPlan ni [@prmPlan], que se reemplazan por el nombre del plan en el diccionario.
     /// </summary>
     private static string MarcarPlanMultirriesgoAlInicio(string html, GenerarCertificadoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.NombrePlan))
             return html;
+
         var variables = ObtenerVariablesPlanMultirriesgoAMarcar(request);
         if (variables.Length == 0)
             return html;

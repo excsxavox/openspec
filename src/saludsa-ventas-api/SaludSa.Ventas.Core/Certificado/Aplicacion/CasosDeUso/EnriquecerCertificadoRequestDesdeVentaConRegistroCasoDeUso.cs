@@ -100,7 +100,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             direccionPartes?.Sector,
             direccionPartes?.NombreConjunto,
             direccionPartes?.NumeroManzana,
-            direccionPartes?.NumeroCasa);
+            direccionPartes?.NumeroCasa,
+            direccionPartes?.Numeracion);
         var datosRequestConRegistro = ConstruirDatosRequestConRegistro(ctx);
 
         return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
@@ -446,7 +447,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         string? DireccionSector = null,
         string? DireccionNombreConjunto = null,
         string? DireccionNumeroManzana = null,
-        string? DireccionNumeroCasa = null);
+        string? DireccionNumeroCasa = null,
+        string? DireccionNumeracion = null);
 
     /// <summary>
     /// Construye el contrato intermedio para generar el request enriquecido con registro
@@ -480,6 +482,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             DireccionNombreConjunto: ctx.DireccionNombreConjunto,
             DireccionNumeroManzana: ctx.DireccionNumeroManzana,
             DireccionNumeroCasa: ctx.DireccionNumeroCasa,
+            DireccionNumeracion: ctx.DireccionNumeracion,
             CiudadAgencia: ctx.DatosAgenciaAsesor.CiudadAgencia,
             NombreAsesor: ctx.DatosAgenciaAsesor.NombreAsesor,
             TipoEstructura: ctx.DatosAgenciaAsesor.TipoEstructura,
