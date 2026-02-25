@@ -400,6 +400,184 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
 
     #endregion
 
+    #region EjecutarAsync - Flujo con ventas y productos
+
+    /// <summary>
+    /// Ejecuta el flujo completo con una venta: construcción de productos, warning sin documento, guardado en cache.
+    /// Aumenta cobertura de ConstruirProductosDesdeVentasAsync, RegistrarWarningDocumentoSiAplica y mapeo a DTO.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConUnaVentaSinDocumentoActivo_DeberiaRetornarUnProductoYRegistrarWarning()
+    {
+        var idCliente = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        var idVenta = Guid.NewGuid();
+        var venta = new Venta
+        {
+            IdVentas = idVenta,
+            IdCompania = idCompania,
+            IdClienteTipoContratante = idCliente,
+            IdClienteTipoTitular = idCliente,
+            IdPlan = 100,
+            Monto = 50.50m,
+            IdCatPeriodicidadPago = "MENSUAL",
+            IdCatEstado = "VIGENTE",
+            FechaCreacion = DateTime.UtcNow.AddDays(-10),
+            FechaVenta = null
+        };
+        venta.MarcarCreacion("test");
+
+        var mockVentaRepositorio = new Mock<IVentaRepositorio>();
+        mockVentaRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Venta> { venta });
+
+        var mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
+        mockDocumentoRepositorio
+            .Setup(r => r.ObtenerPorIdVentasAsync(idVenta, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Documento>());
+
+        var repositorios = new RepositoriosProductosCliente(
+            mockVentaRepositorio.Object,
+            mockDocumentoRepositorio.Object,
+            new Mock<IIntervinienteRepositorio>().Object,
+            new Mock<IClienteRepositorio>().Object);
+
+        var casoDeUso = new ConsultarProductosClienteCasoDeUso(
+            repositorios,
+            _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
+            _mockServicioDependientes.Object,
+            _mockServicioPagosInstalmentos.Object,
+            _mockConsultarInfoCliente.Object,
+            _mockLogger.Object,
+            _cache);
+
+        _mockConsultarInfoCliente
+            .Setup(s => s.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConsultarInfoClienteResponse
+            {
+                DatosGenerales = new DatosGeneralesDto { IdProvincia = "PICH", IdCiudad = "UIO" }
+            });
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((CatalogoCompleto?)null);
+        _mockServicioUsuarios
+            .Setup(s => s.ObtenerIdAffinityPorCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((null, false));
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerPlanesCompletosAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());
+
+        var request = new ConsultarProductosClienteRequest { IdCliente = idCliente, SoloActivos = false };
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(1, resultado.TotalRegistros);
+        Assert.Single(resultado.Productos);
+        Assert.Equal(idVenta.ToString(), resultado.Productos[0].Id);
+        Assert.StartsWith("Plan ", resultado.Productos[0].Nombre);
+        _mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(m => m.Contains("No se encontró documento activo")),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
+        _mockLogger.Verify(
+            l => l.Info(
+                It.Is<string>(m => m.Contains("Productos guardados en cache")),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
+    }
+
+    /// <summary>
+    /// Con una venta y documento sin número de certificado se registra warning y no se llaman dependientes.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConVentaYDocumentoSinNumeroCertificado_DeberiaRegistrarWarningYRetornarProducto()
+    {
+        var idCliente = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        var idVenta = Guid.NewGuid();
+        var venta = new Venta
+        {
+            IdVentas = idVenta,
+            IdCompania = idCompania,
+            IdClienteTipoContratante = idCliente,
+            IdClienteTipoTitular = idCliente,
+            IdPlan = 200,
+            Monto = 100m,
+            IdCatPeriodicidadPago = "ANUAL",
+            IdCatEstado = "COMPLETADO",
+            FechaCreacion = DateTime.UtcNow.AddDays(-5)
+        };
+        venta.MarcarCreacion("test");
+
+        var docSinCertificado = new Documento
+        {
+            IdDocumentos = Guid.NewGuid(),
+            IdVentas = idVenta,
+            NumeroCertificado = null,
+            IdCatTipoDocumento = "DIG"
+        };
+        docSinCertificado.MarcarCreacion("test");
+
+        var mockVentaRepositorio = new Mock<IVentaRepositorio>();
+        mockVentaRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Venta> { venta });
+
+        var mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
+        mockDocumentoRepositorio
+            .Setup(r => r.ObtenerPorIdVentasAsync(idVenta, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Documento> { docSinCertificado });
+
+        var repositorios = new RepositoriosProductosCliente(
+            mockVentaRepositorio.Object,
+            mockDocumentoRepositorio.Object,
+            new Mock<IIntervinienteRepositorio>().Object,
+            new Mock<IClienteRepositorio>().Object);
+
+        var casoDeUso = new ConsultarProductosClienteCasoDeUso(
+            repositorios,
+            _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
+            _mockServicioDependientes.Object,
+            _mockServicioPagosInstalmentos.Object,
+            _mockConsultarInfoCliente.Object,
+            _mockLogger.Object,
+            _cache);
+
+        _mockConsultarInfoCliente
+            .Setup(s => s.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConsultarInfoClienteResponse
+            {
+                DatosGenerales = new DatosGeneralesDto { IdProvincia = "PICH", IdCiudad = "UIO" }
+            });
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((CatalogoCompleto?)null);
+        _mockServicioUsuarios
+            .Setup(s => s.ObtenerIdAffinityPorCompaniaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((null, false));
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerPlanesCompletosAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, PlanCompletoInfo>());
+
+        var request = new ConsultarProductosClienteRequest { IdCliente = idCliente, SoloActivos = false };
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado.Productos);
+        Assert.Equal(string.Empty, resultado.Productos[0].Certificado);
+        _mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(m => m.Contains("sin número de certificado")),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
+    }
+
+    #endregion
+
     #region EjecutarAsync - Con IdCliente
 
     [Fact]
