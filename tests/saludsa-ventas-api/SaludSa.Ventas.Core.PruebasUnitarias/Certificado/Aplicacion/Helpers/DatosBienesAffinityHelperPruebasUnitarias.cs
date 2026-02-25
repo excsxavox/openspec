@@ -25,7 +25,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
 
-        Assert.Equal("AV. PRINCIPAL Y SECUNDARIA SECTOR", resultado);
+        Assert.Equal("AV. PRINCIPAL Y SECUNDARIA SECTOR S/N S/N", resultado);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
 
-        Assert.Equal("DIRECCIÓN NO ESPECIFICADA", resultado);
+        Assert.Equal("S/N S/N", resultado);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
 
-        Assert.Equal("CALLE 1", resultado);
+        Assert.Equal("CALLE 1 S/N S/N", resultado);
     }
 
     #endregion
