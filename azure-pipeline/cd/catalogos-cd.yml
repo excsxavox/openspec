@@ -8,16 +8,14 @@ resources:
       trigger:
         branches:
           include:
-            - develop
+            - master
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
     serviceName: 'Catalogos API'
-    azureSubscriptionDev: 'Nexsa dev'
-    azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-catalogos-nexsa-dev'
-    appNameTest: 'app-catalogos-nexsa-test'
-    environmentDev: 'app-catalogos-nexsa-dev'
-    environmentTest: 'app-catalogos-nexsa-test'
-    enableDev: true
-    enableTest: false
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    appNameProd: 'app-catalogos-nexsa'
+    environmentProd: 'app-catalogos-nexsa'
+    useEnvironmentProd: true
+    enableProd: true

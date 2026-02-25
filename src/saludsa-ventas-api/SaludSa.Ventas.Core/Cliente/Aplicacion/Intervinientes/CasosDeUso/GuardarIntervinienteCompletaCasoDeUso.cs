@@ -464,12 +464,12 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
             var configuracionContacto = new Contacto.ContactoConfiguracion
             {
-                IdCatTipoContacto = request.IdCatTipoContacto,
-                Identificacion = request.Identificacion,
-                Nombres = request.Nombres,
-                Apellidos = request.Apellidos,
-                Correo = request.Correo,
-                Telefonos = request.Telefonos
+                IdCatTipoContacto = request.IdCatTipoContacto ?? string.Empty,
+                Identificacion = request.Identificacion ?? string.Empty,
+                Nombres = request.Nombres ?? string.Empty,
+                Apellidos = request.Apellidos ?? string.Empty,
+                Correo = request.Correo ?? string.Empty,
+                Telefonos = request.Telefonos ?? string.Empty
             };
 
             contacto.Actualizar(configuracionContacto, usuarioAuditoria);
