@@ -69,8 +69,8 @@ public class DescripcionJsonHelperPruebasUnitarias
         Assert.Equal("valor", resultado["texto"]);
         Assert.Equal(123, resultado["numero"]);
         Assert.Equal(45.67, resultado["decimal"]);
-        Assert.Equal(true, resultado["booleano"]);
-        Assert.Equal(false, resultado["falso"]);
+        Assert.True((bool)resultado["booleano"]);
+        Assert.False((bool)resultado["falso"]);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public class DescripcionJsonHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(1, resultado.Count);
+        Assert.Single(resultado);
         Assert.Equal("REGION 01", resultado["region"]);
     }
 
@@ -210,7 +210,7 @@ public class DescripcionJsonHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(1, resultado.Count);
+        Assert.Single(resultado);
         Assert.IsType<double>(resultado["numeroGrande"]);
         Assert.Equal(2147483648.0, resultado["numeroGrande"]);
     }
@@ -226,7 +226,7 @@ public class DescripcionJsonHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(1, resultado.Count);
+        Assert.Single(resultado);
         Assert.IsType<int>(resultado["numero"]);
         Assert.Equal(42, resultado["numero"]);
     }
@@ -242,7 +242,7 @@ public class DescripcionJsonHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(1, resultado.Count);
+        Assert.Single(resultado);
         // El JSON se serializa con espacios, así que verificamos que contiene los valores
         Assert.Contains("1", resultado["array"]!.ToString()!);
         Assert.Contains("2", resultado["array"]!.ToString()!);
@@ -260,7 +260,7 @@ public class DescripcionJsonHelperPruebasUnitarias
 
         // Assert
         Assert.NotNull(resultado);
-        Assert.Equal(1, resultado.Count);
+        Assert.Single(resultado);
         Assert.Contains("nested", resultado["objeto"]!.ToString()!);
     }
 

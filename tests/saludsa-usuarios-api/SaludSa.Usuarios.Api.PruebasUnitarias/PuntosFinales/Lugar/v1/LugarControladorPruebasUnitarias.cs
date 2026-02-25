@@ -46,7 +46,7 @@ public class LugarControladorPruebasUnitarias
         var idCompania = Guid.NewGuid();
         var respuesta = new JerarquiaLugaresRespuesta(idCompania, null, new List<JerarquiaLugarDto>(), new List<JerarquiaZonaDto>());
         _mockObtenerJerarquiaLugares
-            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<CancellationToken>()))
+            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(respuesta);
 
         var resultado = await _controlador.ObtenerJerarquiaLugares(idCompania, default);
@@ -104,7 +104,7 @@ public class LugarControladorPruebasUnitarias
     {
         var idCompania = Guid.NewGuid();
         _mockObtenerJerarquiaLugares
-            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<CancellationToken>()))
+            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new Exception("Error inesperado"));
 
         var resultado = await _controlador.ObtenerJerarquiaLugares(idCompania, default);
@@ -126,4 +126,19 @@ public class LugarControladorPruebasUnitarias
         var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
         Assert.NotNull(notFound.Value);
     }
+
+    [Fact]
+    public async Task ObtenerJerarquiaLugares_CasoDeUsoLanzaArgumentException_DeberiaRetornarBadRequest()
+    {
+        var idCompania = Guid.NewGuid();
+        _mockObtenerJerarquiaLugares
+            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ArgumentException("IdCompania inválido"));
+
+        var resultado = await _controlador.ObtenerJerarquiaLugares(idCompania, default);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+    }
+
 }

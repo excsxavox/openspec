@@ -1,3 +1,4 @@
+using System.Linq;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
@@ -20,6 +21,8 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
+    private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
+    private readonly ILugarRepositorio _lugarRepositorio;
 
     /// <summary>
     /// Constructor del caso de uso
@@ -28,12 +31,16 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
         IUsuarioRepositorio usuarioRepositorio,
-        ICompaniaNegocioRepositorio companiaNegocioRepositorio)
+        ICompaniaNegocioRepositorio companiaNegocioRepositorio,
+        IUsuarioLugarRepositorio usuarioLugarRepositorio,
+        ILugarRepositorio lugarRepositorio)
     {
         _usuarioZonaRepositorio = usuarioZonaRepositorio ?? throw new ArgumentNullException(nameof(usuarioZonaRepositorio));
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
         _usuarioRepositorio = usuarioRepositorio ?? throw new ArgumentNullException(nameof(usuarioRepositorio));
         _companiaNegocioRepositorio = companiaNegocioRepositorio ?? throw new ArgumentNullException(nameof(companiaNegocioRepositorio));
+        _usuarioLugarRepositorio = usuarioLugarRepositorio ?? throw new ArgumentNullException(nameof(usuarioLugarRepositorio));
+        _lugarRepositorio = lugarRepositorio ?? throw new ArgumentNullException(nameof(lugarRepositorio));
     }
 
     /// <summary>
@@ -50,28 +57,83 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
 
         if (idUsuario == Guid.Empty)
         {
-            return new ContextoZonaUsuarioDto(Guid.Empty, true, Array.Empty<Guid>(), ignorarZonificacion);
+            return new ContextoZonaUsuarioDto(Guid.Empty, true, Array.Empty<Guid>(), ignorarZonificacion, IdsLugaresVisibles: null);
         }
 
         var usuarioZona = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
         if (usuarioZona == null)
         {
-            return new ContextoZonaUsuarioDto(Guid.Empty, true, Array.Empty<Guid>(), ignorarZonificacion);
+            return new ContextoZonaUsuarioDto(Guid.Empty, true, Array.Empty<Guid>(), ignorarZonificacion, IdsLugaresVisibles: null);
         }
 
         var idZona = usuarioZona.IdZona;
         var hijos = await _jerarquiaZonaRepositorio.ObtenerHijosAsync(idZona, cancellationToken);
         var esUltimoNivel = hijos == null || hijos.Count == 0;
 
+        IReadOnlyList<Guid> idsZonasVisibles;
+        IReadOnlyList<Guid> idsLugaresVisibles;
+
         if (esUltimoNivel)
         {
-            return new ContextoZonaUsuarioDto(idZona, true, new List<Guid> { idZona }, ignorarZonificacion);
+            idsZonasVisibles = new List<Guid> { idZona };
+        }
+        else
+        {
+            var idsVisibles = new List<Guid> { idZona };
+            await AgregarIdsZonasDescendientesAsync(idZona, idsVisibles, cancellationToken);
+            idsZonasVisibles = idsVisibles;
         }
 
-        var idsVisibles = new List<Guid> { idZona };
-        await AgregarIdsZonasDescendientesAsync(idZona, idsVisibles, cancellationToken);
+        // Solo mis lugares (UsuarioLugar) y sus hijos (por IdLugarPadre), restringidos a mi zonificación (IdZona en idsZonasVisibles)
+        idsLugaresVisibles = await ObtenerIdsLugaresVisiblesSegunMiLugarYZonificacionAsync(idUsuario, cancellationToken);
 
-        return new ContextoZonaUsuarioDto(idZona, false, idsVisibles, ignorarZonificacion);
+        return new ContextoZonaUsuarioDto(idZona, esUltimoNivel, idsZonasVisibles, ignorarZonificacion, idsLugaresVisibles);
+    }
+
+    /// <summary>
+    /// Obtiene los IDs de lugares que el usuario puede consultar: únicamente sus lugares (UsuarioLugar) y sus hijos por IdLugarPadre.
+    /// No se cruza con la zonificación para evitar incluir "todas las del nivel inferior"; solo mi lugar y sus sucursales hijas.
+    /// </summary>
+    private async Task<IReadOnlyList<Guid>> ObtenerIdsLugaresVisiblesSegunMiLugarYZonificacionAsync(
+        Guid idUsuario,
+        CancellationToken cancellationToken)
+    {
+        var usuarioLugares = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
+        // Sin UsuarioLugar no se puede restringir a "mi lugar": se devuelve lista vacía
+        if (usuarioLugares == null || usuarioLugares.Count == 0)
+        {
+            return new List<Guid>();
+        }
+
+        var idsMisLugaresYHijos = new HashSet<Guid>(usuarioLugares.Select(ul => ul.IdLugar));
+        foreach (var ul in usuarioLugares)
+        {
+            await AgregarIdsLugaresDescendientesAsync(ul.IdLugar, idsMisLugaresYHijos, cancellationToken);
+        }
+
+        // Solo mi lugar y sus hijas (por IdLugarPadre), sin añadir otros lugares del nivel inferior de la zona
+        return idsMisLugaresYHijos.ToList();
+    }
+
+    /// <summary>
+    /// Agrega recursivamente los IDs de todos los lugares hijos (por IdLugarPadre) al conjunto.
+    /// </summary>
+    private async Task AgregarIdsLugaresDescendientesAsync(
+        Guid idLugarPadre,
+        HashSet<Guid> acumulado,
+        CancellationToken cancellationToken)
+    {
+        var hijos = await _lugarRepositorio.ObtenerHijosAsync(idLugarPadre, cancellationToken);
+        if (hijos == null || hijos.Count == 0)
+        {
+            return;
+        }
+
+        acumulado.UnionWith(hijos.Select(hijo => hijo.IdLugar));
+        foreach (var hijo in hijos)
+        {
+            await AgregarIdsLugaresDescendientesAsync(hijo.IdLugar, acumulado, cancellationToken);
+        }
     }
 
     /// <summary>

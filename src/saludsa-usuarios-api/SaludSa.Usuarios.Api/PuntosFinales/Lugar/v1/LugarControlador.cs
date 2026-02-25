@@ -38,7 +38,9 @@ public class LugarControlador : JerarquiaControladorBase<LugarControlador>
     }
 
     /// <summary>
-    /// Obtiene todas las lugares jerárquicos de una compañía usando el patrón Composite
+    /// Obtiene la jerarquía de lugares según el usuario autenticado.
+    /// Si el usuario tiene lugares asignados (UsuarioLugar), solo se devuelven esos lugares y sus hijos.
+    /// Si no, se devuelve la jerarquía completa de la compañía.
     /// </summary>
     /// <remarks>
     /// Si no se proporciona idCompania, se obtiene del token JWT.
@@ -46,7 +48,7 @@ public class LugarControlador : JerarquiaControladorBase<LugarControlador>
     /// </remarks>
     /// <param name="idCompania">ID de la compañía (opcional, se toma del token si no se proporciona)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Jerarquía completa de lugares de la compañía</returns>
+    /// <returns>Jerarquía de lugares (solo mi lugar y sus hijos si tiene UsuarioLugar; si no, toda la compañía)</returns>
     /// <response code="200">Jerarquía de lugares obtenida exitosamente</response>
     /// <response code="400">Error de validación (idCompania inválido o no encontrado en token)</response>
     /// <response code="404">No se encontraron lugares para la compañía</response>
@@ -55,18 +57,32 @@ public class LugarControlador : JerarquiaControladorBase<LugarControlador>
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public Task<IActionResult> ObtenerJerarquiaLugares(
+    public async Task<IActionResult> ObtenerJerarquiaLugares(
         [FromRoute] Guid? idCompania = null,
         CancellationToken cancellationToken = default)
     {
-        return ObtenerJerarquiaAsync(
-            idCompania: idCompania,
-            accion: "ObtenerJerarquiaLugares",
-            mensajeSolicitud: "Solicitud de jerarquía de lugares",
-            mensajeExito: "Jerarquía de lugares obtenida",
-            obtenerTotalRaices: respuesta => respuesta.Lugares.Count,
-            ejecutarCasoDeUso: (id, ct) => _obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(id, ct),
-            cancellationToken: cancellationToken);
+        try
+        {
+            var idCompaniaFinal = ObtenerIdCompania(idCompania);
+            // Siempre pasar el usuario autenticado para filtrar a solo sus lugares (evitar devolver jerarquía completa por claim faltante)
+            var idUsuario = User.ObtenerIdUsuario();
+
+            var resultado = await _obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(
+                idCompaniaFinal,
+                idUsuario,
+                cancellationToken);
+
+            return this.Ok(resultado, "Jerarquía de lugares obtenida exitosamente");
+        }
+        catch (ArgumentException ex)
+        {
+            LogWarningValidacion(ex, "ObtenerJerarquiaLugares");
+            return this.BadRequest("IdCompania requerido", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            return ManejarExcepcion(ex, "Error al obtener la jerarquía de lugares");
+        }
     }
 
     /// <summary>
