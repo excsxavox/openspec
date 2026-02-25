@@ -207,10 +207,33 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     public void ConstruirDireccionCompletaDesdeDto_ConValores_DeberiaRetornarDireccionFormateada()
     {
         var dto = new InmuebleDto(
-            Guid.NewGuid(), Guid.NewGuid(), "TB", "P", "C",
-            "Calle", "Sec", "Sector", null, null, "10",
-            null, null, null, null, null, false,
-            null, null, true, null, null, null, null, null, null);
+            IdInmuebles: Guid.NewGuid(),
+            IdVentas: Guid.NewGuid(),
+            IdCatTipoBien: "TB",
+            IdCatProvincia: "P",
+            IdCatCiudad: "C",
+            CallePrincipal: "Calle",
+            CalleSecundaria: "Sec",
+            Sector: "Sector",
+            NombreConjunto: null,
+            NumeroManzana: null,
+            NumeroCasa: "10",
+            Numeracion: null,
+            AnioConstruccion: null,
+            NumeroPisos: null,
+            DistanciaMarMetros: null,
+            EsRegionInsular: null,
+            EsZonaUrbana: null,
+            CumpleValidaciones: false,
+            Observaciones: null,
+            DetalleEstructura: null,
+            Activo: true,
+            FechaCreacion: null,
+            FechaModificacion: null,
+            FechaEliminacion: null,
+            UsuarioCreacion: null,
+            UsuarioModificacion: null,
+            UsuarioEliminacion: null);
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionCompletaDesdeDto(dto);
 
@@ -257,7 +280,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     {
         var request = new InmuebleCompletoRequest(
             null, "TB", "P", "C", "Calle", "Sec", "Sector",
-            null, null, "10", null, null, null, null, null, false, null, null);
+            null, null, "10", null, null, null, null, null, null, false, null, null);
         var inmueble = new Inmueble
         {
             IdCatProvincia = "P",
@@ -276,7 +299,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     public void SonDireccionesIguales_ConDiferenteProvincia_DeberiaRetornarFalse()
     {
         var request = new InmuebleCompletoRequest(
-            null, "TB", "P1", "C", "Calle", null, "", null, null, "10", null, null, null, null, null, false, null, null);
+            null, "TB", "P1", "C", "Calle", null, "", null, null, "10", null, null, null, null, null, null, false, null, null);
         var inmueble = new Inmueble
         {
             IdCatProvincia = "P2",
@@ -295,7 +318,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     public void SonDireccionesIguales_ConSectorSoloEnUno_DeberiaRetornarTrue()
     {
         var request = new InmuebleCompletoRequest(
-            null, "TB", "P", "C", "Calle", null, "", null, null, "10", null, null, null, null, null, false, null, null);
+            null, "TB", "P", "C", "Calle", null, "", null, null, "10", null, null, null, null, null, null, false, null, null);
         var inmueble = new Inmueble
         {
             IdCatProvincia = "P",
