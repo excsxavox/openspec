@@ -20,8 +20,6 @@ public class ConsultarDigitalizacionRequestPruebasUnitarias
         Assert.Null(request.GruposProducto);
         Assert.Null(request.Productos);
         Assert.Null(request.Planes);
-        Assert.Null(request.Zona);
-        Assert.Null(request.Region);
         Assert.Null(request.Lugar);
         Assert.Null(request.FechaDesde);
         Assert.Null(request.FechaHasta);
@@ -41,8 +39,6 @@ public class ConsultarDigitalizacionRequestPruebasUnitarias
             GruposProducto: ["G1"],
             Productos: ["P1"],
             Planes: ["PLAN1"],
-            Zona: "a1b2c3d4-0000-0000-0000-000000000001",
-            Region: null,
             Lugar: "e5f6g7h8-0000-0000-0000-000000000002",
             FechaDesde: fechaDesde,
             FechaHasta: fechaHasta);

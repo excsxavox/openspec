@@ -21,7 +21,6 @@ public class ConsultarDigitalizacionMappingPruebasUnitarias
             IdentificacionTitular = "1234567890",
             Documentos = "DIGITALIZADOS",
             Estados = new[] { "Vigente", "Anulado" },
-            Region = null,
             Pagina = 1,
             TamanoPagina = 25
         };
@@ -34,7 +33,6 @@ public class ConsultarDigitalizacionMappingPruebasUnitarias
             GruposProducto: parametros.GruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList(),
             Productos: parametros.Productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList(),
             Planes: parametros.Planes?.Where(pl => !string.IsNullOrWhiteSpace(pl)).Distinct().ToList(),
-            Region: parametros.Region,
             FechaDesde: parametros.FechaDesde,
             FechaHasta: parametros.FechaHasta);
 
@@ -63,7 +61,6 @@ public class ConsultarDigitalizacionMappingPruebasUnitarias
             GruposProducto: parametros.GruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList(),
             Productos: parametros.Productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList(),
             Planes: parametros.Planes?.Where(pl => !string.IsNullOrWhiteSpace(pl)).Distinct().ToList(),
-            Region: parametros.Region,
             FechaDesde: parametros.FechaDesde,
             FechaHasta: parametros.FechaHasta);
 
