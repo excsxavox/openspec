@@ -19,7 +19,6 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public string Sector { get; set; } = string.Empty;
         public string? NombreConjunto { get; set; }
         public string? NumeroManzana { get; set; }
-        /// <summary>Número de casa del inmueble.</summary>
         public string NumeroCasa { get; set; } = string.Empty;
         /// <summary>Numeración del inmueble (campo 7 de la dirección asegurada).</summary>
         public string? Numeracion { get; set; }
