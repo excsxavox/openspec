@@ -1277,17 +1277,22 @@ public class CrearVentaConClienteCasoDeUso
     }
 
     /// <summary>
-    /// Busca interviniente por número de identificación
+    /// Busca interviniente por número de identificación en la compañía indicada.
+    /// Debe filtrar por IdCompania para evitar duplicados: el mismo número puede existir en otra compañía;
+    /// en ese caso se debe crear un interviniente nuevo para esta compañía, no reutilizar el de la otra.
     /// </summary>
     private async Task<Interviniente?> BuscarPorNumeroIdentificacionAsync(
         string numeroIdentificacion,
         Guid idCompania,
         CancellationToken cancellationToken)
     {
-        var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-            numeroIdentificacion, cancellationToken);
+        var filtros = new ConsultarIntervinientesFiltros(
+            IdCompania: idCompania,
+            NumeroIdentificacion: numeroIdentificacion.Trim());
+        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
+        var interviniente = intervinientes.FirstOrDefault();
 
-        if (interviniente != null && interviniente.Activo && interviniente.IdCompania == idCompania)
+        if (interviniente != null && interviniente.Activo)
         {
             return interviniente;
         }
