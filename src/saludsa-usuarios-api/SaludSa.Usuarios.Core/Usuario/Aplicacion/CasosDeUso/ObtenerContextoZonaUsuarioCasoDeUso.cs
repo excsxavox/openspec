@@ -1,3 +1,4 @@
+using System.Linq;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
@@ -87,7 +88,7 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
         }
 
         // Solo mis lugares (UsuarioLugar) y sus hijos (por IdLugarPadre), restringidos a mi zonificación (IdZona en idsZonasVisibles)
-        idsLugaresVisibles = await ObtenerIdsLugaresVisiblesSegunMiLugarYZonificacionAsync(idUsuario, idsZonasVisibles, idCompania, cancellationToken);
+        idsLugaresVisibles = await ObtenerIdsLugaresVisiblesSegunMiLugarYZonificacionAsync(idUsuario, cancellationToken);
 
         return new ContextoZonaUsuarioDto(idZona, esUltimoNivel, idsZonasVisibles, ignorarZonificacion, idsLugaresVisibles);
     }
@@ -98,8 +99,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
     /// </summary>
     private async Task<IReadOnlyList<Guid>> ObtenerIdsLugaresVisiblesSegunMiLugarYZonificacionAsync(
         Guid idUsuario,
-        IReadOnlyList<Guid> idsZonasVisibles,
-        Guid? idCompania,
         CancellationToken cancellationToken)
     {
         var usuarioLugares = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
@@ -109,10 +108,9 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
             return new List<Guid>();
         }
 
-        var idsMisLugaresYHijos = new HashSet<Guid>();
+        var idsMisLugaresYHijos = new HashSet<Guid>(usuarioLugares.Select(ul => ul.IdLugar));
         foreach (var ul in usuarioLugares)
         {
-            idsMisLugaresYHijos.Add(ul.IdLugar);
             await AgregarIdsLugaresDescendientesAsync(ul.IdLugar, idsMisLugaresYHijos, cancellationToken);
         }
 
@@ -134,9 +132,9 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
             return;
         }
 
+        acumulado.UnionWith(hijos.Select(hijo => hijo.IdLugar));
         foreach (var hijo in hijos)
         {
-            acumulado.Add(hijo.IdLugar);
             await AgregarIdsLugaresDescendientesAsync(hijo.IdLugar, acumulado, cancellationToken);
         }
     }

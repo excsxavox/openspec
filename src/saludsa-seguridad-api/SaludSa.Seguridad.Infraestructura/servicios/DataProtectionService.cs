@@ -57,44 +57,15 @@ public static class DataProtectionService
         var skipAzure = configuration.GetValue<bool>("DataProtection:SkipAzure", false);
 
         // Intentar obtener connection string desde Key Vault si está configurado.
-        // No intentar en entornos de test (SkipAzure=true) para evitar llamadas a DefaultAzureCredential.
-        if (!skipAzure &&
-            string.IsNullOrEmpty(blobStorageConnectionString) &&
-            !string.IsNullOrEmpty(blobStorageConnectionStringSecretName) &&
-            !string.IsNullOrEmpty(keyVaultUri))
-        {
-            try
-            {
-                var keyVaultService = serviceProvider.GetService<IServicioKeyVault>();
-                
-                if (keyVaultService != null)
-                {
-                    blobStorageConnectionString = keyVaultService.ObtenerSecretoAsync(blobStorageConnectionStringSecretName)
-                        .GetAwaiter()
-                        .GetResult();
-                }
-            }
-            catch (Exception ex)
-            {
-                var esEntornoSinKeyVault = webHostEnvironment?.IsDevelopment() == true
-                    || string.Equals(webHostEnvironment?.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase);
-
-                loggerEventGrid?.Error("Error al obtener Blob Storage connection string desde Key Vault", ex, new Dictionary<string, string>
-                {
-                    { "SecretName", blobStorageConnectionStringSecretName ?? "N/A" }
-                });
-
-                if (!esEntornoSinKeyVault)
-                {
-                    throw new InvalidOperationException(
-                        $"No se pudo obtener la connection string del Blob Storage desde Key Vault. " +
-                        $"Secret: {blobStorageConnectionStringSecretName}. Error: {ex.Message}", ex);
-                }
-
-                // En Development/Testing (p. ej. CI sin credenciales Azure), continuar sin persistencia en Blob.
-                // Data Protection usará claves efímeras en memoria.
-            }
-        }
+        blobStorageConnectionString = ObtenerBlobConnectionStringDesdeKeyVaultSiAplica(
+            skipAzure,
+            blobStorageConnectionString,
+            blobStorageConnectionStringSecretName,
+            keyVaultUri,
+            serviceProvider,
+            webHostEnvironment,
+            loggerEventGrid)
+            ?? blobStorageConnectionString;
 
         // Solo crear credencial de Azure cuando vayamos a usar Blob/Key Vault con cuenta o vault URI.
         // SkipAzure (p. ej. en pruebas de integración) evita cualquier uso de credenciales de Azure.
@@ -150,6 +121,58 @@ public static class DataProtectionService
         // Esto aísla los usos/ámbitos de cifrado por tipo de dato/escenario
 
         return services;
+    }
+
+    /// <summary>
+    /// Intenta obtener la connection string de Blob Storage desde Key Vault cuando aplica.
+    /// Devuelve null si no debe intentarse o si no se obtiene (en Development/Testing no se relanza).
+    /// </summary>
+    private static string? ObtenerBlobConnectionStringDesdeKeyVaultSiAplica(
+        bool skipAzure,
+        string? blobStorageConnectionString,
+        string? blobStorageConnectionStringSecretName,
+        string? keyVaultUri,
+        IServiceProvider serviceProvider,
+        IWebHostEnvironment? webHostEnvironment,
+        ILoggerPort? loggerEventGrid)
+    {
+        if (skipAzure ||
+            !string.IsNullOrEmpty(blobStorageConnectionString) ||
+            string.IsNullOrEmpty(blobStorageConnectionStringSecretName) ||
+            string.IsNullOrEmpty(keyVaultUri))
+        {
+            return null;
+        }
+
+        try
+        {
+            var keyVaultService = serviceProvider.GetService<IServicioKeyVault>();
+            if (keyVaultService == null)
+                return null;
+
+            return keyVaultService.ObtenerSecretoAsync(blobStorageConnectionStringSecretName)
+                .GetAwaiter()
+                .GetResult();
+        }
+        catch (Exception ex)
+        {
+            var esEntornoSinKeyVault = webHostEnvironment?.IsDevelopment() == true
+                || string.Equals(webHostEnvironment?.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase);
+
+            loggerEventGrid?.Error("Error al obtener Blob Storage connection string desde Key Vault", ex, new Dictionary<string, string>
+            {
+                { "SecretName", blobStorageConnectionStringSecretName ?? "N/A" }
+            });
+
+            if (!esEntornoSinKeyVault)
+            {
+                throw new InvalidOperationException(
+                    $"No se pudo obtener la connection string del Blob Storage desde Key Vault. " +
+                    $"Secret: {blobStorageConnectionStringSecretName}. Error: {ex.Message}", ex);
+            }
+
+            return null;
+        }
     }
 
     /// <summary>

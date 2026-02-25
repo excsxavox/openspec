@@ -64,44 +64,9 @@ public class ObtenerJerarquiaLugaresCasoDeUso : IObtenerJerarquiaLugaresCasoDeUs
 
         try
         {
-            List<JerarquiaLugarDto> lugaresDto;
-
-            if (idUsuario.HasValue && idUsuario.Value != Guid.Empty)
-            {
-                // Solo lugares del usuario (UsuarioLugar) que estén en su zonificación (su zona + zonas hijas)
-                var usuarioLugares = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(idUsuario.Value, cancellationToken);
-                if (usuarioLugares == null || usuarioLugares.Count == 0)
-                {
-                    lugaresDto = new List<JerarquiaLugarDto>();
-                }
-                else
-                {
-                    var idsZonasVisibles = await ObtenerIdsZonasVisiblesUsuarioAsync(idUsuario.Value, cancellationToken);
-                    var lista = new List<JerarquiaLugarDto>();
-                    foreach (var ul in usuarioLugares)
-                    {
-                        var lugar = await _lugarRepositorio.ObtenerPorIdAsync(ul.IdLugar, cancellationToken);
-                        if (lugar == null)
-                            continue;
-                        // Solo incluir si el lugar está en la zonificación del usuario (evita traer "otros")
-                        if (idsZonasVisibles != null && idsZonasVisibles.Count > 0 && !idsZonasVisibles.Contains(lugar.IdZona))
-                            continue;
-                        var componente = await _servicioJerarquiaLugar.ConstruirJerarquiaDesdeLugarAsync(ul.IdLugar, cancellationToken);
-                        lista.Add(MapearComponenteADto(componente));
-                    }
-                    lugaresDto = lista;
-                }
-            }
-            else
-            {
-                // Jerarquía completa de la compañía
-                var componentesLugar = await _servicioJerarquiaLugar.ConstruirJerarquiaPorCompaniaAsync(
-                    idCompania,
-                    cancellationToken);
-                lugaresDto = componentesLugar
-                    .Select(c => MapearComponenteADto(c))
-                    .ToList();
-            }
+            var lugaresDto = idUsuario.HasValue && idUsuario.Value != Guid.Empty
+                ? await ObtenerLugaresFiltradosPorUsuarioAsync(idUsuario.Value, cancellationToken)
+                : await ObtenerJerarquiaCompletaCompaniaAsync(idCompania, cancellationToken);
 
             var jerarquiaZonasRespuesta = await _obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
             var companiaNegocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
@@ -118,6 +83,42 @@ public class ObtenerJerarquiaLugaresCasoDeUso : IObtenerJerarquiaLugaresCasoDeUs
         {
             throw new EntidadNoEncontradaException("Lugares", $"No se encontraron lugares para la compañía {idCompania}");
         }
+    }
+
+    /// <summary>
+    /// Obtiene la jerarquía de lugares filtrada por el usuario (sus lugares y zonificación).
+    /// </summary>
+    private async Task<List<JerarquiaLugarDto>> ObtenerLugaresFiltradosPorUsuarioAsync(Guid idUsuario, CancellationToken cancellationToken)
+    {
+        var usuarioLugares = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
+        if (usuarioLugares == null || usuarioLugares.Count == 0)
+            return new List<JerarquiaLugarDto>();
+
+        var idsZonasVisibles = await ObtenerIdsZonasVisiblesUsuarioAsync(idUsuario, cancellationToken);
+        var idsLugares = usuarioLugares.Select(ul => ul.IdLugar).ToList();
+        var lista = new List<JerarquiaLugarDto>();
+
+        foreach (var idLugar in idsLugares)
+        {
+            var lugar = await _lugarRepositorio.ObtenerPorIdAsync(idLugar, cancellationToken);
+            if (lugar == null)
+                continue;
+            if (idsZonasVisibles != null && idsZonasVisibles.Count > 0 && !idsZonasVisibles.Contains(lugar.IdZona))
+                continue;
+            var componente = await _servicioJerarquiaLugar.ConstruirJerarquiaDesdeLugarAsync(idLugar, cancellationToken);
+            lista.Add(MapearComponenteADto(componente));
+        }
+
+        return lista;
+    }
+
+    /// <summary>
+    /// Obtiene la jerarquía completa de lugares de la compañía.
+    /// </summary>
+    private async Task<List<JerarquiaLugarDto>> ObtenerJerarquiaCompletaCompaniaAsync(Guid idCompania, CancellationToken cancellationToken)
+    {
+        var componentesLugar = await _servicioJerarquiaLugar.ConstruirJerarquiaPorCompaniaAsync(idCompania, cancellationToken);
+        return componentesLugar.Select(c => MapearComponenteADto(c)).ToList();
     }
 
     /// <summary>
@@ -140,9 +141,9 @@ public class ObtenerJerarquiaLugaresCasoDeUso : IObtenerJerarquiaLugaresCasoDeUs
         var hijos = await _jerarquiaZonaRepositorio.ObtenerHijosAsync(idZonaPadre, cancellationToken);
         if (hijos == null || hijos.Count == 0)
             return;
+        acumulado.UnionWith(hijos.Select(h => h.IdZona));
         foreach (var h in hijos)
         {
-            acumulado.Add(h.IdZona);
             await AgregarIdsZonasDescendientesAsync(h.IdZona, acumulado, cancellationToken);
         }
     }
