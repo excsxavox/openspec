@@ -16,6 +16,10 @@ public class ObtenerJerarquiaLugaresCasoDeUsoPruebasUnitarias
     private readonly Mock<IServicioJerarquiaLugar> _mockServicioJerarquiaLugar;
     private readonly Mock<ICompaniaNegocioRepositorio> _mockCompaniaNegocioRepositorio;
     private readonly Mock<IObtenerJerarquiaZonasCasoDeUso> _mockObtenerJerarquiaZonasCasoDeUso;
+    private readonly Mock<IUsuarioLugarRepositorio> _mockUsuarioLugarRepositorio;
+    private readonly Mock<IUsuarioZonaRepositorio> _mockUsuarioZonaRepositorio;
+    private readonly Mock<IJerarquiaZonaRepositorio> _mockJerarquiaZonaRepositorio;
+    private readonly Mock<ILugarRepositorio> _mockLugarRepositorio;
     private readonly ObtenerJerarquiaLugaresCasoDeUso _casoDeUso;
 
     /// <summary>
@@ -26,10 +30,18 @@ public class ObtenerJerarquiaLugaresCasoDeUsoPruebasUnitarias
         _mockServicioJerarquiaLugar = new Mock<IServicioJerarquiaLugar>();
         _mockCompaniaNegocioRepositorio = new Mock<ICompaniaNegocioRepositorio>();
         _mockObtenerJerarquiaZonasCasoDeUso = new Mock<IObtenerJerarquiaZonasCasoDeUso>();
+        _mockUsuarioLugarRepositorio = new Mock<IUsuarioLugarRepositorio>();
+        _mockUsuarioZonaRepositorio = new Mock<IUsuarioZonaRepositorio>();
+        _mockJerarquiaZonaRepositorio = new Mock<IJerarquiaZonaRepositorio>();
+        _mockLugarRepositorio = new Mock<ILugarRepositorio>();
         _casoDeUso = new ObtenerJerarquiaLugaresCasoDeUso(
             _mockServicioJerarquiaLugar.Object,
             _mockCompaniaNegocioRepositorio.Object,
-            _mockObtenerJerarquiaZonasCasoDeUso.Object);
+            _mockObtenerJerarquiaZonasCasoDeUso.Object,
+            _mockUsuarioLugarRepositorio.Object,
+            _mockUsuarioZonaRepositorio.Object,
+            _mockJerarquiaZonaRepositorio.Object,
+            _mockLugarRepositorio.Object);
     }
 
     [Fact]
