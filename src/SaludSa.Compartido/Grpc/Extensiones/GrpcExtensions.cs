@@ -75,7 +75,7 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Configura el handler HTTP para clientes gRPC con las opciones estándar.
+    /// Configura el handler HTTP para clientes gRPC con las opciones est?ndar.
     /// </summary>
     private static SocketsHttpHandler CrearHttpHandler(string grpcUrl, TimeSpan? connectTimeout = null)
     {
@@ -99,7 +99,7 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Configura el canal gRPC con las opciones estándar.
+    /// Configura el canal gRPC con las opciones est?ndar.
     /// </summary>
     private static void ConfigurarCanalGrpc(GrpcChannelOptions options, string grpcUrl, TimeSpan? connectTimeout = null)
     {
@@ -127,7 +127,7 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Obtiene la URL de configuración o lanza una excepción si no está definida.
+    /// Obtiene la URL de configuraci?n o lanza una excepci?n si no est? definida.
     /// </summary>
     private static string ObtenerUrlDesdeConfiguracion(IConfiguration configuration, string configKey)
     {
@@ -324,22 +324,12 @@ public static class GrpcExtensions
         }
 
         HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
-
-        // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
         {
             options.Address = new Uri(grpcUrl);
         })
         .ConfigureChannel(options =>
         {
-            // Usar el método helper que ya maneja la detección de HTTPS y configuración SSL
-            var handler = CrearHttpHandler(grpcUrl, TimeSpan.FromSeconds(10));
-
-            options.HttpHandler = handler;
-
-            // SIEMPRE forzar HTTP/2 para gRPC (requerido por el protocolo)
-            // gRPC requiere HTTP/2, independientemente de si es HTTP o HTTPS
-            options.HttpVersion = new Version(2, 0);
             ConfigurarCanalGrpc(options, grpcUrl);
         });
 
@@ -451,10 +441,10 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de Conexión Externa en el contenedor de DI
+    /// Registra el cliente gRPC de Conexi?n Externa en el contenedor de DI
     /// </summary>
-    /// <param name="services">Colección de servicios</param>
-    /// <param name="grpcUrl">URL del servicio gRPC de Conexión Externa (ej: http://localhost:7012)</param>
+    /// <param name="services">Colecci?n de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Conexi?n Externa (ej: http://localhost:7012)</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     public static IServiceCollection AgregarClienteGrpcConexionExterna(
         this IServiceCollection services,
@@ -463,7 +453,7 @@ public static class GrpcExtensions
         if (string.IsNullOrWhiteSpace(grpcUrl))
         {
             throw new ArgumentNullException(nameof(grpcUrl),
-                "La URL del servicio gRPC de Conexión Externa es requerida");
+                "La URL del servicio gRPC de Conexi?n Externa es requerida");
         }
 
         HabilitarHttp2SinTlsSiEsNecesario(grpcUrl);
@@ -485,11 +475,11 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de Conexión Externa con configuración desde IConfiguration
+    /// Registra el cliente gRPC de Conexi?n Externa con configuraci?n desde IConfiguration
     /// </summary>
-    /// <param name="services">Colección de servicios</param>
-    /// <param name="configuration">Configuración de la aplicación</param>
-    /// <param name="configKey">Clave de configuración (default: "gRPC:ConexionExternaUrl")</param>
+    /// <param name="services">Colecci?n de servicios</param>
+    /// <param name="configuration">Configuraci?n de la aplicaci?n</param>
+    /// <param name="configKey">Clave de configuraci?n (default: "gRPC:ConexionExternaUrl")</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     public static IServiceCollection AgregarClienteGrpcConexionExterna(
         this IServiceCollection services,
@@ -501,13 +491,13 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de Perfil y el servicio para obtener el nombre del perfil activo por usuario (auditorías).
+    /// Registra el cliente gRPC de Perfil y el servicio para obtener el nombre del perfil activo por usuario (auditor?as).
     /// La URL puede venir de appsettings o de Key Vault (secret gRPC--PerfilUrl o clave gRPC:PerfilUrl en config).
-    /// Si no está configurada, no se registra el cliente y las auditorías quedarán sin Perfil (no falla el arranque).
+    /// Si no est? configurada, no se registra el cliente y las auditor?as quedar?n sin Perfil (no falla el arranque).
     /// </summary>
-    /// <param name="services">Colección de servicios</param>
-    /// <param name="configuration">Configuración de la aplicación</param>
-    /// <param name="configKey">Clave de configuración (default: "gRPC:PerfilUrl")</param>
+    /// <param name="services">Colecci?n de servicios</param>
+    /// <param name="configuration">Configuraci?n de la aplicaci?n</param>
+    /// <param name="configKey">Clave de configuraci?n (default: "gRPC:PerfilUrl")</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     public static IServiceCollection AgregarClienteGrpcPerfil(
         this IServiceCollection services,
@@ -518,7 +508,7 @@ public static class GrpcExtensions
 
         if (string.IsNullOrWhiteSpace(grpcUrl))
         {
-            // No lanzar: permite arranque sin Key Vault o sin secreto; las auditorías tendrán Perfil = null
+            // No lanzar: permite arranque sin Key Vault o sin secreto; las auditor?as tendr?n Perfil = null
             return services;
         }
 
@@ -541,7 +531,7 @@ public static class GrpcExtensions
     /// <summary>
     /// Registra el cliente gRPC de Permisos en el contenedor de DI
     /// </summary>
-    /// <param name="services">Colección de servicios</param>
+    /// <param name="services">Colecci?n de servicios</param>
     /// <param name="grpcUrl">URL del servicio gRPC de Permisos (ej: http://localhost:5003)</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     public static IServiceCollection AgregarClienteGrpcPermisos(
@@ -587,11 +577,11 @@ public static class GrpcExtensions
     }
 
     /// <summary>
-    /// Registra el cliente gRPC de Permisos con configuración desde IConfiguration
+    /// Registra el cliente gRPC de Permisos con configuraci?n desde IConfiguration
     /// </summary>
-    /// <param name="services">Colección de servicios</param>
-    /// <param name="configuration">Configuración de la aplicación</param>
-    /// <param name="configKey">Clave de configuración (default: "gRPC:PermisosUrl")</param>
+    /// <param name="services">Colecci?n de servicios</param>
+    /// <param name="configuration">Configuraci?n de la aplicaci?n</param>
+    /// <param name="configKey">Clave de configuraci?n (default: "gRPC:PermisosUrl")</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     public static IServiceCollection AgregarClienteGrpcPermisos(
         this IServiceCollection services,
@@ -606,9 +596,9 @@ public static class GrpcExtensions
     /// Registra el cliente gRPC de Descargas de Reportes.
     /// Usado por Ventas para generar nombres de archivo y registrar descargas en la tabla DescargasReportes.
     /// </summary>
-    /// <param name="services">Colección de servicios.</param>
-    /// <param name="configuration">Configuración de la aplicación.</param>
-    /// <param name="configKey">Clave de configuración (default: "gRPC:ReportesUrl").</param>
+    /// <param name="services">Colecci?n de servicios.</param>
+    /// <param name="configuration">Configuraci?n de la aplicaci?n.</param>
+    /// <param name="configKey">Clave de configuraci?n (default: "gRPC:ReportesUrl").</param>
     /// <returns>IServiceCollection para encadenamiento.</returns>
     public static IServiceCollection AgregarClienteGrpcDescargas(
         this IServiceCollection services,

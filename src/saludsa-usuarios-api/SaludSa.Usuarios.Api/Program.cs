@@ -23,9 +23,6 @@ builder.Configuration.AddKeyVaultIfConfigured();
 // ============================================
 // CONFIGURACIÓN DE KESTREL PARA gRPC (HTTP/2)
 // ============================================
-// Habilitar HTTP/2 sin TLS a nivel de aplicación (requerido para gRPC en desarrollo)
-AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
-
 // Configurar Kestrel para permitir HTTP/1 y HTTP/2 (siempre, no solo en desarrollo)
 // Esto es necesario para que gRPC funcione correctamente
 builder.WebHost.ConfigureKestrel(options =>

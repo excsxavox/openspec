@@ -121,6 +121,7 @@ public class RenovarVentaCasoDeUso
                 NombreConjunto: i.NombreConjunto,
                 NumeroManzana: i.NumeroManzana,
                 NumeroCasa: i.NumeroCasa,
+                Numeracion: i.Numeracion,
                 AnioConstruccion: i.AnioConstruccion,
                 NumeroPisos: i.NumeroPisos,
                 DistanciaMarMetros: i.DistanciaMarMetros,

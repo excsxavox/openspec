@@ -62,9 +62,9 @@ public class ObtenerUsuariosPorPerfilYLugaresCasoDeUso : IObtenerUsuariosPorPerf
                 return new List<UsuarioJerarquiaRespuesta>();
             }
 
-            // Paso 4: Obtener IDs de usuarios que tienen el perfil especificado
+            // Paso 4: Obtener IDs de usuarios que tienen alguno de los perfiles especificados
             var idsUsuariosConPerfil = await _servicioPerfilUsuario.ObtenerUsuariosPorPerfilesAsync(
-                new List<Guid> { solicitud.IdPerfil },
+                solicitud.IdPerfiles,
                 idCompania,
                 cancellationToken);
 

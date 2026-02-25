@@ -17,17 +17,28 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly string _servicioOrigen;
     private readonly Func<EntityEntry, AuditoriaEventoBase>? _eventoFactory;
+    private readonly bool _runAuditoriaEnSegundoPlano;
 
+    /// <summary>
+    /// Inicializa una nueva instancia de <see cref="AuditoriaInterceptor"/>.
+    /// </summary>
+    /// <param name="auditoria">Puerto de auditoría para registrar eventos.</param>
+    /// <param name="httpContextAccessor">Acceso al contexto HTTP (opcional).</param>
+    /// <param name="servicioOrigen">Nombre del servicio que origina los eventos.</param>
+    /// <param name="eventoFactory">Factory opcional para crear eventos de auditoría personalizados.</param>
+    /// <param name="runAuditoriaEnSegundoPlano">Si es true, la auditoría se ejecuta en segundo plano (por defecto). Si es false, se espera a que termine; útil para pruebas unitarias.</param>
     public AuditoriaInterceptor(
         IAuditoriaPort auditoria,
         IHttpContextAccessor? httpContextAccessor,
         string servicioOrigen,
-        Func<EntityEntry, AuditoriaEventoBase>? eventoFactory = null)
+        Func<EntityEntry, AuditoriaEventoBase>? eventoFactory = null,
+        bool runAuditoriaEnSegundoPlano = true)
     {
         _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _httpContextAccessor = httpContextAccessor;
         _servicioOrigen = servicioOrigen ?? throw new ArgumentNullException(nameof(servicioOrigen));
         _eventoFactory = eventoFactory;
+        _runAuditoriaEnSegundoPlano = runAuditoriaEnSegundoPlano;
     }
 
     public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
@@ -36,19 +47,35 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
         CancellationToken cancellationToken = default)
     {
         if (eventData.Context != null)
-        {
-            var snapshot = CapturarSnapshotEntradas(eventData.Context);
-            if (snapshot.Count > 0)
-            {
-                _ = Task.Run(async () =>
-                {
-                    try { await ProcesarCambiosDesdeSnapshotAsync(snapshot); }
-                    catch { /* Fallo silencioso */ }
-                }, cancellationToken);
-            }
-        }
+            await EjecutarAuditoriaSiHayCambiosAsync(eventData.Context, cancellationToken);
 
         return await base.SavingChangesAsync(eventData, result, cancellationToken);
+    }
+
+    /// <summary>
+    /// Ejecuta la auditoría si hay entradas con cambios, en segundo plano o de forma síncrona según configuración.
+    /// </summary>
+    private async Task EjecutarAuditoriaSiHayCambiosAsync(DbContext context, CancellationToken cancellationToken)
+    {
+        var snapshot = CapturarSnapshotEntradas(context);
+        if (snapshot.Count == 0)
+            return;
+
+        if (_runAuditoriaEnSegundoPlano)
+        {
+            _ = Task.Run(async () =>
+            {
+                try { await ProcesarCambiosDesdeSnapshotAsync(snapshot); }
+                catch { /* Fallo silencioso */ }
+            }, cancellationToken);
+            return;
+        }
+
+        try
+        {
+            await ProcesarCambiosDesdeSnapshotAsync(snapshot);
+        }
+        catch { /* Fallo silencioso */ }
     }
 
     /// <summary>

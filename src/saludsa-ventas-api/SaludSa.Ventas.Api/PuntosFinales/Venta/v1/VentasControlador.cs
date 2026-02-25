@@ -58,7 +58,7 @@ public class VentasControlador : VentasControladorBase
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de ventas con información de clientes que coinciden con los filtros</returns>
     [HttpGet("ventas")]
-    [ProducesResponseType(typeof(RespuestaApi<RespuestaConsultaRepositorio<VentaConClienteDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ConsultarVentasResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarVentas(
@@ -75,13 +75,16 @@ public class VentasControlador : VentasControladorBase
 
             Guid? idVendedorFiltro = null;
             IEnumerable<Guid>? idsJerarquiaZonaFiltro = null;
-            if (contextoZona.EsUltimoNivel)
+            if (!contextoZona.IgnorarZonificacion)
             {
-                idVendedorFiltro = idUsuario;
-            }
-            else if (contextoZona.IdsZonasVisibles.Count > 0)
-            {
-                idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+                if (contextoZona.EsUltimoNivel)
+                {
+                    idVendedorFiltro = idUsuario;
+                }
+                else if (contextoZona.IdsZonasVisibles.Count > 0)
+                {
+                    idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+                }
             }
 
             var consultarVentasRequest = new ConsultarVentasConFiltrosClienteRequest(
@@ -100,7 +103,9 @@ public class VentasControlador : VentasControladorBase
                 consultarVentasRequest,
                 cancellationToken);
 
-            return this.RespuestaDesdeRepositorio(resultado, "Ventas consultadas exitosamente");
+            var responseDto = ConstruirConsultarVentasResponse(resultado, contextoZona);
+            var respuesta = RespuestaApi<ConsultarVentasResponseDto>.Exito(responseDto, "Ventas consultadas exitosamente");
+            return this.Respuesta(respuesta);
         }
         catch (Exception ex)
         {
@@ -108,6 +113,41 @@ public class VentasControlador : VentasControladorBase
                 return ManejarErrorAutorizacion(uex, "consultar ventas");
             return ManejarErrorGeneral(ex, "consultar ventas");
         }
+    }
+
+    /// <summary>
+    /// Construye la respuesta de consulta de ventas con datos paginados y contexto de zona.
+    /// </summary>
+    /// <param name="resultado">Respuesta del repositorio con ventas y paginación.</param>
+    /// <param name="contextoZona">Contexto de zona del usuario.</param>
+    /// <returns>DTO con datos, paginado y contexto de zona.</returns>
+    private static ConsultarVentasResponseDto ConstruirConsultarVentasResponse(
+        RespuestaConsultaRepositorio<VentaConClienteDto> resultado,
+        ContextoZonaUsuarioDto contextoZona)
+    {
+        var totalRegistros = Math.Max(0, resultado.TotalRegistros ?? 0);
+        var tamanoPagina = resultado.TamanoPagina > 0 ? resultado.TamanoPagina.Value : 1;
+        var paginaActual = Math.Max(1, resultado.Pagina ?? 1);
+        var totalPaginas = totalRegistros <= 0
+            ? 0
+            : (int)Math.Ceiling(totalRegistros / (double)tamanoPagina);
+        if (totalPaginas > 0 && paginaActual > totalPaginas)
+        {
+            paginaActual = totalPaginas;
+        }
+
+        var paginado = new InformacionPaginacion(
+            totalRegistros,
+            paginaActual,
+            tamanoPagina,
+            totalPaginas);
+
+        return new ConsultarVentasResponseDto
+        {
+            Datos = resultado.Datos ?? new List<VentaConClienteDto>(),
+            Paginado = paginado,
+            ContextoZona = ContextoZonaVentasDto.DesdeContextoUsuario(contextoZona)
+        };
     }
 
     /// <summary>
@@ -146,9 +186,10 @@ public class VentasControlador : VentasControladorBase
             var idUsuario = User.ObtenerIdUsuario();
             var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
 
-            var tieneAcceso = contextoZona.EsUltimoNivel
-                ? ventaCompleta.Venta.IdVendedor == idUsuario
-                : contextoZona.IdsZonasVisibles.Count > 0 && contextoZona.IdsZonasVisibles.Contains(ventaCompleta.Venta.IdJerarquiaZona);
+            var tieneAcceso = contextoZona.IgnorarZonificacion
+                || (contextoZona.EsUltimoNivel
+                    ? ventaCompleta.Venta.IdVendedor == idUsuario
+                    : contextoZona.IdsZonasVisibles.Count > 0 && contextoZona.IdsZonasVisibles.Contains(ventaCompleta.Venta.IdJerarquiaZona));
 
             if (!tieneAcceso)
             {
@@ -189,15 +230,18 @@ public class VentasControlador : VentasControladorBase
             var idUsuario = User.ObtenerIdUsuario();
             var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
 
-            Guid? idVendedorFiltro = request.IdVendedor;
+            Guid? idVendedorFiltro = contextoZona.IgnorarZonificacion ? null : request.IdVendedor;
             IEnumerable<Guid>? idsJerarquiaZonaFiltro = null;
-            if (contextoZona.EsUltimoNivel)
+            if (!contextoZona.IgnorarZonificacion)
             {
-                idVendedorFiltro = idUsuario;
-            }
-            else if (contextoZona.IdsZonasVisibles.Count > 0)
-            {
-                idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+                if (contextoZona.EsUltimoNivel)
+                {
+                    idVendedorFiltro = idUsuario;
+                }
+                else if (contextoZona.IdsZonasVisibles.Count > 0)
+                {
+                    idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
+                }
             }
 
             var consultarRequest = new ConsultarVentasConFiltrosClienteRequest(
