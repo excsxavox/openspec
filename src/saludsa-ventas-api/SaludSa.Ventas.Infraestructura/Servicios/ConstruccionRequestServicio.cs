@@ -248,6 +248,8 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
 
     public object ConstruirRequestRegistrarPropiedad(DatosRequestRegistrarPropiedad datos)
     {
+        var numeracionInmueble = ObtenerNumeracionONumeroCasa(datos.Inmueble);
+
         var sucursal = new
         {
             ciudadId = datos.CiudadIdAffinity,
@@ -257,7 +259,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             callePrincipal = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
             calleSecundaria = !string.IsNullOrWhiteSpace(datos.Inmueble.CalleSecundaria) ? datos.Inmueble.CalleSecundaria : null,
             sector = !string.IsNullOrWhiteSpace(datos.Inmueble.Sector) ? datos.Inmueble.Sector : null,
-            numeracion = !string.IsNullOrWhiteSpace(datos.Inmueble.Numeracion) ? datos.Inmueble.Numeracion : (!string.IsNullOrWhiteSpace(datos.Inmueble.NumeroCasa) ? datos.Inmueble.NumeroCasa : null),
+            numeracion = numeracionInmueble,
             informacionAdicional = ConstruirInformacionAdicionalInmueble(datos.Inmueble),
             // Materiales de estructura hardcodeados por ahora
             materialesEstructura = MaterialesEstructuraAffinity.MaterialesPorDefecto
@@ -291,7 +293,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             telefono = datos.Telefono,
             tipoTelefonoId = datos.TipoTelefonoId,
             callesPrincipales = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
-            numeracion = !string.IsNullOrWhiteSpace(datos.Inmueble.Numeracion) ? datos.Inmueble.Numeracion : (!string.IsNullOrWhiteSpace(datos.Inmueble.NumeroCasa) ? datos.Inmueble.NumeroCasa : null),
+            numeracion = numeracionInmueble,
             facturacion = datos.DatosFacturacion != null ? new
             {
                 codigoIdentificacion = datos.DatosFacturacion.CodigoIdentificacion,
@@ -306,6 +308,19 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             } : (object?)null,
             sucursales = new[] { sucursal }
         };
+    }
+
+    /// <summary>
+    /// Obtiene la numeración del inmueble: prioriza Numeracion y, si está vacía, usa NumeroCasa; null si ambas están vacías.
+    /// </summary>
+    private static string? ObtenerNumeracionONumeroCasa(Inmueble inmueble)
+    {
+        if (!string.IsNullOrWhiteSpace(inmueble.Numeracion))
+        {
+            return inmueble.Numeracion;
+        }
+
+        return !string.IsNullOrWhiteSpace(inmueble.NumeroCasa) ? inmueble.NumeroCasa : null;
     }
 
     private static string? ConstruirInformacionAdicionalInmueble(Inmueble inmueble)
