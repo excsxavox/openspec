@@ -25,7 +25,7 @@ public class ObtenerContextoHttpParaAuditoriaServicioPruebasUnitarias
     public void ObtenerIpCliente_ConContextSinConnection_DeberiaRetornarNull()
     {
         var mockContext = new Mock<HttpContext>();
-        mockContext.Setup(c => c.Connection).Returns((ConnectionInfo?)null);
+        mockContext.Setup(c => c.Connection).Returns((ConnectionInfo?)null!);
 
         var resultado = _servicio.ObtenerIpCliente(mockContext.Object);
 

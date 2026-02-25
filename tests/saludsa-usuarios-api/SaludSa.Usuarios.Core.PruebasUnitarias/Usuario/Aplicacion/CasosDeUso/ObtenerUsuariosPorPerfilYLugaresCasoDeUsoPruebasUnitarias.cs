@@ -77,7 +77,7 @@ public class ObtenerUsuariosPorPerfilYLugaresCasoDeUsoPruebasUnitarias
         var idPerfil = Guid.NewGuid();
         var idLugares = new List<Guid> { Guid.NewGuid(), Guid.NewGuid() };
         var solicitud = new ObtenerUsuariosPorPerfilYLugaresSolicitud(
-            IdPerfil: idPerfil,
+            IdPerfiles: new List<Guid> { idPerfil },
             IdCompania: idCompania,
             IdLugares: idLugares);
 
@@ -162,7 +162,7 @@ public class ObtenerUsuariosPorPerfilYLugaresCasoDeUsoPruebasUnitarias
         var idLugares = new List<Guid> { Guid.NewGuid() };
         var solicitud = new ObtenerUsuariosPorPerfilYLugaresSolicitud(
             IdCompania: null,
-            IdPerfil: idPerfil,
+            IdPerfiles: new List<Guid> { idPerfil },
             IdLugares: idLugares);
 
         var usuarioAutenticado = new UsuarioEntidad(new DatosUsuario(
@@ -219,7 +219,7 @@ public class ObtenerUsuariosPorPerfilYLugaresCasoDeUsoPruebasUnitarias
         var idCompania = Guid.NewGuid();
         var idPerfil = Guid.NewGuid();
         var solicitud = new ObtenerUsuariosPorPerfilYLugaresSolicitud(
-            IdPerfil: idPerfil,
+            IdPerfiles: new List<Guid> { idPerfil },
             IdCompania: idCompania,
             IdLugares: new List<Guid>());
 
@@ -259,7 +259,7 @@ public class ObtenerUsuariosPorPerfilYLugaresCasoDeUsoPruebasUnitarias
         var idPerfil = Guid.NewGuid();
         var idLugares = new List<Guid> { Guid.NewGuid() };
         var solicitud = new ObtenerUsuariosPorPerfilYLugaresSolicitud(
-            IdPerfil: idPerfil,
+            IdPerfiles: new List<Guid> { idPerfil },
             IdCompania: idCompania,
             IdLugares: idLugares);
 
@@ -283,7 +283,7 @@ public class ObtenerUsuariosPorPerfilYLugaresCasoDeUsoPruebasUnitarias
         var idPerfil = Guid.NewGuid();
         var idLugares = new List<Guid> { Guid.NewGuid() };
         var solicitud = new ObtenerUsuariosPorPerfilYLugaresSolicitud(
-            IdPerfil: idPerfil,
+            IdPerfiles: new List<Guid> { idPerfil },
             IdCompania: idCompania,
             IdLugares: idLugares);
 
@@ -331,7 +331,7 @@ public class ObtenerUsuariosPorPerfilYLugaresCasoDeUsoPruebasUnitarias
         var idPerfil = Guid.NewGuid();
         var idLugares = new List<Guid> { Guid.NewGuid() };
         var solicitud = new ObtenerUsuariosPorPerfilYLugaresSolicitud(
-            IdPerfil: idPerfil,
+            IdPerfiles: new List<Guid> { idPerfil },
             IdCompania: idCompania,
             IdLugares: idLugares);
 

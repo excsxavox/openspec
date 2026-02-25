@@ -20,16 +20,21 @@ namespace SaludSa.Requerimientos.Api.PuntosFinales.Requerimientos.v1;
 [Authorize]
 public class RequerimientosControlador : ControllerBase
 {
-    private readonly CrearSolicitudCasoDeUso _crearSolicitudCasoDeUso;
+    private readonly GenerarRequerimientoCasoDeUso _generarRequerimientoCasoDeUso;
     private readonly ConsultarRequerimientosCasoDeUso _consultarRequerimientosCasoDeUso;
+    private readonly ObtenerProductosRequerimientoCasoDeUso _obtenerProductosRequerimientoCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     private const string ClaveAccion = "Accion";
     private const string ClaveMensaje = "Mensaje";
     private const string ClaveError = "Error";
 
+    private const string MensajeTokenSinIdTenant = "El token JWT no contiene el claim id_compania (IdTenant)";
+    private const string MensajeTokenInvalido = "Token inválido o no proporcionado";
+
     private const string AccionCrearRequerimiento = "CrearRequerimiento";
     private const string AccionConsultarRequerimientos = "ConsultarRequerimientos";
+    private const string AccionObtenerProductosRequerimiento = "ObtenerProductosRequerimiento";
     private const string ErrorValidacion = "ErrorValidacion";
     private const string ErrorAutenticacion = "ErrorAutenticacion";
     private const string ErrorGeneral = "ErrorGeneral";
@@ -37,77 +42,74 @@ public class RequerimientosControlador : ControllerBase
     /// <summary>
     /// Constructor del controlador
     /// </summary>
-    /// <param name="crearSolicitudCasoDeUso">Caso de uso para crear solicitudes</param>
+    /// <param name="generarRequerimientoCasoDeUso">Caso de uso para generar requerimientos en Affinity API</param>
     /// <param name="consultarRequerimientosCasoDeUso">Caso de uso para consultar requerimientos</param>
+    /// <param name="obtenerProductosRequerimientoCasoDeUso">Caso de uso para obtener productos de requerimiento</param>
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public RequerimientosControlador(
-        CrearSolicitudCasoDeUso crearSolicitudCasoDeUso,
+        GenerarRequerimientoCasoDeUso generarRequerimientoCasoDeUso,
         ConsultarRequerimientosCasoDeUso consultarRequerimientosCasoDeUso,
+        ObtenerProductosRequerimientoCasoDeUso obtenerProductosRequerimientoCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
-        _crearSolicitudCasoDeUso = crearSolicitudCasoDeUso ?? throw new ArgumentNullException(nameof(crearSolicitudCasoDeUso));
+        _generarRequerimientoCasoDeUso = generarRequerimientoCasoDeUso ?? throw new ArgumentNullException(nameof(generarRequerimientoCasoDeUso));
         _consultarRequerimientosCasoDeUso = consultarRequerimientosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarRequerimientosCasoDeUso));
+        _obtenerProductosRequerimientoCasoDeUso = obtenerProductosRequerimientoCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerProductosRequerimientoCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
-    /// Crea un nuevo requerimiento de atención al cliente con sus teléfonos de contacto relacionados.
+    /// Genera un nuevo requerimiento en Affinity API mediante conexion-externa-api.
     /// </summary>
     /// <remarks>
     /// Requiere autenticación mediante token JWT en el header: Authorization: Bearer {token}
     /// 
-    /// El endpoint crea una solicitud con la siguiente información:
-    /// - Datos básicos del requerimiento (cliente, tipo de solicitud, tipo de solicitante)
-    /// - Información del solicitante (nombre y relación con titular si el tipo es "Otro")
+    /// El endpoint genera un requerimiento en Affinity API con la siguiente información:
+    /// - Datos básicos del requerimiento (identificación, cliente Affinity, tipo de solicitud, tipo de solicitante)
+    /// - Información del solicitante (nombre y relación con titular)
     /// - Observaciones opcionales
-    /// - Teléfonos de contacto (mínimo uno, solo uno puede ser principal)
-    /// - Estado de la solicitud (opcional, por defecto "PROCESO")
+    /// - Teléfono de contacto (se extrae el teléfono principal de la lista)
     /// 
     /// Validaciones:
-    /// - IdClientes es requerido y no puede ser vacío
-    /// - IdCatTipoSolicitud es requerido
-    /// - IdCatTipoSolicitante es requerido
-    /// - Si TipoSolicitante es "Otro", NombreSolicitante y RelacionConTitular son requeridos
+    /// - Identificacion es requerida (string no vacío)
+    /// - ClientId es requerido (int mayor que cero, Affinity client ID)
+    /// - ContractId es requerido (int mayor que cero, Affinity contract ID)
+    /// - IdCatTipoSolicitud es requerido y debe ser parseable a int mayor que cero
+    /// - IdCatTipoSolicitante es requerido y debe ser parseable a int mayor que cero
+    /// - NombreSolicitante es requerido
+    /// - RelacionConTitular es requerida
     /// - Debe proporcionar al menos un teléfono de contacto
-    /// - Solo puede haber un teléfono principal por solicitud
-    /// - Cada teléfono debe tener IdCatTipoContacto, IdCatCodigoPais y NumeroTelefono
+    /// - El IdTenant se obtiene del token JWT y se convierte a IdAffinity
     /// </remarks>
-    /// <param name="solicitud">Datos del requerimiento a crear. Debe incluir:
-    /// - IdClientes (Guid requerido): ID del cliente asociado
-    /// - IdCatTipoSolicitud (string requerido): Código del tipo de solicitud
-    /// - IdCatTipoSolicitante (string requerido): Código del tipo de solicitante
-    /// - NombreSolicitante (string opcional): Requerido si TipoSolicitante es "Otro"
-    /// - RelacionConTitular (string opcional): Requerido si TipoSolicitante es "Otro"
+    /// <param name="solicitud">Datos del requerimiento a generar. Debe incluir:
+    /// - Identificacion (string requerido): Número de identificación del cliente
+    /// - ClientId (int requerido): ID del cliente en Affinity (obtenido del endpoint GET productos)
+    /// - ContractId (int requerido): ID del contrato en Affinity (obtenido del endpoint GET productos)
+    /// - IdCatTipoSolicitud (string requerido): ID del tipo de requerimiento (debe ser parseable a int)
+    /// - IdCatTipoSolicitante (string requerido): ID del tipo de solicitante (debe ser parseable a int)
+    /// - NombreSolicitante (string requerido): Nombre del solicitante
+    /// - RelacionConTitular (string requerido): Relación del solicitante con el titular
     /// - Observacion (string opcional): Observaciones adicionales
-    /// - IdCatEstadoSolicitud (string opcional): Estado inicial (por defecto "PROCESO")
-    /// - IdUsuarioAsignado (Guid opcional): Usuario asignado a la solicitud
-    /// - IdVenta (Guid opcional): ID de venta asociada
-    /// - IdEjecutivoCallCenter (Guid opcional): ID del ejecutivo de call center
-    /// - IdEjecutivoCallCenterAffinity (string opcional): ID del ejecutivo Affinity
-    /// - IdAffinity (int opcional): ID Affinity
-    /// - TelefonosContacto (List requerido): Lista de teléfonos de contacto (mínimo uno)
+    /// - TelefonosContacto (List requerido): Lista de teléfonos de contacto (mínimo uno, se usa el principal)
+    /// - Otros campos opcionales se mantienen para compatibilidad pero no se usan en el flujo de Affinity
     /// </param>
     /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
     /// <returns>
-    /// Respuesta con código 201 Created que incluye:
+    /// Respuesta con código 200 OK que incluye:
     /// - success: true
-    /// - statusCode: 201
-    /// - message: "Requerimiento creado exitosamente"
-    /// - data: SolicitudCreadaDto con:
-    ///   - IdSolicitud (Guid): ID único de la solicitud creada
-    ///   - IdClientes (Guid): ID del cliente asociado
-    ///   - IdCatTipoSolicitud (string): Tipo de solicitud
-    ///   - FechaCreacion (DateTime): Fecha y hora de creación
-    ///   - TotalTelefonosContacto (int): Cantidad de teléfonos asociados
+    /// - statusCode: 200
+    /// - message: "Requerimiento generado exitosamente"
+    /// - data: RequerimientoGeneradoDto con:
+    ///   - RequirementFlowEventId (int): ID del evento del flujo de requerimiento generado en Affinity
     /// - errors: null
     /// </returns>
-    /// <response code="201">Requerimiento creado exitosamente. Retorna RespuestaApi con SolicitudCreadaDto en la propiedad data.</response>
+    /// <response code="200">Requerimiento generado exitosamente. Retorna RespuestaApi con RequerimientoGeneradoDto en la propiedad data.</response>
     /// <response code="400">Error de validación. Retorna RespuestaApi con:
     /// - success: false
     /// - statusCode: 400
     /// - message: "Error de validación"
     /// - data: null
-    /// - errors: Lista de mensajes de error específicos (ej: "El IdClientes no puede ser vacío", "Debe proporcionar al menos un teléfono de contacto", "Solo puede haber un teléfono principal por solicitud")
+    /// - errors: Lista de mensajes de error específicos
     /// </response>
     /// <response code="401">Token inválido o no proporcionado. Retorna RespuestaApi con:
     /// - success: false
@@ -119,12 +121,12 @@ public class RequerimientosControlador : ControllerBase
     /// <response code="500">Error interno del servidor. Retorna RespuestaApi con:
     /// - success: false
     /// - statusCode: 500
-    /// - message: "Error al crear el requerimiento"
+    /// - message: "Error al generar el requerimiento"
     /// - data: null
     /// - errors: Lista con detalles del error
     /// </response>
     [HttpPost("requerimientos")]
-    [ProducesResponseType(typeof(RespuestaApi<SolicitudCreadaDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RespuestaApi<RequerimientoGeneradoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
@@ -134,39 +136,48 @@ public class RequerimientosControlador : ControllerBase
     {
         try
         {
-            // Obtener ID del usuario desde token JWT para auditoría
-            var usuarioAuditoria = ObtenerUsuarioAuditoria();
+            var idTenant = User.ObtenerIdCompania();
+            
+            if (!idTenant.HasValue)
+            {
+                _loggerEventGrid.Info(
+                    "Error de autenticación al generar requerimiento - IdTenant no encontrado",
+                    new Dictionary<string, string>
+                    {
+                        { ClaveAccion, AccionCrearRequerimiento },
+                        { ClaveError, ErrorAutenticacion },
+                        { ClaveMensaje, MensajeTokenSinIdTenant }
+                    });
+                var respuesta = RespuestaApi.Error(401, MensajeTokenInvalido, new List<string> { MensajeTokenSinIdTenant });
+                return this.Respuesta(respuesta);
+            }
 
-            var resultado = await _crearSolicitudCasoDeUso.EjecutarAsync(
+            var resultado = await _generarRequerimientoCasoDeUso.EjecutarAsync(
                 solicitud,
-                usuarioAuditoria,
+                idTenant.Value,
                 cancellationToken);
 
-            var respuesta = new RespuestaApi<SolicitudCreadaDto>(resultado, 201, "Requerimiento creado exitosamente");
-            return CreatedAtAction(
-                nameof(CrearRequerimiento),
-                new { idSolicitud = resultado.IdSolicitud },
-                respuesta);
+            return this.Ok(resultado, "Requerimiento generado exitosamente");
         }
         catch (UnauthorizedAccessException ex)
         {
             var mensaje = ex.Message;
             _loggerEventGrid.Info(
-                "Error de autenticación al crear requerimiento",
+                "Error de autenticación al generar requerimiento",
                 new Dictionary<string, string>
                 {
                     { ClaveAccion, AccionCrearRequerimiento },
                     { ClaveError, ErrorAutenticacion },
                     { ClaveMensaje, mensaje }
                 });
-            var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { mensaje });
+            var respuesta = RespuestaApi.Error(401, MensajeTokenInvalido, new List<string> { mensaje });
             return this.Respuesta(respuesta);
         }
         catch (ValidacionDominioException ex)
         {
             var mensaje = ex.Message;
             _loggerEventGrid.Info(
-                "Error de validación al crear requerimiento",
+                "Error de validación al generar requerimiento",
                 new Dictionary<string, string>
                 {
                     { ClaveAccion, AccionCrearRequerimiento },
@@ -179,7 +190,7 @@ public class RequerimientosControlador : ControllerBase
         {
             var mensaje = ex.Message;
             _loggerEventGrid.Error(
-                "Error al crear requerimiento",
+                "Error al generar requerimiento",
                 ex,
                 new Dictionary<string, string>
                 {
@@ -187,7 +198,7 @@ public class RequerimientosControlador : ControllerBase
                     { ClaveError, ErrorGeneral },
                     { ClaveMensaje, mensaje }
                 });
-            return this.ErrorDesdeExcepcion(ex, "Error al crear el requerimiento");
+            return this.ErrorDesdeExcepcion(ex, "Error al generar el requerimiento");
         }
     }
 
@@ -326,7 +337,7 @@ public class RequerimientosControlador : ControllerBase
                     { ClaveError, ErrorAutenticacion },
                     { ClaveMensaje, mensaje }
                 });
-            var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { mensaje });
+            var respuesta = RespuestaApi.Error(401, MensajeTokenInvalido, new List<string> { mensaje });
             return this.Respuesta(respuesta);
         }
         catch (Exception ex)
@@ -346,21 +357,150 @@ public class RequerimientosControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene el usuario de auditoría desde el token JWT
-    /// Retorna el ID del usuario como string para guardar en campos de auditoría
+    /// Obtiene los productos de requerimiento para un cliente desde Affinity API.
     /// </summary>
-    /// <returns>ID del usuario como string</returns>
-    private string ObtenerUsuarioAuditoria()
+    /// <remarks>
+    /// Requiere autenticación mediante token JWT en el header: Authorization: Bearer {token}
+    /// 
+    /// El endpoint obtiene los productos de requerimiento asociados a un cliente:
+    /// - La identificación del cliente se proporciona como query parameter
+    /// - El IdTenant (IdCompania) se extrae automáticamente del token JWT
+    /// - El IdTenant se convierte a IdAffinity mediante gRPC a usuarios-api
+    /// - Los productos se obtienen desde Affinity API mediante gRPC a conexion-externa-api
+    /// 
+    /// Validaciones:
+    /// - La identificación es requerida y no puede estar vacía
+    /// - El token JWT debe contener el claim id_compania (IdTenant)
+    /// - El IdAffinity debe estar configurado en CompaniaNegocio para el IdTenant
+    /// </remarks>
+    /// <param name="identificacion">Identificación del cliente (query parameter requerido)</param>
+    /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
+    /// <returns>
+    /// Respuesta con código 200 OK que incluye:
+    /// - success: true
+    /// - statusCode: 200
+    /// - message: "Productos obtenidos exitosamente"
+    /// - data: Lista de ProductoRequerimientoItemDto con:
+    ///   - Plan (string): Nombre del plan/producto
+    ///   - ClientId (int): ID del cliente en Affinity
+    ///   - StartDate (string): Fecha de inicio del producto
+    ///   - EndDate (string): Fecha de fin del producto
+    ///   - ContractId (int): ID del contrato
+    ///   - CertificateNumber (string): Número de certificado
+    /// - errors: null
+    /// </returns>
+    /// <response code="200">Productos obtenidos exitosamente. Retorna RespuestaApi con lista de ProductoRequerimientoItemDto en la propiedad data.</response>
+    /// <response code="400">Error de validación. Retorna RespuestaApi con:
+    /// - success: false
+    /// - statusCode: 400
+    /// - message: "Error de validación"
+    /// - data: null
+    /// - errors: Lista de mensajes de error específicos (ej: "La identificación es requerida", "El IdTenant no puede ser vacío")
+    /// </response>
+    /// <response code="401">Token inválido o no proporcionado. Retorna RespuestaApi con:
+    /// - success: false
+    /// - statusCode: 401
+    /// - message: "Token inválido o no proporcionado"
+    /// - data: null
+    /// - errors: Lista con el mensaje de error de autenticación
+    /// </response>
+    /// <response code="500">Error interno del servidor. Retorna RespuestaApi con:
+    /// - success: false
+    /// - statusCode: 500
+    /// - message: "Error al obtener productos de requerimiento"
+    /// - data: null
+    /// - errors: Lista con detalles del error
+    /// </response>
+    [HttpGet("requerimientos")]
+    [ProducesResponseType(typeof(RespuestaApi<List<ProductoRequerimientoItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerProductosRequerimiento(
+        [FromQuery] string identificacion,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            var idUsuario = User.ObtenerIdUsuario();
-            return idUsuario.ToString();
+            var idTenant = User.ObtenerIdCompania();
+            
+            if (!idTenant.HasValue)
+            {
+                _loggerEventGrid.Info(
+                    "Error de autenticación al obtener productos de requerimiento - IdTenant no encontrado",
+                    new Dictionary<string, string>
+                    {
+                        { ClaveAccion, AccionObtenerProductosRequerimiento },
+                        { ClaveError, ErrorAutenticacion },
+                        { ClaveMensaje, MensajeTokenSinIdTenant }
+                    });
+                var respuesta = RespuestaApi.Error(401, MensajeTokenInvalido, new List<string> { MensajeTokenSinIdTenant });
+                return this.Respuesta(respuesta);
+            }
+
+            if (string.IsNullOrWhiteSpace(identificacion))
+            {
+                _loggerEventGrid.Info(
+                    "Error de validación al obtener productos de requerimiento - Identificación requerida",
+                    new Dictionary<string, string>
+                    {
+                        { ClaveAccion, AccionObtenerProductosRequerimiento },
+                        { ClaveError, ErrorValidacion },
+                        { ClaveMensaje, "La identificación es requerida" }
+                    });
+                return this.BadRequest("Error de validación", "La identificación es requerida");
+            }
+
+            var solicitud = new ObtenerProductosRequerimientoSolicitud(
+                Identificacion: identificacion,
+                IdTenant: idTenant.Value);
+
+            var productos = await _obtenerProductosRequerimientoCasoDeUso.EjecutarAsync(
+                solicitud,
+                cancellationToken);
+
+            return this.Ok(productos, "Productos obtenidos exitosamente");
         }
-        catch (UnauthorizedAccessException)
+        catch (UnauthorizedAccessException ex)
         {
-            // Si no hay token válido, lanzar excepción
-            throw new UnauthorizedAccessException("Token inválido o no proporcionado. Se requiere autenticación.");
+            var mensaje = ex.Message;
+            _loggerEventGrid.Info(
+                "Error de autenticación al obtener productos de requerimiento",
+                new Dictionary<string, string>
+                {
+                    { ClaveAccion, AccionObtenerProductosRequerimiento },
+                    { ClaveError, ErrorAutenticacion },
+                    { ClaveMensaje, mensaje }
+                });
+            var respuesta = RespuestaApi.Error(401, MensajeTokenInvalido, new List<string> { mensaje });
+            return this.Respuesta(respuesta);
+        }
+        catch (ValidacionDominioException ex)
+        {
+            var mensaje = ex.Message;
+            _loggerEventGrid.Info(
+                "Error de validación al obtener productos de requerimiento",
+                new Dictionary<string, string>
+                {
+                    { ClaveAccion, AccionObtenerProductosRequerimiento },
+                    { ClaveError, ErrorValidacion },
+                    { ClaveMensaje, mensaje }
+                });
+            return this.BadRequest("Error de validación", mensaje);
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            _loggerEventGrid.Error(
+                "Error al obtener productos de requerimiento",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveAccion, AccionObtenerProductosRequerimiento },
+                    { ClaveError, ErrorGeneral },
+                    { ClaveMensaje, mensaje }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener productos de requerimiento");
         }
     }
 }

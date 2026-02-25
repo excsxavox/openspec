@@ -777,23 +777,17 @@ public class ServicioCatalogos : IServicioCatalogos
     }
 
     /// <summary>
-    /// Corrige el nombre del plan para el listado de ventas: reemplaza CONTENIDO por ESTRUCTURA
-    /// cuando el catálogo envía el nombre incorrecto, y normaliza MENSUAL/ANUAL para consistencia.
+    /// Normaliza el nombre del plan para el listado de ventas: solo ajusta periodicidad (MENSUAL/ANUAL).
+    /// No se altera CONTENIDO/ESTRUCTURA: el nombre del catálogo se respeta para mostrar el tipo de cobertura correcto.
     /// </summary>
     /// <param name="nombrePlan">Nombre del plan tal como viene del catálogo.</param>
-    /// <returns>Nombre corregido para mostrar en listados.</returns>
+    /// <returns>Nombre normalizado para mostrar en listados.</returns>
     private static string NormalizarNombrePlanParaListado(string nombrePlan)
     {
         if (string.IsNullOrWhiteSpace(nombrePlan))
             return string.Empty;
 
         var resultado = nombrePlan;
-
-        // Corregir nombre: cuando el catálogo envía "CONTENIDO" pero el plan es de tipo estructura
-        resultado = resultado
-            .Replace("CONTENIDO", "ESTRUCTURA", StringComparison.Ordinal)
-            .Replace("Contenido", "ESTRUCTURA", StringComparison.Ordinal)
-            .Replace("contenido", "ESTRUCTURA", StringComparison.Ordinal);
 
         // Normalizar periodicidad en el nombre para que MENSUAL y ANUAL se reciban y muestren correctamente
         resultado = resultado
@@ -883,30 +877,28 @@ public class ServicioCatalogos : IServicioCatalogos
     {
         [System.Text.Json.Serialization.JsonPropertyName("plan_id")]
         public long Id { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("plan_name")]
         public string? Name { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("price")]
         public decimal Cost { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("image_code")]
         public string? ImageCode { get; set; }
-        
-        // Coverages puede venir como string HTML o como lista de objetos
-        // Usar JsonElement para manejar ambos casos dinámicamente
+
         [System.Text.Json.Serialization.JsonPropertyName("coverages")]
         public System.Text.Json.JsonElement? Coverages { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("is_content_covered")]
         public bool? IsContentCovered { get; set; }
-        
-        [System.Text.Json.Serialization.JsonPropertyName("is_content_covered ")] // Nota: La API puede tener un espacio extra
+
+        [System.Text.Json.Serialization.JsonPropertyName("is_content_covered ")]
         public bool? IsContentCoveredWithSpace { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("is_structure_covered")]
         public bool? IsStructureCovered { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("product_name")]
         public string? ProductName { get; set; }
         
@@ -924,19 +916,19 @@ public class ServicioCatalogos : IServicioCatalogos
     {
         [System.Text.Json.Serialization.JsonPropertyName("plan_id")]
         public long Id { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("plan_name")]
         public string? Name { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("product_id")]
         public int ProductId { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("product_name")]
         public string? ProductName { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("product_group_id")]
         public int? ProductGroupId { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("product_group_name")]
         public string? ProductGroupName { get; set; }
     }

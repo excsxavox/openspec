@@ -382,6 +382,38 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         }
     }
 
+    /// <summary>
+    /// Obtiene un interviniente por número de identificación y compañía, incluyendo inactivos.
+    /// Sirve para detectar registros dados de baja y reactivarlos en lugar de crear duplicados.
+    /// </summary>
+    public async Task<Interviniente?> ObtenerPorNumeroIdentificacionYCompaniaIncluyendoInactivosAsync(
+        string numeroIdentificacion,
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _contexto.Intervinientes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    p => p.NumeroIdentificacion == numeroIdentificacion && p.IdCompania == idCompania,
+                    cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener interviniente por número de identificación y compañía",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "N/A" },
+                    { ClaveLogIdCompania, idCompania.ToString() }
+                });
+            throw new InvalidOperationException(
+                $"Error al obtener interviniente por número de identificación y compañía: {numeroIdentificacion}", ex);
+        }
+    }
+
     public async Task<List<Interviniente>> ObtenerPorIdsAsync(
         IEnumerable<Guid> idsIntervinientes,
         CancellationToken cancellationToken = default)

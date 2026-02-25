@@ -29,6 +29,8 @@ service UsuariosGrpc {
   rpc ObtenerZonaPorIdAffinity (ObtenerZonaPorIdAffinitySolicitud) returns (ZonaRespuestaGrpc);
   // Obtiene el contexto de zona del usuario para filtrar ventas por jerarquía (id_zona, es_ultimo_nivel, ids_zonas_visibles)
   rpc ObtenerContextoZonaUsuario (ObtenerContextoZonaUsuarioSolicitud) returns (ObtenerContextoZonaUsuarioRespuesta);
+  // Obtiene el ID del lugar y todos los IDs de sus hijos (descendientes) para filtrar ventas por lugar y sucursales hijas
+  rpc ObtenerIdsLugaresIncluyendoHijos (ObtenerIdsLugaresIncluyendoHijosSolicitud) returns (ObtenerIdsLugaresIncluyendoHijosRespuesta);
 }
 
 // Solicitud para obtener usuario por correo
@@ -137,4 +139,17 @@ message ObtenerContextoZonaUsuarioRespuesta {
   string id_zona = 1;                    // GUID de la zona del usuario (vacío si no tiene)
   bool es_ultimo_nivel = 2;               // true = solo ve sus ventas (filtrar por IdVendedor)
   repeated string ids_zonas_visibles = 3; // Zona del usuario + zonas hijas (para filtrar ventas por jerarquía)
+  bool ignorar_zonificacion = 4;          // true = mismo rol que oculta empresa en header (ej. Administrador de Servicios): mostrar todas las ventas sin filtrar por zona
+  repeated string ids_lugares_visibles = 5; // Lugares del usuario + lugares hijos; si no está vacío, filtrar ventas solo por estos lugares (además de zona)
+}
+
+// Solicitud para obtener IDs de un lugar y todos sus descendientes (para filtro "lugar y sucursales hijas" en ventas)
+message ObtenerIdsLugaresIncluyendoHijosSolicitud {
+  string id_lugar = 1;      // GUID del lugar raíz
+  string id_compania = 2;   // IdTenant de CompaniaNegocio (opcional, para validar que el lugar pertenece a la compañía)
+}
+
+// Respuesta con el lugar y todos sus hijos (ids_lugares incluye id_lugar + descendientes)
+message ObtenerIdsLugaresIncluyendoHijosRespuesta {
+  repeated string ids_lugares = 1; // Incluye el lugar solicitado y todos sus lugares hijos (activos)
 }

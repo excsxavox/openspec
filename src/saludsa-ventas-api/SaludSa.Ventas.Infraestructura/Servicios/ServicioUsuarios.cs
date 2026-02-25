@@ -99,6 +99,21 @@ public class ServicioUsuarios : IServicioUsuarios
         return await ObtenerNombresZonasPorGrpcAsync(idsZonasList, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>> ObtenerZonasConRutaAsync(
+        IEnumerable<Guid> idsZonas,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        var idsZonasList = idsZonas.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (idsZonasList.Count == 0)
+        {
+            return new Dictionary<Guid, (string?, string?)>();
+        }
+
+        return await ObtenerZonasConRutaPorGrpcAsync(idsZonasList, cancellationToken);
+    }
+
     private async Task<Dictionary<Guid, string>> ObtenerNombresZonasPorGrpcAsync(
         List<Guid> idsZonasList,
         CancellationToken cancellationToken)
@@ -123,6 +138,34 @@ public class ServicioUsuarios : IServicioUsuarios
         }
 
         return nombresDict;
+    }
+
+    private async Task<Dictionary<Guid, (string? Nombre, string? RutaJerarquia)>> ObtenerZonasConRutaPorGrpcAsync(
+        List<Guid> idsZonasList,
+        CancellationToken cancellationToken)
+    {
+        var resultado = new Dictionary<Guid, (string?, string?)>();
+
+        foreach (var idZona in idsZonasList)
+        {
+            try
+            {
+                var zona = await _usuariosGrpcClient.ObtenerZonaPorIdAsync(idZona, cancellationToken);
+                var nombre = zona.NombreZona;
+                var ruta = string.IsNullOrWhiteSpace(zona.RutaZona) ? null : zona.RutaZona;
+                resultado[idZona] = (nombre, ruta);
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Warning("Error al obtener zona por gRPC", new Dictionary<string, string>
+                {
+                    { ClaveLogIdZona, idZona.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            }
+        }
+
+        return resultado;
     }
 
 
@@ -311,7 +354,9 @@ public class ServicioUsuarios : IServicioUsuarios
             return new ContextoZonaUsuarioDto(
                 respuesta.IdZona,
                 respuesta.EsUltimoNivel,
-                respuesta.IdsZonasVisibles);
+                respuesta.IdsZonasVisibles,
+                respuesta.IgnorarZonificacion,
+                respuesta.IdsLugaresVisibles);
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Unimplemented || ex.StatusCode == StatusCode.Unavailable)
         {
@@ -324,7 +369,7 @@ public class ServicioUsuarios : IServicioUsuarios
                     { "StatusCode", ex.StatusCode.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
-            return new ContextoZonaUsuarioDto(Guid.Empty, EsUltimoNivel: true, IdsZonasVisibles: Array.Empty<Guid>());
+            return new ContextoZonaUsuarioDto(Guid.Empty, EsUltimoNivel: true, IdsZonasVisibles: Array.Empty<Guid>(), IgnorarZonificacion: false, IdsLugaresVisibles: null);
         }
         catch (Exception ex)
         {
@@ -338,6 +383,15 @@ public class ServicioUsuarios : IServicioUsuarios
                 });
             throw;
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> ObtenerIdsLugaresIncluyendoHijosAsync(
+        Guid idLugar,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        return await _usuariosGrpcClient.ObtenerIdsLugaresIncluyendoHijosAsync(idLugar, idCompania, cancellationToken);
     }
 
     private void LogResumenUsuariosObtenidos(

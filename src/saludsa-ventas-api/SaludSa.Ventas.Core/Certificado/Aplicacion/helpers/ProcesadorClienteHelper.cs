@@ -29,29 +29,13 @@ public class ProcesadorClienteHelper
         Guid idCompania,
         CancellationToken cancellationToken)
     {
-        // Si no hay request, retornar error
-        if (request == null)
+        var errorValidacion = ValidarRequestCliente(request, tipo);
+        if (errorValidacion != null)
         {
-            return Resultado<ClienteInfo>.Fallo(
-                $"El {tipo} es requerido");
+            return errorValidacion;
         }
 
-        // Validar que no se envíen ambos campos
-        if (request.IdIntervinientes.HasValue && request.IntervinienteCompleto != null)
-        {
-            return Resultado<ClienteInfo>.Fallo(
-                $"Para {tipo}, no puede enviar idIntervinientes y IntervinienteCompleto al mismo tiempo. Use uno u otro.");
-        }
-
-        // Validar que se envíe al menos uno
-        if (!request.IdIntervinientes.HasValue && request.IntervinienteCompleto == null)
-        {
-            return Resultado<ClienteInfo>.Fallo(
-                $"Para {tipo}, debe proporcionar idIntervinientes (cliente existente) o IntervinienteCompleto (cliente nuevo)");
-        }
-
-        // Caso 1: Cliente existente (solo se envía idIntervinientes)
-        if (request.IdIntervinientes.HasValue && request.IdIntervinientes.Value != Guid.Empty)
+        if (request!.IdIntervinientes.HasValue && request.IdIntervinientes.Value != Guid.Empty)
         {
             return await ObtenerClienteExistentePorIdIntervinienteAsync(
                 request.IdIntervinientes.Value,
@@ -59,61 +43,109 @@ public class ProcesadorClienteHelper
                 cancellationToken);
         }
 
-        // Caso 2: Cliente nuevo (se envía IntervinienteCompleto)
-        var intervinienteRequest = request.IntervinienteCompleto!;
+        return await ProcesarClienteNuevoConIntervinienteAsync(
+            request.IntervinienteCompleto!,
+            request.PermitirIntervinienteOtraCompania,
+            idCompania,
+            tipo,
+            cancellationToken);
+    }
 
-        // Priorizar siempre el IdCompania que viene en el request sobre el del token
-        // Si el request tiene un IdCompania válido (no Guid.Empty), usarlo; sino usar el del token
-        var idCompaniaParaValidar = intervinienteRequest.IdCompania != Guid.Empty 
-            ? intervinienteRequest.IdCompania 
-            : idCompania;
-
-        // Buscar por cédula para ver si ya existe (solo si se proporciona número de identificación)
-        Interviniente? intervinienteExistente = null;
-        if (!string.IsNullOrWhiteSpace(intervinienteRequest.NumeroIdentificacion))
+    private static Resultado<ClienteInfo>? ValidarRequestCliente(ClienteIntervinienteRequest? request, TipoCliente tipo)
+    {
+        if (request == null)
         {
-            intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-                intervinienteRequest.NumeroIdentificacion,
-                cancellationToken);
+            return Resultado<ClienteInfo>.Fallo($"El {tipo} es requerido");
         }
 
-        if (intervinienteExistente != null && intervinienteExistente.Activo)
+        if (request.IdIntervinientes.HasValue && request.IntervinienteCompleto != null)
         {
-            // Validar que el interviniente existente pertenezca a la compañía especificada en el request
-            if (intervinienteExistente.IdCompania != idCompaniaParaValidar)
-            {
-                return Resultado<ClienteInfo>.Fallo(
-                    $"El interviniente del {tipo} con número de identificación '{intervinienteRequest.NumeroIdentificacion}' " +
-                    $"ya existe pero pertenece a otra compañía ");
-            }
+            return Resultado<ClienteInfo>.Fallo(
+                $"Para {tipo}, no puede enviar idIntervinientes y IntervinienteCompleto al mismo tiempo. Use uno u otro.");
+        }
 
-            var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
-                intervinienteExistente.IdIntervinientes, cancellationToken);
+        if (!request.IdIntervinientes.HasValue && request.IntervinienteCompleto == null)
+        {
+            return Resultado<ClienteInfo>.Fallo(
+                $"Para {tipo}, debe proporcionar idIntervinientes (cliente existente) o IntervinienteCompleto (cliente nuevo)");
+        }
 
-            // Si el interviniente existe pero no tiene cliente asociado, se debe crear el cliente
-            bool necesitaCrearCliente = cliente == null || !cliente.Activo;
+        return null;
+    }
 
+    private async Task<Resultado<ClienteInfo>> ProcesarClienteNuevoConIntervinienteAsync(
+        GuardarIntervinienteCompletaRequest intervinienteRequest,
+        bool permitirIntervinienteOtraCompania,
+        Guid idCompania,
+        TipoCliente tipo,
+        CancellationToken cancellationToken)
+    {
+        var idCompaniaParaValidar = intervinienteRequest.IdCompania != Guid.Empty
+            ? intervinienteRequest.IdCompania
+            : idCompania;
+
+        var intervinienteExistente = await BuscarIntervinientePorIdentificacionAsync(
+            intervinienteRequest.NumeroIdentificacion,
+            cancellationToken);
+
+        if (intervinienteExistente == null || !intervinienteExistente.Activo)
+        {
             return Resultado<ClienteInfo>.Exito(new ClienteInfo
             {
-                IdCliente = cliente?.IdClientes ?? Guid.Empty,
-                IdInterviniente = intervinienteExistente.IdIntervinientes,
-                ClienteCreado = necesitaCrearCliente, // true si no existe cliente o está inactivo
+                IdCliente = Guid.Empty,
+                IdInterviniente = Guid.Empty,
+                ClienteCreado = true,
                 EsActualizacion = false,
-                IntervinienteExistente = intervinienteExistente,
+                IntervinienteExistente = null,
                 Tipo = tipo
             });
         }
 
-        // Cliente no existe, se creará nuevo
+        if (intervinienteExistente.IdCompania != idCompaniaParaValidar)
+        {
+            return ResolverIntervinienteOtraCompania(
+                permitirIntervinienteOtraCompania,
+                tipo,
+                intervinienteRequest.NumeroIdentificacion);
+        }
+
+        var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+            intervinienteExistente.IdIntervinientes,
+            cancellationToken);
+        var necesitaCrearCliente = cliente == null || !cliente.Activo;
+
         return Resultado<ClienteInfo>.Exito(new ClienteInfo
         {
-            IdCliente = Guid.Empty,
-            IdInterviniente = Guid.Empty,
-            ClienteCreado = true,
+            IdCliente = cliente?.IdClientes ?? Guid.Empty,
+            IdInterviniente = intervinienteExistente.IdIntervinientes,
+            ClienteCreado = necesitaCrearCliente,
             EsActualizacion = false,
-            IntervinienteExistente = null,
+            IntervinienteExistente = intervinienteExistente,
             Tipo = tipo
         });
+    }
+
+    private static Resultado<ClienteInfo> ResolverIntervinienteOtraCompania(
+        bool permitirIntervinienteOtraCompania,
+        TipoCliente tipo,
+        string? numeroIdentificacion)
+    {
+        if (permitirIntervinienteOtraCompania)
+        {
+            return Resultado<ClienteInfo>.Exito(new ClienteInfo
+            {
+                IdCliente = Guid.Empty,
+                IdInterviniente = Guid.Empty,
+                ClienteCreado = true,
+                EsActualizacion = false,
+                IntervinienteExistente = null,
+                Tipo = tipo
+            });
+        }
+
+        return Resultado<ClienteInfo>.Fallo(
+            $"El interviniente del {tipo} con número de identificación '{numeroIdentificacion}' " +
+            "ya existe pero pertenece a otra compañía ");
     }
 
     /// <summary>

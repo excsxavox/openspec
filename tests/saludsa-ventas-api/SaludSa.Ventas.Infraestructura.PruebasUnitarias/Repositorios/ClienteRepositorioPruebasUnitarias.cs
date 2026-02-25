@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -301,4 +302,326 @@ public class ClienteRepositorioPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Single(resultado);
     }
+
+    #region ConsultarConIntervinienteAsync
+
+    [Fact]
+    public async Task ConsultarConIntervinienteAsync_ConPaginacion_DeberiaRetornarClientesConInterviniente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        var (interviniente, cliente) = AgregarClienteConInterviniente(contexto, idCompania);
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros(IdCompania: idCompania);
+
+        var (datos, totalRegistros) = await repositorio.ConsultarConIntervinienteAsync(filtros, pagina: 1, tamanoPagina: 10);
+
+        Assert.NotNull(datos);
+        Assert.Single(datos);
+        Assert.Equal(1, totalRegistros);
+        Assert.NotNull(datos[0].Interviniente);
+        Assert.Equal(interviniente.IdIntervinientes, datos[0].Interviniente.IdIntervinientes);
+    }
+
+    [Fact]
+    public async Task ConsultarConIntervinienteAsync_ConFiltroNombre_DeberiaFiltrarYRetornarConInterviniente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        var (_, cliente) = AgregarClienteConInterviniente(contexto, idCompania, nombres: "Carlos", apellidos: "Méndez");
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros(IdCompania: idCompania, NombresApellidos: "Carlos");
+
+        var (datos, totalRegistros) = await repositorio.ConsultarConIntervinienteAsync(filtros, pagina: 1, tamanoPagina: 10);
+
+        Assert.NotNull(datos);
+        Assert.Single(datos);
+        Assert.Equal(1, totalRegistros);
+        Assert.NotNull(datos[0].Interviniente);
+    }
+
+    #endregion
+
+    #region ConsultarTodosConIntervinienteAsync
+
+    [Fact]
+    public async Task ConsultarTodosConIntervinienteAsync_SinFiltros_DeberiaRetornarTodosConInterviniente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        var (interviniente, cliente) = AgregarClienteConInterviniente(contexto, idCompania);
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros();
+
+        var resultado = await repositorio.ConsultarTodosConIntervinienteAsync(filtros);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        Assert.NotNull(resultado[0].Interviniente);
+        Assert.Equal(interviniente.IdIntervinientes, resultado[0].Interviniente.IdIntervinientes);
+    }
+
+    [Fact]
+    public async Task ConsultarTodosConIntervinienteAsync_ConIdInterviniente_DeberiaFiltrarYRetornarConInterviniente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        var (interviniente, cliente) = AgregarClienteConInterviniente(contexto, idCompania);
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros(IdInterviniente: interviniente.IdIntervinientes);
+
+        var resultado = await repositorio.ConsultarTodosConIntervinienteAsync(filtros);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        Assert.Equal(cliente.IdClientes, resultado[0].IdClientes);
+        Assert.NotNull(resultado[0].Interviniente);
+    }
+
+    #endregion
+
+    #region ObtenerPorIdAsync
+
+    [Fact]
+    public async Task ObtenerPorIdAsync_ConIdExistente_DeberiaRetornarCliente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        var (_, cliente) = AgregarClienteConInterviniente(contexto, idCompania);
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+
+        var resultado = await repositorio.ObtenerPorIdAsync(cliente.IdClientes);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(cliente.IdClientes, resultado.IdClientes);
+        Assert.True(resultado.Activo);
+    }
+
+    [Fact]
+    public async Task ObtenerPorIdAsync_ConIdInexistente_DeberiaRetornarNull()
+    {
+        using var contexto = CrearContextoInMemory();
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+
+        var resultado = await repositorio.ObtenerPorIdAsync(Guid.NewGuid());
+
+        Assert.Null(resultado);
+    }
+
+    #endregion
+
+    #region ObtenerPorIdConTrackingAsync
+
+    [Fact]
+    public async Task ObtenerPorIdConTrackingAsync_ConIdExistente_DeberiaRetornarClienteConTracking()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        var (_, cliente) = AgregarClienteConInterviniente(contexto, idCompania);
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+
+        var resultado = await repositorio.ObtenerPorIdConTrackingAsync(cliente.IdClientes);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(cliente.IdClientes, resultado.IdClientes);
+        Assert.True(resultado.Activo);
+    }
+
+    [Fact]
+    public async Task ObtenerPorIdConTrackingAsync_ConIdInexistente_DeberiaRetornarNull()
+    {
+        using var contexto = CrearContextoInMemory();
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+
+        var resultado = await repositorio.ObtenerPorIdConTrackingAsync(Guid.NewGuid());
+
+        Assert.Null(resultado);
+    }
+
+    #endregion
+
+    #region ObtenerPorIdIntervinienteAsync
+
+    [Fact]
+    public async Task ObtenerPorIdIntervinienteAsync_ConIdIntervinienteExistente_DeberiaRetornarCliente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        var (interviniente, cliente) = AgregarClienteConInterviniente(contexto, idCompania);
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+
+        var resultado = await repositorio.ObtenerPorIdIntervinienteAsync(interviniente.IdIntervinientes);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(cliente.IdClientes, resultado.IdClientes);
+        Assert.Equal(interviniente.IdIntervinientes, resultado.IdIntervinientes);
+        Assert.True(resultado.Activo);
+    }
+
+    [Fact]
+    public async Task ObtenerPorIdIntervinienteAsync_ConIdIntervinienteInexistente_DeberiaRetornarNull()
+    {
+        using var contexto = CrearContextoInMemory();
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+
+        var resultado = await repositorio.ObtenerPorIdIntervinienteAsync(Guid.NewGuid());
+
+        Assert.Null(resultado);
+    }
+
+    #endregion
+
+    #region ObtenerPorIdsConIntervinienteAsync
+
+    [Fact]
+    public async Task ObtenerPorIdsConIntervinienteAsync_ConIdsExistentes_DeberiaRetornarClientesConInterviniente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        var (interviniente1, cliente1) = AgregarClienteConInterviniente(contexto, idCompania, nombres: "Cliente1");
+        var (interviniente2, cliente2) = AgregarClienteConInterviniente(contexto, idCompania, nombres: "Cliente2");
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var ids = new[] { cliente1.IdClientes, cliente2.IdClientes };
+
+        var resultado = await repositorio.ObtenerPorIdsConIntervinienteAsync(ids);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(2, resultado.Count);
+        Assert.All(resultado, c => Assert.NotNull(c.Interviniente));
+        Assert.Contains(resultado, c => c.IdClientes == cliente1.IdClientes);
+        Assert.Contains(resultado, c => c.IdClientes == cliente2.IdClientes);
+    }
+
+    [Fact]
+    public async Task ObtenerPorIdsConIntervinienteAsync_ConListaVacia_DeberiaRetornarListaVacia()
+    {
+        using var contexto = CrearContextoInMemory();
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+
+        var resultado = await repositorio.ObtenerPorIdsConIntervinienteAsync(Array.Empty<Guid>());
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerPorIdsConIntervinienteAsync_ConIdsInexistentes_DeberiaRetornarListaVacia()
+    {
+        using var contexto = CrearContextoInMemory();
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
+
+        var resultado = await repositorio.ObtenerPorIdsConIntervinienteAsync(ids);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado);
+    }
+
+    #endregion
+
+    #region CrearAsync
+
+    [Fact]
+    public async Task CrearAsync_ConClienteValido_DeberiaCrearYRetornarCliente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+
+        // Create only the Interviniente (without a Cliente) so CrearAsync can create the first Cliente
+        // for this Interviniente. AgregarClienteConInterviniente creates both, which causes a
+        // one-to-one relationship conflict when trying to add a second Cliente.
+        var datosInv = new DatosInterviniente(
+            IdCompania: idCompania,
+            IdCatTipoIdentificacion: "CED",
+            NumeroIdentificacion: "9999999999",
+            Nombres: "NuevoCliente",
+            Apellidos: "Test",
+            IdCatProvincia: "GUAY",
+            IdCatCiudad: "GYE",
+            Direccion: "Calle Test 456");
+        var interviniente = new Interviniente(datosInv, "test");
+        contexto.Intervinientes.Add(interviniente);
+        contexto.SaveChanges();
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+
+        var configCliente = new Cliente.ClienteConfiguracion
+        {
+            IdCatGenero = "F",
+            IdCatEstadoCivil = "CASADO",
+            IdCatProvinciaResidencia = "GUAY",
+            IdCatCiudadResidencia = "GYE"
+        };
+        var nuevoCliente = new Cliente(interviniente.IdIntervinientes, configCliente, "test");
+
+        var resultado = await repositorio.CrearAsync(nuevoCliente);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(nuevoCliente.IdClientes, resultado.IdClientes);
+        Assert.Equal(interviniente.IdIntervinientes, resultado.IdIntervinientes);
+
+        var clienteEnDb = await contexto.Clientes.FindAsync(resultado.IdClientes);
+        Assert.NotNull(clienteEnDb);
+        Assert.Equal("F", clienteEnDb.IdCatGenero);
+    }
+
+    #endregion
+
+    #region ActualizarAsync
+
+    [Fact]
+    public async Task ActualizarAsync_ConClienteModificado_DeberiaActualizarYRetornarCliente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        var (interviniente, cliente) = AgregarClienteConInterviniente(contexto, idCompania);
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+
+        var clienteConTracking = await repositorio.ObtenerPorIdConTrackingAsync(cliente.IdClientes);
+        Assert.NotNull(clienteConTracking);
+
+        var configActualizada = new Cliente.ClienteConfiguracion
+        {
+            IdCatGenero = "F",
+            IdCatEstadoCivil = "CASADO",
+            IdCatProvinciaResidencia = "GUAY",
+            IdCatCiudadResidencia = "GYE"
+        };
+        clienteConTracking.Actualizar(configActualizada, "test");
+
+        var resultado = await repositorio.ActualizarAsync(clienteConTracking);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(cliente.IdClientes, resultado.IdClientes);
+
+        var clienteActualizado = await contexto.Clientes.FindAsync(cliente.IdClientes);
+        Assert.NotNull(clienteActualizado);
+        Assert.Equal("F", clienteActualizado.IdCatGenero);
+    }
+
+    #endregion
 }
