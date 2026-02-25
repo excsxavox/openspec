@@ -69,11 +69,6 @@ public class VentasControladorPruebasUnitarias
 
     private static ObtenerVentaCompletaPorIdCasoDeUso CrearObtenerVentaCompletaPorIdCasoDeUso(IVentaRepositorio ventaRepositorio)
     {
-        return CrearObtenerVentaCompletaPorIdCasoDeUso(Mock.Of<IVentaRepositorio>());
-    }
-
-    private static ObtenerVentaCompletaPorIdCasoDeUso CrearObtenerVentaCompletaPorIdCasoDeUso(IVentaRepositorio ventaRepositorio)
-    {
         var logger = new Mock<ILoggerPort>().Object;
         var consultarDocumentos = new ConsultarDocumentosCasoDeUso(new Mock<IDocumentoRepositorio>().Object, logger);
         var repositoriosCliente = new RepositoriosCliente(
