@@ -51,6 +51,9 @@ public class InmuebleConfiguration : IEntityTypeConfiguration<Inmueble>
                .HasMaxLength(50)
                .IsRequired();
 
+        builder.Property(i => i.Numeracion)
+               .HasMaxLength(100);
+
         builder.Property(i => i.DistanciaMarMetros)
                .HasPrecision(18, 2);
 

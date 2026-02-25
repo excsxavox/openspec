@@ -137,4 +137,5 @@ message ObtenerContextoZonaUsuarioRespuesta {
   string id_zona = 1;                    // GUID de la zona del usuario (vacío si no tiene)
   bool es_ultimo_nivel = 2;               // true = solo ve sus ventas (filtrar por IdVendedor)
   repeated string ids_zonas_visibles = 3; // Zona del usuario + zonas hijas (para filtrar ventas por jerarquía)
+  bool ignorar_zonificacion = 4;          // true = mismo rol que oculta empresa en header (ej. Administrador de Servicios): mostrar todas las ventas sin filtrar por zona
 }

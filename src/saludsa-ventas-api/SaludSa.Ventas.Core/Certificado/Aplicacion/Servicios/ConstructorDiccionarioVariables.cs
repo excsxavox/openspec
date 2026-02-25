@@ -56,13 +56,14 @@ internal static class ConstructorDiccionarioVariables
             ["@prmfechanacimientoasegurado"] = () => request.FechaNacimiento?.ToString(FORMATO_FECHA) ?? string.Empty,
 
             ["@prmplan"] = () => request.NombrePlan ?? string.Empty,
+            ["[@prmplan]"] = () => request.NombrePlan ?? string.Empty,
             ["@prmprecio"] = () => request.PrecioMensual?.ToString("F2", CultureInfo.InvariantCulture) ?? string.Empty,
             ["@prmvalorprima"] = () => request.PrecioMensual?.ToString("F2", CultureInfo.InvariantCulture) ?? string.Empty,
             ["@prmnpoliza"] = () => request.NumeroPoliza ?? string.Empty,
             ["@prmnumeropoliza"] = () => request.NumeroPoliza ?? string.Empty,
             ["@prmtipocuenta"] = () => LimpiarTipoCuenta(request.TipoCuenta ?? string.Empty),
-            // @prmNCuenta: en plantilla se usa para "Nro." en autorización de débito (cuenta o tarjeta); rellenar en ambos casos
-            ["@prmncuenta"] = () => (EsTipoCuenta(request.TipoCuenta) || EsTipoTarjeta(request.TipoCuenta)) ? (request.NumeroCuenta ?? string.Empty) : string.Empty,
+            // @prmNCuenta: solo cuando el método de pago es cuenta (ahorros/corriente); si es tarjeta debe quedar vacío para no duplicar el número
+            ["@prmncuenta"] = () => EsTipoCuenta(request.TipoCuenta) ? (request.NumeroCuenta ?? string.Empty) : string.Empty,
 
             ["@prmasegurado"] = () => ResolverAsegurado(request),
             // Nombre del asegurado para el saludo "Estimado (a) ..." (no usar @prmnombres ahí, que es el solicitante/contratante)
@@ -78,6 +79,17 @@ internal static class ConstructorDiccionarioVariables
             ["@prmdireccionempresa"] = () => request.SolicitanteDireccion ?? string.Empty,
             ["@prmdireccionasegurada"] = () => ResolverDireccionAsegurada(request),
             ["@direccionasegurada"] = () => ResolverDireccionAsegurada(request),
+            ["@prmcalleprincipalasegurada"] = () => request.DireccionCallePrincipal ?? string.Empty,
+            ["@prmcallesecundariaasegurada"] = () => request.DireccionCalleSecundaria ?? string.Empty,
+            ["@prmsectorasegurado"] = () => request.DireccionSector ?? string.Empty,
+            ["@prmnombreconjuntoasegurado"] = () => request.DireccionNombreConjunto ?? string.Empty,
+            ["@prmnumeromanzanaasegurado"] = () => request.DireccionNumeroManzana ?? string.Empty,
+            ["@prmnumerocasaasegurado"] = () => request.DireccionNumeroCasa ?? string.Empty,
+            ["@prmnumero_casa"] = () => request.DireccionNumeroCasa ?? string.Empty,
+            ["@prmnumerocasa"] = () => request.DireccionNumeroCasa ?? string.Empty,
+            ["@prmnumeracionasegurado"] = () => request.DireccionNumeracion ?? string.Empty,
+            ["@prmnumeracion"] = () => request.DireccionNumeracion ?? string.Empty,
+            ["@prmnumero_7"] = () => request.DireccionNumeracion ?? string.Empty,
             ["@direccion_asegurada"] = () => ResolverDireccionAsegurada(request),
             ["@prmdireccion_asegurada"] = () => ResolverDireccionAsegurada(request),
             ["@prmdireccionriesgo"] = () => ResolverDireccionAsegurada(request),
@@ -138,14 +150,29 @@ internal static class ConstructorDiccionarioVariables
     }
 
     /// <summary>
-    /// Resuelve la dirección asegurada del inmueble para reemplazo en plantillas.
-    /// Solo usa la dirección del inmueble (CallePrincipal - CalleSecundaria - Sector). Sin fallback.
+    /// Resuelve la dirección asegurada del inmueble para reemplazo en plantillas (7 campos: calle principal, secundaria, sector, conjunto, manzana, número de casa, numeración).
+    /// Si DireccionAsegurada viene llena se usa; si no, se reconstruye desde los 7 campos individuales.
     /// </summary>
     /// <param name="request">Request con los datos del certificado</param>
-    /// <returns>Dirección asegurada del inmueble o cadena vacía si no aplica</returns>
+    /// <returns>Dirección asegurada del inmueble (7 partes) o cadena vacía si no aplica</returns>
     internal static string ResolverDireccionAsegurada(GenerarCertificadoRequest request)
     {
-        return request.DireccionAsegurada?.Trim() ?? string.Empty;
+        var full = request.DireccionAsegurada?.Trim();
+        if (!string.IsNullOrWhiteSpace(full))
+            return full;
+
+        // Fallback: reconstruir desde los 7 campos (incl. Número de casa y Numeración)
+        var partes = new List<string>();
+        if (!string.IsNullOrWhiteSpace(request.DireccionCallePrincipal)) partes.Add(request.DireccionCallePrincipal.Trim());
+        if (!string.IsNullOrWhiteSpace(request.DireccionCalleSecundaria)) partes.Add(request.DireccionCalleSecundaria.Trim());
+        if (!string.IsNullOrWhiteSpace(request.DireccionSector)) partes.Add(request.DireccionSector.Trim());
+        if (!string.IsNullOrWhiteSpace(request.DireccionNombreConjunto)) partes.Add(request.DireccionNombreConjunto.Trim());
+        if (!string.IsNullOrWhiteSpace(request.DireccionNumeroManzana)) partes.Add(request.DireccionNumeroManzana.Trim());
+        partes.Add(!string.IsNullOrWhiteSpace(request.DireccionNumeroCasa) ? request.DireccionNumeroCasa.Trim() : "S/N");
+        partes.Add(!string.IsNullOrWhiteSpace(request.DireccionNumeracion) ? request.DireccionNumeracion.Trim() : "S/N");
+        if (partes.Count == 0)
+            return string.Empty;
+        return string.Join(" ", partes).ToUpperInvariant();
     }
 
     /// <summary>

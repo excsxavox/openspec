@@ -81,6 +81,7 @@ public class ConsultarInmueblesCasoDeUso
             NombreConjunto: inmueble.NombreConjunto,
             NumeroManzana: inmueble.NumeroManzana,
             NumeroCasa: inmueble.NumeroCasa,
+            Numeracion: inmueble.Numeracion,
             AnioConstruccion: inmueble.AnioConstruccion,
             NumeroPisos: inmueble.NumeroPisos,
             DistanciaMarMetros: inmueble.DistanciaMarMetros,

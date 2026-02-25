@@ -32,6 +32,14 @@ public sealed record DatosRequestEnriquecidoDesdeVenta(
     string? SolicitanteEmail = null,
     /// <summary>Dirección asegurada del inmueble (desde Ventas.Inmuebles). Aplica solo para planes de bienes.</summary>
     string? DireccionAsegurada = null,
+    /// <summary>Los 7 campos del inmueble por separado (para plantillas con variable por campo, incl. Número de casa y Numeración).</summary>
+    string? DireccionCallePrincipal = null,
+    string? DireccionCalleSecundaria = null,
+    string? DireccionSector = null,
+    string? DireccionNombreConjunto = null,
+    string? DireccionNumeroManzana = null,
+    string? DireccionNumeroCasa = null,
+    string? DireccionNumeracion = null,
     // Propiedades de cobertura del plan (is_content_covered e is_structure_covered del catálogo)
     bool? IsContentCovered = null,
     bool? IsStructureCovered = null,

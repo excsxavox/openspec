@@ -29,6 +29,7 @@ public class UsuarioControladorPruebasUnitarias
     private readonly Mock<IObtenerUsuariosPorPerfilYLugaresCasoDeUso> _mockObtenerUsuariosPorPerfilYLugaresCasoDeUso;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly Mock<IAuditoriaPort> _mockAuditoria;
+    private readonly ObtenerLugarPorIdAffinityCasoDeUso _obtenerLugarPorIdAffinityCasoDeUso;
     private readonly UsuarioConsultaControlador _controlador;
 
     public UsuarioControladorPruebasUnitarias()
@@ -60,11 +61,16 @@ public class UsuarioControladorPruebasUnitarias
             _mockServicioPerfilUsuario.Object,
             jerarquiaHelper);
 
+        _obtenerLugarPorIdAffinityCasoDeUso = new ObtenerLugarPorIdAffinityCasoDeUso(
+            mockLugarRepositorio.Object,
+            _mockLogger.Object);
+
         _controlador = new UsuarioConsultaControlador(
             _listarUsuariosCasoDeUso,
             _obtenerUsuarioCasoDeUso,
             _mockObtenerUsuariosPorLugaresCasoDeUso.Object,
             _mockObtenerUsuariosPorPerfilYLugaresCasoDeUso.Object,
+            _obtenerLugarPorIdAffinityCasoDeUso,
             _mockLogger.Object,
             _mockAuditoria.Object);
 
@@ -90,7 +96,8 @@ public class UsuarioControladorPruebasUnitarias
         // Arrange
         var idCompania = Guid.NewGuid();
         var idPerfil = Guid.NewGuid();
-        var idLugares = new List<Guid> { Guid.NewGuid(), Guid.NewGuid() };
+        var idLugaresGuid = new List<Guid> { Guid.NewGuid(), Guid.NewGuid() };
+        var idLugares = idLugaresGuid.ConvertAll(g => g.ToString());
         var idUsuarioAutenticado = Guid.Parse(_controlador.ControllerContext.HttpContext.User.FindFirst("sub")!.Value);
 
         var usuariosEsperados = new List<UsuarioJerarquiaRespuesta>
@@ -112,15 +119,15 @@ public class UsuarioControladorPruebasUnitarias
                 idUsuarioAutenticado,
                 It.Is<ObtenerUsuariosPorPerfilYLugaresSolicitud>(s =>
                     s.IdCompania == idCompania &&
-                    s.IdPerfil == idPerfil &&
-                    s.IdLugares.Count == idLugares.Count),
+                    s.IdPerfiles != null && s.IdPerfiles.Count == 1 && s.IdPerfiles[0] == idPerfil &&
+                    s.IdLugares.Count == idLugaresGuid.Count),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(usuariosEsperados);
 
         // Act
         var resultado = await _controlador.ObtenerPorPerfilYLugares(
             idCompania,
-            idPerfil,
+            new List<Guid> { idPerfil },
             idLugares);
 
         // Assert
@@ -137,12 +144,12 @@ public class UsuarioControladorPruebasUnitarias
     {
         // Arrange
         var idCompania = Guid.NewGuid();
-        var idLugares = new List<Guid> { Guid.NewGuid() };
+        var idLugares = new List<string> { Guid.NewGuid().ToString() };
 
         // Act
         var resultado = await _controlador.ObtenerPorPerfilYLugares(
             idCompania,
-            Guid.Empty,
+            new List<Guid>(), // Lista vacía para simular idPerfil inválido
             idLugares);
 
         // Assert
@@ -162,7 +169,7 @@ public class UsuarioControladorPruebasUnitarias
     {
         // Arrange
         var idPerfil = Guid.NewGuid();
-        var idLugares = new List<Guid> { Guid.NewGuid() };
+        var idLugares = new List<string> { Guid.NewGuid().ToString() };
         var idUsuarioAutenticado = Guid.Parse(_controlador.ControllerContext.HttpContext.User.FindFirst("sub")!.Value);
 
         var usuariosEsperados = new List<UsuarioJerarquiaRespuesta>();
@@ -172,15 +179,15 @@ public class UsuarioControladorPruebasUnitarias
                 idUsuarioAutenticado,
                 It.Is<ObtenerUsuariosPorPerfilYLugaresSolicitud>(s =>
                     s.IdCompania == null &&
-                    s.IdPerfil == idPerfil &&
-                    s.IdLugares.Count == idLugares.Count),
+                    s.IdPerfiles != null && s.IdPerfiles.Count == 1 && s.IdPerfiles[0] == idPerfil &&
+                    s.IdLugares.Count == 1),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(usuariosEsperados);
 
         // Act
         var resultado = await _controlador.ObtenerPorPerfilYLugares(
             null,
-            idPerfil,
+            new List<Guid> { idPerfil },
             idLugares);
 
         // Assert
@@ -196,7 +203,7 @@ public class UsuarioControladorPruebasUnitarias
         // Arrange
         var idCompania = Guid.NewGuid();
         var idPerfil = Guid.NewGuid();
-        var idLugares = new List<Guid> { Guid.NewGuid() };
+        var idLugares = new List<string> { Guid.NewGuid().ToString() };
         var idUsuarioAutenticado = Guid.Parse(_controlador.ControllerContext.HttpContext.User.FindFirst("sub")!.Value);
         var excepcion = new InvalidOperationException("Error de operación");
 
@@ -210,7 +217,7 @@ public class UsuarioControladorPruebasUnitarias
         // Act
         var resultado = await _controlador.ObtenerPorPerfilYLugares(
             idCompania,
-            idPerfil,
+            new List<Guid> { idPerfil },
             idLugares);
 
         // Assert
@@ -229,7 +236,7 @@ public class UsuarioControladorPruebasUnitarias
         // Arrange
         var idCompania = Guid.NewGuid();
         var idPerfil = Guid.NewGuid();
-        var idLugares = new List<Guid> { Guid.NewGuid() };
+        var idLugares = new List<string> { Guid.NewGuid().ToString() };
         var idUsuarioAutenticado = Guid.Parse(_controlador.ControllerContext.HttpContext.User.FindFirst("sub")!.Value);
         var excepcion = new Exception("Error inesperado");
 
@@ -243,7 +250,7 @@ public class UsuarioControladorPruebasUnitarias
         // Act
         var resultado = await _controlador.ObtenerPorPerfilYLugares(
             idCompania,
-            idPerfil,
+            new List<Guid> { idPerfil },
             idLugares);
 
         // Assert
@@ -412,6 +419,7 @@ public class UsuarioControladorPruebasUnitarias
             mockObtenerUsuario.Object,
             _mockObtenerUsuariosPorLugaresCasoDeUso.Object,
             _mockObtenerUsuariosPorPerfilYLugaresCasoDeUso.Object,
+            _obtenerLugarPorIdAffinityCasoDeUso,
             _mockLogger.Object,
             _mockAuditoria.Object);
         controladorConMock.ControllerContext = _controlador.ControllerContext;
@@ -438,6 +446,7 @@ public class UsuarioControladorPruebasUnitarias
             mockObtenerUsuario.Object,
             _mockObtenerUsuariosPorLugaresCasoDeUso.Object,
             _mockObtenerUsuariosPorPerfilYLugaresCasoDeUso.Object,
+            _obtenerLugarPorIdAffinityCasoDeUso,
             _mockLogger.Object,
             _mockAuditoria.Object);
         controladorConMock.ControllerContext = _controlador.ControllerContext;
@@ -463,6 +472,7 @@ public class UsuarioControladorPruebasUnitarias
             mockObtenerUsuario.Object,
             _mockObtenerUsuariosPorLugaresCasoDeUso.Object,
             _mockObtenerUsuariosPorPerfilYLugaresCasoDeUso.Object,
+            _obtenerLugarPorIdAffinityCasoDeUso,
             _mockLogger.Object,
             _mockAuditoria.Object);
         controladorConMock.ControllerContext = _controlador.ControllerContext;

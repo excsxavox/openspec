@@ -712,10 +712,10 @@ public class ServicioReemplazoVariablesPruebasUnitarias
     }
 
     /// <summary>
-    /// @prmNCuenta debería mostrar el número cuando es tarjeta (para "Nro." en autorización de débito del certificado)
+    /// @prmNCuenta debe quedar vacío cuando es tarjeta; el número se muestra solo en @prmNTarjeta para no duplicar.
     /// </summary>
     [Fact]
-    public void ReemplazarVariables_NCuenta_CuandoEsTarjeta_DeberiaMostrarNumero()
+    public void ReemplazarVariables_NCuenta_CuandoEsTarjeta_DeberiaEstarVacio()
     {
         var catalogo = CrearCatalogoConVariables("@prmNCuenta");
         var request = CrearRequestBasico() with
@@ -726,7 +726,7 @@ public class ServicioReemplazoVariablesPruebasUnitarias
 
         var resultado = _servicio.ReemplazarVariables("<td>@prmNCuenta</td>", catalogo, request);
 
-        Assert.Equal("<td>4111111111111111</td>", resultado);
+        Assert.Equal("<td></td>", resultado);
     }
 
     /// <summary>
@@ -933,8 +933,8 @@ public class ServicioReemplazoVariablesPruebasUnitarias
 
         var resultado = _servicio.ReemplazarVariables(html, catalogo, request);
 
-        // @prmNCuenta y @prmNTarjeta muestran el número cuando es tarjeta (columnas 3 y 6)
-        Assert.Equal("<td></td><td></td><td>4111111111111111</td><td>X</td><td></td><td>4111111111111111</td><td>X</td><td></td>", resultado);
+        // Tarjeta: @prmNCuenta vacío (col 3), número solo en @prmNTarjeta (col 6)
+        Assert.Equal("<td></td><td></td><td></td><td>X</td><td></td><td>4111111111111111</td><td>X</td><td></td>", resultado);
     }
 
     #endregion
