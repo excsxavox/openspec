@@ -44,6 +44,94 @@ public class DatosBienesAffinityHelperPruebasUnitarias
 
     #endregion
 
+    #region ConstruirDireccionConPartes
+
+    [Fact]
+    public void ConstruirDireccionConPartes_ConTodosLosCampos_DeberiaRetornarFullYPartsEnMayusculas()
+    {
+        var inmueble = new Inmueble
+        {
+            CallePrincipal = " Av. Principal ",
+            CalleSecundaria = " y Sec ",
+            Sector = " Centro ",
+            NombreConjunto = " Conjunto ",
+            NumeroManzana = " M1 ",
+            NumeroCasa = " 10 ",
+            Numeracion = " N1 "
+        };
+        var resultado = DatosBienesAffinityHelper.ConstruirDireccionConPartes(inmueble);
+
+        Assert.NotNull(resultado.Full);
+        Assert.True(resultado.Full.Length > 0);
+        Assert.Equal("AV. PRINCIPAL", resultado.CallePrincipal);
+        Assert.Equal("Y SEC", resultado.CalleSecundaria);
+        Assert.Equal("10", resultado.NumeroCasa);
+        Assert.Equal("N1", resultado.Numeracion);
+    }
+
+    [Fact]
+    public void ConstruirDireccionConPartes_ConNumeroCasaYNumeracionVacios_DeberiaRetornarSN()
+    {
+        var inmueble = new Inmueble
+        {
+            CallePrincipal = "Calle",
+            NumeroCasa = "",
+            Numeracion = null
+        };
+        var resultado = DatosBienesAffinityHelper.ConstruirDireccionConPartes(inmueble);
+
+        Assert.Equal("S/N", resultado.NumeroCasa);
+        Assert.Equal("S/N", resultado.Numeracion);
+    }
+
+    #endregion
+
+    #region ConstruirDireccionAseguradaParaCertificado
+
+    [Fact]
+    public void ConstruirDireccionAseguradaParaCertificado_ConSoloPlaceholdersTipoCallePrincipalYSector_DeberiaRetornarDireccionNoEspecificada()
+    {
+        var inmueble = new Inmueble
+        {
+            CallePrincipal = "Calle Principal",
+            NumeroCasa = "",
+            Sector = "Sector",
+            CalleSecundaria = ""
+        };
+        var paraCertificado = DatosBienesAffinityHelper.ConstruirDireccionAseguradaParaCertificado(inmueble);
+        Assert.Equal("DIRECCIÓN NO ESPECIFICADA", paraCertificado);
+    }
+
+    [Fact]
+    public void ConstruirDireccionAseguradaParaCertificado_ConPlaceholderCallePrincipalYSecundariaYSector_DeberiaRetornarDireccionNoEspecificada()
+    {
+        var inmueble = new Inmueble
+        {
+            CallePrincipal = "Calle Principal",
+            NumeroCasa = "",
+            Sector = "Secundaria",
+            CalleSecundaria = "Sector"
+        };
+        var paraCertificado = DatosBienesAffinityHelper.ConstruirDireccionAseguradaParaCertificado(inmueble);
+        Assert.Equal("DIRECCIÓN NO ESPECIFICADA", paraCertificado);
+    }
+
+    [Fact]
+    public void ConstruirDireccionAseguradaParaCertificado_ConDireccionReal_DeberiaRetornarDireccionCompleta()
+    {
+        var inmueble = new Inmueble
+        {
+            CallePrincipal = "Av. 10 de Agosto",
+            NumeroCasa = "123",
+            Sector = "Norte",
+            CalleSecundaria = "y Naciones Unidas"
+        };
+        var resultado = DatosBienesAffinityHelper.ConstruirDireccionAseguradaParaCertificado(inmueble);
+        Assert.Equal("AV. 10 DE AGOSTO Y 123 Y NORTE Y Y NACIONES UNIDAS", resultado);
+    }
+
+    #endregion
+
     #region DeterminarCoberturasYBienes
 
     [Fact]
