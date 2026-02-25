@@ -123,7 +123,7 @@ public class AutorizacionPermisosMiddleware
     /// <summary>
     /// Llama al servicio gRPC de autenticación para validar acceso. Si falla la llamada, responde 503 y devuelve null.
     /// </summary>
-    private async Task<ResultadoValidacionAcceso?> ValidarAccesoGrpcAsync(HttpContext context, string token, string path)
+    private async Task<ResultadoValidacionAcceso?> ValidarAccesoGrpcAsync(HttpContext context, string token)
     {
         try
         {
