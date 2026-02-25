@@ -38,17 +38,18 @@ public class LugarControlador : JerarquiaControladorBase<LugarControlador>
     }
 
     /// <summary>
-    /// Obtiene la jerarquía de lugares según el usuario autenticado.
-    /// Si el usuario tiene lugares asignados (UsuarioLugar), solo se devuelven esos lugares y sus hijos.
-    /// Si no, se devuelve la jerarquía completa de la compañía.
+    /// Obtiene la jerarquía de lugares de la compañía.
+    /// Si filtrarPorUsuario es true y el usuario tiene lugares asignados (UsuarioLugar), solo se devuelven esos lugares y sus hijos.
+    /// Si filtrarPorUsuario es false o no se envía, se devuelve la jerarquía completa de la compañía.
     /// </summary>
     /// <remarks>
     /// Si no se proporciona idCompania, se obtiene del token JWT.
     /// El token debe incluirse en el header: Authorization: Bearer {token}
     /// </remarks>
     /// <param name="idCompania">ID de la compañía (opcional, se toma del token si no se proporciona)</param>
+    /// <param name="filtrarPorUsuario">Si es true, filtra a solo los lugares del usuario autenticado y sus hijos; si es false o se omite, devuelve toda la jerarquía</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Jerarquía de lugares (solo mi lugar y sus hijos si tiene UsuarioLugar; si no, toda la compañía)</returns>
+    /// <returns>Jerarquía de lugares (filtrada por usuario solo si filtrarPorUsuario=true; en caso contrario, toda la compañía)</returns>
     /// <response code="200">Jerarquía de lugares obtenida exitosamente</response>
     /// <response code="400">Error de validación (idCompania inválido o no encontrado en token)</response>
     /// <response code="404">No se encontraron lugares para la compañía</response>
@@ -59,13 +60,13 @@ public class LugarControlador : JerarquiaControladorBase<LugarControlador>
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerJerarquiaLugares(
         [FromRoute] Guid? idCompania = null,
+        [FromQuery] bool filtrarPorUsuario = false,
         CancellationToken cancellationToken = default)
     {
         try
         {
             var idCompaniaFinal = ObtenerIdCompania(idCompania);
-            // Siempre pasar el usuario autenticado para filtrar a solo sus lugares (evitar devolver jerarquía completa por claim faltante)
-            var idUsuario = User.ObtenerIdUsuario();
+            Guid? idUsuario = filtrarPorUsuario ? User.ObtenerIdUsuario() : null;
 
             var resultado = await _obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(
                 idCompaniaFinal,
