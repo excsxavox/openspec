@@ -34,7 +34,8 @@ public record CrearVentaConClienteRequest(
 /// </summary>
 public record ClienteIntervinienteRequest(
     Guid? IdIntervinientes = null, // Si se envía, el cliente ya existe
-    GuardarIntervinienteCompletaRequest? IntervinienteCompleto = null); // Si se envía, crear nuevo
+    GuardarIntervinienteCompletaRequest? IntervinienteCompleto = null, // Si se envía, crear nuevo
+    bool PermitirIntervinienteOtraCompania = false); // Si true, permite crear interviniente en esta compañía aunque exista en otra
 
 /// <summary>
 /// Request para interviniente de facturación (solo interviniente, sin cliente)

@@ -777,23 +777,17 @@ public class ServicioCatalogos : IServicioCatalogos
     }
 
     /// <summary>
-    /// Corrige el nombre del plan para el listado de ventas: reemplaza CONTENIDO por ESTRUCTURA
-    /// cuando el catálogo envía el nombre incorrecto, y normaliza MENSUAL/ANUAL para consistencia.
+    /// Normaliza el nombre del plan para el listado de ventas: solo ajusta periodicidad (MENSUAL/ANUAL).
+    /// No se altera CONTENIDO/ESTRUCTURA: el nombre del catálogo se respeta para mostrar el tipo de cobertura correcto.
     /// </summary>
     /// <param name="nombrePlan">Nombre del plan tal como viene del catálogo.</param>
-    /// <returns>Nombre corregido para mostrar en listados.</returns>
+    /// <returns>Nombre normalizado para mostrar en listados.</returns>
     private static string NormalizarNombrePlanParaListado(string nombrePlan)
     {
         if (string.IsNullOrWhiteSpace(nombrePlan))
             return string.Empty;
 
         var resultado = nombrePlan;
-
-        // Corregir nombre: cuando el catálogo envía "CONTENIDO" pero el plan es de tipo estructura
-        resultado = resultado
-            .Replace("CONTENIDO", "ESTRUCTURA", StringComparison.Ordinal)
-            .Replace("Contenido", "ESTRUCTURA", StringComparison.Ordinal)
-            .Replace("contenido", "ESTRUCTURA", StringComparison.Ordinal);
 
         // Normalizar periodicidad en el nombre para que MENSUAL y ANUAL se reciban y muestren correctamente
         resultado = resultado

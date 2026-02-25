@@ -49,9 +49,9 @@ public class AuditoriaInterceptorPruebasUnitarias
             .Setup(a => a.RegistrarEventoAsync(It.IsAny<AuditoriaEventoBase>()))
             .Returns(Task.CompletedTask);
 
-        var options = new DbContextOptionsBuilder<ContextoPrueba>()
-            .UseInMemoryDatabase(databaseName: "AuditoriaInterceptor_" + Guid.NewGuid())
-            .AddInterceptors(new AuditoriaInterceptor(
+        var builder = new DbContextOptionsBuilder<ContextoPrueba>();
+        Microsoft.EntityFrameworkCore.InMemoryDbContextOptionsExtensions.UseInMemoryDatabase(builder, "AuditoriaInterceptor_" + Guid.NewGuid());
+        var options = builder.AddInterceptors(new AuditoriaInterceptor(
                 mockAuditoria.Object,
                 null,
                 "ServicioPrueba"))
@@ -80,9 +80,9 @@ public class AuditoriaInterceptorPruebasUnitarias
             .Returns(Task.CompletedTask);
 
         var dbName = "AuditoriaInterceptor_Mod_" + Guid.NewGuid();
-        var options = new DbContextOptionsBuilder<ContextoPrueba>()
-            .UseInMemoryDatabase(databaseName: dbName)
-            .AddInterceptors(new AuditoriaInterceptor(
+        var builder = new DbContextOptionsBuilder<ContextoPrueba>();
+        Microsoft.EntityFrameworkCore.InMemoryDbContextOptionsExtensions.UseInMemoryDatabase(builder, dbName);
+        var options = builder.AddInterceptors(new AuditoriaInterceptor(
                 mockAuditoria.Object,
                 null,
                 "ServicioPrueba"))
@@ -120,9 +120,9 @@ public class AuditoriaInterceptorPruebasUnitarias
         httpContext.Request.Headers["X-Correlation-Id"] = "correlacion-123";
         var accessor = new HttpContextAccessor { HttpContext = httpContext };
 
-        var options = new DbContextOptionsBuilder<ContextoPrueba>()
-            .UseInMemoryDatabase(databaseName: "AuditoriaInterceptor_Http_" + Guid.NewGuid())
-            .AddInterceptors(new AuditoriaInterceptor(
+        var builder = new DbContextOptionsBuilder<ContextoPrueba>();
+        Microsoft.EntityFrameworkCore.InMemoryDbContextOptionsExtensions.UseInMemoryDatabase(builder, "AuditoriaInterceptor_Http_" + Guid.NewGuid());
+        var options = builder.AddInterceptors(new AuditoriaInterceptor(
                 mockAuditoria.Object,
                 accessor,
                 "ServicioPrueba"))

@@ -53,4 +53,10 @@ public class ValidacionesVentasCliente
     /// Indica si el cliente jurídico tiene ventas activas con inmuebles
     /// </summary>
     public bool TieneVentasActivasPersonaJuridica { get; set; }
+
+    /// <summary>
+    /// Indica si el interviniente (por número de identificación) ya existe pero pertenece a otra compañía.
+    /// El frontend muestra el modal de advertencia al seleccionar grupo cuando es true.
+    /// </summary>
+    public bool IntervinienteExisteEnOtraCompania { get; set; }
 }

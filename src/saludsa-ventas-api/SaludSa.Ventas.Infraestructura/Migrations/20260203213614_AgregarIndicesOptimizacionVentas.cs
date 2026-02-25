@@ -8,68 +8,75 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
     /// <inheritdoc />
     public partial class AgregarIndicesOptimizacionVentas : Migration
     {
+        private const string ColumnaUsuarioCreacion = "UsuarioCreacion";
+        private const string ColumnaUsuarioModificacion = "UsuarioModificacion";
+        private const string SchemaVentas = "Ventas";
+        private const string TypeNvarchar100 = "nvarchar(100)";
+        private const string SchemaClientes = "Clientes";
+        private const string TypeDatetime2 = "datetime2";
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Ventas",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaVentas,
                 table: "Ventas",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TypeDatetime2);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioModificacion,
+                schema: SchemaClientes,
                 table: "Intervinientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaClientes,
                 table: "Intervinientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Intervinientes",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TypeDatetime2);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Intervinientes",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TypeDatetime2);
 
             // IdAffinity ya fue agregado en migración anterior, verificar antes de agregar
             migrationBuilder.Sql(@"
@@ -80,84 +87,84 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             ");
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Ventas",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaVentas,
                 table: "Inmuebles",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Inmuebles",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TypeDatetime2);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Ventas",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaVentas,
                 table: "Documentos",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Documentos",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TypeDatetime2);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioModificacion,
+                schema: SchemaClientes,
                 table: "Contactos",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaClientes,
                 table: "Contactos",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Contactos",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TypeDatetime2);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Contactos",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TypeDatetime2);
 
             // IdAffinity ya fue agregado en migración anterior, verificar antes de agregar
             migrationBuilder.Sql(@"
@@ -168,121 +175,121 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             ");
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioModificacion,
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatProvinciaResidencia",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatProvinciaNacimiento",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatOcupacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatNacionalidad",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatGenero",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatEstadoCivil",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatCiudadResidencia",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TypeDatetime2);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TypeDatetime2);
 
             // IdAffinity ya fue agregado en migración anterior, verificar antes de agregar
             migrationBuilder.Sql(@"
@@ -293,52 +300,52 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             ");
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioModificacion,
+                schema: SchemaClientes,
                 table: "ClienteDireccion",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "ClienteDireccion",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TypeDatetime2);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Ventas_Activo_IdCompania_IdClienteTipoContratante",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas",
                 columns: new[] { "Activo", "IdCompania", "IdClienteTipoContratante" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Ventas_Activo_IdCompania_IdClienteTipoTitular",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas",
                 columns: new[] { "Activo", "IdCompania", "IdClienteTipoTitular" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Ventas_IdClienteTipoContratante",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas",
                 column: "IdClienteTipoContratante");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Ventas_IdClienteTipoTitular",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas",
                 column: "IdClienteTipoTitular");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Ventas_IdCompania_Activo",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas",
                 columns: new[] { "IdCompania", "Activo" });
         }
@@ -348,361 +355,361 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
         {
             migrationBuilder.DropIndex(
                 name: "IX_Ventas_Activo_IdCompania_IdClienteTipoContratante",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas");
 
             migrationBuilder.DropIndex(
                 name: "IX_Ventas_Activo_IdCompania_IdClienteTipoTitular",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas");
 
             migrationBuilder.DropIndex(
                 name: "IX_Ventas_IdClienteTipoContratante",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas");
 
             migrationBuilder.DropIndex(
                 name: "IX_Ventas_IdClienteTipoTitular",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas");
 
             migrationBuilder.DropIndex(
                 name: "IX_Ventas_IdCompania_Activo",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas");
 
             // Nota: No eliminamos IdAffinity en Down() porque fue agregado por migración anterior (20260129140000_AgregarIdAffinityAClientes)
             // Solo revertimos los cambios de esta migración (índices y campos nullable que fueron modificados)
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Ventas",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaVentas,
                 table: "Ventas",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Ventas",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2",
+                oldType: TypeDatetime2,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioModificacion,
+                schema: SchemaClientes,
                 table: "Intervinientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaClientes,
                 table: "Intervinientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Intervinientes",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2",
+                oldType: TypeDatetime2,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Intervinientes",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2",
+                oldType: TypeDatetime2,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Ventas",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaVentas,
                 table: "Inmuebles",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Inmuebles",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2",
+                oldType: TypeDatetime2,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Ventas",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaVentas,
                 table: "Documentos",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Ventas",
+                schema: SchemaVentas,
                 table: "Documentos",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2",
+                oldType: TypeDatetime2,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioModificacion,
+                schema: SchemaClientes,
                 table: "Contactos",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaClientes,
                 table: "Contactos",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Contactos",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2",
+                oldType: TypeDatetime2,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Contactos",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2",
+                oldType: TypeDatetime2,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioModificacion,
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioCreacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioCreacion,
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatProvinciaResidencia",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatProvinciaNacimiento",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatOcupacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatNacionalidad",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatGenero",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatEstadoCivil",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
                 name: "IdCatCiudadResidencia",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2",
+                oldType: TypeDatetime2,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaCreacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "Clientes",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2",
+                oldType: TypeDatetime2,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
-                schema: "Clientes",
+                name: ColumnaUsuarioModificacion,
+                schema: SchemaClientes,
                 table: "ClienteDireccion",
-                type: "nvarchar(100)",
+                type: TypeNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TypeNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
-                schema: "Clientes",
+                schema: SchemaClientes,
                 table: "ClienteDireccion",
-                type: "datetime2",
+                type: TypeDatetime2,
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2",
+                oldType: TypeDatetime2,
                 oldNullable: true);
         }
     }

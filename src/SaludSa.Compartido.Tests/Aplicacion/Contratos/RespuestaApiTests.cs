@@ -70,4 +70,13 @@ public class RespuestaApiTests
         Assert.Equal(500, r.Resultado.Codigo);
         Assert.Single(r.Resultado.Detalle);
     }
+
+    [Fact]
+    public void RespuestaApi_SinDatos_Error_ConDescripcion_AsignaDescripcionEnResultado()
+    {
+        var r = RespuestaApi.Error(500, "Error interno", new List<string> { "d1" }, "Descripción técnica");
+        Assert.Equal(500, r.Resultado.Codigo);
+        Assert.Equal("Descripción técnica", r.Resultado.Descripcion);
+        Assert.Single(r.Resultado.Detalle);
+    }
 }

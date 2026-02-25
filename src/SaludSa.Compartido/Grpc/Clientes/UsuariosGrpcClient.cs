@@ -145,7 +145,8 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
         return new ContextoZonaUsuarioDto(
             IdZona: idZona,
             EsUltimoNivel: respuesta.EsUltimoNivel,
-            IdsZonasVisibles: idsZonasVisibles);
+            IdsZonasVisibles: idsZonasVisibles,
+            IgnorarZonificacion: respuesta.IgnorarZonificacion);
     }
 
     public async Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerIdAffinityPorCompaniaAsync(

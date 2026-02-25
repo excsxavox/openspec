@@ -183,6 +183,19 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorageViaGrpc>();
         services.AddScoped<ICatalogoCertificadosServicio, CertificadoAdaptador>();
+        // Configuraciones Nueva Venta: Local (disco) o Azure Blob Storage
+        services.Configure<ConfiguracionNuevaVentaBlobOpciones>(
+            configuration.GetSection(ConfiguracionNuevaVentaBlobOpciones.SectionName));
+        var origenConfig = configuration["ConfiguracionNuevaVenta:Origen"] ?? "Local";
+        if (string.Equals(origenConfig, "Blob", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddScoped<ILectorContenidoConfiguracion, LectorContenidoConfiguracionBlob>();
+        }
+        else
+        {
+            services.AddScoped<ILectorContenidoConfiguracion, LectorContenidoConfiguracionLocal>();
+        }
+
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
         // Registrar dependencias agrupadas para servicios de infraestructura

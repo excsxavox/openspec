@@ -257,7 +257,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             callePrincipal = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
             calleSecundaria = !string.IsNullOrWhiteSpace(datos.Inmueble.CalleSecundaria) ? datos.Inmueble.CalleSecundaria : null,
             sector = !string.IsNullOrWhiteSpace(datos.Inmueble.Sector) ? datos.Inmueble.Sector : null,
-            numeracion = !string.IsNullOrWhiteSpace(datos.Inmueble.NumeroCasa) ? datos.Inmueble.NumeroCasa : null,
+            numeracion = !string.IsNullOrWhiteSpace(datos.Inmueble.Numeracion) ? datos.Inmueble.Numeracion : (!string.IsNullOrWhiteSpace(datos.Inmueble.NumeroCasa) ? datos.Inmueble.NumeroCasa : null),
             informacionAdicional = ConstruirInformacionAdicionalInmueble(datos.Inmueble),
             // Materiales de estructura hardcodeados por ahora
             materialesEstructura = MaterialesEstructuraAffinity.MaterialesPorDefecto
@@ -291,7 +291,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             telefono = datos.Telefono,
             tipoTelefonoId = datos.TipoTelefonoId,
             callesPrincipales = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
-            numeracion = !string.IsNullOrWhiteSpace(datos.Inmueble.NumeroCasa) ? datos.Inmueble.NumeroCasa : null,
+            numeracion = !string.IsNullOrWhiteSpace(datos.Inmueble.Numeracion) ? datos.Inmueble.Numeracion : (!string.IsNullOrWhiteSpace(datos.Inmueble.NumeroCasa) ? datos.Inmueble.NumeroCasa : null),
             facturacion = datos.DatosFacturacion != null ? new
             {
                 codigoIdentificacion = datos.DatosFacturacion.CodigoIdentificacion,
