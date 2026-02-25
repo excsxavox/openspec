@@ -244,6 +244,7 @@ public class FichaClienteControladorPruebasUnitarias
             numeroIdentificacion: null,
             idCliente: null,
             incluirOpcionesSelects: true,
+            idSponsor: null,
             CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
@@ -272,6 +273,7 @@ public class FichaClienteControladorPruebasUnitarias
             numeroIdentificacion: null,
             idCliente,
             incluirOpcionesSelects: true,
+            idSponsor: null,
             CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);

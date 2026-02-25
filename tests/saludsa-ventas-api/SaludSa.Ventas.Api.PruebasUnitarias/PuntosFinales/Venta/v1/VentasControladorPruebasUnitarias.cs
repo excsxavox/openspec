@@ -91,10 +91,46 @@ public class VentasControladorPruebasUnitarias
         if (idCompania.HasValue)
             claims.Add(new Claim("id_compania", idCompania.Value.ToString()));
         _controlador.ControllerContext.HttpContext!.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
-            ventaRepositorio,
-            consultarDoc,
-            reposCliente,
-            Mock.Of<ILoggerPort>());
+    }
+
+    private static ClaimsPrincipal CrearUsuarioConClaims(Guid? idUsuario, Guid? idCompania)
+    {
+        var claims = new List<Claim>();
+        if (idUsuario.HasValue)
+            claims.Add(new Claim("sub", idUsuario.Value.ToString()));
+        if (idCompania.HasValue)
+            claims.Add(new Claim("id_compania", idCompania.Value.ToString()));
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
+    }
+
+    private static VentasControlador CrearControlador(
+        ILoggerPort logger,
+        IConsultarVentasConClienteCasoDeUso consultar,
+        IExportarVentasExcelServicio exportar,
+        ObtenerVentaCompletaPorIdCasoDeUso obtenerVentaCompleta,
+        IConsultarVentasCompletasCasoDeUso completas,
+        IGenerarNombreArchivoDescargasServicio nombreArchivo,
+        IServicioCompania compania,
+        IServicioUsuarios usuarios,
+        ClaimsPrincipal user)
+    {
+        var controlador = new VentasControlador(
+            logger,
+            consultar,
+            exportar,
+            obtenerVentaCompleta,
+            completas,
+            nombreArchivo,
+            compania,
+            usuarios)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext()
+            }
+        };
+        controlador.ControllerContext.HttpContext!.User = user;
+        return controlador;
     }
 
     #region Constructor
