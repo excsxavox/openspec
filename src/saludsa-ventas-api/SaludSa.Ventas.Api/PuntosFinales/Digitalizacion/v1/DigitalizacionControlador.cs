@@ -91,7 +91,9 @@ public class DigitalizacionControlador : VentasControladorBase
             GruposProducto: parametros.GruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList(),
             Productos: parametros.Productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList(),
             Planes: parametros.Planes?.Where(pl => !string.IsNullOrWhiteSpace(pl)).Distinct().ToList(),
-            Region: parametros.Region,
+            Lugar: parametros.Lugar?.Length > 0 ? parametros.Lugar[0] : null,
+            Lugares: parametros.Lugar?.Length > 0 ? parametros.Lugar : null,
+            Asesor: parametros.Asesor,
             FechaDesde: parametros.FechaDesde,
             FechaHasta: parametros.FechaHasta);
         return await EjecutarConsultarDigitalizacionAsync(request, parametros.Pagina, parametros.TamanoPagina, cancellationToken);
@@ -183,7 +185,6 @@ public class DigitalizacionControlador : VentasControladorBase
     /// <returns>Solicitud lista para el caso de uso</returns>
     private static ConsultarDigitalizacionSolicitud MapRequestToSolicitud(ConsultarDigitalizacionRequest request)
     {
-        var idJerarquiaZona = FiltrosZonificacionDigitalizacionHelper.ExtraerIdJerarquiaZona(request);
         var idLugar = FiltrosZonificacionDigitalizacionHelper.ExtraerIdLugar(request);
         var estados = ObtenerCodigosEstadoDesdeRequest(request);
         var grupos = FiltrosZonificacionDigitalizacionHelper.ExtraerValoresGruposProducto(request)
@@ -205,6 +206,13 @@ public class DigitalizacionControlador : VentasControladorBase
             .Distinct()
             .ToList();
 
+        var lugarUnico = idLugar?.ToString() ?? request.Lugar;
+        var lugaresLista = request.Lugares?.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
+        if (!string.IsNullOrWhiteSpace(lugarUnico) && (lugaresLista == null || lugaresLista.Count == 0))
+            lugaresLista = new List<string> { lugarUnico };
+        else if (!string.IsNullOrWhiteSpace(lugarUnico) && !lugaresLista!.Contains(lugarUnico))
+            lugaresLista.Add(lugarUnico);
+
         return new ConsultarDigitalizacionSolicitud(
             Sponsor: request.Sponsor,
             IdentificacionTitular: request.IdentificacionTitular,
@@ -213,9 +221,9 @@ public class DigitalizacionControlador : VentasControladorBase
             GruposProducto: grupos.Count > 0 ? grupos : null,
             Productos: productos.Count > 0 ? productos : null,
             Planes: planes.Count > 0 ? planes : null,
-            Zona: idJerarquiaZona?.ToString() ?? request.Zona ?? request.Region,
-            Region: request.Region,
-            Lugar: idLugar?.ToString() ?? request.Lugar,
+            Lugar: lugarUnico,
+            Lugares: lugaresLista?.Count > 0 ? lugaresLista : null,
+            Asesor: request.Asesor,
             FechaDesde: request.FechaDesde,
             FechaHasta: request.FechaHasta);
     }

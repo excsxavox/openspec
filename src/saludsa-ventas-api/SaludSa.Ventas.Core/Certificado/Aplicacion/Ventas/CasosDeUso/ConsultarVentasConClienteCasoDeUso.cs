@@ -235,6 +235,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             SoloVentasConDocumentoConNumeroCertificado: request.SoloVentasConDocumentoConNumeroCertificado,
             IdCatTipoVenta: request.IdCatTipoVenta,
             IdVendedor: request.IdVendedor,
+            IdsVendedores: request.IdsVendedores,
             IdGrupoProducto: request.IdGrupoProducto,
             IdProducto: request.IdProducto,
             IdPlan: request.IdPlan,

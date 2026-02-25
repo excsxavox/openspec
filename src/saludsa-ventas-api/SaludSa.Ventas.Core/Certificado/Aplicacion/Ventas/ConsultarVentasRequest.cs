@@ -19,6 +19,7 @@ public record ConsultarVentasRequest(
     bool NoForzarEstadoCompletadoPorDefecto = false, // true = no aplicar "COMPLETADO" cuando es consulta por cliente sin estado (ej. digitalización)
     string? IdCatTipoVenta = null,
     Guid? IdVendedor = null,
+    IEnumerable<Guid>? IdsVendedores = null, // Filtro por múltiples vendedores (WHERE IdVendedor IN; ej. desde gRPC usuarios por lugares)
     int? IdGrupoProducto = null,
     int? IdProducto = null,
     int? IdPlan = null,

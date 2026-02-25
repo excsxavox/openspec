@@ -381,6 +381,11 @@ public class VentaRepositorio : IVentaRepositorio
 
     private static IQueryable<Venta> AplicarFiltroIdVendedor(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
+        if (filtros.IdsVendedores != null && filtros.IdsVendedores.Any())
+        {
+            var ids = filtros.IdsVendedores.ToList();
+            return query.Where(v => ids.Contains(v.IdVendedor));
+        }
         if (!filtros.IdVendedor.HasValue) return query;
         return query.Where(v => v.IdVendedor == filtros.IdVendedor!.Value);
     }

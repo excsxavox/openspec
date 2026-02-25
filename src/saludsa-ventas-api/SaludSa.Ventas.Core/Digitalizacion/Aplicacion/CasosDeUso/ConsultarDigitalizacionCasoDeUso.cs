@@ -34,6 +34,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IDocumentoRepositorio _documentoRepositorio;
     private readonly IConversionCodigosAffinityServicio _conversionCodigosAffinityServicio;
+    private readonly IServicioUsuarios _servicioUsuarios;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -44,6 +45,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     /// <param name="clienteRepositorio">Repositorio de clientes (por interviniente)</param>
     /// <param name="documentoRepositorio">Repositorio de documentos (enriquecimiento por venta)</param>
     /// <param name="conversionCodigosAffinityServicio">Servicio para resolver códigos Affinity / GUIDs a IDs numéricos (grupos, productos, planes)</param>
+    /// <param name="servicioUsuarios">Servicio para llamar gRPC Usuarios (filtrar usuarios por compañía y lugares → IdsVendedores)</param>
     /// <param name="loggerEventGrid">Logger para eventos e errores</param>
     public ConsultarDigitalizacionCasoDeUso(
         IConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
@@ -51,6 +53,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         IClienteRepositorio clienteRepositorio,
         IDocumentoRepositorio documentoRepositorio,
         IConversionCodigosAffinityServicio conversionCodigosAffinityServicio,
+        IServicioUsuarios servicioUsuarios,
         ILoggerPort loggerEventGrid)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
@@ -58,6 +61,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
         _conversionCodigosAffinityServicio = conversionCodigosAffinityServicio ?? throw new ArgumentNullException(nameof(conversionCodigosAffinityServicio));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -77,7 +81,32 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         }
 
         var idJerarquiaZona = ExtraerIdJerarquiaZona(solicitud);
-        var idLugar = ExtraerIdLugar(solicitud);
+        var idLugares = ExtraerIdsLugares(solicitud);
+        List<Guid>? idsVendedores = null;
+        Guid? idLugar = null;
+
+        var idsAsesores = ExtraerIdsAsesores(solicitud);
+
+        if (idsAsesores.Count > 0)
+        {
+            idLugar = ExtraerIdLugar(solicitud);
+            idsVendedores = idsAsesores;
+        }
+        else if (idLugares.Count > 0 && idCompania.HasValue && idCompania.Value != Guid.Empty)
+        {
+            idsVendedores = (await _servicioUsuarios.FiltrarUsuariosPorCompaniaYLugaresAsync(
+                idCompania.Value,
+                idLugares,
+                cancellationToken)).ToList();
+            if (idsVendedores.Count == 0)
+            {
+                return RespuestaConsultaRepositorio<VentaConClienteDto>.SinPaginacion(new List<VentaConClienteDto>());
+            }
+        }
+        else
+        {
+            idLugar = ExtraerIdLugar(solicitud);
+        }
 
         var valoresGrupos = (solicitud.GruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Cast<object?>().ToList()) ?? new List<object?>();
         var valoresProductos = (solicitud.Productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Cast<object?>().ToList()) ?? new List<object?>();
@@ -126,7 +155,9 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
             IdLugar: idLugar,
             FechaVentaDesde: solicitud.FechaDesde,
             FechaVentaHasta: solicitud.FechaHasta,
-            IdsClientes: idsClientes);
+            IdsClientes: idsClientes,
+            IdsVendedores: idsVendedores,
+            IdVendedor: null);
         var consultarVentasRequest = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
 
         var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
@@ -152,22 +183,46 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         return resultado;
     }
 
-    /// <summary>Extrae IdJerarquiaZona desde Zona o Region de la solicitud (prioridad Zona).</summary>
-    private static Guid? ExtraerIdJerarquiaZona(ConsultarDigitalizacionSolicitud solicitud)
-    {
-        if (!string.IsNullOrWhiteSpace(solicitud.Zona) && Guid.TryParse(solicitud.Zona, out var zonaGuid) && zonaGuid != Guid.Empty)
-            return zonaGuid;
-        if (!string.IsNullOrWhiteSpace(solicitud.Region) && Guid.TryParse(solicitud.Region, out var regionGuid) && regionGuid != Guid.Empty)
-            return regionGuid;
-        return null;
-    }
+    /// <summary>Extrae IdJerarquiaZona; en digitalización no se usa zona/región desde solicitud.</summary>
+    private static Guid? ExtraerIdJerarquiaZona(ConsultarDigitalizacionSolicitud _) => null;
 
-    /// <summary>Extrae IdLugar desde el campo Lugar de la solicitud.</summary>
+    /// <summary>Extrae IdLugar desde el campo Lugar de la solicitud (un solo valor).</summary>
     private static Guid? ExtraerIdLugar(ConsultarDigitalizacionSolicitud solicitud)
     {
         if (!string.IsNullOrWhiteSpace(solicitud.Lugar) && Guid.TryParse(solicitud.Lugar, out var lugarGuid) && lugarGuid != Guid.Empty)
             return lugarGuid;
         return null;
+    }
+
+    /// <summary>Extrae la lista de IdLugar desde Lugar (single) y Lugares (list) de la solicitud.</summary>
+    private static List<Guid> ExtraerIdsLugares(ConsultarDigitalizacionSolicitud solicitud)
+    {
+        var resultado = new HashSet<Guid>();
+        if (!string.IsNullOrWhiteSpace(solicitud.Lugar) && Guid.TryParse(solicitud.Lugar, out var g) && g != Guid.Empty)
+            resultado.Add(g);
+        if (solicitud.Lugares != null)
+        {
+            foreach (var s in solicitud.Lugares.Where(x => !string.IsNullOrWhiteSpace(x)))
+            {
+                if (Guid.TryParse(s, out var guid) && guid != Guid.Empty)
+                    resultado.Add(guid);
+            }
+        }
+        return resultado.ToList();
+    }
+
+    /// <summary>Extrae la lista de IdVendedor (asesores) desde Asesor de la solicitud.</summary>
+    private static List<Guid> ExtraerIdsAsesores(ConsultarDigitalizacionSolicitud solicitud)
+    {
+        if (solicitud.Asesor == null)
+            return new List<Guid>();
+        var resultado = new HashSet<Guid>();
+        foreach (var s in solicitud.Asesor.Where(x => !string.IsNullOrWhiteSpace(x)))
+        {
+            if (Guid.TryParse(s.Trim(), out var guid) && guid != Guid.Empty)
+                resultado.Add(guid);
+        }
+        return resultado.ToList();
     }
 
     /// <summary>Obtiene la lista de códigos de estado desde la solicitud (lista normalizada, sin nulos ni vacíos).</summary>

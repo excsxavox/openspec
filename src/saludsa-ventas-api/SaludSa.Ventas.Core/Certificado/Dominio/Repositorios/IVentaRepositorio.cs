@@ -98,6 +98,7 @@ public record ConsultarVentasFiltros(
     bool? SoloVentasConDocumentoConNumeroCertificado = null, // true = solo ventas que tienen al menos un documento con NumeroCertificado
     string? IdCatTipoVenta = null,
     Guid? IdVendedor = null,
+    IEnumerable<Guid>? IdsVendedores = null, // Filtro por múltiples vendedores (WHERE IdVendedor IN)
     int? IdGrupoProducto = null,
     int? IdProducto = null,
     int? IdPlan = null,

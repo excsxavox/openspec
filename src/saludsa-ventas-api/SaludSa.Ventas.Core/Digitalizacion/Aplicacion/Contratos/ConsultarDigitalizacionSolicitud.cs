@@ -12,9 +12,9 @@ namespace SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
 /// <param name="GruposProducto">Filtro opcional por grupos de producto (códigos Affinity o GUIDs de catálogo)</param>
 /// <param name="Productos">Filtro opcional por productos (códigos Affinity o GUIDs)</param>
 /// <param name="Planes">Filtro opcional por planes (códigos Affinity o GUIDs)</param>
-/// <param name="Zona">Filtro opcional por zona (IdJerarquiaZona como string/GUID)</param>
-/// <param name="Region">Filtro opcional por región (GUID como string)</param>
-/// <param name="Lugar">Filtro opcional por lugar/agencia (IdLugar como string/GUID)</param>
+/// <param name="Lugar">Filtro opcional por lugar/agencia (IdLugar como string/GUID; un solo valor)</param>
+/// <param name="Lugares">Filtro opcional por lista de lugares (IdLugar como string/GUID); se usa con idTenant para filtrar por IdVendedor vía gRPC usuarios</param>
+/// <param name="Asesor">Filtro opcional por asesor(es): IdVendedor como string/GUID; uno o varios (WHERE IdVendedor IN)</param>
 /// <param name="FechaDesde">Filtro opcional por fecha de venta desde (inclusive)</param>
 /// <param name="FechaHasta">Filtro opcional por fecha de venta hasta (inclusive)</param>
 public record ConsultarDigitalizacionSolicitud(
@@ -25,8 +25,8 @@ public record ConsultarDigitalizacionSolicitud(
     IEnumerable<string>? GruposProducto = null,
     IEnumerable<string>? Productos = null,
     IEnumerable<string>? Planes = null,
-    string? Zona = null,
-    string? Region = null,
     string? Lugar = null,
+    IEnumerable<string>? Lugares = null,
+    IEnumerable<string>? Asesor = null,
     DateTime? FechaDesde = null,
     DateTime? FechaHasta = null);

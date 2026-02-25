@@ -21,6 +21,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// <param name="FechaVentaDesde">Fecha de venta desde (opcional)</param>
 /// <param name="FechaVentaHasta">Fecha de venta hasta (opcional)</param>
 /// <param name="IdsClientes">Lista de IDs de clientes (opcional)</param>
+/// <param name="IdsVendedores">Lista de IDs de vendedores (WHERE IdVendedor IN; ej. desde gRPC usuarios por lugares) (opcional)</param>
+/// <param name="IdVendedor">ID de vendedor/asesor único (WHERE IdVendedor =; ej. desde filtro asesor) (opcional)</param>
 /// <param name="EstadosAffinity">Lista de códigos EstadoAffinity para WHERE IN (opcional)</param>
 /// <param name="SoloVentasConDocumentoConNumeroCertificado">true = solo ventas con documento con NumeroCertificado (opcional)</param>
 public record ParametrosConsultaDigitalizacion(
@@ -38,7 +40,9 @@ public record ParametrosConsultaDigitalizacion(
     Guid? IdLugar = null,
     DateTime? FechaVentaDesde = null,
     DateTime? FechaVentaHasta = null,
-    List<Guid>? IdsClientes = null);
+    List<Guid>? IdsClientes = null,
+    List<Guid>? IdsVendedores = null,
+    Guid? IdVendedor = null);
 
 /// <summary>
 /// Helper para construir objetos ConsultarVentasRequest desde diferentes parámetros.
@@ -71,6 +75,8 @@ public static class ConsultarVentasRequestMapper
             IdLugar: parametros.IdLugar,
             FechaVentaDesde: parametros.FechaVentaDesde,
             FechaVentaHasta: parametros.FechaVentaHasta,
-            IdsClientes: parametros.IdsClientes);
+            IdsClientes: parametros.IdsClientes,
+            IdsVendedores: parametros.IdsVendedores,
+            IdVendedor: parametros.IdVendedor);
     }
 }

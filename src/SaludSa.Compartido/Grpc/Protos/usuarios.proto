@@ -30,6 +30,8 @@ service UsuariosGrpc {
   rpc ObtenerContextoZonaUsuario (ObtenerContextoZonaUsuarioSolicitud) returns (ObtenerContextoZonaUsuarioRespuesta);
   // Obtiene el ID del lugar y todos los IDs de sus hijos (descendientes) para filtrar ventas por lugar y sucursales hijas
   rpc ObtenerIdsLugaresIncluyendoHijos (ObtenerIdsLugaresIncluyendoHijosSolicitud) returns (ObtenerIdsLugaresIncluyendoHijosRespuesta);
+  // Filtra usuarios por compañía (idTenant) y zonificación: retorna usuarios que tengan los lugares enviados o lugares bajo su jerarquía
+  rpc FiltrarUsuariosPorCompaniaYZonificacion (FiltrarUsuariosPorCompaniaYZonificacionSolicitud) returns (FiltrarUsuariosPorCompaniaYZonificacionRespuesta);
 }
 
 // Solicitud para obtener usuario por correo
@@ -151,4 +153,23 @@ message ObtenerIdsLugaresIncluyendoHijosSolicitud {
 // Respuesta con el lugar y todos sus hijos (ids_lugares incluye id_lugar + descendientes)
 message ObtenerIdsLugaresIncluyendoHijosRespuesta {
   repeated string ids_lugares = 1; // Incluye el lugar solicitado y todos sus lugares hijos (activos)
+}
+
+// Solicitud para filtrar usuarios por compañía y zonificación (lugares + jerarquía)
+message FiltrarUsuariosPorCompaniaYZonificacionSolicitud {
+  string id_tenant = 1;              // IdTenant de CompaniaNegocio (GUID)
+  repeated string ids_lugares = 2;  // Lista de IDs de lugares (GUID); se incluyen usuarios con estos lugares o con lugares bajo su jerarquía
+}
+
+// Usuario mínimo para respuesta de filtro por zonificación
+message UsuarioJerarquiaRespuestaGrpc {
+  string id_usuario = 1;
+  int32 id_affinity = 2;  // 0 si no tiene
+  string nombres = 3;
+  string apellidos = 4;
+}
+
+// Respuesta con usuarios filtrados por compañía y zonificación
+message FiltrarUsuariosPorCompaniaYZonificacionRespuesta {
+  repeated UsuarioJerarquiaRespuestaGrpc usuarios = 1;
 }
