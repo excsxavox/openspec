@@ -47,30 +47,35 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
         CancellationToken cancellationToken = default)
     {
         if (eventData.Context != null)
-        {
-            var snapshot = CapturarSnapshotEntradas(eventData.Context);
-            if (snapshot.Count > 0)
-            {
-                if (_runAuditoriaEnSegundoPlano)
-                {
-                    _ = Task.Run(async () =>
-                    {
-                        try { await ProcesarCambiosDesdeSnapshotAsync(snapshot); }
-                        catch { /* Fallo silencioso */ }
-                    }, cancellationToken);
-                }
-                else
-                {
-                    try
-                    {
-                        await ProcesarCambiosDesdeSnapshotAsync(snapshot);
-                    }
-                    catch { /* Fallo silencioso */ }
-                }
-            }
-        }
+            await EjecutarAuditoriaSiHayCambiosAsync(eventData.Context, cancellationToken);
 
         return await base.SavingChangesAsync(eventData, result, cancellationToken);
+    }
+
+    /// <summary>
+    /// Ejecuta la auditoría si hay entradas con cambios, en segundo plano o de forma síncrona según configuración.
+    /// </summary>
+    private async Task EjecutarAuditoriaSiHayCambiosAsync(DbContext context, CancellationToken cancellationToken)
+    {
+        var snapshot = CapturarSnapshotEntradas(context);
+        if (snapshot.Count == 0)
+            return;
+
+        if (_runAuditoriaEnSegundoPlano)
+        {
+            _ = Task.Run(async () =>
+            {
+                try { await ProcesarCambiosDesdeSnapshotAsync(snapshot); }
+                catch { /* Fallo silencioso */ }
+            }, cancellationToken);
+            return;
+        }
+
+        try
+        {
+            await ProcesarCambiosDesdeSnapshotAsync(snapshot);
+        }
+        catch { /* Fallo silencioso */ }
     }
 
     /// <summary>
