@@ -13,26 +13,28 @@ namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Servicios;
 public class ServicioImagenesPruebasUnitarias
 {
     private const string UrlCdn = "https://cdn.test/";
+    private const string NombreSecretoBlobTest = "BlobStorageConnectionSecret-Test";
     // Connection string válido (formato emulador Azurite) para que BlobServiceClient no lance al construir.
     private const string ConnectionStringBlob = "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;";
 
-    private static IConfiguration CrearConfiguration(string cdnSecretName = "CDNSecret", string urlMarcaAgua = "")
+    private static IConfiguration CrearConfiguration(string cdnSecretName = "CDNSecret", string urlMarcaAgua = "", string blobStorageConnectionSecretName = NombreSecretoBlobTest)
     {
         var dict = new Dictionary<string, string?>
         {
             ["KeyVault:CDNBaseUrlSecret"] = cdnSecretName,
+            ["KeyVault:BlobStorageConnectionSecret"] = blobStorageConnectionSecretName,
             ["BlobStorage:UrlMarcaAgua"] = urlMarcaAgua
         };
         return new ConfigurationBuilder().AddInMemoryCollection(dict!).Build();
     }
 
-    private static (Mock<IServicioKeyVault>, Mock<ILoggerPort>, Mock<IHttpClientFactory>) CrearMocksParaConstructor(string cdnUrl = UrlCdn)
+    private static (Mock<IServicioKeyVault>, Mock<ILoggerPort>, Mock<IHttpClientFactory>) CrearMocksParaConstructor(string cdnUrl = UrlCdn, string nombreSecretoBlob = NombreSecretoBlobTest)
     {
         var mockKeyVault = new Mock<IServicioKeyVault>();
         mockKeyVault
             .Setup(k => k.ObtenerSecretoAsync(It.IsAny<string>()))
             .ReturnsAsync((string nombre) =>
-                nombre == "AzureStorage--ConnectionString" ? ConnectionStringBlob : cdnUrl);
+                nombre == nombreSecretoBlob ? ConnectionStringBlob : cdnUrl);
         var mockLogger = new Mock<ILoggerPort>();
         var mockHttp = new Mock<IHttpClientFactory>();
         return (mockKeyVault, mockLogger, mockHttp);
