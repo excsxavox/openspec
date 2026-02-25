@@ -35,13 +35,42 @@ public static class DatosBienesAffinityHelper
         if (!string.IsNullOrWhiteSpace(inmueble.NumeroManzana))
             partesDireccion.Add(inmueble.NumeroManzana.Trim());
 
-        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
-            partesDireccion.Add(inmueble.NumeroCasa.Trim());
+        // NumeroCasa: siempre incluir como 6.º campo; si está vacío se muestra "S/N" para que el certificado tenga los 6 campos
+        partesDireccion.Add(!string.IsNullOrWhiteSpace(inmueble.NumeroCasa) ? inmueble.NumeroCasa.Trim() : "S/N");
 
         if (partesDireccion.Count == 0)
             return "DIRECCIÓN NO ESPECIFICADA";
 
         return string.Join(" ", partesDireccion).ToUpperInvariant();
+    }
+
+    /// <summary>
+    /// Resultado con la dirección asegurada completa y los 6 campos por separado para plantillas que muestran cada campo (incl. Número de casa).
+    /// </summary>
+    public sealed record DireccionAseguradaPartes(
+        string Full,
+        string CallePrincipal,
+        string CalleSecundaria,
+        string Sector,
+        string NombreConjunto,
+        string NumeroManzana,
+        string NumeroCasa);
+
+    /// <summary>
+    /// Construye la dirección asegurada y sus 6 partes desde el inmueble (para variables @prm por campo en plantillas).
+    /// NumeroCasa se devuelve como "S/N" cuando está vacío.
+    /// </summary>
+    public static DireccionAseguradaPartes ConstruirDireccionConPartes(Certificado.Entidades.Inmueble inmueble)
+    {
+        static string V(string? v) => string.IsNullOrWhiteSpace(v) ? string.Empty : v.Trim().ToUpperInvariant();
+        var numeroCasa = !string.IsNullOrWhiteSpace(inmueble.NumeroCasa) ? inmueble.NumeroCasa.Trim().ToUpperInvariant() : "S/N";
+        var callePrincipal = V(inmueble.CallePrincipal);
+        var calleSecundaria = V(inmueble.CalleSecundaria);
+        var sector = V(inmueble.Sector);
+        var nombreConjunto = V(inmueble.NombreConjunto);
+        var numeroManzana = V(inmueble.NumeroManzana);
+        var full = ConstruirDireccionDesdeInmueble(inmueble);
+        return new DireccionAseguradaPartes(full, callePrincipal, calleSecundaria, sector, nombreConjunto, numeroManzana, numeroCasa);
     }
 
     /// <summary>

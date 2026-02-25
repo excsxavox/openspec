@@ -67,11 +67,11 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
         var datosAgenciaAsesor = await _obtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(
             datosBasicos.Venta, cancellationToken);
 
-        // Para planes de bienes: dirección asegurada del inmueble (no la del asegurado/solicitante)
-        string? direccionAsegurada = null;
+        // Para planes de bienes: dirección asegurada del inmueble y sus 6 partes (incl. Número de casa)
+        DatosBienesAffinityHelper.DireccionAseguradaPartes? direccionPartes = null;
         if (!informacionPlan.EsPersona)
-            direccionAsegurada = await ObtenerDireccionAseguradaDesdeInmuebleAsync(request.IdVentas, cancellationToken);
-        
+            direccionPartes = await ObtenerDireccionAseguradaConPartesAsync(request.IdVentas, cancellationToken);
+
         // Fase 4: construir el request enriquecido
         var datosRequest = new DatosRequestEnriquecidoDesdeVenta(
             Request: request,
@@ -98,7 +98,13 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             AseguradoIdentificacion: datosAdicionales.AseguradoIdentificacion,
             SolicitanteDireccion: datosAdicionales.SolicitanteDireccion,
             SolicitanteEmail: datosAdicionales.SolicitanteEmail,
-            DireccionAsegurada: direccionAsegurada,
+            DireccionAsegurada: direccionPartes?.Full,
+            DireccionCallePrincipal: direccionPartes?.CallePrincipal,
+            DireccionCalleSecundaria: direccionPartes?.CalleSecundaria,
+            DireccionSector: direccionPartes?.Sector,
+            DireccionNombreConjunto: direccionPartes?.NombreConjunto,
+            DireccionNumeroManzana: direccionPartes?.NumeroManzana,
+            DireccionNumeroCasa: direccionPartes?.NumeroCasa,
             CiudadAgencia: datosAgenciaAsesor.CiudadAgencia,
             NombreAsesor: datosAgenciaAsesor.NombreAsesor,
             TipoEstructura: datosAgenciaAsesor.TipoEstructura,
@@ -207,10 +213,10 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
     }
 
     /// <summary>
-    /// Obtiene la dirección asegurada del inmueble (CallePrincipal, CalleSecundaria, Sector) desde Ventas.Inmuebles.
+    /// Obtiene la dirección asegurada del inmueble y sus 6 partes (CallePrincipal, CalleSecundaria, Sector, NombreConjunto, NumeroManzana, NumeroCasa) desde Ventas.Inmuebles.
     /// Solo aplica para planes de bienes.
     /// </summary>
-    private async Task<string?> ObtenerDireccionAseguradaDesdeInmuebleAsync(Guid idVentas, CancellationToken cancellationToken)
+    private async Task<DatosBienesAffinityHelper.DireccionAseguradaPartes?> ObtenerDireccionAseguradaConPartesAsync(Guid idVentas, CancellationToken cancellationToken)
     {
         try
         {
@@ -220,7 +226,7 @@ public class EnriquecerCertificadoRequestDesdeVentaCasoDeUso : IEnriquecerCertif
             if (inmueble == null)
                 return null;
 
-            return DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
+            return DatosBienesAffinityHelper.ConstruirDireccionConPartes(inmueble);
         }
         catch (Exception ex)
         {

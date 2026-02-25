@@ -75,8 +75,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var resultadoRegistro = await RegistrarEnAffinityAsync(plan.EsPersona, venta, datosRegistro, cancellationToken);
         var datosAgenciaAsesor = await _serviciosEnriquecimiento.ObtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, cancellationToken);
 
-        var direccionAsegurada = !plan.EsPersona
-            ? await ObtenerDireccionAseguradaDesdeInmuebleAsync(venta.IdVentas, cancellationToken)
+        var direccionPartes = !plan.EsPersona
+            ? await ObtenerDireccionAseguradaConPartesAsync(venta.IdVentas, cancellationToken)
             : null;
 
         await GuardarIdContratoAffinitySiAplicaAsync(request.IdVentas, resultadoRegistro.IdContratoAffinity, cancellationToken);
@@ -94,7 +94,13 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             request, venta, idEmpresa, datosRegistro,
             datosRegistroPlan, idUsuario, datosAdicionales,
             datosAgenciaAsesor,
-            direccionAsegurada);
+            direccionPartes?.Full,
+            direccionPartes?.CallePrincipal,
+            direccionPartes?.CalleSecundaria,
+            direccionPartes?.Sector,
+            direccionPartes?.NombreConjunto,
+            direccionPartes?.NumeroManzana,
+            direccionPartes?.NumeroCasa);
         var datosRequestConRegistro = ConstruirDatosRequestConRegistro(ctx);
 
         return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
@@ -384,10 +390,10 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene la dirección asegurada del inmueble (CallePrincipal, CalleSecundaria, Sector) desde Ventas.Inmuebles.
+    /// Obtiene la dirección asegurada del inmueble y sus 6 partes desde Ventas.Inmuebles.
     /// Solo aplica para planes de bienes.
     /// </summary>
-    private async Task<string?> ObtenerDireccionAseguradaDesdeInmuebleAsync(Guid idVentas, CancellationToken cancellationToken)
+    private async Task<DatosBienesAffinityHelper.DireccionAseguradaPartes?> ObtenerDireccionAseguradaConPartesAsync(Guid idVentas, CancellationToken cancellationToken)
     {
         try
         {
@@ -397,7 +403,7 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             if (inmueble == null)
                 return null;
 
-            return DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
+            return DatosBienesAffinityHelper.ConstruirDireccionConPartes(inmueble);
         }
         catch (Exception ex)
         {
@@ -434,7 +440,13 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         Guid? IdUsuario,
         DatosAdicionalesConRegistro DatosAdicionales,
         (string? CiudadAgencia, string? NombreAsesor, string? TipoEstructura) DatosAgenciaAsesor,
-        string? DireccionAsegurada = null);
+        string? DireccionAsegurada = null,
+        string? DireccionCallePrincipal = null,
+        string? DireccionCalleSecundaria = null,
+        string? DireccionSector = null,
+        string? DireccionNombreConjunto = null,
+        string? DireccionNumeroManzana = null,
+        string? DireccionNumeroCasa = null);
 
     /// <summary>
     /// Construye el contrato intermedio para generar el request enriquecido con registro
@@ -462,6 +474,12 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             SolicitanteDireccion: ctx.DatosAdicionales.SolicitanteDireccion,
             SolicitanteEmail: ctx.DatosAdicionales.SolicitanteEmail,
             DireccionAsegurada: ctx.DireccionAsegurada,
+            DireccionCallePrincipal: ctx.DireccionCallePrincipal,
+            DireccionCalleSecundaria: ctx.DireccionCalleSecundaria,
+            DireccionSector: ctx.DireccionSector,
+            DireccionNombreConjunto: ctx.DireccionNombreConjunto,
+            DireccionNumeroManzana: ctx.DireccionNumeroManzana,
+            DireccionNumeroCasa: ctx.DireccionNumeroCasa,
             CiudadAgencia: ctx.DatosAgenciaAsesor.CiudadAgencia,
             NombreAsesor: ctx.DatosAgenciaAsesor.NombreAsesor,
             TipoEstructura: ctx.DatosAgenciaAsesor.TipoEstructura,

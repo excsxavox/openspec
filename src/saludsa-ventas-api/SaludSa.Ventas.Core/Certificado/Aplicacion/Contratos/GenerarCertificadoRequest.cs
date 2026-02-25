@@ -105,6 +105,19 @@ public record GenerarCertificadoRequest(
     /// Aplica solo para planes de bienes.
     /// </summary>
     string? DireccionAsegurada = null,
+
+    /// <summary>Calle principal del inmueble asegurado (para plantillas con variable por campo).</summary>
+    string? DireccionCallePrincipal = null,
+    /// <summary>Calle secundaria del inmueble asegurado.</summary>
+    string? DireccionCalleSecundaria = null,
+    /// <summary>Sector del inmueble asegurado.</summary>
+    string? DireccionSector = null,
+    /// <summary>Nombre del conjunto del inmueble asegurado.</summary>
+    string? DireccionNombreConjunto = null,
+    /// <summary>Número de manzana del inmueble asegurado.</summary>
+    string? DireccionNumeroManzana = null,
+    /// <summary>Número de casa del inmueble asegurado (o "S/N" si está vacío).</summary>
+    string? DireccionNumeroCasa = null,
     
     /// <summary>
     /// Correo electrónico del solicitante (contratante)
