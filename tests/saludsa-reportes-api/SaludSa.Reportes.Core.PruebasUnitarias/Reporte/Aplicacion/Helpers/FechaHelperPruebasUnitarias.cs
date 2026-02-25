@@ -30,7 +30,8 @@ public class FechaHelperPruebasUnitarias
     [Fact]
     public void ValidarFechaHastaObligatoria_ConFechaHastaValida_NoDeberiaLanzar()
     {
-        FechaHelper.ValidarFechaHastaObligatoria("13/02/2024");
+        var ex = Record.Exception(() => FechaHelper.ValidarFechaHastaObligatoria("13/02/2024"));
+        Assert.Null(ex);
     }
 
     [Theory]

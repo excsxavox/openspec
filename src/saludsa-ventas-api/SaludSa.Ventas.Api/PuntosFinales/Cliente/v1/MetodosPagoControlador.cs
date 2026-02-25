@@ -190,7 +190,7 @@ public class MetodosPagoControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene los métodos de pago de un cliente por número de identificación (cédula)
+    /// Obtiene los métodos de pago de un cliente por número de identificación (cédula) filtrados por compañía.
     /// </summary>
     [HttpGet("por-cedula")]
     [ProducesResponseType(typeof(RespuestaApi<ConsultarMetodosPagoClienteResponse>), StatusCodes.Status200OK)]
@@ -199,18 +199,21 @@ public class MetodosPagoControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerMetodosPagoPorCedula(
         [FromQuery] string numeroIdentificacion,
+        [FromQuery] Guid idCompania,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _loggerEventGrid.Info("Consulta de métodos de pago por cédula", new Dictionary<string, string>
+            _loggerEventGrid.Info("Consulta de métodos de pago por cédula y compañía", new Dictionary<string, string>
             {
                 { "Accion", "ObtenerMetodosPagoPorCedula" },
-                { "NumeroIdentificacion", numeroIdentificacion }
+                { "NumeroIdentificacion", numeroIdentificacion },
+                { "IdCompania", idCompania.ToString() }
             });
 
+            var request = new ObtenerMetodosPagoPorCedulaRequest(numeroIdentificacion, idCompania);
             var resultado = await _obtenerMetodosPagoPorCedulaCasoDeUso.EjecutarAsync(
-                numeroIdentificacion,
+                request,
                 cancellationToken);
 
             if (resultado.EsFallido)

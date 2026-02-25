@@ -68,24 +68,14 @@ public class VentasControlador : VentasControladorBase
         try
         {
             request ??= new ConsultarVentasRequest();
-            
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             var idUsuario = User.ObtenerIdUsuario();
             var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
 
-            Guid? idVendedorFiltro = null;
-            IEnumerable<Guid>? idsJerarquiaZonaFiltro = null;
-            if (!contextoZona.IgnorarZonificacion)
-            {
-                if (contextoZona.EsUltimoNivel)
-                {
-                    idVendedorFiltro = idUsuario;
-                }
-                else if (contextoZona.IdsZonasVisibles.Count > 0)
-                {
-                    idsJerarquiaZonaFiltro = contextoZona.IdsZonasVisibles;
-                }
-            }
+            var (idVendedorFiltro, idsJerarquiaZonaFiltro) = ObtenerFiltrosZonaVendedor(contextoZona, idUsuario, request.SoloZonasHijas);
+            var (idLugarFiltro, idsLugaresFiltro) = await ObtenerFiltrosLugarAsync(
+                request, idCompania, cancellationToken);
+            idsLugaresFiltro = AplicarZonificacionALugares(contextoZona, idsLugaresFiltro);
 
             var consultarVentasRequest = new ConsultarVentasConFiltrosClienteRequest(
                 IdCompania: idCompania,
@@ -96,6 +86,8 @@ public class VentasControlador : VentasControladorBase
                 NombreCliente: request.NombreCliente,
                 IdVendedor: idVendedorFiltro,
                 IdsJerarquiaZona: idsJerarquiaZonaFiltro,
+                IdLugar: idLugarFiltro,
+                IdsLugares: idsLugaresFiltro,
                 Pagina: request.Pagina,
                 TamanoPagina: request.TamanoPagina);
 
@@ -103,7 +95,9 @@ public class VentasControlador : VentasControladorBase
                 consultarVentasRequest,
                 cancellationToken);
 
-            var responseDto = ConstruirConsultarVentasResponse(resultado, contextoZona);
+            var contextoLugar = ConstruirContextoLugarVentas(request);
+
+            var responseDto = ConstruirConsultarVentasResponse(resultado, contextoZona, contextoLugar);
             var respuesta = RespuestaApi<ConsultarVentasResponseDto>.Exito(responseDto, "Ventas consultadas exitosamente");
             return this.Respuesta(respuesta);
         }
@@ -116,14 +110,95 @@ public class VentasControlador : VentasControladorBase
     }
 
     /// <summary>
-    /// Construye la respuesta de consulta de ventas con datos paginados y contexto de zona.
+    /// Obtiene los filtros de vendedor y jerarquía de zona según el contexto de zona del usuario.
+    /// </summary>
+    private static (Guid? idVendedorFiltro, IEnumerable<Guid>? idsJerarquiaZonaFiltro) ObtenerFiltrosZonaVendedor(
+        ContextoZonaUsuarioDto contextoZona,
+        Guid idUsuario,
+        bool? soloZonasHijas)
+    {
+        if (contextoZona.IgnorarZonificacion)
+            return (null, null);
+        if (contextoZona.EsUltimoNivel)
+            return (idUsuario, null);
+        if (contextoZona.IdsZonasVisibles.Count == 0)
+            return (null, null);
+        var ids = soloZonasHijas == true
+            ? contextoZona.IdsZonasVisibles.Where(id => id != contextoZona.IdZona).ToList()
+            : contextoZona.IdsZonasVisibles;
+        return (null, ids);
+    }
+
+    /// <summary>
+    /// Obtiene los filtros de lugar (idLugar o idsLugares) según el request y la jerarquía de lugares.
+    /// </summary>
+    private async Task<(Guid? idLugarFiltro, IEnumerable<Guid>? idsLugaresFiltro)> ObtenerFiltrosLugarAsync(
+        ConsultarVentasRequest request,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        if (!request.IdLugar.HasValue || request.IdLugar.Value == Guid.Empty)
+            return (null, null);
+        if (request.SoloEsteLugar == true)
+            return (request.IdLugar, null);
+
+        var idsLugares = await _servicioUsuarios.ObtenerIdsLugaresIncluyendoHijosAsync(
+            request.IdLugar.Value,
+            idCompania,
+            cancellationToken);
+        if (request.SoloLugaresHijos == true)
+            return (null, idsLugares.Where(id => id != request.IdLugar!.Value).ToList());
+        if (idsLugares.Count > 0)
+            return (null, idsLugares);
+        return (request.IdLugar, null);
+    }
+
+    /// <summary>
+    /// Aplica la zonificación del usuario al filtro de lugares (restringe a IdsLugaresVisibles si aplica).
+    /// </summary>
+    private static IEnumerable<Guid>? AplicarZonificacionALugares(
+        ContextoZonaUsuarioDto contextoZona,
+        IEnumerable<Guid>? idsLugaresFiltro)
+    {
+        if (contextoZona.IgnorarZonificacion || contextoZona.IdsLugaresVisibles == null)
+            return idsLugaresFiltro;
+        if (idsLugaresFiltro == null)
+            return contextoZona.IdsLugaresVisibles;
+        var setVisibles = contextoZona.IdsLugaresVisibles.ToHashSet();
+        return idsLugaresFiltro.Where(id => setVisibles.Contains(id)).ToList();
+    }
+
+    /// <summary>
+    /// Construye el DTO de contexto de lugar cuando el request incluye filtro por lugar.
+    /// </summary>
+    private static ContextoLugarVentasDto? ConstruirContextoLugarVentas(ConsultarVentasRequest request)
+    {
+        if (!request.IdLugar.HasValue || request.IdLugar.Value == Guid.Empty)
+            return null;
+        string descripcion;
+        if (request.SoloLugaresHijos == true)
+            descripcion = "Solo ventas de sucursales dependientes (excluye este lugar)";
+        else if (request.SoloEsteLugar == true)
+            descripcion = "Solo ventas de este lugar";
+        else
+            descripcion = "Ventas de este lugar y sucursales dependientes";
+        return new ContextoLugarVentasDto(
+            request.IdLugar,
+            EsSoloEsteLugar: request.SoloEsteLugar == true,
+            Descripcion: descripcion);
+    }
+
+    /// <summary>
+    /// Construye la respuesta de consulta de ventas con datos paginados, contexto de zona y opcionalmente contexto de lugar.
     /// </summary>
     /// <param name="resultado">Respuesta del repositorio con ventas y paginación.</param>
     /// <param name="contextoZona">Contexto de zona del usuario.</param>
-    /// <returns>DTO con datos, paginado y contexto de zona.</returns>
+    /// <param name="contextoLugar">Contexto de lugar cuando se aplicó filtro por lugar (opcional).</param>
+    /// <returns>DTO con datos, paginado, contexto de zona y contexto de lugar.</returns>
     private static ConsultarVentasResponseDto ConstruirConsultarVentasResponse(
         RespuestaConsultaRepositorio<VentaConClienteDto> resultado,
-        ContextoZonaUsuarioDto contextoZona)
+        ContextoZonaUsuarioDto contextoZona,
+        ContextoLugarVentasDto? contextoLugar = null)
     {
         var totalRegistros = Math.Max(0, resultado.TotalRegistros ?? 0);
         var tamanoPagina = resultado.TamanoPagina > 0 ? resultado.TamanoPagina.Value : 1;
@@ -146,7 +221,8 @@ public class VentasControlador : VentasControladorBase
         {
             Datos = resultado.Datos ?? new List<VentaConClienteDto>(),
             Paginado = paginado,
-            ContextoZona = ContextoZonaVentasDto.DesdeContextoUsuario(contextoZona)
+            ContextoZona = ContextoZonaVentasDto.DesdeContextoUsuario(contextoZona),
+            ContextoLugar = contextoLugar
         };
     }
 

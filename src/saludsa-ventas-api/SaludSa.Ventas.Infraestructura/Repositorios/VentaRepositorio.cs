@@ -335,6 +335,7 @@ public class VentaRepositorio : IVentaRepositorio
         query = AplicarFiltroIdJerarquiaZona(query, filtros);
         query = AplicarFiltroIdsJerarquiaZona(query, filtros);
         query = AplicarFiltroIdLugar(query, filtros);
+        query = AplicarFiltroIdsLugares(query, filtros);
         return query;
     }
 
@@ -431,19 +432,35 @@ public class VentaRepositorio : IVentaRepositorio
 
     /// <summary>
     /// Aplica filtro por múltiples zonas (jerarquía: zona del usuario + zonas hijas).
+    /// Si se pasa una lista vacía (ej. solo zonas hijas sin hijos), no se devuelve ninguna venta.
     /// </summary>
     private static IQueryable<Venta> AplicarFiltroIdsJerarquiaZona(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
-        if (filtros.IdsJerarquiaZona == null || !filtros.IdsJerarquiaZona.Any()) return query;
+        if (filtros.IdsJerarquiaZona == null) return query;
         var ids = filtros.IdsJerarquiaZona.Where(id => id != Guid.Empty).ToList();
-        if (ids.Count == 0) return query;
+        if (ids.Count == 0) return query.Where(_ => false);
         return query.Where(v => ids.Contains(v.IdJerarquiaZona));
     }
 
     private static IQueryable<Venta> AplicarFiltroIdLugar(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
+        if (filtros.IdsLugares != null && filtros.IdsLugares.Any())
+            return query;
         if (!filtros.IdLugar.HasValue || filtros.IdLugar.Value == Guid.Empty) return query;
         return query.Where(v => v.IdLugar == filtros.IdLugar!.Value);
+    }
+
+    /// <summary>
+    /// Aplica filtro por múltiples lugares (ej. lugar + sucursales hijas).
+    /// Si IdsLugares está vacío pero no es null (ej. "solo lugares hijos" sin hijos), no devuelve ninguna venta.
+    /// </summary>
+    private static IQueryable<Venta> AplicarFiltroIdsLugares(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (filtros.IdsLugares == null) return query;
+        var ids = filtros.IdsLugares.Where(id => id != Guid.Empty).ToList();
+        if (ids.Count == 0)
+            return query.Where(_ => false);
+        return query.Where(v => ids.Contains(v.IdLugar));
     }
 
     private static IQueryable<Venta> AplicarFiltrosCatalogos(

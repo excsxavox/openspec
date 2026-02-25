@@ -45,6 +45,13 @@ public interface ILugarRepositorio
     Task<List<Lugar>> ObtenerPorZonaAsync(Guid idZona, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene los IDs de lugares activos cuya zona está en la lista dada y opcionalmente por compañía (ej. "hijos" de la zonificación: Agencias bajo Región/Zona).
+    /// </summary>
+    /// <param name="idsZonas">Zonas visibles del usuario (su zona + zonas hijas en la jerarquía).</param>
+    /// <param name="idCompania">Opcional: filtrar por compañía del usuario para no mezclar tenants.</param>
+    Task<List<Guid>> ObtenerIdsPorZonasAsync(IReadOnlyList<Guid> idsZonas, Guid? idCompania = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene un lugar por su IdAffinity
     /// </summary>
     Task<Lugar?> ObtenerPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);

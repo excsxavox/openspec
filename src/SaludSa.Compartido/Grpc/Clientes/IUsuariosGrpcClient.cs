@@ -64,4 +64,16 @@ public interface IUsuariosGrpcClient
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Contexto con IdZona, EsUltimoNivel e IdsZonasVisibles.</returns>
     Task<ContextoZonaUsuarioDto> ObtenerContextoZonaUsuarioAsync(Guid idUsuario, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el ID del lugar y todos los IDs de sus descendientes (para filtro "lugar y sucursales hijas" en ventas).
+    /// </summary>
+    /// <param name="idLugar">ID del lugar raíz.</param>
+    /// <param name="idCompania">IdTenant de CompaniaNegocio (opcional); si se envía, se valida que el lugar pertenezca a la compañía.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista con idLugar y todos los descendientes activos; vacía si el lugar no existe o no pertenece a la compañía.</returns>
+    Task<IReadOnlyList<Guid>> ObtenerIdsLugaresIncluyendoHijosAsync(
+        Guid idLugar,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default);
 }

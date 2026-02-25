@@ -14,5 +14,7 @@ public record ConsultarVentasConFiltrosClienteRequest(
     Guid? IdCliente = null,
     int? IdPlan = null,
     IEnumerable<Guid>? IdsJerarquiaZona = null,
+    Guid? IdLugar = null,
+    IEnumerable<Guid>? IdsLugares = null,
     int? Pagina = null,
     int? TamanoPagina = null);

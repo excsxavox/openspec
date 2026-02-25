@@ -4,10 +4,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 using SaludSa.Usuarios.Infraestructura.Servicios;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 
 namespace SaludSa.Usuarios.Api.PruebasUnitarias.PuntosFinales.Usuario.v1;
 
