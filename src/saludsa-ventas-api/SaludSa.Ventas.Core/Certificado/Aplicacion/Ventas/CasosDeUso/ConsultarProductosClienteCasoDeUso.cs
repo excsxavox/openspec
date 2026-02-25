@@ -237,7 +237,8 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                         Provincia = nombreProvincia ?? string.Empty,
                         Ciudad = nombreCiudad ?? string.Empty,
                         Dependientes = dependientes,
-                        Pagos = pagos
+                        Pagos = pagos,
+                        EstadoAffinity = producto.EstadoAffinity
                     };
 
                     productosDto.Add(productoDto);
@@ -403,7 +404,8 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 IdClienteConsulta = idClienteConsulta,
                 NumeroCertificado = documento?.NumeroCertificado,
                 IdContratoAffinity = documento?.IdContratoAffinity,
-                CoberturaHasta = venta.CoberturaHasta
+                CoberturaHasta = venta.CoberturaHasta,
+                EstadoAffinity = venta.EstadoAffinity
             };
 
             productos.Add(producto);
@@ -715,6 +717,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             Rol = p.Rol,
             Provincia = p.Provincia,
             Ciudad = p.Ciudad,
+            EstadoAffinity = p.EstadoAffinity,
             Dependientes = p.Dependientes.Select(d => new DependienteDto
             {
                 Dependent_id = d.Dependent_id,

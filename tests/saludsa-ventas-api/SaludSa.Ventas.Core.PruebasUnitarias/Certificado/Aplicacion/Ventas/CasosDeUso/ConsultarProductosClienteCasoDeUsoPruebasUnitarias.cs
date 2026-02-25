@@ -289,7 +289,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         {
             Productos = new List<ProductoClienteDto>
             {
-                new() { Id = "1", Nombre = "Plan Test", Activo = true }
+                new() { Id = "1", Nombre = "Plan Test", Activo = true, EstadoAffinity = "Activo" }
             },
             TotalRegistros = 1
         };
@@ -302,6 +302,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Equal(1, resultado.TotalRegistros);
         Assert.Single(resultado.Productos);
+        Assert.Equal("Activo", resultado.Productos[0].EstadoAffinity);
         _mockLogger.Verify(
             l => l.Info(
                 It.Is<string>(m => m.Contains("Productos obtenidos desde cache")),
@@ -424,7 +425,8 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             Monto = 50.50m,
             IdCatPeriodicidadPago = "MENSUAL",
             IdCatEstado = "VIGENTE",
-            FechaVenta = null
+            FechaVenta = null,
+            EstadoAffinity = "Activo"
         };
         venta.MarcarCreacion("test");
 
@@ -478,6 +480,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         Assert.Single(resultado.Productos);
         Assert.Equal(idVenta.ToString(), resultado.Productos[0].Id);
         Assert.StartsWith("Plan ", resultado.Productos[0].Nombre);
+        Assert.Equal("Activo", resultado.Productos[0].EstadoAffinity);
         _mockLogger.Verify(
             l => l.Warning(
                 It.Is<string>(m => m.Contains("No se encontró documento activo")),
@@ -508,7 +511,8 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             IdPlan = 200,
             Monto = 100m,
             IdCatPeriodicidadPago = "ANUAL",
-            IdCatEstado = "COMPLETADO"
+            IdCatEstado = "COMPLETADO",
+            EstadoAffinity = "Vigente"
         };
         venta.MarcarCreacion("test");
 
@@ -569,6 +573,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Single(resultado.Productos);
         Assert.Equal(string.Empty, resultado.Productos[0].Certificado);
+        Assert.Equal("Vigente", resultado.Productos[0].EstadoAffinity);
         _mockLogger.Verify(
             l => l.Warning(
                 It.Is<string>(m => m.Contains("sin número de certificado")),

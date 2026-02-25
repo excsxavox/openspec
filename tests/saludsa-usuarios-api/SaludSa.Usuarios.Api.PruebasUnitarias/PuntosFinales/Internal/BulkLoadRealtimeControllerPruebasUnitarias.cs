@@ -114,16 +114,6 @@ public class BulkLoadRealtimeControllerPruebasUnitarias
     public async Task Notificar_ConTipoEventoNoReconocido_DeberiaRetornarBadRequest()
     {
         var notification = new BulkLoadJobNotificationDto(
-            "tipo-invalido",
-            "job-1",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null);
-        var notification = new BulkLoadJobNotificationDto(
             TipoEvento: "evento_desconocido",
             JobId: "job-1");
 
