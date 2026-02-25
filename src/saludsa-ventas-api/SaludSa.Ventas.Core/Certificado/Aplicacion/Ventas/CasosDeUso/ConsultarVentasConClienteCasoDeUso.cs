@@ -117,7 +117,9 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IdCliente: request.IdCliente,
             IdsClientes: idsClientes,
             IdPlan: request.IdPlan,
-            IdsJerarquiaZona: request.IdsJerarquiaZona);
+            IdsJerarquiaZona: request.IdsJerarquiaZona,
+            IdLugar: request.IdLugar,
+            IdsLugares: request.IdsLugares);
 
         // Llamar al método existente
         return await EjecutarAsync(
@@ -240,6 +242,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IdJerarquiaZona: request.IdJerarquiaZona,
             IdsJerarquiaZona: request.IdsJerarquiaZona,
             IdLugar: request.IdLugar,
+            IdsLugares: request.IdsLugares,
             MontoMinimo: request.MontoMinimo,
             MontoMaximo: request.MontoMaximo,
             FechaCreacionDesde: request.FechaCreacionDesde,

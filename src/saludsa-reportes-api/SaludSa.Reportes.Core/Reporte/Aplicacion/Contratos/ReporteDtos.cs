@@ -1332,7 +1332,13 @@ public class ReporteAlertasCancelacionesVendedorItemDto
     [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
+
+    /// <summary>
+    /// No se exporta a Excel: el origen de datos no incluye producto; en pantalla se muestra GrupoProducto.
+    /// </summary>
+    [ExcelColumn(Hidden = true)]
     public string? Producto { get; set; }
+
     public string? Plan { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }

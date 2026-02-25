@@ -428,8 +428,8 @@ public class ProcesarColumnasDinamicasServicePruebasUnitarias
         Assert.NotNull(registro);
         Assert.True(registro.ContainsKey("Activo"));
         Assert.True(registro.ContainsKey("Bloqueado"));
-        Assert.Equal(true, registro["Activo"]);
-        Assert.Equal(false, registro["Bloqueado"]);
+        Assert.True((bool)registro["Activo"]);
+        Assert.False((bool)registro["Bloqueado"]);
     }
 
     [Fact]

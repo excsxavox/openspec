@@ -7,6 +7,9 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 using CrearBulkLoadJobRequestForm = SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1.CrearBulkLoadJobRequest;
+using SaludSa.Usuarios.Infraestructura.Servicios;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 
 namespace SaludSa.Usuarios.Api.PruebasUnitarias.PuntosFinales.Usuario.v1;
 

@@ -106,31 +106,45 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
+    public async Task EjecutarAsync_ConRequestNull_DeberiaRetornarFallo()
+    {
+        var resultado = await _casoDeUso.EjecutarAsync(null!);
+
+        Assert.True(resultado.EsFallido);
+        Assert.Contains("solicitud es requerida", resultado.Error);
+    }
+
+    [Fact]
     public async Task EjecutarAsync_ConIdentificacionVacia_DeberiaRetornarFallo()
     {
-        var resultado = await _casoDeUso.EjecutarAsync("");
+        var request = new ObtenerMetodosPagoPorCedulaRequest("", Guid.NewGuid());
+        var resultado = await _casoDeUso.EjecutarAsync(request);
 
         Assert.True(resultado.EsFallido);
         Assert.Contains("número de identificación es requerido", resultado.Error);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConIdentificacionNull_DeberiaRetornarFallo()
+    public async Task EjecutarAsync_ConIdCompaniaVacio_DeberiaRetornarFallo()
     {
-        var resultado = await _casoDeUso.EjecutarAsync(null!);
+        var request = new ObtenerMetodosPagoPorCedulaRequest("1234567890", Guid.Empty);
+        var resultado = await _casoDeUso.EjecutarAsync(request);
 
         Assert.True(resultado.EsFallido);
-        Assert.Contains("número de identificación es requerido", resultado.Error);
+        Assert.Contains("ID de compañía es requerido", resultado.Error);
     }
 
     [Fact]
     public async Task EjecutarAsync_ConIntervinienteNoExistente_DeberiaRetornarFallo()
     {
+        var idCompania = Guid.NewGuid();
         _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObtenerPorNumeroIdentificacionYCompaniaIncluyendoInactivosAsync(
+                It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Interviniente?)null);
 
-        var resultado = await _casoDeUso.EjecutarAsync("1234567890");
+        var request = new ObtenerMetodosPagoPorCedulaRequest("1234567890", idCompania);
+        var resultado = await _casoDeUso.EjecutarAsync(request);
 
         Assert.True(resultado.EsFallido);
         Assert.Contains("No se encontró un interviniente activo", resultado.Error);
@@ -139,9 +153,10 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConIntervinienteInactivo_DeberiaRetornarFallo()
     {
+        var idCompania = Guid.NewGuid();
         var interviniente = new Interviniente(
             new DatosInterviniente(
-                IdCompania: Guid.NewGuid(),
+                IdCompania: idCompania,
                 IdCatTipoIdentificacion: "CEDULA",
                 NumeroIdentificacion: "1234567890",
                 Nombres: "Juan",
@@ -153,10 +168,12 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUsoPruebasUnitarias
         interviniente.Eliminar("test");
 
         _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync("1234567890", It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObtenerPorNumeroIdentificacionYCompaniaIncluyendoInactivosAsync(
+                "1234567890", idCompania, It.IsAny<CancellationToken>()))
             .ReturnsAsync(interviniente);
 
-        var resultado = await _casoDeUso.EjecutarAsync("1234567890");
+        var request = new ObtenerMetodosPagoPorCedulaRequest("1234567890", idCompania);
+        var resultado = await _casoDeUso.EjecutarAsync(request);
 
         Assert.True(resultado.EsFallido);
         Assert.Contains("No se encontró un interviniente activo", resultado.Error);
@@ -165,9 +182,10 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConClienteNoExistente_DeberiaRetornarFallo()
     {
+        var idCompania = Guid.NewGuid();
         var interviniente = new Interviniente(
             new DatosInterviniente(
-                IdCompania: Guid.NewGuid(),
+                IdCompania: idCompania,
                 IdCatTipoIdentificacion: "CEDULA",
                 NumeroIdentificacion: "1234567890",
                 Nombres: "Juan",
@@ -178,14 +196,16 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUsoPruebasUnitarias
             "test");
 
         _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync("1234567890", It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObtenerPorNumeroIdentificacionYCompaniaIncluyendoInactivosAsync(
+                "1234567890", idCompania, It.IsAny<CancellationToken>()))
             .ReturnsAsync(interviniente);
 
         _mockClienteRepositorio
-            .Setup(r => r.ObtenerPorIdIntervinienteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Entidades.Cliente?)null);
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Entidades.Cliente>());
 
-        var resultado = await _casoDeUso.EjecutarAsync("1234567890");
+        var request = new ObtenerMetodosPagoPorCedulaRequest("1234567890", idCompania);
+        var resultado = await _casoDeUso.EjecutarAsync(request);
 
         Assert.True(resultado.EsFallido);
         Assert.Contains("No se encontró un cliente activo", resultado.Error);
@@ -194,9 +214,10 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConDatosValidos_DeberiaRetornarExito()
     {
+        var idCompania = Guid.NewGuid();
         var interviniente = new Interviniente(
             new DatosInterviniente(
-                IdCompania: Guid.NewGuid(),
+                IdCompania: idCompania,
                 IdCatTipoIdentificacion: "CEDULA",
                 NumeroIdentificacion: "1234567890",
                 Nombres: "Juan",
@@ -212,18 +233,20 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUsoPruebasUnitarias
             "test");
 
         _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync("1234567890", It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObtenerPorNumeroIdentificacionYCompaniaIncluyendoInactivosAsync(
+                "1234567890", idCompania, It.IsAny<CancellationToken>()))
             .ReturnsAsync(interviniente);
 
         _mockClienteRepositorio
-            .Setup(r => r.ObtenerPorIdIntervinienteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(cliente);
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarClientesFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Entidades.Cliente> { cliente });
 
         _mockMetodoPagoRepositorio
             .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarMetodosPagoClienteFiltros>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<MetodoPagoCliente>());
 
-        var resultado = await _casoDeUso.EjecutarAsync("1234567890");
+        var request = new ObtenerMetodosPagoPorCedulaRequest("1234567890", idCompania);
+        var resultado = await _casoDeUso.EjecutarAsync(request);
 
         Assert.True(resultado.EsExitoso);
         Assert.NotNull(resultado.Valor);
@@ -234,10 +257,12 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaRetornarFallo()
     {
         _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObtenerPorNumeroIdentificacionYCompaniaIncluyendoInactivosAsync(
+                It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error de prueba"));
 
-        var resultado = await _casoDeUso.EjecutarAsync("1234567890");
+        var request = new ObtenerMetodosPagoPorCedulaRequest("1234567890", Guid.NewGuid());
+        var resultado = await _casoDeUso.EjecutarAsync(request);
 
         Assert.True(resultado.EsFallido);
         Assert.Contains("Error al obtener métodos de pago", resultado.Error);

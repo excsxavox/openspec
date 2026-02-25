@@ -2,17 +2,19 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 /// <summary>
 /// Contexto de zona del usuario expuesto en la respuesta de consulta de ventas.
-/// Indica si las ventas devueltas corresponden solo a su zona o también a zonas dependientes.
+/// Indica si las ventas devueltas corresponden solo a su zona o también a zonas dependientes, y qué lugares puede filtrar.
 /// </summary>
 /// <param name="EsSoloMiZona">True si el usuario solo ve sus propias ventas (último nivel); false si ve su zona y zonas dependientes.</param>
 /// <param name="Descripcion">Descripción legible del alcance: "Solo sus ventas" o "Ventas de su zona y zonas dependientes".</param>
 /// <param name="IdZona">Identificador de la zona del usuario.</param>
 /// <param name="IdsZonasVisibles">Identificadores de las zonas que el usuario puede ver (su zona y dependientes). Vacío cuando EsSoloMiZona es true.</param>
+/// <param name="IdsLugaresVisibles">Identificadores de los lugares de venta que el usuario puede ver (su lugar y sucursales hijas). Null o vacío si no aplica filtro por lugar.</param>
 public record ContextoZonaVentasDto(
     bool EsSoloMiZona,
     string Descripcion,
     Guid IdZona,
-    IReadOnlyList<Guid> IdsZonasVisibles
+    IReadOnlyList<Guid> IdsZonasVisibles,
+    IReadOnlyList<Guid>? IdsLugaresVisibles = null
 )
 {
     /// <summary>
@@ -28,7 +30,8 @@ public record ContextoZonaVentasDto(
                 EsSoloMiZona: true,
                 Descripcion: "Solo sus ventas",
                 IdZona: Guid.Empty,
-                IdsZonasVisibles: Array.Empty<Guid>());
+                IdsZonasVisibles: Array.Empty<Guid>(),
+                IdsLugaresVisibles: null);
         }
 
         var esSoloMiZona = contexto.EsUltimoNivel;
@@ -40,6 +43,7 @@ public record ContextoZonaVentasDto(
             EsSoloMiZona: esSoloMiZona,
             Descripcion: descripcion,
             IdZona: contexto.IdZona,
-            IdsZonasVisibles: contexto.IdsZonasVisibles ?? Array.Empty<Guid>());
+            IdsZonasVisibles: contexto.IdsZonasVisibles ?? Array.Empty<Guid>(),
+            IdsLugaresVisibles: contexto.IdsLugaresVisibles);
     }
 }

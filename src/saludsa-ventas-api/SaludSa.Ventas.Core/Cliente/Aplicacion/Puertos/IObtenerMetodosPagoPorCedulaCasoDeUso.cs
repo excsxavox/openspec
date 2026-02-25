@@ -4,7 +4,10 @@ using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
 
+/// <summary>
+/// Caso de uso para obtener métodos de pago por cédula filtrados por compañía.
+/// </summary>
 public interface IObtenerMetodosPagoPorCedulaCasoDeUso
-    : ICasoDeUso<string, Resultado<ConsultarMetodosPagoClienteResponse>>
+    : ICasoDeUso<ObtenerMetodosPagoPorCedulaRequest, Resultado<ConsultarMetodosPagoClienteResponse>>
 {
 }

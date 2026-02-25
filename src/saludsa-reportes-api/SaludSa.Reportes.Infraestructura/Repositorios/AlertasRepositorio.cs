@@ -22,6 +22,12 @@ public class AlertasRepositorio : IAlertasRepositorio
     private const string ClaveLogMensaje = "Mensaje";
     private const string MensajeRequestCamposRequeridos = "El request debe tener todos los campos requeridos especificados";
 
+    /// <summary>
+    /// Valores de CATEGORIA_CANCELACION usados en la agregación (misma lógica que el proveedor).
+    /// </summary>
+    private const string Categoria0_2 = "0-2 CUOTAS";
+    private const string Categoria3Mas = "3+ CUOTAS";
+
     #region Helpers de parseo de filtros
     
     /// <summary>
@@ -674,47 +680,17 @@ public class AlertasRepositorio : IAlertasRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var queryBase = ConstruirQueryCancelacionesVendedor(context, request, fechaDesde, fechaHasta);
-            
-            var totalRegistros = await queryBase.CountAsync(cancellationToken);
-            
-            // Obtener datos con DescripcionJson para procesar zonificación
-            var datosConJson = await queryBase
+            var queryAgregada = ConstruirQueryCancelacionesVendedorAgregada(queryBase);
+
+            var totalRegistros = await queryAgregada.CountAsync(cancellationToken);
+
+            var listaAgregada = await queryAgregada
                 .OrderByDescending(x => x.NumeroVentas)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
-                .Select(x => new { 
-                    Dto = new ReporteAlertasCancelacionesVendedorItemDto
-                    {
-                        GrupoProducto = x.GrupoProducto,
-                        Producto = null, // No disponible en la tabla
-                        Plan = x.Plan,
-                        IdentificacionVendedor = x.IdentificacionVendedor,
-                        NombreVendedor = x.NombreVendedor,
-                        Sucursal = x.Sucursal,
-                        NumVentas = x.NumeroVentas.HasValue ? (int)x.NumeroVentas.Value : 0,
-                        CancelacionesCuota02 = x.NumeroCancelacionesCon02.HasValue ? (int)x.NumeroCancelacionesCon02.Value : 0,
-                        CancelacionesCuota3Mas = x.NumeroCancelacionesCon3Mas.HasValue ? (int)x.NumeroCancelacionesCon3Mas.Value : 0
-                    },
-                    DescripcionJson = x.DescripcionJson,
-                    Porcentaje02 = x.PorcentajeCancelacionesCon02,
-                    Porcentaje3Mas = x.PorcentajeCancelacionesCon3Mas
-                })
                 .ToListAsync(cancellationToken);
-            
-            // Procesar porcentajes y zonificación
-            var datos = datosConJson.Select(x =>
-            {
-                x.Dto.PorcentajeCancelacionesCuota02 = ParsearPorcentaje(x.Porcentaje02);
-                x.Dto.PorcentajeCancelacionesCuota3Mas = ParsearPorcentaje(x.Porcentaje3Mas);
-                
-                if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
-                {
-                    x.Dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, null);
-                    x.Dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(x.DescripcionJson, null);
-                }
-                
-                return x.Dto;
-            }).ToList();
+
+            var datos = listaAgregada.Select(x => MapearAgregadoAVendedorDto(x)).ToList();
 
             return (datos, totalRegistros);
         }
@@ -760,43 +736,13 @@ public class AlertasRepositorio : IAlertasRepositorio
             };
 
             var queryBase = ConstruirQueryCancelacionesVendedor(context, consultaRequest, fechaDesde, fechaHasta);
-            
-            // Obtener datos con DescripcionJson para procesar zonificación
-            var datosConJson = await queryBase
+            var queryAgregada = ConstruirQueryCancelacionesVendedorAgregada(queryBase);
+
+            var listaAgregada = await queryAgregada
                 .OrderByDescending(x => x.NumeroVentas)
-                .Select(x => new { 
-                    Dto = new ReporteAlertasCancelacionesVendedorItemDto
-                    {
-                        GrupoProducto = x.GrupoProducto,
-                        Producto = null, // No disponible en la tabla
-                        Plan = x.Plan,
-                        IdentificacionVendedor = x.IdentificacionVendedor,
-                        NombreVendedor = x.NombreVendedor,
-                        Sucursal = x.Sucursal,
-                        NumVentas = x.NumeroVentas.HasValue ? (int)x.NumeroVentas.Value : 0,
-                        CancelacionesCuota02 = x.NumeroCancelacionesCon02.HasValue ? (int)x.NumeroCancelacionesCon02.Value : 0,
-                        CancelacionesCuota3Mas = x.NumeroCancelacionesCon3Mas.HasValue ? (int)x.NumeroCancelacionesCon3Mas.Value : 0
-                    },
-                    DescripcionJson = x.DescripcionJson,
-                    Porcentaje02 = x.PorcentajeCancelacionesCon02,
-                    Porcentaje3Mas = x.PorcentajeCancelacionesCon3Mas
-                })
                 .ToListAsync(cancellationToken);
-            
-            // Procesar porcentajes y zonificación
-            return datosConJson.Select(x =>
-            {
-                x.Dto.PorcentajeCancelacionesCuota02 = ParsearPorcentaje(x.Porcentaje02);
-                x.Dto.PorcentajeCancelacionesCuota3Mas = ParsearPorcentaje(x.Porcentaje3Mas);
-                
-                if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
-                {
-                    x.Dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, null);
-                    x.Dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(x.DescripcionJson, null);
-                }
-                
-                return x.Dto;
-            }).ToList();
+
+            return listaAgregada.Select(MapearAgregadoAVendedorDto).ToList();
         }
         catch (Exception ex)
         {
@@ -811,6 +757,10 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
     }
 
+    /// <summary>
+    /// Construye la consulta base de cancelaciones por vendedor (filas) con filtros por fecha de vigencia y opcionales.
+    /// La agregación (GROUP BY y conteos) se aplica en el llamador.
+    /// </summary>
     private static IQueryable<AlertaCancelacionAsesor> ConstruirQueryCancelacionesVendedor(
         ReportesDbContext context,
         ReporteAlertasCancelacionesVendedorConsultaRequest request,
@@ -819,12 +769,11 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         var query = context.AlertasCancelacionesAsesor.AsNoTracking().AsQueryable();
 
-        // Aplicar filtros de fecha según el período seleccionado (DESDE/HASTA)
+        // Filtro por fecha de vigencia (misma lógica que el proveedor: FECHA_VIGENCIA en rango DESDE/HASTA)
         if (fechaDesde.HasValue)
-            query = query.Where(x => x.FechaCarga >= fechaDesde.Value);
-        query = query.Where(x => x.FechaCarga <= fechaHasta);
+            query = query.Where(x => x.FechaVigencia >= fechaDesde.Value);
+        query = query.Where(x => x.FechaVigencia != null && x.FechaVigencia <= fechaHasta);
 
-        // Aplicar filtros usando helpers
         var sponsorIds = ParsearFiltrosShort(request.Sponsors);
         if (sponsorIds.Count > 0)
             query = query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
@@ -841,10 +790,103 @@ public class AlertasRepositorio : IAlertasRepositorio
         if (vendedorIds.Count > 0)
             query = query.Where(x => x.IdVendedor != null && vendedorIds.Contains(x.IdVendedor.Value));
 
-        // Aplicar filtros dinámicos de zonificación
         query = AplicarFiltrosDinamicos(query, request.FiltrosDinamicos, x => x.IdJson);
 
         return query;
+    }
+
+    /// <summary>
+    /// Agrega la consulta base con GROUP BY y estadísticas (misma lógica que el proveedor):
+    /// COUNT(*) AS NUMERO_VENTAS, COUNT(CASE WHEN CATEGORIA = '0-2 CUOTAS'...) AS NUMERO_CANCELACIONES_CON_0_2, etc.
+    /// </summary>
+    private static IQueryable<CancelacionesVendedorAgregado> ConstruirQueryCancelacionesVendedorAgregada(
+        IQueryable<AlertaCancelacionAsesor> queryBase)
+    {
+        return queryBase
+            .GroupBy(x => new
+            {
+                x.IdSponsor,
+                x.Sponsor,
+                x.IdPlan,
+                x.Plan,
+                x.IdGrupoProducto,
+                x.GrupoProducto,
+                x.IdVendedor,
+                x.IdentificacionVendedor,
+                x.NombreVendedor,
+                x.IdSucursal,
+                x.Sucursal,
+                x.IdJson,
+                x.DescripcionJson
+            })
+            .Select(g => new CancelacionesVendedorAgregado
+            {
+                GrupoProducto = g.Key.GrupoProducto,
+                Plan = g.Key.Plan,
+                IdentificacionVendedor = g.Key.IdentificacionVendedor,
+                NombreVendedor = g.Key.NombreVendedor,
+                Sucursal = g.Key.Sucursal,
+                DescripcionJson = g.Key.DescripcionJson,
+                NumeroVentas = g.Count(),
+                NumeroCancelacionesCon02 = g.Count(x => x.CategoriaCancelacion == Categoria0_2),
+                NumeroCancelacionesCon3Mas = g.Count(x => x.CategoriaCancelacion == Categoria3Mas)
+            });
+    }
+
+    /// <summary>
+    /// Resultado de la agregación por vendedor (GROUP BY); los porcentajes se calculan después.
+    /// </summary>
+    [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Usado por proyección EF Core")]
+    private sealed class CancelacionesVendedorAgregado
+    {
+        public string? GrupoProducto { get; set; }
+        public string? Plan { get; set; }
+        public string? IdentificacionVendedor { get; set; }
+        public string? NombreVendedor { get; set; }
+        public string? Sucursal { get; set; }
+        public string? DescripcionJson { get; set; }
+        public int NumeroVentas { get; set; }
+        public int NumeroCancelacionesCon02 { get; set; }
+        public int NumeroCancelacionesCon3Mas { get; set; }
+    }
+
+    /// <summary>
+    /// Mapea una fila agregada a DTO y calcula los porcentajes (misma lógica que el proveedor:
+    /// si total > 0 entonces ROUND(count*100/total, 2)% sino '0%').
+    /// </summary>
+    private static ReporteAlertasCancelacionesVendedorItemDto MapearAgregadoAVendedorDto(CancelacionesVendedorAgregado x)
+    {
+        var total = x.NumeroVentas;
+        var porcentaje02Str = total > 0
+            ? $"{Math.Round(x.NumeroCancelacionesCon02 * 100.0 / total, 2)}%"
+            : "0%";
+        var porcentaje3MasStr = total > 0
+            ? $"{Math.Round(x.NumeroCancelacionesCon3Mas * 100.0 / total, 2)}%"
+            : "0%";
+
+        var dto = new ReporteAlertasCancelacionesVendedorItemDto
+        {
+            GrupoProducto = x.GrupoProducto,
+            // La tabla no expone PRODUCTO; se usa GrupoProducto para que la columna no quede vacía en el reporte
+            Producto = x.GrupoProducto,
+            Plan = x.Plan,
+            IdentificacionVendedor = x.IdentificacionVendedor,
+            NombreVendedor = x.NombreVendedor,
+            Sucursal = x.Sucursal,
+            NumVentas = x.NumeroVentas,
+            CancelacionesCuota02 = x.NumeroCancelacionesCon02,
+            CancelacionesCuota3Mas = x.NumeroCancelacionesCon3Mas,
+            PorcentajeCancelacionesCuota02 = ParsearPorcentaje(porcentaje02Str),
+            PorcentajeCancelacionesCuota3Mas = ParsearPorcentaje(porcentaje3MasStr)
+        };
+
+        if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
+        {
+            dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, null);
+            dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(x.DescripcionJson, null);
+        }
+
+        return dto;
     }
 
     /// <summary>

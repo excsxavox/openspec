@@ -123,6 +123,9 @@ public class BulkLoadRealtimeControllerPruebasUnitarias
             null,
             null,
             null);
+        var notification = new BulkLoadJobNotificationDto(
+            TipoEvento: "evento_desconocido",
+            JobId: "job-1");
 
         var resultado = await _controlador.Notificar(notification);
 
@@ -137,8 +140,10 @@ public class BulkLoadRealtimeControllerPruebasUnitarias
     public async Task Notificar_CuandoServicioLanzaExcepcion_DeberiaRetornarStatusCode500()
     {
         var notification = new BulkLoadJobNotificationDto(
-            "progreso",
-            "job-1",
+            
+            TipoEvento: "progreso",
+           
+            JobId: "job-1",
             null,
             null,
             null,

@@ -17,12 +17,14 @@ namespace SaludSa.Usuarios.Api.Grpc;
 /// <param name="ObtenerZonaPorId">Caso de uso para obtener zona por ID.</param>
 /// <param name="ObtenerZonaPorIdAffinity">Caso de uso para obtener zona por IdAffinity.</param>
 /// <param name="ObtenerContextoZonaUsuario">Caso de uso para obtener contexto de zona del usuario (jerarquía ventas).</param>
+/// <param name="ObtenerIdsLugaresIncluyendoHijos">Caso de uso para obtener lugar y sus hijos (filtro ventas por lugar).</param>
 public record DependenciasLugarYZonaGrpc(
     IObtenerLugarPorIdCasoDeUso ObtenerLugarPorId,
     IObtenerLugarPorIdAffinityCasoDeUso ObtenerLugarPorIdAffinity,
     IObtenerZonaPorIdCasoDeUso ObtenerZonaPorId,
     IObtenerZonaPorIdAffinityCasoDeUso ObtenerZonaPorIdAffinity,
-    IObtenerContextoZonaUsuarioCasoDeUso ObtenerContextoZonaUsuario);
+    IObtenerContextoZonaUsuarioCasoDeUso ObtenerContextoZonaUsuario,
+    IObtenerIdsLugaresIncluyendoHijosCasoDeUso ObtenerIdsLugaresIncluyendoHijos);
 
 /// <summary>
 /// Implementación del servicio gRPC de Usuarios
@@ -39,6 +41,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     private readonly IObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
     private readonly IObtenerZonaPorIdAffinityCasoDeUso _obtenerZonaPorIdAffinityCasoDeUso;
     private readonly IObtenerContextoZonaUsuarioCasoDeUso _obtenerContextoZonaUsuarioCasoDeUso;
+    private readonly IObtenerIdsLugaresIncluyendoHijosCasoDeUso _obtenerIdsLugaresIncluyendoHijosCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -61,6 +64,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         _obtenerZonaPorIdCasoDeUso = dependenciasLugarYZona.ObtenerZonaPorId;
         _obtenerZonaPorIdAffinityCasoDeUso = dependenciasLugarYZona.ObtenerZonaPorIdAffinity;
         _obtenerContextoZonaUsuarioCasoDeUso = dependenciasLugarYZona.ObtenerContextoZonaUsuario;
+        _obtenerIdsLugaresIncluyendoHijosCasoDeUso = dependenciasLugarYZona.ObtenerIdsLugaresIncluyendoHijos;
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -304,12 +308,39 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 IgnorarZonificacion = resultado.IgnorarZonificacion
             };
             respuesta.IdsZonasVisibles.AddRange(resultado.IdsZonasVisibles.Select(g => g.ToString()));
+            // Enviar siempre la lista de lugares visibles (aunque vacía) para que Ventas aplique el filtro por lugar de forma consistente
+            if (resultado.IdsLugaresVisibles != null)
+            {
+                respuesta.IdsLugaresVisibles.AddRange(resultado.IdsLugaresVisibles.Select(g => g.ToString()));
+            }
             return respuesta;
         }
         catch (Exception ex)
         {
             throw new RpcException(new Status(StatusCode.Internal, ex.Message));
         }
+    }
+
+    /// <inheritdoc />
+    public override async Task<UsuariosGrpc.ObtenerIdsLugaresIncluyendoHijosRespuesta> ObtenerIdsLugaresIncluyendoHijos(
+        UsuariosGrpc.ObtenerIdsLugaresIncluyendoHijosSolicitud request,
+        ServerCallContext context)
+    {
+        if (!Guid.TryParse(request.IdLugar, out var idLugar))
+        {
+            return new UsuariosGrpc.ObtenerIdsLugaresIncluyendoHijosRespuesta();
+        }
+
+        Guid? idCompania = null;
+        if (!string.IsNullOrWhiteSpace(request.IdCompania) && Guid.TryParse(request.IdCompania, out var idCompaniaParsed))
+        {
+            idCompania = idCompaniaParsed;
+        }
+
+        var ids = await _obtenerIdsLugaresIncluyendoHijosCasoDeUso.EjecutarAsync(idLugar, idCompania, context.CancellationToken);
+        var respuesta = new UsuariosGrpc.ObtenerIdsLugaresIncluyendoHijosRespuesta();
+        respuesta.IdsLugares.AddRange(ids.Select(g => g.ToString()));
+        return respuesta;
     }
 
     /// <summary>

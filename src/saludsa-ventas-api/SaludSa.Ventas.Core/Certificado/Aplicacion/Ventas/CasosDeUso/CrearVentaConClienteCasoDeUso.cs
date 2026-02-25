@@ -1101,6 +1101,30 @@ public class CrearVentaConClienteCasoDeUso
                 request, intervinienteExistentePorDatos, usuarioAuditoria, cancellationToken);
         }
 
+        // Si hay número de identificación, comprobar si existe un interviniente inactivo (soft-deleted)
+        // con el mismo IdCompania + NumeroIdentificacion para reactivarlo y evitar violar el índice único
+        if (!string.IsNullOrWhiteSpace(requestConValoresPorDefecto.NumeroIdentificacion))
+        {
+            var intervinienteInactivo = await _intervinienteRepositorio
+                .ObtenerPorNumeroIdentificacionYCompaniaIncluyendoInactivosAsync(
+                    requestConValoresPorDefecto.NumeroIdentificacion.Trim(),
+                    idCompania,
+                    cancellationToken);
+
+            if (intervinienteInactivo != null && !intervinienteInactivo.Activo)
+            {
+                var intervinienteConTracking = await _intervinienteRepositorio.ObtenerPorIdConTrackingAsync(
+                    intervinienteInactivo.IdIntervinientes, cancellationToken);
+
+                if (intervinienteConTracking != null)
+                {
+                    intervinienteConTracking.MarcarReactivacion(usuarioAuditoria);
+                    return await ActualizarIntervinienteExistenteAsync(
+                        request, intervinienteConTracking, usuarioAuditoria, cancellationToken);
+                }
+            }
+        }
+
         return await CrearNuevoIntervinienteAsync(
             requestConValoresPorDefecto, idCompania, usuarioAuditoria, cancellationToken);
     }
@@ -1253,17 +1277,22 @@ public class CrearVentaConClienteCasoDeUso
     }
 
     /// <summary>
-    /// Busca interviniente por número de identificación
+    /// Busca interviniente por número de identificación en la compañía indicada.
+    /// Debe filtrar por IdCompania para evitar duplicados: el mismo número puede existir en otra compañía;
+    /// en ese caso se debe crear un interviniente nuevo para esta compañía, no reutilizar el de la otra.
     /// </summary>
     private async Task<Interviniente?> BuscarPorNumeroIdentificacionAsync(
         string numeroIdentificacion,
         Guid idCompania,
         CancellationToken cancellationToken)
     {
-        var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-            numeroIdentificacion, cancellationToken);
+        var filtros = new ConsultarIntervinientesFiltros(
+            IdCompania: idCompania,
+            NumeroIdentificacion: numeroIdentificacion.Trim());
+        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
+        var interviniente = intervinientes.FirstOrDefault();
 
-        if (interviniente != null && interviniente.Activo && interviniente.IdCompania == idCompania)
+        if (interviniente != null && interviniente.Activo)
         {
             return interviniente;
         }

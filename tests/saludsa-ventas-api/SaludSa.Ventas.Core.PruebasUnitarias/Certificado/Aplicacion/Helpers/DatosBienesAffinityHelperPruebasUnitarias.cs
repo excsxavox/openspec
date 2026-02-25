@@ -231,15 +231,15 @@ public class DatosBienesAffinityHelperPruebasUnitarias
         var dto = new InmuebleDto(
             IdInmuebles: Guid.NewGuid(),
             IdVentas: Guid.NewGuid(),
-            IdCatTipoBien: "",
-            IdCatProvincia: "",
-            IdCatCiudad: "",
-            CallePrincipal: "Av. 10",
-            CalleSecundaria: null,
-            Sector: "Norte",
+            IdCatTipoBien: "TB",
+            IdCatProvincia: "P",
+            IdCatCiudad: "C",
+            CallePrincipal: "Calle",
+            CalleSecundaria: "Sec",
+            Sector: "Sector",
             NombreConjunto: null,
             NumeroManzana: null,
-            NumeroCasa: "45",
+            NumeroCasa: "10",
             Numeracion: null,
             AnioConstruccion: null,
             NumeroPisos: null,
@@ -256,6 +256,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
             UsuarioCreacion: null,
             UsuarioModificacion: null,
             UsuarioEliminacion: null);
+
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionCompletaDesdeDto(dto);
         Assert.Equal("AV. 10 Y 45 Y NORTE", resultado);
     }
