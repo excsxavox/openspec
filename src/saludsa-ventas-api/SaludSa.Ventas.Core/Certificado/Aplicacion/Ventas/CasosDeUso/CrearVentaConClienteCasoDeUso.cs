@@ -1101,6 +1101,30 @@ public class CrearVentaConClienteCasoDeUso
                 request, intervinienteExistentePorDatos, usuarioAuditoria, cancellationToken);
         }
 
+        // Si hay número de identificación, comprobar si existe un interviniente inactivo (soft-deleted)
+        // con el mismo IdCompania + NumeroIdentificacion para reactivarlo y evitar violar el índice único
+        if (!string.IsNullOrWhiteSpace(requestConValoresPorDefecto.NumeroIdentificacion))
+        {
+            var intervinienteInactivo = await _intervinienteRepositorio
+                .ObtenerPorNumeroIdentificacionYCompaniaIncluyendoInactivosAsync(
+                    requestConValoresPorDefecto.NumeroIdentificacion.Trim(),
+                    idCompania,
+                    cancellationToken);
+
+            if (intervinienteInactivo != null && !intervinienteInactivo.Activo)
+            {
+                var intervinienteConTracking = await _intervinienteRepositorio.ObtenerPorIdConTrackingAsync(
+                    intervinienteInactivo.IdIntervinientes, cancellationToken);
+
+                if (intervinienteConTracking != null)
+                {
+                    intervinienteConTracking.MarcarReactivacion(usuarioAuditoria);
+                    return await ActualizarIntervinienteExistenteAsync(
+                        request, intervinienteConTracking, usuarioAuditoria, cancellationToken);
+                }
+            }
+        }
+
         return await CrearNuevoIntervinienteAsync(
             requestConValoresPorDefecto, idCompania, usuarioAuditoria, cancellationToken);
     }
