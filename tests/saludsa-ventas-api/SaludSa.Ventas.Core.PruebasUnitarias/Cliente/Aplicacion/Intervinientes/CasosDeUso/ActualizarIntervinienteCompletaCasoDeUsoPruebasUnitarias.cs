@@ -72,6 +72,7 @@ public class ActualizarIntervinienteCompletaCasoDeUsoPruebasUnitarias
         var idIntervinienteInexistente = Guid.NewGuid();
         var options = new DbContextOptionsBuilder<VentasDbContext>()
             .UseInMemoryDatabase("ActualizarInterviniente_" + Guid.NewGuid().ToString("N"))
+            .ConfigureWarnings(w => w.Ignore(new Microsoft.Extensions.Logging.EventId(30000, "TransactionIgnoredWarning")))
             .Options;
         await using var context = new VentasDbContext(options);
 
