@@ -66,9 +66,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
             return new ContextoZonaUsuarioDto(Guid.Empty, true, Array.Empty<Guid>(), ignorarZonificacion, IdsLugaresVisibles: null);
         }
 
-        var usuario = await _usuarioRepositorio.ObtenerPorIdAsync(idUsuario, cancellationToken);
-        var idCompania = usuario?.IdCompania;
-
         var idZona = usuarioZona.IdZona;
         var hijos = await _jerarquiaZonaRepositorio.ObtenerHijosAsync(idZona, cancellationToken);
         var esUltimoNivel = hijos == null || hijos.Count == 0;
