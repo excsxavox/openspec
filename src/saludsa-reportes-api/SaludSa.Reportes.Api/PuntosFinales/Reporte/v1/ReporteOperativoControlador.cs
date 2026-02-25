@@ -179,6 +179,12 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     {
         try
         {
+            if (request == null)
+            {
+                _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaValidacionFallida(ReporteAlertas, "null", null, null, "El request es requerido"), cancellationToken);
+                return this.BadRequest("El request es requerido");
+            }
+
             request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync("Alertas" + request.TipoReporte.ToString(), cancellationToken: cancellationToken) };
             LoggerEventGrid.Info("Exportación de reporte de alertas unificado iniciada", new Dictionary<string, string>
             {

@@ -114,6 +114,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         public DateTime? FechaCancelacion { get; set; }
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }
+        public string? Sucursal { get; set; }
         public string? DescripcionJson { get; set; }
         public string? FechaUltimaDevolucion { get; set; }
     }
@@ -493,6 +494,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -563,6 +565,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -867,8 +870,8 @@ public class AlertasRepositorio : IAlertasRepositorio
         var dto = new ReporteAlertasCancelacionesVendedorItemDto
         {
             GrupoProducto = x.GrupoProducto,
-            // La tabla no expone PRODUCTO; se usa GrupoProducto para que la columna no quede vacía en el reporte
-            Producto = x.GrupoProducto,
+            // La tabla no expone PRODUCTO; se incluye el campo en el reporte aunque venga vacío
+            Producto = null,
             Plan = x.Plan,
             IdentificacionVendedor = x.IdentificacionVendedor,
             NombreVendedor = x.NombreVendedor,
@@ -1121,6 +1124,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FechaCancelacion = x.FechaCancelacion,
                 IdentificacionVendedor = x.IdentificacionVendedor,
                 NombreVendedor = x.NombreVendedor,
+                Sucursal = x.Sucursal,
                 DescripcionJson = x.DescripcionJson,
                 FechaUltimaDevolucion = x.FechaUltimaDevolucion
             })
@@ -1146,6 +1150,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
             IdentificacionVendedor = x.IdentificacionVendedor,
             NombreVendedor = x.NombreVendedor,
+            Sucursal = x.Sucursal,
             FechaUltimaDevolucion = x.FechaUltimaDevolucion // Mantener como string ya que viene en formato "2020-08-21 (2)"
         };
 
