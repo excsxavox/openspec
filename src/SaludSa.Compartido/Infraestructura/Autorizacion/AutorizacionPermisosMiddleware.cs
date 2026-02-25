@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -35,129 +36,193 @@ public class AutorizacionPermisosMiddleware
     }
 
     /// <summary>
-    /// Invoca el middleware
+    /// Invoca el middleware.
     /// </summary>
     public async Task InvokeAsync(HttpContext context)
     {
         var path = context.Request.Path.Value?.ToLower() ?? "";
-        var metodoHttp = context.Request.Method;
-        
-        // Si el middleware está deshabilitado, continuar sin validar
+
+        if (DebeOmitirValidacion(path))
+        {
+            await InvocarSiguienteConManejoExcepcionesAsync(context);
+            return;
+        }
+
+        if (!UsuarioEstaAutenticado(context))
+        {
+            context.Response.StatusCode = 401;
+            await ResponderNoAutorizadoAsync(context, 401, "Usuario no autenticado", "NO_AUTENTICADO");
+            return;
+        }
+
+        var token = await IntentarObtenerTokenAsync(context, path);
+        if (token == null)
+        {
+            return;
+        }
+
+        var resultado = await ValidarAccesoGrpcAsync(context, token);
+        if (resultado == null)
+        {
+            return;
+        }
+
+        if (!resultado.Permitido)
+        {
+            await ResponderAccesoDenegadoAsync(context, resultado);
+            return;
+        }
+
+        await InvocarSiguienteConManejoExcepcionesAsync(context);
+    }
+
+    /// <summary>
+    /// Indica si la petición debe omitir la validación de permisos (middleware deshabilitado o ruta pública).
+    /// </summary>
+    private bool DebeOmitirValidacion(string path)
+    {
         if (!_opciones.Habilitado)
         {
-            await _next(context);
-            return;
+            return true;
         }
+        return EsRutaPublica(path);
+    }
 
-        // Rutas que NO requieren validación de permisos
-        if (EsRutaPublica(path))
-        {
-            await _next(context);
-            return;
-        }
+    private static bool UsuarioEstaAutenticado(HttpContext context)
+    {
+        return context.User?.Identity?.IsAuthenticated == true;
+    }
 
-        // Verificar que el usuario esté autenticado (debe haber pasado por AutenticacionJwtMiddleware)
-        if (context.User?.Identity?.IsAuthenticated != true)
-        {
-            // Si no está autenticado, el AutenticacionJwtMiddleware ya debería haber manejado esto
-            // Pero por seguridad, retornamos 401
-            context.Response.StatusCode = 401;
-            await ResponderNoAutorizadoAsync(
-                context,
-                "Usuario no autenticado",
-                "NO_AUTENTICADO");
-            return;
-        }
-
+    /// <summary>
+    /// Intenta extraer el token del header Authorization. Si falla, responde 401 y devuelve null.
+    /// </summary>
+    private async Task<string?> IntentarObtenerTokenAsync(HttpContext context, string path)
+    {
         try
         {
-            // Extraer token del header Authorization
-            var token = ExtraerToken(context);
-            if (string.IsNullOrWhiteSpace(token))
+            var t = ExtraerToken(context);
+            if (string.IsNullOrWhiteSpace(t))
             {
                 context.Response.StatusCode = 401;
-                await ResponderNoAutorizadoAsync(
-                    context,
-                    "Token de autenticación requerido",
-                    "TOKEN_REQUERIDO");
-                return;
+                await ResponderNoAutorizadoAsync(context, 401, "Token de autenticación requerido", "TOKEN_REQUERIDO");
+                return null;
             }
-
-            var rutaApi = context.Request.Path.Value ?? "";
-
-            // Obtener cliente gRPC de Autenticacion API
-            var clienteAutenticacion = context.RequestServices.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.AutenticacionGrpcClient>();
-
-            // Validar acceso completo (token + sesión + permisos) llamando solo a Autenticacion API
-            var resultado = await clienteAutenticacion.ValidarAccesoAsync(
-                token,
-                rutaApi,
-                metodoHttp,
-                context.RequestAborted);
-
-            if (!resultado.Permitido)
-            {
-                var idUsuarioLog = resultado.IdUsuario?.ToString() ?? "desconocido";
-                _logger.Warning(
-                    $"Acceso denegado para usuario {idUsuarioLog} a ruta {rutaApi}",
-                    new Dictionary<string, string>
-                    {
-                        { "IdUsuario", idUsuarioLog },
-                        { "RutaApi", rutaApi },
-                        { "MetodoHttp", metodoHttp },
-                        { "Mensaje", resultado.Mensaje ?? "Sin permiso" },
-                        { "CodigoError", resultado.CodigoError }
-                    });
-
-                // Determinar código de estado según el tipo de error
-                var statusCode = resultado.CodigoError switch
-                {
-                    "TOKEN_INVALIDO" => 401,
-                    "SESION_INACTIVA" => 401,
-                    "PERMISO_DENEGADO" => 403,
-                    _ => 403
-                };
-
-                context.Response.StatusCode = statusCode;
-                await ResponderNoAutorizadoAsync(
-                    context,
-                    resultado.Mensaje ?? "No tiene permiso para acceder a este recurso",
-                    resultado.CodigoError);
-                return;
-            }
-
-            // Permiso válido, continuar con la petición
-            await _next(context);
+            return t;
         }
         catch (UnauthorizedAccessException ex)
         {
             _logger.Warning(
-                $"Error al extraer ID de usuario del token en petición a: {path}",
-                new Dictionary<string, string>
-                {
-                    { "Excepcion", ex.Message },
-                    { "Path", path }
-                });
+                $"Error al extraer token en petición a: {path}",
+                new Dictionary<string, string> { { "Excepcion", ex.Message }, { "Path", path } });
             context.Response.StatusCode = 401;
-            await ResponderNoAutorizadoAsync(
-                context,
-                "Token inválido o usuario no identificado",
-                "TOKEN_INVALIDO");
+            await ResponderNoAutorizadoAsync(context, 401, "Token inválido o usuario no identificado", "TOKEN_INVALIDO");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Llama al servicio gRPC de autenticación para validar acceso. Si falla la llamada, responde 503 y devuelve null.
+    /// </summary>
+    private async Task<ResultadoValidacionAcceso?> ValidarAccesoGrpcAsync(HttpContext context, string token)
+    {
+        try
+        {
+            var cliente = context.RequestServices.GetRequiredService<AutenticacionGrpcClient>();
+            var rutaApi = context.Request.Path.Value ?? "";
+            var metodoHttp = context.Request.Method;
+            return await cliente.ValidarAccesoAsync(token, rutaApi, metodoHttp, context.RequestAborted);
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                $"Error al validar permisos para petición {context.Request.Method} a: {path}",
-                ex);
-
-            // En caso de error, por seguridad denegamos el acceso
-            // (podría cambiarse a permitir si se prefiere fallar abierto)
-            context.Response.StatusCode = 500;
+            _logger.Error($"Error al validar permisos para petición {context.Request.Method} a: {context.Request.Path.Value ?? ""}", ex);
+            context.Response.StatusCode = 503;
             await ResponderNoAutorizadoAsync(
                 context,
-                "Error interno al validar permisos",
-                "ERROR_VALIDACION",
-                ex.Message);
+                503,
+                "Servicio de autenticación no disponible. Error interno al validar permisos.",
+                "ERROR_VALIDACION");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Responde con acceso denegado según el resultado de la validación (401, 403 o 503).
+    /// </summary>
+    private async Task ResponderAccesoDenegadoAsync(HttpContext context, ResultadoValidacionAcceso resultado)
+    {
+        var rutaApi = context.Request.Path.Value ?? "";
+        var metodoHttp = context.Request.Method;
+        var idUsuarioLog = resultado.IdUsuario?.ToString() ?? "desconocido";
+        _logger.Warning(
+            $"Acceso denegado para usuario {idUsuarioLog} a ruta {rutaApi}",
+            new Dictionary<string, string>
+            {
+                { "IdUsuario", idUsuarioLog },
+                { "RutaApi", rutaApi },
+                { "MetodoHttp", metodoHttp },
+                { "Mensaje", resultado.Mensaje ?? "Sin permiso" },
+                { "CodigoError", resultado.CodigoError ?? "" }
+            });
+
+        var statusCode = MapearCodigoErrorAHttp(resultado.CodigoError);
+        var mensaje = ObtenerMensajeAccesoDenegado(resultado);
+        context.Response.StatusCode = statusCode;
+        await ResponderNoAutorizadoAsync(context, statusCode, mensaje, resultado.CodigoError ?? "PERMISO_DENEGADO");
+    }
+
+    private static int MapearCodigoErrorAHttp(string? codigoError)
+    {
+        return codigoError switch
+        {
+            "TOKEN_INVALIDO" => 401,
+            "SESION_INACTIVA" => 401,
+            "PERMISO_DENEGADO" => 403,
+            "ERROR_VALIDACION" => 503,
+            "ERROR_INESPERADO" => 503,
+            _ => 403
+        };
+    }
+
+    private static string ObtenerMensajeAccesoDenegado(ResultadoValidacionAcceso resultado)
+    {
+        return resultado.CodigoError switch
+        {
+            "ERROR_VALIDACION" => "Servicio de autenticación no disponible. No se pudo validar permisos.",
+            "ERROR_INESPERADO" => "Servicio de autenticación no disponible. Error inesperado al validar permisos.",
+            _ => resultado.Mensaje ?? "No tiene permiso para acceder a este recurso"
+        };
+    }
+
+    /// <summary>
+    /// Invoca el siguiente middleware/controlador y captura excepciones devolviendo el formato estándar de la API.
+    /// </summary>
+    private async Task InvocarSiguienteConManejoExcepcionesAsync(HttpContext context)
+    {
+        try
+        {
+            await _next(context);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Excepción no controlada en {context.Request.Method} {context.Request.Path}", ex);
+
+            if (context.Response.HasStarted)
+            {
+                throw;
+            }
+
+            context.Response.Clear();
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            context.Response.ContentType = "application/json; charset=utf-8";
+
+            var detalle = new List<string> { context.TraceIdentifier, ex.Message, ex.GetType().Name };
+            var respuesta = RespuestaApi.Error(
+                StatusCodes.Status500InternalServerError,
+                ex.Message,
+                detalle);
+
+            var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+            await context.Response.WriteAsJsonAsync(respuesta, jsonOptions);
         }
     }
 
@@ -240,21 +305,20 @@ public class AutorizacionPermisosMiddleware
     /// <summary>
     /// Responde con error de autorización.
     /// </summary>
-    /// <param name="context">Contexto HTTP.</param>
-    /// <param name="mensaje">Mensaje de negocio.</param>
-    /// <param name="codigo">Código de error (p. ej. ERROR_VALIDACION).</param>
-    /// <param name="descripcion">Descripción técnica opcional (p. ej. mensaje de excepción).</param>
+    /// <param name="context">Contexto HTTP</param>
+    /// <param name="codigoHttp">Código HTTP y código en el cuerpo (401, 403, 503)</param>
+    /// <param name="mensaje">Mensaje para el usuario</param>
+    /// <param name="codigoError">Código de error (TOKEN_INVALIDO, PERMISO_DENEGADO, etc.)</param>
     private static Task ResponderNoAutorizadoAsync(
         HttpContext context,
+        int codigoHttp,
         string mensaje,
-        string codigo,
-        string? descripcion = null)
+        string codigoError)
     {
-        var detalle = new List<string> { codigo, context.TraceIdentifier };
-        var respuesta = descripcion != null
-            ? RespuestaApi.Error(403, mensaje, detalle, descripcion)
-            : RespuestaApi.Error(403, mensaje, detalle);
-        return context.Response.WriteAsJsonAsync(respuesta);
+        return context.Response.WriteAsJsonAsync(RespuestaApi.Error(
+            codigoHttp,
+            mensaje,
+            new List<string> { codigoError, context.TraceIdentifier }));
     }
 }
 
