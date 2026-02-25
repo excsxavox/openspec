@@ -310,13 +310,9 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 return Enumerable.Empty<ProductoClienteDominio>();
             }
 
-            var filtros = new ConsultarVentasFiltros(IdCliente: idClienteConsulta.Value);
+            // SoloVentasActivas = soloActivos: cuando soloActivos es false, el repositorio no aplica WHERE Activo = 1 (devuelve activas e inactivas)
+            var filtros = new ConsultarVentasFiltros(IdCliente: idClienteConsulta.Value, SoloVentasActivas: soloActivos);
             var ventas = await _repositorios.VentaRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
-
-            if (soloActivos)
-            {
-                ventas = ventas.Where(v => v.Activo).ToList();
-            }
 
             var productos = await ConstruirProductosDesdeVentasAsync(
                 ventas, idClienteConsulta.Value, cancellationToken);

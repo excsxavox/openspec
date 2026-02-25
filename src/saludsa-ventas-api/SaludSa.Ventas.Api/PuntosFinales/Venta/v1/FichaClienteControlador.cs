@@ -182,13 +182,12 @@ public class FichaClienteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene los productos (planes/pólizas) de un cliente
+    /// Obtiene los productos (planes/pólizas) de un cliente, activos e inactivos.
     /// </summary>
     /// <param name="numeroIdentificacion">Número de identificación del cliente (opcional)</param>
     /// <param name="idCliente">ID del cliente (opcional, alternativa a numeroIdentificacion)</param>
-    /// <param name="soloActivos">Solo productos activos (default: false)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de productos del cliente</returns>
+    /// <returns>Lista de productos del cliente (activos e inactivos)</returns>
     [HttpGet("productos")]
     [ProducesResponseType(typeof(RespuestaApi<ConsultarProductosClienteResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
@@ -196,29 +195,27 @@ public class FichaClienteControlador : ControllerBase
     public async Task<IActionResult> ObtenerProductosCliente(
         [FromQuery] string? numeroIdentificacion = null,
         [FromQuery] Guid? idCliente = null,
-        [FromQuery] bool soloActivos = false,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _loggerEventGrid.Info("Consulta de productos del cliente", new Dictionary<string, string>
+            _loggerEventGrid.Info("Consulta de productos del cliente (activos e inactivos)", new Dictionary<string, string>
             {
                 { ClaveLogAccion, "ObtenerProductosCliente" },
                 { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
-                { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
-                { "SoloActivos", soloActivos.ToString() }
+                { ClaveLogIdCliente, idCliente?.ToString() ?? "null" }
             });
             // Validar que al menos uno de los parámetros esté presente
             if (string.IsNullOrWhiteSpace(numeroIdentificacion) && !idCliente.HasValue)
             {
                 return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente");
             }
-            // Crear request para consultar productos (con cache automático)
+            // Crear request para consultar productos (activos e inactivos, con cache automático)
             var request = new ConsultarProductosClienteRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
                 IdCliente = idCliente,
-                SoloActivos = soloActivos
+                SoloActivos = false
             };
             // Ejecutar consulta con cache (el cache se maneja automáticamente en el caso de uso)
             // El cache evita saturación de consultas a BD y servicios externos

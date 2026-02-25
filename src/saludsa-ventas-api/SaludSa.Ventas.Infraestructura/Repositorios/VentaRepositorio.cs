@@ -139,9 +139,12 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            var query = _context.Ventas
-                .AsNoTracking()
-                .Where(v => v.Activo);
+            var query = _context.Ventas.AsNoTracking();
+
+            if (filtros.SoloVentasActivas)
+            {
+                query = query.Where(v => v.Activo);
+            }
 
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
@@ -250,9 +253,12 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            var query = _context.Ventas
-                .AsNoTracking()
-                .Where(v => v.Activo);
+            var query = _context.Ventas.AsNoTracking();
+
+            if (filtros.SoloVentasActivas)
+            {
+                query = query.Where(v => v.Activo);
+            }
 
             // Aplicar filtros antes de cualquier operación costosa
             query = AplicarFiltros(query, filtros);

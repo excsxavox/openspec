@@ -466,43 +466,26 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     #region EjecutarAsync - Con SoloActivos
 
     [Fact]
-    public async Task EjecutarAsync_ConSoloActivosTrue_DeberiaFiltrarSoloActivos()
+    public async Task EjecutarAsync_ConSoloActivosTrue_DeberiaPasarSoloVentasActivasTrueAlRepositorio()
     {
+        var idCliente = Guid.NewGuid();
         var request = new ConsultarProductosClienteRequest
         {
-            IdCliente = Guid.NewGuid(),
+            IdCliente = idCliente,
             SoloActivos = true
         };
-
-        var ventaActiva = new Venta { IdVentas = Guid.NewGuid() };
-        ventaActiva.MarcarCreacion("test");
-        
-        var ventaInactiva = new Venta { IdVentas = Guid.NewGuid() };
-        ventaInactiva.MarcarCreacion("test");
-        ventaInactiva.MarcarEliminacion("test");
-        
-        var ventas = new List<Venta> { ventaActiva, ventaInactiva };
 
         var mockVentaRepositorio = new Mock<IVentaRepositorio>();
         mockVentaRepositorio
             .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ventas);
+            .ReturnsAsync(new List<Venta>());
 
-        var mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
-        mockDocumentoRepositorio
-            .Setup(r => r.ObtenerPorIdVentasAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Documento>());
-
-        var mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
-        var mockClienteRepositorio = new Mock<IClienteRepositorio>();
-
-        // RepositoriosProductosCliente properties are not virtual, so create a real instance
         var repositorios = new RepositoriosProductosCliente(
             mockVentaRepositorio.Object,
-            mockDocumentoRepositorio.Object,
-            mockIntervinienteRepositorio.Object,
-            mockClienteRepositorio.Object);
-        
+            new Mock<IDocumentoRepositorio>().Object,
+            new Mock<IIntervinienteRepositorio>().Object,
+            new Mock<IClienteRepositorio>().Object);
+
         var casoDeUso = new ConsultarProductosClienteCasoDeUso(
             repositorios,
             _mockServicioCatalogos.Object,
@@ -517,25 +500,72 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             .Setup(s => s.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ConsultarInfoClienteResponse
             {
-                DatosGenerales = new DatosGeneralesDto
-                {
-                    IdProvincia = "PICH",
-                    IdCiudad = "UIO"
-                }
+                DatosGenerales = new DatosGeneralesDto { IdProvincia = "PICH", IdCiudad = "UIO" }
             });
-
-        // ObtenerNombreProvinciaAsync and ObtenerNombreCiudadAsync are private methods in the use case
-        // They use ObtenerCatalogoCompletoAsync internally, so we mock that instead
         _mockServicioCatalogos
             .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((CatalogoCompleto?)null);
+
+        await casoDeUso.EjecutarAsync(request);
+
+        mockVentaRepositorio.Verify(
+            r => r.ConsultarTodosAsync(
+                It.Is<ConsultarVentasFiltros>(f => f.IdCliente == idCliente && f.SoloVentasActivas),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    /// <summary>
+    /// Cuando SoloActivos es false, el caso de uso debe pedir al repositorio ventas activas e inactivas (SoloVentasActivas = false).
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConSoloActivosFalse_DeberiaPasarSoloVentasActivasFalseAlRepositorio()
+    {
+        var idCliente = Guid.NewGuid();
+        var request = new ConsultarProductosClienteRequest
+        {
+            IdCliente = idCliente,
+            SoloActivos = false
+        };
+
+        var mockVentaRepositorio = new Mock<IVentaRepositorio>();
+        mockVentaRepositorio
+            .Setup(r => r.ConsultarTodosAsync(It.IsAny<ConsultarVentasFiltros>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Venta>());
+
+        var repositorios = new RepositoriosProductosCliente(
+            mockVentaRepositorio.Object,
+            new Mock<IDocumentoRepositorio>().Object,
+            new Mock<IIntervinienteRepositorio>().Object,
+            new Mock<IClienteRepositorio>().Object);
+
+        var casoDeUso = new ConsultarProductosClienteCasoDeUso(
+            repositorios,
+            _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
+            _mockServicioDependientes.Object,
+            _mockServicioPagosInstalmentos.Object,
+            _mockConsultarInfoCliente.Object,
+            _mockLogger.Object,
+            _cache);
+
+        _mockConsultarInfoCliente
+            .Setup(s => s.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConsultarInfoClienteResponse
+            {
+                DatosGenerales = new DatosGeneralesDto { IdProvincia = "PICH", IdCiudad = "UIO" }
+            });
         _mockServicioCatalogos
-            .Setup(s => s.ObtenerPlanPorIdAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PlanDetalle { Nombre = "Plan Test" });
+            .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((CatalogoCompleto?)null);
 
-        var resultado = await casoDeUso.EjecutarAsync(request);
+        await casoDeUso.EjecutarAsync(request);
 
-        Assert.NotNull(resultado);
+        mockVentaRepositorio.Verify(
+            r => r.ConsultarTodosAsync(
+                It.Is<ConsultarVentasFiltros>(f => f.IdCliente == idCliente && !f.SoloVentasActivas),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     #endregion

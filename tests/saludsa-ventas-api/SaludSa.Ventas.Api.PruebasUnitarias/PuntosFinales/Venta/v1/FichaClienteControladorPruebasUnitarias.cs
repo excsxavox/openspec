@@ -179,7 +179,6 @@ public class FichaClienteControladorPruebasUnitarias
         var resultado = await _controlador.ObtenerProductosCliente(
             numeroIdentificacion: null,
             idCliente: null,
-            soloActivos: false,
             CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
@@ -201,13 +200,35 @@ public class FichaClienteControladorPruebasUnitarias
         var resultado = await _controlador.ObtenerProductosCliente(
             numeroIdentificacion: null,
             idCliente,
-            soloActivos: false,
             CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
         Assert.NotNull(ok.Value);
         _mockConsultarProductosCliente.Verify(
             x => x.EjecutarAsync(It.Is<ConsultarProductosClienteRequest>(r => r.IdCliente == idCliente),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    /// <summary>
+    /// Verifica que el endpoint siempre envía SoloActivos = false para obtener productos activos e inactivos.
+    /// </summary>
+    [Fact]
+    public async Task ObtenerProductosCliente_DeberiaInvocarCasoDeUsoConSoloActivosFalse()
+    {
+        var idCliente = Guid.NewGuid();
+        _mockConsultarProductosCliente
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarProductosClienteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConsultarProductosClienteResponse());
+
+        await _controlador.ObtenerProductosCliente(
+            numeroIdentificacion: null,
+            idCliente,
+            CancellationToken.None);
+
+        _mockConsultarProductosCliente.Verify(
+            x => x.EjecutarAsync(
+                It.Is<ConsultarProductosClienteRequest>(r => r.IdCliente == idCliente && r.SoloActivos == false),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
