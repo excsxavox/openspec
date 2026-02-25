@@ -48,7 +48,6 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
 
     [Fact]
     public async Task ConvertirCodigoProvinciaAIdAffinityAsync_ConCodigoNull_DeberiaRetornarNull()
-    public async Task ConvertirCodigoProvinciaAIdAffinityAsync_ConCodigoNull_DeberiaRetornarNull()
     {
         var mockGrpc = new Mock<DependenciasGrpcClientes>(
             new Mock<IUsuariosGrpcClient>().Object,
@@ -57,9 +56,6 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
         var servicio = new ConversionCodigosAffinityServicio(mockGrpc.Object, mockLogger.Object);
 
         var resultado = await servicio.ConvertirCodigoProvinciaAIdAffinityAsync(null!, CancellationToken.None);
-        var servicio = new ConversionCodigosAffinityServicio(CrearDependenciasGrpcClientes(), new Mock<ILoggerPort>().Object);
-
-        var resultado = await servicio.ConvertirCodigoProvinciaAIdAffinityAsync(null!);
 
         Assert.Null(resultado);
     }
@@ -83,10 +79,7 @@ public class ConversionCodigosAffinityServicioPruebasUnitarias
         var mockLogger = new Mock<ILoggerPort>();
         var servicio = new ConversionCodigosAffinityServicio(mockGrpc.Object, mockLogger.Object);
 
-        var resultado = await servicio.ConvertirCodigoProvinciaAIdAffinityAsync("", CancellationToken.None);
-        var servicio = new ConversionCodigosAffinityServicio(CrearDependenciasGrpcClientes(), new Mock<ILoggerPort>().Object);
-
-        var resultado = await servicio.ConvertirCodigoGeneroAIdAffinityAsync(null!);
+        var resultado = await servicio.ConvertirCodigoGeneroAIdAffinityAsync(null!, CancellationToken.None);
 
         Assert.Null(resultado);
     }
