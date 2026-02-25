@@ -44,20 +44,14 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         _cache = new MemoryCache(new MemoryCacheOptions());
     }
 
-    private static ConsultarProductosClienteCasoDeUso CrearCasoDeUso(
-        RepositoriosProductosCliente repositorios,
-        IServicioCatalogos servicioCatalogos,
-        IServicioUsuarios servicioUsuarios,
-        IServicioDependientes servicioDependientes,
-        IServicioPagosInstalmentos servicioPagos,
-        IConsultarInfoClienteCasoDeUso consultarInfoCliente,
-        ILoggerPort logger,
-        IMemoryCache cache)
+    private RepositoriosProductosCliente CrearRepositoriosProductosCliente() => _mockRepositorios.Object;
+
     private ConsultarProductosClienteCasoDeUso CrearCasoDeUso()
     {
         return new ConsultarProductosClienteCasoDeUso(
             _mockRepositorios.Object,
             _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
             _mockServicioPagosInstalmentos.Object,
             _mockConsultarInfoCliente.Object,
@@ -86,11 +80,11 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     [Fact]
     public void Constructor_ConServicioCatalogosNull_DeberiaLanzarArgumentNullException()
     {
-        var repos = CrearRepositoriosProductosCliente();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarProductosClienteCasoDeUso(
                 _mockRepositorios.Object,
                 null!,
+                _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
                 _mockServicioPagosInstalmentos.Object,
                 _mockConsultarInfoCliente.Object,
@@ -106,7 +100,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             new ConsultarProductosClienteCasoDeUso(
                 _mockRepositorios.Object,
                 _mockServicioCatalogos.Object,
-                repos,
+                _mockServicioUsuarios.Object,
                 null!,
                 _mockServicioPagosInstalmentos.Object,
                 _mockConsultarInfoCliente.Object,
@@ -122,8 +116,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             new ConsultarProductosClienteCasoDeUso(
                 _mockRepositorios.Object,
                 _mockServicioCatalogos.Object,
-                _mockServicioDependientes.Object,
                 _mockServicioUsuarios.Object,
+                _mockServicioDependientes.Object,
+                null!,
                 _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 _cache));
@@ -137,9 +132,10 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             new ConsultarProductosClienteCasoDeUso(
                 _mockRepositorios.Object,
                 _mockServicioCatalogos.Object,
+                _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
                 _mockServicioPagosInstalmentos.Object,
-                _mockConsultarInfoCliente.Object,
+                null!,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("consultarInfoClienteCasoDeUso", ex.ParamName);
@@ -148,11 +144,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
-        var repos = CrearRepositoriosProductosCliente();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarProductosClienteCasoDeUso(
                 _mockRepositorios.Object,
-                repos,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
@@ -166,17 +160,13 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     [Fact]
     public void Constructor_ConCacheNull_DeberiaLanzarArgumentNullException()
     {
-        var repos = CrearRepositoriosProductosCliente();
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarProductosClienteCasoDeUso(
-                repos,
                 _mockRepositorios.Object,
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
                 _mockServicioPagosInstalmentos.Object,
-                _mockConsultarInfoCliente.Object,
-                _mockServicioPagos.Object,
                 _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 null!));
@@ -193,20 +183,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         var casoDeUso = CrearCasoDeUso();
         var numeroIdentificacion = "1234567890";
 
-        // Act - No debe lanzar excepción
         casoDeUso.InvalidarCacheProductos(numeroIdentificacion);
-        var repos = CrearRepositoriosProductosCliente();
-        var casoDeUso = CrearCasoDeUso(
-            repos,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
-            _mockServicioDependientes.Object,
-            _mockServicioPagos.Object,
-            _mockConsultarInfoCliente.Object,
-            _mockLogger.Object,
-            _cache);
-
-        casoDeUso.InvalidarCacheProductos("1234567890");
 
         _mockLogger.Verify(
             l => l.Info(
@@ -220,15 +197,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     {
         var casoDeUso = CrearCasoDeUso();
         var idCliente = Guid.NewGuid();
-        var casoDeUso = CrearCasoDeUso(
-            repos,
-            _mockServicioCatalogos.Object,
-            _mockServicioUsuarios.Object,
-            _mockServicioDependientes.Object,
-            _mockServicioPagos.Object,
-            _mockConsultarInfoCliente.Object,
-            _mockLogger.Object,
-            _cache);
 
         casoDeUso.InvalidarCacheProductos(idCliente: idCliente);
 
