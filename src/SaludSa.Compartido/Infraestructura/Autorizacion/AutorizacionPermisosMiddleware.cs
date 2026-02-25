@@ -61,7 +61,7 @@ public class AutorizacionPermisosMiddleware
             return;
         }
 
-        var resultado = await ValidarAccesoGrpcAsync(context, token, path);
+        var resultado = await ValidarAccesoGrpcAsync(context, token);
         if (resultado == null)
         {
             return;
@@ -69,7 +69,7 @@ public class AutorizacionPermisosMiddleware
 
         if (!resultado.Permitido)
         {
-            await ResponderAccesoDenegadoAsync(context, resultado, path);
+            await ResponderAccesoDenegadoAsync(context, resultado);
             return;
         }
 
@@ -134,7 +134,7 @@ public class AutorizacionPermisosMiddleware
         }
         catch (Exception ex)
         {
-            _logger.Error($"Error al validar permisos para petición {context.Request.Method} a: {path}", ex);
+            _logger.Error($"Error al validar permisos para petición {context.Request.Method} a: {context.Request.Path.Value ?? ""}", ex);
             context.Response.StatusCode = 503;
             await ResponderNoAutorizadoAsync(
                 context,
@@ -148,7 +148,7 @@ public class AutorizacionPermisosMiddleware
     /// <summary>
     /// Responde con acceso denegado según el resultado de la validación (401, 403 o 503).
     /// </summary>
-    private async Task ResponderAccesoDenegadoAsync(HttpContext context, ResultadoValidacionAcceso resultado, string path)
+    private async Task ResponderAccesoDenegadoAsync(HttpContext context, ResultadoValidacionAcceso resultado)
     {
         var rutaApi = context.Request.Path.Value ?? "";
         var metodoHttp = context.Request.Method;
