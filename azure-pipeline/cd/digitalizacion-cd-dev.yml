@@ -1,0 +1,23 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'digitalizacion-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Digitalizacion API'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-digitalizacion-nexsa-dev'
+    appNameTest: 'app-digitalizacion-nexsa-test'
+    environmentDev: 'app-digitalizacion-nexsa-dev'
+    environmentTest: 'app-digitalizacion-nexsa-test'
+    enableDev: true
+    enableTest: false

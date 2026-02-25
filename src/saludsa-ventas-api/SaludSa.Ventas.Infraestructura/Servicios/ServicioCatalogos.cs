@@ -883,30 +883,28 @@ public class ServicioCatalogos : IServicioCatalogos
     {
         [System.Text.Json.Serialization.JsonPropertyName("plan_id")]
         public long Id { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("plan_name")]
         public string? Name { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("price")]
         public decimal Cost { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("image_code")]
         public string? ImageCode { get; set; }
-        
-        // Coverages puede venir como string HTML o como lista de objetos
-        // Usar JsonElement para manejar ambos casos dinámicamente
+
         [System.Text.Json.Serialization.JsonPropertyName("coverages")]
         public System.Text.Json.JsonElement? Coverages { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("is_content_covered")]
         public bool? IsContentCovered { get; set; }
-        
-        [System.Text.Json.Serialization.JsonPropertyName("is_content_covered ")] // Nota: La API puede tener un espacio extra
+
+        [System.Text.Json.Serialization.JsonPropertyName("is_content_covered ")]
         public bool? IsContentCoveredWithSpace { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("is_structure_covered")]
         public bool? IsStructureCovered { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("product_name")]
         public string? ProductName { get; set; }
         
@@ -924,19 +922,19 @@ public class ServicioCatalogos : IServicioCatalogos
     {
         [System.Text.Json.Serialization.JsonPropertyName("plan_id")]
         public long Id { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("plan_name")]
         public string? Name { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("product_id")]
         public int ProductId { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("product_name")]
         public string? ProductName { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("product_group_id")]
         public int? ProductGroupId { get; set; }
-        
+
         [System.Text.Json.Serialization.JsonPropertyName("product_group_name")]
         public string? ProductGroupName { get; set; }
     }

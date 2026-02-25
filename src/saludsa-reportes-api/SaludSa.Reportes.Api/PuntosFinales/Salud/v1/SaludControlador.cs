@@ -1,6 +1,5 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 using Reportes.Aplicacion.DTOs;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -18,19 +17,21 @@ namespace Reportes.Api.PuntosFinales.Salud.v1;
 public class SaludControlador : ControllerBase
 {
     private const string ValorNoConfigurado = "NO CONFIGURADO";
-    
-    private readonly ILogger<SaludControlador> _logger;
+
     private readonly ILoggerPort _loggerEventGrid;
     private readonly FabricConnectionOptions _fabricOptions;
 
+    /// <summary>
+    /// Inicializa el controlador de salud del servicio de reportes.
+    /// </summary>
+    /// <param name="loggerEventGrid">Logger para Event Grid</param>
+    /// <param name="fabricOptions">Opciones de conexión Fabric</param>
     public SaludControlador(
-        ILogger<SaludControlador> logger,
         ILoggerPort loggerEventGrid,
         FabricConnectionOptions fabricOptions)
     {
-        _logger = logger;
-        _loggerEventGrid = loggerEventGrid;
-        _fabricOptions = fabricOptions;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _fabricOptions = fabricOptions ?? throw new ArgumentNullException(nameof(fabricOptions));
     }
 
     /// <summary>
@@ -40,8 +41,6 @@ public class SaludControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi<object>), StatusCodes.Status200OK)]
     public IActionResult VerificarSalud()
     {
-        _logger.LogInformation("Verificando salud del servicio de reportes");
-
         var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
         var endpoint = HttpContext.Request.Path.Value ?? "/";
 
@@ -66,8 +65,6 @@ public class SaludControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi<object>), StatusCodes.Status200OK)]
     public IActionResult VerificarConfiguracionFabric()
     {
-        _logger.LogInformation("Verificando configuración de Fabric");
-
         var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
         var endpoint = HttpContext.Request.Path.Value ?? "/";
 

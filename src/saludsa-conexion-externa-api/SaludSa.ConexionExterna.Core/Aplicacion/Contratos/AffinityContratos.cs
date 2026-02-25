@@ -178,6 +178,238 @@ public record PagosInstalmentosAffinityRespuesta
 }
 
 /// <summary>
+/// DTO que representa un producto de requerimiento obtenido de Affinity API
+/// </summary>
+public record ProductoRequerimientoAffinityDto
+{
+    /// <summary>
+    /// Nombre del producto
+    /// </summary>
+    [JsonPropertyName("product_name")]
+    public string ProductName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del cliente
+    /// </summary>
+    [JsonPropertyName("client_id")]
+    public int ClientId { get; init; }
+
+    /// <summary>
+    /// Fecha de inicio (formato ISO 8601)
+    /// </summary>
+    [JsonPropertyName("start_Date")]
+    public string StartDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de fin (formato ISO 8601)
+    /// </summary>
+    [JsonPropertyName("end_date")]
+    public string EndDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del contrato
+    /// </summary>
+    [JsonPropertyName("contract_id")]
+    public int ContractId { get; init; }
+
+    /// <summary>
+    /// Número de certificado
+    /// </summary>
+    [JsonPropertyName("certificate_number")]
+    public string CertificateNumber { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// Resultado del caso de uso de productos de requerimiento (listo para que el adaptador lo exponga por gRPC).
+/// </summary>
+public record ObtenerProductosRequerimientoResultado
+{
+    /// <summary>
+    /// Indica si la operación fue exitosa
+    /// </summary>
+    public bool Exito { get; init; }
+
+    /// <summary>
+    /// Mensaje descriptivo
+    /// </summary>
+    public string Mensaje { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Lista de productos de requerimiento
+    /// </summary>
+    public List<ProductoRequerimientoItemDto> Productos { get; init; } = new();
+}
+
+/// <summary>
+/// DTO de salida del caso de uso de productos de requerimiento (forma normalizada para la aplicación).
+/// </summary>
+public record ProductoRequerimientoItemDto
+{
+    /// <summary>
+    /// Nombre del plan/producto
+    /// </summary>
+    public string Plan { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del cliente
+    /// </summary>
+    public int ClientId { get; init; }
+
+    /// <summary>
+    /// Fecha de inicio
+    /// </summary>
+    public string StartDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de fin
+    /// </summary>
+    public string EndDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del contrato
+    /// </summary>
+    public int ContractId { get; init; }
+
+    /// <summary>
+    /// Número de certificado
+    /// </summary>
+    public string CertificateNumber { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de productos de requerimiento de Affinity
+/// </summary>
+public record ProductosRequerimientoAffinityRespuesta
+{
+    /// <summary>
+    /// Indica si la operación fue exitosa
+    /// </summary>
+    [JsonPropertyName("status")]
+    public bool Status { get; init; }
+
+    /// <summary>
+    /// Lista de productos de requerimiento
+    /// </summary>
+    [JsonPropertyName("data")]
+    public List<ProductoRequerimientoAffinityDto>? Data { get; init; }
+
+    /// <summary>
+    /// Información de error si existe
+    /// </summary>
+    [JsonPropertyName("error")]
+    public ErrorInfoDto? Error { get; init; }
+
+    /// <summary>
+    /// Mensaje de la respuesta
+    /// </summary>
+    [JsonPropertyName("message")]
+    public string? Message { get; init; }
+}
+
+/// <summary>
+/// DTO que representa la solicitud para generar un requerimiento en Affinity API
+/// </summary>
+public record GenerarRequerimientoAffinityRequest
+{
+    /// <summary>
+    /// ID de la compañía
+    /// </summary>
+    [JsonPropertyName("company_id")]
+    public int CompanyId { get; init; }
+
+    /// <summary>
+    /// Número de identificación
+    /// </summary>
+    [JsonPropertyName("identification")]
+    public string Identification { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del cliente
+    /// </summary>
+    [JsonPropertyName("client_id")]
+    public int ClientId { get; init; }
+
+    /// <summary>
+    /// ID del tipo de requerimiento
+    /// </summary>
+    [JsonPropertyName("type_requirement_id")]
+    public int TypeRequirementId { get; init; }
+
+    /// <summary>
+    /// ID del tipo de solicitante
+    /// </summary>
+    [JsonPropertyName("requester_type_id")]
+    public int RequesterTypeId { get; init; }
+
+    /// <summary>
+    /// ID del contrato
+    /// </summary>
+    [JsonPropertyName("contract_id")]
+    public int ContractId { get; init; }
+
+    /// <summary>
+    /// Relación del solicitante con el titular
+    /// </summary>
+    [JsonPropertyName("relationship_requester")]
+    public string RelationshipRequester { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Nombre del solicitante
+    /// </summary>
+    [JsonPropertyName("requester_name")]
+    public string RequesterName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Teléfono de contacto
+    /// </summary>
+    [JsonPropertyName("contact_phone")]
+    public string ContactPhone { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Observaciones
+    /// </summary>
+    [JsonPropertyName("observation")]
+    public string Observation { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO que representa los datos de respuesta al generar un requerimiento en Affinity API
+/// </summary>
+public record GenerarRequerimientoAffinityDto
+{
+    /// <summary>
+    /// ID del evento del flujo de requerimiento
+    /// </summary>
+    public int RequirementFlowEventId { get; init; }
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de generación de requerimiento de Affinity
+/// </summary>
+public record GenerarRequerimientoAffinityRespuesta
+{
+    /// <summary>
+    /// Indica si la operación fue exitosa
+    /// </summary>
+    public bool Status { get; init; }
+
+    /// <summary>
+    /// Datos del requerimiento generado
+    /// </summary>
+    public GenerarRequerimientoAffinityDto? Data { get; init; }
+
+    /// <summary>
+    /// Información de error si existe
+    /// </summary>
+    public ErrorInfoDto? Error { get; init; }
+
+    /// <summary>
+    /// Mensaje de la respuesta
+    /// </summary>
+    public string? Message { get; init; }
+}
+
+/// <summary>
 /// DTO para información de error de Affinity
 /// </summary>
 public record ErrorInfoDto

@@ -8,18 +8,14 @@ resources:
       trigger:
         branches:
           include:
-            - develop
+            - master
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
     serviceName: 'Menu API'
-    azureSubscriptionDev: 'Nexsa dev'
-    azureSubscriptionTest: 'Nexsa test'
-    appNameDev: 'app-menu-nexsa-dev'
-    appNameTest: 'app-menu-nexsa-test'
-    environmentDev: 'app-menu-nexsa-dev'
-    environmentTest: 'app-menu-nexsa-test'
-    requireDevApproval: true
-    useEnvironmentDev: true
-    enableDev: true
-    enableTest: false
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    appNameProd: 'app-menu-nexsa'
+    environmentProd: 'app-menu-nexsa'
+    useEnvironmentProd: true
+    enableProd: true
