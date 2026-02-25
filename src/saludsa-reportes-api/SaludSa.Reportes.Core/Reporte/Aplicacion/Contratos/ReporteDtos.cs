@@ -1199,6 +1199,13 @@ public class ReporteAlertasReventasItemDto
     public int CuotasCobradas { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
+
+    /// <summary>
+    /// Sucursal (desde la tabla sl_rp_alertas_ventas_repetidas).
+    /// </summary>
+    [ExcelColumn(Name = "Sucursal", Order = 0)]
+    public string? Sucursal { get; set; }
+
     public string? Estado { get; set; }
 
     /// <summary>

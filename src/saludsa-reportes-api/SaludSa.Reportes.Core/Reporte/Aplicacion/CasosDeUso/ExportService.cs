@@ -580,14 +580,19 @@ public class ExportService : IExportService
 
     /// <summary>
     /// Mapea el nombre técnico del filtro al nombre para mostrar en Excel.
+    /// Cuando el front envía "Zona/sucursal" se muestra como "Sucursal".
     /// </summary>
     private static string ObtenerNombreFiltroParaMostrar(string clave)
     {
-        return clave.ToLowerInvariant() switch
+        var claveLower = clave.ToLowerInvariant();
+        return claveLower switch
         {
             "region" => "Región",
             "zona" => "Zona",
             "sucursal" => "Sucursal",
+            "zona/sucursal" => "Sucursal",
+            "zona_sucursal" => "Sucursal",
+            "zonasucursal" => "Sucursal",
             "agencia" => "Agencia",
             "provincia" => "Provincia",
             "ciudad" => "Ciudad",
@@ -603,10 +608,11 @@ public class ExportService : IExportService
 
     /// <summary>
     /// Claves conocidas de filtros de zonificación (para extraer de la raíz).
+    /// Incluye "zona/sucursal" (puede venir del front como Zona/sucursal; en Excel se muestra como Sucursal).
     /// </summary>
     private static readonly HashSet<string> ClavesZonificacion = new(StringComparer.OrdinalIgnoreCase)
     {
-        "region", "zona", "sucursal", "agencia", "provincia", "ciudad"
+        "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad"
     };
 
     /// <summary>

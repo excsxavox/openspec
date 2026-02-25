@@ -299,6 +299,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -369,6 +370,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -796,8 +798,8 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
-    /// Agrega la consulta base con GROUP BY y estadísticas (misma lógica que el proveedor):
-    /// COUNT(*) AS NUMERO_VENTAS, COUNT(CASE WHEN CATEGORIA = '0-2 CUOTAS'...) AS NUMERO_CANCELACIONES_CON_0_2, etc.
+    /// Agrega la consulta base con GROUP BY y estadísticas (misma lógica que el proveedor).
+    /// Solo se agrupa por columnas escalares; DescripcionJson se toma con Max para zonificación.
     /// </summary>
     private static IQueryable<CancelacionesVendedorAgregado> ConstruirQueryCancelacionesVendedorAgregada(
         IQueryable<AlertaCancelacionAsesor> queryBase)
@@ -815,9 +817,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 x.IdentificacionVendedor,
                 x.NombreVendedor,
                 x.IdSucursal,
-                x.Sucursal,
-                x.IdJson,
-                x.DescripcionJson
+                x.Sucursal
             })
             .Select(g => new CancelacionesVendedorAgregado
             {
@@ -826,7 +826,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 IdentificacionVendedor = g.Key.IdentificacionVendedor,
                 NombreVendedor = g.Key.NombreVendedor,
                 Sucursal = g.Key.Sucursal,
-                DescripcionJson = g.Key.DescripcionJson,
+                DescripcionJson = g.Max(x => x.DescripcionJson),
                 NumeroVentas = g.Count(),
                 NumeroCancelacionesCon02 = g.Count(x => x.CategoriaCancelacion == Categoria0_2),
                 NumeroCancelacionesCon3Mas = g.Count(x => x.CategoriaCancelacion == Categoria3Mas)
