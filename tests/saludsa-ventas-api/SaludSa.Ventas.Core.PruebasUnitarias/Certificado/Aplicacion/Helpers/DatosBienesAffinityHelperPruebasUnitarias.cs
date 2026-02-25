@@ -23,7 +23,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
             Sector = " Centro "
         };
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
-        Assert.Equal("AV. PRINCIPAL Y SECUNDARIA CENTRO", resultado);
+        Assert.Equal("AV. PRINCIPAL Y SECUNDARIA CENTRO S/N S/N", resultado);
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     {
         var inmueble = new Inmueble();
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
-        Assert.Equal("DIRECCIÓN NO ESPECIFICADA", resultado);
+        Assert.Equal("S/N S/N", resultado);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     {
         var inmueble = new Inmueble { CallePrincipal = "Calle 1" };
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
-        Assert.Equal("CALLE 1", resultado);
+        Assert.Equal("CALLE 1 S/N S/N", resultado);
     }
 
     #endregion
@@ -121,7 +121,14 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     [Fact]
     public void ConstruirDireccionCompleta_SinCampos_DeberiaRetornarDireccionNoEspecificada()
     {
-        var inmueble = new Inmueble();
+        var inmueble = new Inmueble
+        {
+            CallePrincipal = "",
+            NumeroCasa = "",
+            Sector = "",
+            CalleSecundaria = null
+        };
+
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionCompleta(inmueble);
         Assert.Equal("DIRECCIÓN NO ESPECIFICADA", resultado);
     }
@@ -252,6 +259,25 @@ public class DatosBienesAffinityHelperPruebasUnitarias
         };
         var resultado = DatosBienesAffinityHelper.SonDireccionesIguales(request, inmueble);
         Assert.False(resultado);
+    }
+
+    [Fact]
+    public void SonDireccionesIguales_ConSectorSoloEnUno_DeberiaRetornarTrue()
+    {
+        var request = new InmuebleCompletoRequest(
+            null, "TB", "P", "C", "Calle", null, "", null, null, "10", null, null, null, null, null, null, false, null, null);
+        var inmueble = new Inmueble
+        {
+            IdCatProvincia = "P",
+            IdCatCiudad = "C",
+            CallePrincipal = "CALLE",
+            NumeroCasa = "10",
+            Sector = ""
+        };
+
+        var resultado = DatosBienesAffinityHelper.SonDireccionesIguales(request, inmueble);
+
+        Assert.True(resultado);
     }
 
     #endregion

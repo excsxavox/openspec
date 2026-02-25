@@ -1,6 +1,7 @@
 using Moq;
 using Microsoft.Extensions.Hosting;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Servicios;
@@ -19,6 +20,17 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
             new ConfiguracionNuevaVentaServicio(null!, hostEnvironment));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLectorNull_DeberiaLanzarArgumentNullException()
+    {
+        var mockLogger = new Mock<ILoggerPort>();
+
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConfiguracionNuevaVentaServicio(mockLogger.Object, null!));
+
+        Assert.Equal("lector", ex.ParamName);
     }
 
     [Fact]

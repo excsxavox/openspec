@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
+using Reportes.Aplicacion.Puertos;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
@@ -22,18 +23,21 @@ public class CancelacionRepositorio : ICancelacionRepositorio
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
+    private readonly IResolverNombresPlanesServicio _resolverNombresPlanes;
 
     /// <summary>
-    /// Inicializa el repositorio con la factoría de contexto, logger y mapper.
+    /// Inicializa el repositorio con la factoría de contexto, logger, mapper y resolver de nombres de planes.
     /// </summary>
     public CancelacionRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILoggerPort loggerEventGrid,
-        IMapper mapper)
+        IMapper mapper,
+        IResolverNombresPlanesServicio resolverNombresPlanes)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+        _resolverNombresPlanes = resolverNombresPlanes ?? throw new ArgumentNullException(nameof(resolverNombresPlanes));
     }
 
     /// <summary>
@@ -81,6 +85,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
             await EnriquecerPlanDesdeCuotasCobradasAsync(context, resultados, cancellationToken);
 
             var datos = _mapper.Map<List<ReporteCancelacionesItemDto>>(resultados);
+            await CompletarPlanCuandoVacioAsync(datos, cancellationToken);
 
             return (datos, totalRegistros);
         }
@@ -133,6 +138,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
             await EnriquecerPlanDesdeCuotasCobradasAsync(context, resultados, cancellationToken);
 
             var datos = _mapper.Map<List<ReporteCancelacionesItemDto>>(resultados);
+            await CompletarPlanCuandoVacioAsync(datos, cancellationToken);
 
             return datos;
         }
@@ -146,6 +152,42 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                     { "Mensaje", ex.Message }
                 });
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Completa CmpPlanProducto cuando viene vacío resolviendo el nombre desde IdPlanProducto
+    /// (tablas HechosCancelaciones, CuotasCobradas, DimProductos, etc.).
+    /// </summary>
+    private async Task CompletarPlanCuandoVacioAsync(
+        List<ReporteCancelacionesItemDto> datos,
+        CancellationToken cancellationToken)
+    {
+        if (datos == null || datos.Count == 0)
+        {
+            return;
+        }
+
+        var idsAResolver = datos
+            .Where(d => string.IsNullOrWhiteSpace(d.CmpPlanProducto) && d.IdPlanProducto.HasValue)
+            .Select(d => d.IdPlanProducto!.Value)
+            .Distinct()
+            .ToList();
+
+        if (idsAResolver.Count == 0)
+        {
+            return;
+        }
+
+        var dictNombres = await _resolverNombresPlanes.ObtenerNombresPlanesPorIdAsync(idsAResolver, cancellationToken);
+
+        foreach (var item in datos)
+        {
+            if (string.IsNullOrWhiteSpace(item.CmpPlanProducto) && item.IdPlanProducto.HasValue &&
+                dictNombres.TryGetValue(item.IdPlanProducto.Value, out var nombre))
+            {
+                item.CmpPlanProducto = nombre;
+            }
         }
     }
 

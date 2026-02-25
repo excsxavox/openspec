@@ -9,6 +9,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -120,7 +121,8 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
                 { "TieneVentasActivasPersonaNatural", respuestaConValidaciones.Validaciones.TieneVentasActivasPersonaNatural.ToString() },
                 { "TieneDireccionesBienesActivas", respuestaConValidaciones.Validaciones.TieneDireccionesBienesActivas.ToString() },
                 { "CantidadDireccionesBienes", respuestaConValidaciones.Validaciones.DireccionesBienesActivas?.Count.ToString() ?? "0" },
-                { "TieneVentasActivasPersonaJuridica", respuestaConValidaciones.Validaciones.TieneVentasActivasPersonaJuridica.ToString() }
+                { "TieneVentasActivasPersonaJuridica", respuestaConValidaciones.Validaciones.TieneVentasActivasPersonaJuridica.ToString() },
+                { "IntervinienteExisteEnOtraCompania", respuestaConValidaciones.Validaciones.IntervinienteExisteEnOtraCompania.ToString() }
             });
 
             return Resultado<ConsultarVentasCompletasResponseDto>.Exito(respuestaConValidaciones);
@@ -165,7 +167,30 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
         // 3. Calcular validaciones de ventas activas con inmuebles (BIENES)
         validaciones.TieneVentasActivasPersonaJuridica = ventas.Any(EsVentaActivaConInmuebles);
 
+        // 4. Verificar si el interviniente existe en otra compañía (para mostrar modal al seleccionar grupo)
+        validaciones.IntervinienteExisteEnOtraCompania = await VerificarIntervinienteEnOtraCompaniaAsync(
+            numeroIdentificacion, idCompania, cancellationToken);
+
         return validaciones;
+    }
+
+    /// <summary>
+    /// Verifica si existe un interviniente con el número de identificación dado que pertenece a otra compañía.
+    /// </summary>
+    private async Task<bool> VerificarIntervinienteEnOtraCompaniaAsync(
+        string numeroIdentificacion,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(numeroIdentificacion))
+            return false;
+
+        using var scope = _scopeFactory.CreateScope();
+        var intervinienteRepositorio = scope.ServiceProvider.GetRequiredService<IIntervinienteRepositorio>();
+        var interviniente = await intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+            numeroIdentificacion.Trim(), cancellationToken);
+
+        return interviniente != null && interviniente.Activo && interviniente.IdCompania != idCompania;
     }
 
     /// <summary>

@@ -12,6 +12,8 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IUsuarioZonaRepositorio> _mockUsuarioZonaRepositorio;
     private readonly Mock<IJerarquiaZonaRepositorio> _mockJerarquiaZonaRepositorio;
+    private readonly Mock<IUsuarioRepositorio> _mockUsuarioRepositorio;
+    private readonly Mock<ICompaniaNegocioRepositorio> _mockCompaniaNegocioRepositorio;
 
     /// <summary>
     /// Inicializa una nueva instancia de las pruebas unitarias.
@@ -20,12 +22,16 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
     {
         _mockUsuarioZonaRepositorio = new Mock<IUsuarioZonaRepositorio>();
         _mockJerarquiaZonaRepositorio = new Mock<IJerarquiaZonaRepositorio>();
+        _mockUsuarioRepositorio = new Mock<IUsuarioRepositorio>();
+        _mockCompaniaNegocioRepositorio = new Mock<ICompaniaNegocioRepositorio>();
     }
 
     private ObtenerContextoZonaUsuarioCasoDeUso CrearCasoDeUso() =>
         new(
             _mockUsuarioZonaRepositorio.Object,
-            _mockJerarquiaZonaRepositorio.Object);
+            _mockJerarquiaZonaRepositorio.Object,
+            _mockUsuarioRepositorio.Object,
+            _mockCompaniaNegocioRepositorio.Object);
 
     #region Constructor
 
@@ -33,7 +39,11 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
     public void Constructor_ConUsuarioZonaRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerContextoZonaUsuarioCasoDeUso(null!, _mockJerarquiaZonaRepositorio.Object));
+            new ObtenerContextoZonaUsuarioCasoDeUso(
+                null!,
+                _mockJerarquiaZonaRepositorio.Object,
+                _mockUsuarioRepositorio.Object,
+                _mockCompaniaNegocioRepositorio.Object));
 
         Assert.Equal("usuarioZonaRepositorio", ex.ParamName);
     }
@@ -42,9 +52,39 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
     public void Constructor_ConJerarquiaZonaRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerContextoZonaUsuarioCasoDeUso(_mockUsuarioZonaRepositorio.Object, null!));
+            new ObtenerContextoZonaUsuarioCasoDeUso(
+                _mockUsuarioZonaRepositorio.Object,
+                null!,
+                _mockUsuarioRepositorio.Object,
+                _mockCompaniaNegocioRepositorio.Object));
 
         Assert.Equal("jerarquiaZonaRepositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConUsuarioRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtenerContextoZonaUsuarioCasoDeUso(
+                _mockUsuarioZonaRepositorio.Object,
+                _mockJerarquiaZonaRepositorio.Object,
+                null!,
+                _mockCompaniaNegocioRepositorio.Object));
+
+        Assert.Equal("usuarioRepositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConCompaniaNegocioRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtenerContextoZonaUsuarioCasoDeUso(
+                _mockUsuarioZonaRepositorio.Object,
+                _mockJerarquiaZonaRepositorio.Object,
+                _mockUsuarioRepositorio.Object,
+                null!));
+
+        Assert.Equal("companiaNegocioRepositorio", ex.ParamName);
     }
 
     #endregion

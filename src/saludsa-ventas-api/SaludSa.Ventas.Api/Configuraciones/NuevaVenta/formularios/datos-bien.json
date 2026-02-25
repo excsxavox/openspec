@@ -45,8 +45,8 @@
           "labelColor": "neutral-dark",
           "size": "sm",
           "color": "primary",
-          "required": true,
-          "validators": { "requiredTrue": true }
+          "required": false,
+          "validators": {}
         },
         "edadEdificacion": {
           "tipo": "checkbox",
@@ -56,8 +56,8 @@
           "labelColor": "neutral-dark",
           "size": "sm",
           "color": "primary",
-          "required": true,
-          "validators": { "requiredTrue": true }
+          "required": false,
+          "validators": {}
         },
         "regionInsular": {
           "tipo": "checkbox",
@@ -67,8 +67,8 @@
           "labelColor": "neutral-dark",
           "size": "sm",
           "color": "primary",
-          "required": true,
-          "validators": { "requiredTrue": true }
+          "required": false,
+          "validators": {}
         },
         "zonaUrbana": {
           "tipo": "checkbox",
@@ -78,8 +78,8 @@
           "labelColor": "neutral-dark",
           "size": "sm",
           "color": "primary",
-          "required": true,
-          "validators": { "requiredTrue": true }
+          "required": false,
+          "validators": {}
         }
       }
     },

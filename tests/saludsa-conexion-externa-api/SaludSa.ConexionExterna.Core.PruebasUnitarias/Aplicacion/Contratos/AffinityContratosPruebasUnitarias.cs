@@ -258,4 +258,29 @@ public class AffinityContratosPruebasUnitarias
     }
 
     #endregion
+
+    [Fact]
+    public void PagosInstalmentosAffinityRespuesta_DeberiaReflejarStatusDataErrorYMessage()
+    {
+        var respuesta = new PagosInstalmentosAffinityRespuesta
+        {
+            Status = true,
+            Data = new PagosInstalmentosAffinityDto
+            {
+                Total = 100m,
+                TotalPaid = 50m,
+                TotalCreditNote = 0m,
+                Installments = []
+            },
+            Error = null,
+            Message = "OK"
+        };
+
+        Assert.True(respuesta.Status);
+        Assert.NotNull(respuesta.Data);
+        Assert.Equal(100m, respuesta.Data.Total);
+        Assert.Equal(50m, respuesta.Data.TotalPaid);
+        Assert.Null(respuesta.Error);
+        Assert.Equal("OK", respuesta.Message);
+    }
 }

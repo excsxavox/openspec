@@ -192,4 +192,24 @@ public class AlertasRepositorioPruebasUnitarias
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             _repositorio.ConsultarReventasAsync(request, null, fechaHasta, 1, 25, cancellationToken));
     }
+
+    [Fact]
+    public async Task ConsultarReventasParaExportarAsync_ConFechaHastaNull_DeberiaLanzarArgumentException()
+    {
+        var request = new ReporteAlertasReventasExportarRequest(
+            TipoReporte: TipoReporteAlertas.Reventas,
+            FechaHasta: null!,
+            FechaDesde: null,
+            Sponsors: null,
+            GruposProducto: null,
+            Productos: null,
+            Planes: null);
+        var fechaHasta = DateTime.Parse("2024-02-13");
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _repositorio.ConsultarReventasParaExportarAsync(request, null, fechaHasta, CancellationToken.None));
+
+        Assert.Equal("request", ex.ParamName);
+        Assert.Contains("campos requeridos", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
 }

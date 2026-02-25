@@ -23,6 +23,13 @@ public sealed record DatosRequestEnriquecidoConRegistro(
     string? SolicitanteDireccion = null, // Dirección del solicitante (contratante) para bienes
     string? SolicitanteEmail = null, // Email del solicitante (contratante) para bienes
     string? DireccionAsegurada = null, // Dirección del inmueble asegurado (CallePrincipal, CalleSecundaria, Sector) para bienes
+    string? DireccionCallePrincipal = null,
+    string? DireccionCalleSecundaria = null,
+    string? DireccionSector = null,
+    string? DireccionNombreConjunto = null,
+    string? DireccionNumeroManzana = null,
+    string? DireccionNumeroCasa = null,
+    string? DireccionNumeracion = null,
     // Propiedades de cobertura del plan (is_content_covered e is_structure_covered del catálogo)
     bool? IsContentCovered = null,
     bool? IsStructureCovered = null,

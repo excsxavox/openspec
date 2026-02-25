@@ -289,7 +289,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
             var respuesta = new UsuariosGrpc.ObtenerContextoZonaUsuarioRespuesta
             {
                 IdZona = resultado.IdZona.ToString(),
-                EsUltimoNivel = resultado.EsUltimoNivel
+                EsUltimoNivel = resultado.EsUltimoNivel,
+                IgnorarZonificacion = resultado.IgnorarZonificacion
             };
             respuesta.IdsZonasVisibles.AddRange(resultado.IdsZonasVisibles.Select(g => g.ToString()));
             return respuesta;

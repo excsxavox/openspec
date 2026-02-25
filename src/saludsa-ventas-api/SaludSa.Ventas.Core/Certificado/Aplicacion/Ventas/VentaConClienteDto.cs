@@ -20,13 +20,23 @@ public record VendedorVentaDto(
     string? Usuario = null);
 
 /// <summary>
+/// DTO con datos de zonificación por jerarquía (zona y ruta completa)
+/// </summary>
+public record ZonificacionVentaDto(
+    Guid IdJerarquiaZona,
+    string? NombreJerarquiaZona,
+    string? JerarquiaZonificacion);
+
+/// <summary>
 /// DTO simple para lugar en ventas pendientes
+/// Incluye jerarquía de zonificación (ruta completa, ej. "Región > Zona > Agencia")
 /// </summary>
 public record LugarVentaDto(
     Guid IdLugar,
     string? NombreLugar,
     Guid IdJerarquiaZona,
-    string? NombreJerarquiaZona);
+    string? NombreJerarquiaZona,
+    string? JerarquiaZonificacion);
 
 /// <summary>
 /// DTO de venta con información de cliente para listados
@@ -58,6 +68,8 @@ public record VentaConClienteDto(
     decimal? MontoPago,           // Monto de la venta (desde Monto)
     Guid IdJerarquiaZona,         // ID de jerarquía de zona (mantenido para compatibilidad)
     string? NombreJerarquiaZona,  // Nombre de jerarquía de zona (mantenido para compatibilidad)
+    string? JerarquiaZonificacion, // Ruta completa de jerarquía (ej. "Región > Zona > Agencia")
+    ZonificacionVentaDto? Zonificacion, // Objeto con datos de zonificación por jerarquía (parámetro específico para el front)
     Guid IdLugar,                 // ID de lugar (mantenido para compatibilidad)
     string? NombreLugar,          // Nombre del lugar (mantenido para compatibilidad)
     LugarVentaDto? Lugar,         // Objeto completo del lugar
