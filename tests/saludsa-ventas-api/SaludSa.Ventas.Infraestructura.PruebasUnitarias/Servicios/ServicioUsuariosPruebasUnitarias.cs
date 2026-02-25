@@ -170,4 +170,40 @@ public class ServicioUsuariosPruebasUnitarias
         Assert.False(resultado.EsUltimoNivel);
         Assert.Equal(2, resultado.IdsZonasVisibles.Count);
     }
+
+    [Fact]
+    public async Task ObtenerInformacionUsuariosAsync_ConListaVacia_DeberiaRetornarDiccionarioVacio()
+    {
+        var resultado = await _servicio.ObtenerInformacionUsuariosAsync(
+            Array.Empty<Guid>(), null, CancellationToken.None);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerNombresZonasAsync_ConSoloGuidEmpty_DeberiaRetornarDiccionarioVacio()
+    {
+        var resultado = await _servicio.ObtenerNombresZonasAsync(new[] { Guid.Empty }, null, CancellationToken.None);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado);
+    }
+
+    [Fact]
+    public async Task ObtenerNombreZonaAsync_CuandoGrpcLanzaExcepcion_DeberiaRegistrarErrorYLanzar()
+    {
+        var idZona = Guid.NewGuid();
+        _mockUsuariosGrpcClient
+            .Setup(c => c.ObtenerZonaPorIdAsync(idZona, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("gRPC no disponible"));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _servicio.ObtenerNombreZonaAsync(idZona, null, CancellationToken.None));
+
+        Assert.Contains("gRPC no disponible", ex.Message);
+        _mockLogger.Verify(
+            x => x.Error(It.IsAny<string>(), It.IsAny<Exception>(), It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
+    }
 }
