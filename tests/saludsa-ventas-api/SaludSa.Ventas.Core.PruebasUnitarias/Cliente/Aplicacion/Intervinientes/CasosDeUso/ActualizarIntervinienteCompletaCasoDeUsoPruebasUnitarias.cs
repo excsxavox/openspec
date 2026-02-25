@@ -146,14 +146,12 @@ public class ActualizarIntervinienteCompletaCasoDeUsoPruebasUnitarias
     {
         var idCompania = Guid.NewGuid();
         var idIntervinienteInexistente = Guid.NewGuid();
-        var options = new DbContextOptionsBuilder<VentasDbContext>()
-            .UseInMemoryDatabase("ActualizarInterviniente_" + Guid.NewGuid().ToString("N"))
-            .ConfigureWarnings(w => w.Ignore(new Microsoft.Extensions.Logging.EventId(30000, "TransactionIgnoredWarning")))
-            .Options;
-        await using var context = new VentasDbContext(options);
+        await using var context = CrearContextoInMemory();
+        var logger = new Mock<ILoggerPort>().Object;
+        var seguridadGrpc = new Mock<ISeguridadGrpcClient>().Object;
 
         var casoDeUso = new ActualizarIntervinienteCompletaCasoDeUso(
-            context, _mockLogger.Object, _mockSeguridadGrpc.Object);
+            context, logger, seguridadGrpc);
 
         var request = new SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.ActualizarIntervinienteCompletaRequest
         {
@@ -165,6 +163,6 @@ public class ActualizarIntervinienteCompletaCasoDeUsoPruebasUnitarias
 
         Assert.True(resultado.EsFallido);
         Assert.Equal(idCompania, request.IdCompania);
-        Assert.Contains(resultado.Errores, e => e.Contains("No se encontró el interviniente", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("No se encontró el interviniente", resultado.Error, StringComparison.OrdinalIgnoreCase);
     }
 }

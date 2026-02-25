@@ -152,6 +152,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
             NombreConjunto: null,
             NumeroManzana: null,
             NumeroCasa: "45",
+            Numeracion: null,
             AnioConstruccion: null,
             NumeroPisos: null,
             DistanciaMarMetros: null,
