@@ -15,6 +15,8 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
 {
     private readonly Mock<IObtenerDependientesAffinityCasoDeUso> _mockObtenerDependientesCasoDeUso;
     private readonly Mock<IObtenerPagosInstalmentosAffinityCasoDeUso> _mockObtenerPagosInstalmentosCasoDeUso;
+    private readonly Mock<IObtenerProductosRequerimientoAffinityCasoDeUso> _mockObtenerProductosRequerimientoCasoDeUso;
+    private readonly Mock<IGenerarRequerimientoAffinityCasoDeUso> _mockGenerarRequerimientoCasoDeUso;
     private readonly Mock<IObtenerCancelacionesCustomerSupportCasoDeUso> _mockObtenerCancelacionesCustomerSupportCasoDeUso;
     private readonly Mock<IObtenerIncidentesCustomerSupportCasoDeUso> _mockObtenerIncidentesCustomerSupportCasoDeUso;
     private readonly Mock<IObtenerControlCalidadCustomerSupportCasoDeUso> _mockObtenerControlCalidadCustomerSupportCasoDeUso;
@@ -27,6 +29,8 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     {
         _mockObtenerDependientesCasoDeUso = new Mock<IObtenerDependientesAffinityCasoDeUso>();
         _mockObtenerPagosInstalmentosCasoDeUso = new Mock<IObtenerPagosInstalmentosAffinityCasoDeUso>();
+        _mockObtenerProductosRequerimientoCasoDeUso = new Mock<IObtenerProductosRequerimientoAffinityCasoDeUso>();
+        _mockGenerarRequerimientoCasoDeUso = new Mock<IGenerarRequerimientoAffinityCasoDeUso>();
         _mockObtenerCancelacionesCustomerSupportCasoDeUso = new Mock<IObtenerCancelacionesCustomerSupportCasoDeUso>();
         _mockObtenerIncidentesCustomerSupportCasoDeUso = new Mock<IObtenerIncidentesCustomerSupportCasoDeUso>();
         _mockObtenerControlCalidadCustomerSupportCasoDeUso = new Mock<IObtenerControlCalidadCustomerSupportCasoDeUso>();
@@ -37,6 +41,8 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         _servicioGrpc = new ConexionExternaServicioGrpc(
             _mockObtenerDependientesCasoDeUso.Object,
             _mockObtenerPagosInstalmentosCasoDeUso.Object,
+            _mockObtenerProductosRequerimientoCasoDeUso.Object,
+            _mockGenerarRequerimientoCasoDeUso.Object,
             _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
             _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
             _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
@@ -70,6 +76,21 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         }
 
         return solicitud;
+    }
+
+    private static object CrearGenerarRequerimientoRequestValido()
+    {
+        var request = CrearSolicitudGrpc("GenerarRequerimientoRequest", "CompanyId", "9");
+        var tipo = request.GetType();
+        tipo.GetProperty("Identificacion")?.SetValue(request, "1306753698");
+        tipo.GetProperty("ClientId")?.SetValue(request, "123");
+        tipo.GetProperty("TypeRequirementId")?.SetValue(request, "1");
+        tipo.GetProperty("RequesterTypeId")?.SetValue(request, "2");
+        tipo.GetProperty("ContractId")?.SetValue(request, "456");
+        tipo.GetProperty("RelationshipRequester")?.SetValue(request, "Titular");
+        tipo.GetProperty("RequesterName")?.SetValue(request, "Juan Pérez");
+        tipo.GetProperty("ContactPhone")?.SetValue(request, "0999999999");
+        return request;
     }
 
     /// <summary>
@@ -145,6 +166,8 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             new ConexionExternaServicioGrpc(
                 null!,
                 _mockObtenerPagosInstalmentosCasoDeUso.Object,
+                _mockObtenerProductosRequerimientoCasoDeUso.Object,
+                _mockGenerarRequerimientoCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
@@ -162,6 +185,8 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             new ConexionExternaServicioGrpc(
                 _mockObtenerDependientesCasoDeUso.Object,
                 null!,
+                _mockObtenerProductosRequerimientoCasoDeUso.Object,
+                _mockGenerarRequerimientoCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
@@ -173,12 +198,46 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     }
 
     [Fact]
+    public void Constructor_ConObtenerProductosRequerimientoCasoDeUsoNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConexionExternaServicioGrpc(
+                _mockObtenerDependientesCasoDeUso.Object,
+                _mockObtenerPagosInstalmentosCasoDeUso.Object,
+                null!,
+                _mockGenerarRequerimientoCasoDeUso.Object,
+                _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
+                _mockLogger.Object));
+
+        Assert.Equal("obtenerProductosRequerimientoCasoDeUso", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConGenerarRequerimientoCasoDeUsoNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConexionExternaServicioGrpc(
+                _mockObtenerDependientesCasoDeUso.Object,
+                _mockObtenerPagosInstalmentosCasoDeUso.Object,
+                _mockObtenerProductosRequerimientoCasoDeUso.Object,
+                null!,
+                _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
+                _mockLogger.Object));
+
+        Assert.Equal("generarRequerimientoCasoDeUso", ex.ParamName);
+    }
+
+    [Fact]
     public void Constructor_ConObtenerCancelacionesCustomerSupportCasoDeUsoNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConexionExternaServicioGrpc(
                 _mockObtenerDependientesCasoDeUso.Object,
                 _mockObtenerPagosInstalmentosCasoDeUso.Object,
+                _mockObtenerProductosRequerimientoCasoDeUso.Object,
+                _mockGenerarRequerimientoCasoDeUso.Object,
                 null!,
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
@@ -196,6 +255,8 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             new ConexionExternaServicioGrpc(
                 _mockObtenerDependientesCasoDeUso.Object,
                 _mockObtenerPagosInstalmentosCasoDeUso.Object,
+                _mockObtenerProductosRequerimientoCasoDeUso.Object,
+                _mockGenerarRequerimientoCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
@@ -213,6 +274,8 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             new ConexionExternaServicioGrpc(
                 _mockObtenerDependientesCasoDeUso.Object,
                 _mockObtenerPagosInstalmentosCasoDeUso.Object,
+                _mockObtenerProductosRequerimientoCasoDeUso.Object,
+                _mockGenerarRequerimientoCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
@@ -431,6 +494,420 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 It.IsAny<Dictionary<string, string>>()),
             Times.Once);
     }
+
+    #region ObtenerProductosRequerimiento
+
+    [Fact]
+    public async Task ObtenerProductosRequerimiento_ConIdCompaniaVacio_DeberiaRetornarRespuestaConExitoFalse()
+    {
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
+        {
+            Exito = false,
+            Mensaje = "El ID de compañía es requerido"
+        };
+        _mockObtenerProductosRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.Is<(string, string)>(p => string.IsNullOrWhiteSpace(p.Item1)), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoUseCase);
+
+        var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", "");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.ObtenerProductosRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("compañía", (string)resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(resultado.Productos);
+    }
+
+    [Fact]
+    public async Task ObtenerProductosRequerimiento_ConIdCompaniaNull_DeberiaRetornarRespuestaConExitoFalse()
+    {
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
+        {
+            Exito = false,
+            Mensaje = "El ID de compañía es requerido"
+        };
+        _mockObtenerProductosRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.Is<(string, string)>(p => string.IsNullOrWhiteSpace(p.Item1)), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoUseCase);
+
+        var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", null);
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.ObtenerProductosRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("compañía", (string)resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ObtenerProductosRequerimiento_ConIdentificacionVacia_DeberiaRetornarRespuestaConExitoFalse()
+    {
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
+        {
+            Exito = false,
+            Mensaje = "La identificación es requerida"
+        };
+        _mockObtenerProductosRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.Is<(string, string)>(p => string.IsNullOrWhiteSpace(p.Item2)), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoUseCase);
+
+        var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", "9");
+        var tipo = request.GetType();
+        tipo.GetProperty("Identificacion")?.SetValue(request, "");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.ObtenerProductosRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("identificación", (string)resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ObtenerProductosRequerimiento_ConIdentificacionNull_DeberiaRetornarRespuestaConExitoFalse()
+    {
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
+        {
+            Exito = false,
+            Mensaje = "La identificación es requerida"
+        };
+        _mockObtenerProductosRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.Is<(string, string)>(p => string.IsNullOrWhiteSpace(p.Item2)), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoUseCase);
+
+        var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", "9");
+        var tipo = request.GetType();
+        tipo.GetProperty("Identificacion")?.SetValue(request, "");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.ObtenerProductosRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("identificación", (string)resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ObtenerProductosRequerimiento_ConParametrosValidos_DeberiaRetornarProductos()
+    {
+        const string idCompania = "9";
+        const string identificacion = "1306753698";
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
+        {
+            Exito = true,
+            Mensaje = "Productos obtenidos exitosamente",
+            Productos = new List<ProductoRequerimientoItemDto>
+            {
+                new()
+                {
+                    Plan = "Plan Básico",
+                    ClientId = 123,
+                    StartDate = "2024-01-01",
+                    EndDate = "2024-12-31",
+                    ContractId = 456,
+                    CertificateNumber = "CERT-123"
+                },
+                new()
+                {
+                    Plan = "Plan Premium",
+                    ClientId = 123,
+                    StartDate = "2024-06-01",
+                    EndDate = "2025-05-31",
+                    ContractId = 789,
+                    CertificateNumber = "CERT-456"
+                }
+            }
+        };
+
+        var parametros = (idCompania, identificacion);
+        _mockObtenerProductosRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(parametros, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoUseCase);
+
+        var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", idCompania);
+        var propiedadIdentificacion = request.GetType().GetProperty("Identificacion");
+        propiedadIdentificacion?.SetValue(request, identificacion);
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.ObtenerProductosRequerimiento((dynamic)request, context);
+
+        Assert.True(resultado.Exito);
+        Assert.Equal(2, resultado.Productos.Count);
+        Assert.Equal("Plan Básico", (string)resultado.Productos[0].Plan);
+        Assert.Equal(123, (int)resultado.Productos[0].ClientId);
+        Assert.Equal("Plan Premium", (string)resultado.Productos[1].Plan);
+    }
+
+    [Fact]
+    public async Task ObtenerProductosRequerimiento_ConListaVacia_DeberiaRetornarRespuestaExitosoConListaVacia()
+    {
+        const string idCompania = "9";
+        const string identificacion = "1306753698";
+        var resultadoUseCase = new ObtenerProductosRequerimientoResultado
+        {
+            Exito = true,
+            Mensaje = "Productos obtenidos exitosamente"
+        };
+
+        var parametros = (idCompania, identificacion);
+        _mockObtenerProductosRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(parametros, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(resultadoUseCase);
+
+        var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", idCompania);
+        var propiedadIdentificacion = request.GetType().GetProperty("Identificacion");
+        propiedadIdentificacion?.SetValue(request, identificacion);
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.ObtenerProductosRequerimiento((dynamic)request, context);
+
+        Assert.True(resultado.Exito);
+        Assert.Empty(resultado.Productos);
+    }
+
+    [Fact]
+    public async Task ObtenerProductosRequerimiento_ConExcepcion_DeberiaLanzarRpcException()
+    {
+        const string idCompania = "9";
+        const string identificacion = "1306753698";
+        var parametros = (idCompania, identificacion);
+        _mockObtenerProductosRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(parametros, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error interno"));
+
+        var request = CrearSolicitudGrpc("ObtenerProductosRequerimientoRequest", "IdCompania", idCompania);
+        var propiedadIdentificacion = request.GetType().GetProperty("Identificacion");
+        propiedadIdentificacion?.SetValue(request, identificacion);
+        var context = CrearServerCallContext();
+
+        var ex = await Assert.ThrowsAsync<RpcException>(() =>
+            _servicioGrpc.ObtenerProductosRequerimiento((dynamic)request, context));
+
+        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        Assert.Contains("Error al obtener productos", ex.Status.Detail);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(s => s.Contains("Error en gRPC ObtenerProductosRequerimiento")),
+                It.IsAny<Exception>(),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
+    }
+
+    #endregion
+
+    #region GenerarRequerimiento
+
+    [Fact]
+    public async Task GenerarRequerimiento_ConCompanyIdVacio_DeberiaRetornarRespuestaConExitoFalse()
+    {
+        var request = CrearSolicitudGrpc("GenerarRequerimientoRequest", "CompanyId", "");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.GenerarRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("company_id", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimiento_ConCompanyIdNull_DeberiaRetornarRespuestaConExitoFalse()
+    {
+        var request = CrearSolicitudGrpc("GenerarRequerimientoRequest", "CompanyId", null);
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.GenerarRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("company_id", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimiento_ConIdentificacionVacia_DeberiaRetornarRespuestaConExitoFalse()
+    {
+        var request = CrearSolicitudGrpc("GenerarRequerimientoRequest", "Identificacion", "");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.GenerarRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("identificacion", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimiento_ConClientIdVacio_DeberiaRetornarRespuestaConExitoFalse()
+    {
+        var request = CrearSolicitudGrpc("GenerarRequerimientoRequest", "ClientId", "");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.GenerarRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("client_id", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimiento_ConCompanyIdNoNumerico_DeberiaRetornarRespuestaConExitoFalse()
+    {
+        var request = CrearGenerarRequerimientoRequestValido();
+        var tipo = request.GetType();
+        tipo.GetProperty("CompanyId")?.SetValue(request, "abc");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.GenerarRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("company_id", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimiento_ConCompanyIdCero_DeberiaRetornarRespuestaConExitoFalse()
+    {
+        var request = CrearGenerarRequerimientoRequestValido();
+        var tipo = request.GetType();
+        tipo.GetProperty("CompanyId")?.SetValue(request, "0");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.GenerarRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("company_id", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimiento_ConMultiplesErrores_DeberiaRetornarMensajeConTodosLosErrores()
+    {
+        var request = CrearSolicitudGrpc("GenerarRequerimientoRequest", "CompanyId", "");
+        var tipo = request.GetType();
+        tipo.GetProperty("Identificacion")?.SetValue(request, "");
+        tipo.GetProperty("ClientId")?.SetValue(request, "");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.GenerarRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("Errores de validación", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("company_id", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimiento_ConRequestValido_DeberiaRetornarRequerimientoGenerado()
+    {
+        var requerimientoEsperado = new GenerarRequerimientoAffinityDto
+        {
+            RequirementFlowEventId = 789
+        };
+
+        _mockGenerarRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.IsAny<GenerarRequerimientoAffinityRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(requerimientoEsperado);
+
+        var request = CrearSolicitudGrpc("GenerarRequerimientoRequest", "CompanyId", "9");
+        var tipo = request.GetType();
+        tipo.GetProperty("Identificacion")?.SetValue(request, "1306753698");
+        tipo.GetProperty("ClientId")?.SetValue(request, "123");
+        tipo.GetProperty("TypeRequirementId")?.SetValue(request, "1");
+        tipo.GetProperty("RequesterTypeId")?.SetValue(request, "2");
+        tipo.GetProperty("ContractId")?.SetValue(request, "456");
+        tipo.GetProperty("RelationshipRequester")?.SetValue(request, "Titular");
+        tipo.GetProperty("RequesterName")?.SetValue(request, "Juan Pérez");
+        tipo.GetProperty("ContactPhone")?.SetValue(request, "0999999999");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.GenerarRequerimiento((dynamic)request, context);
+
+        Assert.True(resultado.Exito);
+        Assert.NotNull(resultado.Requerimiento);
+        Assert.Equal(requerimientoEsperado.RequirementFlowEventId, resultado.Requerimiento.RequirementFlowEventId);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimiento_ConObservationOpcional_DeberiaGenerarCorrectamente()
+    {
+        var requerimientoEsperado = new GenerarRequerimientoAffinityDto
+        {
+            RequirementFlowEventId = 789
+        };
+
+        _mockGenerarRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.IsAny<GenerarRequerimientoAffinityRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(requerimientoEsperado);
+
+        var request = CrearSolicitudGrpc("GenerarRequerimientoRequest", "CompanyId", "9");
+        var tipo = request.GetType();
+        tipo.GetProperty("Identificacion")?.SetValue(request, "1306753698");
+        tipo.GetProperty("ClientId")?.SetValue(request, "123");
+        tipo.GetProperty("TypeRequirementId")?.SetValue(request, "1");
+        tipo.GetProperty("RequesterTypeId")?.SetValue(request, "2");
+        tipo.GetProperty("ContractId")?.SetValue(request, "456");
+        tipo.GetProperty("RelationshipRequester")?.SetValue(request, "Titular");
+        tipo.GetProperty("RequesterName")?.SetValue(request, "Juan Pérez");
+        tipo.GetProperty("ContactPhone")?.SetValue(request, "0999999999");
+        tipo.GetProperty("Observation")?.SetValue(request, "Observación opcional");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.GenerarRequerimiento((dynamic)request, context);
+
+        Assert.True(resultado.Exito);
+        Assert.NotNull(resultado.Requerimiento);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimiento_ConCasoDeUsoRetornandoNull_DeberiaRetornarRespuestaConExitoFalse()
+    {
+        _mockGenerarRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.IsAny<GenerarRequerimientoAffinityRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((GenerarRequerimientoAffinityDto?)null);
+
+        var request = CrearSolicitudGrpc("GenerarRequerimientoRequest", "CompanyId", "9");
+        var tipo = request.GetType();
+        tipo.GetProperty("Identificacion")?.SetValue(request, "1306753698");
+        tipo.GetProperty("ClientId")?.SetValue(request, "123");
+        tipo.GetProperty("TypeRequirementId")?.SetValue(request, "1");
+        tipo.GetProperty("RequesterTypeId")?.SetValue(request, "2");
+        tipo.GetProperty("ContractId")?.SetValue(request, "456");
+        tipo.GetProperty("RelationshipRequester")?.SetValue(request, "Titular");
+        tipo.GetProperty("RequesterName")?.SetValue(request, "Juan Pérez");
+        tipo.GetProperty("ContactPhone")?.SetValue(request, "0999999999");
+        var context = CrearServerCallContext();
+
+        dynamic resultado = await _servicioGrpc.GenerarRequerimiento((dynamic)request, context);
+
+        Assert.False(resultado.Exito);
+        Assert.Contains("No se pudo generar", resultado.Mensaje);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimiento_ConExcepcion_DeberiaLanzarRpcException()
+    {
+        _mockGenerarRequerimientoCasoDeUso
+            .Setup(c => c.EjecutarAsync(It.IsAny<GenerarRequerimientoAffinityRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error interno"));
+
+        var request = CrearSolicitudGrpc("GenerarRequerimientoRequest", "CompanyId", "9");
+        var tipo = request.GetType();
+        tipo.GetProperty("Identificacion")?.SetValue(request, "1306753698");
+        tipo.GetProperty("ClientId")?.SetValue(request, "123");
+        tipo.GetProperty("TypeRequirementId")?.SetValue(request, "1");
+        tipo.GetProperty("RequesterTypeId")?.SetValue(request, "2");
+        tipo.GetProperty("ContractId")?.SetValue(request, "456");
+        tipo.GetProperty("RelationshipRequester")?.SetValue(request, "Titular");
+        tipo.GetProperty("RequesterName")?.SetValue(request, "Juan Pérez");
+        tipo.GetProperty("ContactPhone")?.SetValue(request, "0999999999");
+        var context = CrearServerCallContext();
+
+        var ex = await Assert.ThrowsAsync<RpcException>(() =>
+            _servicioGrpc.GenerarRequerimiento((dynamic)request, context));
+
+        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        Assert.Contains("Error al generar requerimiento", ex.Status.Detail);
+        _mockLogger.Verify(
+            l => l.Error(
+                It.Is<string>(s => s.Contains("Error en gRPC GenerarRequerimiento")),
+                It.IsAny<Exception>(),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
+    }
+
+    #endregion
 
     [Fact]
     public async Task ObtenerNombreArchivoDigitalizacion_ConRespuestaJsonExitoso_DeberiaRetornarNombreArchivo()

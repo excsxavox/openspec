@@ -23,7 +23,7 @@ public class AffinityContratosPruebasUnitarias
             Birthdate = "1990-01-15",
             Relationship = "Hijo/a",
             Gender = "M",
-            Age = 34
+            Age = 10
         };
 
         Assert.Equal(1, dto.Dependent_id);
@@ -65,7 +65,7 @@ public class AffinityContratosPruebasUnitarias
     [Fact]
     public void InstalmentoAffinityDto_ConValores_DeberiaInicializarPropiedades()
     {
-        var dto = new InstalmentoAffinityDto
+        var dto = new ProductoRequerimientoAffinityDto
         {
             PaymentInstallmentId = 10,
             ContractId = 5,
@@ -92,7 +92,7 @@ public class AffinityContratosPruebasUnitarias
     [Fact]
     public void PagosInstalmentosAffinityDto_ConListaVacia_DeberiaInicializarInstallments()
     {
-        var dto = new PagosInstalmentosAffinityDto
+        var dto = new ProductoRequerimientoItemDto
         {
             Total = 500m,
             TotalPaid = 200m,
@@ -141,7 +141,7 @@ public class AffinityContratosPruebasUnitarias
     [Fact]
     public void CancelacionCustomerSupportDto_ConJsonPropertyName_DeberiaInicializar()
     {
-        var dto = new CancelacionCustomerSupportDto
+        var request = new GenerarRequerimientoAffinityRequest
         {
             Title = "Cancelación",
             CompanyId = 1,
@@ -188,7 +188,7 @@ public class AffinityContratosPruebasUnitarias
     [Fact]
     public void ErrorCustomerSupportDto_ConCodigoYTitulo_DeberiaInicializar()
     {
-        var dto = new ErrorCustomerSupportDto
+        var dto = new InstalmentoAffinityDto
         {
             Code = 400,
             Title = "Bad Request",

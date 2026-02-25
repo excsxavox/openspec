@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Moq;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Infraestructura.Servicios;
 
 namespace SaludSa.Usuarios.Infraestructura.PruebasUnitarias.Servicios;
@@ -26,7 +26,7 @@ public class BulkLoadServiceBusServicePruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new BulkLoadServiceBusService(mockConfiguracion.Object, null!));
 
-        Assert.Equal("logger", ex.ParamName);
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
@@ -37,10 +37,10 @@ public class BulkLoadServiceBusServicePruebasUnitarias
             .Setup(c => c["ServiceBus:ConnectionString"])
             .Returns((string?)null);
 
-        var mockLogger = new Mock<ILogger<BulkLoadServiceBusService>>();
+        var mockLoggerEventGrid = new Mock<ILoggerPort>();
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            new BulkLoadServiceBusService(mockConfiguracion.Object, mockLogger.Object));
+            new BulkLoadServiceBusService(mockConfiguracion.Object, mockLoggerEventGrid.Object));
 
         Assert.Contains("ServiceBus:ConnectionString", ex.Message);
     }
