@@ -24,6 +24,7 @@ public class SeguridadWebApplicationFactory : WebApplicationFactory<Program>
                 ["DataProtection:BlobStorageConnectionString"] = string.Empty,
                 ["DataProtection:BlobStorageConnectionStringSecretName"] = string.Empty,
                 ["DataProtection:BlobStorageAccountName"] = string.Empty,
+                ["DataProtection:SkipAzure"] = "true",
                 ["ConnectionStrings:SeguridadDb"] = "Server=(localdb)\\mssqllocaldb;Database=TestSeguridad;Trusted_Connection=True;MultipleActiveResultSets=true",
                 ["Auditoria:ServicioOrigen"] = "SaludSa.Seguridad.Api.PruebasIntegracion"
             });
