@@ -5,7 +5,6 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
@@ -22,7 +21,6 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     private readonly Mock<IIntervinienteRepositorio> _mockIntervinienteRepositorio;
     private readonly Mock<IClienteRepositorio> _mockClienteRepositorio;
     private readonly Mock<IDocumentoRepositorio> _mockDocumentoRepositorio;
-    private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
     private readonly Mock<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio> _mockConversionCodigosAffinityServicio;
     private readonly Mock<ILoggerPort> _mockLogger;
 
@@ -32,7 +30,6 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
         _mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
         _mockClienteRepositorio = new Mock<IClienteRepositorio>();
         _mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
-        _mockServicioCatalogos = new Mock<IServicioCatalogos>();
         _mockConversionCodigosAffinityServicio = new Mock<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio>();
         _mockLogger = new Mock<ILoggerPort>();
     }
@@ -44,7 +41,6 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
             _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockDocumentoRepositorio.Object,
-            _mockServicioCatalogos.Object,
             _mockConversionCodigosAffinityServicio.Object,
             _mockLogger.Object);
     }

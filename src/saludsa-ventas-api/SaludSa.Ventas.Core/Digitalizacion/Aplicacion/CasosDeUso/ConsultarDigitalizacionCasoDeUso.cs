@@ -33,7 +33,6 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IDocumentoRepositorio _documentoRepositorio;
-    private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IConversionCodigosAffinityServicio _conversionCodigosAffinityServicio;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -44,7 +43,6 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     /// <param name="intervinienteRepositorio">Repositorio de intervinientes (búsqueda por número de identificación)</param>
     /// <param name="clienteRepositorio">Repositorio de clientes (por interviniente)</param>
     /// <param name="documentoRepositorio">Repositorio de documentos (enriquecimiento por venta)</param>
-    /// <param name="servicioCatalogos">Servicio de catálogos (resolución de estados)</param>
     /// <param name="conversionCodigosAffinityServicio">Servicio para resolver códigos Affinity / GUIDs a IDs numéricos (grupos, productos, planes)</param>
     /// <param name="loggerEventGrid">Logger para eventos e errores</param>
     public ConsultarDigitalizacionCasoDeUso(
@@ -52,7 +50,6 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         IIntervinienteRepositorio intervinienteRepositorio,
         IClienteRepositorio clienteRepositorio,
         IDocumentoRepositorio documentoRepositorio,
-        IServicioCatalogos servicioCatalogos,
         IConversionCodigosAffinityServicio conversionCodigosAffinityServicio,
         ILoggerPort loggerEventGrid)
     {
@@ -60,7 +57,6 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
-        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _conversionCodigosAffinityServicio = conversionCodigosAffinityServicio ?? throw new ArgumentNullException(nameof(conversionCodigosAffinityServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
