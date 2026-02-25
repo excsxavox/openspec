@@ -16,6 +16,7 @@ public record ConsultarVentasRequest(
     IEnumerable<string>? IdsCatEstado = null, // Para filtrar por múltiples estados (ej. Activo, Anulado, Cancelado)
     IEnumerable<string>? EstadosAffinity = null, // Filtro directo por EstadoAffinity (digitalización)
     bool? SoloVentasConDocumentoConNumeroCertificado = null, // true = solo ventas con documento con NumeroCertificado
+    bool NoForzarEstadoCompletadoPorDefecto = false, // true = no aplicar "COMPLETADO" cuando es consulta por cliente sin estado (ej. digitalización)
     string? IdCatTipoVenta = null,
     Guid? IdVendedor = null,
     int? IdGrupoProducto = null,

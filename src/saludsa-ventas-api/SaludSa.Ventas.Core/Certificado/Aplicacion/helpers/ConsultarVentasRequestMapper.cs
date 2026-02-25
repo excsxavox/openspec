@@ -60,6 +60,7 @@ public static class ConsultarVentasRequestMapper
             IdsCatEstado: parametros.IdsCatEstado,
             EstadosAffinity: parametros.EstadosAffinity,
             SoloVentasConDocumentoConNumeroCertificado: parametros.SoloVentasConDocumentoConNumeroCertificado,
+            NoForzarEstadoCompletadoPorDefecto: true, // Digitalización: no forzar COMPLETADO cuando no se envía "estados"
             IdGrupoProducto: parametros.IdGrupoProducto,
             IdProducto: parametros.IdProducto,
             IdPlan: parametros.IdPlan,

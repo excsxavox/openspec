@@ -194,7 +194,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         var idCatEstadoFiltro = request.IdCatEstado;
         var consultaPorCliente = EsConsultaPorCliente(request);
         
-        if (consultaPorCliente && string.IsNullOrWhiteSpace(idCatEstadoFiltro))
+        if (consultaPorCliente && string.IsNullOrWhiteSpace(idCatEstadoFiltro) && !request.NoForzarEstadoCompletadoPorDefecto)
         {
             return "COMPLETADO";
         }
