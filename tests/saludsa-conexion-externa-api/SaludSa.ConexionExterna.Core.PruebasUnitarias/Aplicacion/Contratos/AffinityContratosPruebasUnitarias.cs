@@ -65,7 +65,7 @@ public class AffinityContratosPruebasUnitarias
     [Fact]
     public void InstalmentoAffinityDto_ConValores_DeberiaInicializarPropiedades()
     {
-        var dto = new ProductoRequerimientoAffinityDto
+        var dto = new InstalmentoAffinityDto
         {
             PaymentInstallmentId = 10,
             ContractId = 5,
@@ -92,7 +92,7 @@ public class AffinityContratosPruebasUnitarias
     [Fact]
     public void PagosInstalmentosAffinityDto_ConListaVacia_DeberiaInicializarInstallments()
     {
-        var dto = new ProductoRequerimientoItemDto
+        var dto = new PagosInstalmentosAffinityDto
         {
             Total = 500m,
             TotalPaid = 200m,
@@ -102,6 +102,7 @@ public class AffinityContratosPruebasUnitarias
 
         Assert.Equal(500m, dto.Total);
         Assert.Equal(200m, dto.TotalPaid);
+        Assert.Equal(0m, dto.TotalCreditNote);
         Assert.NotNull(dto.Installments);
         Assert.Empty(dto.Installments);
     }
@@ -141,7 +142,7 @@ public class AffinityContratosPruebasUnitarias
     [Fact]
     public void CancelacionCustomerSupportDto_ConJsonPropertyName_DeberiaInicializar()
     {
-        var request = new GenerarRequerimientoAffinityRequest
+        var dto = new CancelacionCustomerSupportDto
         {
             Title = "Cancelación",
             CompanyId = 1,
@@ -188,7 +189,7 @@ public class AffinityContratosPruebasUnitarias
     [Fact]
     public void ErrorCustomerSupportDto_ConCodigoYTitulo_DeberiaInicializar()
     {
-        var dto = new InstalmentoAffinityDto
+        var dto = new ErrorCustomerSupportDto
         {
             Code = 400,
             Title = "Bad Request",
