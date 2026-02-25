@@ -681,6 +681,13 @@ public class ReporteCancelacionesItemDto
     [property: ExcelColumn(Name = "PLAN", Order = 0)]
     public string? CmpPlanProducto { get; set; }              // 5. PLAN
 
+    /// <summary>
+    /// ID del plan de producto (solo para resolver nombre cuando CmpPlanProducto viene vacío; no se exporta ni se serializa).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    [ExcelColumn(Hidden = true)]
+    public int? IdPlanProducto { get; set; }
+
     [property: ExcelColumn(Name = "NUM. CERTIFICADO", Order = 0)]
     public string? NumeroCertificado { get; set; }            // 6. NUM. CERTIFICADO
 

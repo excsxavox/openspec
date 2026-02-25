@@ -20,6 +20,8 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public string? NombreConjunto { get; set; }
         public string? NumeroManzana { get; set; }
         public string NumeroCasa { get; set; } = string.Empty;
+        /// <summary>Numeración del inmueble (campo 7 de la dirección asegurada).</summary>
+        public string? Numeracion { get; set; }
         public int? AnioConstruccion { get; set; }
         public int? NumeroPisos { get; set; }
         public decimal? DistanciaMarMetros { get; set; }

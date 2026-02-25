@@ -91,6 +91,7 @@ public class CrearInmuebleCasoDeUso
                 NombreConjunto = request.NombreConjunto,
                 NumeroManzana = request.NumeroManzana,
                 NumeroCasa = request.NumeroCasa,
+                Numeracion = request.Numeracion,
                 AnioConstruccion = request.AnioConstruccion,
                 NumeroPisos = request.NumeroPisos,
                 DistanciaMarMetros = request.DistanciaMarMetros,

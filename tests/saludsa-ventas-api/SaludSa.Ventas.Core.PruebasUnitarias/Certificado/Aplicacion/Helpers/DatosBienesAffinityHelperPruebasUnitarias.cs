@@ -25,7 +25,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
 
-        Assert.Equal("AV. PRINCIPAL Y SECUNDARIA SECTOR", resultado);
+        Assert.Equal("AV. PRINCIPAL Y SECUNDARIA SECTOR S/N S/N", resultado);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
 
-        Assert.Equal("DIRECCIÓN NO ESPECIFICADA", resultado);
+        Assert.Equal("S/N S/N", resultado);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
 
-        Assert.Equal("CALLE 1", resultado);
+        Assert.Equal("CALLE 1 S/N S/N", resultado);
     }
 
     #endregion
@@ -188,9 +188,9 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     {
         var inmueble = new Inmueble
         {
-            CallePrincipal = null,
+            CallePrincipal = "",
             NumeroCasa = "",
-            Sector = null,
+            Sector = "",
             CalleSecundaria = null
         };
 
@@ -209,7 +209,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
         var dto = new InmuebleDto(
             Guid.NewGuid(), Guid.NewGuid(), "TB", "P", "C",
             "Calle", "Sec", "Sector", null, null, "10",
-            null, null, null, null, null, false,
+            null, null, null, null, null, null, false,
             null, null, true, null, null, null, null, null, null);
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionCompletaDesdeDto(dto);
@@ -257,7 +257,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     {
         var request = new InmuebleCompletoRequest(
             null, "TB", "P", "C", "Calle", "Sec", "Sector",
-            null, null, "10", null, null, null, null, null, false, null, null);
+            null, null, "10", null, null, null, null, null, null, false, null, null);
         var inmueble = new Inmueble
         {
             IdCatProvincia = "P",
@@ -276,7 +276,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     public void SonDireccionesIguales_ConDiferenteProvincia_DeberiaRetornarFalse()
     {
         var request = new InmuebleCompletoRequest(
-            null, "TB", "P1", "C", "Calle", null, "", null, null, "10", null, null, null, null, null, false, null, null);
+            null, "TB", "P1", "C", "Calle", null, "", null, null, "10", null, null, null, null, null, null, false, null, null);
         var inmueble = new Inmueble
         {
             IdCatProvincia = "P2",
@@ -295,7 +295,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     public void SonDireccionesIguales_ConSectorSoloEnUno_DeberiaRetornarTrue()
     {
         var request = new InmuebleCompletoRequest(
-            null, "TB", "P", "C", "Calle", null, "", null, null, "10", null, null, null, null, null, false, null, null);
+            null, "TB", "P", "C", "Calle", null, "", null, null, "10", null, null, null, null, null, null, false, null, null);
         var inmueble = new Inmueble
         {
             IdCatProvincia = "P",

@@ -1,4 +1,5 @@
 using Grpc.Core;
+using Grpc.Net.Client;
 using Moq;
 using SaludSa.Autenticacion.Api.Grpc;
 using SaludSa.Compartido.Grpc.Clientes;
@@ -14,8 +15,8 @@ internal sealed class AutenticacionGrpcClientStub : AutenticacionGrpc.Autenticac
 {
     private readonly Func<ValidarAccesoSolicitud, AsyncUnaryCall<ValidarAccesoRespuesta>> _responder;
 
-    public AutenticacionGrpcClientStub(CallInvoker invoker, Func<ValidarAccesoSolicitud, AsyncUnaryCall<ValidarAccesoRespuesta>> responder)
-        : base(invoker)
+    public AutenticacionGrpcClientStub(GrpcChannel channel, Func<ValidarAccesoSolicitud, AsyncUnaryCall<ValidarAccesoRespuesta>> responder)
+        : base(channel)
     {
         _responder = responder;
     }
@@ -61,9 +62,8 @@ public class AutenticacionGrpcClientPruebasUnitarias
 
     private static AutenticacionGrpc.AutenticacionGrpcClient CrearStub(Func<ValidarAccesoSolicitud, AsyncUnaryCall<ValidarAccesoRespuesta>> responder)
     {
-        var channel = new global::Grpc.Core.Channel("127.0.0.1", 1, ChannelCredentials.Insecure);
-        var invoker = channel.CreateCallInvoker();
-        return new AutenticacionGrpcClientStub(invoker, responder);
+        var channel = GrpcChannel.ForAddress("http://127.0.0.1");
+        return new AutenticacionGrpcClientStub(channel, responder);
     }
 
     [Fact]

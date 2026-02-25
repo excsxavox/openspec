@@ -78,6 +78,7 @@ public class ActualizarInmuebleCasoDeUso
             inmuebleParaActualizar.NombreConjunto = request.NombreConjunto;
             inmuebleParaActualizar.NumeroManzana = request.NumeroManzana;
             inmuebleParaActualizar.NumeroCasa = request.NumeroCasa;
+            inmuebleParaActualizar.Numeracion = request.Numeracion;
             inmuebleParaActualizar.AnioConstruccion = request.AnioConstruccion;
             inmuebleParaActualizar.NumeroPisos = request.NumeroPisos;
             inmuebleParaActualizar.DistanciaMarMetros = request.DistanciaMarMetros;

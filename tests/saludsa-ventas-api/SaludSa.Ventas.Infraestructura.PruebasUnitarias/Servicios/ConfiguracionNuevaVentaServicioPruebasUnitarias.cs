@@ -1,6 +1,6 @@
-using Microsoft.Extensions.Hosting;
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.PruebasUnitarias.Servicios;
@@ -13,22 +13,32 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
-        var mockHostEnv = new Mock<IHostEnvironment>();
+        var mockLector = new Mock<ILectorContenidoConfiguracion>();
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConfiguracionNuevaVentaServicio(null!, mockHostEnv.Object));
+            new ConfiguracionNuevaVentaServicio(null!, mockLector.Object));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLectorNull_DeberiaLanzarArgumentNullException()
+    {
+        var mockLogger = new Mock<ILoggerPort>();
+
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConfiguracionNuevaVentaServicio(mockLogger.Object, null!));
+
+        Assert.Equal("lector", ex.ParamName);
     }
 
     [Fact]
     public void Constructor_ConParametrosValidos_DeberiaInstanciarseCorrectamente()
     {
         var mockLogger = new Mock<ILoggerPort>();
-        var mockHostEnv = new Mock<IHostEnvironment>();
-        mockHostEnv.Setup(h => h.ContentRootPath).Returns(Path.GetTempPath());
+        var mockLector = new Mock<ILectorContenidoConfiguracion>();
 
-        var servicio = new ConfiguracionNuevaVentaServicio(mockLogger.Object, mockHostEnv.Object);
+        var servicio = new ConfiguracionNuevaVentaServicio(mockLogger.Object, mockLector.Object);
 
         Assert.NotNull(servicio);
     }
@@ -37,10 +47,9 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
     public async Task ObtenerConfigFormularioAsync_ConTipoInvalido_DeberiaLanzarArgumentException()
     {
         var mockLogger = new Mock<ILoggerPort>();
-        var mockHostEnv = new Mock<IHostEnvironment>();
-        mockHostEnv.Setup(h => h.ContentRootPath).Returns(Path.GetTempPath());
+        var mockLector = new Mock<ILectorContenidoConfiguracion>();
 
-        var servicio = new ConfiguracionNuevaVentaServicio(mockLogger.Object, mockHostEnv.Object);
+        var servicio = new ConfiguracionNuevaVentaServicio(mockLogger.Object, mockLector.Object);
 
         var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             servicio.ObtenerConfigFormularioAsync("tipoInvalido", "NATURAL", null));

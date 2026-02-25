@@ -1,6 +1,7 @@
 using AutoMapper;
 using Moq;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Puertos;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Repositorios;
@@ -17,6 +18,7 @@ public class CancelacionRepositorioPruebasUnitarias
     private readonly Mock<IFabricDbContextFactory<ReportesDbContext>> _mockDbContextFactory;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly Mock<IMapper> _mockMapper;
+    private readonly Mock<IResolverNombresPlanesServicio> _mockResolverNombresPlanes;
     private readonly CancelacionRepositorio _repositorio;
 
     public CancelacionRepositorioPruebasUnitarias()
@@ -24,17 +26,19 @@ public class CancelacionRepositorioPruebasUnitarias
         _mockDbContextFactory = new Mock<IFabricDbContextFactory<ReportesDbContext>>();
         _mockLogger = new Mock<ILoggerPort>();
         _mockMapper = new Mock<IMapper>();
+        _mockResolverNombresPlanes = new Mock<IResolverNombresPlanesServicio>();
         _repositorio = new CancelacionRepositorio(
             _mockDbContextFactory.Object,
             _mockLogger.Object,
-            _mockMapper.Object);
+            _mockMapper.Object,
+            _mockResolverNombresPlanes.Object);
     }
 
     [Fact]
     public void Constructor_ConDbContextFactoryNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new CancelacionRepositorio(null!, _mockLogger.Object, _mockMapper.Object));
+            new CancelacionRepositorio(null!, _mockLogger.Object, _mockMapper.Object, _mockResolverNombresPlanes.Object));
 
         Assert.Equal("dbContextFactory", ex.ParamName);
     }
@@ -43,7 +47,7 @@ public class CancelacionRepositorioPruebasUnitarias
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new CancelacionRepositorio(_mockDbContextFactory.Object, null!, _mockMapper.Object));
+            new CancelacionRepositorio(_mockDbContextFactory.Object, null!, _mockMapper.Object, _mockResolverNombresPlanes.Object));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
@@ -52,9 +56,18 @@ public class CancelacionRepositorioPruebasUnitarias
     public void Constructor_ConMapperNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new CancelacionRepositorio(_mockDbContextFactory.Object, _mockLogger.Object, null!));
+            new CancelacionRepositorio(_mockDbContextFactory.Object, _mockLogger.Object, null!, _mockResolverNombresPlanes.Object));
 
         Assert.Equal("mapper", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConResolverNombresPlanesNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new CancelacionRepositorio(_mockDbContextFactory.Object, _mockLogger.Object, _mockMapper.Object, null!));
+
+        Assert.Equal("resolverNombresPlanes", ex.ParamName);
     }
 
     [Fact]
