@@ -12,7 +12,8 @@ using Cliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para consultar información completa del cliente
+/// Caso de uso para consultar información completa del cliente.
+/// El sponsor (idCompania) se resuelve en el caso de uso vía IObtenerIdCompaniaUsuarioPort, no en el controlador.
 /// </summary>
 public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
 {
@@ -24,6 +25,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     private readonly IClienteDireccionRepositorio _clienteDireccionRepositorio;
     private readonly IConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IObtenerIdCompaniaUsuarioPort _obtenerIdCompaniaUsuario;
     private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarInfoClienteCasoDeUso(
@@ -33,6 +35,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
         IClienteDireccionRepositorio clienteDireccionRepositorio,
         IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
         IServicioCatalogos servicioCatalogos,
+        IObtenerIdCompaniaUsuarioPort obtenerIdCompaniaUsuario,
         ILoggerPort loggerEventGrid)
     {
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
@@ -41,6 +44,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
         _clienteDireccionRepositorio = clienteDireccionRepositorio ?? throw new ArgumentNullException(nameof(clienteDireccionRepositorio));
         _consultarDatosClientePorSponsorCasoDeUso = consultarDatosClientePorSponsorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDatosClientePorSponsorCasoDeUso));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _obtenerIdCompaniaUsuario = obtenerIdCompaniaUsuario ?? throw new ArgumentNullException(nameof(obtenerIdCompaniaUsuario));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -70,20 +74,24 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 };
             }
 
-            // Obtener datos por sponsor
+            // Resolver sponsor en el caso de uso (no en el controlador): idCompania del usuario desde el port
+            var idCompania = await _obtenerIdCompaniaUsuario.ObtenerAsync(cancellationToken);
+            var idSponsorFiltro = request.IdSponsor ?? idCompania;
+
             var datosPorSponsor = await ObtenerDatosPorSponsorAsync(
                 infoCliente.NumeroIdentificacion,
+                idSponsorFiltro,
                 cancellationToken);
 
-            // Construir respuesta
+            // Sponsors se construyen en el controlador para evitar dependencia circular con IConsultarProductosClienteCasoDeUso
             var respuesta = new ConsultarInfoClienteResponse
             {
                 DatosGenerales = await MapearDatosGeneralesAsync(infoCliente, cancellationToken),
                 DatosContacto = MapearDatosContacto(infoCliente),
-                // ClienteDirecciones: Se envía vacío (no se consulta de BD)
-                DireccionDomicilio = new DireccionDto(), // Objeto vacío
-                DireccionLaboral = new DireccionDto(), // Objeto vacío
+                DireccionDomicilio = new DireccionDto(),
+                DireccionLaboral = new DireccionDto(),
                 DatosPorSponsor = datosPorSponsor,
+                Sponsors = new List<SponsorConPlanesDto>(),
                 OpcionesSelects = request.IncluirOpcionesSelects 
                     ? await ObtenerOpcionesSelectsAsync(cancellationToken) 
                     : null
@@ -412,10 +420,14 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene datos por sponsor usando el caso de uso
+    /// Obtiene datos por sponsor usando el caso de uso (mismo flujo que ventas/consultar).
     /// </summary>
+    /// <param name="numeroIdentificacion">Número de identificación del cliente.</param>
+    /// <param name="idSponsor">ID de sponsor para filtrar (opcional). IdCompania del token o request.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
     private async Task<List<ClientePorSponsorDto>> ObtenerDatosPorSponsorAsync(
         string numeroIdentificacion,
+        Guid? idSponsor,
         CancellationToken cancellationToken)
     {
         try
@@ -423,7 +435,7 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
             var request = new ConsultarDatosClientePorSponsorRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
-                IdSponsor = null
+                IdSponsor = idSponsor
             };
 
             var response = await _consultarDatosClientePorSponsorCasoDeUso.EjecutarAsync(request, cancellationToken);

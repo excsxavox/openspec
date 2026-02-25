@@ -245,6 +245,7 @@ public class FichaClienteControlador : ControllerBase
     /// <param name="idCliente">ID del cliente (opcional, alternativa a numeroIdentificacion)</param>
     /// <param name="incluirOpcionesSelects">Incluir opciones de selects (catálogos) en la respuesta (default: true)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
+    /// <param name="idSponsor">ID de sponsor opcional para filtrar. Si no se envía, el caso de uso usa la compañía del usuario (token).</param>
     /// <returns>Información completa del cliente</returns>
     [HttpGet("info")]
     [ProducesResponseType(typeof(RespuestaApi<ConsultarInfoClienteResponse>), StatusCodes.Status200OK)]
@@ -254,6 +255,7 @@ public class FichaClienteControlador : ControllerBase
         [FromQuery] string? numeroIdentificacion = null,
         [FromQuery] Guid? idCliente = null,
         [FromQuery] bool incluirOpcionesSelects = true,
+        [FromQuery] Guid? idSponsor = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -263,7 +265,8 @@ public class FichaClienteControlador : ControllerBase
                 { ClaveLogAccion, "ObtenerInfoCliente" },
                 { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
                 { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
-                { "IncluirOpcionesSelects", incluirOpcionesSelects.ToString() }
+                { "IncluirOpcionesSelects", incluirOpcionesSelects.ToString() },
+                { ClaveLogIdSponsor, idSponsor?.ToString() ?? "null" }
             });
 
             // Validar que al menos uno de los parámetros esté presente
@@ -272,28 +275,26 @@ public class FichaClienteControlador : ControllerBase
                 return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente");
             }
 
-            // ============================================
-            // CÓDIGO NUEVO: Usa caso de uso normal
-            // ============================================
             var request = new ConsultarInfoClienteRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
                 IdCliente = idCliente,
-                IncluirOpcionesSelects = incluirOpcionesSelects
+                IncluirOpcionesSelects = incluirOpcionesSelects,
+                IdSponsor = idSponsor
             };
 
-            // Obtener información básica del cliente
             var respuesta = await _consultarInfoClienteCasoDeUso.EjecutarAsync(request, cancellationToken);
 
-            // Construir Sponsors desde los productos del cliente
-            var sponsors = await ConstruirSponsorsDesdeProductosAsync(numeroIdentificacion, idCliente, cancellationToken);
+            // Sponsors se construyen aquí para evitar dependencia circular (ConsultarProductosClienteCasoDeUso -> ConsultarInfoClienteCasoDeUso)
+            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+            var idSponsorFiltro = idSponsor ?? idCompania;
+            var sponsors = await ConstruirSponsorsDesdeProductosAsync(
+                numeroIdentificacion,
+                idCliente,
+                idSponsorFiltro,
+                cancellationToken);
 
-            // Combinar respuesta con sponsors
-            respuesta = respuesta with
-            {
-                Sponsors = sponsors
-            };
-
+            respuesta = respuesta with { Sponsors = sponsors };
             return this.Ok(respuesta, "Información del cliente obtenida exitosamente");
         }
         catch (Exception ex)
@@ -313,35 +314,34 @@ public class FichaClienteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Construye la lista de sponsors con planes desde los productos del cliente
+    /// Construye la lista de sponsors con planes desde los productos del cliente.
+    /// En el controlador para evitar dependencia circular con IConsultarProductosClienteCasoDeUso.
     /// </summary>
     private async Task<List<SponsorConPlanesDto>> ConstruirSponsorsDesdeProductosAsync(
         string? numeroIdentificacion,
         Guid? idCliente,
+        Guid? idSponsorFiltro,
         CancellationToken cancellationToken)
     {
         try
         {
-            // Obtener productos del cliente
             var productosRequest = new ConsultarProductosClienteRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
                 IdCliente = idCliente,
-                SoloActivos = false // Obtener todos los productos para construir sponsors completos
+                SoloActivos = false
             };
 
             var productosResponse = await _consultarProductosClienteCasoDeUso.EjecutarAsync(productosRequest, cancellationToken);
 
-            // Obtener datos por sponsor para obtener los nombres de los sponsors
             var datosPorSponsorRequest = new ConsultarDatosClientePorSponsorRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
-                IdSponsor = null
+                IdSponsor = idSponsorFiltro
             };
 
             var datosPorSponsorResponse = await _consultarDatosClientePorSponsorCasoDeUso.EjecutarAsync(datosPorSponsorRequest, cancellationToken);
 
-            // Construir diccionario de sponsors por ID usando la lista de Sponsors con estadísticas
             var sponsorsDict = datosPorSponsorResponse.Sponsors
                 .ToDictionary(
                     s => s.Id,
@@ -355,18 +355,13 @@ public class FichaClienteControlador : ControllerBase
                             Total = s.Total
                         },
                         Planes = new List<PlanSponsorDto>()
-                    }
-                );
+                    });
 
-            // Agrupar productos por sponsor
-            // Nota: Como ProductoClienteDto no tiene información directa del sponsor,
-            // agrupamos todos los productos bajo un sponsor único o distribuimos según lógica de negocio
-            // Por ahora, agrupamos todos los productos bajo el primer sponsor encontrado
             if (sponsorsDict.Count > 0 && productosResponse.Productos.Count > 0)
             {
                 var primerSponsorId = sponsorsDict.Keys.First();
                 var primerSponsor = sponsorsDict[primerSponsorId];
-                
+
                 var planes = productosResponse.Productos.Select(p => new PlanSponsorDto
                 {
                     NombrePlan = p.Nombre,
@@ -375,29 +370,23 @@ public class FichaClienteControlador : ControllerBase
                     Rol = p.Rol,
                     Venta = new VentaPlanDto
                     {
-                        FechaVenta = string.Empty, // No disponible en ProductoClienteDto
+                        FechaVenta = string.Empty,
                         Certificado = p.Certificado
                     },
                     Cobertura = new CoberturaPlanDto
                     {
-                        Desde = string.Empty, // No disponible en ProductoClienteDto
+                        Desde = string.Empty,
                         Hasta = p.FechaCoberturaHasta
                     },
                     Costos = new CostosPlanDto
                     {
                         Tarifa = ExtraerTarifaDecimal(p.Tarifa),
-                        Moneda = "USD" // Asumir USD por defecto
+                        Moneda = "USD"
                     },
                     DependientesAsociados = p.Dependientes.Count
                 }).ToList();
 
-                // Mantener las estadísticas que vienen de las ventas (ya calculadas en datosPorSponsorResponse.Sponsors)
-                // y solo agregar los planes
-                primerSponsor = primerSponsor with
-                {
-                    Planes = planes
-                };
-
+                primerSponsor = primerSponsor with { Planes = planes };
                 sponsorsDict[primerSponsorId] = primerSponsor;
             }
 
@@ -413,20 +402,18 @@ public class FichaClienteControlador : ControllerBase
                     { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
-            // Retornar lista vacía en caso de error
             return new List<SponsorConPlanesDto>();
         }
     }
 
     /// <summary>
-    /// Extrae el valor decimal de una tarifa formateada (ej: "$20.00" -> 20.00)
+    /// Extrae el valor decimal de una tarifa formateada (ej: "$20.00" -> 20.00).
     /// </summary>
     private static decimal ExtraerTarifaDecimal(string tarifa)
     {
         if (string.IsNullOrWhiteSpace(tarifa))
             return 0m;
 
-        // Remover símbolos de moneda y espacios
         var numeroLimpio = tarifa
             .Replace("$", "")
             .Replace("USD", "")

@@ -228,7 +228,9 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     {
         var casoDeUso = CrearCasoDeUso();
 
-        casoDeUso.InvalidarCacheProductos();
+        var ex = Record.Exception(() => casoDeUso.InvalidarCacheProductos());
+
+        Assert.Null(ex);
     }
 
     #endregion
@@ -422,7 +424,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             Monto = 50.50m,
             IdCatPeriodicidadPago = "MENSUAL",
             IdCatEstado = "VIGENTE",
-            FechaCreacion = DateTime.UtcNow.AddDays(-10),
             FechaVenta = null
         };
         venta.MarcarCreacion("test");
@@ -507,8 +508,7 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             IdPlan = 200,
             Monto = 100m,
             IdCatPeriodicidadPago = "ANUAL",
-            IdCatEstado = "COMPLETADO",
-            FechaCreacion = DateTime.UtcNow.AddDays(-5)
+            IdCatEstado = "COMPLETADO"
         };
         venta.MarcarCreacion("test");
 

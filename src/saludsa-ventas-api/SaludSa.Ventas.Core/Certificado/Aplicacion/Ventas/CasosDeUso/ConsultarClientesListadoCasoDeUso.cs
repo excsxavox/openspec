@@ -10,13 +10,16 @@ using Venta = SaludSa.Ventas.Core.Certificado.Entidades.Venta;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para consultar listado de clientes con información resumida
+/// Caso de uso para consultar listado de clientes con información resumida.
+/// La búsqueda (Busqueda) aplica sobre nombre, identificación, ubicación del interviniente
+/// y también por número de certificado (Ventas.Documentos.NumeroCertificado).
 /// </summary>
 public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDeUso
 {
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IServicioCompania _servicioCompania;
     private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarClientesListadoCasoDeUso(
@@ -24,11 +27,13 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         IVentaRepositorio ventaRepositorio,
         IServicioUsuarios servicioUsuarios,
         IServicioCatalogos servicioCatalogos,
+        IServicioCompania servicioCompania,
         ILoggerPort loggerEventGrid)
     {
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -65,7 +70,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 .SelectMany(ventas => ventas.Select(venta => venta.IdCompania))
                 .Distinct()
                 .ToList();
-            var nombresSponsorsDict = ObtenerNombresSponsorsAsync(idsCompaniasUnicos);
+            var nombresSponsorsDict = await ObtenerNombresSponsorsAsync(idsCompaniasUnicos, cancellationToken);
             
             // Construir lista de clientes listado
             var clientesListado = await ConstruirClientesListadoAsync(
@@ -109,7 +114,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         ConsultarClientesListadoRequest request,
         CancellationToken cancellationToken)
     {
-        // Construir filtros incluyendo búsqueda para que se ejecute en SQL
+        // Construir filtros incluyendo búsqueda (nombre, identificación, ubicación y número de certificado en Ventas.Documentos)
         var filtrosCliente = new ConsultarClientesFiltros(
             IdCompania: request.IdSponsor,
             Busqueda: request.Busqueda);
@@ -304,19 +309,40 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     }
 
     /// <summary>
-    /// Obtiene nombres de sponsors por sus IDs de compañía
+    /// Obtiene nombres de sponsors por sus IDs de compañía usando el mismo catálogo que Ventas (IServicioCompania / gRPC Usuarios).
     /// </summary>
-    private static Dictionary<Guid, string> ObtenerNombresSponsorsAsync(
-        List<Guid> idsCompanias)
+    private async Task<Dictionary<Guid, string>> ObtenerNombresSponsorsAsync(
+        List<Guid> idsCompanias,
+        CancellationToken cancellationToken)
     {
         var nombresSponsorsDict = new Dictionary<Guid, string>();
-        // Por ahora usar un nombre genérico basado en el ID
-        // En el futuro se puede consultar el catálogo de empresas vía gRPC
         foreach (var idCompania in idsCompanias)
         {
-            nombresSponsorsDict[idCompania] = $"Sponsor {idCompania.ToString().Substring(0, 8)}";
+            var nombre = await ObtenerNombreSponsorPorCompaniaAsync(idCompania, cancellationToken);
+            nombresSponsorsDict[idCompania] = nombre;
         }
         return nombresSponsorsDict;
+    }
+
+    /// <summary>
+    /// Obtiene el nombre del sponsor (compañía) por IdCompania vía gRPC Usuarios, con fallback legible si no se encuentra.
+    /// </summary>
+    private async Task<string> ObtenerNombreSponsorPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var resultado = await _servicioCompania.ObtenerNombreCompaniaAsync(idCompania, cancellationToken);
+            if (resultado.EsExitoso && !string.IsNullOrWhiteSpace(resultado.Valor))
+            {
+                return resultado.Valor;
+            }
+        }
+        catch (Exception)
+        {
+            // Fallback al nombre genérico
+        }
+
+        return $"Sponsor {idCompania.ToString().Substring(0, 8)}";
     }
 
     /// <summary>

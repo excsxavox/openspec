@@ -119,6 +119,17 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 idCompania,
                 context.CancellationToken);
 
+            if (encontrado && string.IsNullOrWhiteSpace(nombreCompania))
+            {
+                _loggerEventGrid.Warning(
+                    "CompaniaNegocio encontrada por IdTenant pero Companias.RazonSocial vacío; completar RazonSocial para que el nombre del sponsor se muestre correctamente en Ventas",
+                    new Dictionary<string, string>
+                    {
+                        { "IdTenant", idCompania.ToString() },
+                        { "IdAffinity", (idAffinity ?? 0).ToString() }
+                    });
+            }
+
             var idAffinityRespuesta = idAffinity ?? 0; // gRPC no acepta null en int32
 
             return new UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta

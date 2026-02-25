@@ -495,9 +495,10 @@ public class ClienteRepositorio : IClienteRepositorio
     }
 
     /// <summary>
-    /// Aplica el filtro de búsqueda general (nombre completo, identificación y ubicación)
+    /// Aplica el filtro de búsqueda general: nombre completo, identificación, ubicación del Interviniente
+    /// y también por número de certificado (Ventas.Documentos.NumeroCertificado).
     /// </summary>
-    private static IQueryable<Entidades.Cliente> AplicarFiltroBusquedaGeneral(
+    private IQueryable<Entidades.Cliente> AplicarFiltroBusquedaGeneral(
         IQueryable<Entidades.Cliente> query,
         ConsultarClientesFiltros filtros)
     {
@@ -507,6 +508,15 @@ public class ClienteRepositorio : IClienteRepositorio
         }
 
         var textoBusqueda = filtros.Busqueda!.Trim().ToUpper();
+
+        // IDs de clientes que tienen al menos un documento con NumeroCertificado que coincida con la búsqueda (traducible a SQL)
+        var documentosConCertificado = _contexto.Documentos
+            .Where(d => d.NumeroCertificado != null && d.NumeroCertificado.ToUpper().Contains(textoBusqueda))
+            .Join(_contexto.Ventas, d => d.IdVentas, v => v.IdVentas, (_, v) => v);
+        var idsTitulares = documentosConCertificado.Select(v => v.IdClienteTipoTitular).Where(id => id != Guid.Empty);
+        var idsContratantes = documentosConCertificado.Select(v => v.IdClienteTipoContratante).Where(id => id != Guid.Empty);
+        var idsClientesPorCertificado = idsTitulares.Union(idsContratantes);
+
 #pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
         return query.Where(c => c.Interviniente != null &&
             (
@@ -516,7 +526,8 @@ public class ClienteRepositorio : IClienteRepositorio
                  (c.Interviniente.Nombres.ToUpper() + " " + c.Interviniente.Apellidos.ToUpper()).Contains(textoBusqueda)) ||
                 (c.Interviniente.RazonSocial != null && c.Interviniente.RazonSocial.ToUpper().Contains(textoBusqueda)) ||
                 (c.Interviniente.NumeroIdentificacion != null && c.Interviniente.NumeroIdentificacion.ToUpper().Contains(textoBusqueda)) ||
-                (c.Interviniente.IdCatCiudad != null && c.Interviniente.IdCatCiudad.ToUpper().Contains(textoBusqueda))
+                (c.Interviniente.IdCatCiudad != null && c.Interviniente.IdCatCiudad.ToUpper().Contains(textoBusqueda)) ||
+                idsClientesPorCertificado.Contains(c.IdClientes)
             ));
 #pragma warning restore CA1862
     }
