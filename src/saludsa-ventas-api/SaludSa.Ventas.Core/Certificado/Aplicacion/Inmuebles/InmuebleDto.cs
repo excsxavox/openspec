@@ -17,6 +17,7 @@ public record InmuebleDto(
     string? NombreConjunto,
     string? NumeroManzana,
     string NumeroCasa,
+    string? Numeracion,
     int? AnioConstruccion,
     int? NumeroPisos,
     decimal? DistanciaMarMetros,
