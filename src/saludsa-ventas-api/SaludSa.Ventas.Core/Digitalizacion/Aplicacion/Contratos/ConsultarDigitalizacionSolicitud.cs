@@ -7,7 +7,8 @@ namespace SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
 /// </summary>
 /// <param name="Sponsor">Filtro opcional por sponsor (idCompania como string)</param>
 /// <param name="IdentificacionTitular">Filtro opcional por número de identificación del titular (busca intervinientes y clientes)</param>
-/// <param name="Estados">Filtro opcional por códigos de estado de la venta (se resuelven contra catálogo ESTADO)</param>
+/// <param name="Estados">Filtro opcional por códigos de estado de la venta (WHERE IN EstadoAffinity; null = no filtro)</param>
+/// <param name="Documentos">DIGITALIZADOS = solo ventas con documento con NumeroCertificado; Pendiente o null = no filtro</param>
 /// <param name="GruposProducto">Filtro opcional por grupos de producto (códigos Affinity o GUIDs de catálogo)</param>
 /// <param name="Productos">Filtro opcional por productos (códigos Affinity o GUIDs)</param>
 /// <param name="Planes">Filtro opcional por planes (códigos Affinity o GUIDs)</param>
@@ -20,6 +21,7 @@ public record ConsultarDigitalizacionSolicitud(
     string? Sponsor = null,
     string? IdentificacionTitular = null,
     IEnumerable<string>? Estados = null,
+    string? Documentos = null,
     IEnumerable<string>? GruposProducto = null,
     IEnumerable<string>? Productos = null,
     IEnumerable<string>? Planes = null,

@@ -21,9 +21,13 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// <param name="FechaVentaDesde">Fecha de venta desde (opcional)</param>
 /// <param name="FechaVentaHasta">Fecha de venta hasta (opcional)</param>
 /// <param name="IdsClientes">Lista de IDs de clientes (opcional)</param>
+/// <param name="EstadosAffinity">Lista de códigos EstadoAffinity para WHERE IN (opcional)</param>
+/// <param name="SoloVentasConDocumentoConNumeroCertificado">true = solo ventas con documento con NumeroCertificado (opcional)</param>
 public record ParametrosConsultaDigitalizacion(
     string? IdCatEstado = null,
     IEnumerable<string>? IdsCatEstado = null,
+    IEnumerable<string>? EstadosAffinity = null,
+    bool? SoloVentasConDocumentoConNumeroCertificado = null,
     int? IdGrupoProducto = null,
     int? IdProducto = null,
     int? IdPlan = null,
@@ -54,6 +58,8 @@ public static class ConsultarVentasRequestMapper
         return new ConsultarVentasRequest(
             IdCatEstado: parametros.IdCatEstado,
             IdsCatEstado: parametros.IdsCatEstado,
+            EstadosAffinity: parametros.EstadosAffinity,
+            SoloVentasConDocumentoConNumeroCertificado: parametros.SoloVentasConDocumentoConNumeroCertificado,
             IdGrupoProducto: parametros.IdGrupoProducto,
             IdProducto: parametros.IdProducto,
             IdPlan: parametros.IdPlan,

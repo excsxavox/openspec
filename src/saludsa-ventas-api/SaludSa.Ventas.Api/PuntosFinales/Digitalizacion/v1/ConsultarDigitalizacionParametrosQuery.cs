@@ -12,9 +12,19 @@ public class ConsultarDigitalizacionParametrosQuery
     public Guid? IdTenant { get; set; }
 
     /// <summary>
+    /// Filtro por número de identificación del titular
+    /// </summary>
+    public string? IdentificacionTitular { get; set; }
+
+    /// <summary>
     /// Región/zona (IdJerarquiaZona como GUID)
     /// </summary>
     public string? Region { get; set; }
+
+    /// <summary>
+    /// Documentos: DIGITALIZADOS = solo ventas con documento con NumeroCertificado; Pendiente o null = no filtro
+    /// </summary>
+    public string? Documentos { get; set; }
 
     /// <summary>
     /// Estados de la venta (array: estados=Activo&amp;estados=Anulado). Uno o varios.

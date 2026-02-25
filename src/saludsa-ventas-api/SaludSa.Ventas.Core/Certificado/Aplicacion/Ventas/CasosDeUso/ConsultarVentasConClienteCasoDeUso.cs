@@ -229,6 +229,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IdCatEtapa: request.IdCatEtapa,
             IdCatEstado: idCatEstadoFiltro,
             IdsCatEstado: idsCatEstadoFiltro ?? request.IdsCatEstado,
+            EstadosAffinity: request.EstadosAffinity,
+            SoloVentasConDocumentoConNumeroCertificado: request.SoloVentasConDocumentoConNumeroCertificado,
             IdCatTipoVenta: request.IdCatTipoVenta,
             IdVendedor: request.IdVendedor,
             IdGrupoProducto: request.IdGrupoProducto,

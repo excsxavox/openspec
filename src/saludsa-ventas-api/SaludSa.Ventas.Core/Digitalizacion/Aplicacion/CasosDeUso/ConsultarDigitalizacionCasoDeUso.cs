@@ -97,27 +97,32 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
             ? await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdsPlanAsync(valoresPlanes, _conversionCodigosAffinityServicio, cancellationToken)
             : null;
 
-        List<string>? idsCatEstado = null;
+        // Estados: si llega null o vacío no se aplica filtro; si hay valores se filtra por WHERE IN EstadoAffinity
+        IEnumerable<string>? estadosAffinity = null;
         var codigosEstado = ObtenerCodigosEstado(solicitud);
         if (codigosEstado.Count > 0)
         {
-            idsCatEstado = await _servicioCatalogos.ObtenerValoresEstadoParaFiltroAsync("ESTADO", codigosEstado, cancellationToken);
-            if (idsCatEstado.Count == 0)
-            {
-                throw new InvalidOperationException(
-                    $"No se pudo resolver ningún estado desde el catálogo. Códigos enviados: {string.Join(", ", codigosEstado)}");
-            }
-            _loggerEventGrid.Info("Estados resueltos para filtro digitalización",
+            estadosAffinity = codigosEstado;
+            _loggerEventGrid.Info("Filtro por EstadoAffinity (digitalización)",
                 new Dictionary<string, string>
                 {
-                    { "CodigosBuscados", string.Join(", ", codigosEstado) },
-                    { "CantidadValores", idsCatEstado.Count.ToString() }
+                    { "EstadosAffinity", string.Join(", ", codigosEstado) }
                 });
+        }
+
+        // Documentos: DIGITALIZADOS = solo ventas con documento con NumeroCertificado; Pendiente o null = no filtro
+        bool? soloVentasConDocumentoConNumeroCertificado = null;
+        if (!string.IsNullOrWhiteSpace(solicitud.Documentos) &&
+            string.Equals(solicitud.Documentos.Trim(), "DIGITALIZADOS", StringComparison.OrdinalIgnoreCase))
+        {
+            soloVentasConDocumentoConNumeroCertificado = true;
         }
 
         var parametros = new ParametrosConsultaDigitalizacion(
             IdCatEstado: null,
-            IdsCatEstado: idsCatEstado,
+            IdsCatEstado: null,
+            EstadosAffinity: estadosAffinity,
+            SoloVentasConDocumentoConNumeroCertificado: soloVentasConDocumentoConNumeroCertificado,
             IdsGrupoProducto: idsGrupoProducto?.Count > 0 ? idsGrupoProducto : null,
             IdsProducto: idsProducto?.Count > 0 ? idsProducto : null,
             IdsPlan: idsPlan?.Count > 0 ? idsPlan : null,

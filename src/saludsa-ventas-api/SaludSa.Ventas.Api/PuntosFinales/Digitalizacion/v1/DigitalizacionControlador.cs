@@ -81,6 +81,8 @@ public class DigitalizacionControlador : VentasControladorBase
         parametros ??= new ConsultarDigitalizacionParametrosQuery();
         var request = new ConsultarDigitalizacionRequest(
             Sponsor: parametros.IdTenant?.ToString(),
+            IdentificacionTitular: parametros.IdentificacionTitular,
+            Documentos: parametros.Documentos,
             Estados: parametros.Estados?.Where(e => !string.IsNullOrWhiteSpace(e)).ToList(),
             GruposProducto: parametros.GruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList(),
             Productos: parametros.Productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList(),
@@ -203,6 +205,7 @@ public class DigitalizacionControlador : VentasControladorBase
             Sponsor: request.Sponsor,
             IdentificacionTitular: request.IdentificacionTitular,
             Estados: estados.Count > 0 ? estados : null,
+            Documentos: request.Documentos,
             GruposProducto: grupos.Count > 0 ? grupos : null,
             Productos: productos.Count > 0 ? productos : null,
             Planes: planes.Count > 0 ? planes : null,
