@@ -82,6 +82,20 @@ public class ProcesadorClienteHelper
             // Validar que el interviniente existente pertenezca a la compañía especificada en el request
             if (intervinienteExistente.IdCompania != idCompaniaParaValidar)
             {
+                // Si se permite, crear nuevo interviniente en la compañía actual (venta monitoreada)
+                if (request.PermitirIntervinienteOtraCompania)
+                {
+                    return Resultado<ClienteInfo>.Exito(new ClienteInfo
+                    {
+                        IdCliente = Guid.Empty,
+                        IdInterviniente = Guid.Empty,
+                        ClienteCreado = true,
+                        EsActualizacion = false,
+                        IntervinienteExistente = null,
+                        Tipo = tipo
+                    });
+                }
+
                 return Resultado<ClienteInfo>.Fallo(
                     $"El interviniente del {tipo} con número de identificación '{intervinienteRequest.NumeroIdentificacion}' " +
                     $"ya existe pero pertenece a otra compañía ");
