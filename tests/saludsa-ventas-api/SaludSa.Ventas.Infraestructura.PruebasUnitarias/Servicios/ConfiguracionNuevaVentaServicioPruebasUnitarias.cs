@@ -1,5 +1,4 @@
 using Moq;
-using Microsoft.Extensions.Hosting;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios;
@@ -14,10 +13,10 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
-        var hostEnvironment = new Mock<IHostEnvironment>().Object;
+        var lector = new Mock<ILectorContenidoConfiguracion>().Object;
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConfiguracionNuevaVentaServicio(null!, hostEnvironment));
+            new ConfiguracionNuevaVentaServicio(null!, lector));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
@@ -37,10 +36,9 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
     public void Constructor_ConParametrosValidos_DeberiaInstanciarse()
     {
         var logger = new Mock<ILoggerPort>().Object;
-        var hostEnvironment = new Mock<IHostEnvironment>();
-        hostEnvironment.Setup(x => x.ContentRootPath).Returns(AppContext.BaseDirectory);
+        var lector = new Mock<ILectorContenidoConfiguracion>().Object;
 
-        var servicio = new ConfiguracionNuevaVentaServicio(logger, hostEnvironment.Object);
+        var servicio = new ConfiguracionNuevaVentaServicio(logger, lector);
 
         Assert.NotNull(servicio);
     }
