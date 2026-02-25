@@ -139,7 +139,15 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         var ventasEnriquecidas = await EnriquecerVentasConNumeroCertificadoAsync(
             resultado.Datos ?? new List<VentaConClienteDto>(),
             cancellationToken);
-        resultado.Datos = ventasEnriquecidas;
+        // Agrupar por IdVentas para evitar duplicados en la respuesta
+        resultado.Datos = ventasEnriquecidas
+            .GroupBy(v => v.IdVentas)
+            .Select(g => g.First())
+            .ToList();
+        if (resultado.TotalRegistros.HasValue && resultado.Datos.Count != resultado.TotalRegistros.Value)
+        {
+            resultado.TotalRegistros = resultado.Datos.Count;
+        }
 
         return resultado;
     }

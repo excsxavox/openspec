@@ -30,6 +30,7 @@ public class DigitalizacionControlador : VentasControladorBase
 {
     private const string ContentTypePdf = "application/pdf";
     private readonly IConsultarDigitalizacionCasoDeUso _consultarDigitalizacionCasoDeUso;
+    private readonly IObtenerNombreArchivoPorIdVentaCasoDeUso _obtenerNombreArchivoPorIdVentaCasoDeUso;
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
     private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
@@ -40,6 +41,7 @@ public class DigitalizacionControlador : VentasControladorBase
     /// </summary>
     /// <param name="loggerEventGrid">Logger para eventos y errores</param>
     /// <param name="consultarDigitalizacionCasoDeUso">Puerto de entrada para consultar ventas de digitalización (Core)</param>
+    /// <param name="obtenerNombreArchivoPorIdVentaCasoDeUso">Puerto para obtener nombre de archivo de digitalización por idVenta (gRPC Conexión Externa)</param>
     /// <param name="consultarDocumentosCasoDeUso">Caso de uso para consultar documentos por venta</param>
     /// <param name="crearDocumentoCasoDeUso">Caso de uso para crear documento asociado a una venta</param>
     /// <param name="eliminarDocumentoCasoDeUso">Caso de uso para eliminar (soft delete) un documento</param>
@@ -47,6 +49,7 @@ public class DigitalizacionControlador : VentasControladorBase
     public DigitalizacionControlador(
         ILoggerPort loggerEventGrid,
         IConsultarDigitalizacionCasoDeUso consultarDigitalizacionCasoDeUso,
+        IObtenerNombreArchivoPorIdVentaCasoDeUso obtenerNombreArchivoPorIdVentaCasoDeUso,
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
         CrearDocumentoCasoDeUso crearDocumentoCasoDeUso,
         EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso,
@@ -54,6 +57,7 @@ public class DigitalizacionControlador : VentasControladorBase
         : base(loggerEventGrid)
     {
         _consultarDigitalizacionCasoDeUso = consultarDigitalizacionCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDigitalizacionCasoDeUso));
+        _obtenerNombreArchivoPorIdVentaCasoDeUso = obtenerNombreArchivoPorIdVentaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerNombreArchivoPorIdVentaCasoDeUso));
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
         _crearDocumentoCasoDeUso = crearDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(crearDocumentoCasoDeUso));
         _eliminarDocumentoCasoDeUso = eliminarDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(eliminarDocumentoCasoDeUso));
@@ -230,6 +234,34 @@ public class DigitalizacionControlador : VentasControladorBase
                 .ToList();
         }
         return FiltrosZonificacionDigitalizacionHelper.ExtraerEstadosDesdeFiltrosDinamicos(request.FiltrosDinamicos);
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de archivo de digitalización para una venta (vía gRPC a Conexión Externa).
+    /// </summary>
+    /// <param name="idVenta">ID de la venta</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Objeto con NombreArchivo si la venta tiene IdContratoAffinity y el servicio externo retorna valor; null en caso contrario</returns>
+    [HttpGet("ventas/{idVenta}/nombre-archivo")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerNombreArchivoPorIdVentaResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerNombreArchivoPorIdVenta(
+        [FromRoute] Guid idVenta,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var resultado = await _obtenerNombreArchivoPorIdVentaCasoDeUso.EjecutarAsync(idVenta, cancellationToken);
+            return this.Ok(resultado, "Nombre de archivo consultado");
+        }
+        catch (Exception ex)
+        {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "consultar nombre de archivo");
+            return ManejarErrorGeneral(ex, "consultar nombre de archivo de digitalización",
+                new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
+        }
     }
 
     /// <summary>
