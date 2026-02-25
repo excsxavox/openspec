@@ -4,9 +4,8 @@ using System.Diagnostics.CodeAnalysis;
 namespace Reportes.Infraestructura.Entidades;
 
 /// <summary>
-/// Entidad que representa la tabla sl_rp_alertas_cancelaciones_asesor
-/// Nota: Las propiedades se asignan automáticamente por Entity Framework Core al deserializar desde la base de datos.
-/// SonarQube puede marcar estas propiedades como "no usadas" pero son requeridas para el mapeo de datos.
+/// Entidad que representa una fila de la tabla sl_rp_alertas_cancelaciones_asesor (datos a nivel de cancelación).
+/// Las estadísticas agregadas (NUMERO_VENTAS, NUMERO_CANCELACIONES_CON_0_2, etc.) se calculan en la consulta con GROUP BY.
 /// </summary>
 [Table("sl_rp_alertas_cancelaciones_asesor")]
 [SuppressMessage(
@@ -52,20 +51,17 @@ public class AlertaCancelacionAsesor
     [Column("SUCURSAL")]
     public string? Sucursal { get; set; }
 
-    [Column("NUMERO_VENTAS")]
-    public long? NumeroVentas { get; set; }
+    /// <summary>
+    /// Fecha de vigencia del contrato; se usa para filtrar por período (DESDE/HASTA).
+    /// </summary>
+    [Column("FECHA_VIGENCIA")]
+    public DateTime? FechaVigencia { get; set; }
 
-    [Column("NUMERO_CANCELACIONES_CON_0_2")]
-    public long? NumeroCancelacionesCon02 { get; set; }
-
-    [Column("PORCENTAJE_CANCELACIONES_CON_0_2")]
-    public string? PorcentajeCancelacionesCon02 { get; set; }
-
-    [Column("NUMERO_CANCELACIONES_CON_3_MAS")]
-    public long? NumeroCancelacionesCon3Mas { get; set; }
-
-    [Column("PORCENTAJE_CANCELACIONES_CON_3_MAS")]
-    public string? PorcentajeCancelacionesCon3Mas { get; set; }
+    /// <summary>
+    /// Categoría de cancelación: '0-2 CUOTAS' o '3+ CUOTAS'; se usa para agregar NUMERO_CANCELACIONES_CON_0_2 y NUMERO_CANCELACIONES_CON_3_MAS.
+    /// </summary>
+    [Column("CATEGORIA_CANCELACION")]
+    public string? CategoriaCancelacion { get; set; }
 
     /// <summary>
     /// Columna JSON que contiene atributos dinámicos (zona, sucursal, agencia, etc.) - Códigos para filtrado
@@ -78,7 +74,4 @@ public class AlertaCancelacionAsesor
     /// </summary>
     [Column("DESCRIPCION_JSON")]
     public string? DescripcionJson { get; set; }
-
-    [Column("FECHA_CARGA")]
-    public DateTime? FechaCarga { get; set; }
 }
