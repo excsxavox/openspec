@@ -42,10 +42,11 @@ public static class DataProtectionService
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // Obtener logger de forma segura sin construir el ServiceProvider completo
+        // Obtener logger y entorno de forma segura sin construir el ServiceProvider completo
         var serviceProvider = services.BuildServiceProvider();
         var loggerEventGrid = serviceProvider.GetService<ILoggerPort>();
-        
+        var webHostEnvironment = serviceProvider.GetService<IWebHostEnvironment>();
+
         var keyVaultUri = configuration["KeyVault:VaultUri"];
         var usarManagedIdentity = configuration.GetValue<bool>("KeyVault:UsarManagedIdentity", false);
         var blobStorageConnectionString = configuration["DataProtection:BlobStorageConnectionString"];
@@ -73,13 +74,23 @@ public static class DataProtectionService
             }
             catch (Exception ex)
             {
+                var esEntornoSinKeyVault = webHostEnvironment?.IsDevelopment() == true
+                    || string.Equals(webHostEnvironment?.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase);
+
                 loggerEventGrid?.Error("Error al obtener Blob Storage connection string desde Key Vault", ex, new Dictionary<string, string>
                 {
                     { "SecretName", blobStorageConnectionStringSecretName ?? "N/A" }
                 });
-                throw new InvalidOperationException(
-                    $"No se pudo obtener la connection string del Blob Storage desde Key Vault. " +
-                    $"Secret: {blobStorageConnectionStringSecretName}. Error: {ex.Message}", ex);
+
+                if (!esEntornoSinKeyVault)
+                {
+                    throw new InvalidOperationException(
+                        $"No se pudo obtener la connection string del Blob Storage desde Key Vault. " +
+                        $"Secret: {blobStorageConnectionStringSecretName}. Error: {ex.Message}", ex);
+                }
+
+                // En Development/Testing (p. ej. CI sin credenciales Azure), continuar sin persistencia en Blob.
+                // Data Protection usará claves efímeras en memoria.
             }
         }
 
@@ -158,8 +169,11 @@ public static class DataProtectionService
             // Por ahora, solo validamos que al menos uno de los métodos esté configurado
         }
 
-        // En producción, validar que estén configurados los servicios necesarios
-        if (!environment.IsDevelopment() || estaEnAzure)
+        // En producción (o en Azure), validar que estén configurados los servicios necesarios.
+        // No exigir Key Vault/Blob en Development ni en Testing (p. ej. pruebas de integración en CI).
+        var esEntornoLocalOTesting = environment.IsDevelopment()
+            || string.Equals(environment.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase);
+        if ((!esEntornoLocalOTesting || estaEnAzure))
         {
             var errores = new List<string>();
 
