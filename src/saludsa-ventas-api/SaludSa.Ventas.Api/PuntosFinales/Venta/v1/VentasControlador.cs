@@ -120,10 +120,20 @@ public class VentasControlador : VentasControladorBase
                     }
                 }
             }
-            else if (!contextoZona.IgnorarZonificacion && contextoZona.IdsLugaresVisibles != null && contextoZona.IdsLugaresVisibles.Count > 0)
+
+            // Filtro por lugares según zonificación: solo ventas de lugares que son "hijos" de mi jerarquía de zona (conjunto de IDs según zona jerarquía)
+            if (!contextoZona.IgnorarZonificacion && contextoZona.IdsLugaresVisibles != null)
             {
-                // Filtro por lugares del usuario (su lugar y sucursales hijas) desde el contexto: solo ventas de su lugar y lugares hijos
-                idsLugaresFiltro = contextoZona.IdsLugaresVisibles;
+                if (idsLugaresFiltro != null)
+                {
+                    // Si ya hay filtro por lugar (ej. desde request), restringir a los lugares visibles del usuario
+                    var setVisibles = contextoZona.IdsLugaresVisibles.ToHashSet();
+                    idsLugaresFiltro = idsLugaresFiltro.Where(id => setVisibles.Contains(id)).ToList();
+                }
+                else
+                {
+                    idsLugaresFiltro = contextoZona.IdsLugaresVisibles;
+                }
             }
 
             var consultarVentasRequest = new ConsultarVentasConFiltrosClienteRequest(

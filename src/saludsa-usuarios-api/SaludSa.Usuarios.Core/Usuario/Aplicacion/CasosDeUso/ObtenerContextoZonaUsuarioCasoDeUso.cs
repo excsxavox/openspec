@@ -65,46 +65,63 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
             return new ContextoZonaUsuarioDto(Guid.Empty, true, Array.Empty<Guid>(), ignorarZonificacion, IdsLugaresVisibles: null);
         }
 
+        var usuario = await _usuarioRepositorio.ObtenerPorIdAsync(idUsuario, cancellationToken);
+        var idCompania = usuario?.IdCompania;
+
         var idZona = usuarioZona.IdZona;
         var hijos = await _jerarquiaZonaRepositorio.ObtenerHijosAsync(idZona, cancellationToken);
         var esUltimoNivel = hijos == null || hijos.Count == 0;
 
-        IReadOnlyList<Guid>? idsLugaresVisibles = await ObtenerIdsLugaresVisiblesAsync(idUsuario, cancellationToken);
+        IReadOnlyList<Guid> idsZonasVisibles;
+        IReadOnlyList<Guid> idsLugaresVisibles;
 
         if (esUltimoNivel)
         {
-            return new ContextoZonaUsuarioDto(idZona, true, new List<Guid> { idZona }, ignorarZonificacion, idsLugaresVisibles);
+            idsZonasVisibles = new List<Guid> { idZona };
+        }
+        else
+        {
+            var idsVisibles = new List<Guid> { idZona };
+            await AgregarIdsZonasDescendientesAsync(idZona, idsVisibles, cancellationToken);
+            idsZonasVisibles = idsVisibles;
         }
 
-        var idsVisibles = new List<Guid> { idZona };
-        await AgregarIdsZonasDescendientesAsync(idZona, idsVisibles, cancellationToken);
+        // Solo mis lugares (UsuarioLugar) y sus hijos (por IdLugarPadre), restringidos a mi zonificación (IdZona en idsZonasVisibles)
+        idsLugaresVisibles = await ObtenerIdsLugaresVisiblesSegunMiLugarYZonificacionAsync(idUsuario, idsZonasVisibles, idCompania, cancellationToken);
 
-        return new ContextoZonaUsuarioDto(idZona, false, idsVisibles, ignorarZonificacion, idsLugaresVisibles);
+        return new ContextoZonaUsuarioDto(idZona, esUltimoNivel, idsZonasVisibles, ignorarZonificacion, idsLugaresVisibles);
     }
 
     /// <summary>
-    /// Obtiene los IDs de lugares del usuario y sus descendientes (para filtrar ventas solo por su lugar y sucursales hijas).
+    /// Obtiene los IDs de lugares que el usuario puede consultar: únicamente sus lugares (UsuarioLugar) y sus hijos por IdLugarPadre.
+    /// No se cruza con la zonificación para evitar incluir "todas las del nivel inferior"; solo mi lugar y sus sucursales hijas.
     /// </summary>
-    private async Task<IReadOnlyList<Guid>?> ObtenerIdsLugaresVisiblesAsync(Guid idUsuario, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<Guid>> ObtenerIdsLugaresVisiblesSegunMiLugarYZonificacionAsync(
+        Guid idUsuario,
+        IReadOnlyList<Guid> idsZonasVisibles,
+        Guid? idCompania,
+        CancellationToken cancellationToken)
     {
         var usuarioLugares = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
+        // Sin UsuarioLugar no se puede restringir a "mi lugar": se devuelve lista vacía
         if (usuarioLugares == null || usuarioLugares.Count == 0)
         {
-            return null;
+            return new List<Guid>();
         }
 
-        var idsLugares = new HashSet<Guid>();
+        var idsMisLugaresYHijos = new HashSet<Guid>();
         foreach (var ul in usuarioLugares)
         {
-            idsLugares.Add(ul.IdLugar);
-            await AgregarIdsLugaresDescendientesAsync(ul.IdLugar, idsLugares, cancellationToken);
+            idsMisLugaresYHijos.Add(ul.IdLugar);
+            await AgregarIdsLugaresDescendientesAsync(ul.IdLugar, idsMisLugaresYHijos, cancellationToken);
         }
 
-        return idsLugares.Count > 0 ? idsLugares.ToList() : null;
+        // Solo mi lugar y sus hijas (por IdLugarPadre), sin añadir otros lugares del nivel inferior de la zona
+        return idsMisLugaresYHijos.ToList();
     }
 
     /// <summary>
-    /// Agrega recursivamente los IDs de todos los lugares hijos al conjunto.
+    /// Agrega recursivamente los IDs de todos los lugares hijos (por IdLugarPadre) al conjunto.
     /// </summary>
     private async Task AgregarIdsLugaresDescendientesAsync(
         Guid idLugarPadre,

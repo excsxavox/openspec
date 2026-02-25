@@ -297,7 +297,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 IgnorarZonificacion = resultado.IgnorarZonificacion
             };
             respuesta.IdsZonasVisibles.AddRange(resultado.IdsZonasVisibles.Select(g => g.ToString()));
-            if (resultado.IdsLugaresVisibles != null && resultado.IdsLugaresVisibles.Count > 0)
+            // Enviar siempre la lista de lugares visibles (aunque vacía) para que Ventas aplique el filtro por lugar de forma consistente
+            if (resultado.IdsLugaresVisibles != null)
             {
                 respuesta.IdsLugaresVisibles.AddRange(resultado.IdsLugaresVisibles.Select(g => g.ToString()));
             }

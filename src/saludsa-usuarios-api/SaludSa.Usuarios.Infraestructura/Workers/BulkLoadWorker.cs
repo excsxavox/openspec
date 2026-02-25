@@ -441,7 +441,7 @@ public class BulkLoadWorker : BackgroundService
         {
             using var scopeLugares = _serviceProvider.CreateScope();
             var obtenerJerarquiaLugaresCasoDeUso = scopeLugares.ServiceProvider.GetRequiredService<ObtenerJerarquiaLugaresCasoDeUso>();
-            var jerarquiaLugares = await obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
+            var jerarquiaLugares = await obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(idCompania, idUsuario: null, cancellationToken);
 
             // Extraer todos los lugares activos y construir diccionario por GUID para validación
             void ProcesarLugar(JerarquiaLugarDto lugar)

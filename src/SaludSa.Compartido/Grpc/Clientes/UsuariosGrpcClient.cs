@@ -142,14 +142,13 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             .Where(g => g != Guid.Empty)
             .ToList();
 
-        IReadOnlyList<Guid>? idsLugaresVisibles = null;
-        if (respuesta.IdsLugaresVisibles != null && respuesta.IdsLugaresVisibles.Count > 0)
-        {
-            idsLugaresVisibles = respuesta.IdsLugaresVisibles
+        // Pasar siempre la lista de lugares visibles (aunque vacía) para que Ventas restrinja por conjunto de lugares según zonificación
+        IReadOnlyList<Guid>? idsLugaresVisibles = respuesta.IdsLugaresVisibles != null
+            ? respuesta.IdsLugaresVisibles
                 .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty)
                 .Where(g => g != Guid.Empty)
-                .ToList();
-        }
+                .ToList()
+            : null;
 
         return new ContextoZonaUsuarioDto(
             IdZona: idZona,
