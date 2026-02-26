@@ -19,9 +19,20 @@ internal static class ConstructorDiccionarioVariables
     /// </summary>
     /// <param name="request">Request con los datos del certificado</param>
     /// <param name="urlBaseCdn">URL base del CDN para imágenes</param>
+    /// <param name="htmlPlantilla">HTML de la plantilla actual. Si la plantilla solo tiene @prmNCuenta y no @prmNTarjeta, en @prmNCuenta se mostrará el número (cuenta o tarjeta); si tiene ambas variables, cada una es independiente.</param>
     /// <returns>Diccionario con todas las variables mapeadas a funciones de resolución</returns>
-    internal static Dictionary<string, Func<string>> Construir(GenerarCertificadoRequest request, string urlBaseCdn)
+    internal static Dictionary<string, Func<string>> Construir(GenerarCertificadoRequest request, string urlBaseCdn, string? htmlPlantilla = null)
     {
+        bool plantillaTieneVariableTarjeta = !string.IsNullOrEmpty(htmlPlantilla) &&
+            htmlPlantilla.Contains("prmntarjeta", StringComparison.OrdinalIgnoreCase);
+
+        string ResolverPrmNcuenta()
+        {
+            if (!plantillaTieneVariableTarjeta)
+                return request.NumeroCuenta ?? string.Empty;
+            return EsTipoCuenta(request.TipoCuenta) ? (request.NumeroCuenta ?? string.Empty) : string.Empty;
+        }
+
         return new Dictionary<string, Func<string>>(StringComparer.OrdinalIgnoreCase)
         {
             ["@directorio"] = () => urlBaseCdn,
@@ -62,8 +73,8 @@ internal static class ConstructorDiccionarioVariables
             ["@prmnpoliza"] = () => request.NumeroPoliza ?? string.Empty,
             ["@prmnumeropoliza"] = () => request.NumeroPoliza ?? string.Empty,
             ["@prmtipocuenta"] = () => LimpiarTipoCuenta(request.TipoCuenta ?? string.Empty),
-            // @prmNCuenta: solo cuando el método de pago es cuenta (ahorros/corriente); si es tarjeta debe quedar vacío para no duplicar el número
-            ["@prmncuenta"] = () => EsTipoCuenta(request.TipoCuenta) ? (request.NumeroCuenta ?? string.Empty) : string.Empty,
+            // @prmNCuenta: si la plantilla NO tiene @prmNTarjeta, mostrar aquí el número (cuenta o tarjeta); si tiene ambas variables, solo cuenta en @prmNCuenta y tarjeta en @prmNTarjeta
+            ["@prmncuenta"] = () => ResolverPrmNcuenta(),
 
             ["@prmasegurado"] = () => ResolverAsegurado(request),
             // Nombre del asegurado para el saludo "Estimado (a) ..." (no usar @prmnombres ahí, que es el solicitante/contratante)
