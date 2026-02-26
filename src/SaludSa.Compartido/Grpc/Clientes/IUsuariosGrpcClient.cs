@@ -64,4 +64,28 @@ public interface IUsuariosGrpcClient
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Contexto con IdZona, EsUltimoNivel e IdsZonasVisibles.</returns>
     Task<ContextoZonaUsuarioDto> ObtenerContextoZonaUsuarioAsync(Guid idUsuario, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el ID del lugar y todos los IDs de sus descendientes (para filtro "lugar y sucursales hijas" en ventas).
+    /// </summary>
+    /// <param name="idLugar">ID del lugar raíz.</param>
+    /// <param name="idCompania">IdTenant de CompaniaNegocio (opcional); si se envía, se valida que el lugar pertenezca a la compañía.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista con idLugar y todos los descendientes activos; vacía si el lugar no existe o no pertenece a la compañía.</returns>
+    Task<IReadOnlyList<Guid>> ObtenerIdsLugaresIncluyendoHijosAsync(
+        Guid idLugar,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Filtra usuarios por compañía (idTenant) y zonificación: retorna usuarios que tengan los lugares enviados o lugares bajo su jerarquía.
+    /// </summary>
+    /// <param name="idTenant">IdTenant de CompaniaNegocio (compañía).</param>
+    /// <param name="idLugares">Lista de IDs de lugares; se incluyen usuarios con estos lugares o con lugares descendientes en la jerarquía.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de usuarios (IdUsuario, IdAffinity, Nombres, Apellidos) de la compañía que tienen al menos un lugar en la lista expandida.</returns>
+    Task<IReadOnlyList<UsuarioJerarquiaRespuestaDto>> FiltrarUsuariosPorCompaniaYZonificacionAsync(
+        Guid idTenant,
+        IReadOnlyList<Guid> idLugares,
+        CancellationToken cancellationToken = default);
 }

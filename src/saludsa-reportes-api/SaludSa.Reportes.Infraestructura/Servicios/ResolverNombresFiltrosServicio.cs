@@ -13,10 +13,11 @@ public class ResolverNombresFiltrosServicio : IResolverNombresFiltrosServicio
 
     /// <summary>
     /// Claves de zonificación que se resuelven consultando la tabla Lugares por IdAffinity.
+    /// Incluye "zona/sucursal" (el front puede enviar Zona/sucursal; se trata como sucursal).
     /// </summary>
     private static readonly HashSet<string> ClavesZonificacion = new(StringComparer.OrdinalIgnoreCase)
     {
-        "agencia", "sucursal", "region", "zona", "provincia", "ciudad"
+        "agencia", "sucursal", "region", "zona", "provincia", "ciudad", "zona/sucursal", "zona_sucursal", "zonasucursal"
     };
 
     /// <summary>

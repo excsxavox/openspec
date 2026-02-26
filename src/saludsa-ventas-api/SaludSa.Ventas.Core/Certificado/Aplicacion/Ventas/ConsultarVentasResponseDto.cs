@@ -25,5 +25,11 @@ public class ConsultarVentasResponseDto
         true,
         "Solo sus ventas",
         Guid.Empty,
-        Array.Empty<Guid>());
+        Array.Empty<Guid>(),
+        IdsLugaresVisibles: null);
+
+    /// <summary>
+    /// Contexto de lugar cuando se aplicó filtro por lugar: indica si las ventas son solo de ese lugar o también de sus sucursales hijas. Null si no se filtró por lugar.
+    /// </summary>
+    public ContextoLugarVentasDto? ContextoLugar { get; set; }
 }

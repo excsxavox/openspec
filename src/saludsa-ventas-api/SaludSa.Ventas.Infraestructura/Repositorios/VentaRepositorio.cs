@@ -146,6 +146,12 @@ public class VentaRepositorio : IVentaRepositorio
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
 
+            if (filtros.SoloVentasConDocumentoConNumeroCertificado == true)
+            {
+                query = query.Where(v => _context.Documentos
+                    .Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != ""));
+            }
+
             // Logging de filtros aplicados (sin COUNT costoso)
             _loggerEventGrid.Info("ConsultarAsync - Filtros aplicados", new Dictionary<string, string>
             {
@@ -257,6 +263,12 @@ public class VentaRepositorio : IVentaRepositorio
             // Aplicar filtros antes de cualquier operación costosa
             query = AplicarFiltros(query, filtros);
 
+            if (filtros.SoloVentasConDocumentoConNumeroCertificado == true)
+            {
+                query = query.Where(v => _context.Documentos
+                    .Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != ""));
+            }
+
             // Logging de filtros aplicados (sin COUNT costoso)
             _loggerEventGrid.Info("ConsultarTodosAsync - Filtros aplicados", new Dictionary<string, string>
             {
@@ -323,6 +335,7 @@ public class VentaRepositorio : IVentaRepositorio
         query = AplicarFiltroIdJerarquiaZona(query, filtros);
         query = AplicarFiltroIdsJerarquiaZona(query, filtros);
         query = AplicarFiltroIdLugar(query, filtros);
+        query = AplicarFiltroIdsLugares(query, filtros);
         return query;
     }
 
@@ -368,6 +381,11 @@ public class VentaRepositorio : IVentaRepositorio
 
     private static IQueryable<Venta> AplicarFiltroIdVendedor(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
+        if (filtros.IdsVendedores != null && filtros.IdsVendedores.Any())
+        {
+            var ids = filtros.IdsVendedores.ToList();
+            return query.Where(v => ids.Contains(v.IdVendedor));
+        }
         if (!filtros.IdVendedor.HasValue) return query;
         return query.Where(v => v.IdVendedor == filtros.IdVendedor!.Value);
     }
@@ -419,19 +437,35 @@ public class VentaRepositorio : IVentaRepositorio
 
     /// <summary>
     /// Aplica filtro por múltiples zonas (jerarquía: zona del usuario + zonas hijas).
+    /// Si se pasa una lista vacía (ej. solo zonas hijas sin hijos), no se devuelve ninguna venta.
     /// </summary>
     private static IQueryable<Venta> AplicarFiltroIdsJerarquiaZona(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
-        if (filtros.IdsJerarquiaZona == null || !filtros.IdsJerarquiaZona.Any()) return query;
+        if (filtros.IdsJerarquiaZona == null) return query;
         var ids = filtros.IdsJerarquiaZona.Where(id => id != Guid.Empty).ToList();
-        if (ids.Count == 0) return query;
+        if (ids.Count == 0) return query.Where(_ => false);
         return query.Where(v => ids.Contains(v.IdJerarquiaZona));
     }
 
     private static IQueryable<Venta> AplicarFiltroIdLugar(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
+        if (filtros.IdsLugares != null && filtros.IdsLugares.Any())
+            return query;
         if (!filtros.IdLugar.HasValue || filtros.IdLugar.Value == Guid.Empty) return query;
         return query.Where(v => v.IdLugar == filtros.IdLugar!.Value);
+    }
+
+    /// <summary>
+    /// Aplica filtro por múltiples lugares (ej. lugar + sucursales hijas).
+    /// Si IdsLugares está vacío pero no es null (ej. "solo lugares hijos" sin hijos), no devuelve ninguna venta.
+    /// </summary>
+    private static IQueryable<Venta> AplicarFiltroIdsLugares(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
+    {
+        if (filtros.IdsLugares == null) return query;
+        var ids = filtros.IdsLugares.Where(id => id != Guid.Empty).ToList();
+        if (ids.Count == 0)
+            return query.Where(_ => false);
+        return query.Where(v => ids.Contains(v.IdLugar));
     }
 
     private static IQueryable<Venta> AplicarFiltrosCatalogos(
@@ -443,7 +477,19 @@ public class VentaRepositorio : IVentaRepositorio
             query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa);
         }
 
-        if (filtros.IdsCatEstado != null && filtros.IdsCatEstado.Any())
+        if (filtros.EstadosAffinity != null && filtros.EstadosAffinity.Any())
+        {
+            var estadosAffinityLista = filtros.EstadosAffinity
+                .Where(e => !string.IsNullOrWhiteSpace(e))
+                .Select(e => e!.Trim())
+                .Distinct()
+                .ToList();
+            if (estadosAffinityLista.Count > 0)
+            {
+                query = query.Where(v => v.EstadoAffinity != null && estadosAffinityLista.Contains(v.EstadoAffinity));
+            }
+        }
+        else if (filtros.IdsCatEstado != null && filtros.IdsCatEstado.Any())
         {
             var estadosLista = filtros.IdsCatEstado
                 .Where(e => !string.IsNullOrWhiteSpace(e))

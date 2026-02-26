@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
-using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion;
+using SaludSa.ConexionExterna.Core.Aplicacion.Config;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 
@@ -10,13 +10,14 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso que obtiene el nombre de archivo de digitalización desde el servicio externo (getFileName).
+/// Usa opciones Servialamode (KeyVault:ServialamodeBaseUrlSecret) solo en ConexionExterna.
 /// </summary>
 public class ObtenerNombreArchivoDigitalizacionCasoDeUso : IObtenerNombreArchivoDigitalizacionCasoDeUso
 {
     private const string RUTA_GET_FILE_NAME = "api/digitalization/getFileName";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
-    private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
+    private readonly IOptions<ServialamodeClienteOptions> _opcionesServialamode;
     private readonly IAffinityClientePort _affinityCliente;
     private readonly ILoggerPort _logger;
 
@@ -24,17 +25,17 @@ public class ObtenerNombreArchivoDigitalizacionCasoDeUso : IObtenerNombreArchivo
     /// Inicializa el caso de uso con las dependencias necesarias.
     /// </summary>
     /// <param name="clienteHttpExterno">Cliente para ejecutar llamadas HTTP externas.</param>
-    /// <param name="opcionesCustomerSupport">Opciones con la URL base del servicio (mismo host que digitalización).</param>
+    /// <param name="opcionesServialamode">Opciones con la URL base del servicio (Key Vault: ServialamodeBaseUrlSecret).</param>
     /// <param name="affinityCliente">Cliente Affinity para obtener el token Bearer.</param>
     /// <param name="logger">Logger para excepciones.</param>
     public ObtenerNombreArchivoDigitalizacionCasoDeUso(
         IClienteHttpExterno clienteHttpExterno,
-        IOptions<CustomerSupportClienteOptions> opcionesCustomerSupport,
+        IOptions<ServialamodeClienteOptions> opcionesServialamode,
         IAffinityClientePort affinityCliente,
         ILoggerPort logger)
     {
         _clienteHttpExterno = clienteHttpExterno ?? throw new ArgumentNullException(nameof(clienteHttpExterno));
-        _opcionesCustomerSupport = opcionesCustomerSupport ?? throw new ArgumentNullException(nameof(opcionesCustomerSupport));
+        _opcionesServialamode = opcionesServialamode ?? throw new ArgumentNullException(nameof(opcionesServialamode));
         _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -49,12 +50,12 @@ public class ObtenerNombreArchivoDigitalizacionCasoDeUso : IObtenerNombreArchivo
         int idContrato,
         CancellationToken cancellationToken = default)
     {
-        var baseUrl = _opcionesCustomerSupport.Value.BaseUrl;
+        var baseUrl = _opcionesServialamode.Value.BaseUrl;
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
             throw new InvalidOperationException(
-                "CustomerSupportClienteOptions.BaseUrl no está configurado. " +
-                "Debe venir de Key Vault: CustomerSupport--BaseUrl");
+                "ServialamodeClienteOptions.BaseUrl no está configurado. " +
+                "Debe venir de Key Vault (KeyVault:ServialamodeBaseUrlSecret, ej. servialamo-endpoint-dependents).");
         }
 
         try

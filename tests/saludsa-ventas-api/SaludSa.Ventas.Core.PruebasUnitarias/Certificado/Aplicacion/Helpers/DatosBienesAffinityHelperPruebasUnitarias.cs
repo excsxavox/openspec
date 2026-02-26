@@ -207,10 +207,33 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     public void ConstruirDireccionCompletaDesdeDto_ConValores_DeberiaRetornarDireccionFormateada()
     {
         var dto = new InmuebleDto(
-            Guid.NewGuid(), Guid.NewGuid(), "TB", "P", "C",
-            "Calle", "Sec", "Sector", null, null, "10",
-            null, null, null, null, null, null, false,
-            null, null, true, null, null, null, null, null, null);
+            IdInmuebles: Guid.NewGuid(),
+            IdVentas: Guid.NewGuid(),
+            IdCatTipoBien: "TB",
+            IdCatProvincia: "P",
+            IdCatCiudad: "C",
+            CallePrincipal: "Calle",
+            CalleSecundaria: "Sec",
+            Sector: "Sector",
+            NombreConjunto: null,
+            NumeroManzana: null,
+            NumeroCasa: "10",
+            Numeracion: null,
+            AnioConstruccion: null,
+            NumeroPisos: null,
+            DistanciaMarMetros: null,
+            EsRegionInsular: null,
+            EsZonaUrbana: null,
+            CumpleValidaciones: false,
+            Observaciones: null,
+            DetalleEstructura: null,
+            Activo: true,
+            FechaCreacion: null,
+            FechaModificacion: null,
+            FechaEliminacion: null,
+            UsuarioCreacion: null,
+            UsuarioModificacion: null,
+            UsuarioEliminacion: null);
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionCompletaDesdeDto(dto);
 

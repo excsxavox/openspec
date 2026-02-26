@@ -533,4 +533,46 @@ public class ConsultarVentasConClienteCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Equal(0, resultado.TotalRegistros);
     }
+
+    /// <summary>
+    /// Cubre DeterminarEstadoFiltro: cuando NoForzarEstadoCompletadoPorDefecto es true y hay IdsClientes,
+    /// no debe aplicarse "COMPLETADO" como estado por defecto (caso digitalización).
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConConsultarVentasRequestIdsClientesYNoForzarEstadoCompletado_NoDeberiaUsarEstadoCompletado()
+    {
+        var idCompania = Guid.NewGuid();
+        var idCliente = Guid.NewGuid();
+        var request = new ConsultarVentasRequest(
+            IdCompania: idCompania,
+            IdsClientes: new[] { idCliente },
+            IdCatEstado: null,
+            NoForzarEstadoCompletadoPorDefecto: true);
+
+        _mockVentaRepositorio
+            .Setup(r => r.ConsultarAsync(
+                It.IsAny<ConsultarVentasFiltros>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<Venta>(), 0));
+
+        var casoDeUso = CrearCasoDeUso(
+            _mockVentaRepositorio.Object,
+            _mockClienteRepositorio.Object,
+            _mockMetodoPagoClienteRepositorio.Object,
+            _mockServicioCatalogos.Object,
+            _mockServicioUsuarios.Object,
+            _mockLogger.Object);
+
+        await casoDeUso.EjecutarAsync(request, idCompania, 1, 10);
+
+        _mockVentaRepositorio.Verify(
+            r => r.ConsultarAsync(
+                It.Is<ConsultarVentasFiltros>(f => f.IdCatEstado == null),
+                1,
+                10,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
 }

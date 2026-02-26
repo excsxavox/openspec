@@ -355,7 +355,8 @@ public class ServicioUsuarios : IServicioUsuarios
                 respuesta.IdZona,
                 respuesta.EsUltimoNivel,
                 respuesta.IdsZonasVisibles,
-                respuesta.IgnorarZonificacion);
+                respuesta.IgnorarZonificacion,
+                respuesta.IdsLugaresVisibles);
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Unimplemented || ex.StatusCode == StatusCode.Unavailable)
         {
@@ -368,7 +369,7 @@ public class ServicioUsuarios : IServicioUsuarios
                     { "StatusCode", ex.StatusCode.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
-            return new ContextoZonaUsuarioDto(Guid.Empty, EsUltimoNivel: true, IdsZonasVisibles: Array.Empty<Guid>(), IgnorarZonificacion: false);
+            return new ContextoZonaUsuarioDto(Guid.Empty, EsUltimoNivel: true, IdsZonasVisibles: Array.Empty<Guid>(), IgnorarZonificacion: false, IdsLugaresVisibles: null);
         }
         catch (Exception ex)
         {
@@ -382,6 +383,34 @@ public class ServicioUsuarios : IServicioUsuarios
                 });
             throw;
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> ObtenerIdsLugaresIncluyendoHijosAsync(
+        Guid idLugar,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        return await _usuariosGrpcClient.ObtenerIdsLugaresIncluyendoHijosAsync(idLugar, idCompania, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> FiltrarUsuariosPorCompaniaYLugaresAsync(
+        Guid idTenant,
+        IReadOnlyList<Guid> idLugares,
+        CancellationToken cancellationToken = default)
+    {
+        if (idLugares == null || idLugares.Count == 0)
+        {
+            return Array.Empty<Guid>();
+        }
+
+        var usuarios = await _usuariosGrpcClient.FiltrarUsuariosPorCompaniaYZonificacionAsync(
+            idTenant,
+            idLugares,
+            cancellationToken);
+
+        return usuarios.Select(u => u.IdUsuario).ToList();
     }
 
     private void LogResumenUsuariosObtenidos(

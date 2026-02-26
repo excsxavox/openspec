@@ -86,6 +86,7 @@ public static class InyeccionDependencias
         services.AddScoped<ActualizarDocumentoCasoDeUso>();
         services.AddScoped<EliminarDocumentoCasoDeUso>();
         services.AddScoped<IObtenerPdfDocumentoPorIdVentasCasoDeUso, ObtenerPdfDocumentoPorIdVentasCasoDeUso>();
+        services.AddScoped<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso, ObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
 
         // Casos de uso de MetodosPago
         services.AddScoped<IConsultarMetodosPagoCasoDeUso, ConsultarMetodosPagoCasoDeUso>();
@@ -144,6 +145,7 @@ public static class InyeccionDependencias
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
         services.AddScoped<IConsultarDigitalizacionCasoDeUso, ConsultarDigitalizacionCasoDeUso>();
+        services.AddScoped<IObtenerNombreArchivoPorIdVentaCasoDeUso, ObtenerNombreArchivoPorIdVentaCasoDeUso>();
 
         // Casos de uso de Ventas Affinity (registro directo en Affinity)
         services.AddScoped<IRegistrarPersonaAffinityCasoDeUso, RegistrarPersonaAffinityCasoDeUso>();

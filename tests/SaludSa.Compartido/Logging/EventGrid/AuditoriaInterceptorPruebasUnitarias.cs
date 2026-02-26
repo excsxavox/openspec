@@ -140,4 +140,37 @@ public class AuditoriaInterceptorPruebasUnitarias
         // El interceptor puede ejecutarse en segundo plano; cubrimos el camino con HttpContextAccessor
         mockAuditoria.Verify(a => a.RegistrarEventoAsync(It.IsAny<AuditoriaEventoBase>()), Times.AtMost(1));
     }
+
+    [Fact]
+    public async Task SavingChangesAsync_AuditoriaLanza_LogueaExcepcionYNoPropaga()
+    {
+        var excepcion = new InvalidOperationException("Error de auditoría");
+        var mockAuditoria = new Mock<IAuditoriaPort>();
+        mockAuditoria
+            .Setup(a => a.RegistrarEventoAsync(It.IsAny<AuditoriaEventoBase>()))
+            .ThrowsAsync(excepcion);
+
+        var mockLogger = new Mock<ILoggerPort>();
+
+        var builder = new DbContextOptionsBuilder<ContextoPrueba>();
+        Microsoft.EntityFrameworkCore.InMemoryDbContextOptionsExtensions.UseInMemoryDatabase(builder, "AuditoriaInterceptor_Ex_" + Guid.NewGuid());
+        var options = builder.AddInterceptors(new AuditoriaInterceptor(
+                mockAuditoria.Object,
+                null,
+                "ServicioPrueba",
+                mockLogger.Object,
+                null,
+                runAuditoriaEnSegundoPlano: false))
+            .Options;
+
+        await using (var context = new ContextoPrueba(options))
+        {
+            context.Entidades.Add(new EntidadPrueba { Id = 1, Nombre = "Test" });
+            await context.SaveChangesAsync();
+        }
+
+        mockLogger.Verify(
+            l => l.Error("Error al procesar cambios desde snapshot", excepcion),
+            Times.Once);
+    }
 }

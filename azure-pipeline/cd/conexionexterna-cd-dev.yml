@@ -1,0 +1,23 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'conexionexterna-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Conexion Externa API'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-conexionexterna-nexsa-dev'
+    appNameTest: 'app-conexionexterna-nexsa-test'
+    environmentDev: 'app-conexionexterna-nexsa-dev'
+    environmentTest: 'app-conexionexterna-nexsa-test'
+    enableDev: true
+    enableTest: false

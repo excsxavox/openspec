@@ -73,4 +73,29 @@ public interface IServicioUsuarios
     Task<ContextoZonaUsuarioDto> ObtenerContextoZonaUsuarioAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el ID del lugar y todos los IDs de sus descendientes (para filtro "lugar y sucursales hijas" en ventas).
+    /// </summary>
+    /// <param name="idLugar">ID del lugar raíz.</param>
+    /// <param name="idCompania">IdTenant de CompaniaNegocio (opcional).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista con idLugar y todos los descendientes activos.</returns>
+    Task<IReadOnlyList<Guid>> ObtenerIdsLugaresIncluyendoHijosAsync(
+        Guid idLugar,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Filtra usuarios por compañía (idTenant) y zonificación (lugares + jerarquía) vía gRPC Usuarios.
+    /// Retorna los IdUsuario de los vendedores que tienen los lugares enviados o lugares bajo su jerarquía (para WHERE IdVendedor IN).
+    /// </summary>
+    /// <param name="idTenant">IdTenant de CompaniaNegocio (compañía).</param>
+    /// <param name="idLugares">Lista de IDs de lugares; se incluyen usuarios con estos lugares o con lugares descendientes.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de IdUsuario (vendedores) de la compañía que tienen al menos un lugar en la lista expandida.</returns>
+    Task<IReadOnlyList<Guid>> FiltrarUsuariosPorCompaniaYLugaresAsync(
+        Guid idTenant,
+        IReadOnlyList<Guid> idLugares,
+        CancellationToken cancellationToken = default);
 }

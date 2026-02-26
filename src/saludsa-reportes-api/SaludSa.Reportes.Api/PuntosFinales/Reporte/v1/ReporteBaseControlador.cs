@@ -80,6 +80,9 @@ public abstract class ReporteBaseControlador : ControllerBase
     /// <summary>Mensaje de error de validación en exportación.</summary>
     protected const string MensajeErrorValidacionExportacionTexto = "Error de validación en exportación";
 
+    /// <summary>Mensaje cuando el request del body es null.</summary>
+    protected const string MensajeRequestRequerido = "El request es requerido";
+
     /// <summary>Opciones de serialización JSON compartidas.</summary>
     protected static readonly JsonSerializerOptions JsonSerializerOptions = new()
     {

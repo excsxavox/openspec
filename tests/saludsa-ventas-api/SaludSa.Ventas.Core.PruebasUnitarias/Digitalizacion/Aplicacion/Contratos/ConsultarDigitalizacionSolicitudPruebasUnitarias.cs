@@ -19,8 +19,6 @@ public class ConsultarDigitalizacionSolicitudPruebasUnitarias
         Assert.Null(solicitud.GruposProducto);
         Assert.Null(solicitud.Productos);
         Assert.Null(solicitud.Planes);
-        Assert.Null(solicitud.Zona);
-        Assert.Null(solicitud.Region);
         Assert.Null(solicitud.Lugar);
         Assert.Null(solicitud.FechaDesde);
         Assert.Null(solicitud.FechaHasta);
@@ -38,8 +36,6 @@ public class ConsultarDigitalizacionSolicitudPruebasUnitarias
             GruposProducto: ["G1"],
             Productos: ["P1"],
             Planes: ["PLAN1"],
-            Zona: "a1b2c3d4-0000-0000-0000-000000000001",
-            Region: null,
             Lugar: "e5f6g7h8-0000-0000-0000-000000000002",
             FechaDesde: fechaDesde,
             FechaHasta: fechaHasta);
@@ -47,7 +43,6 @@ public class ConsultarDigitalizacionSolicitudPruebasUnitarias
         Assert.Equal("sponsor-1", solicitud.Sponsor);
         Assert.Equal("1234567890", solicitud.IdentificacionTitular);
         Assert.Equal(["ACTIVO"], solicitud.Estados);
-        Assert.Equal("a1b2c3d4-0000-0000-0000-000000000001", solicitud.Zona);
         Assert.Equal("e5f6g7h8-0000-0000-0000-000000000002", solicitud.Lugar);
         Assert.Equal(fechaDesde, solicitud.FechaDesde);
         Assert.Equal(fechaHasta, solicitud.FechaHasta);
