@@ -365,27 +365,27 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.DropIndex(
                 name: "IX_Ventas_Activo_IdCompania_IdClienteTipoContratante",
                 schema: SchemaVentas,
-                table: "Ventas");
+                table: TablaVentas);
 
             migrationBuilder.DropIndex(
                 name: "IX_Ventas_Activo_IdCompania_IdClienteTipoTitular",
                 schema: SchemaVentas,
-                table: "Ventas");
+                table: TablaVentas);
 
             migrationBuilder.DropIndex(
                 name: "IX_Ventas_IdClienteTipoContratante",
                 schema: SchemaVentas,
-                table: "Ventas");
+                table: TablaVentas);
 
             migrationBuilder.DropIndex(
                 name: "IX_Ventas_IdClienteTipoTitular",
                 schema: SchemaVentas,
-                table: "Ventas");
+                table: TablaVentas);
 
             migrationBuilder.DropIndex(
                 name: "IX_Ventas_IdCompania_Activo",
                 schema: SchemaVentas,
-                table: "Ventas");
+                table: TablaVentas);
 
             // Nota: No eliminamos IdAffinity en Down() porque fue agregado por migración anterior (20260129140000_AgregarIdAffinityAClientes)
             // Solo revertimos los cambios de esta migración (índices y campos nullable que fueron modificados)

@@ -9,7 +9,9 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
     public partial class ActualizarEntidadAuditableMetodosPublicos : Migration
     {
         private const string NombreColumnaFechaModificacion = "FechaModificacion";
+        private const string NombreColumnaUsuarioModificacion = "UsuarioModificacion";
         private const string TipoDatetime2 = "datetime2";
+        private const string TipoNvarchar100 = "nvarchar(100)";
         private const string SchemaVentas = "Ventas";
         private const string SchemaClientes = "Clientes";
         private const string TablaVentas = "Ventas";
@@ -37,15 +39,15 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             ");
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaVentas,
                 table: TablaVentas,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
@@ -87,15 +89,15 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             ");
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaClientes,
                 table: TablaIntervinientes,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
@@ -123,15 +125,15 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             ");
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaVentas,
                 table: TablaInmuebles,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
@@ -159,15 +161,15 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             ");
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaVentas,
                 table: TablaDocumentos,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
@@ -195,15 +197,15 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             ");
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaClientes,
                 table: TablaContactos,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
@@ -231,15 +233,15 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             ");
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaClientes,
                 table: TablaClientes,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
@@ -267,15 +269,15 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             ");
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaClientes,
                 table: TablaClienteDireccion,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: false,
                 defaultValue: "",
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100,
                 oldNullable: true);
 
@@ -295,14 +297,14 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaVentas,
                 table: TablaVentas,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
@@ -312,17 +314,17 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 type: TipoDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TipoDatetime2);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaClientes,
                 table: TablaIntervinientes,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
@@ -332,17 +334,17 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 type: TipoDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TipoDatetime2);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaVentas,
                 table: TablaInmuebles,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
@@ -352,17 +354,17 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 type: TipoDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TipoDatetime2);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaVentas,
                 table: TablaDocumentos,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
@@ -372,17 +374,17 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 type: TipoDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TipoDatetime2);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaClientes,
                 table: TablaContactos,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
@@ -392,17 +394,17 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 type: TipoDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TipoDatetime2);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaClientes,
                 table: TablaClientes,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
@@ -412,17 +414,17 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 type: TipoDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TipoDatetime2);
 
             migrationBuilder.AlterColumn<string>(
-                name: "UsuarioModificacion",
+                name: NombreColumnaUsuarioModificacion,
                 schema: SchemaClientes,
                 table: TablaClienteDireccion,
-                type: "nvarchar(100)",
+                type: TipoNvarchar100,
                 maxLength: 100,
                 nullable: true,
                 oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
+                oldType: TipoNvarchar100,
                 oldMaxLength: 100);
 
             migrationBuilder.AlterColumn<DateTime>(
@@ -432,7 +434,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 type: TipoDatetime2,
                 nullable: true,
                 oldClrType: typeof(DateTime),
-                oldType: "datetime2");
+                oldType: TipoDatetime2);
         }
     }
 }

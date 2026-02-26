@@ -59,7 +59,7 @@ public class ConsultarVentasRequestMapperPruebasUnitarias
             FechaVentaHasta: fechaHasta,
             IdsClientes: idsClientes);
 
-        var request = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
+        var resultado = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
 
         Assert.NotNull(resultado);
         Assert.Equal("ACT", resultado.IdCatEstado);
