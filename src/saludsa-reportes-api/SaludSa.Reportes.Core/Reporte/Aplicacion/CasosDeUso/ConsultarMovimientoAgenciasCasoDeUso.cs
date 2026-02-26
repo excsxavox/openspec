@@ -50,7 +50,7 @@ public class ConsultarMovimientoAgenciasCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar movimientos de agencias. FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}, Sponsors: {Sponsors}", 
+            _logger.LogError(ex, "Error al consultar movimientos de agencias. FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}, Sponsors: {Sponsors}",
                 request.FechaDesde, request.FechaHasta, string.Join(", ", request.Sponsors ?? new List<string>()));
             throw new InvalidOperationException($"Error al consultar movimientos de agencias. FechaDesde: {request.FechaDesde}, FechaHasta: {request.FechaHasta}", ex);
         }
@@ -60,9 +60,10 @@ public class ConsultarMovimientoAgenciasCasoDeUso
     {
         FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
 
-        if (request.Sponsors == null || request.Sponsors.Count == 0)
+        if (request.Sponsors != null && request.Sponsors.Count == 0)
         {
-            throw new ArgumentException("El campo 'Sponsors' es obligatorio y debe contener al menos un valor.", nameof(request));
+            // Ya no es OBLIGATORIO porque los perfiles TPA deben poder consultar "Todos".
+            // Se quitará la excepción que causaba el Error 400.
         }
     }
 
