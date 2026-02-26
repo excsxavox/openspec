@@ -20,16 +20,10 @@ public static class FiltrosZonificacionDigitalizacionHelper
     };
 
     /// <summary>
-    /// Extrae IdJerarquiaZona del request.
-    /// Orden: 1) Zona explícita, 2) Region explícita, 3) FiltrosDinamicos.zona, 4) FiltrosDinamicos.region
+    /// Extrae IdJerarquiaZona del request desde FiltrosDinamicos (zona, region).
     /// </summary>
     public static Guid? ExtraerIdJerarquiaZona(ConsultarDigitalizacionRequest request)
     {
-        if (!string.IsNullOrWhiteSpace(request.Zona) && Guid.TryParse(request.Zona, out var zonaGuid) && zonaGuid != Guid.Empty)
-            return zonaGuid;
-        if (!string.IsNullOrWhiteSpace(request.Region) && Guid.TryParse(request.Region, out var regionGuid) && regionGuid != Guid.Empty)
-            return regionGuid;
-
         return ExtraerGuidDeFiltrosDinamicos(request.FiltrosDinamicos, ClavesZona);
     }
 

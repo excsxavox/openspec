@@ -218,6 +218,23 @@ public record UsuarioJerarquiaRespuesta(
 );
 
 /// <summary>
+/// Item de usuario para respuesta de filtro por compañía y zonificación (formato de salida del caso de uso).
+/// </summary>
+public record UsuarioJerarquiaItemResponse(
+    string IdUsuario,
+    int IdAffinity,
+    string Nombres,
+    string Apellidos
+);
+
+/// <summary>
+/// Respuesta del caso de uso FiltrarUsuariosPorCompaniaYZonificacion (hexagonal: el adaptador gRPC solo copia estos datos).
+/// </summary>
+public record FiltrarUsuariosPorCompaniaYZonificacionResponse(
+    IReadOnlyList<UsuarioJerarquiaItemResponse> Usuarios
+);
+
+/// <summary>
 /// DTO para obtener usuarios por lugares
 /// </summary>
 public record ObtenerUsuariosPorLugaresSolicitud(
