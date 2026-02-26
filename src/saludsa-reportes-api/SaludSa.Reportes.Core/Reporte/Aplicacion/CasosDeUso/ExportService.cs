@@ -579,6 +579,11 @@ public class ExportService : IExportService
     }
 
     /// <summary>
+    /// Nombre para mostrar en Excel cuando el filtro es sucursal (o variantes zona/sucursal, zona_sucursal, zonasucursal).
+    /// </summary>
+    private const string NombreFiltroSucursal = "Sucursal";
+
+    /// <summary>
     /// Mapea el nombre técnico del filtro al nombre para mostrar en Excel.
     /// Cuando el front envía "Zona/sucursal" se muestra como "Sucursal".
     /// </summary>
@@ -589,10 +594,10 @@ public class ExportService : IExportService
         {
             "region" => "Región",
             "zona" => "Zona",
-            "sucursal" => "Sucursal",
-            "zona/sucursal" => "Sucursal",
-            "zona_sucursal" => "Sucursal",
-            "zonasucursal" => "Sucursal",
+            "sucursal" => NombreFiltroSucursal,
+            "zona/sucursal" => NombreFiltroSucursal,
+            "zona_sucursal" => NombreFiltroSucursal,
+            "zonasucursal" => NombreFiltroSucursal,
             "agencia" => "Agencia",
             "provincia" => "Provincia",
             "ciudad" => "Ciudad",

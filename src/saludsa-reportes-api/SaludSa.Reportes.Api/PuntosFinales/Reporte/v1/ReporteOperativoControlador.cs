@@ -107,8 +107,8 @@ public class ReporteOperativoControlador : ReporteBaseControlador
         {
             if (request == null)
             {
-                _ = RegistradorAuditoria.RegistrarConsultaAsync(ReporteAlertas, null, null, null, ResultadoValidacionFallida, "El request es requerido", cancellationToken);
-                return this.BadRequest("El request es requerido");
+                _ = RegistradorAuditoria.RegistrarConsultaAsync(ReporteAlertas, null, null, null, ResultadoValidacionFallida, MensajeRequestRequerido, cancellationToken);
+                return this.BadRequest(MensajeRequestRequerido);
             }
 
             if (!ModelState.IsValid)
@@ -181,8 +181,8 @@ public class ReporteOperativoControlador : ReporteBaseControlador
         {
             if (request == null)
             {
-                _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaValidacionFallida(ReporteAlertas, "null", null, null, "El request es requerido"), cancellationToken);
-                return this.BadRequest("El request es requerido");
+                _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaValidacionFallida(ReporteAlertas, "null", null, null, MensajeRequestRequerido), cancellationToken);
+                return this.BadRequest(MensajeRequestRequerido);
             }
 
             request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync("Alertas" + request.TipoReporte.ToString(), cancellationToken: cancellationToken) };
