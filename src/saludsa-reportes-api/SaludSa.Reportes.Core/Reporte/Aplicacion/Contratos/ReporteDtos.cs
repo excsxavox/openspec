@@ -185,43 +185,43 @@ public record ReporteVentasConsultaRequest(
 public record ReporteVentasItemDto(
     [property: ExcelColumn(Name = "Sucursal / Agencia", Order = 1)]
     string? Sucursal,
-    
+
     [property: ExcelColumn(Name = "ID Vendedor", Order = 2)]
     string? IdentificacionVendedor,
-    
+
     [property: ExcelColumn(Name = "Nombre Vendedor", Order = 3)]
     string? NombreVendedor,
-    
+
     [property: ExcelColumn(Name = "ID Cliente", Order = 4)]
     string? IdentificacionTitular,
-    
+
     [property: ExcelColumn(Name = "Nombre Cliente", Order = 5)]
     string? NombreTitular,
-    
+
     [property: ExcelColumn(Name = "N° Certificado", Order = 6)]
     string? NumeroCertificado,
-    
+
     [property: ExcelColumn(Name = "Primer Pago", Order = 7)]
     string? FechaPrimerPago,
-    
+
     [property: ExcelColumn(Name = "Forma Pago", Order = 8)]
     string? FormaPago,
-    
+
     [property: ExcelColumn(Name = "Cuenta", Order = 9)]
     string? TipoDeCuenta,
-    
+
     [property: ExcelColumn(Name = "Fecha Venta", Order = 10)]
     string? FechaVenta,
-    
+
     [property: ExcelColumn(Name = "Tipo de Venta", Order = 11)]
     string? TipoVenta,
-    
+
     [property: ExcelColumn(Name = "Estado", Order = 12)]
     string? Estado,
-    
+
     [property: ExcelColumn(Name = "Monto de Pago", Order = 13)]
     decimal? MontoPago,
-    
+
     [property: ExcelColumn(Name = "Plan", Order = 14)]
     string? Plan
 );
@@ -406,7 +406,7 @@ public class ReporteTotalItemDto
     public Dictionary<string, object>? CamposDinamicos { get; set; }
 
     // Orden según CSV: TIPO IDENTIFICACIÓN,IDENTIFICACIÓN TITULAR,NOMBRE TITULAR,NUM. CERTIFICADO,NACIONALIDAD TITULAR,FORMA DE PAGO,CAMPOS ZONIFICACIÓN DE SPONSOR,,,IDENTIFICACIÓN VENDEDOR,NOMBRE VENDEDOR,CARGO VENDEDOR,CUOTAS COBRADAS,FECHA COBERTURA DESDE,FECHA REAL PRIMER PAGO,FECHA REAL ÚLTIMO PAGO,FECHA CANCELACIÓN,ESTADO,TIPO DE VENTA,NUM. CITAS,NUM. QUEJAS,FECHA COBERTURA HASTA,MOTIVO CANCELACIÓN,IDENTIFICACIÓN CONTRATANTE,NOMBRE CONTRATANTE,PLAN,FECHA DIGITALIZACIÓN,VALORES DEVUELTOS,ÚLTIMA FECHA DE DEVOLUCIÓN
-    
+
     // Datos Identificación - Order 0 para que aparezcan antes de columnas dinámicas
     /// <summary>
     /// Tipo de identificación del titular (cédula, pasaporte, etc.)
@@ -449,7 +449,7 @@ public class ReporteTotalItemDto
     /// </summary>
     [property: ExcelColumn(Name = "FORMA DE PAGO", Order = 0)]
     public string? FormaPago { get; set; }                 // No existe en BD - null
-    
+
     // Datos Comerciales - Order 1+ para que aparezcan después de columnas dinámicas (CAMPOS ZONIFICACIÓN DE SPONSOR)
     /// <summary>
     /// Identificación del vendedor que realizó la venta
@@ -468,7 +468,7 @@ public class ReporteTotalItemDto
     /// </summary>
     [property: ExcelColumn(Name = "CARGO VENDEDOR", Order = 3)]
     public string? CargoEjecutivo { get; set; }            // EJE.CMP_PERFIL
-    
+
     // Métricas Financieras
     /// <summary>
     /// Cantidad de cuotas cobradas del contrato
@@ -499,7 +499,7 @@ public class ReporteTotalItemDto
     /// </summary>
     [property: ExcelColumn(Name = "FECHA REAL ÚLTIMO PAGO", Order = 7)]
     public string? FechaRealUltimoPago { get; set; }       // PAGOS.FECHA_ULTIMO_PAGO
-    
+
     // Estados y Fechas
     /// <summary>
     /// Fecha de cancelación del contrato, si aplica (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)
@@ -542,7 +542,7 @@ public class ReporteTotalItemDto
     /// </summary>
     [property: ExcelColumn(Name = "MOTIVO CANCELACIÓN", Order = 14)]
     public string? MotivoCancelacion { get; set; }         // HECHOS.MOTIVO_CANCELACION
-    
+
     // Información Adicional
     /// <summary>
     /// Identificación del contratante (puede ser diferente del titular)
@@ -579,7 +579,7 @@ public class ReporteTotalItemDto
     /// </summary>
     [property: ExcelColumn(Hidden = true)]
     public string? FechaActivacionPlan { get; set; }        // PRO.CMP_FECHA_INICIO_VENTAS (oculto)
-    
+
     // Otros
     /// <summary>
     /// Fecha en que se digitalizó el contrato (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)
@@ -659,7 +659,7 @@ public class ReporteCancelacionesItemDto
     // Orden según requerimiento funcional: RESPONSABLE CANCELACIÓN, SPONSOR, GRUPO PRODUCTO, PRODUCTO, PLAN, NUM. CERTIFICADO, etc.
     // Los nombres de columnas siguen el formato "NOMBRE EN REPORTES ACTUALES (Referencia)" del requerimiento
     // IMPORTANTE: Order = 0 para propiedades que van ANTES de columnas dinámicas, Order > 0 para propiedades que van DESPUÉS
-    
+
     [property: ExcelColumn(Name = "RESPONSABLE CANCELACIÓN", Order = 0)]
     public string? ResponsableCancelacion { get; set; }      // 1. RESPONSABLE CANCELACIÓN
 
@@ -990,27 +990,64 @@ public class ReporteCuotasCobradasItemDto
     public string? Region { get; set; }                     // REGIÓN (extraída desde DESCRIPCION_JSON)
     public string? Zona { get; set; }                       // ZONA (extraída desde DESCRIPCION_JSON)
     public string? Sucursal { get; set; }                  // SUCURSAL (extraída desde DESCRIPCION_JSON)
-    
+
     [System.Text.Json.Serialization.JsonIgnore]
     [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON) - Oculto de la serialización, solo campos separados se envían
+    [property: ExcelColumn(Name = "FECHA VENTA", Order = 0)]
     public string? FechaVenta { get; set; }
+
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN TITULAR", Order = 0)]
     public string? IdentificacionTitular { get; set; }
+
+    [property: ExcelColumn(Name = "NOMBRE TITULAR", Order = 0)]
     public string? NombreTitular { get; set; }
+
+    // (AQUÍ IRÁN LOS CAMPOS DINÁMICOS DE ZONIFICACIÓN: Región, Zona, Agencia, etc. que tienen Order = 0 internamente también)
+
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN VENDEDOR", Order = 1)]
     public string? IdentificacionVendedor { get; set; }
+
+    [property: ExcelColumn(Name = "NOMBRE VENDEDOR", Order = 2)]
     public string? NombreVendedor { get; set; }
+
+    [property: ExcelColumn(Name = "CUOTAS COBRADAS", Order = 3)]
     public long? CuotasCobradas { get; set; }
+
+    [property: ExcelColumn(Name = "FECHA COBERTURA DESDE", Order = 4)]
     public string? FechaCoberturaDesde { get; set; }
-    public string? FechaCoberturaHasta { get; set; }
-    public string? FechaPrimerPago { get; set; }
+
+    [property: ExcelColumn(Name = "FECHA REAL ÚLTIMO PAGO", Order = 5)]
     public string? FechaRealUltimoPago { get; set; }
-    public long? NumCitas { get; set; }
+
+    [property: ExcelColumn(Name = "ESTADO", Order = 6)]
     public string? Estado { get; set; }
+
+    [property: ExcelColumn(Name = "MOTIVO CANCELACIÓN", Order = 7)]
     public string? MotivoCancelacion { get; set; }
+
+    [property: ExcelColumn(Name = "IDENTIFICACIÓN CONTRATANTE", Order = 8)]
     public string? IdentificacionContratante { get; set; }
+
+    [property: ExcelColumn(Name = "NOMBRE CONTRATANTE", Order = 9)]
     public string? NombreContratante { get; set; }
+
+    [property: ExcelColumn(Name = "FECHA COBERTURA HASTA", Order = 10)]
+    public string? FechaCoberturaHasta { get; set; }
+
+    [property: ExcelColumn(Name = "FECHA PRIMER PAGO", Order = 11)]
+    public string? FechaPrimerPago { get; set; }
+
+    [property: ExcelColumn(Name = "NUM CITAS", Order = 12)]
+    public long? NumCitas { get; set; }
+
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 13)]
     public string? Producto { get; set; }
+
+    [property: ExcelColumn(Name = "PLAN", Order = 14)]
     public string? Plan { get; set; }
+
+    [property: ExcelColumn(Name = "GRUPO PRODUCTO", Order = 15)]
     public string? GrupoProducto { get; set; }
 
     /// <summary>
@@ -1489,7 +1526,7 @@ public record ReporteAlertasDevolucionesExportarRequest(
 /// </summary>
 public record ReporteMovimientoAgenciasConsultaRequest(
     string FechaHasta,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    List<string> Sponsors,          // Obligatorio (al menos uno)
+    List<string>? Sponsors = null,  // Opcional (para poder recibir vacío cuando es "Todos")
     string? FechaDesde = null,              // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Perfiles = null,  // Opcional (default "Todos")
     string? NombreUsuario = null    // Opcional (búsqueda de texto)
@@ -1529,7 +1566,7 @@ public class ReporteMovimientoAgenciasItemDto
 /// </summary>
 public record ReporteMovimientoAgenciasExportarRequest(
     string FechaHasta,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    List<string> Sponsors,          // Obligatorio (al menos uno)
+    List<string>? Sponsors = null,  // Opcional (para poder recibir vacío cuando es "Todos")
     string? FechaDesde = null,              // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Perfiles = null,  // Opcional (default "Todos")
     string? NombreUsuario = null    // Opcional (búsqueda de texto)
@@ -1559,7 +1596,7 @@ public record ReporteSiniestrosConsultaRequest(
     List<string>? Planes = null,         // Filtro opcional: lista de nombres de planes (filtra por PLAN)
     string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres) - búsqueda exacta
     string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)
-    string? EstadoSiniestro = null      // Filtro opcional: estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa
+    List<string>? EstadoSiniestro = null // Filtro opcional: estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa
 );
 
 /// <summary>
@@ -1610,7 +1647,7 @@ public record ReporteSiniestrosExportarRequest(
     List<string>? Planes = null,         // Filtro opcional: lista de nombres de planes (filtra por PLAN)
     string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres) - búsqueda exacta
     string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)
-    string? EstadoSiniestro = null      // Filtro opcional: estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa
+    List<string>? EstadoSiniestro = null // Filtro opcional: estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa
 );
 
 #endregion
@@ -1816,52 +1853,52 @@ public record ReporteRequerimientosConsultaRequest(
 public record ReporteRequerimientosItemDto(
     [property: ExcelColumn(Name = "Solicitud", Order = 1)]
     string? Solicitud,                           // 1. SOLICITUD
-    
+
     [property: ExcelColumn(Name = "Tipo Solicitud", Order = 2)]
     string? TipoSolicitud,                      // 2. TIPO_SOLICITUD
-    
+
     [property: ExcelColumn(Name = "Estado", Order = 3)]
     string? Estado,                             // 3. ESTADO
-    
+
     [property: ExcelColumn(Name = "ID Estado", Order = 4)]
     string? IdEstado,                           // 4. ID_ESTADO
-    
+
     [property: ExcelColumn(Name = "ID Tipo Evento", Order = 5)]
     string? IdTipoEvento,                      // 5. ID_TIPO_EVENTO
-    
+
     [property: ExcelColumn(Name = "ID Solicitante", Order = 6)]
     string? IdSolicitante,                      // 6. ID_SOLICITANTE
-    
+
     [property: ExcelColumn(Name = "Identificación Solicitante", Order = 7)]
     string? IdentificacionSolicitante,         // 7. IDENTIFICACION_SOLICITANTE
-    
+
     [property: ExcelColumn(Name = "Nombre Solicitante", Order = 8)]
     string? NombreSolicitante,                  // 8. NOMBRE_SOLICITANTE
-    
+
     [property: ExcelColumn(Name = "Teléfono Solicitante", Order = 9)]
     string? TelefonoSolicitante,               // 9. TELEFONO_SOLICITANTE
-    
+
     [property: ExcelColumn(Name = "Relación Titular", Order = 10)]
     string? RelacionTitular,                    // 10. RELACION_TITULAR
-    
+
     [property: ExcelColumn(Name = "ID Sponsor", Order = 11)]
     string? IdSponsor,                         // 11. ID_SPONSOR
-    
+
     [property: ExcelColumn(Name = "Sponsor", Order = 12)]
     string? Sponsor,                            // 12. SPONSOR
-    
+
     [property: ExcelColumn(Name = "Fecha Notificación Requerimiento", Order = 13)]
     string? FechaNotificacionRequerimiento,     // 13. FECHA_NOTIFICACION_REQUERIMIENTO (Formato: dd/MM/yyyy HH:mm:ss)
-    
+
     [property: ExcelColumn(Name = "ID Gestor Solicitud", Order = 14)]
     string? IdGestorSolicitud,                  // 14. ID_GESTOR_SOLICITUD
-    
+
     [property: ExcelColumn(Name = "Gestor Solicitud", Order = 15)]
     string? GestorSolicitud,                    // 15. GESTOR_SOLICITUD
-    
+
     [property: ExcelColumn(Name = "Observación", Order = 16)]
     string? Observacion,                        // 16. OBSERVACION
-    
+
     [property: ExcelColumn(Name = "Observación Fecha Usuario", Order = 17)]
     string? ObservacionFechaUsuario             // 17. OBSERVACION_FECHA_USUARIO
 );
