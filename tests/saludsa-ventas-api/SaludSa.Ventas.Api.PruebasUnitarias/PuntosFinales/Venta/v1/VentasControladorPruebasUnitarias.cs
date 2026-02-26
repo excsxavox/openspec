@@ -508,7 +508,7 @@ public class VentasControladorPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerVentaCompletaPorId_ErrorEnRepositorio_DeberiaRetornarBadRequest()
+    public async Task ObtenerVentaCompletaPorId_ErrorEnRepositorio_DeberiaRetornarNotFound()
     {
         var idUsuario = Guid.NewGuid();
         var idCompania = Guid.NewGuid();
@@ -545,8 +545,8 @@ public class VentasControladorPruebasUnitarias
 
         var resultado = await controlador.ObtenerVentaCompletaPorId(idVenta);
 
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.NotNull(badRequest.Value);
+        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
+        Assert.NotNull(notFound.Value);
     }
 
     #endregion
