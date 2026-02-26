@@ -197,7 +197,7 @@ public class ProcesadorClienteHelperPruebasUnitarias
         var otraCompania = Guid.NewGuid();
         var interviniente = CrearInterviniente(otraCompania);
         _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync("1234567890", It.IsAny<CancellationToken>()))
+            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(interviniente);
         var request = new ClienteIntervinienteRequest(
             IntervinienteCompleto: new GuardarIntervinienteCompletaRequest(
@@ -205,7 +205,7 @@ public class ProcesadorClienteHelperPruebasUnitarias
             PermitirIntervinienteOtraCompania: false);
         var sut = CrearSut();
         var resultado = await sut.ProcesarClienteAsync(request, TipoCliente.Titular, idCompania, default);
-        Assert.True(resultado.EsFallido);
+        Assert.True(resultado.EsFallido, $"Se esperaba fallo cuando el interviniente pertenece a otra compañía y no se permite. EsExitoso={resultado.EsExitoso}, Errores=[{string.Join("; ", resultado.Errores)}]");
         Assert.True(resultado.Errores.Any(e => e.Contains("otra compañía", StringComparison.Ordinal)));
     }
 
