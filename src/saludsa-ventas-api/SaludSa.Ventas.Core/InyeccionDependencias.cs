@@ -86,6 +86,7 @@ public static class InyeccionDependencias
         services.AddScoped<ActualizarDocumentoCasoDeUso>();
         services.AddScoped<EliminarDocumentoCasoDeUso>();
         services.AddScoped<IObtenerPdfDocumentoPorIdVentasCasoDeUso, ObtenerPdfDocumentoPorIdVentasCasoDeUso>();
+        services.AddScoped<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso, ObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
 
         // Casos de uso de MetodosPago
         services.AddScoped<IConsultarMetodosPagoCasoDeUso, ConsultarMetodosPagoCasoDeUso>();
@@ -144,6 +145,7 @@ public static class InyeccionDependencias
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
         services.AddScoped<IConsultarDigitalizacionCasoDeUso, ConsultarDigitalizacionCasoDeUso>();
+        services.AddScoped<IObtenerNombreArchivoPorIdVentaCasoDeUso, ObtenerNombreArchivoPorIdVentaCasoDeUso>();
 
         // Casos de uso de Ventas Affinity (registro directo en Affinity)
         services.AddScoped<IRegistrarPersonaAffinityCasoDeUso, RegistrarPersonaAffinityCasoDeUso>();
@@ -164,6 +166,14 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<IDocumentoRepositorio>(),
                 sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>()));
+
+        // Registrar dependencias agrupadas para ConsultarInfoClienteCasoDeUso (S107: máximo 7 parámetros)
+        services.AddScoped<Certificado.Aplicacion.Dependencias.RepositoriosInfoCliente>(sp =>
+            new Certificado.Aplicacion.Dependencias.RepositoriosInfoCliente(
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IContactoRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteDireccionRepositorio>()));
 
         // Registrar RepositoriosCliente para reducir duplicación entre casos de uso
         services.AddScoped<RepositoriosCliente>(sp =>

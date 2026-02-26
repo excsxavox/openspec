@@ -88,6 +88,11 @@ public record ProductoClienteDto
     /// Información de pagos e instalmentos del producto
     /// </summary>
     public PagosInstalmentosDto? Pagos { get; init; }
+
+    /// <summary>
+    /// Estado de la venta en Affinity (Ventas.Ventas.EstadoAffinity).
+    /// </summary>
+    public string? EstadoAffinity { get; init; }
 }
 
 /// <summary>

@@ -1236,6 +1236,13 @@ public class ReporteAlertasReventasItemDto
     public int CuotasCobradas { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
+
+    /// <summary>
+    /// Sucursal (desde la tabla sl_rp_alertas_ventas_repetidas).
+    /// </summary>
+    [ExcelColumn(Name = "Sucursal", Order = 0)]
+    public string? Sucursal { get; set; }
+
     public string? Estado { get; set; }
 
     /// <summary>
@@ -1308,6 +1315,13 @@ public class ReporteAlertasCancelacionesCuota01ItemDto
     public int CuotasCobradas { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
+
+    /// <summary>
+    /// Sucursal (desde la tabla sl_rp_alertas_cancelaciones_cuotas).
+    /// </summary>
+    [ExcelColumn(Name = "Sucursal", Order = 0)]
+    public string? Sucursal { get; set; }
+
     public string? Estado { get; set; }
 
     /// <summary>
@@ -1369,15 +1383,39 @@ public class ReporteAlertasCancelacionesVendedorItemDto
     [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
+
+    /// <summary>
+    /// Producto. Se incluye en consulta y Excel aunque el origen no lo tenga; puede venir vacío.
+    /// </summary>
     public string? Producto { get; set; }
+
     public string? Plan { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
     public string? Sucursal { get; set; }
     public int NumVentas { get; set; }
+    /// <summary>
+    /// Número de cancelaciones con 0 a 2 cuotas pagadas.
+    /// </summary>
+    [ExcelColumn(Name = "NUM. CANCELACIONES CON 0 A 2 CUOTAS PAGADAS")]
     public int CancelacionesCuota02 { get; set; }
+
+    /// <summary>
+    /// Porcentaje de cancelaciones con 0 a 2 cuotas pagadas.
+    /// </summary>
+    [ExcelColumn(Name = "% CANCELACIONES CON 0 A 2 CUOTAS PAGADAS")]
     public decimal PorcentajeCancelacionesCuota02 { get; set; }
+
+    /// <summary>
+    /// Número de cancelaciones con 3 o más cuotas pagadas.
+    /// </summary>
+    [ExcelColumn(Name = "NUM. CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS")]
     public int CancelacionesCuota3Mas { get; set; }
+
+    /// <summary>
+    /// Porcentaje de cancelaciones con 3 o más cuotas pagadas.
+    /// </summary>
+    [ExcelColumn(Name = "% CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS")]
     public decimal PorcentajeCancelacionesCuota3Mas { get; set; }
 
     /// <summary>
@@ -1445,6 +1483,10 @@ public class ReporteAlertasDevolucionesItemDto
     public string? FechaCancelacion { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
+    /// <summary>
+    /// Sucursal (desde la tabla sl_rp_alertas_devoluciones).
+    /// </summary>
+    public string? Sucursal { get; set; }
     public string? FechaUltimaDevolucion { get; set; }
 
     /// <summary>

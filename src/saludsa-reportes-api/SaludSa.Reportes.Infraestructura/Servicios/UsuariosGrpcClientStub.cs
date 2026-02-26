@@ -63,4 +63,13 @@ public class UsuariosGrpcClientStub : IUsuariosGrpcClient
     {
         return Task.FromResult<IReadOnlyList<Guid>>(Array.Empty<Guid>());
     }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<UsuarioJerarquiaRespuestaDto>> FiltrarUsuariosPorCompaniaYZonificacionAsync(
+        Guid idTenant,
+        IReadOnlyList<Guid> idLugares,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<IReadOnlyList<UsuarioJerarquiaRespuestaDto>>(Array.Empty<UsuarioJerarquiaRespuestaDto>());
+    }
 }

@@ -8,25 +8,17 @@ namespace SaludSa.Compartido.PruebasUnitarias.Infraestructura.Clientes;
 public class CustomerSupportClienteOptionsPruebasUnitarias
 {
     [Fact]
-    public void CustomerSupportClienteOptions_BaseUrl_DeberiaTenerValorPorDefectoVacio()
+    public void BaseUrl_PorDefecto_DeberiaSerCadenaVacia()
     {
-        var opciones = new CustomerSupportClienteOptions();
-        Assert.Equal(string.Empty, opciones.BaseUrl);
+        var options = new CustomerSupportClienteOptions();
+        Assert.Equal(string.Empty, options.BaseUrl);
     }
 
     [Fact]
-    public void CustomerSupportClienteOptions_BaseUrl_DeberiaPermitirAsignacion()
+    public void BaseUrl_Asignacion_DeberiaConservarValor()
     {
-        const string url = "https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007";
-        var opciones = new CustomerSupportClienteOptions { BaseUrl = url };
-        Assert.Equal(url, opciones.BaseUrl);
-    }
-
-    [Fact]
-    public void CustomerSupportClienteOptions_BaseUrl_DeberiaPermitirSetter()
-    {
-        var opciones = new CustomerSupportClienteOptions();
-        opciones.BaseUrl = "https://api.customersupport.test";
-        Assert.Equal("https://api.customersupport.test", opciones.BaseUrl);
+        var url = "https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007";
+        var options = new CustomerSupportClienteOptions { BaseUrl = url };
+        Assert.Equal(url, options.BaseUrl);
     }
 }

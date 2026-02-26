@@ -36,10 +36,10 @@ public class VentaRepositorioPruebasUnitarias
 
         var ventas = new[]
         {
-            CrearVenta(idCompania, idCliente1, idVendedor, idZona, idLugar, 10, 100, 1000, "VIGENTE"),
-            CrearVenta(idCompania, idCliente1, idVendedor, idZona, idLugar, 20, 200, 2000, "CANCELADO"),
-            CrearVenta(idCompania, idCliente2, idVendedor, idZona, idLugar, 10, 101, 1001, "VIGENTE"),
-            CrearVenta(idCompania, idCliente2, idVendedor, idZona, idLugar, 30, 300, 3000, "ANULADO"),
+            CrearVenta(idCompania, idCliente1, idVendedor, idZona, idLugar, 10, 100, 1000, "VIGENTE", EstadoAffinity: "Vigente"),
+            CrearVenta(idCompania, idCliente1, idVendedor, idZona, idLugar, 20, 200, 2000, "CANCELADO", EstadoAffinity: "Cancelado"),
+            CrearVenta(idCompania, idCliente2, idVendedor, idZona, idLugar, 10, 101, 1001, "VIGENTE", EstadoAffinity: "Vigente"),
+            CrearVenta(idCompania, idCliente2, idVendedor, idZona, idLugar, 30, 300, 3000, "ANULADO", EstadoAffinity: "Anulado"),
         };
 
         await context.Ventas.AddRangeAsync(ventas);
@@ -56,7 +56,8 @@ public class VentaRepositorioPruebasUnitarias
         int idGrupoProducto,
         int idProducto,
         int idPlan,
-        string idCatEstado)
+        string idCatEstado,
+        string? EstadoAffinity = null)
     {
         var venta = new Venta
         {
@@ -70,6 +71,7 @@ public class VentaRepositorioPruebasUnitarias
             IdPlan = idPlan,
             IdCatEtapa = "PREVENTA",
             IdCatEstado = idCatEstado,
+            EstadoAffinity = EstadoAffinity,
             IdCatTipoVenta = "NUEVA",
             IdVendedor = idVendedor,
             IdJerarquiaZona = idZona,
@@ -332,6 +334,75 @@ public class VentaRepositorioPruebasUnitarias
 
     #endregion
 
+    #region ConsultarTodosAsync - SoloVentasActivas
+
+    /// <summary>
+    /// Cuando SoloVentasActivas es false, ConsultarTodosAsync debe devolver ventas activas e inactivas.
+    /// </summary>
+    [Fact]
+    public async Task ConsultarTodosAsync_ConSoloVentasActivasFalse_DeberiaIncluirVentasInactivas()
+    {
+        await using var context = CrearContextoEnMemoria();
+        var idCliente = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        var idVendedor = Guid.NewGuid();
+        var idZona = Guid.NewGuid();
+        var idLugar = Guid.NewGuid();
+
+        var ventaActiva = CrearVenta(idCompania, idCliente, idVendedor, idZona, idLugar, 10, 100, 1000, "VIGENTE");
+        ventaActiva.MarcarCreacion("test");
+
+        var ventaInactiva = CrearVenta(idCompania, idCliente, idVendedor, idZona, idLugar, 20, 200, 2000, "CANCELADO");
+        ventaInactiva.MarcarCreacion("test");
+        ventaInactiva.MarcarEliminacion("test");
+
+        await context.Ventas.AddRangeAsync(ventaActiva, ventaInactiva);
+        await context.SaveChangesAsync();
+
+        var mockLogger = new Mock<ILoggerPort>();
+        var repositorio = new VentaRepositorio(context, mockLogger.Object);
+
+        var filtros = new ConsultarVentasFiltros(IdCliente: idCliente, SoloVentasActivas: false);
+        var datos = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.Equal(2, datos.Count);
+    }
+
+    /// <summary>
+    /// Cuando SoloVentasActivas es true (default), ConsultarTodosAsync debe devolver solo ventas activas.
+    /// </summary>
+    [Fact]
+    public async Task ConsultarTodosAsync_ConSoloVentasActivasTrue_DeberiaExcluirVentasInactivas()
+    {
+        await using var context = CrearContextoEnMemoria();
+        var idCliente = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        var idVendedor = Guid.NewGuid();
+        var idZona = Guid.NewGuid();
+        var idLugar = Guid.NewGuid();
+
+        var ventaActiva = CrearVenta(idCompania, idCliente, idVendedor, idZona, idLugar, 10, 100, 1000, "VIGENTE");
+        ventaActiva.MarcarCreacion("test");
+
+        var ventaInactiva = CrearVenta(idCompania, idCliente, idVendedor, idZona, idLugar, 20, 200, 2000, "CANCELADO");
+        ventaInactiva.MarcarCreacion("test");
+        ventaInactiva.MarcarEliminacion("test");
+
+        await context.Ventas.AddRangeAsync(ventaActiva, ventaInactiva);
+        await context.SaveChangesAsync();
+
+        var mockLogger = new Mock<ILoggerPort>();
+        var repositorio = new VentaRepositorio(context, mockLogger.Object);
+
+        var filtros = new ConsultarVentasFiltros(IdCliente: idCliente, SoloVentasActivas: true);
+        var datos = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.Single(datos);
+        Assert.True(datos[0].Activo);
+    }
+
+    #endregion
+
     #region ConsultarTodosAsync - Filtros por listas
 
     [Fact]
@@ -387,6 +458,97 @@ public class VentaRepositorioPruebasUnitarias
 
         Assert.Equal(1, total);
         Assert.Equal(20, datos[0].IdGrupoProducto);
+    }
+
+    #endregion
+
+    #region ConsultarAsync - EstadosAffinity
+
+    /// <summary>
+    /// Filtro por EstadosAffinity (digitalización): WHERE EstadoAffinity IN (valores).
+    /// </summary>
+    [Fact]
+    public async Task ConsultarAsync_ConEstadosAffinity_DeberiaFiltrarCorrectamente()
+    {
+        await using var context = await CrearContextoConDatosAsync();
+        var mockLogger = new Mock<ILoggerPort>();
+        var repositorio = new VentaRepositorio(context, mockLogger.Object);
+
+        var filtros = new ConsultarVentasFiltros(
+            IdCompania: context.Ventas.First().IdCompania,
+            EstadosAffinity: new[] { "Vigente", "Anulado" });
+
+        var (datos, total) = await repositorio.ConsultarAsync(filtros, 1, 10);
+
+        Assert.Equal(3, total);
+        Assert.All(datos, v => Assert.Contains(v.EstadoAffinity, new[] { "Vigente", "Anulado" }));
+    }
+
+    [Fact]
+    public async Task ConsultarAsync_ConEstadosAffinityVacio_NoDeberiaAplicarFiltroEstadoAffinity()
+    {
+        await using var context = await CrearContextoConDatosAsync();
+        var mockLogger = new Mock<ILoggerPort>();
+        var repositorio = new VentaRepositorio(context, mockLogger.Object);
+
+        var filtros = new ConsultarVentasFiltros(
+            IdCompania: context.Ventas.First().IdCompania,
+            EstadosAffinity: Array.Empty<string>());
+
+        var (_, total) = await repositorio.ConsultarAsync(filtros, 1, 10);
+
+        Assert.Equal(4, total);
+    }
+
+    #endregion
+
+    #region ConsultarAsync - SoloVentasConDocumentoConNumeroCertificado
+
+    /// <summary>
+    /// Filtro digitalización Documentos=DIGITALIZADOS: solo ventas con al menos un documento con NumeroCertificado.
+    /// </summary>
+    [Fact]
+    public async Task ConsultarAsync_ConSoloVentasConDocumentoConNumeroCertificado_DeberiaFiltrarSoloVentasConDocumento()
+    {
+        await using var context = CrearContextoEnMemoria();
+        var idCompania = Guid.NewGuid();
+        var idCliente = Guid.NewGuid();
+        var idVendedor = Guid.NewGuid();
+        var idZona = Guid.NewGuid();
+        var idLugar = Guid.NewGuid();
+
+        var ventaConCertificado = CrearVenta(idCompania, idCliente, idVendedor, idZona, idLugar, 10, 100, 1000, "VIGENTE", "Vigente");
+        var ventaSinCertificado = CrearVenta(idCompania, idCliente, idVendedor, idZona, idLugar, 20, 200, 2000, "VIGENTE", "Vigente");
+        await context.Ventas.AddRangeAsync(ventaConCertificado, ventaSinCertificado);
+
+        var docConCertificado = new Documento
+        {
+            IdDocumentos = Guid.NewGuid(),
+            IdVentas = ventaConCertificado.IdVentas,
+            IdCatTipoDocumento = "CERT",
+            NumeroCertificado = "CERT-001",
+            Repositorio = "r",
+            NombreArchivo = "f",
+            Extension = "pdf",
+            Tamanio = 0,
+            IdCatEstadoDocumento = "GEN",
+            IdGeneradoPorUsuario = Guid.NewGuid()
+        };
+        docConCertificado.MarcarCreacion("test");
+        await context.Documentos.AddAsync(docConCertificado);
+        await context.SaveChangesAsync();
+
+        var mockLogger = new Mock<ILoggerPort>();
+        var repositorio = new VentaRepositorio(context, mockLogger.Object);
+
+        var filtros = new ConsultarVentasFiltros(
+            IdCompania: idCompania,
+            SoloVentasConDocumentoConNumeroCertificado: true);
+
+        var (datos, total) = await repositorio.ConsultarAsync(filtros, 1, 10);
+
+        Assert.Equal(1, total);
+        Assert.Equal(ventaConCertificado.IdVentas, datos[0].IdVentas);
     }
 
     #endregion

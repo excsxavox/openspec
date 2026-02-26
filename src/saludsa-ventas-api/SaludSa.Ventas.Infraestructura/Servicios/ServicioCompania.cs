@@ -35,18 +35,39 @@ public class ServicioCompania : IServicioCompania
     {
         try
         {
-            var (_, encontrado, nombreCompania, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
+            var (idAffinity, encontrado, nombreCompania, _) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
                 idTenant, cancellationToken);
 
-            if (!encontrado || string.IsNullOrWhiteSpace(nombreCompania))
+            if (!string.IsNullOrWhiteSpace(nombreCompania))
             {
-                _loggerEventGrid.Warning(
-                    "Compania no encontrada o NombreCompania vacío",
-                    new Dictionary<string, string> { { ClaveLogIdTenant, idTenant.ToString() } });
-                return Resultado<string?>.Exito(null);
+                return Resultado<string?>.Exito(nombreCompania);
             }
 
-            return Resultado<string?>.Exito(nombreCompania);
+            // Fallback: si tenemos IdAffinity pero nombre vacío (ej. RazonSocial null en BD), intentar por IdAffinity
+            if (encontrado && idAffinity.HasValue)
+            {
+                var (encontradoPorAffinity, nombrePorAffinity, _) = await _usuariosGrpcClient.ObtenerLogoUrlPorIdAffinityAsync(
+                    idAffinity.Value, cancellationToken);
+                if (encontradoPorAffinity && !string.IsNullOrWhiteSpace(nombrePorAffinity))
+                {
+                    return Resultado<string?>.Exito(nombrePorAffinity);
+                }
+            }
+
+            if (!encontrado)
+            {
+                _loggerEventGrid.Warning(
+                    "Compania no encontrada por IdTenant (registrar en Usuarios: CompaniaNegocio con IdTenant y Compania.RazonSocial)",
+                    new Dictionary<string, string> { { ClaveLogIdTenant, idTenant.ToString() } });
+            }
+            else
+            {
+                _loggerEventGrid.Warning(
+                    "Compania encontrada pero NombreCompania vacío (completar Compania.RazonSocial en Usuarios)",
+                    new Dictionary<string, string> { { ClaveLogIdTenant, idTenant.ToString() } });
+            }
+
+            return Resultado<string?>.Exito(null);
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {

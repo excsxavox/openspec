@@ -1,0 +1,21 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'conexionexterna-ci'
+      trigger:
+        branches:
+          include:
+            - master
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Conexion Externa API'
+    deploymentBranchProd: 'refs/heads/master'
+    azureSubscriptionProd: 'Nexsa prod'
+    appNameProd: 'app-conexionexterna-nexsa'
+    environmentProd: 'app-conexionexterna-nexsa'
+    useEnvironmentProd: true
+    enableProd: true

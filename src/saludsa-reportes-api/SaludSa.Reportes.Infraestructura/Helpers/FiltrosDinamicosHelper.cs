@@ -16,8 +16,14 @@ namespace Reportes.Infraestructura.Helpers;
 public static class FiltrosDinamicosHelper
 {
     /// <summary>
+    /// Clave del filtro sucursal en el JSON de Fabric (variantes zona/sucursal, zona_sucursal, zonasucursal se mapean a esta clave).
+    /// </summary>
+    private const string ClaveFiltroSucursal = "sucursal";
+
+    /// <summary>
     /// Mapea los nombres de filtros del frontend a los nombres en el JSON de Fabric.
-    /// Retorna null si el filtro no debe aplicarse (no existe en el JSON)
+    /// Retorna null si el filtro no debe aplicarse (no existe en el JSON).
+    /// "Zona/sucursal" del front se mapea a "sucursal" en el JSON.
     /// </summary>
     public static string? MapearNombreFiltro(string nombreFiltro)
     {
@@ -25,7 +31,10 @@ public static class FiltrosDinamicosHelper
         {
             "region" => "region",     // Existe en algunos JSON de Fabric
             "zona" => "zona",         // Coincide
-            "sucursal" => "sucursal", // Coincide
+            "sucursal" => ClaveFiltroSucursal, // Coincide
+            "zona/sucursal" => ClaveFiltroSucursal,
+            "zona_sucursal" => ClaveFiltroSucursal,
+            "zonasucursal" => ClaveFiltroSucursal,
             "agencia" => "agencia",   // Coincide
             "provincia" => "provincia", // Existe en algunos JSON de Fabric
             "ciudad" => "ciudad",     // Existe en algunos JSON de Fabric

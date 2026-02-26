@@ -15,6 +15,7 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
 {
     private readonly IAuditoriaPort _auditoria;
     private readonly IHttpContextAccessor? _httpContextAccessor;
+    private readonly ILoggerPort? _loggerEventGrid;
     private readonly string _servicioOrigen;
     private readonly Func<EntityEntry, AuditoriaEventoBase>? _eventoFactory;
     private readonly bool _runAuditoriaEnSegundoPlano;
@@ -25,17 +26,20 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
     /// <param name="auditoria">Puerto de auditoría para registrar eventos.</param>
     /// <param name="httpContextAccessor">Acceso al contexto HTTP (opcional).</param>
     /// <param name="servicioOrigen">Nombre del servicio que origina los eventos.</param>
+    /// <param name="loggerEventGrid">Puerto de logging para registrar excepciones (opcional).</param>
     /// <param name="eventoFactory">Factory opcional para crear eventos de auditoría personalizados.</param>
     /// <param name="runAuditoriaEnSegundoPlano">Si es true, la auditoría se ejecuta en segundo plano (por defecto). Si es false, se espera a que termine; útil para pruebas unitarias.</param>
     public AuditoriaInterceptor(
         IAuditoriaPort auditoria,
         IHttpContextAccessor? httpContextAccessor,
         string servicioOrigen,
+        ILoggerPort? loggerEventGrid = null,
         Func<EntityEntry, AuditoriaEventoBase>? eventoFactory = null,
         bool runAuditoriaEnSegundoPlano = true)
     {
         _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _httpContextAccessor = httpContextAccessor;
+        _loggerEventGrid = loggerEventGrid;
         _servicioOrigen = servicioOrigen ?? throw new ArgumentNullException(nameof(servicioOrigen));
         _eventoFactory = eventoFactory;
         _runAuditoriaEnSegundoPlano = runAuditoriaEnSegundoPlano;
@@ -65,17 +69,12 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
         {
             _ = Task.Run(async () =>
             {
-                try { await ProcesarCambiosDesdeSnapshotAsync(snapshot); }
-                catch { /* Fallo silencioso */ }
+                await ProcesarCambiosDesdeSnapshotAsync(snapshot);
             }, cancellationToken);
             return;
         }
 
-        try
-        {
-            await ProcesarCambiosDesdeSnapshotAsync(snapshot);
-        }
-        catch { /* Fallo silencioso */ }
+        await ProcesarCambiosDesdeSnapshotAsync(snapshot);
     }
 
     /// <summary>
@@ -107,20 +106,28 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
 
     private async Task ProcesarCambiosDesdeSnapshotAsync(List<SnapshotEntradaAuditoria> snapshot)
     {
-        var correlacionId = ObtenerCorrelacionId();
-        var usuario = ObtenerUsuario();
-        var ipCliente = ObtenerIpCliente();
-
-        foreach (var evento in snapshot.Select(item => item.Evento))
+        try
         {
-            evento.CorrelacionId = correlacionId;
-            evento.ServicioOrigen = _servicioOrigen;
-            evento.Usuario = usuario;
-            evento.IpCliente = ipCliente;
-            evento.FechaEvento = DateTime.UtcNow;
-            evento.TipoEvento = "auditoria.cambio.critico";
+            var correlacionId = ObtenerCorrelacionId();
+            var usuario = ObtenerUsuario();
+            var ipCliente = ObtenerIpCliente();
 
-            await _auditoria.RegistrarEventoAsync(evento);
+            foreach (var evento in snapshot.Select(item => item.Evento))
+            {
+                evento.CorrelacionId = correlacionId;
+                evento.ServicioOrigen = _servicioOrigen;
+                evento.Usuario = usuario;
+                evento.IpCliente = ipCliente;
+                evento.FechaEvento = DateTime.UtcNow;
+                evento.TipoEvento = "auditoria.cambio.critico";
+
+                await _auditoria.RegistrarEventoAsync(evento);
+            }
+
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid?.Error("Error al procesar cambios desde snapshot", ex);
         }
     }
 
