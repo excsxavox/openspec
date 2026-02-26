@@ -19,4 +19,9 @@ public record ConsultarInfoClienteRequest
     /// Incluir opciones de selects (catálogos) en la respuesta (default: true)
     /// </summary>
     public bool IncluirOpcionesSelects { get; init; } = true;
+
+    /// <summary>
+    /// ID de sponsor opcional para filtrar. Si no se envía, el caso de uso usa el IdCompania del usuario (token).
+    /// </summary>
+    public Guid? IdSponsor { get; init; }
 }

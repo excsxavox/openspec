@@ -11,7 +11,7 @@ namespace SaludSa.Reportes.Infraestructura.PruebasUnitarias.Mapping;
 /// </summary>
 public class ReporteSiniestrosMappingProfilePruebasUnitarias
 {
-    [Fact(Skip = "ReporteSiniestrosMappingProfile: configurar source member para NumDiasAseguradora (ConvertUsing); quitar Skip al corregir el perfil.")]
+    [Fact]
     public void Mapear_DetalleSiniestroAReporteSiniestrosItemDto_DeberiaMapearPropiedadesClave()
     {
         var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteSiniestrosMappingProfile>());
@@ -51,7 +51,7 @@ public class ReporteSiniestrosMappingProfilePruebasUnitarias
         Assert.Equal("Contratante Test", destino.NombreContratante);
     }
 
-    [Fact(Skip = "ReporteSiniestrosMappingProfile: configurar source member para NumDiasAseguradora (ConvertUsing); quitar Skip al corregir el perfil.")]
+    [Fact]
     public void Mapear_DetalleSiniestroConPoliza_DeberiaMapearPolizaComoString()
     {
         var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteSiniestrosMappingProfile>());
@@ -69,7 +69,7 @@ public class ReporteSiniestrosMappingProfilePruebasUnitarias
         Assert.Equal("999", destino.Poliza);
     }
 
-    [Fact(Skip = "ReporteSiniestrosMappingProfile: configurar source member para NumDiasAseguradora (ConvertUsing); quitar Skip al corregir el perfil.")]
+    [Fact]
     public void Mapear_DetalleSiniestroConNumeroDiasAseguradora_DeberiaEjecutarMapeoSinLanzar()
     {
         var config = new MapperConfiguration(cfg => cfg.AddProfile<ReporteSiniestrosMappingProfile>());
@@ -85,5 +85,6 @@ public class ReporteSiniestrosMappingProfilePruebasUnitarias
 
         Assert.NotNull(destino);
         Assert.Equal("SIN-003", destino.NumeroSiniestro);
+        Assert.Equal(15, destino.NumDiasAseguradora);
     }
 }

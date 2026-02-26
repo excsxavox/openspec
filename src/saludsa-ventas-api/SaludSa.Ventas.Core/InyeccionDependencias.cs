@@ -167,6 +167,14 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>()));
 
+        // Registrar dependencias agrupadas para ConsultarInfoClienteCasoDeUso (S107: máximo 7 parámetros)
+        services.AddScoped<Certificado.Aplicacion.Dependencias.RepositoriosInfoCliente>(sp =>
+            new Certificado.Aplicacion.Dependencias.RepositoriosInfoCliente(
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IContactoRepositorio>(),
+                sp.GetRequiredService<Cliente.Dominio.Repositorios.IClienteDireccionRepositorio>()));
+
         // Registrar RepositoriosCliente para reducir duplicación entre casos de uso
         services.AddScoped<RepositoriosCliente>(sp =>
             new RepositoriosCliente(
