@@ -68,12 +68,9 @@ public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente
 
         builder.ConfigureAuditoria();
 
-        // Índice único compuesto: IdCompania + NumeroIdentificacion
-        // No puede existir el mismo número de identificación para la misma compañía
-        // Nota: Como NumeroIdentificacion es nullable, el índice permitirá múltiples NULLs
-        // (comportamiento estándar de SQL Server para índices únicos con campos nullable)
+        // Índice no único para búsquedas por IdCompania + NumeroIdentificacion.
+        // Se permite el mismo número de identificación en la misma compañía (ej. ventas en distintas compañías).
         builder.HasIndex(p => new { p.IdCompania, p.NumeroIdentificacion })
-               .IsUnique()
                .HasDatabaseName("IX_Intervinientes_IdCompania_NumeroIdentificacion");
 
         // Relación con Cliente (1:0..1)

@@ -4,6 +4,7 @@ using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoDeserializacionHelper;
@@ -37,45 +38,68 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUso : IObtenerMetodosPagoPorCedula
     }
 
     public async Task<Resultado<ConsultarMetodosPagoClienteResponse>> EjecutarAsync(
-        string numeroIdentificacion,
+        ObtenerMetodosPagoPorCedulaRequest request,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(numeroIdentificacion))
+        if (request == null)
+        {
+            return Resultado<ConsultarMetodosPagoClienteResponse>.Fallo(
+                "La solicitud es requerida");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
         {
             return Resultado<ConsultarMetodosPagoClienteResponse>.Fallo(
                 "El número de identificación es requerido");
         }
 
+        if (request.IdCompania == Guid.Empty)
+        {
+            return Resultado<ConsultarMetodosPagoClienteResponse>.Fallo(
+                "El ID de compañía es requerido");
+        }
+
         try
         {
-            // 1. Buscar interviniente por número de identificación
-            var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-                numeroIdentificacion.Trim(), cancellationToken);
+            // 1. Buscar interviniente por número de identificación y compañía (solo de esa compañía)
+            var interviniente = await _intervinienteRepositorio
+                .ObtenerPorNumeroIdentificacionYCompaniaIncluyendoInactivosAsync(
+                    request.NumeroIdentificacion.Trim(),
+                    request.IdCompania,
+                    cancellationToken);
 
             if (interviniente == null || !interviniente.Activo)
             {
                 return Resultado<ConsultarMetodosPagoClienteResponse>.Fallo(
-                    $"No se encontró un interviniente activo con el número de identificación {numeroIdentificacion}");
+                    $"No se encontró un interviniente activo con el número de identificación {request.NumeroIdentificacion} en la compañía indicada");
             }
 
-            // 2. Buscar cliente por ID de interviniente
-            var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
-                interviniente.IdIntervinientes, cancellationToken);
+            // 2. Buscar todos los clientes activos del interviniente (puede haber más de uno)
+            var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: interviniente.IdIntervinientes);
+            var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
 
-            if (cliente == null || !cliente.Activo)
+            if (clientes == null || clientes.Count == 0)
             {
                 return Resultado<ConsultarMetodosPagoClienteResponse>.Fallo(
-                    $"No se encontró un cliente activo para la persona con cédula {numeroIdentificacion}");
+                    $"No se encontró un cliente activo para la persona con cédula {request.NumeroIdentificacion} en la compañía indicada");
             }
 
-            // 3. Obtener métodos de pago del cliente
-            var filtros = new ConsultarMetodosPagoClienteFiltros
+            // 3. Obtener métodos de pago de todos los clientes del interviniente
+            var metodosPago = new List<MetodoPagoCliente>();
+            foreach (var cliente in clientes)
             {
-                IdClientes = cliente.IdClientes,
-                Activo = true // Solo métodos de pago activos
-            };
+                var filtrosMetodoPago = new ConsultarMetodosPagoClienteFiltros
+                {
+                    IdClientes = cliente.IdClientes,
+                    Activo = true // Solo métodos de pago activos
+                };
+                var metodosDeEsteCliente = await _metodoPagoClienteRepositorio.ConsultarTodosAsync(
+                    filtrosMetodoPago, cancellationToken);
+                metodosPago.AddRange(metodosDeEsteCliente);
+            }
 
-            var metodosPago = await _metodoPagoClienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
+            // Ordenar por fecha de creación descendente (más recientes primero)
+            metodosPago = metodosPago.OrderByDescending(mp => mp.FechaCreacion).ToList();
 
             // 4. Mapear a DTOs con deserialización de información (async para descifrar números si es necesario)
             var metodosPagoDto = new List<MetodoPagoClienteDto>();
@@ -108,7 +132,7 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUso : IObtenerMetodosPagoPorCedula
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al obtener métodos de pago por cédula {Cedula}: {Mensaje}",
-                numeroIdentificacion, ex.Message);
+                request.NumeroIdentificacion, ex.Message);
             return Resultado<ConsultarMetodosPagoClienteResponse>.Fallo(
                 $"Error al obtener métodos de pago: {ex.Message}");
         }

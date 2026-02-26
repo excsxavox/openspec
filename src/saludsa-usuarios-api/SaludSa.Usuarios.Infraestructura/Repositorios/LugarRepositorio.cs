@@ -74,6 +74,31 @@ public class LugarRepositorio : ILugarRepositorio
             .ToListAsync(cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<List<Guid>> ObtenerIdsPorZonasAsync(IReadOnlyList<Guid> idsZonas, Guid? idCompania = null, CancellationToken cancellationToken = default)
+    {
+        if (idsZonas == null || idsZonas.Count == 0)
+        {
+            return new List<Guid>();
+        }
+
+        var idsZonasList = idsZonas.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (idsZonasList.Count == 0)
+        {
+            return new List<Guid>();
+        }
+
+        var query = _contexto.Lugares
+            .Where(l => idsZonasList.Contains(l.IdZona) && l.Activo);
+
+        if (idCompania.HasValue && idCompania.Value != Guid.Empty)
+        {
+            query = query.Where(l => l.IdCompania == idCompania.Value);
+        }
+
+        return await query.Select(l => l.IdLugar).ToListAsync(cancellationToken);
+    }
+
     public async Task<Lugar?> ObtenerPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
     {
         return await _contexto.Lugares

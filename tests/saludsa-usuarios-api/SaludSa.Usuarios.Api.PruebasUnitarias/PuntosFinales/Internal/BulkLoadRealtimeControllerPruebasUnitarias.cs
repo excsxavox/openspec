@@ -28,7 +28,9 @@ public class BulkLoadRealtimeControllerPruebasUnitarias
     [Fact]
     public async Task Notificar_CuandoTipoEventoInvalido_DeberiaRetornarBadRequest()
     {
-        var notification = new BulkLoadJobNotificationDto("evento_desconocido", "job-1");
+        var notification = new BulkLoadJobNotificationDto(
+            TipoEvento: "evento_desconocido",
+            JobId: "job-1");
 
         var resultado = await _controlador.Notificar(notification);
 
@@ -39,7 +41,9 @@ public class BulkLoadRealtimeControllerPruebasUnitarias
     [Fact]
     public async Task Notificar_CuandoServicioLanzaExcepcion_DeberiaRetornar500()
     {
-        var notification = new BulkLoadJobNotificationDto("progreso", "job-1");
+        var notification = new BulkLoadJobNotificationDto(
+            TipoEvento: "progreso",
+            JobId: "job-1");
         _mockNotificationService
             .Setup(s => s.NotificarProgresoAsync(It.IsAny<string>(), It.IsAny<BulkLoadProgresoDto>()))
             .ThrowsAsync(new InvalidOperationException("Error de hub"));

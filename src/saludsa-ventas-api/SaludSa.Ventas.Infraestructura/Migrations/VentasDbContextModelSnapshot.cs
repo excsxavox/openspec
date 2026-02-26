@@ -770,9 +770,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.HasKey("IdIntervinientes");
 
                     b.HasIndex("IdCompania", "NumeroIdentificacion")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Intervinientes_IdCompania_NumeroIdentificacion")
-                        .HasFilter("[NumeroIdentificacion] IS NOT NULL");
+                        .HasDatabaseName("IX_Intervinientes_IdCompania_NumeroIdentificacion");
 
                     b.ToTable("Intervinientes", "Clientes");
                 });

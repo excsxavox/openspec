@@ -46,14 +46,41 @@ public class LugarControladorPruebasUnitarias
         var idCompania = Guid.NewGuid();
         var respuesta = new JerarquiaLugaresRespuesta(idCompania, null, new List<JerarquiaLugarDto>(), new List<JerarquiaZonaDto>());
         _mockObtenerJerarquiaLugares
-            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<CancellationToken>()))
+            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(respuesta);
 
-        var resultado = await _controlador.ObtenerJerarquiaLugares(idCompania, default);
+        var resultado = await _controlador.ObtenerJerarquiaLugares(idCompania, filtrarPorUsuario: false, default);
 
         var okResult = Assert.IsType<OkObjectResult>(resultado);
         var respuestaApi = Assert.IsType<SaludSa.Compartido.Aplicacion.Contratos.RespuestaApi<JerarquiaLugaresRespuesta>>(okResult.Value);
         Assert.Equal(200, respuestaApi.Resultado.Codigo);
+    }
+
+    [Fact]
+    public async Task ObtenerJerarquiaLugares_ConFiltrarPorUsuarioTrue_DeberiaPasarIdUsuarioAlCasoDeUso()
+    {
+        var idCompania = Guid.NewGuid();
+        var idUsuario = Guid.NewGuid();
+        var claims = new List<Claim>
+        {
+            new Claim("sub", idUsuario.ToString()),
+            new Claim("id_compania", idCompania.ToString())
+        };
+        _controlador.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test")) }
+        };
+        var respuesta = new JerarquiaLugaresRespuesta(idCompania, null, new List<JerarquiaLugarDto>(), new List<JerarquiaZonaDto>());
+        _mockObtenerJerarquiaLugares
+            .Setup(c => c.EjecutarAsync(idCompania, idUsuario, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+
+        var resultado = await _controlador.ObtenerJerarquiaLugares(idCompania, filtrarPorUsuario: true, default);
+
+        var okResult = Assert.IsType<OkObjectResult>(resultado);
+        _mockObtenerJerarquiaLugares.Verify(
+            c => c.EjecutarAsync(idCompania, idUsuario, It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
@@ -104,7 +131,7 @@ public class LugarControladorPruebasUnitarias
     {
         var idCompania = Guid.NewGuid();
         _mockObtenerJerarquiaLugares
-            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<CancellationToken>()))
+            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new Exception("Error inesperado"));
 
         var resultado = await _controlador.ObtenerJerarquiaLugares(idCompania, default);
@@ -126,4 +153,19 @@ public class LugarControladorPruebasUnitarias
         var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
         Assert.NotNull(notFound.Value);
     }
+
+    [Fact]
+    public async Task ObtenerJerarquiaLugares_CasoDeUsoLanzaArgumentException_DeberiaRetornarBadRequest()
+    {
+        var idCompania = Guid.NewGuid();
+        _mockObtenerJerarquiaLugares
+            .Setup(c => c.EjecutarAsync(idCompania, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ArgumentException("IdCompania inválido"));
+
+        var resultado = await _controlador.ObtenerJerarquiaLugares(idCompania, default);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+    }
+
 }
