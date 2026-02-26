@@ -579,15 +579,25 @@ public class ExportService : IExportService
     }
 
     /// <summary>
+    /// Nombre para mostrar en Excel cuando el filtro es sucursal (o variantes zona/sucursal, zona_sucursal, zonasucursal).
+    /// </summary>
+    private const string NombreFiltroSucursal = "Sucursal";
+
+    /// <summary>
     /// Mapea el nombre técnico del filtro al nombre para mostrar en Excel.
+    /// Cuando el front envía "Zona/sucursal" se muestra como "Sucursal".
     /// </summary>
     private static string ObtenerNombreFiltroParaMostrar(string clave)
     {
-        return clave.ToLowerInvariant() switch
+        var claveLower = clave.ToLowerInvariant();
+        return claveLower switch
         {
             "region" => "Región",
             "zona" => "Zona",
-            "sucursal" => "Sucursal",
+            "sucursal" => NombreFiltroSucursal,
+            "zona/sucursal" => NombreFiltroSucursal,
+            "zona_sucursal" => NombreFiltroSucursal,
+            "zonasucursal" => NombreFiltroSucursal,
             "agencia" => "Agencia",
             "provincia" => "Provincia",
             "ciudad" => "Ciudad",
@@ -603,10 +613,11 @@ public class ExportService : IExportService
 
     /// <summary>
     /// Claves conocidas de filtros de zonificación (para extraer de la raíz).
+    /// Incluye "zona/sucursal" (puede venir del front como Zona/sucursal; en Excel se muestra como Sucursal).
     /// </summary>
     private static readonly HashSet<string> ClavesZonificacion = new(StringComparer.OrdinalIgnoreCase)
     {
-        "region", "zona", "sucursal", "agencia", "provincia", "ciudad"
+        "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad"
     };
 
     /// <summary>
@@ -621,7 +632,8 @@ public class ExportService : IExportService
         {
             "fechaDesde", "fechaHasta", "tipoFecha", ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS,
             ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", "vendedores", "tipoReporte", "tipoCancelacion",
-            "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres"
+            "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres",
+            "estado"  // No mostrar en Excel al descargar: el usuario no quiere ver el filtro Estado en el reporte exportado
         };
 
         foreach (var prop in elemento.EnumerateObject())
