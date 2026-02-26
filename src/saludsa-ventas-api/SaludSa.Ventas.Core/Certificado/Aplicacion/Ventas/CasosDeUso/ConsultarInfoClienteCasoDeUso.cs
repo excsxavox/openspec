@@ -1,5 +1,6 @@
 using System.Globalization;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -28,20 +29,26 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     private readonly IObtenerIdCompaniaUsuarioPort _obtenerIdCompaniaUsuario;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Inicializa una nueva instancia de <see cref="ConsultarInfoClienteCasoDeUso"/>.
+    /// </summary>
+    /// <param name="repositorios">Repositorios agrupados para consulta de info cliente.</param>
+    /// <param name="consultarDatosClientePorSponsorCasoDeUso">Caso de uso para datos por sponsor.</param>
+    /// <param name="servicioCatalogos">Servicio de catálogos.</param>
+    /// <param name="obtenerIdCompaniaUsuario">Port para obtener id compañía del usuario.</param>
+    /// <param name="loggerEventGrid">Logger.</param>
     public ConsultarInfoClienteCasoDeUso(
-        IIntervinienteRepositorio intervinienteRepositorio,
-        IClienteRepositorio clienteRepositorio,
-        IContactoRepositorio contactoRepositorio,
-        IClienteDireccionRepositorio clienteDireccionRepositorio,
+        RepositoriosInfoCliente repositorios,
         IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
         IServicioCatalogos servicioCatalogos,
         IObtenerIdCompaniaUsuarioPort obtenerIdCompaniaUsuario,
         ILoggerPort loggerEventGrid)
     {
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
-        _clienteDireccionRepositorio = clienteDireccionRepositorio ?? throw new ArgumentNullException(nameof(clienteDireccionRepositorio));
+        ArgumentNullException.ThrowIfNull(repositorios);
+        _intervinienteRepositorio = repositorios.IntervinienteRepositorio;
+        _clienteRepositorio = repositorios.ClienteRepositorio;
+        _contactoRepositorio = repositorios.ContactoRepositorio;
+        _clienteDireccionRepositorio = repositorios.ClienteDireccionRepositorio;
         _consultarDatosClientePorSponsorCasoDeUso = consultarDatosClientePorSponsorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDatosClientePorSponsorCasoDeUso));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _obtenerIdCompaniaUsuario = obtenerIdCompaniaUsuario ?? throw new ArgumentNullException(nameof(obtenerIdCompaniaUsuario));

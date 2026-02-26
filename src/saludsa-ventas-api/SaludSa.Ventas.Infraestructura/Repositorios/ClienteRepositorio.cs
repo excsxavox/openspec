@@ -511,7 +511,7 @@ public class ClienteRepositorio : IClienteRepositorio
 
         // IDs de clientes que tienen al menos un documento con NumeroCertificado que coincida con la búsqueda (traducible a SQL)
         var documentosConCertificado = _contexto.Documentos
-            .Where(d => d.NumeroCertificado != null && d.NumeroCertificado.ToUpper().Contains(textoBusqueda))
+            .Where(d => d.NumeroCertificado != null && d.NumeroCertificado.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase))
             .Join(_contexto.Ventas, d => d.IdVentas, v => v.IdVentas, (_, v) => v);
         var idsTitulares = documentosConCertificado.Select(v => v.IdClienteTipoTitular).Where(id => id != Guid.Empty);
         var idsContratantes = documentosConCertificado.Select(v => v.IdClienteTipoContratante).Where(id => id != Guid.Empty);
