@@ -12,7 +12,13 @@ public class FiltrosZonificacionDigitalizacionHelperPruebasUnitarias
     public void ExtraerIdJerarquiaZona_ConZonaValida_DeberiaRetornarGuid()
     {
         var zonaGuid = Guid.NewGuid();
-        var request = new ConsultarDigitalizacionRequest(Zona: zonaGuid.ToString());
+        var request = new ConsultarDigitalizacionRequest
+        {
+            FiltrosDinamicos = new Dictionary<string, JsonElement>
+            {
+                { "zona", JsonSerializer.SerializeToElement(zonaGuid.ToString()) }
+            }
+        };
 
         var resultado = FiltrosZonificacionDigitalizacionHelper.ExtraerIdJerarquiaZona(request);
 
@@ -23,7 +29,13 @@ public class FiltrosZonificacionDigitalizacionHelperPruebasUnitarias
     public void ExtraerIdJerarquiaZona_ConRegionValidaYSinZona_DeberiaRetornarGuidRegion()
     {
         var regionGuid = Guid.NewGuid();
-        var request = new ConsultarDigitalizacionRequest(Region: regionGuid.ToString());
+        var request = new ConsultarDigitalizacionRequest
+        {
+            FiltrosDinamicos = new Dictionary<string, JsonElement>
+            {
+                { "region", JsonSerializer.SerializeToElement(regionGuid.ToString()) }
+            }
+        };
 
         var resultado = FiltrosZonificacionDigitalizacionHelper.ExtraerIdJerarquiaZona(request);
 

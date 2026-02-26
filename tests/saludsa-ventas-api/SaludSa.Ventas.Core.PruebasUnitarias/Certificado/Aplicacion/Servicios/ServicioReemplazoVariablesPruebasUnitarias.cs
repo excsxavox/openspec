@@ -712,10 +712,10 @@ public class ServicioReemplazoVariablesPruebasUnitarias
     }
 
     /// <summary>
-    /// @prmNCuenta debe quedar vacío cuando es tarjeta; el número se muestra solo en @prmNTarjeta para no duplicar.
+    /// Cuando la plantilla solo tiene @prmNCuenta (sin @prmNTarjeta), debe mostrar el número también para tarjeta.
     /// </summary>
     [Fact]
-    public void ReemplazarVariables_NCuenta_CuandoEsTarjeta_DeberiaEstarVacio()
+    public void ReemplazarVariables_NCuenta_CuandoEsTarjetaYSoloVariableCuenta_DeberiaMostrarNumero()
     {
         var catalogo = CrearCatalogoConVariables("@prmNCuenta");
         var request = CrearRequestBasico() with
@@ -726,7 +726,7 @@ public class ServicioReemplazoVariablesPruebasUnitarias
 
         var resultado = _servicio.ReemplazarVariables("<td>@prmNCuenta</td>", catalogo, request);
 
-        Assert.Equal("<td></td>", resultado);
+        Assert.Equal("<td>4111111111111111</td>", resultado);
     }
 
     /// <summary>

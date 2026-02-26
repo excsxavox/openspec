@@ -31,7 +31,7 @@ public partial class ServicioReemplazoVariables : IServicioReemplazoVariables
         html = MarcarPlanMultirriesgoAlInicio(html, request);
 
         var urlBaseCdn = _servicioImagenes.ObtenerUrlBaseCdn() ?? string.Empty;
-        var diccionario = ConstructorDiccionarioVariables.Construir(request, urlBaseCdn);
+        var diccionario = ConstructorDiccionarioVariables.Construir(request, urlBaseCdn, html);
 
         // Resolver todos los valores una sola vez (evita que un valor con @ sea reemplazado por otra variable del catálogo, p. ej. @saludsa dentro del email)
         var valoresResueltos = diccionario

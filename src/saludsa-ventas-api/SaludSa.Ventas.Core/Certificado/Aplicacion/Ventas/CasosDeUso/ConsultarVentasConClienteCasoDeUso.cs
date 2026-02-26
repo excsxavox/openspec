@@ -196,7 +196,7 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
         var idCatEstadoFiltro = request.IdCatEstado;
         var consultaPorCliente = EsConsultaPorCliente(request);
         
-        if (consultaPorCliente && string.IsNullOrWhiteSpace(idCatEstadoFiltro))
+        if (consultaPorCliente && string.IsNullOrWhiteSpace(idCatEstadoFiltro) && !request.NoForzarEstadoCompletadoPorDefecto)
         {
             return "COMPLETADO";
         }
@@ -231,8 +231,11 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IdCatEtapa: request.IdCatEtapa,
             IdCatEstado: idCatEstadoFiltro,
             IdsCatEstado: idsCatEstadoFiltro ?? request.IdsCatEstado,
+            EstadosAffinity: request.EstadosAffinity,
+            SoloVentasConDocumentoConNumeroCertificado: request.SoloVentasConDocumentoConNumeroCertificado,
             IdCatTipoVenta: request.IdCatTipoVenta,
             IdVendedor: request.IdVendedor,
+            IdsVendedores: request.IdsVendedores,
             IdGrupoProducto: request.IdGrupoProducto,
             IdProducto: request.IdProducto,
             IdPlan: request.IdPlan,
@@ -960,7 +963,8 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             Lugar: lugarDto,
             Sucursal: nombreLugar, // Alias de NombreLugar para compatibilidad con el frontend
             NumeroCertificado: null,
-            CantidadDocumentos: 0);
+            CantidadDocumentos: 0,
+            Escaneado: string.Empty);
     }
 
 
