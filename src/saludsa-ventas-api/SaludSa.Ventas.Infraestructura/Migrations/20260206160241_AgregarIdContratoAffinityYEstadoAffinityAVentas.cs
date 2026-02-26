@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -7,21 +7,24 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
     /// <inheritdoc />
     public partial class AgregarIdContratoAffinityYEstadoAffinityAVentas : Migration
     {
+        private const string SchemaVentas = "Ventas";
+        private const string TablaVentas = "Ventas";
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<string>(
                 name: "EstadoAffinity",
-                schema: "Ventas",
-                table: "Ventas",
+                schema: SchemaVentas,
+                table: TablaVentas,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: true);
 
             migrationBuilder.AddColumn<long>(
                 name: "IdContratoAffinity",
-                schema: "Ventas",
-                table: "Ventas",
+                schema: SchemaVentas,
+                table: TablaVentas,
                 type: "bigint",
                 nullable: true);
         }
@@ -31,13 +34,13 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
         {
             migrationBuilder.DropColumn(
                 name: "EstadoAffinity",
-                schema: "Ventas",
-                table: "Ventas");
+                schema: SchemaVentas,
+                table: TablaVentas);
 
             migrationBuilder.DropColumn(
                 name: "IdContratoAffinity",
-                schema: "Ventas",
-                table: "Ventas");
+                schema: SchemaVentas,
+                table: TablaVentas);
         }
     }
 }

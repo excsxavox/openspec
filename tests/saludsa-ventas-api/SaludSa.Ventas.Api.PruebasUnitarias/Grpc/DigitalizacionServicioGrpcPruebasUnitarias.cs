@@ -54,6 +54,7 @@ public class DigitalizacionServicioGrpcPruebasUnitarias
             mockVentaRepositorio.Object,
             mockActualizarCertificado.Object,
             mockBlobStorage.Object,
+            mockServicioCatalogos.Object,
             mockObtenerNombreArchivo.Object,
             mockLogger.Object);
         _eliminarDocumentoCasoDeUso = new EliminarDocumentoCasoDeUso(
