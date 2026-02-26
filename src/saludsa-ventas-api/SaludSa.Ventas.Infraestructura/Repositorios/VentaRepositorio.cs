@@ -155,6 +155,19 @@ public class VentaRepositorio : IVentaRepositorio
                     .Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != ""));
             }
 
+            if (filtros.SoloVentasPendientesDigitalizacion == true)
+            {
+                query = query.Where(v =>
+                    _context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != "") &&
+                    !_context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.CodigoDigitalizacion != null && d.CodigoDigitalizacion != ""));
+            }
+
+            if (filtros.SoloVentasDigitalizadas == true)
+            {
+                query = query.Where(v => _context.Documentos
+                    .Any(d => d.IdVentas == v.IdVentas && d.CodigoDigitalizacion != null && d.CodigoDigitalizacion != ""));
+            }
+
             // Logging de filtros aplicados (sin COUNT costoso)
             _loggerEventGrid.Info("ConsultarAsync - Filtros aplicados", new Dictionary<string, string>
             {
@@ -273,6 +286,19 @@ public class VentaRepositorio : IVentaRepositorio
             {
                 query = query.Where(v => _context.Documentos
                     .Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != ""));
+            }
+
+            if (filtros.SoloVentasPendientesDigitalizacion == true)
+            {
+                query = query.Where(v =>
+                    _context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != "") &&
+                    !_context.Documentos.Any(d => d.IdVentas == v.IdVentas && d.CodigoDigitalizacion != null && d.CodigoDigitalizacion != ""));
+            }
+
+            if (filtros.SoloVentasDigitalizadas == true)
+            {
+                query = query.Where(v => _context.Documentos
+                    .Any(d => d.IdVentas == v.IdVentas && d.CodigoDigitalizacion != null && d.CodigoDigitalizacion != ""));
             }
 
             // Logging de filtros aplicados (sin COUNT costoso)
