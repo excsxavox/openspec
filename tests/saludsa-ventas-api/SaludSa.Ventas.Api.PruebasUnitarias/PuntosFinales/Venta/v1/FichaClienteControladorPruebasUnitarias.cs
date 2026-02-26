@@ -7,6 +7,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using Xunit;
 
 namespace SaludSa.Ventas.Api.PruebasUnitarias.PuntosFinales.Venta.v1;
@@ -22,6 +23,7 @@ public class FichaClienteControladorPruebasUnitarias
     private readonly Mock<IConsultarProductosClienteCasoDeUso> _mockConsultarProductosCliente;
     private readonly Mock<IConsultarInfoClienteCasoDeUso> _mockConsultarInfoCliente;
     private readonly Mock<IConsultarClientesListadoCasoDeUso> _mockConsultarClientesListado;
+    private readonly Mock<IDependenciasServiciosCustomerSupportFichaCliente> _mockServiciosCustomerSupport;
     private readonly FichaClienteControlador _controlador;
 
     public FichaClienteControladorPruebasUnitarias()
@@ -32,6 +34,13 @@ public class FichaClienteControladorPruebasUnitarias
         _mockConsultarProductosCliente = new Mock<IConsultarProductosClienteCasoDeUso>();
         _mockConsultarInfoCliente = new Mock<IConsultarInfoClienteCasoDeUso>();
         _mockConsultarClientesListado = new Mock<IConsultarClientesListadoCasoDeUso>();
+        _mockServiciosCustomerSupport = new Mock<IDependenciasServiciosCustomerSupportFichaCliente>();
+        var mockIncidentes = new Mock<IServicioIncidentesCustomerSupport>();
+        var mockControlCalidad = new Mock<IServicioControlCalidadCustomerSupport>();
+        var mockCitas = new Mock<IServicioCitasCustomerSupport>();
+        _mockServiciosCustomerSupport.Setup(x => x.Incidentes).Returns(mockIncidentes.Object);
+        _mockServiciosCustomerSupport.Setup(x => x.ControlCalidad).Returns(mockControlCalidad.Object);
+        _mockServiciosCustomerSupport.Setup(x => x.Citas).Returns(mockCitas.Object);
 
         _controlador = new FichaClienteControlador(
             _mockLogger.Object,
@@ -39,7 +48,8 @@ public class FichaClienteControladorPruebasUnitarias
             _mockConsultarDatosClientePorSponsor.Object,
             _mockConsultarProductosCliente.Object,
             _mockConsultarInfoCliente.Object,
-            _mockConsultarClientesListado.Object)
+            _mockConsultarClientesListado.Object,
+            _mockServiciosCustomerSupport.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -60,7 +70,8 @@ public class FichaClienteControladorPruebasUnitarias
                 _mockConsultarDatosClientePorSponsor.Object,
                 _mockConsultarProductosCliente.Object,
                 _mockConsultarInfoCliente.Object,
-                _mockConsultarClientesListado.Object));
+                _mockConsultarClientesListado.Object,
+                _mockServiciosCustomerSupport.Object));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
@@ -75,7 +86,8 @@ public class FichaClienteControladorPruebasUnitarias
                 _mockConsultarDatosClientePorSponsor.Object,
                 _mockConsultarProductosCliente.Object,
                 _mockConsultarInfoCliente.Object,
-                _mockConsultarClientesListado.Object));
+                _mockConsultarClientesListado.Object,
+                _mockServiciosCustomerSupport.Object));
 
         Assert.Equal("consultarActividadRecienteCasoDeUso", ex.ParamName);
     }
@@ -167,7 +179,6 @@ public class FichaClienteControladorPruebasUnitarias
         var resultado = await _controlador.ObtenerProductosCliente(
             numeroIdentificacion: null,
             idCliente: null,
-            soloActivos: false,
             CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
@@ -189,13 +200,35 @@ public class FichaClienteControladorPruebasUnitarias
         var resultado = await _controlador.ObtenerProductosCliente(
             numeroIdentificacion: null,
             idCliente,
-            soloActivos: false,
             CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
         Assert.NotNull(ok.Value);
         _mockConsultarProductosCliente.Verify(
             x => x.EjecutarAsync(It.Is<ConsultarProductosClienteRequest>(r => r.IdCliente == idCliente),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    /// <summary>
+    /// Verifica que el endpoint siempre envía SoloActivos = false para obtener productos activos e inactivos.
+    /// </summary>
+    [Fact]
+    public async Task ObtenerProductosCliente_DeberiaInvocarCasoDeUsoConSoloActivosFalse()
+    {
+        var idCliente = Guid.NewGuid();
+        _mockConsultarProductosCliente
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarProductosClienteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConsultarProductosClienteResponse());
+
+        await _controlador.ObtenerProductosCliente(
+            numeroIdentificacion: null,
+            idCliente,
+            CancellationToken.None);
+
+        _mockConsultarProductosCliente.Verify(
+            x => x.EjecutarAsync(
+                It.Is<ConsultarProductosClienteRequest>(r => r.IdCliente == idCliente && r.SoloActivos == false),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -211,6 +244,7 @@ public class FichaClienteControladorPruebasUnitarias
             numeroIdentificacion: null,
             idCliente: null,
             incluirOpcionesSelects: true,
+            idSponsor: null,
             CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
@@ -239,6 +273,7 @@ public class FichaClienteControladorPruebasUnitarias
             numeroIdentificacion: null,
             idCliente,
             incluirOpcionesSelects: true,
+            idSponsor: null,
             CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);

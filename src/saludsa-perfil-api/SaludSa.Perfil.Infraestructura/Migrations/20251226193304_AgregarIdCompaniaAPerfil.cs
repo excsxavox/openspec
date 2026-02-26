@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -8,19 +8,21 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
     /// <inheritdoc />
     public partial class AgregarIdCompaniaAPerfil : Migration
     {
+        private const string NombreTablaPerfil = "Perfil";
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<Guid>(
                 name: "IdCompania",
-                table: "Perfil",
+                table: NombreTablaPerfil,
                 type: "uniqueidentifier",
                 nullable: false,
                 defaultValue: new Guid("00000000-0000-0000-0000-000000000000"));
 
             migrationBuilder.CreateIndex(
                 name: "IX_Perfil_IdCompania",
-                table: "Perfil",
+                table: NombreTablaPerfil,
                 column: "IdCompania");
         }
 
@@ -29,11 +31,11 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
         {
             migrationBuilder.DropIndex(
                 name: "IX_Perfil_IdCompania",
-                table: "Perfil");
+                table: NombreTablaPerfil);
 
             migrationBuilder.DropColumn(
                 name: "IdCompania",
-                table: "Perfil");
+                table: NombreTablaPerfil);
         }
     }
 }

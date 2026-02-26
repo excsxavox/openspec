@@ -114,4 +114,6 @@ public record ConsultarVentasFiltros(
     DateTime? FechaCreacionDesde = null,
     DateTime? FechaCreacionHasta = null,
     DateTime? FechaVentaDesde = null,
-    DateTime? FechaVentaHasta = null);
+    DateTime? FechaVentaHasta = null,
+    /// <summary>Cuando es true (default), solo se devuelven ventas con Activo = true. Cuando es false, se incluyen activas e inactivas.</summary>
+    bool SoloVentasActivas = true);
