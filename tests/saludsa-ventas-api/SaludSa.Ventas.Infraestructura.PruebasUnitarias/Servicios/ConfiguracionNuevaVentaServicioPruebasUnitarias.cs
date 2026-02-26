@@ -32,7 +32,7 @@ public class ConfiguracionNuevaVentaServicioPruebasUnitarias
         var lector = new Mock<ILectorContenidoConfiguracion>().Object;
 
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConfiguracionNuevaVentaServicio(null!, _lector));
+            new ConfiguracionNuevaVentaServicio(null!, lector));
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
