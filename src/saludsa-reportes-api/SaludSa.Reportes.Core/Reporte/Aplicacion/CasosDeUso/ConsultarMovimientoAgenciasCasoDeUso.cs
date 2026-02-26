@@ -60,11 +60,6 @@ public class ConsultarMovimientoAgenciasCasoDeUso
     {
         FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
 
-        if (request.Sponsors != null && request.Sponsors.Count == 0)
-        {
-            // Ya no es OBLIGATORIO porque los perfiles TPA deben poder consultar "Todos".
-            // Se quitará la excepción que causaba el Error 400.
-        }
     }
 
     private async Task<RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto>> EjecutarConsultaSegunPaginacion(
