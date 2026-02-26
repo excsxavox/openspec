@@ -74,74 +74,17 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         int? tamanoPagina,
         CancellationToken cancellationToken = default)
     {
-        List<Guid>? idsClientes = null;
-        if (!string.IsNullOrWhiteSpace(solicitud.IdentificacionTitular))
-        {
-            idsClientes = await BuscarClientesPorIdentificacionTitularAsync(solicitud.IdentificacionTitular, cancellationToken);
-        }
-
-        var idJerarquiaZona = ExtraerIdJerarquiaZona(solicitud);
+        var idsClientes = await ResolverIdsClientesAsync(solicitud.IdentificacionTitular, cancellationToken);
         var idLugares = ExtraerIdsLugares(solicitud);
-        List<Guid>? idsVendedores = null;
-        Guid? idLugar = null;
 
-        var idsAsesores = ExtraerIdsAsesores(solicitud);
+        var (idsVendedores, idLugar, respuestaVacia) = await ResolverVendedoresYLugarAsync(
+            solicitud, idCompania, idLugares, cancellationToken);
+        if (respuestaVacia)
+            return RespuestaConsultaRepositorio<VentaConClienteDto>.SinPaginacion(new List<VentaConClienteDto>());
 
-        if (idsAsesores.Count > 0)
-        {
-            idLugar = ExtraerIdLugar(solicitud);
-            idsVendedores = idsAsesores;
-        }
-        else if (idLugares.Count > 0 && idCompania.HasValue && idCompania.Value != Guid.Empty)
-        {
-            idsVendedores = (await _servicioUsuarios.FiltrarUsuariosPorCompaniaYLugaresAsync(
-                idCompania.Value,
-                idLugares,
-                cancellationToken)).ToList();
-            if (idsVendedores.Count == 0)
-            {
-                return RespuestaConsultaRepositorio<VentaConClienteDto>.SinPaginacion(new List<VentaConClienteDto>());
-            }
-        }
-        else
-        {
-            idLugar = ExtraerIdLugar(solicitud);
-        }
-
-        var valoresGrupos = (solicitud.GruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Cast<object?>().ToList()) ?? new List<object?>();
-        var valoresProductos = (solicitud.Productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Cast<object?>().ToList()) ?? new List<object?>();
-        var valoresPlanes = (solicitud.Planes?.Where(pl => !string.IsNullOrWhiteSpace(pl)).Cast<object?>().ToList()) ?? new List<object?>();
-
-        List<int>? idsGrupoProducto = valoresGrupos.Count > 0
-            ? await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdsGrupoProductoAsync(valoresGrupos, _conversionCodigosAffinityServicio, cancellationToken)
-            : null;
-        List<int>? idsProducto = valoresProductos.Count > 0
-            ? await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdsProductoAsync(valoresProductos, _conversionCodigosAffinityServicio, cancellationToken)
-            : null;
-        List<int>? idsPlan = valoresPlanes.Count > 0
-            ? await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdsPlanAsync(valoresPlanes, _conversionCodigosAffinityServicio, cancellationToken)
-            : null;
-
-        // Estados: si llega null o vacío no se aplica filtro; si hay valores se filtra por WHERE IN EstadoAffinity
-        IEnumerable<string>? estadosAffinity = null;
-        var codigosEstado = ObtenerCodigosEstado(solicitud);
-        if (codigosEstado.Count > 0)
-        {
-            estadosAffinity = codigosEstado;
-            _loggerEventGrid.Info("Filtro por EstadoAffinity (digitalización)",
-                new Dictionary<string, string>
-                {
-                    { "EstadosAffinity", string.Join(", ", codigosEstado) }
-                });
-        }
-
-        // Documentos: DIGITALIZADOS = solo ventas con documento con NumeroCertificado; Pendiente o null = no filtro
-        bool? soloVentasConDocumentoConNumeroCertificado = null;
-        if (!string.IsNullOrWhiteSpace(solicitud.Documentos) &&
-            string.Equals(solicitud.Documentos.Trim(), "DIGITALIZADOS", StringComparison.OrdinalIgnoreCase))
-        {
-            soloVentasConDocumentoConNumeroCertificado = true;
-        }
+        var (idsGrupoProducto, idsProducto, idsPlan) = await ResolverIdsProductosAsync(solicitud, cancellationToken);
+        var estadosAffinity = ResolverEstadosAffinityYLog(solicitud);
+        var soloVentasConDocumentoConNumeroCertificado = ResolverSoloVentasConDocumento(solicitud);
 
         var parametros = new ParametrosConsultaDigitalizacion(
             IdCatEstado: null,
@@ -151,7 +94,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
             IdsGrupoProducto: idsGrupoProducto?.Count > 0 ? idsGrupoProducto : null,
             IdsProducto: idsProducto?.Count > 0 ? idsProducto : null,
             IdsPlan: idsPlan?.Count > 0 ? idsPlan : null,
-            IdJerarquiaZona: idJerarquiaZona,
+            IdJerarquiaZona: null,
             IdLugar: idLugar,
             FechaVentaDesde: solicitud.FechaDesde,
             FechaVentaHasta: solicitud.FechaHasta,
@@ -183,8 +126,76 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         return resultado;
     }
 
-    /// <summary>Extrae IdJerarquiaZona; en digitalización no se usa zona/región desde solicitud.</summary>
-    private static Guid? ExtraerIdJerarquiaZona(ConsultarDigitalizacionSolicitud _) => null;
+    /// <summary>Resuelve IDs de clientes por identificación del titular; devuelve null si no hay filtro.</summary>
+    private async Task<List<Guid>?> ResolverIdsClientesAsync(string? identificacionTitular, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(identificacionTitular))
+            return null;
+        return await BuscarClientesPorIdentificacionTitularAsync(identificacionTitular, cancellationToken);
+    }
+
+    /// <summary>Resuelve ids de vendedores y lugar según asesores o lugares+compañía; RespuestaVacia=true indica retorno vacío inmediato.</summary>
+    private async Task<(List<Guid>? IdsVendedores, Guid? IdLugar, bool RespuestaVacia)> ResolverVendedoresYLugarAsync(
+        ConsultarDigitalizacionSolicitud solicitud,
+        Guid? idCompania,
+        List<Guid> idLugares,
+        CancellationToken cancellationToken)
+    {
+        var idsAsesores = ExtraerIdsAsesores(solicitud);
+        if (idsAsesores.Count > 0)
+            return (idsAsesores, ExtraerIdLugar(solicitud), false);
+
+        if (idLugares.Count > 0 && idCompania.HasValue && idCompania.Value != Guid.Empty)
+        {
+            var idsVendedores = (await _servicioUsuarios.FiltrarUsuariosPorCompaniaYLugaresAsync(
+                idCompania.Value, idLugares, cancellationToken)).ToList();
+            if (idsVendedores.Count == 0)
+                return (null, null, true);
+            return (idsVendedores, null, false);
+        }
+
+        return (null, ExtraerIdLugar(solicitud), false);
+    }
+
+    /// <summary>Resuelve IDs de grupo de producto, producto y plan desde la solicitud contra el catálogo Affinity.</summary>
+    private async Task<(List<int>? IdsGrupoProducto, List<int>? IdsProducto, List<int>? IdsPlan)> ResolverIdsProductosAsync(
+        ConsultarDigitalizacionSolicitud solicitud,
+        CancellationToken cancellationToken)
+    {
+        var valoresGrupos = (solicitud.GruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Cast<object?>().ToList()) ?? new List<object?>();
+        var valoresProductos = (solicitud.Productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Cast<object?>().ToList()) ?? new List<object?>();
+        var valoresPlanes = (solicitud.Planes?.Where(pl => !string.IsNullOrWhiteSpace(pl)).Cast<object?>().ToList()) ?? new List<object?>();
+
+        var idsGrupoProducto = valoresGrupos.Count > 0
+            ? await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdsGrupoProductoAsync(valoresGrupos, _conversionCodigosAffinityServicio, cancellationToken)
+            : null;
+        var idsProducto = valoresProductos.Count > 0
+            ? await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdsProductoAsync(valoresProductos, _conversionCodigosAffinityServicio, cancellationToken)
+            : null;
+        var idsPlan = valoresPlanes.Count > 0
+            ? await ResolverFiltrosProductosDigitalizacionHelper.ResolverIdsPlanAsync(valoresPlanes, _conversionCodigosAffinityServicio, cancellationToken)
+            : null;
+        return (idsGrupoProducto, idsProducto, idsPlan);
+    }
+
+    /// <summary>Obtiene códigos EstadoAffinity desde la solicitud y registra en log cuando hay filtro.</summary>
+    private IEnumerable<string>? ResolverEstadosAffinityYLog(ConsultarDigitalizacionSolicitud solicitud)
+    {
+        var codigosEstado = ObtenerCodigosEstado(solicitud);
+        if (codigosEstado.Count == 0)
+            return null;
+        _loggerEventGrid.Info("Filtro por EstadoAffinity (digitalización)",
+            new Dictionary<string, string> { { "EstadosAffinity", string.Join(", ", codigosEstado) } });
+        return codigosEstado;
+    }
+
+    /// <summary>Indica si filtrar solo ventas con documento digitalizado (DIGITALIZADOS); null = sin filtro.</summary>
+    private static bool? ResolverSoloVentasConDocumento(ConsultarDigitalizacionSolicitud solicitud)
+    {
+        if (string.IsNullOrWhiteSpace(solicitud.Documentos))
+            return null;
+        return string.Equals(solicitud.Documentos.Trim(), "DIGITALIZADOS", StringComparison.OrdinalIgnoreCase) ? true : null;
+    }
 
     /// <summary>Extrae IdLugar desde el campo Lugar de la solicitud (un solo valor).</summary>
     private static Guid? ExtraerIdLugar(ConsultarDigitalizacionSolicitud solicitud)
