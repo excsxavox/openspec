@@ -562,7 +562,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
         {
             if (request == null)
             {
-                return this.BadRequest("El request es requerido");
+                return this.BadRequest(MensajeRequestRequerido);
             }
 
             // Mapear el nuevo formato al formato estándar
@@ -611,7 +611,7 @@ public class ReporteVentasControlador : ReporteBaseControlador
         {
             if (request == null)
             {
-                return this.BadRequest("El request es requerido");
+                return this.BadRequest(MensajeRequestRequerido);
             }
 
             // Si el request tiene filtros con estructura nueva (busqueda/filtro), mapearlo

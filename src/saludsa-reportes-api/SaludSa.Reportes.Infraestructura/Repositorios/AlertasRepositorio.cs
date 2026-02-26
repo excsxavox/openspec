@@ -114,6 +114,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         public DateTime? FechaCancelacion { get; set; }
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }
+        public string? Sucursal { get; set; }
         public string? DescripcionJson { get; set; }
         public string? FechaUltimaDevolucion { get; set; }
     }
@@ -299,6 +300,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -369,6 +371,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -491,6 +494,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -561,6 +565,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -796,8 +801,8 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
-    /// Agrega la consulta base con GROUP BY y estadísticas (misma lógica que el proveedor):
-    /// COUNT(*) AS NUMERO_VENTAS, COUNT(CASE WHEN CATEGORIA = '0-2 CUOTAS'...) AS NUMERO_CANCELACIONES_CON_0_2, etc.
+    /// Agrega la consulta base con GROUP BY y estadísticas (misma lógica que el proveedor).
+    /// Solo se agrupa por columnas escalares; DescripcionJson se toma con Max para zonificación.
     /// </summary>
     private static IQueryable<CancelacionesVendedorAgregado> ConstruirQueryCancelacionesVendedorAgregada(
         IQueryable<AlertaCancelacionAsesor> queryBase)
@@ -815,9 +820,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 x.IdentificacionVendedor,
                 x.NombreVendedor,
                 x.IdSucursal,
-                x.Sucursal,
-                x.IdJson,
-                x.DescripcionJson
+                x.Sucursal
             })
             .Select(g => new CancelacionesVendedorAgregado
             {
@@ -826,7 +829,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 IdentificacionVendedor = g.Key.IdentificacionVendedor,
                 NombreVendedor = g.Key.NombreVendedor,
                 Sucursal = g.Key.Sucursal,
-                DescripcionJson = g.Key.DescripcionJson,
+                DescripcionJson = g.Max(x => x.DescripcionJson),
                 NumeroVentas = g.Count(),
                 NumeroCancelacionesCon02 = g.Count(x => x.CategoriaCancelacion == Categoria0_2),
                 NumeroCancelacionesCon3Mas = g.Count(x => x.CategoriaCancelacion == Categoria3Mas)
@@ -867,8 +870,8 @@ public class AlertasRepositorio : IAlertasRepositorio
         var dto = new ReporteAlertasCancelacionesVendedorItemDto
         {
             GrupoProducto = x.GrupoProducto,
-            // La tabla no expone PRODUCTO; se usa GrupoProducto para que la columna no quede vacía en el reporte
-            Producto = x.GrupoProducto,
+            // La tabla no expone PRODUCTO; se incluye el campo en el reporte aunque venga vacío
+            Producto = null,
             Plan = x.Plan,
             IdentificacionVendedor = x.IdentificacionVendedor,
             NombreVendedor = x.NombreVendedor,
@@ -1121,6 +1124,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FechaCancelacion = x.FechaCancelacion,
                 IdentificacionVendedor = x.IdentificacionVendedor,
                 NombreVendedor = x.NombreVendedor,
+                Sucursal = x.Sucursal,
                 DescripcionJson = x.DescripcionJson,
                 FechaUltimaDevolucion = x.FechaUltimaDevolucion
             })
@@ -1146,6 +1150,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
             IdentificacionVendedor = x.IdentificacionVendedor,
             NombreVendedor = x.NombreVendedor,
+            Sucursal = x.Sucursal,
             FechaUltimaDevolucion = x.FechaUltimaDevolucion // Mantener como string ya que viene en formato "2020-08-21 (2)"
         };
 
