@@ -2,6 +2,7 @@ using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
@@ -136,13 +137,19 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
+        var consultarDatosPorSponsor = new ConsultarDatosClientePorSponsorCasoDeUso(
+            Mock.Of<IVentaRepositorio>(),
+            Mock.Of<IClienteRepositorio>(),
+            Mock.Of<IIntervinienteRepositorio>(),
+            Mock.Of<IContactoRepositorio>(),
+            Mock.Of<IServicioCompania>());
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarInfoClienteCasoDeUso(
                 _mockIntervinienteRepositorio.Object,
                 _mockClienteRepositorio.Object,
                 _mockContactoRepositorio.Object,
                 _mockClienteDireccionRepositorio.Object,
-                null!,
+                consultarDatosPorSponsor,
                 _mockServicioCatalogos.Object,
                 _mockObtenerIdCompaniaUsuario.Object,
                 null!));

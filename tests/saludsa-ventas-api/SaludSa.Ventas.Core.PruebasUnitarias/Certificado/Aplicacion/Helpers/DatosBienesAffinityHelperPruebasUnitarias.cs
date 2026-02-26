@@ -258,7 +258,8 @@ public class DatosBienesAffinityHelperPruebasUnitarias
             UsuarioEliminacion: null);
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionCompletaDesdeDto(dto);
-        Assert.Equal("AV. 10 Y 45 Y NORTE", resultado);
+        // Orden en helper: CallePrincipal, NumeroCasa, Sector, CalleSecundaria → " Y "
+        Assert.Equal("CALLE Y 10 Y SECTOR Y SEC", resultado);
     }
 
     #endregion
