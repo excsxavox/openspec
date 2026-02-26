@@ -87,7 +87,7 @@
           "readonly": false,
           "className": "bg-[var(--color-white)]",
           "validators": {
-            "minLength": 10,
+            "minLength": 9,
             "maxLength": 10,
             "pattern": "^[0-9]+$"
           },
