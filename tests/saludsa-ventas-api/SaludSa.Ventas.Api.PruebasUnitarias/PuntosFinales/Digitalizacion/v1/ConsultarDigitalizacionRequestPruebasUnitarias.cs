@@ -45,7 +45,7 @@ public class ConsultarDigitalizacionRequestPruebasUnitarias
 
         Assert.Equal("sponsor-1", request.Sponsor);
         Assert.Equal("1234567890", request.IdentificacionTitular);
-        Assert.Equal("DOC", request.Documentos);
+        Assert.Equal("CEDULA", request.Documentos);
         Assert.Equal(fechaDesde, request.FechaDesde);
         Assert.Equal(fechaHasta, request.FechaHasta);
     }

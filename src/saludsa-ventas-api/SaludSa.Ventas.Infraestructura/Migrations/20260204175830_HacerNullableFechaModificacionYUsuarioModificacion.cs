@@ -8,6 +8,8 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
     /// <inheritdoc />
     public partial class HacerNullableFechaModificacionYUsuarioModificacion : Migration
     {
+        private const string TablaZonificacionVenta = "ZonificacionVenta";
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -201,7 +203,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Ventas",
-                table: "ZonificacionVenta",
+                table: TablaZonificacionVenta,
                 type: "datetime2",
                 nullable: true,
                 oldClrType: typeof(DateTime),
@@ -211,7 +213,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Ventas",
-                table: "ZonificacionVenta",
+                table: TablaZonificacionVenta,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: true,
@@ -430,7 +432,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Ventas",
-                table: "ZonificacionVenta",
+                table: TablaZonificacionVenta,
                 type: "datetime2",
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
@@ -441,7 +443,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Ventas",
-                table: "ZonificacionVenta",
+                table: TablaZonificacionVenta,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: false,
