@@ -15,8 +15,10 @@ public class AffinityContratosPruebasUnitarias
         {
             Dependent_id = 1,
             Identification = "1234567890",
+            Identification_type = "CED",
             Names = "Juan",
             Surnames = "Perez",
+            Birthdate = "01-01-2015",
             Relationship = "Hijo",
             Gender = "M",
             Age = 10
@@ -24,8 +26,10 @@ public class AffinityContratosPruebasUnitarias
 
         Assert.Equal(1, dto.Dependent_id);
         Assert.Equal("1234567890", dto.Identification);
+        Assert.Equal("CED", dto.Identification_type);
         Assert.Equal("Juan", dto.Names);
         Assert.Equal("Perez", dto.Surnames);
+        Assert.Equal("01-01-2015", dto.Birthdate);
         Assert.Equal("Hijo", dto.Relationship);
         Assert.Equal("M", dto.Gender);
         Assert.Equal(10, dto.Age);
@@ -57,7 +61,9 @@ public class AffinityContratosPruebasUnitarias
             ClientId = 100,
             ContractId = 200,
             CertificateNumber = "CERT-001",
-            StateContractName = "Activo"
+            StateContractName = "Activo",
+            StartDate = "2024-01-01",
+            EndDate = "2025-12-31"
         };
 
         Assert.Equal(10, dto.ProductId);
@@ -70,6 +76,8 @@ public class AffinityContratosPruebasUnitarias
         Assert.Equal(200, dto.ContractId);
         Assert.Equal("CERT-001", dto.CertificateNumber);
         Assert.Equal("Activo", dto.StateContractName);
+        Assert.Equal("2024-01-01", dto.StartDate);
+        Assert.Equal("2025-12-31", dto.EndDate);
     }
 
     [Fact]
@@ -84,6 +92,8 @@ public class AffinityContratosPruebasUnitarias
             PlanId = 3,
             PlanName = "Plan Test",
             ClientId = 1,
+            StartDate = "2024-01-01",
+            EndDate = "2025-12-31",
             ContractId = 2,
             CertificateNumber = "CERT-002",
             StateContractName = "Vigente"
@@ -91,9 +101,13 @@ public class AffinityContratosPruebasUnitarias
 
         Assert.Equal(1, dto.ProductId);
         Assert.Equal("Producto Test", dto.ProductName);
+        Assert.Equal(2, dto.ProductGroupId);
+        Assert.Equal("Grupo Test", dto.ProductGroupName);
         Assert.Equal(3, dto.PlanId);
         Assert.Equal("Plan Test", dto.PlanName);
         Assert.Equal(1, dto.ClientId);
+        Assert.Equal("2024-01-01", dto.StartDate);
+        Assert.Equal("2025-12-31", dto.EndDate);
         Assert.Equal(2, dto.ContractId);
         Assert.Equal("CERT-002", dto.CertificateNumber);
         Assert.Equal("Vigente", dto.StateContractName);
@@ -124,7 +138,8 @@ public class AffinityContratosPruebasUnitarias
             ContractId = 100,
             RelationshipRequester = "Titular",
             RequesterName = "Solicitante",
-            ContactPhone = "0999999999"
+            ContactPhone = "0999999999",
+            Observation = "Observación de prueba"
         };
 
         Assert.Equal(1, request.CompanyId);
@@ -136,6 +151,7 @@ public class AffinityContratosPruebasUnitarias
         Assert.Equal("Titular", request.RelationshipRequester);
         Assert.Equal("Solicitante", request.RequesterName);
         Assert.Equal("0999999999", request.ContactPhone);
+        Assert.Equal("Observación de prueba", request.Observation);
     }
 
     [Fact]
@@ -166,6 +182,23 @@ public class AffinityContratosPruebasUnitarias
     }
 
     [Fact]
+    public void ErrorInfoDto_InstanciarConTodasLasPropiedades_DeberiaConservarValores()
+    {
+        var dto = new ErrorInfoDto
+        {
+            Code = 404,
+            Title = "No encontrado",
+            Message = "Recurso no encontrado",
+            DebugMessage = "Detalle de depuración"
+        };
+
+        Assert.Equal(404, dto.Code);
+        Assert.Equal("No encontrado", dto.Title);
+        Assert.Equal("Recurso no encontrado", dto.Message);
+        Assert.Equal("Detalle de depuración", dto.DebugMessage);
+    }
+
+    [Fact]
     public void InstalmentoAffinityDto_InstanciarConPropiedades_DeberiaConservarValores()
     {
         var dto = new InstalmentoAffinityDto
@@ -173,13 +206,21 @@ public class AffinityContratosPruebasUnitarias
             PaymentInstallmentId = 1,
             ContractId = 100,
             PaymentInstallmentNumber = 2,
-            InstallmentAmount = 50.5m
+            DateToPay = "2024-06-01",
+            CreatedDate = "2024-01-01",
+            DatePaid = "2024-05-30",
+            InstallmentAmount = 50.5m,
+            InstallmentStatusName = "Pagado"
         };
 
         Assert.Equal(1, dto.PaymentInstallmentId);
         Assert.Equal(100, dto.ContractId);
         Assert.Equal(2, dto.PaymentInstallmentNumber);
+        Assert.Equal("2024-06-01", dto.DateToPay);
+        Assert.Equal("2024-01-01", dto.CreatedDate);
+        Assert.Equal("2024-05-30", dto.DatePaid);
         Assert.Equal(50.5m, dto.InstallmentAmount);
+        Assert.Equal("Pagado", dto.InstallmentStatusName);
     }
 
     [Fact]
@@ -206,4 +247,140 @@ public class AffinityContratosPruebasUnitarias
         Assert.Null(respuesta.Error);
         Assert.Equal("OK", respuesta.Message);
     }
+
+    [Fact]
+    public void ProductosRequerimientoAffinityRespuesta_InstanciarConStatusDataErrorYMessage_DeberiaConservarValores()
+    {
+        var data = new List<ProductoRequerimientoAffinityDto>
+        {
+            new() { ProductId = 1, ProductName = "Plan A" }
+        };
+        var error = new ErrorInfoDto { Code = 0 };
+        var respuesta = new ProductosRequerimientoAffinityRespuesta
+        {
+            Status = true,
+            Data = data,
+            Error = error,
+            Message = "OK"
+        };
+
+        Assert.True(respuesta.Status);
+        Assert.NotNull(respuesta.Data);
+        Assert.Single(respuesta.Data);
+        Assert.Equal(1, respuesta.Data![0].ProductId);
+        Assert.NotNull(respuesta.Error);
+        Assert.Equal(0, respuesta.Error.Code);
+        Assert.Equal("OK", respuesta.Message);
+    }
+
+    [Fact]
+    public void PagosInstalmentosAffinityDto_InstanciarConListaInstallments_DeberiaConservarValores()
+    {
+        var instalmentos = new List<InstalmentoAffinityDto>
+        {
+            new() { PaymentInstallmentId = 1, InstallmentAmount = 25m }
+        };
+        var dto = new PagosInstalmentosAffinityDto
+        {
+            Total = 100m,
+            TotalPaid = 50m,
+            TotalCreditNote = 10m,
+            Installments = instalmentos
+        };
+
+        Assert.Equal(100m, dto.Total);
+        Assert.Equal(50m, dto.TotalPaid);
+        Assert.Equal(10m, dto.TotalCreditNote);
+        Assert.NotNull(dto.Installments);
+        Assert.Single(dto.Installments);
+        Assert.Equal(1, dto.Installments[0].PaymentInstallmentId);
+        Assert.Equal(25m, dto.Installments[0].InstallmentAmount);
+    }
+
+    [Fact]
+    public void DependientesAffinityRespuesta_InstanciarConErrorYMessage_DeberiaConservarValores()
+    {
+        var respuesta = new DependientesAffinityRespuesta
+        {
+            Status = false,
+            Data = null,
+            Error = new ErrorInfoDto { Message = "Error" },
+            Message = "Fallo en la operación"
+        };
+
+        Assert.False(respuesta.Status);
+        Assert.Null(respuesta.Data);
+        Assert.NotNull(respuesta.Error);
+        Assert.Equal("Error", respuesta.Error.Message);
+        Assert.Equal("Fallo en la operación", respuesta.Message);
+    }
+
+    #region CustomerSupport - Cancelaciones
+
+    [Fact]
+    public void CancelacionCustomerSupportDto_InstanciarConPropiedades_DeberiaConservarValores()
+    {
+        var dto = new CancelacionCustomerSupportDto
+        {
+            Title = "Cancelación plan",
+            CompanyId = 1,
+            PlanId = 2,
+            CompanyName = "Compañía Test",
+            PlanName = "Plan Básico",
+            EventDate = "2024-02-15T10:00:00",
+            Reason = "Solicitud del cliente",
+            User = "usuario@test.com"
+        };
+
+        Assert.Equal("Cancelación plan", dto.Title);
+        Assert.Equal(1, dto.CompanyId);
+        Assert.Equal(2, dto.PlanId);
+        Assert.Equal("Compañía Test", dto.CompanyName);
+        Assert.Equal("Plan Básico", dto.PlanName);
+        Assert.Equal("2024-02-15T10:00:00", dto.EventDate);
+        Assert.Equal("Solicitud del cliente", dto.Reason);
+        Assert.Equal("usuario@test.com", dto.User);
+    }
+
+    [Fact]
+    public void CancelacionesCustomerSupportRespuesta_InstanciarConStatusDataErrorYMessage_DeberiaConservarValores()
+    {
+        var data = new List<CancelacionCustomerSupportDto>
+        {
+            new() { Title = "Cancelación 1", CompanyId = 1 }
+        };
+        var respuesta = new CancelacionesCustomerSupportRespuesta
+        {
+            Status = true,
+            Data = data,
+            Error = null,
+            Message = "OK"
+        };
+
+        Assert.True(respuesta.Status);
+        Assert.NotNull(respuesta.Data);
+        Assert.Single(respuesta.Data);
+        Assert.Equal("Cancelación 1", respuesta.Data[0].Title);
+        Assert.Null(respuesta.Error);
+        Assert.Equal("OK", respuesta.Message);
+    }
+
+    [Fact]
+    public void ErrorCustomerSupportDto_InstanciarConTodasLasPropiedades_DeberiaConservarValores()
+    {
+        var dto = new ErrorCustomerSupportDto
+        {
+            Code = 500,
+            Title = "Error interno",
+            Message = "Error del servidor",
+            DebugMessage = "Stack trace"
+        };
+
+        Assert.Equal(500, dto.Code);
+        Assert.Equal("Error interno", dto.Title);
+        Assert.Equal("Error del servidor", dto.Message);
+        Assert.Equal("Stack trace", dto.DebugMessage);
+    }
+
+    #endregion
 }
