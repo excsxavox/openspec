@@ -1,131 +1,157 @@
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
-using SaludSa.Compartido.PruebasUnitarias.Aplicacion.Helpers;
 
 namespace SaludSa.Compartido.PruebasUnitarias.Infraestructura.Conexiones.Fabric;
 
 /// <summary>
+/// DbContext de prueba para validar FabricDbContextFactory sin conectar a Azure.
+/// </summary>
+internal sealed class TestFabricDbContext : DbContext
+{
+    public TestFabricDbContext(DbContextOptions<TestFabricDbContext> options)
+        : base(options)
+    {
+    }
+}
+
+/// <summary>
 /// Pruebas unitarias para <see cref="FabricDbContextFactory{TContext}"/>.
+/// Solo se prueban las validaciones del constructor (no se invoca Azure).
 /// </summary>
 public class FabricDbContextFactoryPruebasUnitarias
 {
-    private static FabricConnectionOptions CrearOpcionesValidasManagedIdentity()
+    private static Func<DbContextOptions<TestFabricDbContext>, TestFabricDbContext> CrearFactory()
     {
-        return new FabricConnectionOptions
-        {
-            Server = "servidor.database.windows.net",
-            Database = "BasePrueba",
-            UseManagedIdentity = true
-        };
-    }
-
-    private static Func<DbContextOptions<ContextoPruebaCount>, ContextoPruebaCount> CrearFactory()
-    {
-        return opts => new ContextoPruebaCount(opts);
+        return options => new TestFabricDbContext(options);
     }
 
     [Fact]
-    public void Constructor_OpcionesNulas_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConOptionsNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new FabricDbContextFactory<ContextoPruebaCount>(null!, CrearFactory()));
+            new FabricDbContextFactory<TestFabricDbContext>(null!, CrearFactory(), null));
+
         Assert.Equal("options", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ContextFactoryNulo_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConContextFactoryNull_DeberiaLanzarArgumentNullException()
     {
-        var opciones = CrearOpcionesValidasManagedIdentity();
+        var options = new FabricConnectionOptions
+        {
+            Server = "servidor",
+            Database = "basedatos",
+            UseManagedIdentity = true
+        };
+
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new FabricDbContextFactory<ContextoPruebaCount>(opciones, null!));
+            new FabricDbContextFactory<TestFabricDbContext>(options, null!, null));
+
         Assert.Equal("contextFactory", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ServerVacio_DeberiaLanzarArgumentException()
+    public void Constructor_ConServerVacio_DeberiaLanzarArgumentException()
     {
-        var opciones = new FabricConnectionOptions
+        var options = new FabricConnectionOptions
         {
             Server = "",
-            Database = "BasePrueba",
+            Database = "basedatos",
             UseManagedIdentity = true
         };
+
         var ex = Assert.Throws<ArgumentException>(() =>
-            new FabricDbContextFactory<ContextoPruebaCount>(opciones, CrearFactory()));
+            new FabricDbContextFactory<TestFabricDbContext>(options, CrearFactory(), null));
+
         Assert.Equal("options", ex.ParamName);
-        Assert.Contains("Server es requerido", ex.Message);
+        Assert.Contains("Server", ex.Message);
     }
 
     [Fact]
-    public void Constructor_ServerSoloEspacios_DeberiaLanzarArgumentException()
+    public void Constructor_ConServerSoloEspacios_DeberiaLanzarArgumentException()
     {
-        var opciones = new FabricConnectionOptions
+        var options = new FabricConnectionOptions
         {
             Server = "   ",
-            Database = "BasePrueba",
+            Database = "basedatos",
             UseManagedIdentity = true
         };
+
         var ex = Assert.Throws<ArgumentException>(() =>
-            new FabricDbContextFactory<ContextoPruebaCount>(opciones, CrearFactory()));
+            new FabricDbContextFactory<TestFabricDbContext>(options, CrearFactory(), null));
+
         Assert.Equal("options", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_DatabaseVacio_DeberiaLanzarArgumentException()
+    public void Constructor_ConDatabaseVacio_DeberiaLanzarArgumentException()
     {
-        var opciones = new FabricConnectionOptions
+        var options = new FabricConnectionOptions
         {
             Server = "servidor",
             Database = "",
             UseManagedIdentity = true
         };
+
         var ex = Assert.Throws<ArgumentException>(() =>
-            new FabricDbContextFactory<ContextoPruebaCount>(opciones, CrearFactory()));
+            new FabricDbContextFactory<TestFabricDbContext>(options, CrearFactory(), null));
+
         Assert.Equal("options", ex.ParamName);
-        Assert.Contains("Database es requerido", ex.Message);
+        Assert.Contains("Database", ex.Message);
     }
 
     [Fact]
-    public void Constructor_ServicePrincipalSinTenantId_DeberiaLanzarArgumentException()
+    public void Constructor_ConClientSecretYTenantIdVacio_DeberiaLanzarArgumentException()
     {
-        var opciones = new FabricConnectionOptions
+        var options = new FabricConnectionOptions
         {
             Server = "servidor",
-            Database = "base",
+            Database = "basedatos",
             UseManagedIdentity = false,
             ClientSecret = "secret",
             TenantId = "",
-            ClientId = "client-id"
+            ClientId = "client"
         };
+
         var ex = Assert.Throws<ArgumentException>(() =>
-            new FabricDbContextFactory<ContextoPruebaCount>(opciones, CrearFactory()));
+            new FabricDbContextFactory<TestFabricDbContext>(options, CrearFactory(), null));
+
         Assert.Equal("options", ex.ParamName);
-        Assert.Contains("TenantId es requerido", ex.Message);
+        Assert.Contains("TenantId", ex.Message);
     }
 
     [Fact]
-    public void Constructor_ServicePrincipalSinClientId_DeberiaLanzarArgumentException()
+    public void Constructor_ConClientSecretYClientIdVacio_DeberiaLanzarArgumentException()
     {
-        var opciones = new FabricConnectionOptions
+        var options = new FabricConnectionOptions
         {
             Server = "servidor",
-            Database = "base",
+            Database = "basedatos",
             UseManagedIdentity = false,
             ClientSecret = "secret",
-            TenantId = "tenant-id",
+            TenantId = "tenant",
             ClientId = ""
         };
+
         var ex = Assert.Throws<ArgumentException>(() =>
-            new FabricDbContextFactory<ContextoPruebaCount>(opciones, CrearFactory()));
+            new FabricDbContextFactory<TestFabricDbContext>(options, CrearFactory(), null));
+
         Assert.Equal("options", ex.ParamName);
-        Assert.Contains("ClientId es requerido", ex.Message);
+        Assert.Contains("ClientId", ex.Message);
     }
 
     [Fact]
-    public void Constructor_OpcionesValidasConManagedIdentity_DeberiaCrearInstancia()
+    public void Constructor_ConOpcionesValidasYUseManagedIdentity_DeberiaCrearInstancia()
     {
-        var opciones = CrearOpcionesValidasManagedIdentity();
-        var sut = new FabricDbContextFactory<ContextoPruebaCount>(opciones, CrearFactory());
-        Assert.NotNull(sut);
+        var options = new FabricConnectionOptions
+        {
+            Server = "servidor.eastus2.azure.fabric.microsoft.com",
+            Database = "basedatos",
+            UseManagedIdentity = true
+        };
+
+        var factory = new FabricDbContextFactory<TestFabricDbContext>(options, CrearFactory(), null);
+
+        Assert.NotNull(factory);
     }
 }

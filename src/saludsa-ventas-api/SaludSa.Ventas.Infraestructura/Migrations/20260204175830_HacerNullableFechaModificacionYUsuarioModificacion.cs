@@ -8,6 +8,12 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
     /// <inheritdoc />
     public partial class HacerNullableFechaModificacionYUsuarioModificacion : Migration
     {
+        private const string TablaZonificacionVenta = "ZonificacionVenta";
+        private const string TablaMetodosPago = "MetodosPago";
+        private const string TablaClienteDireccion = "ClienteDireccion";
+        private const string TablaDocumentos = "Documentos";
+        private const string TablaInmuebles = "Inmuebles";
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -109,7 +115,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Clientes",
-                table: "MetodosPago",
+                table: TablaMetodosPago,
                 type: "datetime2",
                 nullable: true,
                 oldClrType: typeof(DateTime),
@@ -119,7 +125,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Clientes",
-                table: "MetodosPago",
+                table: TablaMetodosPago,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: true,
@@ -132,7 +138,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Clientes",
-                table: "ClienteDireccion",
+                table: TablaClienteDireccion,
                 type: "datetime2",
                 nullable: true,
                 oldClrType: typeof(DateTime),
@@ -142,7 +148,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Clientes",
-                table: "ClienteDireccion",
+                table: TablaClienteDireccion,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: true,
@@ -155,7 +161,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Ventas",
-                table: "Documentos",
+                table: TablaDocumentos,
                 type: "datetime2",
                 nullable: true,
                 oldClrType: typeof(DateTime),
@@ -165,7 +171,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Ventas",
-                table: "Documentos",
+                table: TablaDocumentos,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: true,
@@ -178,7 +184,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Ventas",
-                table: "Inmuebles",
+                table: TablaInmuebles,
                 type: "datetime2",
                 nullable: true,
                 oldClrType: typeof(DateTime),
@@ -188,7 +194,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Ventas",
-                table: "Inmuebles",
+                table: TablaInmuebles,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: true,
@@ -201,7 +207,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Ventas",
-                table: "ZonificacionVenta",
+                table: TablaZonificacionVenta,
                 type: "datetime2",
                 nullable: true,
                 oldClrType: typeof(DateTime),
@@ -211,7 +217,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Ventas",
-                table: "ZonificacionVenta",
+                table: TablaZonificacionVenta,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: true,
@@ -330,7 +336,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Clientes",
-                table: "MetodosPago",
+                table: TablaMetodosPago,
                 type: "datetime2",
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
@@ -341,7 +347,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Clientes",
-                table: "MetodosPago",
+                table: TablaMetodosPago,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: false,
@@ -355,7 +361,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Clientes",
-                table: "ClienteDireccion",
+                table: TablaClienteDireccion,
                 type: "datetime2",
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
@@ -366,7 +372,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Clientes",
-                table: "ClienteDireccion",
+                table: TablaClienteDireccion,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: false,
@@ -380,7 +386,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Ventas",
-                table: "Documentos",
+                table: TablaDocumentos,
                 type: "datetime2",
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
@@ -391,7 +397,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Ventas",
-                table: "Documentos",
+                table: TablaDocumentos,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: false,
@@ -405,7 +411,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Ventas",
-                table: "Inmuebles",
+                table: TablaInmuebles,
                 type: "datetime2",
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
@@ -416,7 +422,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Ventas",
-                table: "Inmuebles",
+                table: TablaInmuebles,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: false,
@@ -430,7 +436,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaModificacion",
                 schema: "Ventas",
-                table: "ZonificacionVenta",
+                table: TablaZonificacionVenta,
                 type: "datetime2",
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
@@ -441,7 +447,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
             migrationBuilder.AlterColumn<string>(
                 name: "UsuarioModificacion",
                 schema: "Ventas",
-                table: "ZonificacionVenta",
+                table: TablaZonificacionVenta,
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: false,

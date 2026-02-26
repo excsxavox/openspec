@@ -207,8 +207,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
     }
 
     /// <summary>
-    /// Obtiene el nombre del sponsor desde la base de datos
-    /// Consulta CompaniaNegocios por IdTenant y luego Companias por IdCompania para obtener RazonSocial
+    /// Obtiene el nombre del sponsor (mismo catálogo que Ventas: gRPC Usuarios → CompaniaNegocio por IdTenant + Companias.RazonSocial).
     /// </summary>
     private async Task<string> ObtenerNombreSponsorAsync(Guid idTenant, CancellationToken cancellationToken)
     {
