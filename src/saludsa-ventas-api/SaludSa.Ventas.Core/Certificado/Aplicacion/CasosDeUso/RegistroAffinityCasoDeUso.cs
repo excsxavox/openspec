@@ -424,10 +424,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         {
             email = await _dependencias.ObtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(datosIntervinientes.IdClienteTipoTitular, cancellationToken);
         }
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            throw new InvalidOperationException($"No se puede registrar: el correo electrónico es requerido para el cliente {datosIntervinientes.IdClienteTipoTitular}");
-        }
+
+        email ??= string.Empty;
         var datosFacturacion = datosIntervinientes.IntervinienteFacturacion != null
             ? await _dependencias.ServiciosPreparacionDatos.PreparacionDatosFacturacionServicio.PrepararDatosFacturacionAsync(datosIntervinientes.IntervinienteFacturacion, cancellationToken)
             : null;

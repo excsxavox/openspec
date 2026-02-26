@@ -30,12 +30,7 @@ public class PreparacionDatosContactoServicio : IPreparacionDatosContactoServici
         {
             email = await _obtencionEmailContactoServicio.ObtenerEmailDesdeContactosAsync(idClienteTipoTitular, cancellationToken);
         }
-        
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            throw new InvalidOperationException($"No se puede registrar: el correo electrónico es requerido para el cliente {idClienteTipoTitular}");
-        }
-        
-        return (telefono, tipoTelefonoAcronimo, email);
+
+        return (telefono, tipoTelefonoAcronimo, email ?? string.Empty);
     }
 }
