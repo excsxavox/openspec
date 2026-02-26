@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using System.Text.Json;
@@ -9,7 +10,7 @@ namespace SaludSa.Usuarios.Infraestructura.Servicios;
 /// <summary>
 /// Servicio para gestionar jobs de carga masiva
 /// </summary>
-public class BulkLoadJobService
+public class BulkLoadJobService : IBulkLoadJobService
 {
     private readonly IBulkLoadJobRepositorio _jobRepositorio;
     private readonly IBulkLoadServiceBusService _serviceBusService;
