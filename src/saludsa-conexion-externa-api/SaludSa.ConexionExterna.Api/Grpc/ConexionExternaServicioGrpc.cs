@@ -242,7 +242,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 out var companyId,
                 out var clientId,
                 out var typeRequirementId,
-                out var requesterTypeId,
+                out _,
                 out var contractId);
 
             if (erroresValidacion.Count > 0)
