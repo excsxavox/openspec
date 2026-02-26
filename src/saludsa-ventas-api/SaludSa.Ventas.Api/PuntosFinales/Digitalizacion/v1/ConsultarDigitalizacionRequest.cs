@@ -9,10 +9,8 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 /// La paginación se envía en query params (?pagina=1&amp;tamanoPagina=25).
 /// </summary>
 /// <remarks>
-/// FiltrosDinamicos: captura campos adicionales (region, zona, agencia, sucursal, lugar).
-/// - zona: IdJerarquiaZona (GUID)
+/// FiltrosDinamicos: captura campos adicionales (agencia, sucursal, lugar; opcionalmente zona/region en body).
 /// - agencia, sucursal, lugar: IdLugar (GUID)
-/// - region: requiere resolución vía jerarquía (se soporta si se envía como GUID de zona padre)
 /// </remarks>
 public record ConsultarDigitalizacionRequest(
     /// <summary>
@@ -54,22 +52,20 @@ public record ConsultarDigitalizacionRequest(
     IEnumerable<string>? Planes = null,
 
     /// <summary>
-    /// Filtro opcional por zona (IdJerarquiaZona, GUID como string).
-    /// También se puede enviar en FiltrosDinamicos.zona
-    /// </summary>
-    string? Zona = null,
-
-    /// <summary>
-    /// Filtro opcional por región.
-    /// También se puede enviar en FiltrosDinamicos.region
-    /// </summary>
-    string? Region = null,
-
-    /// <summary>
-    /// Filtro opcional por lugar/agencia (IdLugar, GUID como string).
+    /// Filtro opcional por lugar/agencia (IdLugar, GUID como string; un solo valor).
     /// También se puede enviar en FiltrosDinamicos.agencia, FiltrosDinamicos.lugar o FiltrosDinamicos.sucursal
     /// </summary>
     string? Lugar = null,
+
+    /// <summary>
+    /// Filtro opcional por lista de lugares (IdLugar como GUID). Con idTenant se filtra por IdVendedor vía gRPC Usuarios.
+    /// </summary>
+    IEnumerable<string>? Lugares = null,
+
+    /// <summary>
+    /// Filtro opcional por asesor(es): IdVendedor como string/GUID; uno o varios (WHERE IdVendedor IN).
+    /// </summary>
+    IEnumerable<string>? Asesor = null,
 
     /// <summary>
     /// Filtro opcional por fecha de venta desde (inclusive)

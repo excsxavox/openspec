@@ -20,8 +20,6 @@ public class ConsultarDigitalizacionRequestPruebasUnitarias
         Assert.Null(request.GruposProducto);
         Assert.Null(request.Productos);
         Assert.Null(request.Planes);
-        Assert.Null(request.Zona);
-        Assert.Null(request.Region);
         Assert.Null(request.Lugar);
         Assert.Null(request.FechaDesde);
         Assert.Null(request.FechaHasta);
@@ -36,14 +34,12 @@ public class ConsultarDigitalizacionRequestPruebasUnitarias
         var request = new ConsultarDigitalizacionRequest(
             Sponsor: "sponsor-1",
             IdentificacionTitular: "1234567890",
-            Documentos: "DOC",
-            Estados: new List<string> { "ACT" },
-            GruposProducto: new List<string> { "G1" },
-            Productos: new List<string> { "P1" },
-            Planes: new List<string> { "PLAN1" },
-            Zona: "zona-guid",
-            Region: "region-guid",
-            Lugar: "lugar-guid",
+            Documentos: "CEDULA",
+            Estados: ["ACTIVO"],
+            GruposProducto: ["G1"],
+            Productos: ["P1"],
+            Planes: ["PLAN1"],
+            Lugar: "e5f6g7h8-0000-0000-0000-000000000002",
             FechaDesde: fechaDesde,
             FechaHasta: fechaHasta);
 

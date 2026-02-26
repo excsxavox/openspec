@@ -12,10 +12,16 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 /// </summary>
 public class CrearDocumentoCasoDeUso
 {
+    private const string CodigoCatalogoTipoDocumento = "TIPO_DOCUMENTO";
+    private const string CodigoVariableTipoDocumentoCertificado = "CERTIFICADO";
+    private const string CodigoCatalogoEstadoDocumento = "ESTADO_DOCUMENTO";
+    private const string CodigoVariableEstadoDocumentoGenerado = "GENERADO";
+
     private readonly IDocumentoRepositorio _repositorio;
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
     private readonly IServicioBlobStorage _servicioBlobStorage;
+    private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IObtenerNombreArchivoDigitalizacionServicio _obtenerNombreArchivoDigitalizacionServicio;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -26,6 +32,7 @@ public class CrearDocumentoCasoDeUso
     /// <param name="ventaRepositorio">Repositorio de ventas.</param>
     /// <param name="actualizarNumeroCertificadoServicio">Servicio para actualizar numero de certificado en reportes.</param>
     /// <param name="servicioBlobStorage">Servicio de almacenamiento blob.</param>
+    /// <param name="servicioCatalogos">Servicio de catálogos para resolver ids de TIPO_DOCUMENTO y ESTADO_DOCUMENTO.</param>
     /// <param name="obtenerNombreArchivoDigitalizacionServicio">Servicio para obtener nombre de archivo de digitalizacion.</param>
     /// <param name="loggerEventGrid">Logger para Event Grid (errores).</param>
     public CrearDocumentoCasoDeUso(
@@ -33,6 +40,7 @@ public class CrearDocumentoCasoDeUso
         IVentaRepositorio ventaRepositorio,
         IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
         IServicioBlobStorage servicioBlobStorage,
+        IServicioCatalogos servicioCatalogos,
         IObtenerNombreArchivoDigitalizacionServicio obtenerNombreArchivoDigitalizacionServicio,
         ILoggerPort loggerEventGrid)
     {
@@ -40,6 +48,7 @@ public class CrearDocumentoCasoDeUso
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
         _servicioBlobStorage = servicioBlobStorage ?? throw new ArgumentNullException(nameof(servicioBlobStorage));
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _obtenerNombreArchivoDigitalizacionServicio = obtenerNombreArchivoDigitalizacionServicio ?? throw new ArgumentNullException(nameof(obtenerNombreArchivoDigitalizacionServicio));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
@@ -60,7 +69,55 @@ public class CrearDocumentoCasoDeUso
                 return validacionResultado;
             }
 
-            var urlRepositorioResultado = await ObtenerUrlRepositorioAsync(request, cancellationToken);
+            var venta = await _ventaRepositorio.ObtenerPorIdAsync(request.IdVentas, cancellationToken);
+            if (venta == null)
+            {
+                return Resultado<CrearDocumentoResponse>.Fallo($"No se encontró la venta con ID {request.IdVentas}");
+            }
+
+            var idCatTipoDocumento = await _servicioCatalogos.ObtenerIdCatalogoDetallePorCodigoVariableAsync(
+                CodigoCatalogoTipoDocumento,
+                CodigoVariableTipoDocumentoCertificado,
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(idCatTipoDocumento))
+            {
+                return Resultado<CrearDocumentoResponse>.Fallo(
+                    $"No se encontró el tipo de documento '{CodigoVariableTipoDocumentoCertificado}' en el catálogo '{CodigoCatalogoTipoDocumento}'");
+            }
+
+            var idCatEstadoDocumento = await _servicioCatalogos.ObtenerIdCatalogoDetallePorCodigoVariableAsync(
+                CodigoCatalogoEstadoDocumento,
+                CodigoVariableEstadoDocumentoGenerado,
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(idCatEstadoDocumento))
+            {
+                return Resultado<CrearDocumentoResponse>.Fallo(
+                    $"No se encontró el estado '{CodigoVariableEstadoDocumentoGenerado}' en el catálogo '{CodigoCatalogoEstadoDocumento}'");
+            }
+
+            string? codigoDigitalizacion;
+            if (venta.IdContratoAffinity.HasValue && venta.IdContratoAffinity.Value >= int.MinValue && venta.IdContratoAffinity.Value <= int.MaxValue)
+            {
+                codigoDigitalizacion = await ObtenerCodigoDigitalizacionDesdeGrpcAsync(venta.IdContratoAffinity, cancellationToken);
+                if (string.IsNullOrWhiteSpace(codigoDigitalizacion))
+                {
+                    return Resultado<CrearDocumentoResponse>.Fallo(
+                        $"No se pudo obtener el nombre del archivo de digitalización (getFileName) para el contrato {venta.IdContratoAffinity.Value}. Verifique el servicio de Conexión Externa.");
+                }
+            }
+            else
+            {
+                codigoDigitalizacion = request.CodigoDigitalizacion;
+            }
+
+            var requestEnriquecido = request with
+            {
+                IdCatTipoDocumento = idCatTipoDocumento,
+                IdCatEstadoDocumento = idCatEstadoDocumento,
+                CodigoDigitalizacion = codigoDigitalizacion
+            };
+
+            var urlRepositorioResultado = await ObtenerUrlRepositorioAsync(requestEnriquecido, cancellationToken);
             if (urlRepositorioResultado.EsFallido)
             {
                 return Resultado<CrearDocumentoResponse>.Fallo(urlRepositorioResultado.Error);
@@ -71,13 +128,7 @@ public class CrearDocumentoCasoDeUso
                 return Resultado<CrearDocumentoResponse>.Fallo("No se pudo obtener la URL del repositorio");
             }
 
-            var validacionVentaResultado = await ValidarVentaAsync(request.IdVentas, cancellationToken);
-            if (validacionVentaResultado != null)
-            {
-                return validacionVentaResultado;
-            }
-
-            var documento = CrearEntidadDocumento(request, urlRepositorioResultado.Valor, usuarioAuditoria);
+            var documento = CrearEntidadDocumento(requestEnriquecido, urlRepositorioResultado.Valor, usuarioAuditoria);
             var documentoGuardado = await _repositorio.CrearAsync(documento, cancellationToken);
 
             await ActualizarNumeroCertificadoSiEsNecesarioAsync(documentoGuardado, cancellationToken);
@@ -151,28 +202,6 @@ public class CrearDocumentoCasoDeUso
     }
 
     /// <summary>
-    /// Valida que la venta exista y esté activa
-    /// </summary>
-    private async Task<Resultado<CrearDocumentoResponse>?> ValidarVentaAsync(
-        Guid idVentas,
-        CancellationToken cancellationToken)
-    {
-        var venta = await _ventaRepositorio.ObtenerPorIdAsync(idVentas, cancellationToken);
-
-        if (venta == null)
-        {
-            return Resultado<CrearDocumentoResponse>.Fallo($"No se encontró la venta con ID {idVentas}");
-        }
-
-        if (!venta.Activo)
-        {
-            return Resultado<CrearDocumentoResponse>.Fallo("La venta está inactiva");
-        }
-
-        return null;
-    }
-
-    /// <summary>
     /// Crea la entidad Documento desde el request
     /// </summary>
     private static Documento CrearEntidadDocumento(
@@ -223,6 +252,31 @@ public class CrearDocumentoCasoDeUso
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al actualizar numero de certificado en reportes; se continua sin afectar la creacion del documento", ex);
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el código de digitalización (nombre del archivo) vía gRPC para almacenar en CodigoDigitalizacion.
+    /// </summary>
+    private async Task<string?> ObtenerCodigoDigitalizacionDesdeGrpcAsync(
+        long? idContratoAffinity,
+        CancellationToken cancellationToken)
+    {
+        if (idContratoAffinity == null || idContratoAffinity.Value < int.MinValue || idContratoAffinity.Value > int.MaxValue)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _obtenerNombreArchivoDigitalizacionServicio.ObtenerNombreArchivoAsync(
+                (int)idContratoAffinity.Value,
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener nombre de archivo de digitalizacion; se continua sin CodigoDigitalizacion", ex);
+            return null;
         }
     }
 

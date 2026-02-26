@@ -4,7 +4,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Helpers;
 
 /// <summary>
-/// Pruebas unitarias para <see cref="ConsultarVentasRequestMapper"/>.
+/// Pruebas unitarias para <see cref="ConsultarVentasRequestMapper"/> (ConstruirDesdeParametrosDigitalizacion).
 /// </summary>
 public class ConsultarVentasRequestMapperPruebasUnitarias
 {
@@ -59,7 +59,7 @@ public class ConsultarVentasRequestMapperPruebasUnitarias
             FechaVentaHasta: fechaHasta,
             IdsClientes: idsClientes);
 
-        var resultado = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
+        var request = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
 
         Assert.NotNull(resultado);
         Assert.Equal("ACT", resultado.IdCatEstado);

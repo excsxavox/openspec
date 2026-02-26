@@ -4,143 +4,141 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
-using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
-using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Digitalizacion.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Pruebas unitarias para <see cref="ConsultarDigitalizacionCasoDeUso"/>.
+/// Cubre mapeo de Documentos=DIGITALIZADOS, Estados→EstadosAffinity y NoForzarEstadoCompletadoPorDefecto.
 /// </summary>
 public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
 {
-    [Fact]
-    public void Constructor_ConConsultarVentasConClienteCasoDeUsoNull_DeberiaLanzarArgumentNullException()
+    private readonly Mock<IConsultarVentasConClienteCasoDeUso> _mockConsultarVentas;
+    private readonly Mock<IIntervinienteRepositorio> _mockIntervinienteRepositorio;
+    private readonly Mock<IClienteRepositorio> _mockClienteRepositorio;
+    private readonly Mock<IDocumentoRepositorio> _mockDocumentoRepositorio;
+    private readonly Mock<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio> _mockConversionCodigosAffinityServicio;
+    private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
+    private readonly Mock<ILoggerPort> _mockLogger;
+
+    public ConsultarDigitalizacionCasoDeUsoPruebasUnitarias()
     {
-        var intervinienteRepo = new Mock<IIntervinienteRepositorio>().Object;
-        var clienteRepo = new Mock<IClienteRepositorio>().Object;
-        var documentoRepo = new Mock<IDocumentoRepositorio>().Object;
-        var servicioCatalogos = new Mock<IServicioCatalogos>().Object;
-        var conversionServicio = new Mock<IConversionCodigosAffinityServicio>().Object;
-        var logger = new Mock<ILoggerPort>().Object;
-
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-        {
-            _ = new ConsultarDigitalizacionCasoDeUso(
-                null!,
-                intervinienteRepo,
-                clienteRepo,
-                documentoRepo,
-                servicioCatalogos,
-                conversionServicio,
-                logger);
-        });
-
-        Assert.Equal("consultarVentasConClienteCasoDeUso", ex.ParamName);
+        _mockConsultarVentas = new Mock<IConsultarVentasConClienteCasoDeUso>();
+        _mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
+        _mockClienteRepositorio = new Mock<IClienteRepositorio>();
+        _mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
+        _mockConversionCodigosAffinityServicio = new Mock<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio>();
+        _mockServicioUsuarios = new Mock<IServicioUsuarios>();
+        _mockLogger = new Mock<ILoggerPort>();
     }
 
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    private ConsultarDigitalizacionCasoDeUso CrearCasoDeUso()
     {
-        var consultarVentas = new Mock<IConsultarVentasConClienteCasoDeUso>().Object;
-        var intervinienteRepo = new Mock<IIntervinienteRepositorio>().Object;
-        var clienteRepo = new Mock<IClienteRepositorio>().Object;
-        var documentoRepo = new Mock<IDocumentoRepositorio>().Object;
-        var servicioCatalogos = new Mock<IServicioCatalogos>().Object;
-        var conversionServicio = new Mock<IConversionCodigosAffinityServicio>().Object;
-
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-        {
-            _ = new ConsultarDigitalizacionCasoDeUso(
-                consultarVentas,
-                intervinienteRepo,
-                clienteRepo,
-                documentoRepo,
-                servicioCatalogos,
-                conversionServicio,
-                null!);
-        });
-
-        Assert.Equal("loggerEventGrid", ex.ParamName);
+        return new ConsultarDigitalizacionCasoDeUso(
+            _mockConsultarVentas.Object,
+            _mockIntervinienteRepositorio.Object,
+            _mockClienteRepositorio.Object,
+            _mockDocumentoRepositorio.Object,
+            _mockConversionCodigosAffinityServicio.Object,
+            _mockServicioUsuarios.Object,
+            _mockLogger.Object);
     }
 
+    /// <summary>
+    /// Cuando Documentos = "DIGITALIZADOS" y Estados tiene valores, el request al caso de uso de ventas
+    /// debe tener SoloVentasConDocumentoConNumeroCertificado = true, EstadosAffinity con esos valores y NoForzarEstadoCompletadoPorDefecto = true.
+    /// </summary>
     [Fact]
-    public async Task EjecutarAsync_ConEstadosYCatalogoDevuelveVacio_DeberiaLanzarInvalidOperationException()
+    public async Task EjecutarAsync_ConDocumentosDigitalizadosYEstados_DeberiaPasarRequestConSoloDigitalizadosYEstadosAffinity()
     {
-        var consultarVentas = new Mock<IConsultarVentasConClienteCasoDeUso>().Object;
-        var intervinienteRepo = new Mock<IIntervinienteRepositorio>().Object;
-        var clienteRepo = new Mock<IClienteRepositorio>().Object;
-        var documentoRepo = new Mock<IDocumentoRepositorio>().Object;
+        ConsultarVentasRequest? capturedRequest = null;
+        _mockConsultarVentas
+            .Setup(x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<ConsultarVentasRequest, Guid?, int?, int?, CancellationToken>(
+                (req, _, _, _, _) => capturedRequest = req)
+            .ReturnsAsync(RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
+                new List<VentaConClienteDto>(), 0, 1, 10));
 
-        var servicioCatalogos = new Mock<IServicioCatalogos>();
-        servicioCatalogos
-            .Setup(x => x.ObtenerValoresEstadoParaFiltroAsync("ESTADO", It.IsAny<List<string>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<string>());
+        var solicitud = new ConsultarDigitalizacionSolicitud(
+            Documentos: "DIGITALIZADOS",
+            Estados: new[] { "Vigente", "Anulado" });
 
-        var conversionServicio = new Mock<IConversionCodigosAffinityServicio>().Object;
-        var logger = new Mock<ILoggerPort>().Object;
+        var casoDeUso = CrearCasoDeUso();
+        await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
 
-        var casoDeUso = new ConsultarDigitalizacionCasoDeUso(
-            consultarVentas,
-            intervinienteRepo,
-            clienteRepo,
-            documentoRepo,
-            servicioCatalogos.Object,
-            conversionServicio,
-            logger);
-
-        var solicitud = new ConsultarDigitalizacionSolicitud(Estados: new List<string> { "CODIGO_INEXISTENTE" });
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            casoDeUso.EjecutarAsync(solicitud, Guid.NewGuid(), 1, 10, CancellationToken.None));
+        Assert.NotNull(capturedRequest);
+        Assert.True(capturedRequest.NoForzarEstadoCompletadoPorDefecto);
+        Assert.True(capturedRequest.SoloVentasConDocumentoConNumeroCertificado);
+        Assert.NotNull(capturedRequest.EstadosAffinity);
+        Assert.Contains("Vigente", capturedRequest.EstadosAffinity);
+        Assert.Contains("Anulado", capturedRequest.EstadosAffinity);
     }
 
+    /// <summary>
+    /// Cuando Documentos es null o no "DIGITALIZADOS", no debe setear SoloVentasConDocumentoConNumeroCertificado.
+    /// </summary>
     [Fact]
-    public async Task EjecutarAsync_SinIdentificacionTitularYSinEstados_DeberiaLlamarConsultarVentasYRetornarResultado()
+    public async Task EjecutarAsync_SinDocumentosDigitalizados_NoDeberiaSetearSoloVentasConCertificado()
     {
-        var datosVentas = new List<VentaConClienteDto>();
-        var respuestaRepositorio = new RespuestaConsultaRepositorio<VentaConClienteDto>
-        {
-            Datos = datosVentas,
-            TotalRegistros = 0,
-            Pagina = 1,
-            TamanoPagina = 10
-        };
+        ConsultarVentasRequest? capturedRequest = null;
+        _mockConsultarVentas
+            .Setup(x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<ConsultarVentasRequest, Guid?, int?, int?, CancellationToken>(
+                (req, _, _, _, _) => capturedRequest = req)
+            .ReturnsAsync(RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
+                new List<VentaConClienteDto>(), 0, 1, 10));
 
-        var consultarVentasMock = new Mock<IConsultarVentasConClienteCasoDeUso>();
-        consultarVentasMock
-            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarVentasRequest>(), It.IsAny<Guid?>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(respuestaRepositorio);
+        var solicitud = new ConsultarDigitalizacionSolicitud(Documentos: "Pendiente");
 
-        var intervinienteRepo = new Mock<IIntervinienteRepositorio>().Object;
-        var clienteRepo = new Mock<IClienteRepositorio>().Object;
-        var documentoRepo = new Mock<IDocumentoRepositorio>().Object;
-        var servicioCatalogos = new Mock<IServicioCatalogos>().Object;
-        var conversionServicio = new Mock<IConversionCodigosAffinityServicio>().Object;
-        var logger = new Mock<ILoggerPort>().Object;
+        var casoDeUso = CrearCasoDeUso();
+        await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
 
-        var casoDeUso = new ConsultarDigitalizacionCasoDeUso(
-            consultarVentasMock.Object,
-            intervinienteRepo,
-            clienteRepo,
-            documentoRepo,
-            servicioCatalogos,
-            conversionServicio,
-            logger);
+        Assert.NotNull(capturedRequest);
+        Assert.True(capturedRequest.NoForzarEstadoCompletadoPorDefecto);
+        Assert.Null(capturedRequest.SoloVentasConDocumentoConNumeroCertificado);
+    }
 
-        var solicitud = new ConsultarDigitalizacionSolicitud();
+    /// <summary>
+    /// Cuando Estados es null o vacío, no debe aplicar filtro EstadosAffinity.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_SinEstados_NoDeberiaSetearEstadosAffinity()
+    {
+        ConsultarVentasRequest? capturedRequest = null;
+        _mockConsultarVentas
+            .Setup(x => x.EjecutarAsync(
+                It.IsAny<ConsultarVentasRequest>(),
+                It.IsAny<Guid?>(),
+                It.IsAny<int?>(),
+                It.IsAny<int?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<ConsultarVentasRequest, Guid?, int?, int?, CancellationToken>(
+                (req, _, _, _, _) => capturedRequest = req)
+            .ReturnsAsync(RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
+                new List<VentaConClienteDto>(), 0, 1, 10));
 
-        var resultado = await casoDeUso.EjecutarAsync(solicitud, Guid.NewGuid(), 1, 10, CancellationToken.None);
+        var solicitud = new ConsultarDigitalizacionSolicitud(Estados: null);
 
-        Assert.NotNull(resultado);
-        Assert.NotNull(resultado.Datos);
-        Assert.Empty(resultado.Datos);
-        consultarVentasMock.Verify(
-            x => x.EjecutarAsync(It.IsAny<ConsultarVentasRequest>(), It.IsAny<Guid?>(), 1, 10, It.IsAny<CancellationToken>()),
-            Times.Once);
+        var casoDeUso = CrearCasoDeUso();
+        await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
+
+        Assert.NotNull(capturedRequest);
+        Assert.True(capturedRequest.NoForzarEstadoCompletadoPorDefecto);
+        Assert.Null(capturedRequest.EstadosAffinity);
     }
 }

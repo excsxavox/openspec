@@ -177,6 +177,32 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
             .ToList();
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<UsuarioJerarquiaRespuestaDto>> FiltrarUsuariosPorCompaniaYZonificacionAsync(
+        Guid idTenant,
+        IReadOnlyList<Guid> idLugares,
+        CancellationToken cancellationToken = default)
+    {
+        var solicitud = new FiltrarUsuariosPorCompaniaYZonificacionSolicitud
+        {
+            IdTenant = idTenant.ToString()
+        };
+        if (idLugares != null)
+        {
+            solicitud.IdsLugares.AddRange(idLugares.Select(g => g.ToString()));
+        }
+
+        var respuesta = await _cliente.FiltrarUsuariosPorCompaniaYZonificacionAsync(solicitud, cancellationToken: cancellationToken);
+        return respuesta.Usuarios
+            .Select(u => new UsuarioJerarquiaRespuestaDto(
+                IdUsuario: Guid.TryParse(u.IdUsuario, out var idU) ? idU : Guid.Empty,
+                IdAffinity: u.IdAffinity == 0 ? null : u.IdAffinity,
+                Nombres: u.Nombres ?? string.Empty,
+                Apellidos: u.Apellidos ?? string.Empty))
+            .Where(u => u.IdUsuario != Guid.Empty)
+            .ToList();
+    }
+
     public async Task<(int? IdAffinity, bool Encontrado, string? NombreCompania, string? LogoUrl)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)

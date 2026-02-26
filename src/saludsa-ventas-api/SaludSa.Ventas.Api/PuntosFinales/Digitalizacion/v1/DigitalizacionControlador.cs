@@ -9,6 +9,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Constantes;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 
@@ -26,31 +28,40 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Digitalizacion.v1;
 [Produces("application/json")]
 public class DigitalizacionControlador : VentasControladorBase
 {
+    private const string ContentTypePdf = "application/pdf";
     private readonly IConsultarDigitalizacionCasoDeUso _consultarDigitalizacionCasoDeUso;
+    private readonly IObtenerNombreArchivoPorIdVentaCasoDeUso _obtenerNombreArchivoPorIdVentaCasoDeUso;
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly CrearDocumentoCasoDeUso _crearDocumentoCasoDeUso;
     private readonly EliminarDocumentoCasoDeUso _eliminarDocumentoCasoDeUso;
+    private readonly IObtenerPdfDocumentoPorIdDocumentoCasoDeUso _obtenerPdfDocumentoPorIdDocumentoCasoDeUso;
 
     /// <summary>
     /// Inicializa el controlador de digitalización inyectando el puerto de consulta y los casos de uso de documentos.
     /// </summary>
     /// <param name="loggerEventGrid">Logger para eventos y errores</param>
     /// <param name="consultarDigitalizacionCasoDeUso">Puerto de entrada para consultar ventas de digitalización (Core)</param>
+    /// <param name="obtenerNombreArchivoPorIdVentaCasoDeUso">Puerto para obtener nombre de archivo de digitalización por idVenta (gRPC Conexión Externa)</param>
     /// <param name="consultarDocumentosCasoDeUso">Caso de uso para consultar documentos por venta</param>
     /// <param name="crearDocumentoCasoDeUso">Caso de uso para crear documento asociado a una venta</param>
     /// <param name="eliminarDocumentoCasoDeUso">Caso de uso para eliminar (soft delete) un documento</param>
+    /// <param name="obtenerPdfDocumentoPorIdDocumentoCasoDeUso">Caso de uso para descargar el PDF de un documento por ID</param>
     public DigitalizacionControlador(
         ILoggerPort loggerEventGrid,
         IConsultarDigitalizacionCasoDeUso consultarDigitalizacionCasoDeUso,
+        IObtenerNombreArchivoPorIdVentaCasoDeUso obtenerNombreArchivoPorIdVentaCasoDeUso,
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
         CrearDocumentoCasoDeUso crearDocumentoCasoDeUso,
-        EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso)
+        EliminarDocumentoCasoDeUso eliminarDocumentoCasoDeUso,
+        IObtenerPdfDocumentoPorIdDocumentoCasoDeUso obtenerPdfDocumentoPorIdDocumentoCasoDeUso)
         : base(loggerEventGrid)
     {
         _consultarDigitalizacionCasoDeUso = consultarDigitalizacionCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDigitalizacionCasoDeUso));
+        _obtenerNombreArchivoPorIdVentaCasoDeUso = obtenerNombreArchivoPorIdVentaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerNombreArchivoPorIdVentaCasoDeUso));
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
         _crearDocumentoCasoDeUso = crearDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(crearDocumentoCasoDeUso));
         _eliminarDocumentoCasoDeUso = eliminarDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(eliminarDocumentoCasoDeUso));
+        _obtenerPdfDocumentoPorIdDocumentoCasoDeUso = obtenerPdfDocumentoPorIdDocumentoCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerPdfDocumentoPorIdDocumentoCasoDeUso));
     }
 
     /// <summary>
@@ -74,11 +85,15 @@ public class DigitalizacionControlador : VentasControladorBase
         parametros ??= new ConsultarDigitalizacionParametrosQuery();
         var request = new ConsultarDigitalizacionRequest(
             Sponsor: parametros.IdTenant?.ToString(),
+            IdentificacionTitular: parametros.IdentificacionTitular,
+            Documentos: parametros.Documentos,
             Estados: parametros.Estados?.Where(e => !string.IsNullOrWhiteSpace(e)).ToList(),
             GruposProducto: parametros.GruposProducto?.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList(),
             Productos: parametros.Productos?.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList(),
             Planes: parametros.Planes?.Where(pl => !string.IsNullOrWhiteSpace(pl)).Distinct().ToList(),
-            Region: parametros.Region,
+            Lugar: parametros.Lugar?.Length > 0 ? parametros.Lugar[0] : null,
+            Lugares: parametros.Lugar?.Length > 0 ? parametros.Lugar : null,
+            Asesor: parametros.Asesor,
             FechaDesde: parametros.FechaDesde,
             FechaHasta: parametros.FechaHasta);
         return await EjecutarConsultarDigitalizacionAsync(request, parametros.Pagina, parametros.TamanoPagina, cancellationToken);
@@ -170,7 +185,6 @@ public class DigitalizacionControlador : VentasControladorBase
     /// <returns>Solicitud lista para el caso de uso</returns>
     private static ConsultarDigitalizacionSolicitud MapRequestToSolicitud(ConsultarDigitalizacionRequest request)
     {
-        var idJerarquiaZona = FiltrosZonificacionDigitalizacionHelper.ExtraerIdJerarquiaZona(request);
         var idLugar = FiltrosZonificacionDigitalizacionHelper.ExtraerIdLugar(request);
         var estados = ObtenerCodigosEstadoDesdeRequest(request);
         var grupos = FiltrosZonificacionDigitalizacionHelper.ExtraerValoresGruposProducto(request)
@@ -192,16 +206,24 @@ public class DigitalizacionControlador : VentasControladorBase
             .Distinct()
             .ToList();
 
+        var lugarUnico = idLugar?.ToString() ?? request.Lugar;
+        var lugaresLista = request.Lugares?.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
+        if (!string.IsNullOrWhiteSpace(lugarUnico) && (lugaresLista == null || lugaresLista.Count == 0))
+            lugaresLista = new List<string> { lugarUnico };
+        else if (!string.IsNullOrWhiteSpace(lugarUnico) && !lugaresLista!.Contains(lugarUnico))
+            lugaresLista.Add(lugarUnico);
+
         return new ConsultarDigitalizacionSolicitud(
             Sponsor: request.Sponsor,
             IdentificacionTitular: request.IdentificacionTitular,
             Estados: estados.Count > 0 ? estados : null,
+            Documentos: request.Documentos,
             GruposProducto: grupos.Count > 0 ? grupos : null,
             Productos: productos.Count > 0 ? productos : null,
             Planes: planes.Count > 0 ? planes : null,
-            Zona: idJerarquiaZona?.ToString() ?? request.Zona ?? request.Region,
-            Region: request.Region,
-            Lugar: idLugar?.ToString() ?? request.Lugar,
+            Lugar: lugarUnico,
+            Lugares: lugaresLista?.Count > 0 ? lugaresLista : null,
+            Asesor: request.Asesor,
             FechaDesde: request.FechaDesde,
             FechaHasta: request.FechaHasta);
     }
@@ -220,6 +242,34 @@ public class DigitalizacionControlador : VentasControladorBase
                 .ToList();
         }
         return FiltrosZonificacionDigitalizacionHelper.ExtraerEstadosDesdeFiltrosDinamicos(request.FiltrosDinamicos);
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de archivo de digitalización para una venta (vía gRPC a Conexión Externa).
+    /// </summary>
+    /// <param name="idVenta">ID de la venta</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Objeto con NombreArchivo si la venta tiene IdContratoAffinity y el servicio externo retorna valor; null en caso contrario</returns>
+    [HttpGet("ventas/{idVenta}/nombre-archivo")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerNombreArchivoPorIdVentaResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerNombreArchivoPorIdVenta(
+        [FromRoute] Guid idVenta,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var resultado = await _obtenerNombreArchivoPorIdVentaCasoDeUso.EjecutarAsync(idVenta, cancellationToken);
+            return this.Ok(resultado, "Nombre de archivo consultado");
+        }
+        catch (Exception ex)
+        {
+            if (ex is UnauthorizedAccessException uex)
+                return ManejarErrorAutorizacion(uex, "consultar nombre de archivo");
+            return ManejarErrorGeneral(ex, "consultar nombre de archivo de digitalización",
+                new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
+        }
     }
 
     /// <summary>
@@ -358,6 +408,49 @@ public class DigitalizacionControlador : VentasControladorBase
                 return ManejarErrorAutorizacion(uex, "crear documento");
             return ManejarErrorGeneral(ex, "crear documento",
                 new Dictionary<string, string> { { "IdVenta", idVenta.ToString() } });
+        }
+    }
+
+    /// <summary>
+    /// Descarga el archivo (PDF) de un documento por su ID.
+    /// </summary>
+    /// <param name="idDocumento">ID del documento a descargar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Archivo PDF (Content-Disposition: attachment)</returns>
+    [HttpGet("documentos/{idDocumento}/descargar")]
+    [Produces("application/pdf", "application/json")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status503ServiceUnavailable)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> DescargarDocumento(
+        [FromRoute] Guid idDocumento,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var resultado = await _obtenerPdfDocumentoPorIdDocumentoCasoDeUso.EjecutarAsync(idDocumento, cancellationToken);
+            return File(resultado.Contenido, ContentTypePdf, resultado.NombreArchivo);
+        }
+        catch (DocumentoNoEncontradoException ex)
+        {
+            return this.NotFound(ex.Message);
+        }
+        catch (PdfNoDisponibleException ex)
+        {
+            return new ObjectResult(RespuestaApi.Error(503, ex.Message, (List<string>?)null))
+            {
+                StatusCode = 503
+            };
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return ManejarErrorAutorizacion(ex, "descargar documento");
+        }
+        catch (Exception ex)
+        {
+            return ManejarErrorGeneral(ex, "descargar documento",
+                new Dictionary<string, string> { { "IdDocumento", idDocumento.ToString() } });
         }
     }
 
