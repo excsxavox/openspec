@@ -146,6 +146,12 @@ public class VentaRepositorio : IVentaRepositorio
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
 
+            if (filtros.SoloVentasConDocumentoConNumeroCertificado == true)
+            {
+                query = query.Where(v => _context.Documentos
+                    .Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != ""));
+            }
+
             // Logging de filtros aplicados (sin COUNT costoso)
             _loggerEventGrid.Info("ConsultarAsync - Filtros aplicados", new Dictionary<string, string>
             {
@@ -256,6 +262,12 @@ public class VentaRepositorio : IVentaRepositorio
 
             // Aplicar filtros antes de cualquier operación costosa
             query = AplicarFiltros(query, filtros);
+
+            if (filtros.SoloVentasConDocumentoConNumeroCertificado == true)
+            {
+                query = query.Where(v => _context.Documentos
+                    .Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != ""));
+            }
 
             // Logging de filtros aplicados (sin COUNT costoso)
             _loggerEventGrid.Info("ConsultarTodosAsync - Filtros aplicados", new Dictionary<string, string>
@@ -369,6 +381,11 @@ public class VentaRepositorio : IVentaRepositorio
 
     private static IQueryable<Venta> AplicarFiltroIdVendedor(IQueryable<Venta> query, ConsultarVentasFiltros filtros)
     {
+        if (filtros.IdsVendedores != null && filtros.IdsVendedores.Any())
+        {
+            var ids = filtros.IdsVendedores.ToList();
+            return query.Where(v => ids.Contains(v.IdVendedor));
+        }
         if (!filtros.IdVendedor.HasValue) return query;
         return query.Where(v => v.IdVendedor == filtros.IdVendedor!.Value);
     }
@@ -460,7 +477,19 @@ public class VentaRepositorio : IVentaRepositorio
             query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa);
         }
 
-        if (filtros.IdsCatEstado != null && filtros.IdsCatEstado.Any())
+        if (filtros.EstadosAffinity != null && filtros.EstadosAffinity.Any())
+        {
+            var estadosAffinityLista = filtros.EstadosAffinity
+                .Where(e => !string.IsNullOrWhiteSpace(e))
+                .Select(e => e!.Trim())
+                .Distinct()
+                .ToList();
+            if (estadosAffinityLista.Count > 0)
+            {
+                query = query.Where(v => v.EstadoAffinity != null && estadosAffinityLista.Contains(v.EstadoAffinity));
+            }
+        }
+        else if (filtros.IdsCatEstado != null && filtros.IdsCatEstado.Any())
         {
             var estadosLista = filtros.IdsCatEstado
                 .Where(e => !string.IsNullOrWhiteSpace(e))

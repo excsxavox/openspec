@@ -21,9 +21,15 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// <param name="FechaVentaDesde">Fecha de venta desde (opcional)</param>
 /// <param name="FechaVentaHasta">Fecha de venta hasta (opcional)</param>
 /// <param name="IdsClientes">Lista de IDs de clientes (opcional)</param>
+/// <param name="IdsVendedores">Lista de IDs de vendedores (WHERE IdVendedor IN; ej. desde gRPC usuarios por lugares) (opcional)</param>
+/// <param name="IdVendedor">ID de vendedor/asesor único (WHERE IdVendedor =; ej. desde filtro asesor) (opcional)</param>
+/// <param name="EstadosAffinity">Lista de códigos EstadoAffinity para WHERE IN (opcional)</param>
+/// <param name="SoloVentasConDocumentoConNumeroCertificado">true = solo ventas con documento con NumeroCertificado (opcional)</param>
 public record ParametrosConsultaDigitalizacion(
     string? IdCatEstado = null,
     IEnumerable<string>? IdsCatEstado = null,
+    IEnumerable<string>? EstadosAffinity = null,
+    bool? SoloVentasConDocumentoConNumeroCertificado = null,
     int? IdGrupoProducto = null,
     int? IdProducto = null,
     int? IdPlan = null,
@@ -34,7 +40,9 @@ public record ParametrosConsultaDigitalizacion(
     Guid? IdLugar = null,
     DateTime? FechaVentaDesde = null,
     DateTime? FechaVentaHasta = null,
-    List<Guid>? IdsClientes = null);
+    List<Guid>? IdsClientes = null,
+    List<Guid>? IdsVendedores = null,
+    Guid? IdVendedor = null);
 
 /// <summary>
 /// Helper para construir objetos ConsultarVentasRequest desde diferentes parámetros.
@@ -54,6 +62,9 @@ public static class ConsultarVentasRequestMapper
         return new ConsultarVentasRequest(
             IdCatEstado: parametros.IdCatEstado,
             IdsCatEstado: parametros.IdsCatEstado,
+            EstadosAffinity: parametros.EstadosAffinity,
+            SoloVentasConDocumentoConNumeroCertificado: parametros.SoloVentasConDocumentoConNumeroCertificado,
+            NoForzarEstadoCompletadoPorDefecto: true, // Digitalización: no forzar COMPLETADO cuando no se envía "estados"
             IdGrupoProducto: parametros.IdGrupoProducto,
             IdProducto: parametros.IdProducto,
             IdPlan: parametros.IdPlan,
@@ -64,6 +75,8 @@ public static class ConsultarVentasRequestMapper
             IdLugar: parametros.IdLugar,
             FechaVentaDesde: parametros.FechaVentaDesde,
             FechaVentaHasta: parametros.FechaVentaHasta,
-            IdsClientes: parametros.IdsClientes);
+            IdsClientes: parametros.IdsClientes,
+            IdsVendedores: parametros.IdsVendedores,
+            IdVendedor: parametros.IdVendedor);
     }
 }

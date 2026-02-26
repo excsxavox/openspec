@@ -394,6 +394,25 @@ public class ServicioUsuarios : IServicioUsuarios
         return await _usuariosGrpcClient.ObtenerIdsLugaresIncluyendoHijosAsync(idLugar, idCompania, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> FiltrarUsuariosPorCompaniaYLugaresAsync(
+        Guid idTenant,
+        IReadOnlyList<Guid> idLugares,
+        CancellationToken cancellationToken = default)
+    {
+        if (idLugares == null || idLugares.Count == 0)
+        {
+            return Array.Empty<Guid>();
+        }
+
+        var usuarios = await _usuariosGrpcClient.FiltrarUsuariosPorCompaniaYZonificacionAsync(
+            idTenant,
+            idLugares,
+            cancellationToken);
+
+        return usuarios.Select(u => u.IdUsuario).ToList();
+    }
+
     private void LogResumenUsuariosObtenidos(
         List<Guid> idsUsuariosList,
         Dictionary<Guid, (string?, string?, string?)> usuariosDict)

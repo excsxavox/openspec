@@ -1,7 +1,10 @@
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi.Models;
+using SaludSa.ConexionExterna.Api.Config;
+using SaludSa.ConexionExterna.Core;
+using SaludSa.ConexionExterna.Core.Aplicacion.Config;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Clientes;
-using SaludSa.ConexionExterna.Core;
 using SaludSa.ConexionExterna.Infraestructura;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,8 +19,13 @@ builder.Services.ConfigurarKeyVault(builder.Configuration);
 // Configurar cliente de Affinity (requerido para endpoints específicos de Affinity)
 builder.Services.AgregarAffinityCliente(builder.Configuration);
 
-// Configurar opciones de CustomerSupport desde Key Vault (CustomerSupport--BaseUrl)
+// Configurar opciones de CustomerSupport desde Key Vault (cancelaciones, productos requerimiento)
 builder.Services.AgregarCustomerSupportCliente(builder.Configuration);
+
+// Configurar opciones Servialamode desde Key Vault solo para nombre archivo digitalización (KeyVault:ServialamodeBaseUrlSecret)
+builder.Services.AddSingleton<IConfigureOptions<ServialamodeClienteOptions>>(sp =>
+    new ConfigureServialamodeClienteOptions(sp.GetRequiredService<SaludSa.Compartido.Logging.KeyVault.IServicioKeyVault>(), builder.Configuration));
+builder.Services.Configure<ServialamodeClienteOptions>(_ => { });
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -43,15 +51,6 @@ builder.Services.AddSwaggerGen(options =>
     }
 });
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("PermitirTodo", policy =>
-    {
-        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://localhost:4200")
-              .AllowAnyMethod()
-              .AllowAnyHeader();
-    });
-});
 
 builder.Services.AgregarNucleoConexionExterna();
 builder.Services.AgregarInfraestructuraConexionExterna();

@@ -90,3 +90,5 @@ test_grpc/*
 /sonar_prompts
 /sonar_report
 CoverageReport/*
+plantillas_descargadas
+ImagenesCertificado

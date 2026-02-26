@@ -29,6 +29,16 @@ public record ZonaRespuestaDto(
 );
 
 /// <summary>
+/// Usuario mínimo para respuesta de filtro por compañía y zonificación (desde gRPC Usuarios).
+/// </summary>
+public record UsuarioJerarquiaRespuestaDto(
+    Guid IdUsuario,
+    int? IdAffinity,
+    string Nombres,
+    string Apellidos
+);
+
+/// <summary>
 /// Contexto de zona del usuario para filtrar ventas por jerarquía (desde gRPC Usuarios).
 /// Si EsUltimoNivel es true, el usuario solo ve sus ventas (filtrar por IdVendedor).
 /// Si es false, ve ventas de IdsZonasVisibles (su zona y zonas hijas).

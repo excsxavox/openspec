@@ -76,4 +76,16 @@ public interface IUsuariosGrpcClient
         Guid idLugar,
         Guid? idCompania,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Filtra usuarios por compañía (idTenant) y zonificación: retorna usuarios que tengan los lugares enviados o lugares bajo su jerarquía.
+    /// </summary>
+    /// <param name="idTenant">IdTenant de CompaniaNegocio (compañía).</param>
+    /// <param name="idLugares">Lista de IDs de lugares; se incluyen usuarios con estos lugares o con lugares descendientes en la jerarquía.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de usuarios (IdUsuario, IdAffinity, Nombres, Apellidos) de la compañía que tienen al menos un lugar en la lista expandida.</returns>
+    Task<IReadOnlyList<UsuarioJerarquiaRespuestaDto>> FiltrarUsuariosPorCompaniaYZonificacionAsync(
+        Guid idTenant,
+        IReadOnlyList<Guid> idLugares,
+        CancellationToken cancellationToken = default);
 }
