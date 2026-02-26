@@ -632,7 +632,8 @@ public class ExportService : IExportService
         {
             "fechaDesde", "fechaHasta", "tipoFecha", ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS,
             ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", "vendedores", "tipoReporte", "tipoCancelacion",
-            "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres"
+            "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres",
+            "estado"  // No mostrar en Excel al descargar: el usuario no quiere ver el filtro Estado en el reporte exportado
         };
 
         foreach (var prop in elemento.EnumerateObject())
