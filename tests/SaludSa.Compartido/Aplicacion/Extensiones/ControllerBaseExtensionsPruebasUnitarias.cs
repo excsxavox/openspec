@@ -310,6 +310,30 @@ public class ControllerBaseExtensionsPruebasUnitarias
     }
 
     [Fact]
+    public void Respuesta_ConCodigo201SinDatos_DeberiaRetornarStatusCode201()
+    {
+        var controller = CrearControlador();
+        var respuesta = new RespuestaApi(201, "Creado");
+
+        var resultado = controller.Respuesta(respuesta);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(201, objectResult.StatusCode);
+    }
+
+    [Fact]
+    public void Respuesta_ConCodigoNoEstandar_DeberiaRetornarEseCodigoEnElDefaultDelSwitch()
+    {
+        var controller = CrearControlador();
+        var respuesta = new RespuestaApi(202, "Aceptado");
+
+        var resultado = controller.Respuesta(respuesta);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(202, objectResult.StatusCode);
+    }
+
+    [Fact]
     public void ErrorDesdeExcepcion_ConExcepcion_DeberiaRetornar500ConMensajeYDetalle()
     {
         var controller = CrearControlador();
