@@ -130,7 +130,8 @@ public class ProcesadorClienteHelper
         TipoCliente tipo,
         string? numeroIdentificacion)
     {
-        if (permitirIntervinienteOtraCompania)
+        // El titular siempre puede crearse en otra compañía (nuevo interviniente para esta compañía).
+        if (permitirIntervinienteOtraCompania || tipo == TipoCliente.Titular)
         {
             return Resultado<ClienteInfo>.Exito(new ClienteInfo
             {
