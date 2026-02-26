@@ -59,23 +59,25 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var venta = await ObtenerVentaAsync(request.IdVentas, cancellationToken);
         var idEmpresa = await ObtenerIdEmpresaDesdeTokenAsync(idCompaniaDelToken, venta.IdVentas, cancellationToken);
 
-        // Fase 1: plan y coberturas (gRPC/HTTP) en paralelo con datosTitular (DbContext)
-        var planTask = ObtenerTipoPlanYNombreDesdeCatalogoAsync(idEmpresa, venta, cancellationToken);
-        var coberturasTask = ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, cancellationToken);
+        // Fase 1: secuencial para evitar uso concurrente del DbContext (plan fallback usa InmuebleRepositorio)
         var datosTitular = await ObtenerDatosTitularAsync(venta.IdClienteTipoTitular, cancellationToken);
+        var plan = await ObtenerTipoPlanYNombreDesdeCatalogoAsync(idEmpresa, venta, cancellationToken);
 
-        var plan = await planTask;
-        var coberturas = await coberturasTask;
+        var coberturas = await ObtenerCoberturasPlanAsync((long)venta.IdPlan, idEmpresa, venta.IdProducto, venta.IdGrupoProducto, cancellationToken);
 
         // Fase 2: secuencial porque ambos usan DbContext scoped compartido
         var idTipoCliente = ValoresAdicionales.CalcularIdTipoCliente(venta);
         var datosAdicionales = await ObtenerDatosAdicionalesSegunTipoPlanAsync(
             plan.EsPersona, idTipoCliente, venta, datosTitular, cancellationToken);
-        var datosRegistro = await ObtenerDatosParaRegistroAsync(venta, cancellationToken);
+        var datosRegistro = await ObtenerDatosParaRegistroAsync(venta, datosTitular, cancellationToken);
 
         // Fase 3: registro en Affinity + datos agencia/asesor/inmueble (secuencial: ambos pueden usar DbContext scoped compartido)
         var resultadoRegistro = await RegistrarEnAffinityAsync(plan.EsPersona, venta, datosRegistro, cancellationToken);
         var datosAgenciaAsesor = await _serviciosEnriquecimiento.ObtencionDatosAgenciaAsesor.ObtenerDatosAgenciaAsesorInmuebleAsync(venta, cancellationToken);
+
+        var direccionPartes = !plan.EsPersona
+            ? await ObtenerDireccionAseguradaConPartesAsync(venta.IdVentas, cancellationToken)
+            : null;
 
         await GuardarIdContratoAffinitySiAplicaAsync(request.IdVentas, resultadoRegistro.IdContratoAffinity, cancellationToken);
 
@@ -91,7 +93,15 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         var ctx = new ConstruirDatosRequestContext(
             request, venta, idEmpresa, datosRegistro,
             datosRegistroPlan, idUsuario, datosAdicionales,
-            datosAgenciaAsesor);
+            datosAgenciaAsesor,
+            direccionPartes?.Full,
+            direccionPartes?.CallePrincipal,
+            direccionPartes?.CalleSecundaria,
+            direccionPartes?.Sector,
+            direccionPartes?.NombreConjunto,
+            direccionPartes?.NumeroManzana,
+            direccionPartes?.NumeroCasa,
+            direccionPartes?.Numeracion);
         var datosRequestConRegistro = ConstruirDatosRequestConRegistro(ctx);
 
         return _construccionRequestServicio.ConstruirRequestConRegistro(datosRequestConRegistro);
@@ -151,11 +161,13 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene las propiedades de cobertura del plan desde el catálogo
+    /// Obtiene las propiedades de cobertura del plan desde el catálogo (valida por IdPlan, IdProducto, IdGrupoProducto).
     /// </summary>
     private async Task<(bool? IsContentCovered, bool? IsStructureCovered, string? HtmlCoberturas)> ObtenerCoberturasPlanAsync(
         long idPlan,
         int idEmpresa,
+        int idProducto,
+        int idGrupoProducto,
         CancellationToken cancellationToken)
     {
         bool? isContentCovered = null;
@@ -167,6 +179,8 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             var planDetalle = await _dependenciasAdicionales.ServicioCatalogos.ObtenerPlanPorIdAsync(
                 idPlan,
                 (long)idEmpresa,
+                idProducto,
+                idGrupoProducto,
                 cancellationToken);
 
             if (planDetalle != null)
@@ -205,14 +219,10 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         CancellationToken cancellationToken)
     {
         if (!esPersona)
-        {
             return await ObtenerDatosAdicionalesParaBienesAsync(venta, cancellationToken);
-        }
 
         if (idTipoCliente == ValoresAdicionales.IdTipoClienteContratanteTitularDiferentes)
-        {
             return await ObtenerDatosAdicionalesParaPersonaContratanteDiferenteAsync(venta, datosTitular, cancellationToken);
-        }
 
         return await ObtenerDatosAdicionalesParaPersonaContratanteIgualAsync(venta, datosTitular, cancellationToken);
     }
@@ -381,6 +391,31 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
+    /// Obtiene la dirección asegurada del inmueble y sus 6 partes desde Ventas.Inmuebles.
+    /// Solo aplica para planes de bienes.
+    /// </summary>
+    private async Task<DatosBienesAffinityHelper.DireccionAseguradaPartes?> ObtenerDireccionAseguradaConPartesAsync(Guid idVentas, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var inmueble = await _dependenciasAdicionales.InmuebleRepositorio.ObtenerPorIdVentasAsync(
+                idVentas, cancellationToken);
+
+            if (inmueble == null)
+                return null;
+
+            return DatosBienesAffinityHelper.ConstruirDireccionConPartes(inmueble);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener dirección asegurada desde inmueble",
+                ex);
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Valida y retorna el nombre del plan requerido para el request
     /// </summary>
     /// <exception cref="InvalidOperationException">Si el nombre de plan no está disponible</exception>
@@ -405,7 +440,15 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
         DatosRegistroPlanCertificado DatosRegistroPlan,
         Guid? IdUsuario,
         DatosAdicionalesConRegistro DatosAdicionales,
-        (string? CiudadAgencia, string? NombreAsesor, string? TipoEstructura) DatosAgenciaAsesor);
+        (string? CiudadAgencia, string? NombreAsesor, string? TipoEstructura) DatosAgenciaAsesor,
+        string? DireccionAsegurada = null,
+        string? DireccionCallePrincipal = null,
+        string? DireccionCalleSecundaria = null,
+        string? DireccionSector = null,
+        string? DireccionNombreConjunto = null,
+        string? DireccionNumeroManzana = null,
+        string? DireccionNumeroCasa = null,
+        string? DireccionNumeracion = null);
 
     /// <summary>
     /// Construye el contrato intermedio para generar el request enriquecido con registro
@@ -432,6 +475,14 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
             AseguradoIdentificacion: ctx.DatosAdicionales.AseguradoIdentificacion,
             SolicitanteDireccion: ctx.DatosAdicionales.SolicitanteDireccion,
             SolicitanteEmail: ctx.DatosAdicionales.SolicitanteEmail,
+            DireccionAsegurada: ctx.DireccionAsegurada,
+            DireccionCallePrincipal: ctx.DireccionCallePrincipal,
+            DireccionCalleSecundaria: ctx.DireccionCalleSecundaria,
+            DireccionSector: ctx.DireccionSector,
+            DireccionNombreConjunto: ctx.DireccionNombreConjunto,
+            DireccionNumeroManzana: ctx.DireccionNumeroManzana,
+            DireccionNumeroCasa: ctx.DireccionNumeroCasa,
+            DireccionNumeracion: ctx.DireccionNumeracion,
             CiudadAgencia: ctx.DatosAgenciaAsesor.CiudadAgencia,
             NombreAsesor: ctx.DatosAgenciaAsesor.NombreAsesor,
             TipoEstructura: ctx.DatosAgenciaAsesor.TipoEstructura,
@@ -466,32 +517,25 @@ public class EnriquecerCertificadoRequestDesdeVentaConRegistroCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene todos los datos necesarios para el registro en Affinity
+    /// Obtiene todos los datos necesarios para el registro en Affinity.
+    /// Acepta datos del titular ya obtenidos en Fase 1 para evitar consultas duplicadas.
     /// </summary>
-    private async Task<DatosRegistroAffinity> ObtenerDatosParaRegistroAsync(Venta venta, CancellationToken cancellationToken)
+    private async Task<DatosRegistroAffinity> ObtenerDatosParaRegistroAsync(Venta venta, DatosCliente datosTitular, CancellationToken cancellationToken)
     {
         var intervinienteRepositorio1 = await _dependenciasAdicionales.RepositorioFactory.CrearIntervinienteRepositorioAsync(cancellationToken);
         var clienteRepositorio2 = await _dependenciasAdicionales.RepositorioFactory.CrearClienteRepositorioAsync(cancellationToken);
-
-        var datosTitular = await _serviciosObtencionDatos.ObtencionDatosClienteServicio.ObtenerDatosClienteAsync(
-            venta.IdClienteTipoTitular,
-            cancellationToken);
 
         var metodosPago = await _serviciosObtencionDatos.ObtencionMetodosPagoServicio.ObtenerMetodosPagoAsync(
             venta,
             cancellationToken);
 
-        var intervinienteFacturacionTask = intervinienteRepositorio1.ObtenerPorIdAsync(
+        // Secuencial para evitar uso concurrente del mismo DbContext (InvalidOperationException)
+        var intervinienteFacturacion = await intervinienteRepositorio1.ObtenerPorIdAsync(
             venta.IdIntervinienteTipoFacturacion,
             cancellationToken);
-        var clienteTitularTask = clienteRepositorio2.ObtenerPorIdAsync(
+        var clienteTitular = await clienteRepositorio2.ObtenerPorIdAsync(
             venta.IdClienteTipoTitular,
             cancellationToken);
-
-        await Task.WhenAll(intervinienteFacturacionTask, clienteTitularTask);
-
-        var intervinienteFacturacion = await intervinienteFacturacionTask;
-        var clienteTitular = await clienteTitularTask;
 
         if (intervinienteFacturacion == null)
         {

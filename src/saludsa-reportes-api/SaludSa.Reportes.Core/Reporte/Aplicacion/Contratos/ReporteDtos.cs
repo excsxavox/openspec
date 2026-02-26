@@ -557,15 +557,21 @@ public class ReporteTotalItemDto
     public string? TitularPagador { get; set; }            // TIT.TITULAR_NOMBRE
 
     /// <summary>
-    /// Nombre del producto (oculto)
+    /// Nombre del grupo de producto
     /// </summary>
-    [property: ExcelColumn(Hidden = true)]
-    public string? Producto { get; set; }                   // PRO.CMP_PRODUCTO (oculto)
+    [property: ExcelColumn(Name = "GRUPO DE PRODUCTO", Order = 17)]
+    public string? GrupoProducto { get; set; }              // HECHOS.GRUPO_PRODUCTO
+
+    /// <summary>
+    /// Nombre del producto
+    /// </summary>
+    [property: ExcelColumn(Name = "PRODUCTO", Order = 18)]
+    public string? Producto { get; set; }                   // HECHOS.PRODUCTO
 
     /// <summary>
     /// Nombre del plan de producto
     /// </summary>
-    [property: ExcelColumn(Name = "PLAN", Order = 17)]
+    [property: ExcelColumn(Name = "PLAN", Order = 19)]
     public string? PlanProducto { get; set; }               // PRO.CMP_PLAN_PRODUCTO
 
     /// <summary>
@@ -578,19 +584,19 @@ public class ReporteTotalItemDto
     /// <summary>
     /// Fecha en que se digitalizó el contrato (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)
     /// </summary>
-    [property: ExcelColumn(Name = "FECHA DIGITALIZACIÓN", Order = 18)]
+    [property: ExcelColumn(Name = "FECHA DIGITALIZACIÓN", Order = 20)]
     public string? FechaDigitalizacion { get; set; }        // HECHOS.FECHA_DIGITALIZACION
 
     /// <summary>
     /// Monto total de valores devueltos
     /// </summary>
-    [property: ExcelColumn(Name = "VALORES DEVUELTOS", Order = 19)]
+    [property: ExcelColumn(Name = "VALORES DEVUELTOS", Order = 21)]
     public decimal? ValoresDevueltos { get; set; }         // DEV.VALORES_DEVUELTOS
 
     /// <summary>
     /// Última fecha en que se realizó una devolución (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)
     /// </summary>
-    [property: ExcelColumn(Name = "ÚLTIMA FECHA DE DEVOLUCIÓN", Order = 20)]
+    [property: ExcelColumn(Name = "ÚLTIMA FECHA DE DEVOLUCIÓN", Order = 22)]
     public string? UltimaFechaDevolucion { get; set; }      // DEV.ULTIMA_FECHA_DEVOLUCION
 }
 
@@ -674,6 +680,13 @@ public class ReporteCancelacionesItemDto
     /// </summary>
     [property: ExcelColumn(Name = "PLAN", Order = 0)]
     public string? CmpPlanProducto { get; set; }              // 5. PLAN
+
+    /// <summary>
+    /// ID del plan de producto (solo para resolver nombre cuando CmpPlanProducto viene vacío; no se exporta ni se serializa).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    [ExcelColumn(Hidden = true)]
+    public int? IdPlanProducto { get; set; }
 
     [property: ExcelColumn(Name = "NUM. CERTIFICADO", Order = 0)]
     public string? NumeroCertificado { get; set; }            // 6. NUM. CERTIFICADO
@@ -1186,6 +1199,13 @@ public class ReporteAlertasReventasItemDto
     public int CuotasCobradas { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
+
+    /// <summary>
+    /// Sucursal (desde la tabla sl_rp_alertas_ventas_repetidas).
+    /// </summary>
+    [ExcelColumn(Name = "Sucursal", Order = 0)]
+    public string? Sucursal { get; set; }
+
     public string? Estado { get; set; }
 
     /// <summary>
@@ -1258,6 +1278,13 @@ public class ReporteAlertasCancelacionesCuota01ItemDto
     public int CuotasCobradas { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
+
+    /// <summary>
+    /// Sucursal (desde la tabla sl_rp_alertas_cancelaciones_cuotas).
+    /// </summary>
+    [ExcelColumn(Name = "Sucursal", Order = 0)]
+    public string? Sucursal { get; set; }
+
     public string? Estado { get; set; }
 
     /// <summary>
@@ -1319,15 +1346,39 @@ public class ReporteAlertasCancelacionesVendedorItemDto
     [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
+
+    /// <summary>
+    /// Producto. Se incluye en consulta y Excel aunque el origen no lo tenga; puede venir vacío.
+    /// </summary>
     public string? Producto { get; set; }
+
     public string? Plan { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
     public string? Sucursal { get; set; }
     public int NumVentas { get; set; }
+    /// <summary>
+    /// Número de cancelaciones con 0 a 2 cuotas pagadas.
+    /// </summary>
+    [ExcelColumn(Name = "NUM. CANCELACIONES CON 0 A 2 CUOTAS PAGADAS")]
     public int CancelacionesCuota02 { get; set; }
+
+    /// <summary>
+    /// Porcentaje de cancelaciones con 0 a 2 cuotas pagadas.
+    /// </summary>
+    [ExcelColumn(Name = "% CANCELACIONES CON 0 A 2 CUOTAS PAGADAS")]
     public decimal PorcentajeCancelacionesCuota02 { get; set; }
+
+    /// <summary>
+    /// Número de cancelaciones con 3 o más cuotas pagadas.
+    /// </summary>
+    [ExcelColumn(Name = "NUM. CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS")]
     public int CancelacionesCuota3Mas { get; set; }
+
+    /// <summary>
+    /// Porcentaje de cancelaciones con 3 o más cuotas pagadas.
+    /// </summary>
+    [ExcelColumn(Name = "% CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS")]
     public decimal PorcentajeCancelacionesCuota3Mas { get; set; }
 
     /// <summary>
@@ -1395,6 +1446,10 @@ public class ReporteAlertasDevolucionesItemDto
     public string? FechaCancelacion { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
+    /// <summary>
+    /// Sucursal (desde la tabla sl_rp_alertas_devoluciones).
+    /// </summary>
+    public string? Sucursal { get; set; }
     public string? FechaUltimaDevolucion { get; set; }
 
     /// <summary>

@@ -26,4 +26,36 @@ public interface IConexionExternaGrpcClient
     Task<ObtenerPagosInstalmentosResponse> ObtenerPagosInstalmentosAsync(
         string idContrato,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el nombre de archivo de digitalización por contract_id (API getFileName).
+    /// </summary>
+    /// <param name="contractId">ID del contrato (IdContratoAffinity de la venta)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con exito, mensaje y nombre del archivo</returns>
+    Task<ObtenerNombreArchivoDigitalizacionResponse> ObtenerNombreArchivoDigitalizacionAsync(
+        int contractId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los productos de requerimiento desde Affinity API
+    /// </summary>
+    /// <param name="idCompania">ID de compañía (Affinity Company ID)</param>
+    /// <param name="identificacion">Identificación del cliente</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con lista de productos de requerimiento</returns>
+    Task<ObtenerProductosRequerimientoResponse> ObtenerProductosRequerimientoAsync(
+        string idCompania,
+        string identificacion,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Genera un requerimiento en Affinity API
+    /// </summary>
+    /// <param name="request">Datos del requerimiento a generar (companyId, identificacion, clientId, etc.)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con datos del requerimiento generado</returns>
+    Task<GenerarRequerimientoResponse> GenerarRequerimientoAsync(
+        GenerarRequerimientoRequest request,
+        CancellationToken cancellationToken = default);
 }

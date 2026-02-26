@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Dynamic;
 using System.Reflection;
+using Reportes.Infraestructura.Helpers;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 using ClosedXML.Excel;
@@ -127,7 +128,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     {
         _filtroGrupoProductos = grupoProductos;
         _filtroProductos = productos;
-        _filtroPlan = plan;
+        _filtroPlan = PlanHelper.NormalizarPlanProducto(plan, productos);
         _filtrosZonificacion = filtrosZonificacion;
     }
 
@@ -352,7 +353,7 @@ public class ExcelReporteBuilder : IReporteBuilder
     /// Usa los bytes del logo obtenidos desde la BD (Compania.LogoUrl) vía gRPC.
     /// </summary>
     /// <param name="fila">Fila donde se insertará el logo</param>
-    /// <param name="columna">Columna (última del reporte) donde se posiciona el logo derecho</param>
+    /// <param name="columna">Columna donde se posiciona el logo derecho (penúltima del reporte para no salirse del header)</param>
     private void AgregarLogoDerechoEnCelda(int fila, int columna)
     {
         if (_logoSponsor == null || _logoSponsor.Length == 0)
@@ -527,8 +528,9 @@ public class ExcelReporteBuilder : IReporteBuilder
         // Fila 3: Logo izquierdo, Nombre del sponsor, Logo derecho (sponsor)
         var filaLogo = FilaCabeceraInicio + 1;
 
-        // Logo derecho (sponsor) - obtenido desde BD vía gRPC
-        AgregarLogoDerechoEnCelda(filaLogo, ultimaColumna);
+        // Logo derecho (sponsor): una columna antes de la última para que no se salga del header
+        var columnaLogoDerecho = Math.Max(ColumnaInicioContenido, ultimaColumna - 1);
+        AgregarLogoDerechoEnCelda(filaLogo, columnaLogoDerecho);
 
         // Nombre del sponsor (fila 3) - Combinar desde la columna B hasta el final
         if (!string.IsNullOrWhiteSpace(_nombreSponsor))

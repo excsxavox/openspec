@@ -218,6 +218,23 @@ public record UsuarioJerarquiaRespuesta(
 );
 
 /// <summary>
+/// Item de usuario para respuesta de filtro por compañía y zonificación (formato de salida del caso de uso).
+/// </summary>
+public record UsuarioJerarquiaItemResponse(
+    string IdUsuario,
+    int IdAffinity,
+    string Nombres,
+    string Apellidos
+);
+
+/// <summary>
+/// Respuesta del caso de uso FiltrarUsuariosPorCompaniaYZonificacion (hexagonal: el adaptador gRPC solo copia estos datos).
+/// </summary>
+public record FiltrarUsuariosPorCompaniaYZonificacionResponse(
+    IReadOnlyList<UsuarioJerarquiaItemResponse> Usuarios
+);
+
+/// <summary>
 /// DTO para obtener usuarios por lugares
 /// </summary>
 public record ObtenerUsuariosPorLugaresSolicitud(
@@ -226,10 +243,11 @@ public record ObtenerUsuariosPorLugaresSolicitud(
 );
 
 /// <summary>
-/// DTO para obtener usuarios por perfil y lugares
+/// DTO para obtener usuarios por perfil y lugares.
+/// IdPerfiles: uno o varios IDs de perfil (cuando el front envía "Todos", envía la lista de todos los IDs).
 /// </summary>
 public record ObtenerUsuariosPorPerfilYLugaresSolicitud(
-    Guid IdPerfil, // ID del perfil para filtrar usuarios
+    List<Guid> IdPerfiles, // Uno o varios IDs de perfil para filtrar usuarios
     Guid? IdCompania, // Opcional, si no viene se toma del token
     List<Guid> IdLugares // Lista de IDs de lugares para filtrar usuarios
 ) : ObtenerUsuariosPorLugaresSolicitud(IdCompania, IdLugares);

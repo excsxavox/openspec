@@ -170,6 +170,7 @@ public static class VentaEntidadBuilderHelper
             NombreConjunto = inmuebleRequest.NombreConjunto,
             NumeroManzana = inmuebleRequest.NumeroManzana,
             NumeroCasa = inmuebleRequest.NumeroCasa,
+            Numeracion = inmuebleRequest.Numeracion,
             AnioConstruccion = inmuebleRequest.AnioConstruccion,
             NumeroPisos = inmuebleRequest.NumeroPisos,
             DistanciaMarMetros = inmuebleRequest.DistanciaMarMetros,
@@ -200,6 +201,7 @@ public static class VentaEntidadBuilderHelper
         inmueble.NombreConjunto = request.NombreConjunto;
         inmueble.NumeroManzana = request.NumeroManzana;
         inmueble.NumeroCasa = request.NumeroCasa ?? string.Empty;
+        inmueble.Numeracion = request.Numeracion;
         inmueble.AnioConstruccion = request.AnioConstruccion;
         inmueble.NumeroPisos = request.NumeroPisos;
         inmueble.DistanciaMarMetros = request.DistanciaMarMetros;

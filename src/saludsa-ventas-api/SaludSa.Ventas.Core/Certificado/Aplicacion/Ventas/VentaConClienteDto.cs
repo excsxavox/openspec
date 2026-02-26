@@ -10,21 +10,33 @@ public record ClienteVentaDto(
     string? NumeroIdentificacion);
 
 /// <summary>
-/// DTO simple para vendedor en ventas pendientes
+/// DTO simple para vendedor en ventas pendientes.
+/// Incluye Usuario (correo electrónico) resuelto vía gRPC de Usuarios para detalle en reportes.
 /// </summary>
 public record VendedorVentaDto(
     Guid IdVendedor,
     string? NombreVendedor,
-    string? NumeroIdentificacion);
+    string? NumeroIdentificacion,
+    string? Usuario = null);
+
+/// <summary>
+/// DTO con datos de zonificación por jerarquía (zona y ruta completa)
+/// </summary>
+public record ZonificacionVentaDto(
+    Guid IdJerarquiaZona,
+    string? NombreJerarquiaZona,
+    string? JerarquiaZonificacion);
 
 /// <summary>
 /// DTO simple para lugar en ventas pendientes
+/// Incluye jerarquía de zonificación (ruta completa, ej. "Región > Zona > Agencia")
 /// </summary>
 public record LugarVentaDto(
     Guid IdLugar,
     string? NombreLugar,
     Guid IdJerarquiaZona,
-    string? NombreJerarquiaZona);
+    string? NombreJerarquiaZona,
+    string? JerarquiaZonificacion);
 
 /// <summary>
 /// DTO de venta con información de cliente para listados
@@ -56,7 +68,12 @@ public record VentaConClienteDto(
     decimal? MontoPago,           // Monto de la venta (desde Monto)
     Guid IdJerarquiaZona,         // ID de jerarquía de zona (mantenido para compatibilidad)
     string? NombreJerarquiaZona,  // Nombre de jerarquía de zona (mantenido para compatibilidad)
+    string? JerarquiaZonificacion, // Ruta completa de jerarquía (ej. "Región > Zona > Agencia")
+    ZonificacionVentaDto? Zonificacion, // Objeto con datos de zonificación por jerarquía (parámetro específico para el front)
     Guid IdLugar,                 // ID de lugar (mantenido para compatibilidad)
     string? NombreLugar,          // Nombre del lugar (mantenido para compatibilidad)
     LugarVentaDto? Lugar,         // Objeto completo del lugar
-    string? Sucursal);             // Nombre de la sucursal (alias de NombreLugar para compatibilidad con frontend)
+    string? Sucursal,              // Nombre de la sucursal (alias de NombreLugar para compatibilidad con frontend)
+    string? NumeroCertificado = null,   // Número de certificado del documento relacionado (para digitalización)
+    int CantidadDocumentos = 0,         // Cantidad de documentos asociados a la venta (para digitalización)
+    string Escaneado = "");             // Códigos CodigoDigitalizacion de la tabla Documentos de la venta, separados por coma (vacío si no hay)

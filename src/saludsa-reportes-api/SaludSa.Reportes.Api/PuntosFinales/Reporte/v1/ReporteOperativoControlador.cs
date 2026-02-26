@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.Contratos;
@@ -23,6 +24,16 @@ namespace Reportes.Api.PuntosFinales.Reporte.v1;
 [Produces("application/json")]
 public class ReporteOperativoControlador : ReporteBaseControlador
 {
+    /// <summary>
+    /// Opciones JSON para serializar filtros de exportación; deben coincidir con las usadas en ExportService al deserializar (camelCase y enums como string).
+    /// </summary>
+    private static readonly JsonSerializerOptions ExportarFiltrosJsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() },
+        AllowTrailingCommas = true
+    };
+
     private const string ReporteAlertas = "Alertas";
     private const string ReporteMovimientoAgencias = "MovimientoAgencias";
     private const string ReporteSiniestros = "Siniestros";
@@ -96,8 +107,8 @@ public class ReporteOperativoControlador : ReporteBaseControlador
         {
             if (request == null)
             {
-                _ = RegistradorAuditoria.RegistrarConsultaAsync(ReporteAlertas, null, null, null, ResultadoValidacionFallida, "El request es requerido", cancellationToken);
-                return this.BadRequest("El request es requerido");
+                _ = RegistradorAuditoria.RegistrarConsultaAsync(ReporteAlertas, null, null, null, ResultadoValidacionFallida, MensajeRequestRequerido, cancellationToken);
+                return this.BadRequest(MensajeRequestRequerido);
             }
 
             if (!ModelState.IsValid)
@@ -168,6 +179,12 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     {
         try
         {
+            if (request == null)
+            {
+                _ = RegistrarAuditoriaExportacionDesdeRequestAsync(CrearRequestAuditoriaValidacionFallida(ReporteAlertas, "null", null, null, MensajeRequestRequerido), cancellationToken);
+                return this.BadRequest(MensajeRequestRequerido);
+            }
+
             request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync("Alertas" + request.TipoReporte.ToString(), cancellationToken: cancellationToken) };
             LoggerEventGrid.Info("Exportación de reporte de alertas unificado iniciada", new Dictionary<string, string>
             {
@@ -583,7 +600,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
             request.TipoExportacion,
             request.NombreReporte,
             request.NombreArchivo,
-            JsonSerializer.SerializeToElement(filtrosEspecificos),
+            JsonSerializer.SerializeToElement(filtrosEspecificos, ExportarFiltrosJsonOptions),
             request.SponsorId,
             request.ColumnMappings);
 

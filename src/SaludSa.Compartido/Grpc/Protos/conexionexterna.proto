@@ -12,8 +12,17 @@ service ConexionExternaGrpc {
   // Obtiene los pagos e instalmentos de un contrato desde Affinity API
   rpc ObtenerPagosInstalmentos (ObtenerPagosInstalmentosRequest) returns (ObtenerPagosInstalmentosResponse);
   
+  // Obtiene los productos de requerimiento desde Affinity API
+  rpc ObtenerProductosRequerimiento (ObtenerProductosRequerimientoRequest) returns (ObtenerProductosRequerimientoResponse);
+  
+  // Genera un requerimiento en Affinity API
+  rpc GenerarRequerimiento (GenerarRequerimientoRequest) returns (GenerarRequerimientoResponse);
+  
   // Obtiene las cancelaciones de un cliente desde CustomerSupport API
   rpc ObtenerCancelacionesCustomerSupport (ObtenerCancelacionesCustomerSupportRequest) returns (ObtenerCancelacionesCustomerSupportResponse);
+
+  // Obtiene el nombre de archivo de digitalización por contract_id (API getFileName)
+  rpc ObtenerNombreArchivoDigitalizacion (ObtenerNombreArchivoDigitalizacionRequest) returns (ObtenerNombreArchivoDigitalizacionResponse);
 }
 
 // Solicitud para obtener dependientes
@@ -73,6 +82,55 @@ message InstalmentoDto {
   string installment_status_name = 8;
 }
 
+// Solicitud para obtener productos de requerimiento
+message ObtenerProductosRequerimientoRequest {
+  string id_compania = 1;
+  string identificacion = 2;
+}
+
+// Respuesta con lista de productos de requerimiento
+message ObtenerProductosRequerimientoResponse {
+  bool exito = 1 [json_name = "exito"];
+  string mensaje = 2 [json_name = "mensaje"];
+  repeated ProductoRequerimientoDto productos = 3 [json_name = "productos"];
+}
+
+// DTO que representa un producto de requerimiento
+message ProductoRequerimientoDto {
+  string plan = 1 [json_name = "plan"];
+  int32 client_id = 2 [json_name = "clientId"];
+  string start_date = 3 [json_name = "startDate"];
+  string end_date = 4 [json_name = "endDate"];
+  int32 contract_id = 5 [json_name = "contractId"];
+  string certificate_number = 6 [json_name = "certificateNumber"];
+}
+
+// Solicitud para generar un requerimiento
+message GenerarRequerimientoRequest {
+  string company_id = 1 [json_name = "companyId"];
+  string identificacion = 2 [json_name = "identificacion"];
+  string client_id = 3 [json_name = "clientId"];
+  string type_requirement_id = 4 [json_name = "typeRequirementId"];
+  string requester_type_id = 5 [json_name = "requesterTypeId"];
+  string contract_id = 6 [json_name = "contractId"];
+  string relationship_requester = 7 [json_name = "relationshipRequester"];
+  string requester_name = 8 [json_name = "requesterName"];
+  string contact_phone = 9 [json_name = "contactPhone"];
+  string observation = 10 [json_name = "observation"];
+}
+
+// Respuesta con datos del requerimiento generado
+message GenerarRequerimientoResponse {
+  bool exito = 1 [json_name = "exito"];
+  string mensaje = 2 [json_name = "mensaje"];
+  GenerarRequerimientoDto requerimiento = 3 [json_name = "requerimiento"];
+}
+
+// DTO que representa un requerimiento generado
+message GenerarRequerimientoDto {
+  int32 requirement_flow_event_id = 1 [json_name = "requirementFlowEventId"];
+}
+
 // Solicitud para obtener cancelaciones de CustomerSupport
 message ObtenerCancelacionesCustomerSupportRequest {
   string client_id = 1;
@@ -95,4 +153,16 @@ message CancelacionCustomerSupportDto {
   string event_date = 6;
   string reason = 7;
   string user = 8;
+}
+
+// Solicitud para obtener el nombre de archivo de digitalización (getFileName)
+message ObtenerNombreArchivoDigitalizacionRequest {
+  int32 contract_id = 1;
+}
+
+// Respuesta con solo el nombre del archivo de digitalización
+message ObtenerNombreArchivoDigitalizacionResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string nombre_archivo = 3;
 }

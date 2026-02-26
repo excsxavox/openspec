@@ -618,6 +618,63 @@ public class ExcelReporteBuilderPruebasUnitarias
         Assert.NotNull(bytes);
     }
 
+    [Fact]
+    public void AddLogo_ConArrayVacio_NoDeberiaAgregarLogo()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte");
+        builder.AddLogo(Array.Empty<byte>());
+        builder.AddTable(new List<DatoPruebaDto>());
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
+    public void AddMensajeSinDatos_SinLlamarAddTablePrimero_DeberiaManejarGracefully()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte");
+        builder.AddMensajeSinDatos("No hay datos disponibles");
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
+    public void Build_SinLlamarAddHeader_DeberiaRetornarExcelValido()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddTable(new List<DatoPruebaDto>());
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
+    [Fact]
+    public void AddMensajeSinDatos_ConMensajeVacio_DeberiaAgregarMensaje()
+    {
+        var (mockBlob, config) = CrearDependenciasMinimas();
+        var builder = new ExcelReporteBuilder(null, mockBlob.Object, config);
+
+        builder.AddHeader("Reporte");
+        builder.AddTable(new List<DatoPruebaDto>());
+        builder.AddMensajeSinDatos("");
+        var bytes = builder.Build();
+
+        Assert.NotNull(bytes);
+        Assert.True(bytes.Length > 0);
+    }
+
     /// <summary>
     /// DTO de prueba con atributos ExcelColumn para validar AddTable.
     /// </summary>

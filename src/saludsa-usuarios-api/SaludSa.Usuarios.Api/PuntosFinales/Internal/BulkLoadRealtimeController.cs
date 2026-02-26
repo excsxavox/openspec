@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 
@@ -12,19 +12,19 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Internal;
 public class BulkLoadRealtimeController : ControllerBase
 {
     private readonly IRealtimeNotificationService _notificationService;
-    private readonly ILogger<BulkLoadRealtimeController> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del controlador de notificaciones en tiempo real para carga masiva
     /// </summary>
     /// <param name="notificationService">Servicio de notificaciones en tiempo real</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public BulkLoadRealtimeController(
         IRealtimeNotificationService notificationService,
-        ILogger<BulkLoadRealtimeController> logger)
+        ILoggerPort loggerEventGrid)
     {
         _notificationService = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     [HttpPost("notify")]
@@ -32,12 +32,6 @@ public class BulkLoadRealtimeController : ControllerBase
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Notificación recibida: JobId={JobId}, Tipo={TipoEvento}", 
-                    notification.JobId, notification.TipoEvento);
-            }
-
             switch (notification.TipoEvento.ToLower())
             {
                 case "progreso":
@@ -68,7 +62,6 @@ public class BulkLoadRealtimeController : ControllerBase
                     break;
 
                 default:
-                    _logger.LogWarning("Tipo de evento no reconocido: {TipoEvento}", notification.TipoEvento);
                     return BadRequest(new { error = $"Tipo de evento no reconocido: {notification.TipoEvento}" });
             }
 
@@ -76,7 +69,7 @@ public class BulkLoadRealtimeController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al procesar notificación: JobId={JobId}", notification.JobId);
+            _loggerEventGrid.Error("Error al procesar notificación", ex);
             return StatusCode(500, new { error = "Error al procesar notificación" });
         }
     }

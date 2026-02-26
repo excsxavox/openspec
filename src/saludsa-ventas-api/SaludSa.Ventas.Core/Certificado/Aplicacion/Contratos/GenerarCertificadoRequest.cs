@@ -99,7 +99,28 @@ public record GenerarCertificadoRequest(
     /// Dirección del solicitante (contratante) para planes de bienes
     /// </summary>
     string? SolicitanteDireccion = null,
-    
+
+    /// <summary>
+    /// Dirección asegurada del inmueble (CallePrincipal, CalleSecundaria, Sector desde Ventas.Inmuebles).
+    /// Aplica solo para planes de bienes.
+    /// </summary>
+    string? DireccionAsegurada = null,
+
+    /// <summary>Calle principal del inmueble asegurado (para plantillas con variable por campo).</summary>
+    string? DireccionCallePrincipal = null,
+    /// <summary>Calle secundaria del inmueble asegurado.</summary>
+    string? DireccionCalleSecundaria = null,
+    /// <summary>Sector del inmueble asegurado.</summary>
+    string? DireccionSector = null,
+    /// <summary>Nombre del conjunto del inmueble asegurado.</summary>
+    string? DireccionNombreConjunto = null,
+    /// <summary>Número de manzana del inmueble asegurado.</summary>
+    string? DireccionNumeroManzana = null,
+    /// <summary>Número de casa del inmueble asegurado (o "S/N" si está vacío).</summary>
+    string? DireccionNumeroCasa = null,
+    /// <summary>Numeración del inmueble asegurado (campo 7 de dirección asegurada; "S/N" si está vacío).</summary>
+    string? DireccionNumeracion = null,
+
     /// <summary>
     /// Correo electrónico del solicitante (contratante)
     /// </summary>
@@ -209,5 +230,17 @@ public record GenerarCertificadoRequest(
     /// ID del contrato en Affinity.
     /// Se utilizará en el campo IdContratoAffinity de la tabla Documentos.
     /// </summary>
-    int? IdContratoAffinity = null
+    int? IdContratoAffinity = null,
+
+    /// <summary>
+    /// Razón social del interviniente (empresa/contratante). Procede de la tabla Interviniente.
+    /// Se usa para @prmEmpresa y @prmNombreEmpresa (Nombre de la compañía) en plantillas de certificado.
+    /// </summary>
+    string? RazonSocial = null,
+
+    /// <summary>
+    /// Giro de negocio del interviniente (empresas). Procede de la tabla Interviniente.
+    /// Se usa para @prmGiroNegocio en plantillas de certificado.
+    /// </summary>
+    string? GiroNegocio = null
 );

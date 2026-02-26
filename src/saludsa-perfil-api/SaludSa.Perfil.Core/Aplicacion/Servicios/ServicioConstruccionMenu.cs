@@ -7,12 +7,12 @@ namespace SaludSa.Perfil.Core.Aplicacion.Servicios;
 /// <summary>
 /// Servicio del dominio que construye el árbol de menú de forma recursiva
 /// </summary>
-public class ServicioConstruccionMenu
+public static class ServicioConstruccionMenu
 {
     /// <summary>
     /// Construye el árbol de menú de forma recursiva aplicando filtros del perfil
     /// </summary>
-    public List<MenuItemDto> ConstruirArbolRecursivo(
+    public static List<MenuItemDto> ConstruirArbolRecursivo(
         List<ComponenteMenuVO> componentes,
         List<PerfilComponenteUI> perfilComponentes)
     {
@@ -51,7 +51,7 @@ public class ServicioConstruccionMenu
     /// <summary>
     /// Construye un nodo del árbol de forma recursiva (Patrón Composite)
     /// </summary>
-    private MenuItemDto ConstruirNodo(
+    private static MenuItemDto ConstruirNodo(
         ComponenteMenuVO componente,
         Dictionary<Guid, List<ComponenteMenuVO>> hijosPorPadre,
         Dictionary<Guid, bool> visibilidadPorComponente)

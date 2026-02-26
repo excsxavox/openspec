@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Grpc.Core;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 // No importar el namespace SaludSa.Compartido.Grpc.ConexionExterna para evitar conflictos
 // El compilador usará automáticamente los tipos generados localmente (servidor) cuando se compila el .proto con GrpcServices="Server"
@@ -18,13 +20,23 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
 {
     private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
     private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
+    private const string CLAVE_LOG_ID_COMPANIA = "IdCompania";
+    private const string CLAVE_LOG_IDENTIFICACION = "Identificacion";
 
     private const string CLAVE_LOG_CLIENT_ID = "ClientId";
 
     private readonly IObtenerDependientesAffinityCasoDeUso _obtenerDependientesCasoDeUso;
     private readonly IObtenerPagosInstalmentosAffinityCasoDeUso _obtenerPagosInstalmentosCasoDeUso;
+    private readonly IObtenerProductosRequerimientoAffinityCasoDeUso _obtenerProductosRequerimientoCasoDeUso;
+    private readonly IGenerarRequerimientoAffinityCasoDeUso _generarRequerimientoCasoDeUso;
     private readonly IObtenerCancelacionesCustomerSupportCasoDeUso _obtenerCancelacionesCustomerSupportCasoDeUso;
+    private readonly IObtenerNombreArchivoDigitalizacionCasoDeUso _obtenerNombreArchivoDigitalizacionCasoDeUso;
     private readonly ILoggerPort _logger;
+
+    private static readonly JsonSerializerOptions OpcionesJsonDigitalizacion = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     /// <summary>
     /// Inicializa el servicio gRPC con los casos de uso necesarios
@@ -32,15 +44,24 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     public ConexionExternaServicioGrpc(
         IObtenerDependientesAffinityCasoDeUso obtenerDependientesCasoDeUso,
         IObtenerPagosInstalmentosAffinityCasoDeUso obtenerPagosInstalmentosCasoDeUso,
+        IObtenerProductosRequerimientoAffinityCasoDeUso obtenerProductosRequerimientoCasoDeUso,
+        IGenerarRequerimientoAffinityCasoDeUso generarRequerimientoCasoDeUso,
         IObtenerCancelacionesCustomerSupportCasoDeUso obtenerCancelacionesCustomerSupportCasoDeUso,
+        IObtenerNombreArchivoDigitalizacionCasoDeUso obtenerNombreArchivoDigitalizacionCasoDeUso,
         ILoggerPort logger)
     {
         _obtenerDependientesCasoDeUso = obtenerDependientesCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerDependientesCasoDeUso));
         _obtenerPagosInstalmentosCasoDeUso = obtenerPagosInstalmentosCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerPagosInstalmentosCasoDeUso));
+        _obtenerProductosRequerimientoCasoDeUso = obtenerProductosRequerimientoCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerProductosRequerimientoCasoDeUso));
+        _generarRequerimientoCasoDeUso = generarRequerimientoCasoDeUso ??
+            throw new ArgumentNullException(nameof(generarRequerimientoCasoDeUso));
         _obtenerCancelacionesCustomerSupportCasoDeUso = obtenerCancelacionesCustomerSupportCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerCancelacionesCustomerSupportCasoDeUso));
+        _obtenerNombreArchivoDigitalizacionCasoDeUso = obtenerNombreArchivoDigitalizacionCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerNombreArchivoDigitalizacionCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -171,6 +192,130 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     }
 
     /// <summary>
+    /// Obtiene los productos de requerimiento desde Affinity API
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoResponse> ObtenerProductosRequerimiento(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoRequest request,
+        ServerCallContext context)
+    {
+        _logger.Info(
+            "gRPC Handler: ObtenerProductosRequerimiento recibido",
+            new Dictionary<string, string>
+            {
+                { CLAVE_LOG_ID_COMPANIA, request.IdCompania },
+                { CLAVE_LOG_IDENTIFICACION, request.Identificacion }
+            });
+
+        try
+        {
+            var resultadoUseCase = await _obtenerProductosRequerimientoCasoDeUso.EjecutarAsync(
+                (request.IdCompania, request.Identificacion),
+                context.CancellationToken);
+            return MapearRespuestaProductosRequerimientoServidor(resultadoUseCase);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC ObtenerProductosRequerimiento",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_COMPANIA, request.IdCompania },
+                    { CLAVE_LOG_IDENTIFICACION, request.Identificacion }
+                });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener productos: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Genera un requerimiento en Affinity API
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.GenerarRequerimientoResponse> GenerarRequerimiento(
+        SaludSa.Compartido.Grpc.ConexionExterna.GenerarRequerimientoRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            // Validar todos los campos usando el helper
+            var erroresValidacion = GenerarRequerimientoValidacionHelper.ValidarTodo(
+                request,
+                out var companyId,
+                out var clientId,
+                out var typeRequirementId,
+                out var requesterTypeId,
+                out var contractId);
+
+            if (erroresValidacion.Count > 0)
+            {
+                // Retornar primer error o combinar todos los errores
+                var mensajeError = erroresValidacion.Count == 1
+                    ? erroresValidacion[0]
+                    : $"Errores de validación: {string.Join("; ", erroresValidacion)}";
+
+                return new SaludSa.Compartido.Grpc.ConexionExterna.GenerarRequerimientoResponse
+                {
+                    Exito = false,
+                    Mensaje = mensajeError
+                };
+            }
+
+            // Map gRPC request (strings) to Core DTO (with converted ints)
+            var solicitud = new GenerarRequerimientoAffinityRequest
+            {
+                CompanyId = companyId,
+                Identification = request.Identificacion,
+                ClientId = clientId,
+                TypeRequirementId = typeRequirementId,
+                RequesterTypeId = requesterTypeId,
+                ContractId = contractId,
+                RelationshipRequester = request.RelationshipRequester,
+                RequesterName = request.RequesterName,
+                ContactPhone = request.ContactPhone,
+                Observation = request.Observation ?? string.Empty
+            };
+
+            // Call use case
+            var requerimiento = await _generarRequerimientoCasoDeUso.EjecutarAsync(
+                solicitud,
+                context.CancellationToken);
+
+            if (requerimiento == null)
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.GenerarRequerimientoResponse
+                {
+                    Exito = false,
+                    Mensaje = "No se pudo generar el requerimiento"
+                };
+            }
+
+            // Build response
+            var response = new SaludSa.Compartido.Grpc.ConexionExterna.GenerarRequerimientoResponse
+            {
+                Exito = true,
+                Mensaje = "Requerimiento generado exitosamente",
+                Requerimiento = new SaludSa.Compartido.Grpc.ConexionExterna.GenerarRequerimientoDto
+                {
+                    RequirementFlowEventId = requerimiento.RequirementFlowEventId
+                }
+            };
+
+            return response;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC GenerarRequerimiento",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_ID_COMPANIA, request.CompanyId },
+                    { CLAVE_LOG_IDENTIFICACION, request.Identificacion }
+                });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al generar requerimiento: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
     /// Obtiene las cancelaciones de un cliente desde CustomerSupport API
     /// </summary>
     public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCancelacionesCustomerSupportResponse> ObtenerCancelacionesCustomerSupport(
@@ -223,6 +368,124 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener cancelaciones: {ex.Message}"));
         }
+    }
+
+    /// <summary>
+    /// Obtiene solo el nombre del archivo de digitalización para el contract_id indicado (API getFileName).
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerNombreArchivoDigitalizacionResponse> ObtenerNombreArchivoDigitalizacion(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerNombreArchivoDigitalizacionRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var resultado = await _obtenerNombreArchivoDigitalizacionCasoDeUso.EjecutarAsync(
+                request.ContractId,
+                context.CancellationToken);
+
+            var nombreArchivo = ExtraerNombreArchivoDeRespuesta(resultado);
+
+            if (nombreArchivo != null)
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerNombreArchivoDigitalizacionResponse
+                {
+                    Exito = true,
+                    Mensaje = "Nombre de archivo obtenido correctamente",
+                    NombreArchivo = nombreArchivo
+                };
+            }
+
+            var mensajeError = ObtenerMensajeErrorDeRespuesta(resultado);
+            return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerNombreArchivoDigitalizacionResponse
+            {
+                Exito = false,
+                Mensaje = mensajeError,
+                NombreArchivo = string.Empty
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Error en gRPC ObtenerNombreArchivoDigitalizacion", ex);
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener nombre de archivo: {ex.Message}"));
+        }
+    }
+
+    private static string? ExtraerNombreArchivoDeRespuesta(ResultadoObtenerNombreArchivoDigitalizacion resultado)
+    {
+        if (resultado.Contenido == null || resultado.Contenido.Length == 0)
+        {
+            return null;
+        }
+
+        var tipoContenido = resultado.TipoContenido ?? string.Empty;
+        var contenidoStr = System.Text.Encoding.UTF8.GetString(resultado.Contenido);
+
+        if (tipoContenido.Contains("application/json", StringComparison.OrdinalIgnoreCase))
+        {
+            var wrapper = JsonSerializer.Deserialize<RespuestaGetFileNameDigitalizacion>(
+                contenidoStr,
+                OpcionesJsonDigitalizacion);
+            if (wrapper != null && wrapper.Status && wrapper.Data != null)
+            {
+                return wrapper.Data.FileName ?? string.Empty;
+            }
+
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(contenidoStr) ? null : contenidoStr.Trim();
+    }
+
+    private static string ObtenerMensajeErrorDeRespuesta(ResultadoObtenerNombreArchivoDigitalizacion resultado)
+    {
+        if (resultado.Contenido == null || resultado.Contenido.Length == 0)
+        {
+            return "No se recibió respuesta del servicio de digitalización.";
+        }
+
+        var tipoContenido = resultado.TipoContenido ?? string.Empty;
+        var contenidoStr = System.Text.Encoding.UTF8.GetString(resultado.Contenido);
+
+        if (tipoContenido.Contains("application/json", StringComparison.OrdinalIgnoreCase))
+        {
+            var wrapper = JsonSerializer.Deserialize<RespuestaGetFileNameDigitalizacion>(
+                contenidoStr,
+                OpcionesJsonDigitalizacion);
+            if (wrapper?.Error != null)
+            {
+                return wrapper.Error.Message ?? wrapper.Message ?? "Error en el servicio de digitalización.";
+            }
+
+            return wrapper?.Message ?? "Error en el servicio de digitalización.";
+        }
+
+        return "Error en el servicio de digitalización.";
+    }
+
+    /// <summary>
+    /// Mapea el resultado del caso de uso (Core) a la respuesta gRPC del servidor.
+    /// </summary>
+    private static SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoResponse MapearRespuestaProductosRequerimientoServidor(
+        ObtenerProductosRequerimientoResultado resultado)
+    {
+        var response = new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoResponse
+        {
+            Exito = resultado.Exito,
+            Mensaje = resultado.Mensaje
+        };
+        foreach (var p in resultado.Productos)
+        {
+            response.Productos.Add(new SaludSa.Compartido.Grpc.ConexionExterna.ProductoRequerimientoDto
+            {
+                Plan = p.Plan,
+                ClientId = p.ClientId,
+                StartDate = p.StartDate,
+                EndDate = p.EndDate,
+                ContractId = p.ContractId,
+                CertificateNumber = p.CertificateNumber
+            });
+        }
+        return response;
     }
 #pragma warning restore CS0436
 }

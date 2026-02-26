@@ -120,6 +120,7 @@ public class ExportService : IExportService
         {
             var provider = ObtenerProveedorDatos<TRequest, TItem>(tipoReporte);
             var filtros = DeserializarFiltros<TRequest>(request.Filtros);
+
             var datos = await provider.ObtenerDatosAsync(filtros, cancellationToken);
 
             var (nombreSponsor, logo) = await ObtenerDatosSponsor(request, filtros, cancellationToken);
@@ -127,6 +128,7 @@ public class ExportService : IExportService
             var fechaHasta = ExtraerFechaHasta<TRequest>(filtros);
 
             var contexto = new ContextoConstruccionReporte(nombreSponsor, logo, fechaDesde, fechaHasta);
+
             var archivoBytes = await ConstruirReporteConBuilderAsync(
                 tipoReporte,
                 request,
@@ -138,7 +140,7 @@ public class ExportService : IExportService
         }
         catch (Exception ex)
         {
-            _logger?.Error($"Error al exportar reporte {tipoReporte}: {ex.Message}", ex);
+            _logger?.Error($"Error al exportar reporte {tipoReporte}: {ex.Message}", ex, new Dictionary<string, string> { { "TipoReporte", tipoReporte.ToString() }, { "Mensaje", ex.Message } });
 
             // Relanzar la excepción con contexto adicional sobre el tipo de reporte
             throw new InvalidOperationException(
@@ -211,7 +213,17 @@ public class ExportService : IExportService
 
         // Extraer y establecer filtros de productos, grupo de productos, plan y zonificación para la fila 5
         // Resuelve IDs a nombres usando tabla Lugares/JerarquiaZonas (IdAffinity) cuando el frontend solo envía códigos
+        _logger?.Info($"Extrayendo filtros productos/zonificación para {tipoReporte}", new Dictionary<string, string>
+        {
+            { "TipoReporte", tipoReporte.ToString() },
+            { "Paso", "4a_AntesExtraerFiltrosProductos" }
+        });
         var (grupoProductos, productos, plan, filtrosZonificacion) = await ExtraerFiltrosProductosYZonificacionAsync(request.Filtros, cancellationToken);
+        _logger?.Info($"Filtros extraídos para {tipoReporte}", new Dictionary<string, string>
+        {
+            { "TipoReporte", tipoReporte.ToString() },
+            { "Paso", "4b_DespuesExtraerFiltrosProductos" }
+        });
         builder.SetFiltrosProductosYZonificacion(grupoProductos, productos, plan, filtrosZonificacion);
 
         // Procesar columnas dinámicas si el tipo de reporte lo requiere
@@ -547,17 +559,6 @@ public class ExportService : IExportService
     }
 
     /// <summary>
-    /// Extrae los filtros de zonificación con sus nombres reales (Agencia, Región, Zona, etc.).
-    /// Prioridad: 1) filtrosDinamicos (agencia, region, zona, sucursal, provincia, ciudad), 2) propiedades en raíz.
-    /// Retorna lista vacía si no hay filtros de zonificación (no mostrar "Zonificación: Todos").
-    /// </summary>
-    private static List<(string Etiqueta, string Valor)> ExtraerFiltrosZonificacionConNombres(System.Text.Json.JsonElement filtros)
-    {
-        var conClaves = ExtraerFiltrosZonificacionConClaves(filtros);
-        return conClaves.Select(x => (x.Etiqueta, x.Valor)).ToList();
-    }
-
-    /// <summary>
     /// Extrae filtros de zonificación preservando la clave técnica para resolución vía Usuarios gRPC.
     /// </summary>
     private static List<(string Clave, string Etiqueta, string Valor)> ExtraerFiltrosZonificacionConClaves(System.Text.Json.JsonElement filtros)
@@ -578,15 +579,25 @@ public class ExportService : IExportService
     }
 
     /// <summary>
+    /// Nombre para mostrar en Excel cuando el filtro es sucursal (o variantes zona/sucursal, zona_sucursal, zonasucursal).
+    /// </summary>
+    private const string NombreFiltroSucursal = "Sucursal";
+
+    /// <summary>
     /// Mapea el nombre técnico del filtro al nombre para mostrar en Excel.
+    /// Cuando el front envía "Zona/sucursal" se muestra como "Sucursal".
     /// </summary>
     private static string ObtenerNombreFiltroParaMostrar(string clave)
     {
-        return clave.ToLowerInvariant() switch
+        var claveLower = clave.ToLowerInvariant();
+        return claveLower switch
         {
             "region" => "Región",
             "zona" => "Zona",
-            "sucursal" => "Sucursal",
+            "sucursal" => NombreFiltroSucursal,
+            "zona/sucursal" => NombreFiltroSucursal,
+            "zona_sucursal" => NombreFiltroSucursal,
+            "zonasucursal" => NombreFiltroSucursal,
             "agencia" => "Agencia",
             "provincia" => "Provincia",
             "ciudad" => "Ciudad",
@@ -602,24 +613,12 @@ public class ExportService : IExportService
 
     /// <summary>
     /// Claves conocidas de filtros de zonificación (para extraer de la raíz).
+    /// Incluye "zona/sucursal" (puede venir del front como Zona/sucursal; en Excel se muestra como Sucursal).
     /// </summary>
     private static readonly HashSet<string> ClavesZonificacion = new(StringComparer.OrdinalIgnoreCase)
     {
-        "region", "zona", "sucursal", "agencia", "provincia", "ciudad"
+        "region", "zona", "sucursal", "zona/sucursal", "zona_sucursal", "zonasucursal", "agencia", "provincia", "ciudad"
     };
-
-    private static void AgregarFiltrosZonificacionDesdeJson(
-        System.Text.Json.JsonElement elemento,
-        List<(string Etiqueta, string Valor)> resultado,
-        bool excluirEstándar = false)
-    {
-        var conClaves = new List<(string Clave, string Etiqueta, string Valor)>();
-        AgregarFiltrosZonificacionDesdeJsonConClaves(elemento, conClaves, excluirEstándar);
-        foreach (var (_, etiqueta, valor) in conClaves)
-        {
-            resultado.Add((etiqueta, valor));
-        }
-    }
 
     /// <summary>
     /// Extrae filtros de zonificación preservando la clave técnica para resolución de nombres.
@@ -633,7 +632,8 @@ public class ExportService : IExportService
         {
             "fechaDesde", "fechaHasta", "tipoFecha", ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS,
             ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", "vendedores", "tipoReporte", "tipoCancelacion",
-            "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres"
+            "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres",
+            "estado"  // No mostrar en Excel al descargar: el usuario no quiere ver el filtro Estado en el reporte exportado
         };
 
         foreach (var prop in elemento.EnumerateObject())

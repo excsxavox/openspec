@@ -13,13 +13,23 @@ public record ConsultarVentasRequest(
     Guid? IdInterviniente = null,  // Renombrado de IdPersona para mejor entendimiento de negocio
     string? IdCatEtapa = null,
     string? IdCatEstado = null,
+    IEnumerable<string>? IdsCatEstado = null, // Para filtrar por múltiples estados (ej. Activo, Anulado, Cancelado)
+    IEnumerable<string>? EstadosAffinity = null, // Filtro directo por EstadoAffinity (digitalización)
+    bool? SoloVentasConDocumentoConNumeroCertificado = null, // true = solo ventas con documento con NumeroCertificado
+    bool NoForzarEstadoCompletadoPorDefecto = false, // true = no aplicar "COMPLETADO" cuando es consulta por cliente sin estado (ej. digitalización)
     string? IdCatTipoVenta = null,
     Guid? IdVendedor = null,
+    IEnumerable<Guid>? IdsVendedores = null, // Filtro por múltiples vendedores (WHERE IdVendedor IN; ej. desde gRPC usuarios por lugares)
     int? IdGrupoProducto = null,
     int? IdProducto = null,
     int? IdPlan = null,
+    IEnumerable<int>? IdsGrupoProducto = null,
+    IEnumerable<int>? IdsProducto = null,
+    IEnumerable<int>? IdsPlan = null,
     Guid? IdJerarquiaZona = null,
+    IEnumerable<Guid>? IdsJerarquiaZona = null,
     Guid? IdLugar = null,
+    IEnumerable<Guid>? IdsLugares = null,
     decimal? MontoMinimo = null,
     decimal? MontoMaximo = null,
     DateTime? FechaCreacionDesde = null,

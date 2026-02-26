@@ -12,9 +12,19 @@ namespace SaludSa.Seguridad.Api.PruebasIntegracion;
 /// </summary>
 public class SeguridadWebApplicationFactory : WebApplicationFactory<Program>
 {
+    /// <summary>
+    /// Asegura que Data Protection no intente usar Azure (Key Vault/Blob) durante los tests.
+    /// Debe fijarse antes de que se construya el host para que la configuración lo recoja.
+    /// </summary>
+    static SeguridadWebApplicationFactory()
+    {
+        Environment.SetEnvironmentVariable("DataProtection__SkipAzure", "true", EnvironmentVariableTarget.Process);
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development");
+        // Entorno Testing para que DataProtectionService no exija Key Vault en CI (claves efímeras en memoria).
+        builder.UseEnvironment("Testing");
         builder.ConfigureAppConfiguration((_, config) =>
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
@@ -24,6 +34,7 @@ public class SeguridadWebApplicationFactory : WebApplicationFactory<Program>
                 ["DataProtection:BlobStorageConnectionString"] = string.Empty,
                 ["DataProtection:BlobStorageConnectionStringSecretName"] = string.Empty,
                 ["DataProtection:BlobStorageAccountName"] = string.Empty,
+                ["DataProtection:SkipAzure"] = "true",
                 ["ConnectionStrings:SeguridadDb"] = "Server=(localdb)\\mssqllocaldb;Database=TestSeguridad;Trusted_Connection=True;MultipleActiveResultSets=true",
                 ["Auditoria:ServicioOrigen"] = "SaludSa.Seguridad.Api.PruebasIntegracion"
             });

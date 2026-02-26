@@ -15,6 +15,13 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ConstruccionRequestServicio : IConstruccionRequestServicio
 {
+    /// <summary>
+    /// Inicializa una nueva instancia del servicio de construcción de request.
+    /// </summary>
+    public ConstruccionRequestServicio()
+    {
+    }
+
     public GenerarCertificadoRequest ConstruirRequestDesdeVenta(DatosRequestEnriquecidoDesdeVenta datos)
     {
         // Determinar qué datos usar para el solicitante (contratante)
@@ -28,7 +35,9 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         
         // Usar datos adicionales del asegurado y solicitante tal como vienen desde el caso de uso
         // No usar fallbacks - los datos deben obtenerse correctamente desde intervinientes
-        string? aseguradoNombresCompletos = datos.AseguradoNombresCompletos;
+        // Si asegurado/solicitante están vacíos pero hay razón social en el interviniente, se usa como fallback
+        string? aseguradoNombresCompletos = datos.AseguradoNombresCompletos
+            ?? (datos.DatosTitular?.RazonSocial);
         string? aseguradoEmail = datos.AseguradoEmail;
         string? aseguradoTelefono = datos.AseguradoTelefono;
         string? aseguradoCiudad = datos.AseguradoCiudad;
@@ -38,33 +47,43 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         // Para bienes: usar la identificación del asegurado (representante legal) en NumeroIdentificacion2
         // Para personas: usar la lógica existente (titular cuando contratante != titular, o interviniente facturación)
         string? numeroIdentificacion2EnPersonas = contratanteDiferenteTitular
-            ? datos.DatosTitular.NumeroIdentificacion
+            ? datos.DatosTitular?.NumeroIdentificacion
             : datos.IntervinienteFacturacion?.NumeroIdentificacion;
 
         string? numeroIdentificacion2 = esBienes && !string.IsNullOrWhiteSpace(datos.AseguradoIdentificacion)
             ? datos.AseguradoIdentificacion
             : numeroIdentificacion2EnPersonas;
-        
+
+        var nombreSolicitante = datosSolicitante.NombresCompletos ?? datosSolicitante.RazonSocial;
+
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa.HasValue ? (long?)datos.IdEmpresa.Value : null,
             idTipoCliente: datos.IdTipoCliente,
             idPlan: datos.Venta.IdPlan,
             idTipoPago: datos.IdTipoPago,
             IdGrupoProducto: datos.Venta.IdGrupoProducto,
-            NombresCompletos: datosSolicitante.NombresCompletos,
+            NombresCompletos: nombreSolicitante,
             SoloNombres: datosSolicitante.Nombres,
             SoloApellidos: datosSolicitante.Apellidos,
             NumeroIdentificacion: datosSolicitante.NumeroIdentificacion,
             TipoIdentificacion: datosSolicitante.TipoIdentificacion,
             TipoIdentificacion2: datosSolicitante.TipoIdentificacion2,
             NumeroIdentificacion2: numeroIdentificacion2,
-            FechaNacimiento: datosSolicitante.FechaNacimiento,
+            FechaNacimiento: datos.DatosTitular?.FechaNacimiento,
             AseguradoNombresCompletos: aseguradoNombresCompletos,
             AseguradoEmail: aseguradoEmail,
             AseguradoTelefono: aseguradoTelefono,
             AseguradoCiudad: aseguradoCiudad,
             SolicitanteDireccion: solicitanteDireccion,
             SolicitanteEmail: solicitanteEmail,
+            DireccionAsegurada: datos.DireccionAsegurada,
+            DireccionCallePrincipal: datos.DireccionCallePrincipal,
+            DireccionCalleSecundaria: datos.DireccionCalleSecundaria,
+            DireccionSector: datos.DireccionSector,
+            DireccionNombreConjunto: datos.DireccionNombreConjunto,
+            DireccionNumeroManzana: datos.DireccionNumeroManzana,
+            DireccionNumeroCasa: datos.DireccionNumeroCasa,
+            DireccionNumeracion: datos.DireccionNumeracion,
             NombrePlan: datos.NombrePlan,
             IsContentCovered: datos.IsContentCovered,
             IsStructureCovered: datos.IsStructureCovered,
@@ -83,7 +102,9 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             EsReimpresion: false,
             NumeroCertificado: datos.NumeroCertificado,
             IdVentas: datos.Request.IdVentas,
-            IdGeneradoPorUsuario: datos.IdGeneradoPorUsuario);
+            IdGeneradoPorUsuario: datos.IdGeneradoPorUsuario,
+            RazonSocial: datosSolicitante.RazonSocial,
+            GiroNegocio: datosSolicitante.GiroNegocio);
     }
 
     public GenerarCertificadoRequest ConstruirRequestConRegistro(DatosRequestEnriquecidoConRegistro datos)
@@ -108,40 +129,53 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         if (!contratanteDiferenteTitular)
         {
             if (string.IsNullOrWhiteSpace(aseguradoNombresCompletos))
-                aseguradoNombresCompletos = datosSolicitante.NombresCompletos;
-            
+                aseguradoNombresCompletos = datosSolicitante.NombresCompletos ?? datosSolicitante.RazonSocial;
+
             if (string.IsNullOrWhiteSpace(aseguradoEmail))
                 aseguradoEmail = datos.SolicitanteEmail;
-            
+
             // Teléfono y ciudad se pueden obtener del interviniente si está disponible
         }
-        
+        else if (string.IsNullOrWhiteSpace(aseguradoNombresCompletos))
+        {
+            aseguradoNombresCompletos = datos.DatosRegistro.DatosTitular?.RazonSocial;
+        }
+
         // Para bienes: usar la identificación del asegurado (representante legal) en NumeroIdentificacion2
         // Para personas: usar la lógica existente (interviniente facturación)
         string? numeroIdentificacion2 = esBienes && !string.IsNullOrWhiteSpace(datos.AseguradoIdentificacion)
             ? datos.AseguradoIdentificacion
             : datos.DatosRegistro.IntervinienteFacturacion?.NumeroIdentificacion;
 
+        var nombreSolicitanteConReg = datosSolicitante.NombresCompletos ?? datosSolicitante.RazonSocial;
         return new GenerarCertificadoRequest(
             idEmpresa: datos.IdEmpresa,
             idTipoCliente: datos.DatosRegistro.IdTipoCliente,
             idPlan: datos.Venta.IdPlan,
             idTipoPago: datos.DatosRegistro.IdTipoPago,
             IdGrupoProducto: datos.Venta.IdGrupoProducto,
-            NombresCompletos: datosSolicitante.NombresCompletos,
+            NombresCompletos: nombreSolicitanteConReg,
             SoloNombres: datosSolicitante.Nombres,
             SoloApellidos: datosSolicitante.Apellidos,
             NumeroIdentificacion: datosSolicitante.NumeroIdentificacion,
             TipoIdentificacion: datosSolicitante.TipoIdentificacion,
             TipoIdentificacion2: datosSolicitante.TipoIdentificacion2,
             NumeroIdentificacion2: numeroIdentificacion2,
-            FechaNacimiento: datosSolicitante.FechaNacimiento,
+            FechaNacimiento: datos.DatosRegistro.DatosTitular?.FechaNacimiento,
             AseguradoNombresCompletos: aseguradoNombresCompletos,
             AseguradoEmail: aseguradoEmail,
             AseguradoTelefono: aseguradoTelefono,
             AseguradoCiudad: aseguradoCiudad,
             SolicitanteDireccion: datos.SolicitanteDireccion,
             SolicitanteEmail: datos.SolicitanteEmail,
+            DireccionAsegurada: datos.DireccionAsegurada,
+            DireccionCallePrincipal: datos.DireccionCallePrincipal,
+            DireccionCalleSecundaria: datos.DireccionCalleSecundaria,
+            DireccionSector: datos.DireccionSector,
+            DireccionNombreConjunto: datos.DireccionNombreConjunto,
+            DireccionNumeroManzana: datos.DireccionNumeroManzana,
+            DireccionNumeroCasa: datos.DireccionNumeroCasa,
+            DireccionNumeracion: datos.DireccionNumeracion,
             NombrePlan: datos.PlanNombre,
             IsContentCovered: datos.IsContentCovered,
             IsStructureCovered: datos.IsStructureCovered,
@@ -163,7 +197,9 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             IdGeneradoPorUsuario: datos.IdUsuario,
             IdContratoAffinity: datos.IdContratoAffinity.HasValue && datos.IdContratoAffinity.Value <= int.MaxValue && datos.IdContratoAffinity.Value >= int.MinValue 
                 ? (int?)datos.IdContratoAffinity.Value 
-                : null);
+                : null,
+            RazonSocial: datosSolicitante.RazonSocial,
+            GiroNegocio: datosSolicitante.GiroNegocio);
     }
 
     public object ConstruirRequestRegistrarPersona(DatosRequestRegistrarPersona datos)
@@ -212,6 +248,8 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
 
     public object ConstruirRequestRegistrarPropiedad(DatosRequestRegistrarPropiedad datos)
     {
+        var numeracionInmueble = ObtenerNumeracionONumeroCasa(datos.Inmueble);
+
         var sucursal = new
         {
             ciudadId = datos.CiudadIdAffinity,
@@ -221,7 +259,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             callePrincipal = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
             calleSecundaria = !string.IsNullOrWhiteSpace(datos.Inmueble.CalleSecundaria) ? datos.Inmueble.CalleSecundaria : null,
             sector = !string.IsNullOrWhiteSpace(datos.Inmueble.Sector) ? datos.Inmueble.Sector : null,
-            numeracion = !string.IsNullOrWhiteSpace(datos.Inmueble.NumeroCasa) ? datos.Inmueble.NumeroCasa : null,
+            numeracion = numeracionInmueble,
             informacionAdicional = ConstruirInformacionAdicionalInmueble(datos.Inmueble),
             // Materiales de estructura hardcodeados por ahora
             materialesEstructura = MaterialesEstructuraAffinity.MaterialesPorDefecto
@@ -255,7 +293,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             telefono = datos.Telefono,
             tipoTelefonoId = datos.TipoTelefonoId,
             callesPrincipales = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
-            numeracion = !string.IsNullOrWhiteSpace(datos.Inmueble.NumeroCasa) ? datos.Inmueble.NumeroCasa : null,
+            numeracion = numeracionInmueble,
             facturacion = datos.DatosFacturacion != null ? new
             {
                 codigoIdentificacion = datos.DatosFacturacion.CodigoIdentificacion,
@@ -270,6 +308,19 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             } : (object?)null,
             sucursales = new[] { sucursal }
         };
+    }
+
+    /// <summary>
+    /// Obtiene la numeración del inmueble: prioriza Numeracion y, si está vacía, usa NumeroCasa; null si ambas están vacías.
+    /// </summary>
+    private static string? ObtenerNumeracionONumeroCasa(Inmueble inmueble)
+    {
+        if (!string.IsNullOrWhiteSpace(inmueble.Numeracion))
+        {
+            return inmueble.Numeracion;
+        }
+
+        return !string.IsNullOrWhiteSpace(inmueble.NumeroCasa) ? inmueble.NumeroCasa : null;
     }
 
     private static string? ConstruirInformacionAdicionalInmueble(Inmueble inmueble)

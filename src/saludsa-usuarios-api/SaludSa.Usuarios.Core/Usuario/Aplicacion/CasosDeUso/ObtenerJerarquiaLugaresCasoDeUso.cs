@@ -1,4 +1,5 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
@@ -10,38 +11,50 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// Caso de uso para obtener la jerarquía de lugares de un tenant (relación de negocio) usando el patrón Composite
 /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
 /// </summary>
-public class ObtenerJerarquiaLugaresCasoDeUso
+public class ObtenerJerarquiaLugaresCasoDeUso : IObtenerJerarquiaLugaresCasoDeUso
 {
     private readonly IServicioJerarquiaLugar _servicioJerarquiaLugar;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
-    private readonly ObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
+    private readonly IObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
+    private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
+    private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
+    private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
+    private readonly ILugarRepositorio _lugarRepositorio;
 
     /// <summary>
     /// Constructor del caso de uso para obtener jerarquía de lugares
     /// </summary>
-    /// <param name="servicioJerarquiaLugar">Servicio para construcción de jerarquía de lugares</param>
-    /// <param name="companiaNegocioRepositorio">Repositorio para acceso a relaciones compañía-negocio</param>
-    /// <param name="obtenerJerarquiaZonasCasoDeUso">Caso de uso para obtener jerarquía de zonas</param>
     public ObtenerJerarquiaLugaresCasoDeUso(
         IServicioJerarquiaLugar servicioJerarquiaLugar,
         ICompaniaNegocioRepositorio companiaNegocioRepositorio,
-        ObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso)
+        IObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso,
+        IUsuarioLugarRepositorio usuarioLugarRepositorio,
+        IUsuarioZonaRepositorio usuarioZonaRepositorio,
+        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
+        ILugarRepositorio lugarRepositorio)
     {
-        _servicioJerarquiaLugar = servicioJerarquiaLugar;
-        _companiaNegocioRepositorio = companiaNegocioRepositorio;
-        _obtenerJerarquiaZonasCasoDeUso = obtenerJerarquiaZonasCasoDeUso;
+        _servicioJerarquiaLugar = servicioJerarquiaLugar ?? throw new ArgumentNullException(nameof(servicioJerarquiaLugar));
+        _companiaNegocioRepositorio = companiaNegocioRepositorio ?? throw new ArgumentNullException(nameof(companiaNegocioRepositorio));
+        _obtenerJerarquiaZonasCasoDeUso = obtenerJerarquiaZonasCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerJerarquiaZonasCasoDeUso));
+        _usuarioLugarRepositorio = usuarioLugarRepositorio ?? throw new ArgumentNullException(nameof(usuarioLugarRepositorio));
+        _usuarioZonaRepositorio = usuarioZonaRepositorio ?? throw new ArgumentNullException(nameof(usuarioZonaRepositorio));
+        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
+        _lugarRepositorio = lugarRepositorio ?? throw new ArgumentNullException(nameof(lugarRepositorio));
     }
 
     /// <summary>
-    /// Ejecuta el caso de uso para obtener la jerarquía completa de lugares de un tenant
+    /// Ejecuta el caso de uso para obtener la jerarquía de lugares de un tenant.
+    /// Si idUsuario tiene valor, solo se devuelven los lugares del usuario (UsuarioLugar) y sus hijos.
     /// </summary>
     /// <param name="idCompania">ID del tenant (IdTenant de CompaniaNegocio)</param>
+    /// <param name="idUsuario">Opcional: si tiene valor, se filtra a solo mi lugar y sus hijos</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Respuesta con la jerarquía completa de lugares y zonas</returns>
+    /// <returns>Respuesta con la jerarquía de lugares y zonas</returns>
     /// <exception cref="ArgumentException">Si el ID del tenant es inválido</exception>
     /// <exception cref="EntidadNoEncontradaException">Si no se encuentran lugares para la compañía</exception>
     public async Task<JerarquiaLugaresRespuesta> EjecutarAsync(
-        Guid idCompania, // NOTA: Ahora representa IdTenant de CompaniaNegocio
+        Guid idCompania,
+        Guid? idUsuario = null,
         CancellationToken cancellationToken = default)
     {
         if (idCompania == Guid.Empty)
@@ -51,22 +64,11 @@ public class ObtenerJerarquiaLugaresCasoDeUso
 
         try
         {
-            // Construir la jerarquía de lugares usando el servicio de dominio
-            var componentesLugar = await _servicioJerarquiaLugar.ConstruirJerarquiaPorCompaniaAsync(
-                idCompania,
-                cancellationToken);
+            var lugaresDto = idUsuario.HasValue && idUsuario.Value != Guid.Empty
+                ? await ObtenerLugaresFiltradosPorUsuarioAsync(idUsuario.Value, cancellationToken)
+                : await ObtenerJerarquiaCompletaCompaniaAsync(idCompania, cancellationToken);
 
-            // Mapear componentes a DTOs con estructura anidada
-            var lugaresDto = componentesLugar
-                .Select(c => MapearComponenteADto(c))
-                .ToList();
-
-            // Obtener jerarquía de zonas
-            var jerarquiaZonasRespuesta = await _obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(
-                idCompania,
-                cancellationToken);
-
-            // Obtener IdAffinity de CompaniaNegocio
+            var jerarquiaZonasRespuesta = await _obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
             var companiaNegocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
             var idAffinity = companiaNegocio?.IdAffinity;
 
@@ -80,6 +82,69 @@ public class ObtenerJerarquiaLugaresCasoDeUso
         catch (InvalidOperationException)
         {
             throw new EntidadNoEncontradaException("Lugares", $"No se encontraron lugares para la compañía {idCompania}");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene la jerarquía de lugares filtrada por el usuario (sus lugares y zonificación).
+    /// </summary>
+    private async Task<List<JerarquiaLugarDto>> ObtenerLugaresFiltradosPorUsuarioAsync(Guid idUsuario, CancellationToken cancellationToken)
+    {
+        var usuarioLugares = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
+        if (usuarioLugares == null || usuarioLugares.Count == 0)
+            return new List<JerarquiaLugarDto>();
+
+        var idsZonasVisibles = await ObtenerIdsZonasVisiblesUsuarioAsync(idUsuario, cancellationToken);
+        var idsLugares = usuarioLugares.Select(ul => ul.IdLugar).ToList();
+        var lista = new List<JerarquiaLugarDto>();
+
+        foreach (var idLugar in idsLugares)
+        {
+            var lugar = await _lugarRepositorio.ObtenerPorIdAsync(idLugar, cancellationToken);
+            if (lugar == null)
+                continue;
+            if (idsZonasVisibles != null && idsZonasVisibles.Count > 0 && !idsZonasVisibles.Contains(lugar.IdZona))
+                continue;
+            var componente = await _servicioJerarquiaLugar.ConstruirJerarquiaDesdeLugarAsync(idLugar, cancellationToken);
+            lista.Add(MapearComponenteADto(componente));
+        }
+
+        return lista;
+    }
+
+    /// <summary>
+    /// Obtiene la jerarquía completa de lugares de la compañía.
+    /// </summary>
+    private async Task<List<JerarquiaLugarDto>> ObtenerJerarquiaCompletaCompaniaAsync(Guid idCompania, CancellationToken cancellationToken)
+    {
+        var componentesLugar = await _servicioJerarquiaLugar.ConstruirJerarquiaPorCompaniaAsync(idCompania, cancellationToken);
+        return componentesLugar.Select(c => MapearComponenteADto(c)).ToList();
+    }
+
+    /// <summary>
+    /// Obtiene los IDs de zonas que el usuario puede ver (su zona + zonas hijas en la jerarquía).
+    /// Si no tiene UsuarioZona, devuelve lista vacía.
+    /// </summary>
+    private async Task<HashSet<Guid>> ObtenerIdsZonasVisiblesUsuarioAsync(Guid idUsuario, CancellationToken cancellationToken)
+    {
+        var usuarioZona = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
+        if (usuarioZona == null)
+            return new HashSet<Guid>();
+
+        var ids = new HashSet<Guid> { usuarioZona.IdZona };
+        await AgregarIdsZonasDescendientesAsync(usuarioZona.IdZona, ids, cancellationToken);
+        return ids;
+    }
+
+    private async Task AgregarIdsZonasDescendientesAsync(Guid idZonaPadre, HashSet<Guid> acumulado, CancellationToken cancellationToken)
+    {
+        var hijos = await _jerarquiaZonaRepositorio.ObtenerHijosAsync(idZonaPadre, cancellationToken);
+        if (hijos == null || hijos.Count == 0)
+            return;
+        acumulado.UnionWith(hijos.Select(h => h.IdZona));
+        foreach (var h in hijos)
+        {
+            await AgregarIdsZonasDescendientesAsync(h.IdZona, acumulado, cancellationToken);
         }
     }
 

@@ -81,8 +81,7 @@ public class ConsultarTotalesCasoDeUso
                 { "Planes", request?.Planes != null ? string.Join(",", request.Planes) : "null" },
                 { "Sponsors", request?.Sponsors != null ? string.Join(",", request.Sponsors) : "null" },
                 { "Vendedores", request?.Vendedores != null ? string.Join(",", request.Vendedores) : "null" },
-                { "Mensaje", ex.Message },
-                { "InnerException", ex.InnerException?.Message ?? "null" }
+                { "Mensaje", ex.Message }
             };
             _loggerEventGrid.Error("Error al consultar Reporte Total - ConsultarTotalesCasoDeUso", ex, propsError);
             throw new InvalidOperationException($"Error al consultar Reporte Total. FechaDesde: {request?.FechaDesde}, FechaHasta: {request?.FechaHasta}, Página: {pagina}, TamañoPágina: {tamanoPagina}. Ver excepción interna para más detalles.", ex);

@@ -11,6 +11,8 @@ namespace SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 /// </summary>
 public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
 {
+    private static readonly string[] SqlDatabaseScope = new[] { "https://database.windows.net/.default" };
+
     private readonly FabricConnectionOptions _options;
     private readonly TokenCredential? _tokenCredential;
     private readonly string _connectionString;
@@ -91,7 +93,7 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
         {
             // Obtener token de Azure AD con el scope correcto para Fabric/SQL
             // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
-            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
+            var tokenRequestContext = new TokenRequestContext(SqlDatabaseScope);
             var token = await _tokenCredential.GetTokenAsync(tokenRequestContext, cancellationToken);
 
             // Crear conexión SQL
@@ -125,7 +127,7 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
         {
             // Obtener token de Azure AD con el scope correcto para Fabric/SQL
             // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
-            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
+            var tokenRequestContext = new TokenRequestContext(SqlDatabaseScope);
             var token = _tokenCredential.GetToken(tokenRequestContext, CancellationToken.None);
 
             // Crear conexión SQL

@@ -132,7 +132,7 @@ public class CompaniaNegocio : EntidadAuditable
     /// <summary>
     /// Desactiva la relación de negocio
     /// </summary>
-    public void Desactivar(string usuarioAuditoria)
+    public new void Desactivar(string usuarioAuditoria)
     {
         MarcarEliminacion(usuarioAuditoria);
     }

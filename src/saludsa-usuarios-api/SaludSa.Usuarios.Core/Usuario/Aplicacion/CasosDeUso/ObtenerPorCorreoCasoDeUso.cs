@@ -1,29 +1,24 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Excepciones;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para obtener un usuario por correo (usado por Autenticación)
 /// </summary>
-public class ObtenerPorCorreoCasoDeUso
+public class ObtenerPorCorreoCasoDeUso : IObtenerPorCorreoCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
-    private readonly ILogger<ObtenerPorCorreoCasoDeUso> _logger;
 
     /// <summary>
     /// Constructor del caso de uso para obtener usuario por correo
     /// </summary>
     /// <param name="usuarioRepositorio">Repositorio para acceso a usuarios</param>
-    /// <param name="logger">Logger para registro de eventos</param>
-    public ObtenerPorCorreoCasoDeUso(
-        IUsuarioRepositorio usuarioRepositorio,
-        ILogger<ObtenerPorCorreoCasoDeUso> logger)
+    public ObtenerPorCorreoCasoDeUso(IUsuarioRepositorio usuarioRepositorio)
     {
-        _usuarioRepositorio = usuarioRepositorio;
-        _logger = logger;
+        _usuarioRepositorio = usuarioRepositorio ?? throw new ArgumentNullException(nameof(usuarioRepositorio));
     }
 
     /// <summary>
@@ -46,20 +41,11 @@ public class ObtenerPorCorreoCasoDeUso
 
         if (usuario == null)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Usuario no encontrado con correo: {Correo}", correo);
-            }
             throw new UsuarioNoEncontradoException(correo);
         }
 
         if (!usuario.Activo)
         {
-            var idUsuario = usuario.IdUsuario;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Usuario encontrado pero está inactivo: {IdUsuario}", idUsuario);
-            }
             throw new ValidacionDominioException("El usuario no está activo");
         }
 

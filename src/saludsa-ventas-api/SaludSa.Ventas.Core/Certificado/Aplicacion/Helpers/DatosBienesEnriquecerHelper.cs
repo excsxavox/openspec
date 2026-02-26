@@ -3,6 +3,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 
@@ -37,7 +38,7 @@ public static class DatosBienesEnriquecerHelper
         IIntervinienteRepositorio IntervinienteRepositorio);
 
     /// <summary>
-    /// Obtiene los datos del contratante y representante legal cuando el plan es de bienes
+    /// Obtiene los datos del contratante y representante legal cuando el plan es de bienes.
     /// </summary>
     public static async Task<DatosBienesResult> ObtenerDatosBienesAsync(
         Venta venta,
@@ -45,7 +46,7 @@ public static class DatosBienesEnriquecerHelper
         Func<string, CancellationToken, Task<Guid?>> obtenerGuidTipoContactoAsync,
         Func<string?, CancellationToken, Task<string?>>? obtenerNombreCiudadAsync,
         ILoggerPort loggerEventGrid,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(venta);
         ArgumentNullException.ThrowIfNull(repositorios);
@@ -57,16 +58,26 @@ public static class DatosBienesEnriquecerHelper
             return new DatosBienesResult(null, null, null, null, null, null, null, null);
         }
 
-        var (solicitanteDireccion, solicitanteEmail, aseguradoCiudad) = await ObtenerDatosIntervinienteContratanteAsync(
+        var (solicitanteDireccion, solicitanteEmail, aseguradoCiudad, telefonoInterviniente) = await ObtenerDatosIntervinienteContratanteAsync(
             venta, repositorios.ClienteRepositorio, repositorios.IntervinienteRepositorio, obtenerNombreCiudadAsync, loggerEventGrid, cancellationToken);
         var (aseguradoNombresCompletos, aseguradoEmail, aseguradoTelefono, aseguradoIdentificacion) = await ObtenerDatosRepresentanteLegalAsync(
             venta, repositorios.ContactoRepositorio, obtenerGuidTipoContactoAsync, loggerEventGrid, cancellationToken);
+        // Si el contacto REPRESENTANTE_LEGAL no tiene teléfono, usar el del interviniente (Clientes.Intervinientes.Telefono/Celular)
+        var telefonoParaCertificado = !string.IsNullOrWhiteSpace(aseguradoTelefono) ? aseguradoTelefono : telefonoInterviniente;
+        // Si sigue vacío, tomar el primer teléfono de cualquier contacto del cliente contratante (Clientes.Contactos)
+        if (string.IsNullOrWhiteSpace(telefonoParaCertificado))
+        {
+            telefonoParaCertificado = await ObtenerPrimerTelefonoDesdeContactosClienteAsync(
+                venta.IdClienteTipoContratante,
+                repositorios.ContactoRepositorio,
+                cancellationToken);
+        }
 
         return new DatosBienesResult(
             null, // datosContratante se obtiene en el caso de uso usando el servicio
             aseguradoNombresCompletos,
             aseguradoEmail,
-            aseguradoTelefono,
+            telefonoParaCertificado,
             aseguradoCiudad,
             aseguradoIdentificacion,
             solicitanteDireccion,
@@ -74,9 +85,9 @@ public static class DatosBienesEnriquecerHelper
     }
 
     /// <summary>
-    /// Obtiene la dirección, email y ciudad del interviniente del contratante
+    /// Obtiene la dirección, email, ciudad y teléfono del interviniente del contratante (tabla Clientes.Intervinientes).
     /// </summary>
-    private static async Task<(string? direccion, string? email, string? ciudad)> ObtenerDatosIntervinienteContratanteAsync(
+    private static async Task<(string? direccion, string? email, string? ciudad, string? telefono)> ObtenerDatosIntervinienteContratanteAsync(
         Venta venta,
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
@@ -97,15 +108,21 @@ public static class DatosBienesEnriquecerHelper
                     { "ClienteContratanteEsNull", (clienteContratante == null).ToString() },
                     { "IdIntervinientes", clienteContratante?.IdIntervinientes.ToString() ?? "null" }
                 });
-            return (null, null, null);
+            return (null, null, null, null);
         }
 
         var intervinienteContratante = await intervinienteRepositorio.ObtenerPorIdAsync(clienteContratante.IdIntervinientes, cancellationToken);
         
         if (intervinienteContratante == null)
         {
-            return (null, null, null);
+            return (null, null, null, null);
         }
+
+        var telefonoRaw = !string.IsNullOrWhiteSpace(intervinienteContratante.Telefono)
+            ? intervinienteContratante.Telefono
+            : intervinienteContratante.Celular;
+        var telefono = TelefonosJsonHelper.ObtenerPrimerTelefono(telefonoRaw)
+            ?? (string.IsNullOrWhiteSpace(telefonoRaw) ? null : telefonoRaw.Trim());
 
         // Obtener nombre de ciudad desde catálogo si está disponible
         string? nombreCiudad = null;
@@ -128,16 +145,7 @@ public static class DatosBienesEnriquecerHelper
             }
         }
 
-        loggerEventGrid.Info(
-            "Datos del interviniente contratante obtenidos",
-            new Dictionary<string, string>
-            {
-                { "SolicitanteDireccion", intervinienteContratante.Direccion ?? "null" },
-                { "SolicitanteEmail", intervinienteContratante.CorreoElectronico ?? "null" },
-                { "AseguradoCiudad", nombreCiudad ?? "null" },
-                { ClaveLoggingIdVentas, venta.IdVentas.ToString() }
-            });
-        return (intervinienteContratante.Direccion, intervinienteContratante.CorreoElectronico, nombreCiudad);
+        return (intervinienteContratante.Direccion, intervinienteContratante.CorreoElectronico, nombreCiudad, telefono);
     }
 
     /// <summary>
@@ -214,17 +222,42 @@ public static class DatosBienesEnriquecerHelper
         }
 
         var nombresCompletos = ContactoHelper.ConstruirNombreCompletoDesdeContacto(contactoRepresentanteLegal);
+        var aseguradoTelefono = TelefonosJsonHelper.ObtenerPrimerTelefono(contactoRepresentanteLegal.Telefonos);
         loggerEventGrid.Info(
             "Datos del representante legal obtenidos",
             new Dictionary<string, string>
             {
                 { "AseguradoNombresCompletos", nombresCompletos ?? "null" },
                 { "AseguradoEmail", contactoRepresentanteLegal.Correo ?? "null" },
-                { "AseguradoTelefono", contactoRepresentanteLegal.Telefonos ?? "null" },
+                { "AseguradoTelefono", aseguradoTelefono ?? "null" },
                 { "AseguradoIdentificacion", contactoRepresentanteLegal.Identificacion ?? "null" },
                 { ClaveLoggingIdVentas, venta.IdVentas.ToString() }
             });
-        
-        return (nombresCompletos, contactoRepresentanteLegal.Correo, contactoRepresentanteLegal.Telefonos, contactoRepresentanteLegal.Identificacion);
+
+        return (nombresCompletos, contactoRepresentanteLegal.Correo, aseguradoTelefono, contactoRepresentanteLegal.Identificacion);
+    }
+
+    /// <summary>
+    /// Obtiene el primer teléfono disponible de cualquier contacto del cliente (tabla Clientes.Contactos).
+    /// Se usa como fallback cuando el representante legal y el interviniente no tienen teléfono.
+    /// </summary>
+    private static async Task<string?> ObtenerPrimerTelefonoDesdeContactosClienteAsync(
+        Guid idCliente,
+        IContactoRepositorio contactoRepositorio,
+        CancellationToken cancellationToken)
+    {
+        var contactos = await contactoRepositorio.ConsultarTodosAsync(
+            idCliente,
+            new ConsultarContactosFiltros(),
+            cancellationToken);
+        if (contactos == null)
+            return null;
+        foreach (var c in contactos)
+        {
+            var tel = TelefonosJsonHelper.ObtenerPrimerTelefono(c.Telefonos);
+            if (!string.IsNullOrWhiteSpace(tel))
+                return tel;
+        }
+        return null;
     }
 }

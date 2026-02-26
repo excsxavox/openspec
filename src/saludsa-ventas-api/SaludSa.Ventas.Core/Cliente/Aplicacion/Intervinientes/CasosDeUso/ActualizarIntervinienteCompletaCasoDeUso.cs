@@ -581,14 +581,14 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         return Resultado<ClienteDto>.Exito(new ClienteDto(
             IdClientes: cliente.IdClientes,
             IdIntervinientes: cliente.IdIntervinientes,
-            IdCatGenero: cliente.IdCatGenero,
-            IdCatEstadoCivil: cliente.IdCatEstadoCivil,
-            IdCatNacionalidad: cliente.IdCatNacionalidad,
-            IdCatProvinciaNacimiento: cliente.IdCatProvinciaNacimiento,
+            IdCatGenero: cliente.IdCatGenero ?? string.Empty,
+            IdCatEstadoCivil: cliente.IdCatEstadoCivil ?? string.Empty,
+            IdCatNacionalidad: cliente.IdCatNacionalidad ?? string.Empty,
+            IdCatProvinciaNacimiento: cliente.IdCatProvinciaNacimiento ?? string.Empty,
             FechaNacimiento: cliente.FechaNacimiento,
-            IdCatProvinciaResidencia: cliente.IdCatProvinciaResidencia,
-            IdCatCiudadResidencia: cliente.IdCatCiudadResidencia,
-            IdCatOcupacion: cliente.IdCatOcupacion,
+            IdCatProvinciaResidencia: cliente.IdCatProvinciaResidencia ?? string.Empty,
+            IdCatCiudadResidencia: cliente.IdCatCiudadResidencia ?? string.Empty,
+            IdCatOcupacion: cliente.IdCatOcupacion ?? string.Empty,
             NombreEmpresaTrabajo: cliente.NombreEmpresaTrabajo,
             IdCatProvinciaTrabajo: cliente.IdCatProvinciaTrabajo,
             IdCatCiudadTrabajo: cliente.IdCatCiudadTrabajo,
@@ -670,17 +670,40 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             return Resultado<ContactoDto>.Fallo(validacion);
         }
 
-        var configuracion = new Contacto.ContactoConfiguracion
+        var identificacion = request.Identificacion?.Trim() ?? string.Empty;
+
+        // Evitar duplicado por índice único (IdClientes + Identificacion): si ya existe, actualizar
+        var contactoExistente = await _unidadTrabajo.Contactos
+            .FirstOrDefaultAsync(
+                c => c.IdClientes == idClientes && c.Identificacion == identificacion,
+                cancellationToken);
+
+        if (contactoExistente != null)
+        {
+            var configuracion = new Contacto.ContactoConfiguracion
+            {
+                IdCatTipoContacto = request.IdCatTipoContacto ?? string.Empty,
+                Identificacion = identificacion,
+                Nombres = request.Nombres ?? string.Empty,
+                Apellidos = request.Apellidos ?? string.Empty,
+                Correo = request.Correo ?? string.Empty,
+                Telefonos = request.Telefonos ?? string.Empty
+            };
+            contactoExistente.Actualizar(configuracion, usuarioAuditoria);
+            return MapearContactoADto(contactoExistente);
+        }
+
+        var configuracionNuevo = new Contacto.ContactoConfiguracion
         {
             IdCatTipoContacto = request.IdCatTipoContacto ?? string.Empty,
-            Identificacion = request.Identificacion ?? string.Empty,
+            Identificacion = identificacion,
             Nombres = request.Nombres ?? string.Empty,
             Apellidos = request.Apellidos ?? string.Empty,
             Correo = request.Correo ?? string.Empty,
             Telefonos = request.Telefonos ?? string.Empty
         };
-        
-        var contacto = new Contacto(idClientes, configuracion, usuarioAuditoria);
+
+        var contacto = new Contacto(idClientes, configuracionNuevo, usuarioAuditoria);
 
         await _unidadTrabajo.Contactos.AddAsync(contacto, cancellationToken);
         return MapearContactoADto(contacto);

@@ -123,13 +123,7 @@ public class TotalRepositorio : ITotalRepositorio
         }
         catch (Exception ex)
         {
-            var propsError = new Dictionary<string, string>(propsInicio ?? new Dictionary<string, string>())
-            {
-                ["Mensaje"] = ex.Message,
-                ["StackTrace"] = ex.StackTrace ?? "null",
-                ["InnerException"] = ex.InnerException?.Message ?? "null",
-                ["InnerStackTrace"] = ex.InnerException?.StackTrace ?? "null"
-            };
+            var propsError = new Dictionary<string, string>(propsInicio ?? new Dictionary<string, string>()) { ["Mensaje"] = ex.Message };
             _loggerEventGrid.Error("Error al consultar totales - Reporte Total", ex, propsError);
             throw new InvalidOperationException("Error al consultar totales. Ver excepción interna para más detalles.", ex);
         }
@@ -165,13 +159,7 @@ public class TotalRepositorio : ITotalRepositorio
         }
         catch (Exception ex)
         {
-            var propsError = new Dictionary<string, string>(propsInicio ?? new Dictionary<string, string>())
-            {
-                ["Mensaje"] = ex.Message,
-                ["StackTrace"] = ex.StackTrace ?? "null",
-                ["InnerException"] = ex.InnerException?.Message ?? "null",
-                ["InnerStackTrace"] = ex.InnerException?.StackTrace ?? "null"
-            };
+            var propsError = new Dictionary<string, string>(propsInicio ?? new Dictionary<string, string>()) { ["Mensaje"] = ex.Message };
             _loggerEventGrid.Error("Error al consultar totales para exportar - Reporte Total", ex, propsError);
             throw new InvalidOperationException("Error al consultar totales para exportar. Ver excepción interna para más detalles.", ex);
         }

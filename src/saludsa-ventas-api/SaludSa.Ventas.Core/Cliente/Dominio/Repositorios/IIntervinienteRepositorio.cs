@@ -46,6 +46,15 @@ public interface IIntervinienteRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene un interviniente por número de identificación y compañía, incluyendo inactivos.
+    /// Sirve para detectar registros dados de baja y reactivarlos en lugar de crear duplicados.
+    /// </summary>
+    Task<Interviniente?> ObtenerPorNumeroIdentificacionYCompaniaIncluyendoInactivosAsync(
+        string numeroIdentificacion,
+        Guid idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene múltiples intervinientes por sus IDs
     /// </summary>
     Task<List<Interviniente>> ObtenerPorIdsAsync(

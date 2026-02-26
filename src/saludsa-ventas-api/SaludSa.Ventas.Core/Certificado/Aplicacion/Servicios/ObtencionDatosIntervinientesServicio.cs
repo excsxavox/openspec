@@ -1,6 +1,7 @@
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 
@@ -84,9 +85,10 @@ public class ObtencionDatosIntervinientesServicio : IObtencionDatosInterviniente
                 return (null, null, null);
             }
 
-            string? telefono = !string.IsNullOrWhiteSpace(interviniente.Celular)
+            string? telefonoRaw = !string.IsNullOrWhiteSpace(interviniente.Celular)
                 ? interviniente.Celular
                 : interviniente.Telefono;
+            string? telefono = TelefonosJsonHelper.ObtenerPrimerTelefono(telefonoRaw);
 
             return (interviniente.CorreoElectronico, telefono, null);
         }

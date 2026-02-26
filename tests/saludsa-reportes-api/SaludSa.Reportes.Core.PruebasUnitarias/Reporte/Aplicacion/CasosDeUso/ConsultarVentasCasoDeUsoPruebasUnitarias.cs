@@ -1,9 +1,9 @@
 using Moq;
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 
 namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
 
@@ -13,32 +13,21 @@ namespace SaludSa.Reportes.Core.PruebasUnitarias.Reporte.Aplicacion.CasosDeUso;
 public class ConsultarVentasCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IVentaRepositorio> _mockRepositorio;
-    private readonly Mock<ILogger<ConsultarVentasCasoDeUso>> _mockLogger;
     private readonly ConsultarVentasCasoDeUso _casoDeUso;
 
     public ConsultarVentasCasoDeUsoPruebasUnitarias()
     {
         _mockRepositorio = new Mock<IVentaRepositorio>();
-        _mockLogger = new Mock<ILogger<ConsultarVentasCasoDeUso>>();
-        _casoDeUso = new ConsultarVentasCasoDeUso(_mockRepositorio.Object, _mockLogger.Object);
+        _casoDeUso = new ConsultarVentasCasoDeUso(_mockRepositorio.Object);
     }
 
     [Fact]
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarVentasCasoDeUso(null!, _mockLogger.Object));
+            new ConsultarVentasCasoDeUso(null!));
 
         Assert.Equal("repositorio", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarVentasCasoDeUso(_mockRepositorio.Object, null!));
-
-        Assert.Equal("logger", ex.ParamName);
     }
 
     [Fact]
@@ -110,12 +99,10 @@ public class ConsultarVentasCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaRegistrarErrorYLanzar()
+    public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaLanzarErrorOperacionException()
     {
         var request = CrearRequestValido();
         var excepcion = new InvalidOperationException("Error de base de datos");
-
-        _mockLogger.Setup(l => l.IsEnabled(LogLevel.Error)).Returns(true);
 
         _mockRepositorio
             .Setup(r => r.ConsultarVentasAsync(
@@ -125,22 +112,15 @@ public class ConsultarVentasCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(excepcion);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _casoDeUso.EjecutarAsync(request, 1, 25));
 
-        Assert.Equal("Error de base de datos", ex.Message);
-        _mockLogger.Verify(
-            l => l.Log(
-                LogLevel.Error,
-                It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((v, t) => true),
-                It.IsAny<Exception>(),
-                It.Is<Func<It.IsAnyType, Exception?, string>>((v, t) => true)),
-            Times.Once);
+        Assert.Equal("Error al consultar ventas.", ex.Message);
+        Assert.Same(excepcion, ex.InnerException);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConCancellationTokenCancelado_DeberiaLanzarOperationCanceledException()
+    public async Task EjecutarAsync_ConCancellationTokenCancelado_DeberiaLanzarErrorOperacionExceptionConInnerOperationCanceled()
     {
         var request = CrearRequestValido();
         var cancellationToken = new CancellationToken(true);
@@ -153,9 +133,9 @@ public class ConsultarVentasCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new OperationCanceledException());
 
-        // ConsultarVentasCasoDeUso hace throw; directamente, así que propaga OperationCanceledException
-        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _casoDeUso.EjecutarAsync(request, 1, 25, cancellationToken));
+        Assert.IsType<OperationCanceledException>(ex.InnerException);
     }
 
     private static ReporteVentasConsultaRequest CrearRequestValido()

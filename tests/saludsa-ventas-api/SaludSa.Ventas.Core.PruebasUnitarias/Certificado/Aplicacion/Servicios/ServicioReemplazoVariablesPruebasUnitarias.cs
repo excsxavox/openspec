@@ -712,7 +712,7 @@ public class ServicioReemplazoVariablesPruebasUnitarias
     }
 
     /// <summary>
-    /// @prmNCuenta debería estar vacío cuando es tarjeta de crédito
+    /// @prmNCuenta debe quedar vacío cuando es tarjeta; el número se muestra solo en @prmNTarjeta para no duplicar.
     /// </summary>
     [Fact]
     public void ReemplazarVariables_NCuenta_CuandoEsTarjeta_DeberiaEstarVacio()
@@ -933,6 +933,7 @@ public class ServicioReemplazoVariablesPruebasUnitarias
 
         var resultado = _servicio.ReemplazarVariables(html, catalogo, request);
 
+        // Tarjeta: @prmNCuenta vacío (col 3), número solo en @prmNTarjeta (col 6)
         Assert.Equal("<td></td><td></td><td></td><td>X</td><td></td><td>4111111111111111</td><td>X</td><td></td>", resultado);
     }
 

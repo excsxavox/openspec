@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Json;
 using Grpc.Core;
 using SaludSa.Compartido.Grpc.Clientes;
@@ -6,6 +7,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Infraestructura.Constantes;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
 
@@ -37,48 +39,31 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
 
     public async Task<DatosCliente> ObtenerDatosClienteAsync(Guid idCliente, CancellationToken cancellationToken = default)
     {
-        var cliente = await _repositorios.ClienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
-        if (cliente == null)
-        {
-            throw new InvalidOperationException($"No se encontró el cliente con ID {idCliente}");
-        }
+        var cliente = await ObtenerClienteOThrowAsync(idCliente, cancellationToken);
+        var interviniente = await ObtenerIntervinienteOThrowAsync(cliente.IdIntervinientes, cancellationToken);
+        var nombresCompletos = ObtenerNombresCompletosDesdeInterviniente(interviniente);
 
-        var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
-            cliente.IdIntervinientes, cancellationToken);
-        if (interviniente == null)
-        {
-            throw new InvalidOperationException($"No se encontró el interviniente con ID {cliente.IdIntervinientes}");
-        }
-
-        var nombresCompletos = !string.IsNullOrWhiteSpace(interviniente.Nombres) ||
-                              !string.IsNullOrWhiteSpace(interviniente.Apellidos)
-            ? $"{interviniente.Nombres} {interviniente.Apellidos}".Trim()
-            : interviniente.RazonSocial;
-
-        var tipoIdentificacionTask = ObtenerValorDesdeGuidAsync(
+        // Secuencial para evitar uso concurrente del mismo DbContext en el flujo de certificados
+        var tipoIdentificacionValor = await ObtenerValorDesdeGuidAsync(
             interviniente.IdCatTipoIdentificacion,
             CodigoCatalogoTiposIdentificacion,
             cancellationToken);
-        var generoTask = ObtenerValorDesdeGuidAsync(
+        var generoValor = await ObtenerValorDesdeGuidAsync(
             cliente.IdCatGenero,
             CodigoCatalogoGeneros,
             cancellationToken);
-        var provinciaTask = ObtenerValorDesdeGuidAsync(
+        var provinciaValor = await ObtenerValorDesdeGuidAsync(
             interviniente.IdCatProvincia,
             CodigoCatalogoProvincias,
             cancellationToken);
-
-        await Task.WhenAll(tipoIdentificacionTask, generoTask, provinciaTask);
-
-        var tipoIdentificacionValor = await tipoIdentificacionTask;
-        var generoValor = await generoTask;
-        var provinciaValor = await provinciaTask;
 
         return new DatosCliente
         {
             Nombres = interviniente.Nombres,
             Apellidos = interviniente.Apellidos,
             NombresCompletos = nombresCompletos,
+            RazonSocial = interviniente.RazonSocial,
+            GiroNegocio = interviniente.GiroNegocio,
             NumeroIdentificacion = interviniente.NumeroIdentificacion,
             TipoIdentificacion = tipoIdentificacionValor,
             TipoIdentificacion2 = tipoIdentificacionValor,
@@ -86,6 +71,71 @@ public class ObtencionDatosClienteServicio : IObtencionDatosClienteServicio
             Genero = generoValor,
             Provincia = provinciaValor
         };
+    }
+
+    /// <summary>
+    /// Obtiene el cliente por ID o lanza si no existe.
+    /// </summary>
+    private async Task<Cliente> ObtenerClienteOThrowAsync(Guid idCliente, CancellationToken cancellationToken)
+    {
+        var cliente = await _repositorios.ClienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
+        if (cliente == null)
+        {
+            throw new InvalidOperationException($"No se encontró el cliente con ID {idCliente}");
+        }
+
+        return cliente;
+    }
+
+    /// <summary>
+    /// Obtiene el interviniente por ID o lanza si no existe.
+    /// </summary>
+    private async Task<Interviniente> ObtenerIntervinienteOThrowAsync(
+        Guid idInterviniente,
+        CancellationToken cancellationToken)
+    {
+        var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
+            idInterviniente, cancellationToken);
+        if (interviniente == null)
+        {
+            throw new InvalidOperationException($"No se encontró el interviniente con ID {idInterviniente}");
+        }
+
+        return interviniente;
+    }
+
+    /// <summary>
+    /// Obtiene los nombres completos del interviniente.
+    /// Considera "Sin nombre"/"Sin apellido" o solo números como vacío para usar razón social.
+    /// </summary>
+    private static string? ObtenerNombresCompletosDesdeInterviniente(Interviniente interviniente)
+    {
+        var nombres = interviniente.Nombres?.Trim();
+        var apellidos = interviniente.Apellidos?.Trim();
+        var nombresSinDefinir = string.IsNullOrWhiteSpace(nombres) || nombres.Equals("Sin nombre", StringComparison.OrdinalIgnoreCase);
+        var apellidosSinDefinir = string.IsNullOrWhiteSpace(apellidos) || apellidos.Equals("Sin apellido", StringComparison.OrdinalIgnoreCase);
+        var textoNombresApellidos = $"{interviniente.Nombres} {interviniente.Apellidos}".Trim();
+        var esSoloNumeros = textoNombresApellidos.Length > 0 && textoNombresApellidos.All(char.IsDigit);
+        var esIgualAIdentificacion = !string.IsNullOrWhiteSpace(interviniente.NumeroIdentificacion)
+            && textoNombresApellidos.Trim().Equals(interviniente.NumeroIdentificacion.Trim(), StringComparison.Ordinal);
+        var consideradosVacios = (nombresSinDefinir && apellidosSinDefinir) || esSoloNumeros || esIgualAIdentificacion;
+
+        if (consideradosVacios && !string.IsNullOrWhiteSpace(interviniente.RazonSocial))
+        {
+            return interviniente.RazonSocial;
+        }
+
+        if (!string.IsNullOrWhiteSpace(interviniente.Nombres) || !string.IsNullOrWhiteSpace(interviniente.Apellidos))
+        {
+            if (esSoloNumeros || esIgualAIdentificacion)
+            {
+                return interviniente.RazonSocial;
+            }
+
+            return textoNombresApellidos;
+        }
+
+        return interviniente.RazonSocial;
     }
 
     /// <summary>

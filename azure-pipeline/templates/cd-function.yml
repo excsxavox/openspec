@@ -7,10 +7,16 @@ parameters:
   - name: azureSubscriptionTest
     type: string
     default: ''
+  - name: azureSubscriptionProd
+    type: string
+    default: ''
   - name: functionAppDev
     type: string
     default: ''
   - name: functionAppTest
+    type: string
+    default: ''
+  - name: functionAppProd
     type: string
     default: ''
   - name: environmentDev
@@ -19,18 +25,33 @@ parameters:
   - name: environmentTest
     type: string
     default: ''
+  - name: environmentProd
+    type: string
+    default: ''
   - name: enableDev
     type: boolean
-    default: true
+    default: false
   - name: enableTest
     type: boolean
-    default: true
+    default: false
+  - name: enableProd
+    type: boolean
+    default: false
+  - name: deploymentBranchDev
+    type: string
+    default: 'refs/heads/develop'
+  - name: deploymentBranchTest
+    type: string
+    default: 'refs/heads/test'
+  - name: deploymentBranchProd
+    type: string
+    default: 'refs/heads/master'
 
 stages:
   - ${{ if eq(parameters.enableDev, true) }}:
       - stage: Deploy_Dev
         displayName: 'Deploy to Dev'
-        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], '${{ parameters.deploymentBranchDev }}'))
         jobs:
           - job: Deploy_Dev
             displayName: 'Deploy Dev'
@@ -51,7 +72,7 @@ stages:
   - ${{ if eq(parameters.enableTest, true) }}:
       - stage: Deploy_Test
         displayName: 'Deploy to Test'
-        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/test'))
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], '${{ parameters.deploymentBranchTest }}'))
         jobs:
           - deployment: Deploy_Test
             displayName: 'Deploy Test'
@@ -72,3 +93,29 @@ stages:
                         appName: ${{ parameters.functionAppTest }}
                         package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
                         deploymentMethod: 'auto'
+
+  - ${{ if eq(parameters.enableProd, true) }}:
+      - stage: Deploy_Prod
+        displayName: 'Deploy to Production'
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], '${{ parameters.deploymentBranchProd }}'))
+        jobs:
+          - deployment: Deploy_Prod
+            displayName: 'Deploy Production'
+            environment: ${{ parameters.environmentProd }}
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - download: ci
+                      artifact: drop
+                      patterns: '**/*.zip'
+
+                    - task: AzureFunctionApp@2
+                      displayName: 'Deploy function app (Prod)'
+                      inputs:
+                        connectedServiceNameARM: ${{ parameters.azureSubscriptionProd }}
+                        appType: 'functionAppLinux'
+                        appName: ${{ parameters.functionAppProd }}
+                        package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+                        deploymentMethod: 'auto'
+

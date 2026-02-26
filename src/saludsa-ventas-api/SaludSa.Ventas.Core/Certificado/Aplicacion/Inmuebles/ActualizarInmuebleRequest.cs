@@ -17,6 +17,7 @@ public record ActualizarInmuebleRequest(
     string? NombreConjunto = null,
     string? NumeroManzana = null,
     string NumeroCasa = "",
+    string? Numeracion = null,
     int? AnioConstruccion = null,
     int? NumeroPisos = null,
     decimal? DistanciaMarMetros = null,

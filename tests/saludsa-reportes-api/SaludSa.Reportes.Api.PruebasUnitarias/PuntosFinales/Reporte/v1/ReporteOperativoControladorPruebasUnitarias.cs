@@ -77,7 +77,7 @@ public class ReporteOperativoControladorPruebasUnitarias
         var mockDigitalizacionRepo = new Mock<IDigitalizacionRepositorio>();
 
         var ventas = new ReporteCasosDeUsoVentas(
-            new ConsultarVentasCasoDeUso(mockVentaRepo.Object, NullLogger<ConsultarVentasCasoDeUso>.Instance),
+            new ConsultarVentasCasoDeUso(mockVentaRepo.Object),
             new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
             new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object));
 
@@ -170,7 +170,7 @@ public class ReporteOperativoControladorPruebasUnitarias
         var mockRegistrador = new Mock<IRegistradorAuditoriaExportacion>();
 
         var ventas = new ReporteCasosDeUsoVentas(
-            new ConsultarVentasCasoDeUso(mockVentaRepo.Object, NullLogger<ConsultarVentasCasoDeUso>.Instance),
+            new ConsultarVentasCasoDeUso(mockVentaRepo.Object),
             new ConsultarTotalesCasoDeUso(mockTotalRepo.Object, mockLoggerPort.Object),
             new ConsultarCancelacionesCasoDeUso(mockCancelacionRepo.Object, mockLoggerPort.Object));
         var desempeno = new ReporteCasosDeUsoDesempeno(

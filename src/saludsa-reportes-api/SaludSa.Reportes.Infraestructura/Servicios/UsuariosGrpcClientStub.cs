@@ -48,4 +48,28 @@ public class UsuariosGrpcClientStub : IUsuariosGrpcClient
     {
         return Task.FromResult<string?>(null);
     }
+
+    /// <inheritdoc />
+    public Task<ContextoZonaUsuarioDto> ObtenerContextoZonaUsuarioAsync(Guid idUsuario, CancellationToken cancellationToken = default)
+    {
+        throw new NotSupportedException("Cliente gRPC Usuarios no configurado (gRPC:UsuariosUrl). No se puede obtener contexto de zona del usuario.");
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<Guid>> ObtenerIdsLugaresIncluyendoHijosAsync(
+        Guid idLugar,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<IReadOnlyList<Guid>>(Array.Empty<Guid>());
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<UsuarioJerarquiaRespuestaDto>> FiltrarUsuariosPorCompaniaYZonificacionAsync(
+        Guid idTenant,
+        IReadOnlyList<Guid> idLugares,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<IReadOnlyList<UsuarioJerarquiaRespuestaDto>>(Array.Empty<UsuarioJerarquiaRespuestaDto>());
+    }
 }

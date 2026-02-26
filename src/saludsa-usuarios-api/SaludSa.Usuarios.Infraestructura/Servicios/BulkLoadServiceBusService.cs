@@ -1,12 +1,16 @@
 using Azure.Messaging.ServiceBus;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using System.Text.Json;
+using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
 
-public class BulkLoadServiceBusService
+/// <summary>
+/// Implementación del servicio de Service Bus para eventos de carga masiva.
+/// </summary>
+public class BulkLoadServiceBusService : IBulkLoadServiceBusService
 {
     private const string JobTypeKey = "JobType";
     private const string BulkLoadValue = "BulkLoad";
@@ -15,13 +19,13 @@ public class BulkLoadServiceBusService
     private readonly ServiceBusClient _client;
     private readonly ServiceBusSender _bulkLoadJobsSender;
     private readonly ServiceBusSender _eventsTopicSender;
-    private readonly ILogger<BulkLoadServiceBusService> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public BulkLoadServiceBusService(
         IConfiguration configuration,
-        ILogger<BulkLoadServiceBusService> logger)
+        ILoggerPort loggerEventGrid)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         
         var connectionString = configuration["ServiceBus:ConnectionString"]
             ?? throw new InvalidOperationException("ServiceBus:ConnectionString no está configurado");
@@ -46,15 +50,11 @@ public class BulkLoadServiceBusService
             };
 
             await _bulkLoadJobsSender.SendMessageAsync(message, cancellationToken);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Job de carga masiva enviado: {JobId}", jobId);
-            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al enviar job a cola: {JobId}", jobId);
-            throw new InvalidOperationException($"Error al enviar job de carga masiva '{jobId}' a la cola de Service Bus. Ver excepción interna para más detalles.", ex);
+            _loggerEventGrid.Error($"Error al enviar job a cola: {jobId}", ex);
+            throw new ErrorOperacionException($"Error al enviar job de carga masiva '{jobId}' a la cola de Service Bus.", ex);
         }
     }
 
@@ -94,23 +94,10 @@ public class BulkLoadServiceBusService
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            
-            // Log más visible para progreso al 100%
-            if (request.Progreso == 100)
-            {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Evento de progreso al 100% publicado exitosamente: JobId={JobId}, Progreso={Progreso}%", request.JobId, request.Progreso);
-                }
-            }
-            else if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug("Evento de progreso publicado: JobId={JobId}, Progreso={Progreso}%", request.JobId, request.Progreso);
-            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al publicar evento de progreso: {JobId}", request.JobId);
+            _loggerEventGrid.Error($"Error al publicar evento de progreso: {request.JobId}", ex);
             // No lanzar excepción, es solo un evento
         }
     }
@@ -150,14 +137,10 @@ public class BulkLoadServiceBusService
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Evento de completado publicado: JobId={JobId}", jobId);
-            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al publicar evento de completado: {JobId}", jobId);
+            _loggerEventGrid.Error($"Error al publicar evento de completado: {jobId}", ex);
         }
     }
 
@@ -194,14 +177,10 @@ public class BulkLoadServiceBusService
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Evento de fallo publicado: JobId={JobId}, Error={Error}", jobId, mensajeError);
-            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al publicar evento de fallo: {JobId}", jobId);
+            _loggerEventGrid.Error($"Error al publicar evento de fallo: {jobId}", ex);
         }
     }
 

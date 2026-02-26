@@ -1,29 +1,30 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Excepciones;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para obtener un lugar por su ID con su información completa
 /// </summary>
-public class ObtenerLugarPorIdCasoDeUso
+public class ObtenerLugarPorIdCasoDeUso : IObtenerLugarPorIdCasoDeUso
 {
     private readonly ILugarRepositorio _lugarRepositorio;
-    private readonly ILogger<ObtenerLugarPorIdCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Constructor del caso de uso para obtener lugar por ID
     /// </summary>
     /// <param name="lugarRepositorio">Repositorio para acceso a lugares</param>
-    /// <param name="logger">Logger para registro de eventos</param>
+    /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public ObtenerLugarPorIdCasoDeUso(
         ILugarRepositorio lugarRepositorio,
-        ILogger<ObtenerLugarPorIdCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _lugarRepositorio = lugarRepositorio ?? throw new ArgumentNullException(nameof(lugarRepositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -69,12 +70,8 @@ public class ObtenerLugarPorIdCasoDeUso
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener lugar por ID: {IdLugar}", idLugar);
-            }
-            // En caso de error genérico, lanzar como NotFound con mensaje limpio
-            throw new EntidadNoEncontradaException("Lugar", $"No se encontró el lugar con ID: {idLugar}");
+            _loggerEventGrid.Error("Error al obtener lugar por ID", ex);
+            throw new ErrorOperacionException("Error al obtener el lugar", ex);
         }
     }
 }

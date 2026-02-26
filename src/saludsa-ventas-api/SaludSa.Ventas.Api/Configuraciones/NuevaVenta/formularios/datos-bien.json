@@ -17,23 +17,25 @@
       "campos": {
         "anioConstruccion": {
           "tipo": "input",
-          "inputType": "number",
+          "inputType": "text",
           "show": true,
           "label": "Año de construcción",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
-          "validators": {}
+          "allowedChars": "0-9",
+          "validators": { "maxLength": 4 }
         },
         "numeroPisos": {
           "tipo": "input",
-          "inputType": "number",
+          "inputType": "text",
           "show": true,
           "label": "Número de pisos",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
-          "validators": {}
+          "allowedChars": "0-9",
+          "validators": { "maxLength": 2 }
         },
         "cercaniaMar": {
           "tipo": "checkbox",
@@ -115,7 +117,7 @@
           "show": true,
           "label": "Provincia",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "validators": {},
           "endpoint": "PROVINCIAS"
         },
@@ -124,7 +126,7 @@
           "show": true,
           "label": "Ciudad",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "validators": {},
           "endpoint": "CIUDADES"
         },
@@ -134,7 +136,7 @@
           "show": true,
           "label": "Calle principal",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
           "validators": {}
         },
@@ -144,9 +146,9 @@
           "show": true,
           "label": "Numeración",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
-          "validators": {}
+          "validators": { "maxLength": 10 }
         },
         "calleSecundaria": {
           "tipo": "input",
@@ -154,7 +156,7 @@
           "show": true,
           "label": "Calle secundaria",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
           "validators": {}
         },
@@ -164,7 +166,7 @@
           "show": true,
           "label": "Sector",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
           "validators": {}
         },
@@ -174,7 +176,7 @@
           "show": true,
           "label": "Nombre del conjunto",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
           "validators": {}
         },
@@ -184,9 +186,9 @@
           "show": true,
           "label": "Número de manzana",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
-          "validators": {}
+          "validators": { "maxLength": 10 }
         },
         "numeroCasa": {
           "tipo": "input",
@@ -194,9 +196,9 @@
           "show": true,
           "label": "Número de casa",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
-          "validators": {},
+          "validators": { "maxLength": 10 },
           "colSpan": 2
         },
         "tipoEstructura": {
@@ -204,7 +206,7 @@
           "show": true,
           "label": "Tipo de estructura",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "validators": {},
           "colSpan": 2,
           "endpoint": "TIPO_ESTRUCTURAS"

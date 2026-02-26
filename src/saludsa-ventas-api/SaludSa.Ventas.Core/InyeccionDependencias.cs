@@ -42,6 +42,7 @@ public static class InyeccionDependencias
         // Casos de uso de Clientes
         services.AddScoped<ConsultarClientesCasoDeUso>();
         services.AddScoped<BuscarClientesCasoDeUso>();
+        services.AddScoped<IBuscarClientePorContratanteTitularCasoDeUso, BuscarClientePorContratanteTitularCasoDeUso>();
         services.AddScoped<ObtenerClienteCasoDeUso>();
         services.AddScoped<CrearClienteCasoDeUso>();
         services.AddScoped<ActualizarClienteCasoDeUso>();
@@ -85,6 +86,7 @@ public static class InyeccionDependencias
         services.AddScoped<ActualizarDocumentoCasoDeUso>();
         services.AddScoped<EliminarDocumentoCasoDeUso>();
         services.AddScoped<IObtenerPdfDocumentoPorIdVentasCasoDeUso, ObtenerPdfDocumentoPorIdVentasCasoDeUso>();
+        services.AddScoped<IObtenerPdfDocumentoPorIdDocumentoCasoDeUso, ObtenerPdfDocumentoPorIdDocumentoCasoDeUso>();
 
         // Casos de uso de MetodosPago
         services.AddScoped<IConsultarMetodosPagoCasoDeUso, ConsultarMetodosPagoCasoDeUso>();
@@ -142,6 +144,8 @@ public static class InyeccionDependencias
         // Casos de uso de Digitalización (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
+        services.AddScoped<IConsultarDigitalizacionCasoDeUso, ConsultarDigitalizacionCasoDeUso>();
+        services.AddScoped<IObtenerNombreArchivoPorIdVentaCasoDeUso, ObtenerNombreArchivoPorIdVentaCasoDeUso>();
 
         // Casos de uso de Ventas Affinity (registro directo en Affinity)
         services.AddScoped<IRegistrarPersonaAffinityCasoDeUso, RegistrarPersonaAffinityCasoDeUso>();

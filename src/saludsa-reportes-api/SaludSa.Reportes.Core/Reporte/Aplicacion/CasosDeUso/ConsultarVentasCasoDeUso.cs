@@ -1,9 +1,9 @@
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
 using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Excepciones;
 
 namespace Reportes.Aplicacion.CasosUso;
 
@@ -14,17 +14,13 @@ namespace Reportes.Aplicacion.CasosUso;
 public class ConsultarVentasCasoDeUso
 {
     private readonly IVentaRepositorio _repositorio;
-    private readonly ILogger<ConsultarVentasCasoDeUso> _logger;
 
     /// <summary>
-    /// Inicializa el caso de uso con el repositorio de ventas y el logger.
+    /// Inicializa el caso de uso con el repositorio de ventas.
     /// </summary>
-    public ConsultarVentasCasoDeUso(
-        IVentaRepositorio repositorio,
-        ILogger<ConsultarVentasCasoDeUso> logger)
+    public ConsultarVentasCasoDeUso(IVentaRepositorio repositorio)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -93,8 +89,7 @@ public class ConsultarVentasCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas: {Mensaje}", ex.Message);
-            throw;
+            throw new ErrorOperacionException("Error al consultar ventas.", ex);
         }
     }
 }

@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Moq;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -98,7 +99,7 @@ public class ConexionExternaGrpcClientPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerDependientesAsync_ConRpcException_DeberiaLoggearYPropagarExcepcion()
+    public async Task ObtenerDependientesAsync_ConRpcException_DeberiaLoggearYLanzarErrorOperacionException()
     {
         // Arrange
         const string numeroCertificado = "CERT-123";
@@ -118,10 +119,12 @@ public class ConexionExternaGrpcClientPruebasUnitarias
                 () => { }));
 
         // Act & Assert
-        var ex = await Assert.ThrowsAsync<RpcException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.ObtenerDependientesAsync(numeroCertificado));
 
-        Assert.Equal(StatusCode.NotFound, ex.StatusCode);
+        Assert.NotNull(ex.InnerException);
+        Assert.Equal(rpcException, ex.InnerException);
+        Assert.Equal(StatusCode.NotFound, ((RpcException)ex.InnerException).StatusCode);
         _mockLogger.Verify(
             l => l.Error(
                 "Error gRPC al obtener dependientes",
@@ -134,7 +137,7 @@ public class ConexionExternaGrpcClientPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerDependientesAsync_ConExcepcionGenerica_DeberiaLoggearYPropagarExcepcion()
+    public async Task ObtenerDependientesAsync_ConExcepcionGenerica_DeberiaLoggearYLanzarErrorOperacionException()
     {
         // Arrange
         const string numeroCertificado = "CERT-123";
@@ -154,10 +157,12 @@ public class ConexionExternaGrpcClientPruebasUnitarias
                 () => { }));
 
         // Act & Assert
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.ObtenerDependientesAsync(numeroCertificado));
 
-        Assert.Equal("Error de conexión", ex.Message);
+        Assert.NotNull(ex.InnerException);
+        Assert.Equal(excepcion, ex.InnerException);
+        Assert.Equal("Error de conexión", ex.InnerException.Message);
         _mockLogger.Verify(
             l => l.Error(
                 "Error inesperado al obtener dependientes desde gRPC",
@@ -192,8 +197,11 @@ public class ConexionExternaGrpcClientPruebasUnitarias
                 () => { }));
 
         // Act & Assert
-        await Assert.ThrowsAsync<RpcException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.ObtenerDependientesAsync(numeroCertificado, cancellationToken));
+        Assert.NotNull(ex.InnerException);
+        Assert.IsType<RpcException>(ex.InnerException);
+        Assert.Equal(StatusCode.Cancelled, ((RpcException)ex.InnerException).StatusCode);
     }
 
     [Fact]
@@ -317,7 +325,7 @@ public class ConexionExternaGrpcClientPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerPagosInstalmentosAsync_ConRpcException_DeberiaLoggearYPropagarExcepcion()
+    public async Task ObtenerPagosInstalmentosAsync_ConRpcException_DeberiaLoggearYLanzarErrorOperacionException()
     {
         // Arrange
         const string idContrato = "CONTRACT-123";
@@ -337,10 +345,12 @@ public class ConexionExternaGrpcClientPruebasUnitarias
                 () => { }));
 
         // Act & Assert
-        var ex = await Assert.ThrowsAsync<RpcException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.ObtenerPagosInstalmentosAsync(idContrato));
 
-        Assert.Equal(StatusCode.Internal, ex.StatusCode);
+        Assert.NotNull(ex.InnerException);
+        Assert.Equal(rpcException, ex.InnerException);
+        Assert.Equal(StatusCode.Internal, ((RpcException)ex.InnerException).StatusCode);
         _mockLogger.Verify(
             l => l.Error(
                 "Error gRPC al obtener pagos",
@@ -353,7 +363,7 @@ public class ConexionExternaGrpcClientPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerPagosInstalmentosAsync_ConExcepcionGenerica_DeberiaLoggearYPropagarExcepcion()
+    public async Task ObtenerPagosInstalmentosAsync_ConExcepcionGenerica_DeberiaLoggearYLanzarErrorOperacionException()
     {
         // Arrange
         const string idContrato = "CONTRACT-123";
@@ -373,10 +383,12 @@ public class ConexionExternaGrpcClientPruebasUnitarias
                 () => { }));
 
         // Act & Assert
-        var ex = await Assert.ThrowsAsync<TimeoutException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.ObtenerPagosInstalmentosAsync(idContrato));
 
-        Assert.Equal("Timeout de conexión", ex.Message);
+        Assert.NotNull(ex.InnerException);
+        Assert.Equal(excepcion, ex.InnerException);
+        Assert.Equal("Timeout de conexión", ex.InnerException.Message);
         _mockLogger.Verify(
             l => l.Error(
                 "Error inesperado al obtener pagos desde gRPC",
@@ -411,8 +423,11 @@ public class ConexionExternaGrpcClientPruebasUnitarias
                 () => { }));
 
         // Act & Assert
-        await Assert.ThrowsAsync<RpcException>(() =>
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
             _cliente.ObtenerPagosInstalmentosAsync(idContrato, cancellationToken));
+        Assert.NotNull(ex.InnerException);
+        Assert.IsType<RpcException>(ex.InnerException);
+        Assert.Equal(StatusCode.Cancelled, ((RpcException)ex.InnerException).StatusCode);
     }
 
     [Fact]
@@ -529,8 +544,10 @@ public class ConexionExternaGrpcClientPruebasUnitarias
                     () => { }));
 
             // Act & Assert
-            await Assert.ThrowsAsync<RpcException>(() =>
+            var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
                 _cliente.ObtenerPagosInstalmentosAsync(idContrato));
+            Assert.NotNull(ex.InnerException);
+            Assert.Equal(rpcException, ex.InnerException);
 
             _mockLogger.Verify(
                 l => l.Error(
@@ -544,6 +561,154 @@ public class ConexionExternaGrpcClientPruebasUnitarias
             _mockClienteGrpc.Reset();
             _mockLogger.Reset();
         }
+    }
+
+    #endregion
+
+    #region GenerarRequerimientoAsync
+
+    [Fact]
+    public async Task GenerarRequerimientoAsync_ConRequestValido_DeberiaRetornarRespuesta()
+    {
+        // Arrange
+        var request = new GenerarRequerimientoRequest
+        {
+            CompanyId = "9",
+            Identificacion = "1306753698",
+            ClientId = "1",
+            TypeRequirementId = "1",
+            RequesterTypeId = "1",
+            ContractId = "100",
+            RelationshipRequester = "Titular",
+            RequesterName = "Juan Perez",
+            ContactPhone = "593999999999",
+            Observation = "Observacion"
+        };
+        var respuestaEsperada = new GenerarRequerimientoResponse
+        {
+            Exito = true,
+            Mensaje = "Requerimiento generado",
+            Requerimiento = new GenerarRequerimientoDto { RequirementFlowEventId = 1 }
+        };
+
+        _mockClienteGrpc
+            .Setup(c => c.GenerarRequerimientoAsync(
+                It.Is<GenerarRequerimientoRequest>(r =>
+                    r.CompanyId == request.CompanyId &&
+                    r.Identificacion == request.Identificacion &&
+                    r.ClientId == request.ClientId),
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(new AsyncUnaryCall<GenerarRequerimientoResponse>(
+                Task.FromResult(respuestaEsperada),
+                Task.FromResult(new Metadata()),
+                () => Status.DefaultSuccess,
+                () => new Metadata(),
+                () => { }));
+
+        // Act
+        var resultado = await _cliente.GenerarRequerimientoAsync(request);
+
+        // Assert
+        Assert.NotNull(resultado);
+        Assert.True(resultado.Exito);
+        Assert.NotNull(resultado.Requerimiento);
+        Assert.Equal(1, resultado.Requerimiento.RequirementFlowEventId);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimientoAsync_ConRpcException_DeberiaLoggearYLanzarErrorOperacionException()
+    {
+        // Arrange
+        var request = new GenerarRequerimientoRequest
+        {
+            CompanyId = "9",
+            Identificacion = "1306753698",
+            ClientId = "1",
+            TypeRequirementId = "1"
+        };
+        var rpcException = new RpcException(new Status(StatusCode.Internal, "Error interno"));
+
+        _mockClienteGrpc
+            .Setup(c => c.GenerarRequerimientoAsync(
+                It.IsAny<GenerarRequerimientoRequest>(),
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(new AsyncUnaryCall<GenerarRequerimientoResponse>(
+                Task.FromException<GenerarRequerimientoResponse>(rpcException),
+                Task.FromResult(new Metadata()),
+                () => rpcException.Status,
+                () => new Metadata(),
+                () => { }));
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            _cliente.GenerarRequerimientoAsync(request));
+
+        Assert.NotNull(ex.InnerException);
+        Assert.Equal(rpcException, ex.InnerException);
+        Assert.Equal(StatusCode.Internal, ((RpcException)ex.InnerException).StatusCode);
+        _mockLogger.Verify(
+            l => l.Error(
+                "Error gRPC al generar requerimiento",
+                It.Is<Exception>(e => e == rpcException),
+                It.Is<Dictionary<string, string>>(d =>
+                    d.ContainsKey("IdCompania") &&
+                    d.ContainsKey("Identificacion") &&
+                    d.ContainsKey("ClientId") &&
+                    d.ContainsKey("TypeRequirementId") &&
+                    d.ContainsKey("Status") &&
+                    d["IdCompania"] == request.CompanyId &&
+                    d["Identificacion"] == request.Identificacion)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GenerarRequerimientoAsync_ConExcepcionGenerica_DeberiaLoggearYLanzarErrorOperacionException()
+    {
+        // Arrange
+        var request = new GenerarRequerimientoRequest
+        {
+            CompanyId = "9",
+            Identificacion = "1306753698",
+            ClientId = "1",
+            TypeRequirementId = "1"
+        };
+        var excepcion = new InvalidOperationException("Error inesperado");
+
+        _mockClienteGrpc
+            .Setup(c => c.GenerarRequerimientoAsync(
+                It.IsAny<GenerarRequerimientoRequest>(),
+                It.IsAny<Metadata>(),
+                It.IsAny<DateTime?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(new AsyncUnaryCall<GenerarRequerimientoResponse>(
+                Task.FromException<GenerarRequerimientoResponse>(excepcion),
+                Task.FromResult(new Metadata()),
+                () => Status.DefaultSuccess,
+                () => new Metadata(),
+                () => { }));
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ErrorOperacionException>(() =>
+            _cliente.GenerarRequerimientoAsync(request));
+
+        Assert.NotNull(ex.InnerException);
+        Assert.Equal(excepcion, ex.InnerException);
+        Assert.Equal("Error inesperado", ex.InnerException.Message);
+        _mockLogger.Verify(
+            l => l.Error(
+                "Error inesperado al generar requerimiento desde gRPC",
+                It.Is<Exception>(e => e == excepcion),
+                It.Is<Dictionary<string, string>>(d =>
+                    d.ContainsKey("IdCompania") &&
+                    d.ContainsKey("Identificacion") &&
+                    d.ContainsKey("ClientId") &&
+                    d.ContainsKey("TypeRequirementId") &&
+                    d["IdCompania"] == request.CompanyId)),
+            Times.Once);
     }
 
     #endregion

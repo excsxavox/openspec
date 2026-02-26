@@ -170,6 +170,7 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioConexionExterna, ServicioConexionExterna>();
         services.AddScoped<IServicioDependientes, ServicioDependientes>();
         services.AddScoped<IServicioPagosInstalmentos, ServicioPagosInstalmentos>();
+        services.AddScoped<IObtenerNombreArchivoDigitalizacionServicio, ObtenerNombreArchivoDigitalizacionServicio>();
         services.AddScoped<IServicioUsuarios>(sp =>
             new ServicioUsuarios(
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
@@ -182,6 +183,19 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorageViaGrpc>();
         services.AddScoped<ICatalogoCertificadosServicio, CertificadoAdaptador>();
+        // Configuraciones Nueva Venta: Local (disco) o Azure Blob Storage
+        services.Configure<ConfiguracionNuevaVentaBlobOpciones>(
+            configuration.GetSection(ConfiguracionNuevaVentaBlobOpciones.SectionName));
+        var origenConfig = configuration["ConfiguracionNuevaVenta:Origen"] ?? "Local";
+        if (string.Equals(origenConfig, "Blob", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddScoped<ILectorContenidoConfiguracion, LectorContenidoConfiguracionBlob>();
+        }
+        else
+        {
+            services.AddScoped<ILectorContenidoConfiguracion, LectorContenidoConfiguracionLocal>();
+        }
+
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
         // Registrar dependencias agrupadas para servicios de infraestructura
@@ -220,7 +234,14 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IVentaRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>()));
-        
+
+        services.AddScoped<DependenciasDigitalizacionGrpc>(sp =>
+            new DependenciasDigitalizacionGrpc(
+                sp.GetRequiredService<IIntervinienteRepositorio>(),
+                sp.GetRequiredService<IClienteRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Certificado.Dominio.Repositorios.IDocumentoRepositorio>(),
+                sp.GetRequiredService<IServicioCatalogos>()));
+
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IDependenciasRegistroAffinity, DependenciasRegistroAffinity>(sp =>
             new DependenciasRegistroAffinity
             {

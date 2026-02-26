@@ -2,9 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Data;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Infraestructura.Servicios;
-
+ 
 /// <summary>
 /// Implementación que resuelve IDs de planes a nombres consultando Fabric.
 /// Soporta IdPlanProducto (CuotasCobradas, DimProductos, MetricaVentaEjecutivo) e IdPlan (DetalleVenta, DetalleDigitalizacion).
@@ -12,16 +13,21 @@ namespace Reportes.Infraestructura.Servicios;
 public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServicio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Inicializa el servicio con la factoría de contexto de Fabric.
+    /// Inicializa el servicio con la factoría de contexto de Fabric y el logger EventGrid.
     /// </summary>
     /// <param name="dbContextFactory">Factoría para crear el DbContext de reportes.</param>
-    public ResolverNombresPlanesServicio(IFabricDbContextFactory<ReportesDbContext> dbContextFactory)
+    /// <param name="loggerEventGrid">Logger para EventGrid (registro de excepciones).</param>
+    public ResolverNombresPlanesServicio(
+        IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
+        ILoggerPort loggerEventGrid)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
-
+ 
     /// <inheritdoc />
     public async Task<string?> ResolverNombresPlanesAsync(
         string? planesValor,
@@ -31,27 +37,27 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
         {
             return planesValor;
         }
-
+ 
         var partes = ParsearPartesPlanes(planesValor);
         var idsAResolver = partes.Where(p => p.EsId).Select(p => p.Id!.Value).Distinct().ToList();
         if (idsAResolver.Count == 0)
         {
             return planesValor;
         }
-
+ 
         await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var dict = await ObtenerDiccionarioNombresAsync(context, idsAResolver, cancellationToken);
         if (dict.Count == 0)
         {
             return planesValor;
         }
-
+ 
         var resultado = partes
             .Select(p => p.EsId && p.Id.HasValue && dict.TryGetValue(p.Id.Value, out var n) ? n : p.ValorOriginal)
             .ToList();
         return string.Join(", ", resultado);
     }
-
+ 
     /// <summary>
     /// Obtiene un diccionario ID->Nombre consultando todas las fuentes (IdPlanProducto e IdPlan).
     /// </summary>
@@ -59,21 +65,63 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
     /// <param name="ids">IDs de planes a resolver.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     /// <returns>Diccionario con los nombres resueltos.</returns>
-    private static async Task<Dictionary<int, string>> ObtenerDiccionarioNombresAsync(
+    private async Task<Dictionary<int, string>> ObtenerDiccionarioNombresAsync(
         ReportesDbContext context,
         List<int> ids,
         CancellationToken cancellationToken)
     {
         var dict = new Dictionary<int, string>();
 
+        await AgregarNombresDesdeHechosCancelacionesAsync(context, ids, dict, cancellationToken);
         await AgregarNombresDesdeCuotasCobradasAsync(context, ids, dict, cancellationToken);
-        await AgregarNombresDesdeDimProductosAsync(context, ids, dict, cancellationToken);
+        await AgregarNombresDesdeDimProductosSiDisponibleAsync(context, ids, dict, cancellationToken);
         await AgregarNombresDesdeMetricasVentasAsync(context, ids, dict, cancellationToken);
         await AgregarNombresDesdeDetalleVentasAsync(context, ids, dict, cancellationToken);
         await AgregarNombresDesdeDetalleDigitalizacionAsync(context, ids, dict, cancellationToken);
         await AgregarNombresDesdeAlertasAsync(context, ids, dict, cancellationToken);
-
+ 
         return dict;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<int, string>> ObtenerNombresPlanesPorIdAsync(
+        IReadOnlyList<int> ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids == null || ids.Count == 0)
+        {
+            return new Dictionary<int, string>();
+        }
+
+        var listIds = ids.Distinct().ToList();
+        await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var dict = await ObtenerDiccionarioNombresAsync(context, listIds, cancellationToken);
+        return dict;
+    }
+
+    /// <summary>
+    /// Agrega nombres desde HechosCancelaciones (IdPlanProducto / CmpPlanProducto).
+    /// Permite completar la columna PLAN cuando viene vacía en el reporte de cancelaciones.
+    /// </summary>
+    private static async Task AgregarNombresDesdeHechosCancelacionesAsync(
+        ReportesDbContext context,
+        List<int> ids,
+        Dictionary<int, string> dict,
+        CancellationToken cancellationToken)
+    {
+        var registros = await context.HechosCancelaciones
+            .AsNoTracking()
+            .Where(c => c.IdPlanProducto != null && c.CmpPlanProducto != null && ids.Contains(c.IdPlanProducto.Value))
+            .Select(c => new { c.IdPlanProducto, c.CmpPlanProducto })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        foreach (var r in registros)
+        {
+            if (r.IdPlanProducto.HasValue && !string.IsNullOrWhiteSpace(r.CmpPlanProducto) && !dict.ContainsKey(r.IdPlanProducto.Value))
+            {
+                dict[r.IdPlanProducto.Value] = r.CmpPlanProducto;
+            }
+        }
     }
 
     private static async Task AgregarNombresDesdeCuotasCobradasAsync(
@@ -94,7 +142,31 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
                 dict[r.IdPlanProducto.Value] = r.Plan;
         }
     }
-
+ 
+    /// <summary>
+    /// Agrega nombres desde DimProductos si la tabla tiene columnas IdPlanProducto/PlanProducto.
+    /// Si sl_rp_dim_producto no las tiene, se omite sin error (usa otras fuentes).
+    /// </summary>
+    /// <param name="context">Contexto de base de datos.</param>
+    /// <param name="ids">IDs de planes a resolver.</param>
+    /// <param name="dict">Diccionario donde agregar nombres.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    private async Task AgregarNombresDesdeDimProductosSiDisponibleAsync(
+        ReportesDbContext context,
+        List<int> ids,
+        Dictionary<int, string> dict,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await AgregarNombresDesdeDimProductosAsync(context, ids, dict, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al agregar nombres desde DimProductos (tabla sl_rp_dim_producto no disponible o sin columnas IdPlanProducto/PlanProducto)", ex);
+        }
+    }
+ 
     private static async Task AgregarNombresDesdeDimProductosAsync(
         ReportesDbContext context,
         List<int> ids,
@@ -113,7 +185,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
                 dict[r.IdPlanProducto.Value] = r.PlanProducto;
         }
     }
-
+ 
     private static async Task AgregarNombresDesdeMetricasVentasAsync(
         ReportesDbContext context,
         List<int> ids,
@@ -132,7 +204,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
                 dict[r.IdPlanProducto.Value] = r.Plan;
         }
     }
-
+ 
     private static async Task AgregarNombresDesdeDetalleVentasAsync(
         ReportesDbContext context,
         List<int> ids,
@@ -151,7 +223,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
                 dict[r.IdPlan.Value] = r.Plan;
         }
     }
-
+ 
     private static async Task AgregarNombresDesdeDetalleDigitalizacionAsync(
         ReportesDbContext context,
         List<int> ids,
@@ -170,7 +242,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
                 dict[r.IdPlan.Value] = r.Plan;
         }
     }
-
+ 
     private static async Task AgregarNombresDesdeAlertasAsync(
         ReportesDbContext context,
         List<int> ids,
@@ -202,7 +274,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
                 .Select(a => new { a.IdPlan, a.Plan }),
             dict, r => r.IdPlan, r => r.Plan, cancellationToken);
     }
-
+ 
     private static async Task AgregarNombresDesdeQueryAsync<T>(
         IQueryable<T> query,
         Dictionary<int, string> dict,
@@ -219,12 +291,12 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
                 dict[id.Value] = nombre;
         }
     }
-
+ 
     private static bool EsTodos(string valor)
     {
         return valor.Trim().Equals("Todos", StringComparison.OrdinalIgnoreCase);
     }
-
+ 
     /// <summary>
     /// Parsea el valor en partes, permitiendo mezcla de IDs numéricos y nombres ya resueltos.
     /// </summary>
@@ -235,7 +307,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
         {
             var trimmed = part.Trim();
             if (string.IsNullOrEmpty(trimmed)) continue;
-
+ 
             if (int.TryParse(trimmed, out var id) && id > 0)
             {
                 resultado.Add((trimmed, true, id));
@@ -245,7 +317,7 @@ public sealed class ResolverNombresPlanesServicio : IResolverNombresPlanesServic
                 resultado.Add((trimmed, false, null));
             }
         }
-
+ 
         return resultado;
     }
 }

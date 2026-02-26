@@ -86,7 +86,7 @@ public class Compania : EntidadAuditable
     /// <summary>
     /// Desactiva la compañía
     /// </summary>
-    public void Desactivar(string usuarioAuditoria)
+    public new void Desactivar(string usuarioAuditoria)
     {
         MarcarEliminacion(usuarioAuditoria);
     }

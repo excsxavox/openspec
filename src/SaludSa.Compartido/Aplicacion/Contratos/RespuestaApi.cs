@@ -75,6 +75,12 @@ public class ResultadoOperacion
     /// Lista de mensajes de error técnicos (si los hay)
     /// </summary>
     public List<string> Detalle { get; set; } = new();
+
+    /// <summary>
+    /// Descripción técnica adicional del error (p. ej. mensaje de excepción en entorno de depuración).
+    /// Opcional; puede ser null si no aplica.
+    /// </summary>
+    public string? Descripcion { get; set; }
 }
 
 /// <summary>
@@ -82,10 +88,6 @@ public class ResultadoOperacion
 /// </summary>
 public class RespuestaApi : RespuestaApi<object>
 {
-    public RespuestaApi() : base()
-    {
-    }
-
     public RespuestaApi(int codigo = 200, string mensaje = "Operación exitosa", List<string>? detalle = null)
         : base(null, codigo, mensaje, detalle)
     {
@@ -113,6 +115,20 @@ public class RespuestaApi : RespuestaApi<object>
     public static new RespuestaApi Error(int codigo, string mensaje, string detalle)
     {
         return new RespuestaApi(codigo, mensaje, new List<string> { detalle });
+    }
+
+    /// <summary>
+    /// Crea una respuesta de error sin datos con detalle y descripción opcional.
+    /// </summary>
+    /// <param name="codigo">Código de estado HTTP o de error.</param>
+    /// <param name="mensaje">Mensaje de negocio.</param>
+    /// <param name="detalle">Lista de detalles técnicos (p. ej. código de error, trace id).</param>
+    /// <param name="descripcion">Descripción técnica adicional (p. ej. mensaje de excepción).</param>
+    public static RespuestaApi Error(int codigo, string mensaje, List<string>? detalle, string? descripcion)
+    {
+        var respuesta = new RespuestaApi(codigo, mensaje, detalle);
+        respuesta.Resultado.Descripcion = descripcion;
+        return respuesta;
     }
 }
 

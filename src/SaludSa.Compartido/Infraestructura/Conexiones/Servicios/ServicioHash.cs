@@ -13,9 +13,8 @@ public class ServicioHash : IServicioHash
         if (string.IsNullOrEmpty(texto))
             throw new ArgumentException("El texto no puede ser nulo o vacío", nameof(texto));
 
-        using var sha256 = SHA256.Create();
         var bytes = Encoding.UTF8.GetBytes(texto);
-        var hash = sha256.ComputeHash(bytes);
+        var hash = SHA256.HashData(bytes);
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
@@ -24,9 +23,8 @@ public class ServicioHash : IServicioHash
         if (string.IsNullOrEmpty(texto))
             throw new ArgumentException("El texto no puede ser nulo o vacío", nameof(texto));
 
-        using var sha512 = SHA512.Create();
         var bytes = Encoding.UTF8.GetBytes(texto);
-        var hash = sha512.ComputeHash(bytes);
+        var hash = SHA512.HashData(bytes);
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 

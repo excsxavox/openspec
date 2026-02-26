@@ -22,6 +22,12 @@ public class AlertasRepositorio : IAlertasRepositorio
     private const string ClaveLogMensaje = "Mensaje";
     private const string MensajeRequestCamposRequeridos = "El request debe tener todos los campos requeridos especificados";
 
+    /// <summary>
+    /// Valores de CATEGORIA_CANCELACION usados en la agregación (misma lógica que el proveedor).
+    /// </summary>
+    private const string Categoria0_2 = "0-2 CUOTAS";
+    private const string Categoria3Mas = "3+ CUOTAS";
+
     #region Helpers de parseo de filtros
     
     /// <summary>
@@ -60,6 +66,14 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para cancelaciones cuota 01
     /// </summary>
+    [SuppressMessage(
+        "Code Smell",
+        "S1144:Unused private types or members should be removed",
+        Justification = "Las propiedades con set son asignadas por Entity Framework Core al materializar el resultado de la consulta LINQ to SQL. Los setters son necesarios para el mapeo desde el join y no pueden eliminarse.")]
+    [SuppressMessage(
+        "Code Smell",
+        "S3459:Unassigned members should be removed",
+        Justification = "Los miembros son asignados por Entity Framework Core al materializar el resultado del join. No se asignan en código explícito pero son poblados por el ORM.")]
     private sealed class JoinResultCancelacionesCuota01
     {
         public HechoContrato hecho { get; set; } = null!;
@@ -72,6 +86,14 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para cancelaciones vendedor
     /// </summary>
+    [SuppressMessage(
+        "Code Smell",
+        "S1144:Unused private types or members should be removed",
+        Justification = "Las propiedades con set son asignadas por Entity Framework Core al materializar el resultado de la consulta LINQ to SQL. Los setters son necesarios para el mapeo desde el join y no pueden eliminarse.")]
+    [SuppressMessage(
+        "Code Smell",
+        "S3459:Unassigned members should be removed",
+        Justification = "Los miembros son asignados por Entity Framework Core al materializar el resultado del join. No se asignan en código explícito pero son poblados por el ORM.")]
     private sealed class JoinResultCancelacionesVendedor
     {
         public HechoContrato hecho { get; set; } = null!;
@@ -92,6 +114,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         public DateTime? FechaCancelacion { get; set; }
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }
+        public string? Sucursal { get; set; }
         public string? DescripcionJson { get; set; }
         public string? FechaUltimaDevolucion { get; set; }
     }
@@ -146,18 +169,15 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ))
                 .ToListAsync(cancellationToken);
 
-            // Obtener Grupos de Producto
-            var gruposProducto = await context.DimProductos
-                .Where(p => p.IdGrupoProducto != null && p.CmpNombreGrupoProducto != null)
-                .Select(p => new
-                {
-                    p.IdGrupoProducto,
-                    p.CmpNombreGrupoProducto
-                })
+            // Obtener Grupos de Producto (desde CuotasCobradas, sl_rp_dim_producto no tiene CmpNombreGrupoProducto)
+            var gruposProducto = await context.CuotasCobradas
+                .AsNoTracking()
+                .Where(c => c.IdGrupoProducto != null && c.CmpNombreGrupoProducto != null)
+                .Select(c => new { c.IdGrupoProducto, c.CmpNombreGrupoProducto })
                 .Distinct()
                 .OrderBy(g => g.CmpNombreGrupoProducto)
                 .Select(g => new TipoProductoFiltroDto(
-                    g.IdGrupoProducto.ToString()!,
+                    g.IdGrupoProducto!.Value.ToString(),
                     g.CmpNombreGrupoProducto!
                 ))
                 .ToListAsync(cancellationToken);
@@ -181,24 +201,22 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ))
                 .ToListAsync(cancellationToken);
 
-            // Obtener Planes
-            var planes = await context.DimProductos
-                .Where(p => p.IdPlanProducto != null && p.PlanProducto != null)
-                .Select(p => new
-                {
-                    p.IdPlanProducto,
-                    p.PlanProducto,
-                    p.IdProducto
-                })
+            // Obtener Planes (desde CuotasCobradas, sl_rp_dim_producto no tiene IdPlanProducto/PlanProducto)
+            var planesRaw = await context.CuotasCobradas
+                .AsNoTracking()
+                .Where(c => c.IdPlanProducto != null && c.Plan != null)
+                .Select(c => new { c.IdPlanProducto, c.Plan, c.IdProducto, c.CmpProducto })
                 .Distinct()
-                .OrderBy(p => p.PlanProducto)
-                .Select(p => new PlanFiltroDto(
-                    p.IdPlanProducto.ToString()!,
-                    p.IdPlanProducto.ToString()!,
-                    p.PlanProducto!,
-                    p.IdProducto.ToString() ?? "0"
-                ))
+                .OrderBy(p => p.Plan)
                 .ToListAsync(cancellationToken);
+
+            var planes = planesRaw
+                .Select(p => new PlanFiltroDto(
+                    p.IdPlanProducto!.Value.ToString(),
+                    p.IdPlanProducto.Value.ToString(),
+                    PlanHelper.NormalizarPlanProducto(p.Plan, p.CmpProducto) ?? p.Plan ?? string.Empty,
+                    p.IdProducto != null ? p.IdProducto.ToString()! : "0"))
+                .ToList();
 
             // Obtener Vendedores
             var vendedores = await context.DimEjecutivos
@@ -282,6 +300,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -352,6 +371,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -435,8 +455,6 @@ public class AlertasRepositorio : IAlertasRepositorio
         }).ToList();
     }
 
-    private static string? FormatearFecha(DateTime? fecha) => fecha.HasValue ? Formato.DateTimeToString(fecha.Value) : null;
-
     #endregion
 
     #region Cancelaciones Cuota 0 y 1
@@ -476,6 +494,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -546,6 +565,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         CuotasCobradas = x.CuotasCobradas.HasValue ? (int)x.CuotasCobradas.Value : 0,
                         IdentificacionVendedor = x.IdentificacionVendedor,
                         NombreVendedor = x.NombreVendedor,
+                        Sucursal = x.Sucursal,
                         Estado = x.Estado
                     },
                     DescripcionJson = x.DescripcionJson
@@ -600,56 +620,6 @@ public class AlertasRepositorio : IAlertasRepositorio
         return query;
     }
 
-    private static IQueryable<JoinResultCancelacionesCuota01> ConstruirQueryBaseCancelacionesCuota01(
-        ReportesDbContext context,
-        DateTime? fechaDesde,
-        DateTime fechaHasta)
-    {
-        var query = from hecho in context.HechosContratos.AsNoTracking()
-               join cliente in context.DimClientes.AsNoTracking()
-                   on hecho.IdCliente equals cliente.IdCliente into clienteGrp
-               from cli in clienteGrp.DefaultIfEmpty()
-               join producto in context.DimProductos.AsNoTracking()
-                   on hecho.IdProducto equals producto.IdProducto into productoGrp
-               from pro in productoGrp.DefaultIfEmpty()
-               join ejecutivo in context.DimEjecutivos.AsNoTracking()
-                   on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
-               from eje in ejecutivoGrp.DefaultIfEmpty()
-               join pago in context.MetricasPagos.AsNoTracking()
-                   on hecho.IdClientePlanProducto equals pago.IdClientePlanProducto into pagoGrp
-               from pag in pagoGrp.DefaultIfEmpty()
-               where hecho.FechaCancelacion <= fechaHasta
-                  && hecho.FechaCancelacion != null
-                  && (pag.CuotasCobradas == null || pag.CuotasCobradas == 0 || pag.CuotasCobradas == 1)
-               select new JoinResultCancelacionesCuota01 { hecho = hecho, cli = cli, pro = pro, eje = eje, pag = pag };
-        
-        // Si FechaDesde viene, aplicar filtro adicional
-        if (fechaDesde.HasValue)
-        {
-            query = query.Where(x => x.hecho.FechaCancelacion >= fechaDesde.Value);
-        }
-        
-        return query;
-    }
-
-    private static IQueryable<JoinResultCancelacionesCuota01> AplicarFiltrosCancelacionesCuota01(
-        IQueryable<JoinResultCancelacionesCuota01> queryBase,
-        ReporteAlertasCancelacionesCuota01ConsultaRequest request)
-    {
-        queryBase = AplicarFiltroSponsorsCancelacionesCuota01(queryBase, request.Sponsors);
-        queryBase = AplicarFiltrosDinamicosCancelacionesCuota01(queryBase, request.FiltrosDinamicos);
-        return queryBase;
-    }
-
-    private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ProyectarYOrdenarCancelacionesCuota01(
-        IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
-    {
-        var queryIntermedia = ProyectarCancelacionesCuota01Intermedia(queryBaseTyped);
-        var queryOrdenada = queryIntermedia.OrderByDescending(x => x.FechaCancelacion);
-
-        return ProyectarCancelacionesCuota01Final(queryOrdenada);
-    }
-
     /// <summary>
     /// Proyecta los datos de cancelaciones cuota 01 desde el resultado del join a la estructura intermedia.
     /// Nota: La alta complejidad cognitiva se debe a las múltiples verificaciones null necesarias
@@ -665,7 +635,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         return queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionIntermedia
         {
-            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+            GrupoProducto = x.hecho.GrupoProducto ?? (x.pro != null ? x.pro.CmpNombreGrupoProducto : null),
             Producto = x.pro != null ? x.pro.Producto : null,
             Plan = x.pro != null ? x.pro.PlanProducto : null,
             IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
@@ -678,25 +648,6 @@ public class AlertasRepositorio : IAlertasRepositorio
             NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
             Estado = x.hecho.Estado,
             DescripcionJson = x.hecho.DescripcionJson
-        });
-    }
-
-    private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ProyectarCancelacionesCuota01Final(IQueryable<CancelacionesCuota01ProyeccionIntermedia> queryIntermedia)
-    {
-        return queryIntermedia.Select(x => new ReporteAlertasCancelacionesCuota01ItemDto
-        {
-            GrupoProducto = x.GrupoProducto,
-            Producto = x.Producto,
-            Plan = x.Plan,
-            IdentificacionTitular = x.IdentificacionTitular,
-            NombreTitular = x.NombreTitular,
-            DireccionInmueble = x.DireccionInmueble,
-            FechaVenta = FormatearFecha(x.FechaVenta),
-            FechaCancelacion = FormatearFecha(x.FechaCancelacion),
-            CuotasCobradas = (int)x.CuotasCobradas,
-            IdentificacionVendedor = x.IdentificacionVendedor,
-            NombreVendedor = x.NombreVendedor,
-            Estado = x.Estado
         });
     }
 
@@ -734,47 +685,17 @@ public class AlertasRepositorio : IAlertasRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var queryBase = ConstruirQueryCancelacionesVendedor(context, request, fechaDesde, fechaHasta);
-            
-            var totalRegistros = await queryBase.CountAsync(cancellationToken);
-            
-            // Obtener datos con DescripcionJson para procesar zonificación
-            var datosConJson = await queryBase
+            var queryAgregada = ConstruirQueryCancelacionesVendedorAgregada(queryBase);
+
+            var totalRegistros = await queryAgregada.CountAsync(cancellationToken);
+
+            var listaAgregada = await queryAgregada
                 .OrderByDescending(x => x.NumeroVentas)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
-                .Select(x => new { 
-                    Dto = new ReporteAlertasCancelacionesVendedorItemDto
-                    {
-                        GrupoProducto = x.GrupoProducto,
-                        Producto = null, // No disponible en la tabla
-                        Plan = x.Plan,
-                        IdentificacionVendedor = x.IdentificacionVendedor,
-                        NombreVendedor = x.NombreVendedor,
-                        Sucursal = x.Sucursal,
-                        NumVentas = x.NumeroVentas.HasValue ? (int)x.NumeroVentas.Value : 0,
-                        CancelacionesCuota02 = x.NumeroCancelacionesCon02.HasValue ? (int)x.NumeroCancelacionesCon02.Value : 0,
-                        CancelacionesCuota3Mas = x.NumeroCancelacionesCon3Mas.HasValue ? (int)x.NumeroCancelacionesCon3Mas.Value : 0
-                    },
-                    DescripcionJson = x.DescripcionJson,
-                    Porcentaje02 = x.PorcentajeCancelacionesCon02,
-                    Porcentaje3Mas = x.PorcentajeCancelacionesCon3Mas
-                })
                 .ToListAsync(cancellationToken);
-            
-            // Procesar porcentajes y zonificación
-            var datos = datosConJson.Select(x =>
-            {
-                x.Dto.PorcentajeCancelacionesCuota02 = ParsearPorcentaje(x.Porcentaje02);
-                x.Dto.PorcentajeCancelacionesCuota3Mas = ParsearPorcentaje(x.Porcentaje3Mas);
-                
-                if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
-                {
-                    x.Dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, null);
-                    x.Dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(x.DescripcionJson, null);
-                }
-                
-                return x.Dto;
-            }).ToList();
+
+            var datos = listaAgregada.Select(x => MapearAgregadoAVendedorDto(x)).ToList();
 
             return (datos, totalRegistros);
         }
@@ -820,43 +741,13 @@ public class AlertasRepositorio : IAlertasRepositorio
             };
 
             var queryBase = ConstruirQueryCancelacionesVendedor(context, consultaRequest, fechaDesde, fechaHasta);
-            
-            // Obtener datos con DescripcionJson para procesar zonificación
-            var datosConJson = await queryBase
+            var queryAgregada = ConstruirQueryCancelacionesVendedorAgregada(queryBase);
+
+            var listaAgregada = await queryAgregada
                 .OrderByDescending(x => x.NumeroVentas)
-                .Select(x => new { 
-                    Dto = new ReporteAlertasCancelacionesVendedorItemDto
-                    {
-                        GrupoProducto = x.GrupoProducto,
-                        Producto = null, // No disponible en la tabla
-                        Plan = x.Plan,
-                        IdentificacionVendedor = x.IdentificacionVendedor,
-                        NombreVendedor = x.NombreVendedor,
-                        Sucursal = x.Sucursal,
-                        NumVentas = x.NumeroVentas.HasValue ? (int)x.NumeroVentas.Value : 0,
-                        CancelacionesCuota02 = x.NumeroCancelacionesCon02.HasValue ? (int)x.NumeroCancelacionesCon02.Value : 0,
-                        CancelacionesCuota3Mas = x.NumeroCancelacionesCon3Mas.HasValue ? (int)x.NumeroCancelacionesCon3Mas.Value : 0
-                    },
-                    DescripcionJson = x.DescripcionJson,
-                    Porcentaje02 = x.PorcentajeCancelacionesCon02,
-                    Porcentaje3Mas = x.PorcentajeCancelacionesCon3Mas
-                })
                 .ToListAsync(cancellationToken);
-            
-            // Procesar porcentajes y zonificación
-            return datosConJson.Select(x =>
-            {
-                x.Dto.PorcentajeCancelacionesCuota02 = ParsearPorcentaje(x.Porcentaje02);
-                x.Dto.PorcentajeCancelacionesCuota3Mas = ParsearPorcentaje(x.Porcentaje3Mas);
-                
-                if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
-                {
-                    x.Dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, null);
-                    x.Dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(x.DescripcionJson, null);
-                }
-                
-                return x.Dto;
-            }).ToList();
+
+            return listaAgregada.Select(MapearAgregadoAVendedorDto).ToList();
         }
         catch (Exception ex)
         {
@@ -871,6 +762,10 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
     }
 
+    /// <summary>
+    /// Construye la consulta base de cancelaciones por vendedor (filas) con filtros por fecha de vigencia y opcionales.
+    /// La agregación (GROUP BY y conteos) se aplica en el llamador.
+    /// </summary>
     private static IQueryable<AlertaCancelacionAsesor> ConstruirQueryCancelacionesVendedor(
         ReportesDbContext context,
         ReporteAlertasCancelacionesVendedorConsultaRequest request,
@@ -879,12 +774,11 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         var query = context.AlertasCancelacionesAsesor.AsNoTracking().AsQueryable();
 
-        // Aplicar filtros de fecha según el período seleccionado (DESDE/HASTA)
+        // Filtro por fecha de vigencia (misma lógica que el proveedor: FECHA_VIGENCIA en rango DESDE/HASTA)
         if (fechaDesde.HasValue)
-            query = query.Where(x => x.FechaCarga >= fechaDesde.Value);
-        query = query.Where(x => x.FechaCarga <= fechaHasta);
+            query = query.Where(x => x.FechaVigencia >= fechaDesde.Value);
+        query = query.Where(x => x.FechaVigencia != null && x.FechaVigencia <= fechaHasta);
 
-        // Aplicar filtros usando helpers
         var sponsorIds = ParsearFiltrosShort(request.Sponsors);
         if (sponsorIds.Count > 0)
             query = query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
@@ -901,98 +795,101 @@ public class AlertasRepositorio : IAlertasRepositorio
         if (vendedorIds.Count > 0)
             query = query.Where(x => x.IdVendedor != null && vendedorIds.Contains(x.IdVendedor.Value));
 
-        // Aplicar filtros dinámicos de zonificación
         query = AplicarFiltrosDinamicos(query, request.FiltrosDinamicos, x => x.IdJson);
 
         return query;
     }
 
-    private static IQueryable<JoinResultCancelacionesVendedor> ConstruirQueryBaseCancelacionesVendedor(
-        ReportesDbContext context,
-        DateTime? fechaDesde,
-        DateTime fechaHasta)
+    /// <summary>
+    /// Agrega la consulta base con GROUP BY y estadísticas (misma lógica que el proveedor).
+    /// Solo se agrupa por columnas escalares; DescripcionJson se toma con Max para zonificación.
+    /// </summary>
+    private static IQueryable<CancelacionesVendedorAgregado> ConstruirQueryCancelacionesVendedorAgregada(
+        IQueryable<AlertaCancelacionAsesor> queryBase)
     {
-        var query = from hecho in context.HechosContratos.AsNoTracking()
-               join producto in context.DimProductos.AsNoTracking()
-                   on hecho.IdProducto equals producto.IdProducto into productoGrp
-               from pro in productoGrp.DefaultIfEmpty()
-               join ejecutivo in context.DimEjecutivos.AsNoTracking()
-                   on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
-               from eje in ejecutivoGrp.DefaultIfEmpty()
-               join pago in context.MetricasPagos.AsNoTracking()
-                   on hecho.IdClientePlanProducto equals pago.IdClientePlanProducto into pagoGrp
-               from pag in pagoGrp.DefaultIfEmpty()
-               where hecho.CmpFechaVenta <= fechaHasta
-                  && eje.CedulaEjecutivo != null
-               select new JoinResultCancelacionesVendedor { hecho = hecho, pro = pro, eje = eje, pag = pag };
-        
-        // Si FechaDesde viene, aplicar filtro adicional
-        if (fechaDesde.HasValue)
-        {
-            query = query.Where(x => x.hecho.CmpFechaVenta >= fechaDesde.Value);
-        }
-        
-        return query;
-    }
-
-    private static IQueryable<JoinResultCancelacionesVendedor> AplicarFiltrosCancelacionesVendedor(
-        IQueryable<JoinResultCancelacionesVendedor> queryBase,
-        ReporteAlertasCancelacionesVendedorConsultaRequest request)
-    {
-        queryBase = AplicarFiltroSponsorsCancelacionesVendedor(queryBase, request.Sponsors);
-        queryBase = AplicarFiltrosDinamicosCancelacionesVendedor(queryBase, request.FiltrosDinamicos);
-        return queryBase;
-    }
-
-    private static IQueryable<ReporteAlertasCancelacionesVendedorItemDto> AgruparYProyectarCancelacionesVendedor(
-        IQueryable<JoinResultCancelacionesVendedor> queryBaseTyped)
-    {
-        var ventasAgrupadas = queryBaseTyped
-            .GroupBy(x => new 
-            { 
-                GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
-                Producto = x.pro != null ? x.pro.Producto : null,
-                Plan = x.pro != null ? x.pro.PlanProducto : null,
-                IdentificacionVendedor = x.eje!.CedulaEjecutivo ?? string.Empty,
-                NombreVendedor = x.eje!.EjecutivoSponsor ?? string.Empty,
-                Sucursal = x.hecho.IdJson ?? string.Empty,
-                DescripcionJson = x.hecho.DescripcionJson ?? string.Empty
-            })
-            .Select(g => new
+        return queryBase
+            .GroupBy(x => new
             {
-                g.Key.GrupoProducto,
-                g.Key.Producto,
-                g.Key.Plan,
-                g.Key.IdentificacionVendedor,
-                g.Key.NombreVendedor,
-                g.Key.Sucursal,
-                g.Key.DescripcionJson,
-                NumVentas = g.Count(),
-                Cancelaciones02 = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                               (x.pag!.CuotasCobradas == null || x.pag!.CuotasCobradas.Value <= 2)),
-                Cancelaciones3Mas = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                                 x.pag!.CuotasCobradas != null && x.pag!.CuotasCobradas.Value >= 3)
+                x.IdSponsor,
+                x.Sponsor,
+                x.IdPlan,
+                x.Plan,
+                x.IdGrupoProducto,
+                x.GrupoProducto,
+                x.IdVendedor,
+                x.IdentificacionVendedor,
+                x.NombreVendedor,
+                x.IdSucursal,
+                x.Sucursal
             })
-            .OrderByDescending(x => x.NumVentas);
+            .Select(g => new CancelacionesVendedorAgregado
+            {
+                GrupoProducto = g.Key.GrupoProducto,
+                Plan = g.Key.Plan,
+                IdentificacionVendedor = g.Key.IdentificacionVendedor,
+                NombreVendedor = g.Key.NombreVendedor,
+                Sucursal = g.Key.Sucursal,
+                DescripcionJson = g.Max(x => x.DescripcionJson),
+                NumeroVentas = g.Count(),
+                NumeroCancelacionesCon02 = g.Count(x => x.CategoriaCancelacion == Categoria0_2),
+                NumeroCancelacionesCon3Mas = g.Count(x => x.CategoriaCancelacion == Categoria3Mas)
+            });
+    }
 
-        return ventasAgrupadas.Select(x => new ReporteAlertasCancelacionesVendedorItemDto
+    /// <summary>
+    /// Resultado de la agregación por vendedor (GROUP BY); los porcentajes se calculan después.
+    /// </summary>
+    [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Usado por proyección EF Core")]
+    private sealed class CancelacionesVendedorAgregado
+    {
+        public string? GrupoProducto { get; set; }
+        public string? Plan { get; set; }
+        public string? IdentificacionVendedor { get; set; }
+        public string? NombreVendedor { get; set; }
+        public string? Sucursal { get; set; }
+        public string? DescripcionJson { get; set; }
+        public int NumeroVentas { get; set; }
+        public int NumeroCancelacionesCon02 { get; set; }
+        public int NumeroCancelacionesCon3Mas { get; set; }
+    }
+
+    /// <summary>
+    /// Mapea una fila agregada a DTO y calcula los porcentajes (misma lógica que el proveedor:
+    /// si total > 0 entonces ROUND(count*100/total, 2)% sino '0%').
+    /// </summary>
+    private static ReporteAlertasCancelacionesVendedorItemDto MapearAgregadoAVendedorDto(CancelacionesVendedorAgregado x)
+    {
+        var total = x.NumeroVentas;
+        var porcentaje02Str = total > 0
+            ? $"{Math.Round(x.NumeroCancelacionesCon02 * 100.0 / total, 2)}%"
+            : "0%";
+        var porcentaje3MasStr = total > 0
+            ? $"{Math.Round(x.NumeroCancelacionesCon3Mas * 100.0 / total, 2)}%"
+            : "0%";
+
+        var dto = new ReporteAlertasCancelacionesVendedorItemDto
         {
             GrupoProducto = x.GrupoProducto,
-            Producto = x.Producto,
+            // La tabla no expone PRODUCTO; se incluye el campo en el reporte aunque venga vacío
+            Producto = null,
             Plan = x.Plan,
             IdentificacionVendedor = x.IdentificacionVendedor,
             NombreVendedor = x.NombreVendedor,
-            NumVentas = x.NumVentas,
-            CancelacionesCuota02 = x.Cancelaciones02,
-            PorcentajeCancelacionesCuota02 = CalcularPorcentaje(x.NumVentas, x.Cancelaciones02),
-            CancelacionesCuota3Mas = x.Cancelaciones3Mas,
-            PorcentajeCancelacionesCuota3Mas = CalcularPorcentaje(x.NumVentas, x.Cancelaciones3Mas)
-        });
-    }
+            Sucursal = x.Sucursal,
+            NumVentas = x.NumeroVentas,
+            CancelacionesCuota02 = x.NumeroCancelacionesCon02,
+            CancelacionesCuota3Mas = x.NumeroCancelacionesCon3Mas,
+            PorcentajeCancelacionesCuota02 = ParsearPorcentaje(porcentaje02Str),
+            PorcentajeCancelacionesCuota3Mas = ParsearPorcentaje(porcentaje3MasStr)
+        };
 
-    private static decimal CalcularPorcentaje(int total, int cantidad)
-    {
-        return total > 0 ? Math.Round((decimal)cantidad / total * 100, 2) : 0;
+        if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
+        {
+            dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, null);
+            dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(x.DescripcionJson, null);
+        }
+
+        return dto;
     }
 
     /// <summary>
@@ -1227,6 +1124,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FechaCancelacion = x.FechaCancelacion,
                 IdentificacionVendedor = x.IdentificacionVendedor,
                 NombreVendedor = x.NombreVendedor,
+                Sucursal = x.Sucursal,
                 DescripcionJson = x.DescripcionJson,
                 FechaUltimaDevolucion = x.FechaUltimaDevolucion
             })
@@ -1252,6 +1150,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
             IdentificacionVendedor = x.IdentificacionVendedor,
             NombreVendedor = x.NombreVendedor,
+            Sucursal = x.Sucursal,
             FechaUltimaDevolucion = x.FechaUltimaDevolucion // Mantener como string ya que viene en formato "2020-08-21 (2)"
         };
 
@@ -1299,75 +1198,5 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     #endregion
 
-    #region Métodos auxiliares para aplicar filtros
-
-    /// <summary>
-    /// Aplica filtro de sponsors a una query base de reventas
-    /// </summary>
-
-    /// <summary>
-    /// Aplica filtro de sponsors a una query base de cancelaciones cuota 01
-    /// </summary>
-    private static IQueryable<JoinResultCancelacionesCuota01> AplicarFiltroSponsorsCancelacionesCuota01(
-        IQueryable<JoinResultCancelacionesCuota01> queryBase,
-        List<string>? sponsors)
-    {
-        if (sponsors == null || sponsors.Count == 0)
-            return queryBase;
-
-        var sponsorIds = sponsors
-            .Where(s => int.TryParse(s, out _))
-            .Select(int.Parse)
-            .ToList();
-
-        if (sponsorIds.Count == 0)
-            return queryBase;
-
-        return queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
-    }
-
-    /// <summary>
-    /// Aplica filtros dinámicos de zonificación (ID_JSON) a una query base de cancelaciones cuota 01
-    /// </summary>
-    private static IQueryable<JoinResultCancelacionesCuota01> AplicarFiltrosDinamicosCancelacionesCuota01(
-        IQueryable<JoinResultCancelacionesCuota01> queryBase,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
-    {
-        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.hecho.IdJson, null);
-    }
-
-    /// <summary>
-    /// Aplica filtro de sponsors a una query base de cancelaciones vendedor
-    /// </summary>
-    private static IQueryable<JoinResultCancelacionesVendedor> AplicarFiltroSponsorsCancelacionesVendedor(
-        IQueryable<JoinResultCancelacionesVendedor> queryBase,
-        List<string>? sponsors)
-    {
-        if (sponsors == null || sponsors.Count == 0)
-            return queryBase;
-
-        var sponsorIds = sponsors
-            .Where(s => int.TryParse(s, out _))
-            .Select(int.Parse)
-            .ToList();
-
-        if (sponsorIds.Count == 0)
-            return queryBase;
-
-        return queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
-    }
-
-    /// <summary>
-    /// Aplica filtros dinámicos de zonificación (ID_JSON) a una query base de cancelaciones vendedor
-    /// </summary>
-    private static IQueryable<JoinResultCancelacionesVendedor> AplicarFiltrosDinamicosCancelacionesVendedor(
-        IQueryable<JoinResultCancelacionesVendedor> queryBase,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
-    {
-        return FiltrosDinamicosHelper.AplicarFiltrosDinamicos(queryBase, filtrosDinamicos, x => x.hecho.IdJson, null);
-    }
-
-
-    #endregion
 }
 

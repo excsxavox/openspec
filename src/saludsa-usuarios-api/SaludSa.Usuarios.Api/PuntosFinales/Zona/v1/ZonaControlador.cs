@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -18,8 +18,8 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Zona.v1;
 [Authorize]
 public class ZonaControlador : JerarquiaControladorBase<ZonaControlador>
 {
-    private readonly ObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
-    private readonly ObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
+    private readonly IObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
+    private readonly IObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
 
     /// <summary>
     /// Constructor del controlador de zonas
@@ -28,8 +28,8 @@ public class ZonaControlador : JerarquiaControladorBase<ZonaControlador>
     /// <param name="obtenerZonaPorIdCasoDeUso">Caso de uso para obtener zona por ID</param>
     /// <param name="loggerEventGrid">Logger para Event Grid</param>
     public ZonaControlador(
-        ObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso,
-        ObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
+        IObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso,
+        IObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
         ILoggerPort loggerEventGrid)
         : base(loggerEventGrid)
     {

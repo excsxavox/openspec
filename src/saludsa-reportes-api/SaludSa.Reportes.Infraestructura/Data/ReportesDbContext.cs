@@ -160,7 +160,7 @@ public class ReportesDbContext : DbContext
 
         modelBuilder.Entity<DimProducto>(entity =>
         {
-            entity.ToTable("sl_rp_dim_productos");
+            entity.ToTable("sl_rp_dim_producto");
             if (Database.IsInMemory())
             {
                 entity.Property<int>(ClaveShadowParaInMemory).ValueGeneratedOnAdd();
@@ -466,66 +466,47 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoDatetime2);
         });
 
-        // Configurar la entidad AlertaCancelacionAsesor (Reporte de Alertas - Cancelaciones Asesor)
+        // Configurar la entidad AlertaCancelacionAsesor (Reporte de Alertas - Cancelaciones Asesor, datos a nivel fila)
         modelBuilder.Entity<AlertaCancelacionAsesor>(entity =>
         {
             entity.ToTable("sl_rp_alertas_cancelaciones_asesor");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
 
-            // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
                 .HasColumnName(ColumnaIdJson)
                 .HasColumnType(TipoNvarcharMax);
 
-            // Configuración del campo JSON de descripciones (para visualización)
             entity.Property(e => e.DescripcionJson)
                 .HasColumnName(ColumnaDescripcionJson)
                 .HasColumnType(TipoNvarcharMax);
 
-            // Configuración explícita del tipo de columna ID_SPONSOR como smallint
             entity.Property(e => e.IdSponsor)
                 .HasColumnName(ColumnaIdSponsor)
                 .HasColumnType(TipoSmallint);
 
-            // Configuración explícita del tipo de columna ID_PLAN como int
             entity.Property(e => e.IdPlan)
                 .HasColumnName(ColumnaIdPlan)
                 .HasColumnType(TipoInt);
 
-            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint
             entity.Property(e => e.IdGrupoProducto)
                 .HasColumnName(ColumnaIdGrupoProducto)
                 .HasColumnType(TipoSmallint);
 
-            // Configuración explícita del tipo de columna ID_VENDEDOR como smallint
             entity.Property(e => e.IdVendedor)
                 .HasColumnName("ID_VENDEDOR")
                 .HasColumnType(TipoSmallint);
 
-            // Configuración explícita del tipo de columna ID_SUCURSAL como smallint
             entity.Property(e => e.IdSucursal)
                 .HasColumnName(ColumnaIdSucursal)
                 .HasColumnType(TipoSmallint);
 
-            // Configuración explícita del tipo de columna NUMERO_VENTAS como bigint
-            entity.Property(e => e.NumeroVentas)
-                .HasColumnName("NUMERO_VENTAS")
-                .HasColumnType(TipoBigint);
-
-            // Configuración explícita del tipo de columna NUMERO_CANCELACIONES_CON_0_2 como bigint
-            entity.Property(e => e.NumeroCancelacionesCon02)
-                .HasColumnName("NUMERO_CANCELACIONES_CON_0_2")
-                .HasColumnType(TipoBigint);
-
-            // Configuración explícita del tipo de columna NUMERO_CANCELACIONES_CON_3_MAS como bigint
-            entity.Property(e => e.NumeroCancelacionesCon3Mas)
-                .HasColumnName("NUMERO_CANCELACIONES_CON_3_MAS")
-                .HasColumnType(TipoBigint);
-
-            // Configuración explícita del tipo de columna FECHA_CARGA como datetime2
-            entity.Property(e => e.FechaCarga)
-                .HasColumnName(ColumnaFechaCarga)
+            entity.Property(e => e.FechaVigencia)
+                .HasColumnName("FECHA_VIGENCIA")
                 .HasColumnType(TipoDatetime2);
+
+            entity.Property(e => e.CategoriaCancelacion)
+                .HasColumnName("CATEGORIA_CANCELACION")
+                .HasColumnType(TipoNvarcharMax);
         });
 
         // Configurar la entidad AlertaDevolucion (Reporte de Alertas - Devoluciones)
