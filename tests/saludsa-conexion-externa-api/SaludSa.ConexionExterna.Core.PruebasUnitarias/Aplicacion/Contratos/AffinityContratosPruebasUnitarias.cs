@@ -48,16 +48,28 @@ public class AffinityContratosPruebasUnitarias
     {
         var dto = new ProductoRequerimientoAffinityDto
         {
+            ProductId = 10,
             ProductName = "Plan Basico",
+            ProductGroupId = 1,
+            ProductGroupName = "Grupo A",
+            PlanId = 5,
+            PlanName = "Plan Basico",
             ClientId = 100,
             ContractId = 200,
-            CertificateNumber = "CERT-001"
+            CertificateNumber = "CERT-001",
+            StateContractName = "Activo"
         };
 
+        Assert.Equal(10, dto.ProductId);
         Assert.Equal("Plan Basico", dto.ProductName);
+        Assert.Equal(1, dto.ProductGroupId);
+        Assert.Equal("Grupo A", dto.ProductGroupName);
+        Assert.Equal(5, dto.PlanId);
+        Assert.Equal("Plan Basico", dto.PlanName);
         Assert.Equal(100, dto.ClientId);
         Assert.Equal(200, dto.ContractId);
         Assert.Equal("CERT-001", dto.CertificateNumber);
+        Assert.Equal("Activo", dto.StateContractName);
     }
 
     [Fact]
@@ -65,16 +77,26 @@ public class AffinityContratosPruebasUnitarias
     {
         var dto = new ProductoRequerimientoItemDto
         {
-            Plan = "Plan Test",
+            ProductId = 1,
+            ProductName = "Producto Test",
+            ProductGroupId = 2,
+            ProductGroupName = "Grupo Test",
+            PlanId = 3,
+            PlanName = "Plan Test",
             ClientId = 1,
             ContractId = 2,
-            CertificateNumber = "CERT-002"
+            CertificateNumber = "CERT-002",
+            StateContractName = "Vigente"
         };
 
-        Assert.Equal("Plan Test", dto.Plan);
+        Assert.Equal(1, dto.ProductId);
+        Assert.Equal("Producto Test", dto.ProductName);
+        Assert.Equal(3, dto.PlanId);
+        Assert.Equal("Plan Test", dto.PlanName);
         Assert.Equal(1, dto.ClientId);
         Assert.Equal(2, dto.ContractId);
         Assert.Equal("CERT-002", dto.CertificateNumber);
+        Assert.Equal("Vigente", dto.StateContractName);
     }
 
     [Fact]
@@ -86,7 +108,7 @@ public class AffinityContratosPruebasUnitarias
         Assert.True(resultado.Exito);
         Assert.Equal("OK", resultado.Mensaje);
         Assert.NotNull(resultado.Productos);
-        Assert.Equal(0, resultado.Productos.Count);
+        Assert.Empty(resultado.Productos);
     }
 
     [Fact]
@@ -98,7 +120,9 @@ public class AffinityContratosPruebasUnitarias
             Identification = "1234567890",
             ClientId = 10,
             TypeRequirementId = 2,
+            RequesterTypeId = "21",
             ContractId = 100,
+            RelationshipRequester = "Titular",
             RequesterName = "Solicitante",
             ContactPhone = "0999999999"
         };
@@ -106,7 +130,10 @@ public class AffinityContratosPruebasUnitarias
         Assert.Equal(1, request.CompanyId);
         Assert.Equal("1234567890", request.Identification);
         Assert.Equal(10, request.ClientId);
+        Assert.Equal(2, request.TypeRequirementId);
+        Assert.Equal("21", request.RequesterTypeId);
         Assert.Equal(100, request.ContractId);
+        Assert.Equal("Titular", request.RelationshipRequester);
         Assert.Equal("Solicitante", request.RequesterName);
         Assert.Equal("0999999999", request.ContactPhone);
     }
