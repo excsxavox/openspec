@@ -18,8 +18,8 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
     private readonly Mock<IClienteDireccionRepositorio> _mockClienteDireccionRepositorio;
     private readonly Mock<ConsultarDatosClientePorSponsorCasoDeUso> _mockConsultarDatosPorSponsor;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
+    private readonly Mock<IObtenerIdCompaniaUsuarioPort> _mockObtenerIdCompaniaUsuario;
     private readonly Mock<ILoggerPort> _mockLogger;
-    private readonly ConsultarInfoClienteCasoDeUso _casoDeUso;
 
     public ConsultarInfoClienteCasoDeUsoPruebasUnitarias()
     {
@@ -28,6 +28,7 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
         _mockContactoRepositorio = new Mock<IContactoRepositorio>();
         _mockClienteDireccionRepositorio = new Mock<IClienteDireccionRepositorio>();
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
+        _mockObtenerIdCompaniaUsuario = new Mock<IObtenerIdCompaniaUsuarioPort>();
         _mockLogger = new Mock<ILoggerPort>();
 
         // ConsultarDatosClientePorSponsorCasoDeUso no es una interfaz, no se puede mockear directamente.
@@ -46,6 +47,7 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
                 _mockClienteDireccionRepositorio.Object,
                 null!,
                 _mockServicioCatalogos.Object,
+                _mockObtenerIdCompaniaUsuario.Object,
                 _mockLogger.Object));
         Assert.Equal("intervinienteRepositorio", ex.ParamName);
     }
@@ -61,6 +63,7 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
                 _mockClienteDireccionRepositorio.Object,
                 null!,
                 _mockServicioCatalogos.Object,
+                _mockObtenerIdCompaniaUsuario.Object,
                 _mockLogger.Object));
         Assert.Equal("clienteRepositorio", ex.ParamName);
     }
@@ -76,6 +79,7 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
                 _mockClienteDireccionRepositorio.Object,
                 null!,
                 _mockServicioCatalogos.Object,
+                _mockObtenerIdCompaniaUsuario.Object,
                 _mockLogger.Object));
         Assert.Equal("contactoRepositorio", ex.ParamName);
     }
@@ -91,6 +95,7 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
                 null!,
                 null!,
                 _mockServicioCatalogos.Object,
+                _mockObtenerIdCompaniaUsuario.Object,
                 _mockLogger.Object));
         Assert.Equal("clienteDireccionRepositorio", ex.ParamName);
     }
@@ -106,6 +111,7 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
                 _mockClienteDireccionRepositorio.Object,
                 null!,
                 _mockServicioCatalogos.Object,
+                _mockObtenerIdCompaniaUsuario.Object,
                 _mockLogger.Object));
         Assert.Equal("consultarDatosClientePorSponsorCasoDeUso", ex.ParamName);
     }
@@ -121,6 +127,7 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
                 _mockClienteDireccionRepositorio.Object,
                 null!,
                 null!,
+                _mockObtenerIdCompaniaUsuario.Object,
                 _mockLogger.Object));
         // Se lanza primero por consultarDatosClientePorSponsorCasoDeUso
         Assert.Equal("consultarDatosClientePorSponsorCasoDeUso", ex.ParamName);
@@ -137,8 +144,8 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
                 _mockClienteDireccionRepositorio.Object,
                 null!,
                 _mockServicioCatalogos.Object,
+                _mockObtenerIdCompaniaUsuario.Object,
                 null!));
-        // Se lanza primero por consultarDatosClientePorSponsorCasoDeUso
-        Assert.Equal("consultarDatosClientePorSponsorCasoDeUso", ex.ParamName);
+        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 }
