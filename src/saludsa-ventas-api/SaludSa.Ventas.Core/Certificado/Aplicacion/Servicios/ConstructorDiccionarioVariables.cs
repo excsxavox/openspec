@@ -26,6 +26,13 @@ internal static class ConstructorDiccionarioVariables
         bool plantillaTieneVariableTarjeta = !string.IsNullOrEmpty(htmlPlantilla) &&
             htmlPlantilla.Contains("prmntarjeta", StringComparison.OrdinalIgnoreCase);
 
+        string ResolverPrmNcuenta()
+        {
+            if (!plantillaTieneVariableTarjeta)
+                return request.NumeroCuenta ?? string.Empty;
+            return EsTipoCuenta(request.TipoCuenta) ? (request.NumeroCuenta ?? string.Empty) : string.Empty;
+        }
+
         return new Dictionary<string, Func<string>>(StringComparer.OrdinalIgnoreCase)
         {
             ["@directorio"] = () => urlBaseCdn,
@@ -67,9 +74,7 @@ internal static class ConstructorDiccionarioVariables
             ["@prmnumeropoliza"] = () => request.NumeroPoliza ?? string.Empty,
             ["@prmtipocuenta"] = () => LimpiarTipoCuenta(request.TipoCuenta ?? string.Empty),
             // @prmNCuenta: si la plantilla NO tiene @prmNTarjeta, mostrar aquí el número (cuenta o tarjeta); si tiene ambas variables, solo cuenta en @prmNCuenta y tarjeta en @prmNTarjeta
-            ["@prmncuenta"] = () => plantillaTieneVariableTarjeta
-                ? (EsTipoCuenta(request.TipoCuenta) ? (request.NumeroCuenta ?? string.Empty) : string.Empty)
-                : (request.NumeroCuenta ?? string.Empty),
+            ["@prmncuenta"] = () => ResolverPrmNcuenta(),
 
             ["@prmasegurado"] = () => ResolverAsegurado(request),
             // Nombre del asegurado para el saludo "Estimado (a) ..." (no usar @prmnombres ahí, que es el solicitante/contratante)
