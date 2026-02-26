@@ -174,7 +174,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { CLAVE_LOG_CLIENT_ID, clientId },
                     { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener incidentes desde Conexion Externa (gRPC).", ex);
         }
         catch (Exception ex)
         {
@@ -185,7 +185,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                 {
                     { CLAVE_LOG_CLIENT_ID, clientId }
                 });
-            throw;
+            throw new ErrorOperacionException("Error inesperado al obtener incidentes desde Conexion Externa.", ex);
         }
     }
 
@@ -213,7 +213,11 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { CLAVE_LOG_CLIENT_ID, clientId },
                     { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
                 });
-            throw;
+            return new ObtenerControlCalidadCustomerSupportResponse
+            {
+                Exito = false,
+                Mensaje = "Error al obtener control de calidad desde Conexion Externa (gRPC)."
+            };
         }
         catch (Exception ex)
         {
@@ -224,7 +228,11 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                 {
                     { CLAVE_LOG_CLIENT_ID, clientId }
                 });
-            throw;
+            return new ObtenerControlCalidadCustomerSupportResponse
+            {
+                Exito = false,
+                Mensaje = "Error inesperado al obtener control de calidad desde Conexion Externa."
+            };
         }
     }
 
@@ -252,7 +260,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { CLAVE_LOG_CLIENT_ID, clientId },
                     { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al obtener citas desde Conexion Externa (gRPC).", ex);
         }
         catch (Exception ex)
         {
@@ -263,7 +271,7 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                 {
                     { CLAVE_LOG_CLIENT_ID, clientId }
                 });
-            throw;
+            throw new ErrorOperacionException("Error inesperado al obtener citas desde Conexion Externa.", ex);
         }
     }
 

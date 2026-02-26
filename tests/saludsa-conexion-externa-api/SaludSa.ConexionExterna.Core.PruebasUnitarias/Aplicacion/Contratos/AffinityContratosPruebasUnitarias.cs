@@ -13,6 +13,7 @@ public class AffinityContratosPruebasUnitarias
     [Fact]
     public void DependienteAffinityDto_ConValores_DeberiaInicializarPropiedades()
     {
+        // Age es un valor que viene de la API (no se calcula desde Birthdate).
         var dto = new DependienteAffinityDto
         {
             Dependent_id = 1,

@@ -190,6 +190,10 @@ public class ProcesadorClienteHelperPruebasUnitarias
         Assert.Equal(Guid.Empty, resultado.Valor.IdInterviniente);
     }
 
+    /// <summary>
+    /// Con Contratante, si el interviniente existe en otra compañía y no se permite, debe retornar fallo.
+    /// (Con Titular la lógica de negocio siempre permite crear en otra compañía.)
+    /// </summary>
     [Fact]
     public async Task ProcesarClienteAsync_ConIntervinienteCompleto_IntervinienteExisteOtraCompaniaPermitirFalse_DeberiaRetornarFallo()
     {
@@ -204,8 +208,8 @@ public class ProcesadorClienteHelperPruebasUnitarias
                 null, idCompania, "CED", "1234567890", "T", "U", "P", "C", "Dir"),
             PermitirIntervinienteOtraCompania: false);
         var sut = CrearSut();
-        var resultado = await sut.ProcesarClienteAsync(request, TipoCliente.Titular, idCompania, default);
-        Assert.True(resultado.EsFallido, $"Se esperaba fallo cuando el interviniente pertenece a otra compañía y no se permite. EsExitoso={resultado.EsExitoso}, Errores=[{string.Join("; ", resultado.Errores)}]");
+        var resultado = await sut.ProcesarClienteAsync(request, TipoCliente.Contratante, idCompania, default);
+        Assert.True(resultado.EsFallido);
         Assert.True(resultado.Errores.Any(e => e.Contains("otra compañía", StringComparison.Ordinal)));
     }
 

@@ -337,9 +337,9 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 return resultado.Valor;
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Fallback al nombre genérico
+            _loggerEventGrid.Error("Error al obtener nombre de compañía para sponsor; se usará fallback genérico.", ex);
         }
 
         return $"Sponsor {idCompania.ToString().Substring(0, 8)}";
