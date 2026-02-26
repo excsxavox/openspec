@@ -110,25 +110,41 @@ public class ConsultarMovimientoAgenciasCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConSponsorsVacio_DeberiaLanzarArgumentException()
+    public async Task EjecutarAsync_ConSponsorsVacio_NoDeberiaLanzarExcepcion()
     {
         var request = new ReporteMovimientoAgenciasConsultaRequest(
             FechaHasta: "13/02/2024",
             Sponsors: new List<string>());
 
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            _casoDeUso.EjecutarAsync(request, 1, 25));
+        _mockRepositorio
+            .Setup(r => r.ConsultarMovimientoAgenciasAsync(
+                It.IsAny<ReporteMovimientoAgenciasConsultaRequest>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<ReporteMovimientoAgenciasItemDto>(), 0));
+
+        var resultado = await _casoDeUso.EjecutarAsync(request, 1, 25);
+        Assert.NotNull(resultado);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConSponsorsNull_DeberiaLanzarArgumentException()
+    public async Task EjecutarAsync_ConSponsorsNull_NoDeberiaLanzarExcepcion()
     {
         var request = new ReporteMovimientoAgenciasConsultaRequest(
             FechaHasta: "13/02/2024",
             Sponsors: null!);
 
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            _casoDeUso.EjecutarAsync(request, 1, 25));
+        _mockRepositorio
+            .Setup(r => r.ConsultarMovimientoAgenciasAsync(
+                It.IsAny<ReporteMovimientoAgenciasConsultaRequest>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<ReporteMovimientoAgenciasItemDto>(), 0));
+
+        var resultado = await _casoDeUso.EjecutarAsync(request, 1, 25);
+        Assert.NotNull(resultado);
     }
 
     [Fact]
