@@ -1,9 +1,11 @@
 -- ============================================================================
--- Script para insertar solo ComponentesUI: Venta Oficina y Venta Digital
+-- Script para insertar ComponentesUI de Ventas (ocultar / visibilidad)
 --
--- Inserta únicamente:
---   - VENTA_OFICINA (Venta Oficina)
---   - VENTA_DIGITAL (Venta Digital)
+-- Inserta los cuatro códigos de la imagen:
+--   - VENTA_OFICINA (Ocultar venta oficina)
+--   - VENTA_DIGITAL (Ocultar venta digital)
+--   - VENTA_OCULTAR_DIGITALIZACION (Ocultar digitalización)
+--   - VENTA_OCULTAR_ENVIO_DIGITAL (Ocultar envio digital)
 --
 -- Padre: VENTAS (0C06938F-BB10-42CD-96A0-85ED3E41C9DC)
 -- Verifica existencia antes de insertar para evitar duplicados.
@@ -22,7 +24,7 @@ DECLARE @Ok BIT = 0;
 BEGIN TRANSACTION;
 
 BEGIN TRY
-    PRINT 'Iniciando inserción: Venta Oficina y Venta Digital...';
+    PRINT 'Iniciando inserción: componentes Ocultar de Ventas...';
     PRINT '';
 
     -- ========================================================================
@@ -34,7 +36,7 @@ BEGIN TRY
     BEGIN
         INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
-        VALUES(NEWID(), '0C06938F-BB10-42CD-96A0-85ED3E41C9DC', 'VENTA_OFICINA', 'Venta Oficina', NULL, NULL, 0, 1, 1, @FechaActual, @FechaActual, NULL, @UsuarioSistema, @UsuarioSistema, NULL);
+        VALUES(NEWID(), '0C06938F-BB10-42CD-96A0-85ED3E41C9DC', 'VENTA_OFICINA', 'Ocultar venta oficina', NULL, NULL, 0, 1, 1, @FechaActual, @FechaActual, NULL, @UsuarioSistema, @UsuarioSistema, NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
         PRINT '  ✓ Insertado: VENTA_OFICINA';
     END
@@ -49,7 +51,7 @@ BEGIN TRY
     BEGIN
         INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
         (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
-        VALUES(NEWID(), '0C06938F-BB10-42CD-96A0-85ED3E41C9DC', 'VENTA_DIGITAL', 'Venta Digital', NULL, NULL, 0, 1, 1, @FechaActual, @FechaActual, NULL, @UsuarioSistema, @UsuarioSistema, NULL);
+        VALUES(NEWID(), '0C06938F-BB10-42CD-96A0-85ED3E41C9DC', 'VENTA_DIGITAL', 'Ocultar venta digital', NULL, NULL, 0, 1, 1, @FechaActual, @FechaActual, NULL, @UsuarioSistema, @UsuarioSistema, NULL);
         SET @TotalInsertados = @TotalInsertados + 1;
         PRINT '  ✓ Insertado: VENTA_DIGITAL';
     END
@@ -57,6 +59,36 @@ BEGIN TRY
     BEGIN
         SET @TotalOmitidos = @TotalOmitidos + 1;
         PRINT '  ⊗ Omitido (ya existe): VENTA_DIGITAL';
+    END
+
+    -- VENTA_OCULTAR_DIGITALIZACION
+    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_OCULTAR_DIGITALIZACION')
+    BEGIN
+        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
+        VALUES(NEWID(), '0C06938F-BB10-42CD-96A0-85ED3E41C9DC', 'VENTA_OCULTAR_DIGITALIZACION', 'Ocultar digitalización', NULL, NULL, 0, 1, 1, @FechaActual, @FechaActual, NULL, @UsuarioSistema, @UsuarioSistema, NULL);
+        SET @TotalInsertados = @TotalInsertados + 1;
+        PRINT '  ✓ Insertado: VENTA_OCULTAR_DIGITALIZACION';
+    END
+    ELSE
+    BEGIN
+        SET @TotalOmitidos = @TotalOmitidos + 1;
+        PRINT '  ⊗ Omitido (ya existe): VENTA_OCULTAR_DIGITALIZACION';
+    END
+
+    -- VENTA_OCULTAR_ENVIO_DIGITAL
+    IF NOT EXISTS (SELECT 1 FROM [DB-nexsa-dev].dbo.ComponentesUI WHERE CodigoComponente = 'VENTA_OCULTAR_ENVIO_DIGITAL')
+    BEGIN
+        INSERT INTO [DB-nexsa-dev].dbo.ComponentesUI
+        (IdComponenteUI, IdComponentePadre, CodigoComponente, NombreComponente, Ruta, Icono, Orden, EsVisible, Activo, FechaCreacion, FechaModificacion, FechaEliminacion, UsuarioCreacion, UsuarioModificacion, UsuarioEliminacion)
+        VALUES(NEWID(), '0C06938F-BB10-42CD-96A0-85ED3E41C9DC', 'VENTA_OCULTAR_ENVIO_DIGITAL', 'Ocultar envio digital', NULL, NULL, 0, 1, 1, @FechaActual, @FechaActual, NULL, @UsuarioSistema, @UsuarioSistema, NULL);
+        SET @TotalInsertados = @TotalInsertados + 1;
+        PRINT '  ✓ Insertado: VENTA_OCULTAR_ENVIO_DIGITAL';
+    END
+    ELSE
+    BEGIN
+        SET @TotalOmitidos = @TotalOmitidos + 1;
+        PRINT '  ⊗ Omitido (ya existe): VENTA_OCULTAR_ENVIO_DIGITAL';
     END
 
     PRINT '';
@@ -113,7 +145,7 @@ BEGIN
         Activo,
         FechaCreacion
     FROM [DB-nexsa-dev].dbo.ComponentesUI
-    WHERE CodigoComponente IN ('VENTA_OFICINA', 'VENTA_DIGITAL')
+    WHERE CodigoComponente IN ('VENTA_OFICINA', 'VENTA_DIGITAL', 'VENTA_OCULTAR_DIGITALIZACION', 'VENTA_OCULTAR_ENVIO_DIGITAL')
     ORDER BY Orden;
 
     PRINT '';
