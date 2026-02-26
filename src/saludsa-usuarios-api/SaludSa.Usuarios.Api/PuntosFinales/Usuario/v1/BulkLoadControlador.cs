@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Usuarios.Infraestructura.Servicios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using System.Security.Claims;
@@ -14,7 +14,7 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 [Produces("application/json")]
 public class BulkLoadControlador : ControllerBase
 {
-    private readonly BulkLoadJobService _bulkLoadJobService;
+    private readonly IBulkLoadJobService _bulkLoadJobService;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -23,7 +23,7 @@ public class BulkLoadControlador : ControllerBase
     /// <param name="bulkLoadJobService">Servicio para gestión de jobs de carga masiva</param>
     /// <param name="loggerEventGrid">Logger para registro de excepciones</param>
     public BulkLoadControlador(
-        BulkLoadJobService bulkLoadJobService,
+        IBulkLoadJobService bulkLoadJobService,
         ILoggerPort loggerEventGrid)
     {
         _bulkLoadJobService = bulkLoadJobService ?? throw new ArgumentNullException(nameof(bulkLoadJobService));

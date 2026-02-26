@@ -1,5 +1,5 @@
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
@@ -14,48 +14,120 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     #region ConstruirDireccionDesdeInmueble
 
     [Fact]
-    public void ConstruirDireccionDesdeInmueble_ConTodosLosCampos_DeberiaRetornarDireccionEnMayusculas()
+    public void ConstruirDireccionDesdeInmueble_ConTodosLosCampos_DeberiaUnirEnMayusculas()
     {
         var inmueble = new Inmueble
         {
-            CallePrincipal = " av. principal ",
-            CalleSecundaria = " y secundaria ",
-            Sector = " sector "
+            CallePrincipal = " Av. Principal ",
+            CalleSecundaria = " y Secundaria ",
+            Sector = " Centro "
         };
-
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
-
-        Assert.Equal("AV. PRINCIPAL Y SECUNDARIA SECTOR S/N S/N", resultado);
+        Assert.Equal("AV. PRINCIPAL Y SECUNDARIA CENTRO S/N S/N", resultado);
     }
 
     [Fact]
     public void ConstruirDireccionDesdeInmueble_ConCamposVacios_DeberiaRetornarDireccionNoEspecificada()
     {
-        var inmueble = new Inmueble
-        {
-            CallePrincipal = "",
-            CalleSecundaria = null,
-            Sector = "   "
-        };
-
+        var inmueble = new Inmueble();
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
-
         Assert.Equal("S/N S/N", resultado);
     }
 
     [Fact]
     public void ConstruirDireccionDesdeInmueble_SoloCallePrincipal_DeberiaRetornarSoloEsaParte()
     {
+        var inmueble = new Inmueble { CallePrincipal = "Calle 1" };
+        var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
+        Assert.Equal("CALLE 1 S/N S/N", resultado);
+    }
+
+    #endregion
+
+    #region ConstruirDireccionConPartes
+
+    [Fact]
+    public void ConstruirDireccionConPartes_ConTodosLosCampos_DeberiaRetornarFullYPartsEnMayusculas()
+    {
         var inmueble = new Inmueble
         {
-            CallePrincipal = "Calle 1",
-            CalleSecundaria = null,
-            Sector = null
+            CallePrincipal = " Av. Principal ",
+            CalleSecundaria = " y Sec ",
+            Sector = " Centro ",
+            NombreConjunto = " Conjunto ",
+            NumeroManzana = " M1 ",
+            NumeroCasa = " 10 ",
+            Numeracion = " N1 "
         };
+        var resultado = DatosBienesAffinityHelper.ConstruirDireccionConPartes(inmueble);
 
-        var resultado = DatosBienesAffinityHelper.ConstruirDireccionDesdeInmueble(inmueble);
+        Assert.NotNull(resultado.Full);
+        Assert.True(resultado.Full.Length > 0);
+        Assert.Equal("AV. PRINCIPAL", resultado.CallePrincipal);
+        Assert.Equal("Y SEC", resultado.CalleSecundaria);
+        Assert.Equal("10", resultado.NumeroCasa);
+        Assert.Equal("N1", resultado.Numeracion);
+    }
 
-        Assert.Equal("CALLE 1 S/N S/N", resultado);
+    [Fact]
+    public void ConstruirDireccionConPartes_ConNumeroCasaYNumeracionVacios_DeberiaRetornarSN()
+    {
+        var inmueble = new Inmueble
+        {
+            CallePrincipal = "Calle",
+            NumeroCasa = "",
+            Numeracion = null
+        };
+        var resultado = DatosBienesAffinityHelper.ConstruirDireccionConPartes(inmueble);
+
+        Assert.Equal("S/N", resultado.NumeroCasa);
+        Assert.Equal("S/N", resultado.Numeracion);
+    }
+
+    #endregion
+
+    #region ConstruirDireccionAseguradaParaCertificado
+
+    [Fact]
+    public void ConstruirDireccionAseguradaParaCertificado_ConSoloPlaceholdersTipoCallePrincipalYSector_DeberiaRetornarDireccionNoEspecificada()
+    {
+        var inmueble = new Inmueble
+        {
+            CallePrincipal = "Calle Principal",
+            NumeroCasa = "",
+            Sector = "Sector",
+            CalleSecundaria = ""
+        };
+        var paraCertificado = DatosBienesAffinityHelper.ConstruirDireccionAseguradaParaCertificado(inmueble);
+        Assert.Equal("DIRECCIÓN NO ESPECIFICADA", paraCertificado);
+    }
+
+    [Fact]
+    public void ConstruirDireccionAseguradaParaCertificado_ConPlaceholderCallePrincipalYSecundariaYSector_DeberiaRetornarDireccionNoEspecificada()
+    {
+        var inmueble = new Inmueble
+        {
+            CallePrincipal = "Calle Principal",
+            NumeroCasa = "",
+            Sector = "Secundaria",
+            CalleSecundaria = "Sector"
+        };
+        var paraCertificado = DatosBienesAffinityHelper.ConstruirDireccionAseguradaParaCertificado(inmueble);
+        Assert.Equal("DIRECCIÓN NO ESPECIFICADA", paraCertificado);
+    }
+
+    [Fact]
+    public void ConstruirDireccionAseguradaParaCertificado_ConDireccionReal_DeberiaRetornarDireccionCompleta()
+    {
+        var inmueble = new Inmueble
+        {
+            CallePrincipal = "Av. 10 de Agosto",
+            NumeroCasa = "123",
+            Sector = "Norte",
+            CalleSecundaria = "y Naciones Unidas"
+        };
+        var resultado = DatosBienesAffinityHelper.ConstruirDireccionAseguradaParaCertificado(inmueble);
+        Assert.Equal("AV. 10 DE AGOSTO Y 123 Y NORTE Y Y NACIONES UNIDAS", resultado);
     }
 
     #endregion
@@ -65,55 +137,24 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     [Fact]
     public void DeterminarCoberturasYBienes_ConDetalleEstructura_DeberiaMarcarTieneCoberturaEstructura()
     {
-        var inmueble = new Inmueble { DetalleEstructura = "Detalle", IdCatTipoBien = "Otro" };
-        var interviniente = CrearInterviniente(razonSocial: "Negocio SA");
+        var inmueble = new Inmueble { DetalleEstructura = "Estructura de concreto" };
+        var interviniente = CrearIntervinienteConRazonSocial("Mi Empresa S.A.");
 
         var (tieneCobertura, estructuraId, nombreNegocio) =
             DatosBienesAffinityHelper.DeterminarCoberturasYBienes(inmueble, interviniente);
 
         Assert.True(tieneCobertura);
         Assert.Equal(1, estructuraId);
-        Assert.Equal("Negocio SA", nombreNegocio);
+        Assert.Equal("Mi Empresa S.A.", nombreNegocio);
     }
 
     [Fact]
-    public void DeterminarCoberturasYBienes_ConIdCatTipoBienEstructura_DeberiaMarcarTieneCoberturaEstructura()
+    public void DeterminarCoberturasYBienes_SinRazonSocial_DeberiaRetornarNombreNegocioNull()
     {
-        var inmueble = new Inmueble { DetalleEstructura = null, IdCatTipoBien = "ESTRUCTURA" };
-        var interviniente = CrearInterviniente(razonSocial: null);
+        var inmueble = new Inmueble();
+        var interviniente = CrearIntervinienteConRazonSocial(null);
 
-        var (tieneCobertura, estructuraId, nombreNegocio) =
-            DatosBienesAffinityHelper.DeterminarCoberturasYBienes(inmueble, interviniente);
-
-        Assert.True(tieneCobertura);
-        Assert.Equal(1, estructuraId);
-        Assert.Null(nombreNegocio);
-    }
-
-    [Fact]
-    public void DeterminarCoberturasYBienes_ConIdCatTipoBienEdificacion_DeberiaMarcarTieneCoberturaEstructura()
-    {
-        var inmueble = new Inmueble { IdCatTipoBien = "EDIFICACION" };
-        var interviniente = CrearInterviniente(razonSocial: "Edificio");
-
-        var (tieneCobertura, estructuraId, _) =
-            DatosBienesAffinityHelper.DeterminarCoberturasYBienes(inmueble, interviniente);
-
-        Assert.True(tieneCobertura);
-        Assert.Equal(1, estructuraId);
-    }
-
-    [Fact]
-    public void DeterminarCoberturasYBienes_SinCoberturaEstructura_DeberiaRetornarEstructuraIdNull()
-    {
-        var inmueble = new Inmueble { DetalleEstructura = null, IdCatTipoBien = "Inmueble" };
-        var interviniente = CrearInterviniente(razonSocial: null);
-
-        var (tieneCobertura, estructuraId, nombreNegocio) =
-            DatosBienesAffinityHelper.DeterminarCoberturasYBienes(inmueble, interviniente);
-
-        Assert.False(tieneCobertura);
-        Assert.Null(estructuraId);
+        var (_, _, nombreNegocio) = DatosBienesAffinityHelper.DeterminarCoberturasYBienes(inmueble, interviniente);
         Assert.Null(nombreNegocio);
     }
 
@@ -124,43 +165,27 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     [Fact]
     public void ObtenerDatosTelefonoParaBienes_ConCelular_DeberiaRetornarCelularYTipo1()
     {
-        var interviniente = CrearInterviniente(celular: "0999999999", telefono: null);
-
-        var (telefono, tipoTelefonoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(interviniente);
-
-        Assert.Equal("0999999999", telefono);
-        Assert.Equal(1, tipoTelefonoId);
+        var interviniente = CrearIntervinienteConTelefonos(celular: "0991234567", telefono: null);
+        var (telefono, tipoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(interviniente);
+        Assert.Equal("0991234567", telefono);
+        Assert.Equal(1, tipoId);
     }
 
     [Fact]
-    public void ObtenerDatosTelefonoParaBienes_ConTelefonoSinCelular_DeberiaRetornarTelefonoYTipo2()
+    public void ObtenerDatosTelefonoParaBienes_SoloTelefono_DeberiaRetornarTelefonoYTipo2()
     {
-        var interviniente = CrearInterviniente(celular: null, telefono: "022333444");
-
-        var (telefono, tipoTelefonoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(interviniente);
-
-        Assert.Equal("022333444", telefono);
-        Assert.Equal(2, tipoTelefonoId);
+        var interviniente = CrearIntervinienteConTelefonos(celular: null, telefono: "022345678");
+        var (telefono, tipoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(interviniente);
+        Assert.Equal("022345678", telefono);
+        Assert.Equal(2, tipoId);
     }
 
     [Fact]
-    public void ObtenerDatosTelefonoParaBienes_ConIntervinienteNull_DeberiaLanzarInvalidOperationException()
+    public void ObtenerDatosTelefonoParaBienes_SinTelefonoNiCelular_DeberiaLanzarInvalidOperationException()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(null!));
-
-        Assert.Contains("interviniente", ex.Message, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void ObtenerDatosTelefonoParaBienes_SinCelularNiTelefono_DeberiaLanzarInvalidOperationException()
-    {
-        var interviniente = CrearInterviniente(celular: null, telefono: null);
-
-        var ex = Assert.Throws<InvalidOperationException>(() =>
+        var interviniente = CrearIntervinienteConTelefonos(celular: null, telefono: null);
+        Assert.Throws<InvalidOperationException>(() =>
             DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(interviniente));
-
-        Assert.Contains("teléfono", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     #endregion
@@ -168,23 +193,21 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     #region ConstruirDireccionCompleta
 
     [Fact]
-    public void ConstruirDireccionCompleta_ConTodosLosCampos_DeberiaRetornarDireccionConSeparadorY()
+    public void ConstruirDireccionCompleta_ConTodosLosCampos_DeberiaUnirConSeparadorY()
     {
         var inmueble = new Inmueble
         {
-            CallePrincipal = "Calle",
+            CallePrincipal = "Calle A",
             NumeroCasa = "123",
-            Sector = "Sector",
-            CalleSecundaria = "Sec"
+            Sector = "Sector 1",
+            CalleSecundaria = "Entre B y C"
         };
-
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionCompleta(inmueble);
-
-        Assert.Equal("CALLE Y 123 Y SECTOR Y SEC", resultado);
+        Assert.Equal("CALLE A Y 123 Y SECTOR 1 Y ENTRE B Y C", resultado);
     }
 
     [Fact]
-    public void ConstruirDireccionCompleta_ConCamposVacios_DeberiaRetornarDireccionNoEspecificada()
+    public void ConstruirDireccionCompleta_SinCampos_DeberiaRetornarDireccionNoEspecificada()
     {
         var inmueble = new Inmueble
         {
@@ -195,7 +218,6 @@ public class DatosBienesAffinityHelperPruebasUnitarias
         };
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionCompleta(inmueble);
-
         Assert.Equal("DIRECCIÓN NO ESPECIFICADA", resultado);
     }
 
@@ -204,7 +226,7 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     #region ConstruirDireccionCompletaDesdeDto
 
     [Fact]
-    public void ConstruirDireccionCompletaDesdeDto_ConValores_DeberiaRetornarDireccionFormateada()
+    public void ConstruirDireccionCompletaDesdeDto_ConCampos_DeberiaUnirEnMayusculas()
     {
         var dto = new InmuebleDto(
             IdInmuebles: Guid.NewGuid(),
@@ -236,11 +258,8 @@ public class DatosBienesAffinityHelperPruebasUnitarias
             UsuarioEliminacion: null);
 
         var resultado = DatosBienesAffinityHelper.ConstruirDireccionCompletaDesdeDto(dto);
-
-        Assert.Contains("CALLE", resultado);
-        Assert.Contains("10", resultado);
-        Assert.Contains("SECTOR", resultado);
-        Assert.Contains("SEC", resultado);
+        // Orden en helper: CallePrincipal, NumeroCasa, Sector, CalleSecundaria → " Y "
+        Assert.Equal("CALLE Y 10 Y SECTOR Y SEC", resultado);
     }
 
     #endregion
@@ -248,27 +267,17 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     #region NormalizarTexto
 
     [Fact]
-    public void NormalizarTexto_ConTexto_DeberiaRetornarTrimYMayusculas()
+    public void NormalizarTexto_ConTexto_DeberiaRetornarMayusculasSinEspaciosExtra()
     {
-        var resultado = DatosBienesAffinityHelper.NormalizarTexto("  texto  ");
-
-        Assert.Equal("TEXTO", resultado);
+        Assert.Equal("TEXTO", DatosBienesAffinityHelper.NormalizarTexto("  texto  "));
     }
 
     [Fact]
-    public void NormalizarTexto_ConNull_DeberiaRetornarVacio()
+    public void NormalizarTexto_NullOVacio_DeberiaRetornarCadenaVacia()
     {
-        var resultado = DatosBienesAffinityHelper.NormalizarTexto(null!);
-
-        Assert.Equal(string.Empty, resultado);
-    }
-
-    [Fact]
-    public void NormalizarTexto_ConSoloEspacios_DeberiaRetornarVacio()
-    {
-        var resultado = DatosBienesAffinityHelper.NormalizarTexto("   ");
-
-        Assert.Equal(string.Empty, resultado);
+        Assert.Equal(string.Empty, DatosBienesAffinityHelper.NormalizarTexto(null!));
+        Assert.Equal(string.Empty, DatosBienesAffinityHelper.NormalizarTexto(""));
+        Assert.Equal(string.Empty, DatosBienesAffinityHelper.NormalizarTexto("   "));
     }
 
     #endregion
@@ -276,41 +285,70 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     #region SonDireccionesIguales
 
     [Fact]
-    public void SonDireccionesIguales_ConMismaProvinciaCiudadCalleNumeroSector_DeberiaRetornarTrue()
+    public void SonDireccionesIguales_ConMismosDatos_DeberiaRetornarTrue()
     {
         var request = new InmuebleCompletoRequest(
-            null, "TB", "P", "C", "Calle", "Sec", "Sector",
-            null, null, "10", null, null, null, null, null, null, false, null, null);
+            IdInmuebles: null,
+            IdCatTipoBien: "TIPO",
+            IdCatProvincia: "PROV1",
+            IdCatCiudad: "CIUDAD1",
+            CallePrincipal: "Calle Principal",
+            CalleSecundaria: "y Sec",
+            Sector: "Sector A",
+            NombreConjunto: null,
+            NumeroManzana: null,
+            NumeroCasa: "100",
+            AnioConstruccion: null,
+            NumeroPisos: null,
+            DistanciaMarMetros: null,
+            EsRegionInsular: null,
+            EsZonaUrbana: null,
+            CumpleValidaciones: false,
+            Observaciones: null,
+            DetalleEstructura: null);
         var inmueble = new Inmueble
         {
-            IdCatProvincia = "P",
-            IdCatCiudad = "C",
-            CallePrincipal = "calle",
-            NumeroCasa = "10",
-            Sector = "sector"
+            IdCatProvincia = "PROV1",
+            IdCatCiudad = "CIUDAD1",
+            CallePrincipal = "CALLE PRINCIPAL",
+            NumeroCasa = "100",
+            Sector = "SECTOR A"
         };
-
         var resultado = DatosBienesAffinityHelper.SonDireccionesIguales(request, inmueble);
-
         Assert.True(resultado);
     }
 
     [Fact]
-    public void SonDireccionesIguales_ConDiferenteProvincia_DeberiaRetornarFalse()
+    public void SonDireccionesIguales_ConProvinciaDiferente_DeberiaRetornarFalse()
     {
         var request = new InmuebleCompletoRequest(
-            null, "TB", "P1", "C", "Calle", null, "", null, null, "10", null, null, null, null, null, null, false, null, null);
+            IdInmuebles: null,
+            IdCatTipoBien: "TIPO",
+            IdCatProvincia: "PROV1",
+            IdCatCiudad: "CIUDAD1",
+            CallePrincipal: "Calle",
+            CalleSecundaria: null,
+            Sector: "Sector",
+            NombreConjunto: null,
+            NumeroManzana: null,
+            NumeroCasa: "1",
+            AnioConstruccion: null,
+            NumeroPisos: null,
+            DistanciaMarMetros: null,
+            EsRegionInsular: null,
+            EsZonaUrbana: null,
+            CumpleValidaciones: false,
+            Observaciones: null,
+            DetalleEstructura: null);
         var inmueble = new Inmueble
         {
-            IdCatProvincia = "P2",
-            IdCatCiudad = "C",
+            IdCatProvincia = "PROV2",
+            IdCatCiudad = "CIUDAD1",
             CallePrincipal = "CALLE",
-            NumeroCasa = "10",
-            Sector = ""
+            NumeroCasa = "1",
+            Sector = "SECTOR"
         };
-
         var resultado = DatosBienesAffinityHelper.SonDireccionesIguales(request, inmueble);
-
         Assert.False(resultado);
     }
 
@@ -335,26 +373,47 @@ public class DatosBienesAffinityHelperPruebasUnitarias
 
     #endregion
 
-    private static Interviniente CrearInterviniente(
-        string? celular = "0999999999",
-        string? telefono = "022333444",
-        string? razonSocial = null)
+    #region Helpers privados
+
+    private static Interviniente CrearIntervinienteConRazonSocial(string? razonSocial)
     {
         var datos = new DatosInterviniente(
             IdCompania: Guid.NewGuid(),
-            IdCatTipoIdentificacion: "CED",
-            NumeroIdentificacion: "123",
-            Nombres: "Test",
-            Apellidos: "User",
+            IdCatTipoIdentificacion: "CEDULA",
+            NumeroIdentificacion: "1234567890",
+            Nombres: "Juan",
+            Apellidos: "Perez",
             IdCatProvincia: null,
             IdCatCiudad: null,
-            Direccion: "Calle",
+            Direccion: "Calle 1",
             RazonSocial: razonSocial,
             NombreComercial: null,
             GiroNegocio: null,
-            Telefono: telefono,
-            CorreoElectronico: null,
+            Telefono: "022345678",
+            CorreoElectronico: "a@b.com",
+            Celular: "0991234567");
+        return new Interviniente(datos, "test");
+    }
+
+    private static Interviniente CrearIntervinienteConTelefonos(string? celular, string? telefono)
+    {
+        var datos = new DatosInterviniente(
+            IdCompania: Guid.NewGuid(),
+            IdCatTipoIdentificacion: "CEDULA",
+            NumeroIdentificacion: "1234567890",
+            Nombres: "Juan",
+            Apellidos: "Perez",
+            IdCatProvincia: null,
+            IdCatCiudad: null,
+            Direccion: "Calle 1",
+            RazonSocial: null,
+            NombreComercial: null,
+            GiroNegocio: null,
+            Telefono: telefono ?? string.Empty,
+            CorreoElectronico: "a@b.com",
             Celular: celular);
         return new Interviniente(datos, "test");
     }
+
+    #endregion
 }

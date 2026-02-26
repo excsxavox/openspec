@@ -5,8 +5,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using ClienteEntidad = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using Venta = SaludSa.Ventas.Core.Certificado.Entidades.Venta;
 
@@ -21,6 +21,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
     private readonly Mock<IVentaRepositorio> _mockVentaRepositorio;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
+    private readonly Mock<IServicioCompania> _mockServicioCompania;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ConsultarClientesListadoCasoDeUso _casoDeUso;
 
@@ -33,12 +34,14 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         _mockVentaRepositorio = new Mock<IVentaRepositorio>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
+        _mockServicioCompania = new Mock<IServicioCompania>();
         _mockLogger = new Mock<ILoggerPort>();
         _casoDeUso = new ConsultarClientesListadoCasoDeUso(
             _mockClienteRepositorio.Object,
             _mockVentaRepositorio.Object,
             _mockServicioUsuarios.Object,
             _mockServicioCatalogos.Object,
+            _mockServicioCompania.Object,
             _mockLogger.Object);
     }
 
@@ -56,6 +59,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 _mockVentaRepositorio.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioCatalogos.Object,
+                _mockServicioCompania.Object,
                 _mockLogger.Object));
         Assert.Equal("clienteRepositorio", ex.ParamName);
     }
@@ -72,6 +76,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 null!,
                 _mockServicioUsuarios.Object,
                 _mockServicioCatalogos.Object,
+                _mockServicioCompania.Object,
                 _mockLogger.Object));
         Assert.Equal("ventaRepositorio", ex.ParamName);
     }
@@ -88,6 +93,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 _mockVentaRepositorio.Object,
                 _mockServicioUsuarios.Object,
                 null!,
+                _mockServicioCompania.Object,
                 _mockLogger.Object));
         Assert.Equal("servicioCatalogos", ex.ParamName);
     }
@@ -104,6 +110,7 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
                 _mockVentaRepositorio.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioCatalogos.Object,
+                _mockServicioCompania.Object,
                 null!));
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }

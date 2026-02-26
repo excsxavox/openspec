@@ -45,8 +45,8 @@ public class ReporteSiniestrosMappingProfile : Profile
                 IdentificacionContratante: src.IdentificacionContratante,
                 NombreContratante: src.NombreContratante
             ))
-            .ForMember(dest => dest.Poliza, opt => opt.ConvertUsing(new PolizaConverter()))
-            .ForMember(dest => dest.NumDiasAseguradora, opt => opt.ConvertUsing(new NumeroDiasAseguradoraConverter()));
+            .ForMember(dest => dest.Poliza, opt => opt.ConvertUsing(new PolizaConverter(), src => src.Poliza))
+            .ForMember(dest => dest.NumDiasAseguradora, opt => opt.ConvertUsing(new NumeroDiasAseguradoraConverter(), src => src.NumeroDiasAseguradora));
     }
 
     /// <summary>

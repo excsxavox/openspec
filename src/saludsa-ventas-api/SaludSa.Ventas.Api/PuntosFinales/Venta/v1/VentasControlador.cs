@@ -388,13 +388,7 @@ public class VentasControlador : VentasControladorBase
     {
         var filtros = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        if (!string.IsNullOrWhiteSpace(request.IdCatEstado))
-        {
-            var estadoLabel = string.Equals(request.IdCatEstado.Trim(), "COMPLETADO", StringComparison.OrdinalIgnoreCase)
-                ? "Ventas Realizadas"
-                : "Ventas Pendientes";
-            filtros["Estado"] = estadoLabel;
-        }
+        // No incluir el filtro Estado en el Excel: el título del reporte ya indica "Ventas Pendientes" o "Ventas Realizadas".
 
         if (request.FechaVentaDesde.HasValue)
         {
