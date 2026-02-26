@@ -179,7 +179,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     }
 
     /// <summary>Obtiene códigos EstadoAffinity desde la solicitud y registra en log cuando hay filtro.</summary>
-    private IEnumerable<string>? ResolverEstadosAffinityYLog(ConsultarDigitalizacionSolicitud solicitud)
+    private List<string>? ResolverEstadosAffinityYLog(ConsultarDigitalizacionSolicitud solicitud)
     {
         var codigosEstado = ObtenerCodigosEstado(solicitud);
         if (codigosEstado.Count == 0)
