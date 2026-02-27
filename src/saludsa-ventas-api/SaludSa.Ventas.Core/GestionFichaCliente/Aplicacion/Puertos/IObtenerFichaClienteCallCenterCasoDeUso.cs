@@ -9,7 +9,7 @@ namespace SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
 public interface IObtenerFichaClienteCallCenterCasoDeUso
 {
     /// <summary>
-    /// Obtiene IdAffinity del cliente en BD y llama a cada API externa (incidentes, cancelaciones, control-calidad, citas, servicio-cliente) con client_id = IdAffinity; devuelve la lista de tipo + dato.
+    /// Obtiene IdAffinity del cliente en BD y llama a cada API externa (incidentes, cancelaciones, control-calidad, citas, servicio-cliente, welcome-campaign, complaint) con client_id = IdAffinity; devuelve la lista de tipo + dato.
     /// </summary>
     /// <param name="request">Request con IdCliente</param>
     /// <param name="cancellationToken">Token de cancelación</param>

@@ -8,6 +8,7 @@ namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 /// Manejador que llama vía gRPC a Conexión Externa, la cual invoca al externo
 /// GET {BaseUrl}/api/CustomerSupport/customerService?client_id={idAffinity}.
 /// Devuelve tipo "customer-service" y el dato (Exito, Mensaje, Contenido).
+/// No está registrado en la cadena de Ficha Cliente Call Center (solo 7 ítems activos).
 /// </summary>
 public class CustomerServiceCallCenterManejador : IFichaClienteCallCenterManejador
 {
