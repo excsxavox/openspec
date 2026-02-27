@@ -7,7 +7,7 @@ namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 /// <summary>
 /// Manejador que llama vía gRPC a Conexión Externa, la cual invoca al externo
 /// GET {BaseUrl}/api/CustomerSupport/welcomeCampaign?client_id={idAffinity}.
-/// Devuelve tipo "welcome-campaign" y el dato (Exito, Mensaje, Contenido).
+/// Devuelve tipo "welcome-campaign" y el dato (Exito, Mensaje, Registros).
 /// </summary>
 public class WelcomeCampaignCallCenterManejador : IFichaClienteCallCenterManejador
 {
@@ -36,7 +36,7 @@ public class WelcomeCampaignCallCenterManejador : IFichaClienteCallCenterManejad
             {
                 Exito = respuesta?.Exito ?? false,
                 Mensaje = respuesta?.Mensaje ?? string.Empty,
-                Contenido = respuesta?.Contenido ?? string.Empty
+                Registros = respuesta?.Registros?.ToList() ?? new List<SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignCustomerSupportDto>()
             };
 
             return new FichaClienteCallCenterItem(TipoWelcomeCampaign, datos);
@@ -45,7 +45,7 @@ public class WelcomeCampaignCallCenterManejador : IFichaClienteCallCenterManejad
         {
             return new FichaClienteCallCenterItem(
                 TipoWelcomeCampaign,
-                new { Exito = false, Mensaje = ex.Message, Contenido = string.Empty });
+                new { Exito = false, Mensaje = ex.Message, Registros = new List<SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignCustomerSupportDto>() });
         }
     }
 }

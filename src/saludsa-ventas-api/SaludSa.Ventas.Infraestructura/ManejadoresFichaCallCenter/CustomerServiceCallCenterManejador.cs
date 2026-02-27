@@ -7,7 +7,7 @@ namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 /// <summary>
 /// Manejador que llama vía gRPC a Conexión Externa, la cual invoca al externo
 /// GET {BaseUrl}/api/CustomerSupport/customerService?client_id={idAffinity}.
-/// Devuelve tipo "customer-service" y el dato (Exito, Mensaje, Contenido).
+/// Devuelve tipo "customer-service" y el dato (Exito, Mensaje, Registros).
 /// </summary>
 public class CustomerServiceCallCenterManejador : IFichaClienteCallCenterManejador
 {
@@ -36,7 +36,7 @@ public class CustomerServiceCallCenterManejador : IFichaClienteCallCenterManejad
             {
                 Exito = respuesta?.Exito ?? false,
                 Mensaje = respuesta?.Mensaje ?? string.Empty,
-                Contenido = respuesta?.Contenido ?? string.Empty
+                Registros = respuesta?.Registros?.ToList() ?? new List<SaludSa.Compartido.Grpc.ConexionExterna.CustomerServiceCustomerSupportDto>()
             };
 
             return new FichaClienteCallCenterItem(TipoCustomerService, datos);
@@ -45,7 +45,7 @@ public class CustomerServiceCallCenterManejador : IFichaClienteCallCenterManejad
         {
             return new FichaClienteCallCenterItem(
                 TipoCustomerService,
-                new { Exito = false, Mensaje = ex.Message, Contenido = string.Empty });
+                new { Exito = false, Mensaje = ex.Message, Registros = new List<SaludSa.Compartido.Grpc.ConexionExterna.CustomerServiceCustomerSupportDto>() });
         }
     }
 }
