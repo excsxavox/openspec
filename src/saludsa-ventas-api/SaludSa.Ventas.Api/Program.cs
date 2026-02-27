@@ -229,10 +229,11 @@ app.UseAutenticacionJwt();
 // Middleware de autorización de permisos
 app.UseAutorizacionPermisos(options =>
 {
-    // Agregar ruta pública para testing (solo en desarrollo)
+    // Agregar rutas públicas para testing (solo en desarrollo)
     if (app.Environment.IsDevelopment())
     {
         options.RutasPublicas.Add("/api/ventas/v1/clientes/buscar");
+        options.RutasPublicas.Add("/api/ventas/v1/ficha-cliente/pagos");
     }
 });
 

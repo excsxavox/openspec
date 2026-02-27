@@ -33,6 +33,7 @@ public class FichaClienteControlador : ControllerBase
     private readonly IConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
     private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly IConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
+    private readonly IConsultarPagosInstalmentosCasoDeUso _consultarPagosInstalmentosCasoDeUso;
     private readonly IDependenciasServiciosCustomerSupportFichaCliente _serviciosCustomerSupport;
 
     /// <summary>
@@ -45,6 +46,7 @@ public class FichaClienteControlador : ControllerBase
         IConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
         IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
         IConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso,
+        IConsultarPagosInstalmentosCasoDeUso consultarPagosInstalmentosCasoDeUso,
         IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
@@ -53,6 +55,7 @@ public class FichaClienteControlador : ControllerBase
         _consultarProductosClienteCasoDeUso = consultarProductosClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarProductosClienteCasoDeUso));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
         _consultarClientesListadoCasoDeUso = consultarClientesListadoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarClientesListadoCasoDeUso));
+        _consultarPagosInstalmentosCasoDeUso = consultarPagosInstalmentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarPagosInstalmentosCasoDeUso));
         _serviciosCustomerSupport = serviciosCustomerSupport ?? throw new ArgumentNullException(nameof(serviciosCustomerSupport));
     }
 
@@ -235,6 +238,53 @@ public class FichaClienteControlador : ControllerBase
                 });
 
             return this.ErrorDesdeExcepcion(ex, "Error al obtener productos del cliente");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene pagos e instalmentos por IdContratoAffinity (consulta a API externa).
+    /// </summary>
+    /// <param name="idContratoAffinity">ID del contrato en Affinity (requerido).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Pagos e instalmentos del contrato; Pagos puede ser null si no hay datos o hay error.</returns>
+    [HttpGet("pagos")]
+    [ProducesResponseType(typeof(RespuestaApi<ConsultarPagosInstalmentosResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerPagosInstalmentos(
+        [FromQuery] long? idContratoAffinity = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (!idContratoAffinity.HasValue || idContratoAffinity.Value <= 0)
+            {
+                return this.BadRequest("El parámetro idContratoAffinity es requerido y debe ser un número mayor a 0.");
+            }
+
+            _loggerEventGrid.Info(
+                "Consulta de pagos e instalmentos por IdContratoAffinity",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogAccion, "ObtenerPagosInstalmentos" },
+                    { "IdContratoAffinity", idContratoAffinity.Value.ToString() }
+                });
+
+            var request = new ConsultarPagosInstalmentosRequest(idContratoAffinity.Value);
+            var respuesta = await _consultarPagosInstalmentosCasoDeUso.EjecutarAsync(request, cancellationToken);
+            return this.Ok(respuesta, "Pagos e instalmentos obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener pagos e instalmentos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdContratoAffinity", idContratoAffinity?.ToString() ?? "null" },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener pagos e instalmentos");
         }
     }
 
