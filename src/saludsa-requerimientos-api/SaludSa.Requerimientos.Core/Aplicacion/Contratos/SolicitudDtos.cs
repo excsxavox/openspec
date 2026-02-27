@@ -13,29 +13,6 @@ public record TelefonoContactoDto(
 );
 
 /// <summary>
-/// DTO para solicitud de creación de solicitud
-/// </summary>
-public record CrearSolicitudSolicitud(
-    Guid IdClientes,
-    string IdCatTipoSolicitud,
-    string IdCatTipoSolicitante,
-    string? NombreSolicitante,
-    string? RelacionConTitular,
-    string? Observacion,
-    string? IdCatEstadoSolicitud,
-    Guid? IdUsuarioAsignado,
-    Guid? IdVenta,
-    Guid? IdEjecutivoCallCenter,
-    string? IdEjecutivoCallCenterAffinity,
-    int? IdAffinity,
-    List<TelefonoContactoDto> TelefonosContacto,
-    // New fields for Affinity API integration
-    string? Identificacion,       // Customer identification number
-    int? ClientId,                // Affinity client ID (from GET products)
-    int? ContractId               // Affinity contract ID (from GET products)
-);
-
-/// <summary>
 /// DTO para construcción de la entidad Solicitud
 /// Utilizado internamente para reducir el número de parámetros del constructor
 /// </summary>
@@ -55,17 +32,6 @@ public record SolicitudDatosCreacion
     public string? IdEjecutivoCallCenterAffinity { get; init; }
     public int? IdAffinity { get; init; }
 }
-
-/// <summary>
-/// DTO para respuesta de creación de solicitud
-/// </summary>
-public record SolicitudCreadaDto(
-    Guid IdSolicitud,
-    Guid IdClientes,
-    string IdCatTipoSolicitud,
-    DateTime FechaCreacion,
-    int TotalTelefonosContacto
-);
 
 /// <summary>
 /// DTO para respuesta completa de solicitud con todos sus datos
@@ -165,20 +131,50 @@ public record ObtenerProductosRequerimientoSolicitud(
 );
 
 /// <summary>
-/// DTO que representa un producto de requerimiento
+/// DTO que representa un producto de requerimiento (alineado con plan_name de la API).
 /// </summary>
 public record ProductoRequerimientoItemDto(
-    string Plan,
+    int ProductId,
+    string ProductName,
+    int ProductGroupId,
+    string ProductGroupName,
+    int PlanId,
+    string PlanName,
     int ClientId,
     string StartDate,
     string EndDate,
     int ContractId,
-    string CertificateNumber
+    string CertificateNumber,
+    string StateContractName
 );
 
 #endregion
 
 #region DTOs para Generar Requerimiento
+
+/// <summary>
+/// Solicitud para crear un requerimiento en Affinity API (cuerpo del endpoint POST requerimientos).
+/// </summary>
+/// <param name="IdCliente">ID del cliente en Affinity (obtenido del endpoint GET productos).</param>
+/// <param name="Identificacion">Número de identificación del cliente.</param>
+/// <param name="IdCatTipoSolicitud">ID del tipo de requerimiento (catálogo).</param>
+/// <param name="IdCatTipoSolicitante">ID del tipo de solicitante (catálogo).</param>
+/// <param name="ContractId">ID del contrato en Affinity (obtenido del endpoint GET productos).</param>
+/// <param name="NombreSolicitante">Nombre del solicitante.</param>
+/// <param name="RelacionConTitular">Relación del solicitante con el titular.</param>
+/// <param name="Observacion">Observaciones opcionales.</param>
+/// <param name="TelefonosContacto">Lista de teléfonos de contacto (mínimo uno; se usa el principal).</param>
+public record CrearRequerimientoSolicitud(
+    int IdCliente,
+    string Identificacion,
+    int IdCatTipoSolicitud,
+    int IdCatTipoSolicitante,
+    int ContractId,
+    string NombreSolicitante,
+    string RelacionConTitular,
+    string? Observacion,
+    List<TelefonoContactoDto> TelefonosContacto
+);
 
 /// <summary>
 /// DTO para respuesta de requerimiento generado en Affinity API

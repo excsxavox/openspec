@@ -155,7 +155,7 @@ public class RequerimientosControladorPruebasUnitarias
     public async Task CrearRequerimiento_SinIdTenant_DeberiaRetornar401()
     {
         EstablecerUsuarioSinIdCompania();
-        var solicitud = CrearSolicitudValida();
+        var solicitud = CrearRequerimientoSolicitudValida();
 
         var resultado = await _controlador.CrearRequerimiento(solicitud);
 
@@ -171,7 +171,7 @@ public class RequerimientosControladorPruebasUnitarias
     {
         var idTenant = Guid.NewGuid();
         EstablecerUsuarioConIdCompania(idTenant);
-        var solicitud = CrearSolicitudValida();
+        var solicitud = CrearRequerimientoSolicitudValida();
         _mockObtencionGenerar
             .Setup(x => x.ObtenerIdAffinityAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
@@ -196,7 +196,7 @@ public class RequerimientosControladorPruebasUnitarias
     public async Task CrearRequerimiento_ValidacionDominioException_DeberiaRetornar400()
     {
         EstablecerUsuarioConIdCompania(Guid.NewGuid());
-        var solicitud = CrearSolicitudValida();
+        var solicitud = CrearRequerimientoSolicitudValida();
         _mockObtencionGenerar
             .Setup(x => x.ObtenerIdAffinityAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
@@ -215,7 +215,7 @@ public class RequerimientosControladorPruebasUnitarias
     public async Task CrearRequerimiento_UnauthorizedAccessException_DeberiaRetornar401()
     {
         EstablecerUsuarioConIdCompania(Guid.NewGuid());
-        var solicitud = CrearSolicitudValida();
+        var solicitud = CrearRequerimientoSolicitudValida();
         _mockObtencionGenerar
             .Setup(x => x.ObtenerIdAffinityAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new UnauthorizedAccessException("No autorizado"));
@@ -230,7 +230,7 @@ public class RequerimientosControladorPruebasUnitarias
     public async Task CrearRequerimiento_ExcepcionGeneral_DeberiaRetornar500()
     {
         EstablecerUsuarioConIdCompania(Guid.NewGuid());
-        var solicitud = CrearSolicitudValida();
+        var solicitud = CrearRequerimientoSolicitudValida();
         _mockObtencionGenerar
             .Setup(x => x.ObtenerIdAffinityAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error inesperado"));
@@ -328,12 +328,18 @@ public class RequerimientosControladorPruebasUnitarias
         var responseProductos = new ObtenerProductosRequerimientoResponse { Exito = true };
         responseProductos.Productos.Add(new ProductoRequerimientoDto
         {
-            Plan = "Plan A",
+            ProductId = 1,
+            ProductName = "Producto A",
+            ProductGroupId = 10,
+            ProductGroupName = "Grupo A",
+            PlanId = 5,
+            PlanName = "Plan A",
             ClientId = 1,
             StartDate = "2025-01-01",
             EndDate = "2025-12-31",
             ContractId = 100,
-            CertificateNumber = "CERT-001"
+            CertificateNumber = "CERT-001",
+            StateContractName = "Activo"
         });
         _mockConexionProductos
             .Setup(x => x.ObtenerProductosRequerimientoAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -396,24 +402,17 @@ public class RequerimientosControladorPruebasUnitarias
 
     #endregion
 
-    private static CrearSolicitudSolicitud CrearSolicitudValida()
+    private static CrearRequerimientoSolicitud CrearRequerimientoSolicitudValida()
     {
-        return new CrearSolicitudSolicitud(
-            IdClientes: Guid.NewGuid(),
-            IdCatTipoSolicitud: "1",
-            IdCatTipoSolicitante: "1",
+        return new CrearRequerimientoSolicitud(
+            IdCliente: 1,
+            Identificacion: "1306753698",
+            IdCatTipoSolicitud: 1,
+            IdCatTipoSolicitante: 1,
+            ContractId: 100,
             NombreSolicitante: "Juan Perez",
             RelacionConTitular: "Titular",
             Observacion: null,
-            IdCatEstadoSolicitud: null,
-            IdUsuarioAsignado: null,
-            IdVenta: null,
-            IdEjecutivoCallCenter: null,
-            IdEjecutivoCallCenterAffinity: null,
-            IdAffinity: null,
-            TelefonosContacto: new List<TelefonoContactoDto> { new("CEL", "593", "999999999", true) },
-            Identificacion: "1306753698",
-            ClientId: 1,
-            ContractId: 100);
+            TelefonosContacto: new List<TelefonoContactoDto> { new("CEL", "593", "999999999", true) });
     }
 }
