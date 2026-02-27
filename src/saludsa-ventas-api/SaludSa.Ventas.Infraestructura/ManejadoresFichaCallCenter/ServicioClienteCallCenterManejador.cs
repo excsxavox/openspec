@@ -1,65 +1,52 @@
 using System.Text.Json;
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 
 namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 
 /// <summary>
-/// Manejador que llama a CustomerSupport getAssistanceServicesByClientCompany con clientIdentification = idAffinity y devuelve tipo + dato (estructura status, data, error, message).
+/// Manejador que llama a CustomerSupport getAssistanceServicesByClientCompany y devuelve tipo "servicio-cliente" (estructura status, data, error, message).
 /// </summary>
-public class ServicioClienteCallCenterManejador : IFichaClienteCallCenterManejador
+public class ServicioClienteCallCenterManejador : FichaClienteCallCenterManejadorBase
 {
     private const string TipoServicioCliente = "servicio-cliente";
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    private readonly IConexionExternaGrpcClient _grpcClient;
-
     /// <summary>
-    /// Inicializa el manejador con el cliente gRPC de Conexión Externa
+    /// Inicializa el manejador con el cliente gRPC de Conexión Externa.
     /// </summary>
     public ServicioClienteCallCenterManejador(IConexionExternaGrpcClient grpcClient)
+        : base(TipoServicioCliente, grpcClient)
     {
-        _grpcClient = grpcClient ?? throw new ArgumentNullException(nameof(grpcClient));
     }
 
     /// <inheritdoc />
-    public async Task<FichaClienteCallCenterItem> ObtenerItemAsync(
+    protected override async Task<object?> ObtenerDatosAsync(
         string idAffinity,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
-        try
-        {
-            var respuesta = await _grpcClient.ObtenerServiciosAsistenciaPorClienteCompaniaAsync(
-                idAffinity,
-                idAffinity,
-                cancellationToken);
+        var respuesta = await GrpcClient.ObtenerServiciosAsistenciaPorClienteCompaniaAsync(
+            idAffinity,
+            idAffinity,
+            cancellationToken);
 
-            object? datos = null;
-            if (respuesta?.Exito == true && !string.IsNullOrEmpty(respuesta.Contenido))
-            {
-                try
-                {
-                    datos = JsonSerializer.Deserialize<ServiciosAsistenciaClienteResponse>(respuesta.Contenido, JsonOptions);
-                }
-                catch (JsonException)
-                {
-                    datos = new { Exito = false, Mensaje = "Respuesta externa no es JSON válido", Contenido = respuesta.Contenido.Length > 500 ? respuesta.Contenido[..500] + "..." : respuesta.Contenido };
-                }
-            }
-            else
-            {
-                datos = new { Exito = respuesta?.Exito ?? false, Mensaje = respuesta?.Mensaje ?? string.Empty };
-            }
-
-            return new FichaClienteCallCenterItem(TipoServicioCliente, datos);
-        }
-        catch (Exception ex)
+        if (respuesta?.Exito == true && !string.IsNullOrEmpty(respuesta.Contenido))
         {
-            return new FichaClienteCallCenterItem(
-                TipoServicioCliente,
-                new { Exito = false, Mensaje = ex.Message, Datos = (object?)null });
+            try
+            {
+                var deserializado = JsonSerializer.Deserialize<ServiciosAsistenciaClienteResponse>(respuesta.Contenido, JsonOptions);
+                if (deserializado != null)
+                    return deserializado;
+                return new FichaClienteCallCenterDatosConLista(false, "Respuesta externa vacía", null);
+            }
+            catch (JsonException)
+            {
+                var contenidoTruncado = respuesta.Contenido.Length > 500 ? respuesta.Contenido[..500] + "..." : respuesta.Contenido;
+                return new FichaClienteCallCenterDatosConContenido(false, "Respuesta externa no es JSON válido", contenidoTruncado);
+            }
         }
+
+        return new FichaClienteCallCenterDatosConLista(respuesta?.Exito ?? false, respuesta?.Mensaje ?? string.Empty, null);
     }
 }

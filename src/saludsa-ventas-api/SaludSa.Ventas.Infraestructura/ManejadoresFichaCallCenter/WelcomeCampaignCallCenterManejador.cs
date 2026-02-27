@@ -1,51 +1,36 @@
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 
 namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 
 /// <summary>
-/// Manejador que llama vía gRPC a Conexión Externa, la cual invoca al externo
-/// GET {BaseUrl}/api/CustomerSupport/welcomeCampaign?client_id={idAffinity}.
-/// Devuelve tipo "welcome-campaign" y el dato (Exito, Mensaje, Contenido).
+/// Manejador que llama vía gRPC a Conexión Externa (api/CustomerSupport/welcomeCampaign?client_id=...) y devuelve tipo "welcome-campaign".
 /// </summary>
-public class WelcomeCampaignCallCenterManejador : IFichaClienteCallCenterManejador
+public class WelcomeCampaignCallCenterManejador : FichaClienteCallCenterManejadorBase
 {
     private const string TipoWelcomeCampaign = "welcome-campaign";
 
-    private readonly IConexionExternaGrpcClient _grpcClient;
-
     /// <summary>
-    /// Inicializa el manejador con el cliente gRPC de Conexión Externa
+    /// Inicializa el manejador con el cliente gRPC de Conexión Externa.
     /// </summary>
     public WelcomeCampaignCallCenterManejador(IConexionExternaGrpcClient grpcClient)
+        : base(TipoWelcomeCampaign, grpcClient)
     {
-        _grpcClient = grpcClient ?? throw new ArgumentNullException(nameof(grpcClient));
     }
 
     /// <inheritdoc />
-    public async Task<FichaClienteCallCenterItem> ObtenerItemAsync(
+    protected override async Task<object?> ObtenerDatosAsync(
         string idAffinity,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
-        try
-        {
-            var respuesta = await _grpcClient.ObtenerWelcomeCampaignCustomerSupportAsync(idAffinity, cancellationToken);
-
-            object datos = new
-            {
-                Exito = respuesta?.Exito ?? false,
-                Mensaje = respuesta?.Mensaje ?? string.Empty,
-                Contenido = respuesta?.Contenido ?? string.Empty
-            };
-
-            return new FichaClienteCallCenterItem(TipoWelcomeCampaign, datos);
-        }
-        catch (Exception ex)
-        {
-            return new FichaClienteCallCenterItem(
-                TipoWelcomeCampaign,
-                new { Exito = false, Mensaje = ex.Message, Contenido = string.Empty });
-        }
+        var respuesta = await GrpcClient.ObtenerWelcomeCampaignCustomerSupportAsync(idAffinity, cancellationToken);
+        return new FichaClienteCallCenterDatosConContenido(
+            respuesta?.Exito ?? false,
+            respuesta?.Mensaje ?? string.Empty,
+            respuesta?.Contenido ?? string.Empty);
     }
+
+    /// <inheritdoc />
+    protected override object CrearDatosError(Exception ex) =>
+        new FichaClienteCallCenterDatosConContenido(false, ex.Message, string.Empty);
 }

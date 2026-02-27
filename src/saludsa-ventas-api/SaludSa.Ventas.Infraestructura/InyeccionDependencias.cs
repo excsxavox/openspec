@@ -369,24 +369,15 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioClienteRepositorio, Repositorios.ServicioClienteRepositorio>();
         services.AddScoped<ISiniestrosClienteRepositorio, Repositorios.SiniestrosClienteRepositorio>();
 
-        // Manejadores Ficha Cliente Call Center: cada uno llama a una API externa con client_id = IdAffinity (orden: incidentes, cancelaciones, control-calidad, citas, servicio-cliente)
-        services.AddScoped<IncidentesCallCenterManejador>();
-        services.AddScoped<CancelacionesCallCenterManejador>();
-        services.AddScoped<ControlCalidadCallCenterManejador>();
-        services.AddScoped<CitasCallCenterManejador>();
-        services.AddScoped<ServicioClienteCallCenterManejador>();
-        services.AddScoped<WelcomeCampaignCallCenterManejador>();
-        services.AddScoped<ComplaintCallCenterManejador>();
-        services.AddScoped<IEnumerable<IFichaClienteCallCenterManejador>>(sp => new IFichaClienteCallCenterManejador[]
-        {
-            sp.GetRequiredService<IncidentesCallCenterManejador>(),
-            sp.GetRequiredService<CancelacionesCallCenterManejador>(),
-            sp.GetRequiredService<ControlCalidadCallCenterManejador>(),
-            sp.GetRequiredService<CitasCallCenterManejador>(),
-            sp.GetRequiredService<ServicioClienteCallCenterManejador>(),
-            sp.GetRequiredService<WelcomeCampaignCallCenterManejador>(),
-            sp.GetRequiredService<ComplaintCallCenterManejador>()
-        });
+        // Manejadores Ficha Cliente Call Center (dinámico): cada uno implementa IFichaClienteCallCenterManejador.
+        // El orden de la cadena es el orden de registro. Añadir un nuevo servicio = registrar aquí.
+        services.AddScoped<IFichaClienteCallCenterManejador, IncidentesCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, CancelacionesCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, ControlCalidadCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, CitasCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, ServicioClienteCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, WelcomeCampaignCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, ComplaintCallCenterManejador>();
 
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
