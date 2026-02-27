@@ -23,6 +23,7 @@ public class FichaClienteControladorPruebasUnitarias
     private readonly Mock<IConsultarProductosClienteCasoDeUso> _mockConsultarProductosCliente;
     private readonly Mock<IConsultarInfoClienteCasoDeUso> _mockConsultarInfoCliente;
     private readonly Mock<IConsultarClientesListadoCasoDeUso> _mockConsultarClientesListado;
+    private readonly Mock<IConsultarPagosInstalmentosCasoDeUso> _mockConsultarPagosInstalmentos;
     private readonly Mock<IDependenciasServiciosCustomerSupportFichaCliente> _mockServiciosCustomerSupport;
     private readonly FichaClienteControlador _controlador;
 
@@ -34,6 +35,7 @@ public class FichaClienteControladorPruebasUnitarias
         _mockConsultarProductosCliente = new Mock<IConsultarProductosClienteCasoDeUso>();
         _mockConsultarInfoCliente = new Mock<IConsultarInfoClienteCasoDeUso>();
         _mockConsultarClientesListado = new Mock<IConsultarClientesListadoCasoDeUso>();
+        _mockConsultarPagosInstalmentos = new Mock<IConsultarPagosInstalmentosCasoDeUso>();
         _mockServiciosCustomerSupport = new Mock<IDependenciasServiciosCustomerSupportFichaCliente>();
         var mockIncidentes = new Mock<IServicioIncidentesCustomerSupport>();
         var mockControlCalidad = new Mock<IServicioControlCalidadCustomerSupport>();
@@ -49,6 +51,7 @@ public class FichaClienteControladorPruebasUnitarias
             _mockConsultarProductosCliente.Object,
             _mockConsultarInfoCliente.Object,
             _mockConsultarClientesListado.Object,
+            _mockConsultarPagosInstalmentos.Object,
             _mockServiciosCustomerSupport.Object)
         {
             ControllerContext = new ControllerContext
@@ -71,6 +74,7 @@ public class FichaClienteControladorPruebasUnitarias
                 _mockConsultarProductosCliente.Object,
                 _mockConsultarInfoCliente.Object,
                 _mockConsultarClientesListado.Object,
+                _mockConsultarPagosInstalmentos.Object,
                 _mockServiciosCustomerSupport.Object));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
@@ -87,6 +91,7 @@ public class FichaClienteControladorPruebasUnitarias
                 _mockConsultarProductosCliente.Object,
                 _mockConsultarInfoCliente.Object,
                 _mockConsultarClientesListado.Object,
+                _mockConsultarPagosInstalmentos.Object,
                 _mockServiciosCustomerSupport.Object));
 
         Assert.Equal("consultarActividadRecienteCasoDeUso", ex.ParamName);
