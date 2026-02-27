@@ -1172,38 +1172,39 @@ public record CitasCustomerSupportRespuesta
 
 /// <summary>
 /// DTO que representa una gestión de atención al cliente de CustomerSupport API (endpoint /api/CustomerSupport/customerService)
+/// La API devuelve "titule"; company_name, plan_name, observation pueden ser null.
 /// </summary>
 public record CustomerServiceCustomerSupportDto
 {
     /// <summary>
-    /// Título de la gestión
+    /// Título de la gestión (API devuelve "titule")
     /// </summary>
-    [JsonPropertyName("title")]
+    [JsonPropertyName("titule")]
     public string Title { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID de la compañía
+    /// ID de la compañía (puede ser 0)
     /// </summary>
     [JsonPropertyName("company_id")]
-    public int CompanyId { get; init; }
+    public double CompanyId { get; init; }
 
     /// <summary>
-    /// Nombre de la compañía
+    /// Nombre de la compañía (puede ser null)
     /// </summary>
     [JsonPropertyName("company_name")]
-    public string CompanyName { get; init; } = string.Empty;
+    public string? CompanyName { get; init; }
 
     /// <summary>
-    /// ID del plan
+    /// ID del plan (puede ser 0)
     /// </summary>
     [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
+    public double PlanId { get; init; }
 
     /// <summary>
-    /// Nombre del plan
+    /// Nombre del plan (puede ser null)
     /// </summary>
     [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
+    public string? PlanName { get; init; }
 
     /// <summary>
     /// Fecha de la gestión (formato ISO 8601)
@@ -1212,10 +1213,10 @@ public record CustomerServiceCustomerSupportDto
     public string EntryDate { get; init; } = string.Empty;
 
     /// <summary>
-    /// Observación
+    /// Observación (puede ser null)
     /// </summary>
     [JsonPropertyName("observation")]
-    public string Observation { get; init; } = string.Empty;
+    public string? Observation { get; init; }
 
     /// <summary>
     /// Operador
@@ -1225,18 +1226,20 @@ public record CustomerServiceCustomerSupportDto
 }
 
 /// <summary>
-/// DTO que representa la respuesta completa de la API de atención al cliente (customerService) de CustomerSupport
+/// DTO que representa la respuesta completa de la API de atención al cliente (customerService) de CustomerSupport (endpoint devuelve "status" y "data")
 /// </summary>
 public record CustomerServiceCustomerSupportRespuesta
 {
     /// <summary>
-    /// Indica si la operación fue exitosa
+    /// Indica si la operación fue exitosa (API devuelve "status")
     /// </summary>
+    [JsonPropertyName("status")]
     public bool Status { get; init; }
 
     /// <summary>
-    /// Lista de gestiones de atención al cliente
+    /// Lista de gestiones de atención al cliente (API devuelve "data")
     /// </summary>
+    [JsonPropertyName("data")]
     public List<CustomerServiceCustomerSupportDto>? Data { get; init; }
 
     /// <summary>
@@ -1266,10 +1269,10 @@ public record WelcomeCampaignCustomerSupportDto
     public string Title { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID de la compañía
+    /// ID de la compañía (API puede devolver 8 o 8.0)
     /// </summary>
     [JsonPropertyName("company_id")]
-    public int CompanyId { get; init; }
+    public double CompanyId { get; init; }
 
     /// <summary>
     /// Nombre de la compañía
@@ -1278,10 +1281,10 @@ public record WelcomeCampaignCustomerSupportDto
     public string CompanyName { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del plan
+    /// ID del plan (API puede devolver 1 o 1.0)
     /// </summary>
     [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
+    public double PlanId { get; init; }
 
     /// <summary>
     /// Nombre del plan
@@ -1309,18 +1312,20 @@ public record WelcomeCampaignCustomerSupportDto
 }
 
 /// <summary>
-/// DTO que representa la respuesta completa de la API de campaña de bienvenida (welcomeCampaign) de CustomerSupport
+/// DTO que representa la respuesta completa de la API de campaña de bienvenida (welcomeCampaign) de CustomerSupport (endpoint devuelve "status" y "data")
 /// </summary>
 public record WelcomeCampaignCustomerSupportRespuesta
 {
     /// <summary>
-    /// Indica si la operación fue exitosa
+    /// Indica si la operación fue exitosa (API devuelve "status")
     /// </summary>
+    [JsonPropertyName("status")]
     public bool Status { get; init; }
 
     /// <summary>
-    /// Lista de gestiones de campaña de bienvenida
+    /// Lista de gestiones de campaña de bienvenida (API devuelve "data")
     /// </summary>
+    [JsonPropertyName("data")]
     public List<WelcomeCampaignCustomerSupportDto>? Data { get; init; }
 
     /// <summary>

@@ -726,17 +726,20 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 Mensaje = "Atención al cliente obtenida exitosamente"
             };
 
-            response.Registros.AddRange(registros.Select(r => new SaludSa.Compartido.Grpc.ConexionExterna.CustomerServiceCustomerSupportDto
+            if (registros != null)
             {
-                Title = r.Title,
-                CompanyId = r.CompanyId,
-                CompanyName = r.CompanyName,
-                PlanId = r.PlanId,
-                PlanName = r.PlanName,
-                EntryDate = r.EntryDate,
-                Observation = r.Observation,
-                OperatorName = r.Operator
-            }));
+                response.Registros.AddRange(registros.Select(r => new SaludSa.Compartido.Grpc.ConexionExterna.CustomerServiceCustomerSupportDto
+                {
+                    Title = r.Title ?? string.Empty,
+                    CompanyId = (int)r.CompanyId,
+                    CompanyName = r.CompanyName ?? string.Empty,
+                    PlanId = (int)r.PlanId,
+                    PlanName = r.PlanName ?? string.Empty,
+                    EntryDate = r.EntryDate ?? string.Empty,
+                    Observation = r.Observation ?? string.Empty,
+                    OperatorName = r.Operator ?? string.Empty
+                }));
+            }
 
             return response;
         }
@@ -774,17 +777,20 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 Mensaje = "Campaña de bienvenida obtenida exitosamente"
             };
 
-            response.Registros.AddRange(registros.Select(r => new SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignCustomerSupportDto
+            if (registros != null)
             {
-                Title = r.Title,
-                CompanyId = r.CompanyId,
-                CompanyName = r.CompanyName,
-                PlanId = r.PlanId,
-                PlanName = r.PlanName,
-                EntryDate = r.EntryDate,
-                Observation = r.Observation,
-                OperatorName = r.Operator
-            }));
+                response.Registros.AddRange(registros.Select(r => new SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignCustomerSupportDto
+                {
+                    Title = r.Title ?? string.Empty,
+                    CompanyId = (int)r.CompanyId,
+                    CompanyName = r.CompanyName ?? string.Empty,
+                    PlanId = (int)r.PlanId,
+                    PlanName = r.PlanName ?? string.Empty,
+                    EntryDate = r.EntryDate ?? string.Empty,
+                    Observation = r.Observation ?? string.Empty,
+                    OperatorName = r.Operator ?? string.Empty
+                }));
+            }
 
             return response;
         }
