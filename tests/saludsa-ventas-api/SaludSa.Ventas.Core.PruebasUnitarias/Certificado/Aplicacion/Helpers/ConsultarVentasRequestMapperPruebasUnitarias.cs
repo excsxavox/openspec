@@ -9,72 +9,71 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Helpers;
 public class ConsultarVentasRequestMapperPruebasUnitarias
 {
     [Fact]
-    public void ConstruirDesdeParametrosDigitalizacion_ConParametrosVacios_DeberiaRetornarRequestConNoForzarEstadoCompletadoTrue()
+    public void ConstruirDesdeParametrosDigitalizacion_ConParametrosVacios_DeberiaMapearValoresNulos()
     {
         var parametros = new ParametrosConsultaDigitalizacion();
 
-        var request = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
+        var resultado = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
 
-        Assert.True(request.NoForzarEstadoCompletadoPorDefecto);
-        Assert.Null(request.IdCatEstado);
-        Assert.Null(request.EstadosAffinity);
-        Assert.Null(request.SoloVentasConDocumentoConNumeroCertificado);
-        Assert.Null(request.IdsClientes);
+        Assert.NotNull(resultado);
+        Assert.Null(resultado.IdCatEstado);
+        Assert.Null(resultado.IdsCatEstado);
+        Assert.Null(resultado.IdGrupoProducto);
+        Assert.Null(resultado.IdProducto);
+        Assert.Null(resultado.IdPlan);
+        Assert.Null(resultado.IdsGrupoProducto);
+        Assert.Null(resultado.IdsProducto);
+        Assert.Null(resultado.IdsPlan);
+        Assert.Null(resultado.IdJerarquiaZona);
+        Assert.Null(resultado.IdLugar);
+        Assert.Null(resultado.FechaVentaDesde);
+        Assert.Null(resultado.FechaVentaHasta);
+        Assert.Null(resultado.IdsClientes);
     }
 
     [Fact]
-    public void ConstruirDesdeParametrosDigitalizacion_ConEstadosAffinity_DeberiaMapearAlRequest()
+    public void ConstruirDesdeParametrosDigitalizacion_ConParametrosCompletos_DeberiaMapearTodosLosValores()
     {
-        var estados = new[] { "Vigente", "Anulado" };
-        var parametros = new ParametrosConsultaDigitalizacion(EstadosAffinity: estados);
+        var idZona = Guid.NewGuid();
+        var idLugar = Guid.NewGuid();
+        var fechaDesde = new DateTime(2025, 1, 1);
+        var fechaHasta = new DateTime(2025, 12, 31);
+        var idsClientes = new List<Guid> { Guid.NewGuid() };
+        var idsEstado = new List<string> { "ACT", "ANU" };
+        var idsGrupo = new List<int> { 1, 2 };
+        var idsProducto = new List<int> { 10 };
+        var idsPlan = new List<int> { 100 };
 
-        var request = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
-
-        Assert.True(request.NoForzarEstadoCompletadoPorDefecto);
-        Assert.NotNull(request.EstadosAffinity);
-        Assert.Equal(estados, request.EstadosAffinity);
-    }
-
-    [Fact]
-    public void ConstruirDesdeParametrosDigitalizacion_ConSoloVentasConDocumentoConNumeroCertificado_DeberiaMapearAlRequest()
-    {
-        var parametros = new ParametrosConsultaDigitalizacion(SoloVentasConDocumentoConNumeroCertificado: true);
-
-        var request = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
-
-        Assert.True(request.NoForzarEstadoCompletadoPorDefecto);
-        Assert.True(request.SoloVentasConDocumentoConNumeroCertificado);
-    }
-
-    [Fact]
-    public void ConstruirDesdeParametrosDigitalizacion_ConIdsClientes_DeberiaMapearAlRequest()
-    {
-        var idsClientes = new List<Guid> { Guid.NewGuid(), Guid.NewGuid() };
-        var parametros = new ParametrosConsultaDigitalizacion(IdsClientes: idsClientes);
-
-        var request = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
-
-        Assert.True(request.NoForzarEstadoCompletadoPorDefecto);
-        Assert.NotNull(request.IdsClientes);
-        Assert.Equal(idsClientes, request.IdsClientes);
-    }
-
-    [Fact]
-    public void ConstruirDesdeParametrosDigitalizacion_ConFechasYIdsPlan_DeberiaMapearAlRequest()
-    {
-        var desde = new DateTime(2025, 1, 1);
-        var hasta = new DateTime(2025, 12, 31);
         var parametros = new ParametrosConsultaDigitalizacion(
-            FechaVentaDesde: desde,
-            FechaVentaHasta: hasta,
-            IdsPlan: new[] { 1, 2, 3 });
+            IdCatEstado: "ACT",
+            IdsCatEstado: idsEstado,
+            IdGrupoProducto: 1,
+            IdProducto: 10,
+            IdPlan: 100,
+            IdsGrupoProducto: idsGrupo,
+            IdsProducto: idsProducto,
+            IdsPlan: idsPlan,
+            IdJerarquiaZona: idZona,
+            IdLugar: idLugar,
+            FechaVentaDesde: fechaDesde,
+            FechaVentaHasta: fechaHasta,
+            IdsClientes: idsClientes);
 
-        var request = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
+        var resultado = ConsultarVentasRequestMapper.ConstruirDesdeParametrosDigitalizacion(parametros);
 
-        Assert.True(request.NoForzarEstadoCompletadoPorDefecto);
-        Assert.Equal(desde, request.FechaVentaDesde);
-        Assert.Equal(hasta, request.FechaVentaHasta);
-        Assert.NotNull(request.IdsPlan);
-        Assert.Equal(new[] { 1, 2, 3 }, request.IdsPlan);
+        Assert.NotNull(resultado);
+        Assert.Equal("ACT", resultado.IdCatEstado);
+        Assert.Equal(idsEstado, resultado.IdsCatEstado);
+        Assert.Equal(1, resultado.IdGrupoProducto);
+        Assert.Equal(10, resultado.IdProducto);
+        Assert.Equal(100, resultado.IdPlan);
+        Assert.Equal(idsGrupo, resultado.IdsGrupoProducto);
+        Assert.Equal(idsProducto, resultado.IdsProducto);
+        Assert.Equal(idsPlan, resultado.IdsPlan);
+        Assert.Equal(idZona, resultado.IdJerarquiaZona);
+        Assert.Equal(idLugar, resultado.IdLugar);
+        Assert.Equal(fechaDesde, resultado.FechaVentaDesde);
+        Assert.Equal(fechaHasta, resultado.FechaVentaHasta);
+        Assert.Equal(idsClientes, resultado.IdsClientes);
     }
 }

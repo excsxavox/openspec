@@ -7,6 +7,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -24,6 +25,7 @@ public class FichaClienteControlador : ControllerBase
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
     private const string ClaveLogIdSponsor = "IdSponsor";
+    private const string MensajeIdClienteRequerido = "El idCliente es requerido";
 
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IConsultarActividadRecienteCasoDeUso _consultarActividadRecienteCasoDeUso;
@@ -31,14 +33,19 @@ public class FichaClienteControlador : ControllerBase
     private readonly IConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
     private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly IConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
+    private readonly IDependenciasServiciosCustomerSupportFichaCliente _serviciosCustomerSupport;
 
+    /// <summary>
+    /// Inicializa una nueva instancia del controlador de ficha de cliente.
+    /// </summary>
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
         IConsultarActividadRecienteCasoDeUso consultarActividadRecienteCasoDeUso,
         IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
         IConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
         IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
-        IConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso)
+        IConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso,
+        IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _consultarActividadRecienteCasoDeUso = consultarActividadRecienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarActividadRecienteCasoDeUso));
@@ -46,6 +53,7 @@ public class FichaClienteControlador : ControllerBase
         _consultarProductosClienteCasoDeUso = consultarProductosClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarProductosClienteCasoDeUso));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
         _consultarClientesListadoCasoDeUso = consultarClientesListadoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarClientesListadoCasoDeUso));
+        _serviciosCustomerSupport = serviciosCustomerSupport ?? throw new ArgumentNullException(nameof(serviciosCustomerSupport));
     }
 
     /// <summary>
@@ -75,7 +83,7 @@ public class FichaClienteControlador : ControllerBase
             // Validar que el ID del cliente esté presente
             if (idCliente == Guid.Empty)
             {
-                return this.BadRequest("El idCliente es requerido");
+                return this.BadRequest(MensajeIdClienteRequerido);
             }
             // Validar límite
             if (limite <= 0 || limite > 100)
@@ -174,13 +182,12 @@ public class FichaClienteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene los productos (planes/pólizas) de un cliente
+    /// Obtiene los productos (planes/pólizas) de un cliente, activos e inactivos.
     /// </summary>
     /// <param name="numeroIdentificacion">Número de identificación del cliente (opcional)</param>
     /// <param name="idCliente">ID del cliente (opcional, alternativa a numeroIdentificacion)</param>
-    /// <param name="soloActivos">Solo productos activos (default: false)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de productos del cliente</returns>
+    /// <returns>Lista de productos del cliente (activos e inactivos)</returns>
     [HttpGet("productos")]
     [ProducesResponseType(typeof(RespuestaApi<ConsultarProductosClienteResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
@@ -188,29 +195,27 @@ public class FichaClienteControlador : ControllerBase
     public async Task<IActionResult> ObtenerProductosCliente(
         [FromQuery] string? numeroIdentificacion = null,
         [FromQuery] Guid? idCliente = null,
-        [FromQuery] bool soloActivos = false,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _loggerEventGrid.Info("Consulta de productos del cliente", new Dictionary<string, string>
+            _loggerEventGrid.Info("Consulta de productos del cliente (activos e inactivos)", new Dictionary<string, string>
             {
                 { ClaveLogAccion, "ObtenerProductosCliente" },
                 { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
-                { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
-                { "SoloActivos", soloActivos.ToString() }
+                { ClaveLogIdCliente, idCliente?.ToString() ?? "null" }
             });
             // Validar que al menos uno de los parámetros esté presente
             if (string.IsNullOrWhiteSpace(numeroIdentificacion) && !idCliente.HasValue)
             {
                 return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente");
             }
-            // Crear request para consultar productos (con cache automático)
+            // Crear request para consultar productos (activos e inactivos, con cache automático)
             var request = new ConsultarProductosClienteRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
                 IdCliente = idCliente,
-                SoloActivos = soloActivos
+                SoloActivos = false
             };
             // Ejecutar consulta con cache (el cache se maneja automáticamente en el caso de uso)
             // El cache evita saturación de consultas a BD y servicios externos
@@ -240,6 +245,7 @@ public class FichaClienteControlador : ControllerBase
     /// <param name="idCliente">ID del cliente (opcional, alternativa a numeroIdentificacion)</param>
     /// <param name="incluirOpcionesSelects">Incluir opciones de selects (catálogos) en la respuesta (default: true)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
+    /// <param name="idSponsor">ID de sponsor opcional para filtrar. Si no se envía, el caso de uso usa la compañía del usuario (token).</param>
     /// <returns>Información completa del cliente</returns>
     [HttpGet("info")]
     [ProducesResponseType(typeof(RespuestaApi<ConsultarInfoClienteResponse>), StatusCodes.Status200OK)]
@@ -249,6 +255,7 @@ public class FichaClienteControlador : ControllerBase
         [FromQuery] string? numeroIdentificacion = null,
         [FromQuery] Guid? idCliente = null,
         [FromQuery] bool incluirOpcionesSelects = true,
+        [FromQuery] Guid? idSponsor = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -258,7 +265,8 @@ public class FichaClienteControlador : ControllerBase
                 { ClaveLogAccion, "ObtenerInfoCliente" },
                 { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
                 { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
-                { "IncluirOpcionesSelects", incluirOpcionesSelects.ToString() }
+                { "IncluirOpcionesSelects", incluirOpcionesSelects.ToString() },
+                { ClaveLogIdSponsor, idSponsor?.ToString() ?? "null" }
             });
 
             // Validar que al menos uno de los parámetros esté presente
@@ -267,28 +275,26 @@ public class FichaClienteControlador : ControllerBase
                 return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente");
             }
 
-            // ============================================
-            // CÓDIGO NUEVO: Usa caso de uso normal
-            // ============================================
             var request = new ConsultarInfoClienteRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
                 IdCliente = idCliente,
-                IncluirOpcionesSelects = incluirOpcionesSelects
+                IncluirOpcionesSelects = incluirOpcionesSelects,
+                IdSponsor = idSponsor
             };
 
-            // Obtener información básica del cliente
             var respuesta = await _consultarInfoClienteCasoDeUso.EjecutarAsync(request, cancellationToken);
 
-            // Construir Sponsors desde los productos del cliente
-            var sponsors = await ConstruirSponsorsDesdeProductosAsync(numeroIdentificacion, idCliente, cancellationToken);
+            // Sponsors se construyen aquí para evitar dependencia circular (ConsultarProductosClienteCasoDeUso -> ConsultarInfoClienteCasoDeUso)
+            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+            var idSponsorFiltro = idSponsor ?? idCompania;
+            var sponsors = await ConstruirSponsorsDesdeProductosAsync(
+                numeroIdentificacion,
+                idCliente,
+                idSponsorFiltro,
+                cancellationToken);
 
-            // Combinar respuesta con sponsors
-            respuesta = respuesta with
-            {
-                Sponsors = sponsors
-            };
-
+            respuesta = respuesta with { Sponsors = sponsors };
             return this.Ok(respuesta, "Información del cliente obtenida exitosamente");
         }
         catch (Exception ex)
@@ -308,35 +314,34 @@ public class FichaClienteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Construye la lista de sponsors con planes desde los productos del cliente
+    /// Construye la lista de sponsors con planes desde los productos del cliente.
+    /// En el controlador para evitar dependencia circular con IConsultarProductosClienteCasoDeUso.
     /// </summary>
     private async Task<List<SponsorConPlanesDto>> ConstruirSponsorsDesdeProductosAsync(
         string? numeroIdentificacion,
         Guid? idCliente,
+        Guid? idSponsorFiltro,
         CancellationToken cancellationToken)
     {
         try
         {
-            // Obtener productos del cliente
             var productosRequest = new ConsultarProductosClienteRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
                 IdCliente = idCliente,
-                SoloActivos = false // Obtener todos los productos para construir sponsors completos
+                SoloActivos = false
             };
 
             var productosResponse = await _consultarProductosClienteCasoDeUso.EjecutarAsync(productosRequest, cancellationToken);
 
-            // Obtener datos por sponsor para obtener los nombres de los sponsors
             var datosPorSponsorRequest = new ConsultarDatosClientePorSponsorRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
-                IdSponsor = null
+                IdSponsor = idSponsorFiltro
             };
 
             var datosPorSponsorResponse = await _consultarDatosClientePorSponsorCasoDeUso.EjecutarAsync(datosPorSponsorRequest, cancellationToken);
 
-            // Construir diccionario de sponsors por ID usando la lista de Sponsors con estadísticas
             var sponsorsDict = datosPorSponsorResponse.Sponsors
                 .ToDictionary(
                     s => s.Id,
@@ -350,18 +355,13 @@ public class FichaClienteControlador : ControllerBase
                             Total = s.Total
                         },
                         Planes = new List<PlanSponsorDto>()
-                    }
-                );
+                    });
 
-            // Agrupar productos por sponsor
-            // Nota: Como ProductoClienteDto no tiene información directa del sponsor,
-            // agrupamos todos los productos bajo un sponsor único o distribuimos según lógica de negocio
-            // Por ahora, agrupamos todos los productos bajo el primer sponsor encontrado
             if (sponsorsDict.Count > 0 && productosResponse.Productos.Count > 0)
             {
                 var primerSponsorId = sponsorsDict.Keys.First();
                 var primerSponsor = sponsorsDict[primerSponsorId];
-                
+
                 var planes = productosResponse.Productos.Select(p => new PlanSponsorDto
                 {
                     NombrePlan = p.Nombre,
@@ -370,29 +370,23 @@ public class FichaClienteControlador : ControllerBase
                     Rol = p.Rol,
                     Venta = new VentaPlanDto
                     {
-                        FechaVenta = string.Empty, // No disponible en ProductoClienteDto
+                        FechaVenta = string.Empty,
                         Certificado = p.Certificado
                     },
                     Cobertura = new CoberturaPlanDto
                     {
-                        Desde = string.Empty, // No disponible en ProductoClienteDto
+                        Desde = string.Empty,
                         Hasta = p.FechaCoberturaHasta
                     },
                     Costos = new CostosPlanDto
                     {
                         Tarifa = ExtraerTarifaDecimal(p.Tarifa),
-                        Moneda = "USD" // Asumir USD por defecto
+                        Moneda = "USD"
                     },
                     DependientesAsociados = p.Dependientes.Count
                 }).ToList();
 
-                // Mantener las estadísticas que vienen de las ventas (ya calculadas en datosPorSponsorResponse.Sponsors)
-                // y solo agregar los planes
-                primerSponsor = primerSponsor with
-                {
-                    Planes = planes
-                };
-
+                primerSponsor = primerSponsor with { Planes = planes };
                 sponsorsDict[primerSponsorId] = primerSponsor;
             }
 
@@ -408,20 +402,18 @@ public class FichaClienteControlador : ControllerBase
                     { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
                     { ClaveLogMensaje, ex.Message }
                 });
-            // Retornar lista vacía en caso de error
             return new List<SponsorConPlanesDto>();
         }
     }
 
     /// <summary>
-    /// Extrae el valor decimal de una tarifa formateada (ej: "$20.00" -> 20.00)
+    /// Extrae el valor decimal de una tarifa formateada (ej: "$20.00" -> 20.00).
     /// </summary>
     private static decimal ExtraerTarifaDecimal(string tarifa)
     {
         if (string.IsNullOrWhiteSpace(tarifa))
             return 0m;
 
-        // Remover símbolos de moneda y espacios
         var numeroLimpio = tarifa
             .Replace("$", "")
             .Replace("USD", "")
@@ -432,6 +424,108 @@ public class FichaClienteControlador : ControllerBase
             return resultado;
 
         return 0m;
+    }
+
+    /// <summary>
+    /// Obtiene los incidentes de un cliente desde CustomerSupport API (vía Conexión Externa)
+    /// </summary>
+    /// <param name="idCliente">ID del cliente (client_id en CustomerSupport)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de incidentes del cliente</returns>
+    /// <response code="200">Lista de incidentes obtenida exitosamente</response>
+    /// <response code="400">idCliente vacío o inválido</response>
+    /// <response code="500">Error interno del servidor</response>
+    [HttpGet("incidentes")]
+    [ProducesResponseType(typeof(RespuestaApi<List<IncidenteExternoDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerIncidentes(
+        [FromQuery] string idCliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(idCliente))
+            {
+                return this.BadRequest(MensajeIdClienteRequerido);
+            }
+
+            var incidentes = await _serviciosCustomerSupport.Incidentes.ObtenerIncidentesAsync(idCliente, cancellationToken);
+            return this.Ok(incidentes, "Incidentes obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener incidentes", ex);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener incidentes");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el control de calidad de un cliente desde CustomerSupport API (vía Conexión Externa)
+    /// </summary>
+    /// <param name="idCliente">ID del cliente (client_id en CustomerSupport)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de registros de control de calidad del cliente</returns>
+    /// <response code="200">Lista de control de calidad obtenida exitosamente</response>
+    /// <response code="400">idCliente vacío o inválido</response>
+    /// <response code="500">Error interno del servidor</response>
+    [HttpGet("control-calidad")]
+    [ProducesResponseType(typeof(RespuestaApi<List<ControlCalidadExternoDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerControlCalidad(
+        [FromQuery] string idCliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(idCliente))
+            {
+                return this.BadRequest(MensajeIdClienteRequerido);
+            }
+
+            var registros = await _serviciosCustomerSupport.ControlCalidad.ObtenerControlCalidadAsync(idCliente, cancellationToken);
+            return this.Ok(registros, "Control de calidad obtenido exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener control de calidad", ex);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener control de calidad");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene las citas de un cliente desde CustomerSupport API (vía Conexión Externa)
+    /// </summary>
+    /// <param name="idCliente">ID del cliente (client_id en CustomerSupport)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de citas del cliente</returns>
+    /// <response code="200">Lista de citas obtenida exitosamente</response>
+    /// <response code="400">idCliente vacío o inválido</response>
+    /// <response code="500">Error interno del servidor</response>
+    [HttpGet("citas")]
+    [ProducesResponseType(typeof(RespuestaApi<List<CitaExternoDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerCitas(
+        [FromQuery] string idCliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(idCliente))
+            {
+                return this.BadRequest(MensajeIdClienteRequerido);
+            }
+
+            var citas = await _serviciosCustomerSupport.Citas.ObtenerCitasAsync(idCliente, cancellationToken);
+            return this.Ok(citas, "Citas obtenidas exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener citas", ex);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener citas");
+        }
     }
 
     /// <summary>
@@ -450,14 +544,12 @@ public class FichaClienteControlador : ControllerBase
     {
         try
         {
-            // Si no se proporciona request, crear uno por defecto
             request ??= new ConsultarClientesListadoRequest();
 
-            // Validar y normalizar parámetros de paginación
             var paginaNormalizada = request.Pagina.HasValue ? Math.Max(1, request.Pagina.Value) : 1;
-            var tamanoPaginaNormalizado = request.TamanoPagina.HasValue 
-                ? Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000)) // Máximo 1000 por página
-                : 50; // Por defecto 50 registros por página
+            var tamanoPaginaNormalizado = request.TamanoPagina.HasValue
+                ? Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000))
+                : 50;
 
             _loggerEventGrid.Info("Consulta de clientes", new Dictionary<string, string>
             {
@@ -478,7 +570,6 @@ public class FichaClienteControlador : ControllerBase
 
             var respuesta = await _consultarClientesListadoCasoDeUso.EjecutarAsync(requestNormalizado, cancellationToken);
 
-            // Retornar usando el helper de paginación
             return this.OkPaginado(
                 respuesta.Clientes,
                 respuesta.TotalRegistros,

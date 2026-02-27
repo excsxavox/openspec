@@ -356,7 +356,17 @@ public class ReporteVentasControlador : ReporteBaseControlador
         try
         {
             request = ConstruirExportarReporteRequest(body);
-            request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync(nameof(TipoReporte.CuotasCobradas), cancellationToken: cancellationToken) };
+
+            var obtenerDatosSponsor = HttpContext.RequestServices.GetService(typeof(IObtenerDatosSponsorParaReporteServicio)) as IObtenerDatosSponsorParaReporteServicio;
+
+            string? nombreSponsor = null;
+            if (obtenerDatosSponsor != null)
+            {
+                var (nombre, _) = await obtenerDatosSponsor.ObtenerNombreYLogoAsync(request.SponsorId, cancellationToken);
+                nombreSponsor = nombre;
+            }
+
+            request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync(nameof(TipoReporte.CuotasCobradas), nombreSponsor, cancellationToken: cancellationToken) };
 
             LogInicioExportacion(ReporteCuotasCobradas, request);
 
@@ -626,9 +636,9 @@ public class ReporteVentasControlador : ReporteBaseControlador
                 if (tieneBusqueda || tieneFiltro)
                 {
                     var requestNuevo = JsonSerializer.Deserialize<ReporteDigitalizacionExportarNuevoRequest>(
-                        request.Filtros.GetRawText(), 
+                        request.Filtros.GetRawText(),
                         JsonSerializerOptionsCaseInsensitive);
-                    
+
                     if (requestNuevo == null)
                     {
                         return this.BadRequest("No se pudo deserializar la estructura de filtros");

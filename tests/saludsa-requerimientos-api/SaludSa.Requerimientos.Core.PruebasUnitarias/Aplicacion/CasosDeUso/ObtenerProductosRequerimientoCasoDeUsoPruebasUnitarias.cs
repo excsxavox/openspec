@@ -64,12 +64,18 @@ public class ObtenerProductosRequerimientoCasoDeUsoPruebasUnitarias
         };
         response.Productos.Add(new ProductoRequerimientoDto
         {
-            Plan = "Plan A",
+            ProductId = 1,
+            ProductName = "Producto A",
+            ProductGroupId = 10,
+            ProductGroupName = "Grupo A",
+            PlanId = 5,
+            PlanName = "Plan A",
             ClientId = 1,
             StartDate = "2024-01-01",
             EndDate = "2025-01-01",
             ContractId = 100,
-            CertificateNumber = "CERT-001"
+            CertificateNumber = "CERT-001",
+            StateContractName = "Activo"
         });
 
         _mockConexionExternaGrpcClient
@@ -80,10 +86,14 @@ public class ObtenerProductosRequerimientoCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Single(resultado);
-        Assert.Equal("Plan A", resultado[0].Plan);
+        Assert.Equal(1, resultado[0].ProductId);
+        Assert.Equal("Producto A", resultado[0].ProductName);
+        Assert.Equal(5, resultado[0].PlanId);
+        Assert.Equal("Plan A", resultado[0].PlanName);
         Assert.Equal(1, resultado[0].ClientId);
         Assert.Equal(100, resultado[0].ContractId);
         Assert.Equal("CERT-001", resultado[0].CertificateNumber);
+        Assert.Equal("Activo", resultado[0].StateContractName);
     }
 
     [Fact]

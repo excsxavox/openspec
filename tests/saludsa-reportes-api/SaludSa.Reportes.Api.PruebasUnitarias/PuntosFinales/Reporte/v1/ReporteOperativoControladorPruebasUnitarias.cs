@@ -32,13 +32,19 @@ public class ReporteOperativoControladorPruebasUnitarias
         IRegistradorAuditoriaExportacion registradorAuditoria,
         ExportService exportService)
     {
+        var mockObtenerDatosSponsor = new Mock<IObtenerDatosSponsorParaReporteServicio>();
+        mockObtenerDatosSponsor
+            .Setup(s => s.ObtenerNombreYLogoAsync(It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((null, (byte[]?)null));
+
         var controlador = new ReporteOperativoControlador(
             logger,
             casosDeUso,
             ejecutorExportacion,
             ejecutorConsulta,
             registradorAuditoria,
-            exportService);
+            exportService,
+            mockObtenerDatosSponsor.Object);
         controlador.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext()

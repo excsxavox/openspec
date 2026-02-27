@@ -93,7 +93,7 @@ public class FiltrosZonificacionDigitalizacionHelperPruebasUnitarias
         var resultado = FiltrosZonificacionDigitalizacionHelper.ExtraerValoresProductos(request);
 
         var lista = resultado.ToList();
-        Assert.Equal(1, lista.Count);
+        Assert.Single(lista);
         Assert.Equal("P1", lista[0]);
     }
 
@@ -105,7 +105,7 @@ public class FiltrosZonificacionDigitalizacionHelperPruebasUnitarias
         var resultado = FiltrosZonificacionDigitalizacionHelper.ExtraerValoresPlanes(request);
 
         var lista = resultado.ToList();
-        Assert.Equal(1, lista.Count);
+        Assert.Single(lista);
         Assert.Equal("Plan1", lista[0]);
     }
 
@@ -115,7 +115,7 @@ public class FiltrosZonificacionDigitalizacionHelperPruebasUnitarias
         var resultado = FiltrosZonificacionDigitalizacionHelper.ExtraerEstadosDesdeFiltrosDinamicos(null);
 
         Assert.NotNull(resultado);
-        Assert.Equal(0, resultado.Count);
+        Assert.Empty(resultado);
     }
 
     [Fact]

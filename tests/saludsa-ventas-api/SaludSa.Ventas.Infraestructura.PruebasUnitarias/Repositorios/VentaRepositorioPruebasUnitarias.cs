@@ -334,6 +334,75 @@ public class VentaRepositorioPruebasUnitarias
 
     #endregion
 
+    #region ConsultarTodosAsync - SoloVentasActivas
+
+    /// <summary>
+    /// Cuando SoloVentasActivas es false, ConsultarTodosAsync debe devolver ventas activas e inactivas.
+    /// </summary>
+    [Fact]
+    public async Task ConsultarTodosAsync_ConSoloVentasActivasFalse_DeberiaIncluirVentasInactivas()
+    {
+        await using var context = CrearContextoEnMemoria();
+        var idCliente = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        var idVendedor = Guid.NewGuid();
+        var idZona = Guid.NewGuid();
+        var idLugar = Guid.NewGuid();
+
+        var ventaActiva = CrearVenta(idCompania, idCliente, idVendedor, idZona, idLugar, 10, 100, 1000, "VIGENTE");
+        ventaActiva.MarcarCreacion("test");
+
+        var ventaInactiva = CrearVenta(idCompania, idCliente, idVendedor, idZona, idLugar, 20, 200, 2000, "CANCELADO");
+        ventaInactiva.MarcarCreacion("test");
+        ventaInactiva.MarcarEliminacion("test");
+
+        await context.Ventas.AddRangeAsync(ventaActiva, ventaInactiva);
+        await context.SaveChangesAsync();
+
+        var mockLogger = new Mock<ILoggerPort>();
+        var repositorio = new VentaRepositorio(context, mockLogger.Object);
+
+        var filtros = new ConsultarVentasFiltros(IdCliente: idCliente, SoloVentasActivas: false);
+        var datos = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.Equal(2, datos.Count);
+    }
+
+    /// <summary>
+    /// Cuando SoloVentasActivas es true (default), ConsultarTodosAsync debe devolver solo ventas activas.
+    /// </summary>
+    [Fact]
+    public async Task ConsultarTodosAsync_ConSoloVentasActivasTrue_DeberiaExcluirVentasInactivas()
+    {
+        await using var context = CrearContextoEnMemoria();
+        var idCliente = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        var idVendedor = Guid.NewGuid();
+        var idZona = Guid.NewGuid();
+        var idLugar = Guid.NewGuid();
+
+        var ventaActiva = CrearVenta(idCompania, idCliente, idVendedor, idZona, idLugar, 10, 100, 1000, "VIGENTE");
+        ventaActiva.MarcarCreacion("test");
+
+        var ventaInactiva = CrearVenta(idCompania, idCliente, idVendedor, idZona, idLugar, 20, 200, 2000, "CANCELADO");
+        ventaInactiva.MarcarCreacion("test");
+        ventaInactiva.MarcarEliminacion("test");
+
+        await context.Ventas.AddRangeAsync(ventaActiva, ventaInactiva);
+        await context.SaveChangesAsync();
+
+        var mockLogger = new Mock<ILoggerPort>();
+        var repositorio = new VentaRepositorio(context, mockLogger.Object);
+
+        var filtros = new ConsultarVentasFiltros(IdCliente: idCliente, SoloVentasActivas: true);
+        var datos = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.Single(datos);
+        Assert.True(datos[0].Activo);
+    }
+
+    #endregion
+
     #region ConsultarTodosAsync - Filtros por listas
 
     [Fact]

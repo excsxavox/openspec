@@ -13,9 +13,9 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
     private const string CLAVE_LOG_STATUS = "Status";
     private const string CLAVE_LOG_NUMERO_CERTIFICADO = "NumeroCertificado";
     private const string CLAVE_LOG_ID_CONTRATO = "IdContrato";
+    private const string CLAVE_LOG_CLIENT_ID = "ClientId";
     private const string CLAVE_LOG_ID_COMPANIA = "IdCompania";
     private const string CLAVE_LOG_IDENTIFICACION = "Identificacion";
-    private const string CLAVE_LOG_CLIENT_ID = "ClientId";
     private const string CLAVE_LOG_TYPE_REQUIREMENT_ID = "TypeRequirementId";
     private const string CLAVE_LOG_CONTRACT_ID = "ContractId";
 
@@ -147,6 +147,131 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { CLAVE_LOG_CONTRACT_ID, contractId.ToString() }
                 });
             throw new ErrorOperacionException("Error inesperado al obtener nombre de archivo de digitalizacion desde Conexion Externa.", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ObtenerIncidentesCustomerSupportResponse> ObtenerIncidentesCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerIncidentesCustomerSupportRequest
+            {
+                ClientId = clientId
+            };
+
+            return await _cliente.ObtenerIncidentesCustomerSupportAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener incidentes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId },
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            throw new ErrorOperacionException("Error al obtener incidentes desde Conexion Externa (gRPC).", ex);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener incidentes desde gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId }
+                });
+            throw new ErrorOperacionException("Error inesperado al obtener incidentes desde Conexion Externa.", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ObtenerControlCalidadCustomerSupportResponse> ObtenerControlCalidadCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerControlCalidadCustomerSupportRequest
+            {
+                ClientId = clientId
+            };
+
+            return await _cliente.ObtenerControlCalidadCustomerSupportAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener control de calidad",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId },
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            return new ObtenerControlCalidadCustomerSupportResponse
+            {
+                Exito = false,
+                Mensaje = "Error al obtener control de calidad desde Conexion Externa (gRPC)."
+            };
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener control de calidad desde gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId }
+                });
+            return new ObtenerControlCalidadCustomerSupportResponse
+            {
+                Exito = false,
+                Mensaje = "Error inesperado al obtener control de calidad desde Conexion Externa."
+            };
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ObtenerCitasCustomerSupportResponse> ObtenerCitasCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerCitasCustomerSupportRequest
+            {
+                ClientId = clientId
+            };
+
+            return await _cliente.ObtenerCitasCustomerSupportAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener citas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId },
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            throw new ErrorOperacionException("Error al obtener citas desde Conexion Externa (gRPC).", ex);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener citas desde gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId }
+                });
+            throw new ErrorOperacionException("Error inesperado al obtener citas desde Conexion Externa.", ex);
         }
     }
 

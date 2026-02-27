@@ -134,7 +134,8 @@ builder.Configuration.AddKeyVaultIfConfigured();
 // ============================================
 ConfigurarKeyVault(builder);
 
-// Configurar servicios
+// Configurar servicios (IHttpContextAccessor para adaptadores que obtienen usuario/token en casos de uso)
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {

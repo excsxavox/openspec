@@ -348,9 +348,9 @@ public class GuardarVentaCompletaCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         var mensajeContratanteEmpresa = "Debe proporcionarse IdClienteTipoContratante o IdIntervinienteEmpresa";
-        Assert.True(
-            resultado.Error == null || resultado.Error != mensajeContratanteEmpresa,
-            "No debe fallar con el mensaje de contratante/empresa cuando IdIntervinienteEmpresa es válido.");
+        Assert.False(
+            resultado.EsFallido && resultado.Error == mensajeContratanteEmpresa,
+            $"Cuando IdIntervinienteEmpresa es válido no debe devolverse el error de contratante/empresa. Error actual: {resultado.Error ?? "(null)"}");
     }
 
     #endregion

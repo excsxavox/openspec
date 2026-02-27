@@ -150,5 +150,39 @@ public class RespuestaApiPruebasUnitarias
         Assert.Empty(resultado.Detalle);
     }
 
+    [Fact]
+    public void RespuestaApi_ErrorConDescripcion_DeberiaAsignarDescripcionEnResultado()
+    {
+        var detalle = new List<string> { "TraceId: abc" };
+        var descripcion = "Excepción: valor inválido";
+
+        var resultado = RespuestaApi.Error(500, "Error interno", detalle, descripcion);
+
+        Assert.Equal(500, resultado.Resultado.Codigo);
+        Assert.Equal("Error interno", resultado.Resultado.Mensaje);
+        Assert.Equal(descripcion, resultado.Resultado.Descripcion);
+        Assert.Single(resultado.Resultado.Detalle);
+        Assert.Equal("TraceId: abc", resultado.Resultado.Detalle[0]);
+    }
+
+    [Fact]
+    public void RespuestaApi_ErrorConDescripcionNull_DeberiaDejarDescripcionNull()
+    {
+        var resultado = RespuestaApi.Error(400, "Bad request", (List<string>?)null, null);
+
+        Assert.Null(resultado.Resultado.Descripcion);
+    }
+
+    [Fact]
+    public void RespuestaApiT_ConstructorPorDefecto_DeberiaInicializarResultadoYDataNull()
+    {
+        var respuesta = new RespuestaApi<string>();
+
+        Assert.Null(respuesta.Data);
+        Assert.NotNull(respuesta.Resultado);
+        Assert.Equal(0, respuesta.Resultado.Codigo);
+        Assert.Equal(string.Empty, respuesta.Resultado.Mensaje);
+    }
+
     #endregion
 }

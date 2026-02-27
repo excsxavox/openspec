@@ -20,6 +20,15 @@ service ConexionExternaGrpc {
   
   // Obtiene las cancelaciones de un cliente desde CustomerSupport API
   rpc ObtenerCancelacionesCustomerSupport (ObtenerCancelacionesCustomerSupportRequest) returns (ObtenerCancelacionesCustomerSupportResponse);
+  
+  // Obtiene los incidentes de un cliente desde CustomerSupport API
+  rpc ObtenerIncidentesCustomerSupport (ObtenerIncidentesCustomerSupportRequest) returns (ObtenerIncidentesCustomerSupportResponse);
+  
+  // Obtiene el control de calidad de un cliente desde CustomerSupport API
+  rpc ObtenerControlCalidadCustomerSupport (ObtenerControlCalidadCustomerSupportRequest) returns (ObtenerControlCalidadCustomerSupportResponse);
+  
+  // Obtiene las citas de un cliente desde CustomerSupport API
+  rpc ObtenerCitasCustomerSupport (ObtenerCitasCustomerSupportRequest) returns (ObtenerCitasCustomerSupportResponse);
 
   // Obtiene el nombre de archivo de digitalización por contract_id (API getFileName)
   rpc ObtenerNombreArchivoDigitalizacion (ObtenerNombreArchivoDigitalizacionRequest) returns (ObtenerNombreArchivoDigitalizacionResponse);
@@ -95,14 +104,20 @@ message ObtenerProductosRequerimientoResponse {
   repeated ProductoRequerimientoDto productos = 3 [json_name = "productos"];
 }
 
-// DTO que representa un producto de requerimiento
+// DTO que representa un producto de requerimiento (alineado con Affinity API)
 message ProductoRequerimientoDto {
-  string plan = 1 [json_name = "plan"];
-  int32 client_id = 2 [json_name = "clientId"];
-  string start_date = 3 [json_name = "startDate"];
-  string end_date = 4 [json_name = "endDate"];
-  int32 contract_id = 5 [json_name = "contractId"];
-  string certificate_number = 6 [json_name = "certificateNumber"];
+  int32 product_id = 1 [json_name = "productId"];
+  string product_name = 2 [json_name = "productName"];
+  int32 product_group_id = 3 [json_name = "productGroupId"];
+  string product_group_name = 4 [json_name = "productGroupName"];
+  int32 plan_id = 5 [json_name = "planId"];
+  string plan_name = 6 [json_name = "planName"];
+  int32 contract_id = 7 [json_name = "contractId"];
+  int32 client_id = 8 [json_name = "clientId"];
+  string certificate_number = 9 [json_name = "certificateNumber"];
+  string state_contract_name = 10 [json_name = "stateContractName"];
+  string start_date = 11 [json_name = "startDate"];
+  string end_date = 12 [json_name = "endDate"];
 }
 
 // Solicitud para generar un requerimiento
@@ -153,6 +168,139 @@ message CancelacionCustomerSupportDto {
   string event_date = 6;
   string reason = 7;
   string user = 8;
+}
+
+// Solicitud para obtener incidentes de CustomerSupport
+message ObtenerIncidentesCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de incidentes de CustomerSupport
+message ObtenerIncidentesCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated IncidenteCustomerSupportDto incidentes = 3;
+}
+
+// DTO que representa un incidente de CustomerSupport
+message IncidenteCustomerSupportDto {
+  string title = 1;
+  string status = 2;
+  string notification_date = 3;
+  string incident_date = 4;
+  int32 incident_number = 5;
+  int32 company_id = 6;
+  string company_name = 7;
+  int32 plan_id = 8;
+  string plan_name = 9;
+  string observation = 10;
+  string operator_name = 11;
+  string entry_date = 12;
+}
+
+// Solicitud para obtener control de calidad de CustomerSupport
+message ObtenerControlCalidadCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de registros de control de calidad de CustomerSupport
+message ObtenerControlCalidadCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated ControlCalidadCustomerSupportDto registros = 3;
+}
+
+// DTO que representa un registro de control de calidad de CustomerSupport
+message ControlCalidadCustomerSupportDto {
+  string title = 1;
+  int32 company_id = 2;
+  string company_name = 3;
+  int32 plan_id = 4;
+  string plan_name = 5;
+  string operator_name = 6;
+  string entry_date = 7;
+  string observation = 8;
+  repeated ControlCalidadHandlingDto handlings = 9;
+  repeated ControlCalidadDetailDto detail = 10;
+  repeated ControlCalidadSurveyDto survey = 11;
+}
+
+// DTO de manejo (handling) dentro de control de calidad
+message ControlCalidadHandlingDto {
+  string handling_date = 1;
+  string operator_name = 2;
+  string observation = 3;
+  string phone = 4;
+}
+
+// DTO de detalle dentro de control de calidad
+message ControlCalidadDetailDto {
+  int32 company_id = 1;
+  string company_name = 2;
+  int32 plan_id = 3;
+  string plan_name = 4;
+  string appointment_date = 5;
+  string patient = 6;
+  string relationship = 7;
+  string specialty_type = 8;
+  string specialty = 9;
+  string ciudad = 10;
+  string clinic = 11;
+  string doctor = 12;
+  string observation = 13;
+}
+
+// DTO de encuesta dentro de control de calidad
+message ControlCalidadSurveyDto {
+  string title = 1;
+  int32 company_id = 2;
+  string company_name = 3;
+  int32 plan_id = 4;
+  string plan_name = 5;
+  string identification = 6;
+  string full_name = 7;
+  string phone = 8;
+  string survey_date = 9;
+  repeated ControlCalidadQuestionDto questions = 10;
+}
+
+// DTO de pregunta/respuesta en encuesta
+message ControlCalidadQuestionDto {
+  string question = 1;
+  string answer = 2;
+}
+
+// Solicitud para obtener citas de CustomerSupport
+message ObtenerCitasCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de citas de CustomerSupport
+message ObtenerCitasCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated CitaCustomerSupportDto citas = 3;
+}
+
+// DTO que representa una cita de CustomerSupport (endpoint appointment)
+message CitaCustomerSupportDto {
+  string title = 1;
+  string patient_name = 2;
+  string relationship_patient = 3;
+  int32 company_id = 4;
+  int32 plan_id = 5;
+  string company_name = 6;
+  string plan_name = 7;
+  string appointment_date = 8;
+  string specialty_name = 9;
+  string city = 10;
+  string clinic = 11;
+  string doctor = 12;
+  string user = 13;
+  string event_date = 14;
+  string specialty_type = 15;
+  string status = 16;
+  string promotion_benefit_name = 17;
 }
 
 // Solicitud para obtener el nombre de archivo de digitalización (getFileName)
