@@ -723,6 +723,48 @@ public class ConsultarClientesListadoCasoDeUsoPruebasUnitarias
         Assert.Equal("Titular", resultado.Clientes[0].Rol);
     }
 
+    /// <summary>
+    /// Verifica que cuando el tipo de identificador es el GUID sin rol, el Rol en el listado sea vacío aunque tenga venta como Titular.
+    /// </summary>
+    [Fact]
+    public async Task EjecutarAsync_ConTipoIdentificadorSinRolYVentaComoTitular_DeberiaRetornarRolVacio()
+    {
+        const string tipoIdentificadorSinRolGuid = "f7714614-ce86-4e99-8d10-6ee3931d9a36";
+        var idCompania = Guid.NewGuid();
+        var interviniente = CrearInterviniente(
+            Guid.NewGuid(), idCompania, tipoIdentificadorSinRolGuid, "1234567890", "Usuario", "SinRol");
+        var cliente = CrearCliente(Guid.NewGuid(), interviniente.IdIntervinientes, interviniente);
+
+        var ventaConTitular = new Venta
+        {
+            IdVentas = Guid.NewGuid(),
+            IdCompania = idCompania,
+            IdClienteTipoTitular = cliente.IdClientes,
+            IdClienteTipoContratante = Guid.NewGuid()
+        };
+
+        var request = new ConsultarClientesListadoRequest { Pagina = 1, TamanoPagina = 10 };
+
+        _mockClienteRepositorio
+            .Setup(r => r.ConsultarConIntervinienteAsync(
+                It.IsAny<ConsultarClientesFiltros>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<ClienteEntidad> { cliente }, 1));
+
+        _mockVentaRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarVentasFiltros>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Venta> { ventaConTitular });
+
+        var resultado = await _casoDeUso.EjecutarAsync(request);
+
+        Assert.Single(resultado.Clientes);
+        Assert.Equal(string.Empty, resultado.Clientes[0].Rol);
+    }
+
     #endregion
 
     #region ObtenerTipoIdentificador - Casos adicionales

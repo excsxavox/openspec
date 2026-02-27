@@ -48,7 +48,8 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
             Mock.Of<IClienteRepositorio>(),
             Mock.Of<IIntervinienteRepositorio>(),
             Mock.Of<IContactoRepositorio>(),
-            Mock.Of<IServicioCompania>());
+            Mock.Of<IServicioCompania>(),
+            Mock.Of<IServicioCatalogos>());
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarInfoClienteCasoDeUso(
                 null!,
@@ -85,7 +86,8 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
             Mock.Of<IClienteRepositorio>(),
             Mock.Of<IIntervinienteRepositorio>(),
             Mock.Of<IContactoRepositorio>(),
-            Mock.Of<IServicioCompania>());
+            Mock.Of<IServicioCompania>(),
+            Mock.Of<IServicioCatalogos>());
         var repositorios = CrearRepositorios(
             _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
@@ -109,7 +111,8 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
             Mock.Of<IClienteRepositorio>(),
             Mock.Of<IIntervinienteRepositorio>(),
             Mock.Of<IContactoRepositorio>(),
-            Mock.Of<IServicioCompania>());
+            Mock.Of<IServicioCompania>(),
+            Mock.Of<IServicioCatalogos>());
         var repositorios = CrearRepositorios(
             _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
