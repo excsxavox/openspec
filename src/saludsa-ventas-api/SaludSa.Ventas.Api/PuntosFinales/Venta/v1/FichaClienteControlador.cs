@@ -6,7 +6,6 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
@@ -28,7 +27,6 @@ public class FichaClienteControlador : ControllerBase
     private const string MensajeIdClienteRequerido = "El idCliente es requerido";
 
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IConsultarActividadRecienteCasoDeUso _consultarActividadRecienteCasoDeUso;
     private readonly IConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
     private readonly IConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
     private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
@@ -40,7 +38,6 @@ public class FichaClienteControlador : ControllerBase
     /// </summary>
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
-        IConsultarActividadRecienteCasoDeUso consultarActividadRecienteCasoDeUso,
         IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
         IConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
         IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
@@ -48,69 +45,11 @@ public class FichaClienteControlador : ControllerBase
         IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _consultarActividadRecienteCasoDeUso = consultarActividadRecienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarActividadRecienteCasoDeUso));
         _consultarDatosClientePorSponsorCasoDeUso = consultarDatosClientePorSponsorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDatosClientePorSponsorCasoDeUso));
         _consultarProductosClienteCasoDeUso = consultarProductosClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarProductosClienteCasoDeUso));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
         _consultarClientesListadoCasoDeUso = consultarClientesListadoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarClientesListadoCasoDeUso));
         _serviciosCustomerSupport = serviciosCustomerSupport ?? throw new ArgumentNullException(nameof(serviciosCustomerSupport));
-    }
-
-    /// <summary>
-    /// Obtiene la actividad reciente de un cliente
-    /// </summary>
-    /// <param name="idCliente">ID del cliente (requerido)</param>
-    /// <param name="limite">Cantidad máxima de registros a retornar (default: 10)</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de actividades recientes</returns>
-    [HttpGet("actividad-reciente")]
-    [ProducesResponseType(typeof(RespuestaApi<ConsultarActividadRecienteResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerActividadReciente(
-        [FromQuery] Guid idCliente,
-        [FromQuery] int limite = 10,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _loggerEventGrid.Info("Consulta de actividad reciente", new Dictionary<string, string>
-            {
-                { ClaveLogAccion, "ObtenerActividadReciente" },
-                { ClaveLogIdCliente, idCliente.ToString() },
-                { "Limite", limite.ToString() }
-            });
-            // Validar que el ID del cliente esté presente
-            if (idCliente == Guid.Empty)
-            {
-                return this.BadRequest(MensajeIdClienteRequerido);
-            }
-            // Validar límite
-            if (limite <= 0 || limite > 100)
-            {
-                return this.BadRequest("El límite debe estar entre 1 y 100");
-            }
-            var request = new ConsultarActividadRecienteRequest
-            {
-                IdCliente = idCliente,
-                Limite = limite
-            };
-            var respuesta = await _consultarActividadRecienteCasoDeUso.EjecutarAsync(request, cancellationToken);
-            return this.Ok(respuesta, "Actividad reciente obtenida exitosamente");
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al obtener actividad reciente",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogIdCliente, idCliente.ToString() },
-                    { ClaveLogMensaje, ex.Message }
-                });
-
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener actividad reciente");
-        }
     }
 
     /// <summary>
