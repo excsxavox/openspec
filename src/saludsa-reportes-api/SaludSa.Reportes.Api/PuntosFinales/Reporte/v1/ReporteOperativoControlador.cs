@@ -40,6 +40,20 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     private const string ReporteRequerimientos = "Requerimientos";
 
     /// <summary>
+    /// Nombre del tipo de reporte de alertas para el archivo exportado (incluye "y" en Cuotas 0 y 1).
+    /// </summary>
+    private static string NombreTipoReporteAlertasParaArchivo(TipoReporteAlertas tipo) => tipo switch
+    {
+        TipoReporteAlertas.Reventas => "Reventa",
+        TipoReporteAlertas.CancelacionesCuota01 => "CancelacionesCuotas0y1",
+        TipoReporteAlertas.CancelacionesVendedor => "CancelacionesVendedores",
+        TipoReporteAlertas.Devoluciones => "Devoluciones",
+        _ => tipo.ToString()
+    };
+
+    private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
+
+    /// <summary>
     /// Inicializa el controlador con dependencias compartidas.
     /// </summary>
     public ReporteOperativoControlador(
@@ -48,9 +62,11 @@ public class ReporteOperativoControlador : ReporteBaseControlador
         IEjecutorExportacionReporteServicio ejecutorExportacion,
         IEjecutorConsultaReporteServicio ejecutorConsulta,
         IRegistradorAuditoriaExportacion registradorAuditoria,
-        ExportService exportService)
+        ExportService exportService,
+        IObtenerDatosSponsorParaReporteServicio obtenerDatosSponsor)
         : base(loggerEventGrid, casosDeUso, ejecutorExportacion, ejecutorConsulta, registradorAuditoria, exportService)
     {
+        _obtenerDatosSponsor = obtenerDatosSponsor ?? throw new ArgumentNullException(nameof(obtenerDatosSponsor));
     }
 
     #region Endpoints - Reporte de Alertas
@@ -185,7 +201,12 @@ public class ReporteOperativoControlador : ReporteBaseControlador
                 return this.BadRequest(MensajeRequestRequerido);
             }
 
-            request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync("Alertas" + request.TipoReporte.ToString(), cancellationToken: cancellationToken) };
+            // Obtener nombre del sponsor para el nombre del archivo (igual que en otros reportes)
+            var sponsorIdAlertas = !string.IsNullOrWhiteSpace(request.SponsorId)
+                ? request.SponsorId
+                : request.Filtros?.Sponsors?.FirstOrDefault();
+            var (nombreSponsorAlertas, _) = await _obtenerDatosSponsor.ObtenerNombreYLogoAsync(sponsorIdAlertas, cancellationToken);
+            request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync(ReporteAlertas + NombreTipoReporteAlertasParaArchivo(request.TipoReporte), nombreSponsorAlertas, cancellationToken: cancellationToken) };
             LoggerEventGrid.Info("Exportación de reporte de alertas unificado iniciada", new Dictionary<string, string>
             {
                 { ClaveReporte, request.TipoReporte.ToString() },

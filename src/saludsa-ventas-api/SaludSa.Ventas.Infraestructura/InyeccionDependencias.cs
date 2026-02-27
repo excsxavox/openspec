@@ -169,6 +169,14 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
         services.AddScoped<IServicioConexionExterna, ServicioConexionExterna>();
         services.AddScoped<IServicioDependientes, ServicioDependientes>();
+        services.AddScoped<IServicioIncidentesCustomerSupport, ServicioIncidentesCustomerSupport>();
+        services.AddScoped<IServicioControlCalidadCustomerSupport, ServicioControlCalidadCustomerSupport>();
+        services.AddScoped<IServicioCitasCustomerSupport, ServicioCitasCustomerSupport>();
+        services.AddScoped<IDependenciasServiciosCustomerSupportFichaCliente, DependenciasServiciosCustomerSupportFichaCliente>(sp =>
+            new DependenciasServiciosCustomerSupportFichaCliente(
+                sp.GetRequiredService<IServicioIncidentesCustomerSupport>(),
+                sp.GetRequiredService<IServicioControlCalidadCustomerSupport>(),
+                sp.GetRequiredService<IServicioCitasCustomerSupport>()));
         services.AddScoped<IServicioPagosInstalmentos, ServicioPagosInstalmentos>();
         services.AddScoped<IObtenerNombreArchivoDigitalizacionServicio, ObtenerNombreArchivoDigitalizacionServicio>();
         services.AddScoped<IServicioUsuarios>(sp =>
@@ -180,6 +188,7 @@ public static class InyeccionDependencias
             new ServicioCompania(
                 sp.GetRequiredService<SaludSa.Compartido.Grpc.Clientes.IUsuariosGrpcClient>(),
                 sp.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>()));
+        services.AddScoped<IObtenerIdCompaniaUsuarioPort, ObtenerIdCompaniaUsuarioAdaptador>();
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorageViaGrpc>();
         services.AddScoped<ICatalogoCertificadosServicio, CertificadoAdaptador>();

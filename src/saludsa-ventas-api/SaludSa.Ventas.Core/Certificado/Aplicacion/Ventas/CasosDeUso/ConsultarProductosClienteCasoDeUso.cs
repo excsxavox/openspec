@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.Extensions.Caching.Memory;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -19,8 +20,11 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// </summary>
 public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCasoDeUso
 {
+    private const long SPONSOR_ID_DEFAULT = 9L;
+
     private readonly RepositoriosProductosCliente _repositorios;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IServicioDependientes _servicioDependientes;
     private readonly IServicioPagosInstalmentos _servicioPagosInstalmentos;
     private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
@@ -29,7 +33,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
 
     // Tiempos de expiración del cache
     private static readonly TimeSpan TiempoExpiracionProductos = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan TiempoExpiracionNombresPlanes = TimeSpan.FromMinutes(30);
 
     // Prefijos para las claves de cache
     private const string PrefijoCacheProductos = "productos_cliente_";
@@ -41,6 +44,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     private const string ClaveLogClaveCache = "ClaveCache";
     private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
     private const string ClaveLogIdCliente = "IdCliente";
+    private const string ClaveLogIdCompania = "IdCompania";
     private const string ClaveLogNumeroCertificado = "NumeroCertificado";
     private const string ClaveLogIdVenta = "IdVenta";
 
@@ -50,9 +54,11 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     // Semáforos para evitar cache stampede (múltiples consultas simultáneas cuando expira el cache)
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Dependencias del caso de uso; agrupar en contenedor requeriría refactor mayor.")]
     public ConsultarProductosClienteCasoDeUso(
         RepositoriosProductosCliente repositorios,
         IServicioCatalogos servicioCatalogos,
+        IServicioUsuarios servicioUsuarios,
         IServicioDependientes servicioDependientes,
         IServicioPagosInstalmentos servicioPagosInstalmentos,
         IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
@@ -61,6 +67,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     {
         _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _servicioDependientes = servicioDependientes ?? throw new ArgumentNullException(nameof(servicioDependientes));
         _servicioPagosInstalmentos = servicioPagosInstalmentos ?? throw new ArgumentNullException(nameof(servicioPagosInstalmentos));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
@@ -146,24 +153,30 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     infoClienteResponse.DatosGenerales.IdCiudad,
                     cancellationToken);
 
+                // Obtener nombres de planes por compañía (mismo criterio que listado de ventas: ObtenerPlanesCompletosAsync + MappingHelper)
+                var catalogosPorCompania = await ObtenerCatalogosPlanesPorCompaniaAsync(
+                    productosDominio,
+                    cancellationToken);
+
                 // Transformar a DTOs de aplicación
                 var productosDto = new List<ProductoClienteDto>();
 
                 foreach (var producto in productosDominio)
                 {
-                    // Obtener nombre del plan desde el catálogo (con cache)
-                    var nombrePlan = await ObtenerNombrePlanAsync(
-                        producto.IdPlan,
-                        producto.IdCompania,
-                        cancellationToken);
+                    var planesDict = catalogosPorCompania.GetValueOrDefault(producto.IdCompania)
+                        ?? new Dictionary<int, PlanCompletoInfo>();
+                    var nombrePlan = MappingHelper.ObtenerNombrePlan(producto.IdPlan, planesDict)
+                        ?? $"Plan {producto.IdPlan}";
 
                     // Determinar rol del cliente
                     var rol = DeterminarRol(producto);
 
-                    // Calcular fecha de cobertura hasta
-                    var fechaCoberturaHasta = CalcularFechaCoberturaHasta(
-                        producto.FechaCreacion,
-                        producto.IdCatPeriodicidadPago);
+                    // Usar fecha de cobertura hasta de la venta si existe; si no, calcular según periodicidad
+                    var fechaCoberturaHasta = producto.CoberturaHasta.HasValue
+                        ? FormatearFecha(producto.CoberturaHasta)
+                        : CalcularFechaCoberturaHasta(
+                            producto.FechaCreacion,
+                            producto.IdCatPeriodicidadPago);
 
                     // Obtener dependientes desde la API externa si hay número de certificado
                     var dependientes = new List<DependienteDto>();
@@ -216,14 +229,15 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                         Certificado = producto.NumeroCertificado ?? string.Empty,
                         Tarifa = FormatearTarifa(producto.Monto),
                         FechaCoberturaHasta = fechaCoberturaHasta,
-                        FechaVenta = FormatearFecha(producto.FechaVenta),
+                        FechaVenta = FormatearFecha(producto.FechaVenta ?? producto.FechaCreacion),
                         FechaCreacion = FormatearFecha(producto.FechaCreacion),
                         Activo = producto.Activo,
                         Rol = rol,
                         Provincia = nombreProvincia ?? string.Empty,
                         Ciudad = nombreCiudad ?? string.Empty,
                         Dependientes = dependientes,
-                        Pagos = pagos
+                        Pagos = pagos,
+                        EstadoAffinity = producto.EstadoAffinity
                     };
 
                     productosDto.Add(productoDto);
@@ -296,13 +310,9 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 return Enumerable.Empty<ProductoClienteDominio>();
             }
 
-            var filtros = new ConsultarVentasFiltros(IdCliente: idClienteConsulta.Value);
+            // SoloVentasActivas = soloActivos: cuando soloActivos es false, el repositorio no aplica WHERE Activo = 1 (devuelve activas e inactivas)
+            var filtros = new ConsultarVentasFiltros(IdCliente: idClienteConsulta.Value, SoloVentasActivas: soloActivos);
             var ventas = await _repositorios.VentaRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
-
-            if (soloActivos)
-            {
-                ventas = ventas.Where(v => v.Activo).ToList();
-            }
 
             var productos = await ConstruirProductosDesdeVentasAsync(
                 ventas, idClienteConsulta.Value, cancellationToken);
@@ -392,7 +402,9 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 IdClienteTipoTitular = venta.IdClienteTipoTitular,
                 IdClienteConsulta = idClienteConsulta,
                 NumeroCertificado = documento?.NumeroCertificado,
-                IdContratoAffinity = documento?.IdContratoAffinity
+                IdContratoAffinity = documento?.IdContratoAffinity,
+                CoberturaHasta = venta.CoberturaHasta,
+                EstadoAffinity = venta.EstadoAffinity
             };
 
             productos.Add(producto);
@@ -527,61 +539,44 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     }
 
     /// <summary>
-    /// Obtiene el nombre del plan desde el catálogo (con cache)
+    /// Obtiene los catálogos de planes por compañía (mismo criterio que listado de ventas).
+    /// Usa IdAffinity (sponsorId) del servicio de usuarios por IdCompania, no la conversión Guid->long.
     /// </summary>
-    private async Task<string> ObtenerNombrePlanAsync(
-        int idPlan,
-        Guid idCompania,
+    /// <param name="productos">Productos del cliente para extraer IdCompania distintos</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Diccionario IdCompania -> diccionario IdPlan -> PlanCompletoInfo</returns>
+    private async Task<Dictionary<Guid, Dictionary<int, PlanCompletoInfo>>> ObtenerCatalogosPlanesPorCompaniaAsync(
+        IEnumerable<ProductoClienteDominio> productos,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            // Generar clave de cache para el nombre del plan
-            var claveCache = GenerarClaveCacheNombrePlan(idPlan, idCompania);
+        var idsCompaniaDistintos = productos.Select(p => p.IdCompania).Distinct().ToList();
+        var catalogosPorCompania = new Dictionary<Guid, Dictionary<int, PlanCompletoInfo>>();
 
-            // Intentar obtener desde cache
-            if (_cache.TryGetValue(claveCache, out string? nombrePlanCache) && !string.IsNullOrWhiteSpace(nombrePlanCache))
+        foreach (var idCompania in idsCompaniaDistintos)
+        {
+            try
             {
-                return nombrePlanCache;
+                var (idAffinity, encontrado) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                    idCompania, cancellationToken);
+                var sponsorId = encontrado && idAffinity.HasValue ? (long)idAffinity.Value : SPONSOR_ID_DEFAULT;
+
+                var planesDict = await _servicioCatalogos.ObtenerPlanesCompletosAsync(sponsorId, cancellationToken);
+                catalogosPorCompania[idCompania] = planesDict;
             }
-
-            // Convertir Guid a long para el servicio de catálogos
-            // Nota: Esto es una aproximación, puede necesitar ajuste según cómo se almacene el ID de compañía
-            var empresaId = ConvertirGuidALong(idCompania);
-
-            var planDetalle = await _servicioCatalogos.ObtenerPlanPorIdAsync(
-                idPlan,
-                empresaId,
-                idProducto: null,
-                idGrupoProducto: null,
-                cancellationToken);
-
-            var nombrePlan = planDetalle?.Nombre ?? $"Plan {idPlan}";
-
-            // Guardar en cache con tiempo de expiración más largo (los nombres de planes cambian menos)
-            var opcionesCache = new MemoryCacheEntryOptions
+            catch (Exception ex)
             {
-                AbsoluteExpirationRelativeToNow = TiempoExpiracionNombresPlanes,
-                SlidingExpiration = TimeSpan.FromMinutes(10), // Renovar si se accede dentro de 10 minutos
-                Priority = CacheItemPriority.Normal
-            };
-
-            _cache.Set(claveCache, nombrePlan, opcionesCache);
-
-            return nombrePlan;
+                _loggerEventGrid.Warning(
+                    "Error al obtener planes completos por compañía para productos del cliente",
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLogIdCompania, idCompania.ToString() },
+                        { ClaveLogMensaje, ex.Message }
+                    });
+                catalogosPorCompania[idCompania] = new Dictionary<int, PlanCompletoInfo>();
+            }
         }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Warning(
-                "Error al obtener nombre del plan desde catálogo",
-                new Dictionary<string, string>
-                {
-                    { "IdPlan", idPlan.ToString() },
-                    { "IdCompania", idCompania.ToString() },
-                    { ClaveLogMensaje, ex.Message }
-                });
-            return $"Plan {idPlan}";
-        }
+
+        return catalogosPorCompania;
     }
 
     /// <summary>
@@ -656,7 +651,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 {
                     { ClaveLogClaveCache, claveCache },
                     { "IdPlan", idPlan.ToString() },
-                    { "IdCompania", idCompania.ToString() }
+                    { ClaveLogIdCompania, idCompania.ToString() }
                 });
         }
         catch (Exception ex)
@@ -666,7 +661,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 new Dictionary<string, string>
                 {
                     { "IdPlan", idPlan.ToString() },
-                    { "IdCompania", idCompania.ToString() },
+                    { ClaveLogIdCompania, idCompania.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
         }
@@ -721,6 +716,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             Rol = p.Rol,
             Provincia = p.Provincia,
             Ciudad = p.Ciudad,
+            EstadoAffinity = p.EstadoAffinity,
             Dependientes = p.Dependientes.Select(d => new DependienteDto
             {
                 Dependent_id = d.Dependent_id,
@@ -779,16 +775,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     private static string GenerarClaveCacheNombrePlan(int idPlan, Guid idCompania)
     {
         return $"{PrefijoCacheNombrePlan}{idPlan}_{idCompania.ToString().ToLowerInvariant()}";
-    }
-
-    /// <summary>
-    /// Convierte un Guid a long (aproximación para compatibilidad con el servicio de catálogos)
-    /// </summary>
-    private static long ConvertirGuidALong(Guid guid)
-    {
-        // Tomar los primeros 8 bytes del GUID y convertirlos a long
-        var bytes = guid.ToByteArray();
-        return BitConverter.ToInt64(bytes, 0);
     }
 
     /// <summary>

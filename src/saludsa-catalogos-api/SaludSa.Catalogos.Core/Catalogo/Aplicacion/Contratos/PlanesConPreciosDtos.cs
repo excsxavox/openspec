@@ -101,6 +101,11 @@ public record PlanAgrupadoDto(
     string? TipoProducto,
     
     /// <summary>
+    /// Indica si el plan requiere digitalización (proviene de is_digitalization_required del catálogo externo).
+    /// </summary>
+    bool? RequiereDigitalizacion,
+    
+    /// <summary>
     /// Variantes de precios organizadas por tipo de cobertura
     /// </summary>
     VariantesPreciosDto Variantes,

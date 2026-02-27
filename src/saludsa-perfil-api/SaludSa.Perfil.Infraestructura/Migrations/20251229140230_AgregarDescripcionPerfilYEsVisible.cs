@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -8,6 +8,8 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
     /// <inheritdoc />
     public partial class AgregarDescripcionPerfilYEsVisible : Migration
     {
+        private const string NombreTablaPermisos = "Permisos";
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -16,7 +18,7 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                 table: "PerfilPermisos");
 
             migrationBuilder.DropTable(
-                name: "Permisos");
+                name: NombreTablaPermisos);
 
             migrationBuilder.DropColumn(
                 name: "AccionesPermitidas",
@@ -56,7 +58,7 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                 nullable: true);
 
             migrationBuilder.CreateTable(
-                name: "Permisos",
+                name: NombreTablaPermisos,
                 columns: table => new
                 {
                     IdPermiso = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -80,17 +82,17 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
 
             migrationBuilder.CreateIndex(
                 name: "IX_Permisos_Activo",
-                table: "Permisos",
+                table: NombreTablaPermisos,
                 column: "Activo");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Permisos_CodigoRecurso",
-                table: "Permisos",
+                table: NombreTablaPermisos,
                 column: "CodigoRecurso");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Permisos_Recurso_Accion",
-                table: "Permisos",
+                table: NombreTablaPermisos,
                 columns: new[] { "CodigoRecurso", "CodigoAccion" },
                 unique: true);
 
@@ -98,7 +100,7 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                 name: "FK_PerfilPermisos_Permisos_IdPermiso",
                 table: "PerfilPermisos",
                 column: "IdPermiso",
-                principalTable: "Permisos",
+                principalTable: NombreTablaPermisos,
                 principalColumn: "IdPermiso",
                 onDelete: ReferentialAction.Restrict);
         }
