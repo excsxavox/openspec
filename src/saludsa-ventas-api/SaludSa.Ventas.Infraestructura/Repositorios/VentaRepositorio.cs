@@ -177,58 +177,8 @@ public class VentaRepositorio : IVentaRepositorio
                 { "TamanoPagina", tamanoPagina.ToString() },
                 { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
             });
-            
-            // DIAGNÓSTICO: Consultar valores reales en la BD antes de aplicar filtros
-            if (filtros.IdCompania.HasValue && !string.IsNullOrWhiteSpace(filtros.IdCatEstado))
-            {
-                try
-                {
-                    // Primero verificar qué IdCompanias existen en la BD
-                    var idCompaniasEnBD = await _context.Ventas
-                        .AsNoTracking()
-                        .Where(v => v.Activo)
-                        .Select(v => v.IdCompania)
-                        .Distinct()
-                        .Take(10)
-                        .ToListAsync(cancellationToken);
 
-                    // Variables de diagnóstico - se usan para logging interno
-                    _ = idCompaniasEnBD.Contains(filtros.IdCompania.Value);
-
-                    var valoresReales = await _context.Ventas
-                        .AsNoTracking()
-                        .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value)
-                        .Select(v => new { v.IdCatEstado })
-                        .Distinct()
-                        .ToListAsync(cancellationToken);
-
-                    var valoresEncontrados = string.Join(", ", valoresReales.Select(v => $"'{v.IdCatEstado}'"));
-                    _loggerEventGrid.Info("DIAGNÓSTICO: Valores de IdCatEstado que existen en la BD", new Dictionary<string, string>
-                    {
-                        { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
-                        { "IdCatEstadoBuscado", filtros.IdCatEstado },
-                        { "ValoresEncontrados", valoresEncontrados },
-                        { "CantidadValoresDistintos", valoresReales.Count.ToString() }
-                    });
-
-                    // Contar cuántas ventas hay con el estado buscado
-                    var countConEstado = await _context.Ventas
-                        .AsNoTracking()
-                        .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value && v.IdCatEstado == filtros.IdCatEstado)
-                        .CountAsync(cancellationToken);
-
-                    _loggerEventGrid.Info("DIAGNÓSTICO: Conteo directo con filtros", new Dictionary<string, string>
-                    {
-                        { "CountConEstado", countConEstado.ToString() },
-                        { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
-                        { "IdCatEstado", filtros.IdCatEstado }
-                    });
-                }
-                catch (Exception ex)
-                {
-                    _loggerEventGrid.Error("Error en consulta de diagnóstico", ex, new Dictionary<string, string>());
-                }
-            }
+            await EjecutarDiagnosticoVentasSiAplicaAsync(filtros, cancellationToken);
 
             // Contar total (optimizado)
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -263,6 +213,64 @@ public class VentaRepositorio : IVentaRepositorio
                     { ClaveLogMensaje, ex.Message }
                 });
             throw new ErrorOperacionException("Error al consultar ventas", ex);
+        }
+    }
+
+    /// <summary>
+    /// Ejecuta la consulta de diagnóstico de ventas cuando aplican IdCompania e IdCatEstado.
+    /// </summary>
+    private async Task EjecutarDiagnosticoVentasSiAplicaAsync(
+        ConsultarVentasFiltros filtros,
+        CancellationToken cancellationToken)
+    {
+        if (!filtros.IdCompania.HasValue || string.IsNullOrWhiteSpace(filtros.IdCatEstado))
+        {
+            return;
+        }
+
+        try
+        {
+            var idCompaniasEnBD = await _context.Ventas
+                .AsNoTracking()
+                .Where(v => v.Activo)
+                .Select(v => v.IdCompania)
+                .Distinct()
+                .Take(10)
+                .ToListAsync(cancellationToken);
+
+            _ = idCompaniasEnBD.Contains(filtros.IdCompania.Value);
+
+            var valoresReales = await _context.Ventas
+                .AsNoTracking()
+                .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value)
+                .Select(v => new { v.IdCatEstado })
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            var valoresEncontrados = string.Join(", ", valoresReales.Select(v => $"'{v.IdCatEstado}'"));
+            _loggerEventGrid.Info("DIAGNÓSTICO: Valores de IdCatEstado que existen en la BD", new Dictionary<string, string>
+            {
+                { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
+                { "IdCatEstadoBuscado", filtros.IdCatEstado },
+                { "ValoresEncontrados", valoresEncontrados },
+                { "CantidadValoresDistintos", valoresReales.Count.ToString() }
+            });
+
+            var countConEstado = await _context.Ventas
+                .AsNoTracking()
+                .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value && v.IdCatEstado == filtros.IdCatEstado)
+                .CountAsync(cancellationToken);
+
+            _loggerEventGrid.Info("DIAGNÓSTICO: Conteo directo con filtros", new Dictionary<string, string>
+            {
+                { "CountConEstado", countConEstado.ToString() },
+                { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
+                { "IdCatEstado", filtros.IdCatEstado }
+            });
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error en consulta de diagnóstico", ex, new Dictionary<string, string>());
         }
     }
 
