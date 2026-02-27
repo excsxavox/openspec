@@ -133,7 +133,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         ReportesDbContext context,
         string? fechaDesdeStr,
         string fechaHastaStr,
-        List<string> sponsors,
+        List<string>? sponsors,
         List<string>? perfiles,
         string? nombreUsuario,
         Dictionary<string, JsonElement>? filtrosDinamicos)
@@ -182,7 +182,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
     private static IQueryable<MovimientoAgencia> AplicarFiltroSponsorsMovimientoAgencias(
         IQueryable<MovimientoAgencia> query,
-        List<string> sponsors)
+        List<string>? sponsors)
     {
         var idsValidos = ParsearIdsShort(sponsors);
         if (idsValidos.Count == 0)

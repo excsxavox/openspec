@@ -181,7 +181,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         public List<string>? Planes { get; set; }
         public string? IdentificacionTitular { get; set; }
         public string? NombreTitular { get; set; }
-        public string? EstadoSiniestro { get; set; }
+        public List<string>? EstadoSiniestro { get; set; }
     }
 
     /// <summary>
@@ -197,11 +197,11 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         DateTime? fechaDesde = null;
         if (!string.IsNullOrWhiteSpace(filtros.FechaDesdeStr))
         {
-            fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr) 
+            fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr)
                 ?? throw new ArgumentException(MensajeErrorFechaDesdeInvalida);
         }
 
-        var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr) 
+        var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr)
             ?? throw new ArgumentException(MensajeErrorFechaHastaInvalida);
 
         var query = context.DetalleSiniestros.AsNoTracking().AsQueryable();
@@ -223,19 +223,19 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         DateTime fechaHasta)
     {
         var fechaHastaExclusiva = fechaHasta.AddDays(DiasAgregarParaFechaExclusiva);
-        
+
         // Filtrar solo por FECHA_SINIESTRO (no por FechaNotificacionSiniestro)
         if (fechaDesde.HasValue)
         {
-            return query.Where(ds => 
-                ds.FechaSiniestro.HasValue && 
-                ds.FechaSiniestro >= fechaDesde.Value && 
+            return query.Where(ds =>
+                ds.FechaSiniestro.HasValue &&
+                ds.FechaSiniestro >= fechaDesde.Value &&
                 ds.FechaSiniestro < fechaHastaExclusiva);
         }
         else
         {
-            return query.Where(ds => 
-                ds.FechaSiniestro.HasValue && 
+            return query.Where(ds =>
+                ds.FechaSiniestro.HasValue &&
                 ds.FechaSiniestro < fechaHastaExclusiva);
         }
     }
@@ -268,11 +268,11 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         // Se filtra por el nombre del producto
         if (productos == null || productos.Count == 0)
             return query;
-        
+
         var productosValidos = productos.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
         if (productosValidos.Count == 0)
             return query;
-        
+
         return query.Where(ds => ds.Producto != null && productosValidos.Contains(ds.Producto));
     }
 
@@ -282,11 +282,11 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     {
         if (planes == null || planes.Count == 0)
             return query;
-        
+
         var planesValidos = planes.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
         if (planesValidos.Count == 0)
             return query;
-        
+
         return query.Where(ds => ds.Plan != null && planesValidos.Contains(ds.Plan));
     }
 
@@ -296,7 +296,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     {
         if (string.IsNullOrWhiteSpace(identificacionTitular))
             return query;
-        
+
         // Validación: debe ser numérico y 10 caracteres (se valida en el caso de uso)
         return query.Where(ds => ds.IdentificacionTitular != null && ds.IdentificacionTitular == identificacionTitular);
     }
@@ -307,7 +307,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     {
         if (string.IsNullOrWhiteSpace(nombreTitular))
             return query;
-        
+
         // Búsqueda LIKE (case-insensitive)
         var patronBusqueda = $"{PatronLikeComodin}{nombreTitular}{PatronLikeComodin}";
         return query.Where(ds => ds.NombreTitular != null && EF.Functions.Like(ds.NombreTitular, patronBusqueda));
@@ -315,15 +315,19 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
     private static IQueryable<DetalleSiniestro> AplicarFiltroEstadoSiniestros(
         IQueryable<DetalleSiniestro> query,
-        string? estadoSiniestro)
+        List<string>? estadosSiniestro)
     {
         // Si no hay filtro de estado, no aplicar nada
-        if (string.IsNullOrWhiteSpace(estadoSiniestro))
+        if (estadosSiniestro == null || estadosSiniestro.Count == 0)
+            return query;
+
+        var estadosValidos = estadosSiniestro.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).ToList();
+        if (estadosValidos.Count == 0)
             return query;
 
         // Filtro directo por ESTADO_SINIESTRO (búsqueda LIKE para permitir coincidencias parciales)
-        var estadoBusqueda = estadoSiniestro!.Trim();
-        return query.Where(ds => ds.EstadoSiniestro != null && ds.EstadoSiniestro.Contains(estadoBusqueda));
+        // Se buscan siniestros cuyo estado contenga alguna de las opciones válidas enviadas
+        return query.Where(ds => ds.EstadoSiniestro != null && estadosValidos.Any(estado => ds.EstadoSiniestro.Contains(estado)));
     }
 
     private static List<short> ParsearIdsShort(List<string>? valores)
