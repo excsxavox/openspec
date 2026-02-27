@@ -35,6 +35,15 @@ service ConexionExternaGrpc {
 
   // Obtiene los servicios de asistencia por cliente y compañía desde CustomerSupport API (getAssistanceServicesByClientCompany)
   rpc ObtenerServiciosAsistenciaPorClienteCompania (ObtenerServiciosAsistenciaPorClienteCompaniaRequest) returns (ObtenerServiciosAsistenciaPorClienteCompaniaResponse);
+
+  // Obtiene customer service desde CustomerSupport API (api/CustomerSupport/customerService?client_id=...)
+  rpc ObtenerCustomerServiceCustomerSupport (ObtenerCustomerServiceCustomerSupportRequest) returns (ObtenerCustomerServiceCustomerSupportResponse);
+
+  // Obtiene welcome campaign desde CustomerSupport API (api/CustomerSupport/welcomeCampaign?client_id=...)
+  rpc ObtenerWelcomeCampaignCustomerSupport (ObtenerWelcomeCampaignCustomerSupportRequest) returns (ObtenerWelcomeCampaignCustomerSupportResponse);
+
+  // Obtiene complaint desde CustomerSupport API (api/CustomerSupport/complaint/{id})
+  rpc ObtenerComplaintCustomerSupport (ObtenerComplaintCustomerSupportRequest) returns (ObtenerComplaintCustomerSupportResponse);
 }
 
 // Solicitud para obtener dependientes
@@ -326,6 +335,42 @@ message ObtenerServiciosAsistenciaPorClienteCompaniaRequest {
 
 // Respuesta con el contenido devuelto por getAssistanceServicesByClientCompany (text/plain o JSON)
 message ObtenerServiciosAsistenciaPorClienteCompaniaResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string contenido = 3;
+}
+
+// Solicitud para obtener customer service desde CustomerSupport (api/CustomerSupport/customerService)
+message ObtenerCustomerServiceCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con el contenido devuelto por customerService (JSON u otro)
+message ObtenerCustomerServiceCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string contenido = 3;
+}
+
+// Solicitud para obtener welcome campaign desde CustomerSupport (api/CustomerSupport/welcomeCampaign)
+message ObtenerWelcomeCampaignCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con el contenido devuelto por welcomeCampaign (JSON u otro)
+message ObtenerWelcomeCampaignCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string contenido = 3;
+}
+
+// Solicitud para obtener complaint desde CustomerSupport (api/CustomerSupport/complaint/{id})
+message ObtenerComplaintCustomerSupportRequest {
+  string id = 1;
+}
+
+// Respuesta con el contenido devuelto por complaint (JSON u otro)
+message ObtenerComplaintCustomerSupportResponse {
   bool exito = 1;
   string mensaje = 2;
   string contenido = 3;

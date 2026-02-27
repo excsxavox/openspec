@@ -58,6 +58,16 @@ public interface IConexionExternaGrpcClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene las cancelaciones de un cliente desde CustomerSupport API
+    /// </summary>
+    /// <param name="clientId">ID del cliente (IdAffinity)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con lista de cancelaciones</returns>
+    Task<ObtenerCancelacionesCustomerSupportResponse> ObtenerCancelacionesCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene el nombre de archivo de digitalización por contract_id (API getFileName).
     /// </summary>
     /// <param name="contractId">ID del contrato (IdContratoAffinity de la venta)</param>
@@ -99,5 +109,35 @@ public interface IConexionExternaGrpcClient
     Task<ObtenerServiciosAsistenciaPorClienteCompaniaResponse> ObtenerServiciosAsistenciaPorClienteCompaniaAsync(
         string clientIdentification,
         string assistanceCompanyId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene customer service desde CustomerSupport API (api/CustomerSupport/customerService?client_id=...)
+    /// </summary>
+    /// <param name="clientId">ID del cliente (IdAffinity)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con exito, mensaje y contenido (cuerpo de la respuesta externa)</returns>
+    Task<ObtenerCustomerServiceCustomerSupportResponse> ObtenerCustomerServiceCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene welcome campaign desde CustomerSupport API (api/CustomerSupport/welcomeCampaign?client_id=...)
+    /// </summary>
+    /// <param name="clientId">ID del cliente (IdAffinity)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con exito, mensaje y contenido (cuerpo de la respuesta externa)</returns>
+    Task<ObtenerWelcomeCampaignCustomerSupportResponse> ObtenerWelcomeCampaignCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene complaint desde CustomerSupport API (api/CustomerSupport/complaint/{id})
+    /// </summary>
+    /// <param name="id">ID en la ruta (idAffinity, ej. 1045014)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con exito, mensaje y contenido (cuerpo de la respuesta externa)</returns>
+    Task<ObtenerComplaintCustomerSupportResponse> ObtenerComplaintCustomerSupportAsync(
+        string id,
         CancellationToken cancellationToken = default);
 }
