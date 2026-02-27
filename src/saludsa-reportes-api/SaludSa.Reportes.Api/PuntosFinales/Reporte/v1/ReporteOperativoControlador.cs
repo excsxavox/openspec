@@ -46,7 +46,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     {
         TipoReporteAlertas.Reventas => "Reventa",
         TipoReporteAlertas.CancelacionesCuota01 => "CancelacionesCuotas0y1",
-        TipoReporteAlertas.CancelacionesVendedor => "CancelacionesVendedores",
+        TipoReporteAlertas.CancelacionesVendedor => "CancelacionVendedores",
         TipoReporteAlertas.Devoluciones => "Devoluciones",
         _ => tipo.ToString()
     };
