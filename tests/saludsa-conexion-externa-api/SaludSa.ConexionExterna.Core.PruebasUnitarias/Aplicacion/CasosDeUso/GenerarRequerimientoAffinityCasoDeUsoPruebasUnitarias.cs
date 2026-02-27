@@ -105,7 +105,7 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
             Identification = "1306753698",
             ClientId = 123,
             TypeRequirementId = 1,
-            RequesterTypeId = 2,
+            RequesterTypeId = "2",
             ContractId = 456,
             RelationshipRequester = "Titular",
             RequesterName = "Juan Pérez",
@@ -133,7 +133,7 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
             Identification = "1306753698",
             ClientId = 123,
             TypeRequirementId = 1,
-            RequesterTypeId = 2,
+            RequesterTypeId = "2",
             ContractId = 456,
             RelationshipRequester = "Titular",
             RequesterName = "Juan Pérez",
@@ -156,7 +156,7 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
             Identification = "",
             ClientId = 123,
             TypeRequirementId = 1,
-            RequesterTypeId = 2,
+            RequesterTypeId = "2",
             ContractId = 456,
             RelationshipRequester = "Titular",
             RequesterName = "Juan Pérez",
@@ -184,7 +184,7 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
             Identification = null!,
             ClientId = 123,
             TypeRequirementId = 1,
-            RequesterTypeId = 2,
+            RequesterTypeId = "2",
             ContractId = 456,
             RelationshipRequester = "Titular",
             RequesterName = "Juan Pérez",
@@ -207,7 +207,7 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
             Identification = "1306753698",
             ClientId = -5,
             TypeRequirementId = 1,
-            RequesterTypeId = 2,
+            RequesterTypeId = "2",
             ContractId = 456,
             RelationshipRequester = "Titular",
             RequesterName = "Juan Pérez",
@@ -235,7 +235,58 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
             Identification = "1306753698",
             ClientId = 0,
             TypeRequirementId = 1,
-            RequesterTypeId = 2,
+            RequesterTypeId = "2",
+            ContractId = 456,
+            RelationshipRequester = "Titular",
+            RequesterName = "Juan Pérez",
+            ContactPhone = "0999999999"
+        };
+
+        var resultado = await _casoDeUso.EjecutarAsync(solicitud);
+
+        Assert.Null(resultado);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConRequesterTypeIdVacio_DeberiaRetornarNull()
+    {
+        ConfigurarOpcionesAffinity();
+
+        var solicitud = new GenerarRequerimientoAffinityRequest
+        {
+            CompanyId = 9,
+            Identification = "1306753698",
+            ClientId = 123,
+            TypeRequirementId = 1,
+            RequesterTypeId = "",
+            ContractId = 456,
+            RelationshipRequester = "Titular",
+            RequesterName = "Juan Pérez",
+            ContactPhone = "0999999999"
+        };
+
+        var resultado = await _casoDeUso.EjecutarAsync(solicitud);
+
+        Assert.Null(resultado);
+        _mockLogger.Verify(
+            l => l.Warning(
+                It.Is<string>(m => m.Contains("requester_type_id vacío")),
+                It.IsAny<Dictionary<string, string>>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConRequesterTypeIdSoloEspacios_DeberiaRetornarNull()
+    {
+        ConfigurarOpcionesAffinity();
+
+        var solicitud = new GenerarRequerimientoAffinityRequest
+        {
+            CompanyId = 9,
+            Identification = "1306753698",
+            ClientId = 123,
+            TypeRequirementId = 1,
+            RequesterTypeId = "   ",
             ContractId = 456,
             RelationshipRequester = "Titular",
             RequesterName = "Juan Pérez",
@@ -329,7 +380,7 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
         _mockClienteHttpExterno
             .Setup(c => c.EjecutarAsync(
                 It.Is<LlamadaExternaRequest>(r =>
-                    r.Url.Contains("api/CustomerSupport/requirement") &&
+                    r.Url.Contains("CustomerSupport/requirement") &&
                     r.Metodo == "POST" &&
                     r.Cuerpo != null &&
                     r.Cuerpo.Contains("\"company_id\":9") &&
@@ -372,7 +423,7 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
 
         _mockClienteHttpExterno.Verify(
             c => c.EjecutarAsync(
-                It.Is<LlamadaExternaRequest>(r => r.Url == $"{baseUrl}/api/CustomerSupport/requirement"),
+                It.Is<LlamadaExternaRequest>(r => r.Url == $"{baseUrl}/CustomerSupport/requirement"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -672,7 +723,7 @@ public class GenerarRequerimientoAffinityCasoDeUsoPruebasUnitarias
             Identification = "1306753698",
             ClientId = 123,
             TypeRequirementId = 1,
-            RequesterTypeId = 2,
+            RequesterTypeId = "2",
             ContractId = 456,
             RelationshipRequester = "Titular",
             RequesterName = "Juan Pérez",
