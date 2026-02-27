@@ -739,10 +739,10 @@ public record ControlCalidadCustomerSupportDto
     public string Title { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID de la compañía
+    /// ID de la compañía (API puede devolver 8.0 como float)
     /// </summary>
     [JsonPropertyName("company_id")]
-    public int CompanyId { get; init; }
+    public double CompanyId { get; init; }
 
     /// <summary>
     /// Nombre de la compañía
@@ -751,10 +751,10 @@ public record ControlCalidadCustomerSupportDto
     public string CompanyName { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del plan
+    /// ID del plan (API puede devolver 1.0 como float)
     /// </summary>
     [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
+    public double PlanId { get; init; }
 
     /// <summary>
     /// Nombre del plan
@@ -835,10 +835,10 @@ public record ControlCalidadHandlingDto
 public record ControlCalidadDetailDto
 {
     /// <summary>
-    /// ID de la compañía
+    /// ID de la compañía (API puede devolver como float)
     /// </summary>
     [JsonPropertyName("company_id")]
-    public int CompanyId { get; init; }
+    public double CompanyId { get; init; }
 
     /// <summary>
     /// Nombre de la compañía
@@ -847,10 +847,10 @@ public record ControlCalidadDetailDto
     public string CompanyName { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del plan
+    /// ID del plan (API puede devolver como float)
     /// </summary>
     [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
+    public double PlanId { get; init; }
 
     /// <summary>
     /// Nombre del plan
@@ -925,10 +925,10 @@ public record ControlCalidadSurveyDto
     public string Title { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID de la compañía
+    /// ID de la compañía (API puede devolver como float)
     /// </summary>
     [JsonPropertyName("company_id")]
-    public int CompanyId { get; init; }
+    public double CompanyId { get; init; }
 
     /// <summary>
     /// Nombre de la compañía
@@ -937,10 +937,10 @@ public record ControlCalidadSurveyDto
     public string CompanyName { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del plan
+    /// ID del plan (API puede devolver como float)
     /// </summary>
     [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
+    public double PlanId { get; init; }
 
     /// <summary>
     /// Nombre del plan
@@ -999,17 +999,20 @@ public record ControlCalidadQuestionDto
 
 /// <summary>
 /// DTO que representa la respuesta completa de la API de control de calidad de CustomerSupport
+/// (endpoint devuelve "status" y "data" en minúsculas)
 /// </summary>
 public record ControlCalidadCustomerSupportRespuesta
 {
     /// <summary>
-    /// Indica si la operación fue exitosa
+    /// Indica si la operación fue exitosa (API devuelve "status")
     /// </summary>
+    [JsonPropertyName("status")]
     public bool Status { get; init; }
 
     /// <summary>
-    /// Lista de registros de control de calidad
+    /// Lista de registros de control de calidad (API devuelve "data")
     /// </summary>
+    [JsonPropertyName("data")]
     public List<ControlCalidadCustomerSupportDto>? Data { get; init; }
 
     /// <summary>

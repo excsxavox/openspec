@@ -47,7 +47,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUso : IObtenerFichaClienteCallCe
                 {
                     { ClaveLogIdCliente, request.IdCliente.ToString() }
                 });
-            return new FichaClienteCallCenterRespuesta(new List<FichaClienteCallCenterItem>());
+            return new FichaClienteCallCenterRespuesta(new List<FichaClienteCallCenterItem>(), CodigoAffinity: null);
         }
 
         var idAffinity = cliente.IdAffinity.Value.ToString();
@@ -59,6 +59,6 @@ public class ObtenerFichaClienteCallCenterCasoDeUso : IObtenerFichaClienteCallCe
             items.Add(item);
         }
 
-        return new FichaClienteCallCenterRespuesta(items);
+        return new FichaClienteCallCenterRespuesta(items, CodigoAffinity: idAffinity);
     }
 }

@@ -96,6 +96,12 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
 
             var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);
 
+            var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido);
+
+            // DEBUG: ver en consola si llega respuesta del API CustomerSupport
+            var preview = contenidoString.Length == 0 ? "(vacío)" : (contenidoString.Length > 300 ? contenidoString[..300] + "..." : contenidoString);
+            Console.WriteLine($"[ControlCalidad] client_id={clientId} | StatusCode={respuesta.CodigoEstado} | ContentLength={contenidoString.Length} | Preview={preview}");
+
             if (respuesta.CodigoEstado == 404)
             {
                 _logger.Info(
@@ -107,17 +113,28 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
                 return new List<ControlCalidadCustomerSupportDto>();
             }
 
-            var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido);
+            if (respuesta.CodigoEstado == 401)
+            {
+                _logger.Warning(
+                    "CustomerSupport rechazó la solicitud de control de calidad (401 No autorizado). Verificar token y configuración.",
+                    new Dictionary<string, string>
+                    {
+                        { CLAVE_LOG_CLIENT_ID, clientId },
+                        { CLAVE_LOG_STATUS_CODE, "401" }
+                    });
+                return new List<ControlCalidadCustomerSupportDto>();
+            }
 
             if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
             {
+                var mensajeRecortado = contenidoString.Length > 500 ? contenidoString[..500] + "..." : contenidoString;
                 _logger.Warning(
                     "Error al consultar control de calidad desde CustomerSupport",
                     new Dictionary<string, string>
                     {
                         { CLAVE_LOG_CLIENT_ID, clientId },
                         { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
-                        { CLAVE_LOG_MENSAJE, contenidoString }
+                        { CLAVE_LOG_MENSAJE, mensajeRecortado }
                     });
                 return new List<ControlCalidadCustomerSupportDto>();
             }
@@ -151,14 +168,27 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
                 return new List<ControlCalidadCustomerSupportDto>();
             }
 
-            return respuestaWrapper.Data ?? new List<ControlCalidadCustomerSupportDto>();
+            var lista = respuestaWrapper.Data ?? new List<ControlCalidadCustomerSupportDto>();
+            Console.WriteLine($"[ControlCalidad] client_id={clientId} | Deserializado OK | Data.Count={lista.Count}");
+            return lista;
+        }
+        catch (JsonException ex)
+        {
+            Console.WriteLine($"[ControlCalidad] JsonException client_id={clientId} | Path={ex.Path} | Line={ex.LineNumber} | Message={ex.Message}");
+            _logger.Error(
+                "Error al deserializar respuesta de control de calidad desde CustomerSupport. Verificar que la API devuelve { \"status\": bool, \"data\": [ ... ] }.",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId },
+                    { "Path", ex.Path ?? "" },
+                    { "LineNumber", ex.LineNumber.ToString() }
+                });
+            return new List<ControlCalidadCustomerSupportDto>();
         }
         catch (Exception ex)
         {
-            var mensaje = ex is JsonException
-                ? "Error al deserializar respuesta de control de calidad desde CustomerSupport"
-                : "Error inesperado al consultar control de calidad desde CustomerSupport";
-            _logger.Error(mensaje, ex);
+            _logger.Error("Error inesperado al consultar control de calidad desde CustomerSupport", ex);
             return new List<ControlCalidadCustomerSupportDto>();
         }
     }
