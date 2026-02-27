@@ -21,6 +21,8 @@ using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Core;
 
@@ -158,7 +160,17 @@ public static class InyeccionDependencias
         services.AddScoped<ActualizarZonificacionVentaCasoDeUso>();
         services.AddScoped<EliminarZonificacionVentaCasoDeUso>();
         services.AddScoped<ObtenerZonificacionesPorUsuarioCasoDeUso>();
-        
+
+        // Casos de uso de Gestión Ficha Cliente
+        services.AddScoped<IConsultarControlCalidadClienteCasoDeUso, ConsultarControlCalidadClienteCasoDeUso>();
+        services.AddScoped<IConsultarCancelacionesClienteCasoDeUso, ConsultarCancelacionesClienteCasoDeUso>();
+        services.AddScoped<IConsultarServicioClienteCasoDeUso, ConsultarServicioClienteCasoDeUso>();
+        services.AddScoped<IConsultarSiniestrosClienteCasoDeUso, ConsultarSiniestrosClienteCasoDeUso>();
+
+        // Ficha Cliente Call Center: caso de uso que resuelve IdAffinity y ejecuta cadena de manejadores (manejadores registrados en Infra)
+        services.AddScoped<IObtenerFichaClienteCallCenterCasoDeUso, ObtenerFichaClienteCallCenterCasoDeUso>();
+
+
         // Registrar dependencias agrupadas para ConsultarProductosClienteCasoDeUso
         services.AddScoped<Certificado.Aplicacion.Dependencias.RepositoriosProductosCliente>(sp =>
             new Certificado.Aplicacion.Dependencias.RepositoriosProductosCliente(

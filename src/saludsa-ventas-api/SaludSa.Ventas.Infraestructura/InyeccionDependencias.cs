@@ -10,7 +10,10 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
+using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
+using SaludSa.Ventas.Core.GestionFichaCliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
+using SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
@@ -363,6 +366,31 @@ public static class InyeccionDependencias
 
         // Repositorios de Zonificación de Venta
         services.AddScoped<IZonificacionVentaRepositorio, Repositorios.ZonificacionVentaRepositorio>();
+
+        // Repositorios de Gestión Ficha Cliente
+        services.AddScoped<IControlCalidadClienteRepositorio, Repositorios.ControlCalidadClienteRepositorio>();
+        services.AddScoped<ICancelacionesClienteRepositorio, Repositorios.CancelacionesClienteRepositorio>();
+        services.AddScoped<IServicioClienteRepositorio, Repositorios.ServicioClienteRepositorio>();
+        services.AddScoped<ISiniestrosClienteRepositorio, Repositorios.SiniestrosClienteRepositorio>();
+
+        // Manejadores Ficha Cliente Call Center: cada uno llama a una API externa con client_id = IdAffinity (orden: incidentes, cancelaciones, control-calidad, citas, servicio-cliente)
+        services.AddScoped<IncidentesCallCenterManejador>();
+        services.AddScoped<CancelacionesCallCenterManejador>();
+        services.AddScoped<ControlCalidadCallCenterManejador>();
+        services.AddScoped<CitasCallCenterManejador>();
+        services.AddScoped<ServicioClienteCallCenterManejador>();
+        services.AddScoped<WelcomeCampaignCallCenterManejador>();
+        services.AddScoped<ComplaintCallCenterManejador>();
+        services.AddScoped<IEnumerable<IFichaClienteCallCenterManejador>>(sp => new IFichaClienteCallCenterManejador[]
+        {
+            sp.GetRequiredService<IncidentesCallCenterManejador>(),
+            sp.GetRequiredService<CancelacionesCallCenterManejador>(),
+            sp.GetRequiredService<ControlCalidadCallCenterManejador>(),
+            sp.GetRequiredService<CitasCallCenterManejador>(),
+            sp.GetRequiredService<ServicioClienteCallCenterManejador>(),
+            sp.GetRequiredService<WelcomeCampaignCallCenterManejador>(),
+            sp.GetRequiredService<ComplaintCallCenterManejador>()
+        });
 
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
