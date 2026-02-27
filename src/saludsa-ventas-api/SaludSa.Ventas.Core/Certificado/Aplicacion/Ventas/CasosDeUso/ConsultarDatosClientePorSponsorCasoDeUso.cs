@@ -21,19 +21,22 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
     private readonly IServicioCompania _servicioCompania;
+    private readonly IServicioCatalogos _servicioCatalogos;
 
     public ConsultarDatosClientePorSponsorCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IContactoRepositorio contactoRepositorio,
-        IServicioCompania servicioCompania)
+        IServicioCompania servicioCompania,
+        IServicioCatalogos servicioCatalogos)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
         _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
     }
 
     /// <summary>
@@ -173,8 +176,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
 
         var contactosActivos = contactos.Where(c => c.Activo).ToList();
         
-        // Construir ubicación desde provincia y ciudad
-        var ubicacion = ConstruirUbicacion(interviniente.IdCatProvincia, interviniente.IdCatCiudad);
+        // Construir ubicación desde provincia y ciudad (nombres desde catálogo)
+        var ubicacion = await ConstruirUbicacionAsync(interviniente.IdCatProvincia, interviniente.IdCatCiudad, cancellationToken);
         
         // Obtener nombre del sponsor desde la base de datos
         var nombreSponsor = await ObtenerNombreSponsorAsync(interviniente.IdCompania, cancellationToken);
@@ -195,15 +198,82 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
     }
 
     /// <summary>
-    /// Construye la ubicación desde provincia y ciudad
+    /// Construye la ubicación desde provincia y ciudad resolviendo los nombres en el catálogo.
     /// </summary>
-    private static string ConstruirUbicacion(string? idCatProvincia, string? idCatCiudad)
+    private async Task<string> ConstruirUbicacionAsync(
+        string? idCatProvincia,
+        string? idCatCiudad,
+        CancellationToken cancellationToken)
     {
-        // Por ahora retornar un formato básico
-        // En el futuro se puede consultar el catálogo para obtener nombres reales
-        var provincia = !string.IsNullOrWhiteSpace(idCatProvincia) ? idCatProvincia : "N/A";
-        var ciudad = !string.IsNullOrWhiteSpace(idCatCiudad) ? idCatCiudad : "N/A";
+        var nombreCiudad = await ObtenerNombreCiudadAsync(idCatCiudad, cancellationToken);
+        var nombreProvincia = await ObtenerNombreProvinciaAsync(idCatProvincia, cancellationToken);
+        var ciudad = !string.IsNullOrWhiteSpace(nombreCiudad) ? nombreCiudad : "N/A";
+        var provincia = !string.IsNullOrWhiteSpace(nombreProvincia) ? nombreProvincia : "N/A";
         return $"{ciudad}, {provincia} - Ecuador";
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de la ciudad desde el catálogo usando código o GUID.
+    /// </summary>
+    private async Task<string?> ObtenerNombreCiudadAsync(string? codigoCiudad, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoCiudad))
+            return null;
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+                return null;
+            if (Guid.TryParse(codigoCiudad, out var guidCiudad))
+            {
+                var variablePorGuid = catalogo.Variables
+                    .FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guidCiudad);
+                if (variablePorGuid != null)
+                    return variablePorGuid.Descripcion;
+            }
+            var codigoNormalizado = codigoCiudad.Trim().ToUpperInvariant();
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva &&
+                    (string.Equals(v.CodigoVariable, codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(v.CodigoVariable?.Replace("@", "").Replace("prm", "").Replace("_", ""), codigoNormalizado, StringComparison.OrdinalIgnoreCase)));
+            return variable?.Descripcion;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de la provincia desde el catálogo usando código o GUID.
+    /// </summary>
+    private async Task<string?> ObtenerNombreProvinciaAsync(string? codigoProvincia, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoProvincia))
+            return null;
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("provincias", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+                return null;
+            if (Guid.TryParse(codigoProvincia, out var guidProvincia))
+            {
+                var variablePorGuid = catalogo.Variables
+                    .FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guidProvincia);
+                if (variablePorGuid != null)
+                    return variablePorGuid.Descripcion;
+            }
+            var codigoNormalizado = codigoProvincia.Trim().ToUpperInvariant();
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva &&
+                    (string.Equals(v.CodigoVariable, codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(v.CodigoVariable?.Replace("@", "").Replace("prm", "").Replace("_", ""), codigoNormalizado, StringComparison.OrdinalIgnoreCase)));
+            return variable?.Descripcion;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>

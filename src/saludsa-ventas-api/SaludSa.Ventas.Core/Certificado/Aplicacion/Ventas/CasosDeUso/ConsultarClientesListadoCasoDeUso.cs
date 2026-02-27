@@ -244,6 +244,8 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         // El filtro de búsqueda ya se aplicó en SQL, no es necesario aplicarlo aquí
         // Obtener tipo de identificador
         var tipoIdentificador = ObtenerTipoIdentificador(interviniente.IdCatTipoIdentificacion);
+        // Cuando el tipo de identificador es el GUID que indica "sin rol", dejar rol vacío
+        var rolFinal = EsTipoIdentificadorSinRol(tipoIdentificador) ? string.Empty : rol;
         // Calcular iniciales
         var iniciales = CalcularIniciales(interviniente);
         return new ClienteListadoDto(
@@ -253,7 +255,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             TipoIdentificador: tipoIdentificador,
             Ubicacion: ubicacion,
             IdUbicacion: idUbicacion,
-            Rol: rol,
+            Rol: rolFinal,
             Iniciales: iniciales,
             IdSponsor: idSponsor.ToString(),
             NombreSponsor: nombreSponsor,
@@ -463,6 +465,19 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     /// <summary>
     /// Obtiene el tipo de identificador legible
     /// </summary>
+    /// <summary>
+    /// GUID de tipo de identificador para el cual el rol debe mostrarse vacío en el listado.
+    /// </summary>
+    private const string TipoIdentificadorSinRolGuid = "f7714614-ce86-4e99-8d10-6ee3931d9a36";
+
+    /// <summary>
+    /// Indica si el tipo de identificador corresponde al valor que debe mostrar rol vacío.
+    /// </summary>
+    private static bool EsTipoIdentificadorSinRol(string? tipoIdentificador)
+    {
+        return string.Equals(tipoIdentificador, TipoIdentificadorSinRolGuid, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string ObtenerTipoIdentificador(string idCatTipoIdentificacion)
     {
         if (string.IsNullOrWhiteSpace(idCatTipoIdentificacion))
