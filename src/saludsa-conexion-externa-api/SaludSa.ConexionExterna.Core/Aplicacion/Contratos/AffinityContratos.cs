@@ -1162,3 +1162,171 @@ public record CitasCustomerSupportRespuesta
 }
 
 #endregion
+
+#region CustomerSupport - Atención al cliente (customerService)
+
+/// <summary>
+/// DTO que representa una gestión de atención al cliente de CustomerSupport API (endpoint /api/CustomerSupport/customerService)
+/// </summary>
+public record CustomerServiceCustomerSupportDto
+{
+    /// <summary>
+    /// Título de la gestión
+    /// </summary>
+    [JsonPropertyName("title")]
+    public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID de la compañía
+    /// </summary>
+    [JsonPropertyName("company_id")]
+    public int CompanyId { get; init; }
+
+    /// <summary>
+    /// Nombre de la compañía
+    /// </summary>
+    [JsonPropertyName("company_name")]
+    public string CompanyName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del plan
+    /// </summary>
+    [JsonPropertyName("plan_id")]
+    public int PlanId { get; init; }
+
+    /// <summary>
+    /// Nombre del plan
+    /// </summary>
+    [JsonPropertyName("plan_name")]
+    public string PlanName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de la gestión (formato ISO 8601)
+    /// </summary>
+    [JsonPropertyName("entry_date")]
+    public string EntryDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Observación
+    /// </summary>
+    [JsonPropertyName("observation")]
+    public string Observation { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Operador
+    /// </summary>
+    [JsonPropertyName("operator")]
+    public string Operator { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de atención al cliente (customerService) de CustomerSupport
+/// </summary>
+public record CustomerServiceCustomerSupportRespuesta
+{
+    /// <summary>
+    /// Indica si la operación fue exitosa
+    /// </summary>
+    public bool Status { get; init; }
+
+    /// <summary>
+    /// Lista de gestiones de atención al cliente
+    /// </summary>
+    public List<CustomerServiceCustomerSupportDto>? Data { get; init; }
+
+    /// <summary>
+    /// Información de error si existe
+    /// </summary>
+    public ErrorCustomerSupportDto? Error { get; init; }
+
+    /// <summary>
+    /// Mensaje de la respuesta
+    /// </summary>
+    public string? Message { get; init; }
+}
+
+#endregion
+
+#region CustomerSupport - Campaña de bienvenida (welcomeCampaign)
+
+/// <summary>
+/// DTO que representa una gestión de campaña de bienvenida de CustomerSupport API (endpoint /api/CustomerSupport/welcomeCampaign)
+/// </summary>
+public record WelcomeCampaignCustomerSupportDto
+{
+    /// <summary>
+    /// Título de la gestión (la API externa devuelve "titule" en el JSON)
+    /// </summary>
+    [JsonPropertyName("titule")]
+    public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID de la compañía
+    /// </summary>
+    [JsonPropertyName("company_id")]
+    public int CompanyId { get; init; }
+
+    /// <summary>
+    /// Nombre de la compañía
+    /// </summary>
+    [JsonPropertyName("company_name")]
+    public string CompanyName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del plan
+    /// </summary>
+    [JsonPropertyName("plan_id")]
+    public int PlanId { get; init; }
+
+    /// <summary>
+    /// Nombre del plan
+    /// </summary>
+    [JsonPropertyName("plan_name")]
+    public string PlanName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de la gestión (formato ISO 8601)
+    /// </summary>
+    [JsonPropertyName("entry_date")]
+    public string EntryDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Observación
+    /// </summary>
+    [JsonPropertyName("observation")]
+    public string Observation { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Operador
+    /// </summary>
+    [JsonPropertyName("operator")]
+    public string Operator { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de campaña de bienvenida (welcomeCampaign) de CustomerSupport
+/// </summary>
+public record WelcomeCampaignCustomerSupportRespuesta
+{
+    /// <summary>
+    /// Indica si la operación fue exitosa
+    /// </summary>
+    public bool Status { get; init; }
+
+    /// <summary>
+    /// Lista de gestiones de campaña de bienvenida
+    /// </summary>
+    public List<WelcomeCampaignCustomerSupportDto>? Data { get; init; }
+
+    /// <summary>
+    /// Información de error si existe
+    /// </summary>
+    public ErrorCustomerSupportDto? Error { get; init; }
+
+    /// <summary>
+    /// Mensaje de la respuesta
+    /// </summary>
+    public string? Message { get; init; }
+}
+
+#endregion

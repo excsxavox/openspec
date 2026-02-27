@@ -30,6 +30,12 @@ service ConexionExternaGrpc {
   // Obtiene las citas de un cliente desde CustomerSupport API
   rpc ObtenerCitasCustomerSupport (ObtenerCitasCustomerSupportRequest) returns (ObtenerCitasCustomerSupportResponse);
 
+  // Obtiene las gestiones de atención al cliente (customerService) desde CustomerSupport API
+  rpc ObtenerCustomerServiceCustomerSupport (ObtenerCustomerServiceCustomerSupportRequest) returns (ObtenerCustomerServiceCustomerSupportResponse);
+
+  // Obtiene las gestiones de campaña de bienvenida (welcomeCampaign) desde CustomerSupport API
+  rpc ObtenerWelcomeCampaignCustomerSupport (ObtenerWelcomeCampaignCustomerSupportRequest) returns (ObtenerWelcomeCampaignCustomerSupportResponse);
+
   // Obtiene el nombre de archivo de digitalización por contract_id (API getFileName)
   rpc ObtenerNombreArchivoDigitalizacion (ObtenerNombreArchivoDigitalizacionRequest) returns (ObtenerNombreArchivoDigitalizacionResponse);
 }
@@ -301,6 +307,54 @@ message CitaCustomerSupportDto {
   string specialty_type = 15;
   string status = 16;
   string promotion_benefit_name = 17;
+}
+
+// Solicitud para obtener gestiones de atención al cliente (customerService)
+message ObtenerCustomerServiceCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de gestiones de atención al cliente
+message ObtenerCustomerServiceCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated CustomerServiceCustomerSupportDto registros = 3;
+}
+
+// DTO que representa una gestión de atención al cliente (customerService)
+message CustomerServiceCustomerSupportDto {
+  string title = 1;
+  int32 company_id = 2;
+  string company_name = 3;
+  int32 plan_id = 4;
+  string plan_name = 5;
+  string entry_date = 6;
+  string observation = 7;
+  string operator_name = 8;
+}
+
+// Solicitud para obtener gestiones de campaña de bienvenida (welcomeCampaign)
+message ObtenerWelcomeCampaignCustomerSupportRequest {
+  string client_id = 1;
+}
+
+// Respuesta con lista de gestiones de campaña de bienvenida
+message ObtenerWelcomeCampaignCustomerSupportResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  repeated WelcomeCampaignCustomerSupportDto registros = 3;
+}
+
+// DTO que representa una gestión de campaña de bienvenida (welcomeCampaign)
+message WelcomeCampaignCustomerSupportDto {
+  string title = 1;
+  int32 company_id = 2;
+  string company_name = 3;
+  int32 plan_id = 4;
+  string plan_name = 5;
+  string entry_date = 6;
+  string observation = 7;
+  string operator_name = 8;
 }
 
 // Solicitud para obtener el nombre de archivo de digitalización (getFileName)

@@ -4,6 +4,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
 namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -14,31 +15,62 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Ventas.Cas
 public class ConsultarActividadRecienteCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IVentaRepositorio> _mockRepositorio;
+    private readonly Mock<IDependenciasServiciosCustomerSupportFichaCliente> _mockServiciosCustomerSupport;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ConsultarActividadRecienteCasoDeUso _casoDeUso;
 
     public ConsultarActividadRecienteCasoDeUsoPruebasUnitarias()
     {
         _mockRepositorio = new Mock<IVentaRepositorio>();
+        _mockServiciosCustomerSupport = new Mock<IDependenciasServiciosCustomerSupportFichaCliente>();
+        ConfigurarMocksCustomerSupportVacios(_mockServiciosCustomerSupport);
         _mockLogger = new Mock<ILoggerPort>();
         _casoDeUso = new ConsultarActividadRecienteCasoDeUso(
             _mockRepositorio.Object,
+            _mockServiciosCustomerSupport.Object,
             _mockLogger.Object);
+    }
+
+    private static void ConfigurarMocksCustomerSupportVacios(Mock<IDependenciasServiciosCustomerSupportFichaCliente> mock)
+    {
+        var mockIncidentes = new Mock<IServicioIncidentesCustomerSupport>();
+        mockIncidentes.Setup(s => s.ObtenerIncidentesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new List<IncidenteExternoDto>());
+        var mockControlCalidad = new Mock<IServicioControlCalidadCustomerSupport>();
+        mockControlCalidad.Setup(s => s.ObtenerControlCalidadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new List<ControlCalidadExternoDto>());
+        var mockCitas = new Mock<IServicioCitasCustomerSupport>();
+        mockCitas.Setup(s => s.ObtenerCitasAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new List<CitaExternoDto>());
+        var mockCustomerService = new Mock<IServicioCustomerServiceCustomerSupport>();
+        mockCustomerService.Setup(s => s.ObtenerCustomerServiceAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new List<CustomerServiceExternoDto>());
+        var mockWelcomeCampaign = new Mock<IServicioWelcomeCampaignCustomerSupport>();
+        mockWelcomeCampaign.Setup(s => s.ObtenerWelcomeCampaignAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new List<WelcomeCampaignExternoDto>());
+        mock.Setup(x => x.Incidentes).Returns(mockIncidentes.Object);
+        mock.Setup(x => x.ControlCalidad).Returns(mockControlCalidad.Object);
+        mock.Setup(x => x.Citas).Returns(mockCitas.Object);
+        mock.Setup(x => x.CustomerService).Returns(mockCustomerService.Object);
+        mock.Setup(x => x.WelcomeCampaign).Returns(mockWelcomeCampaign.Object);
     }
 
     [Fact]
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarActividadRecienteCasoDeUso(null!, _mockLogger.Object));
+            new ConsultarActividadRecienteCasoDeUso(null!, _mockServiciosCustomerSupport.Object, _mockLogger.Object));
         Assert.Equal("repositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConServiciosCustomerSupportNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarActividadRecienteCasoDeUso(_mockRepositorio.Object, null!, _mockLogger.Object));
+        Assert.Equal("serviciosCustomerSupport", ex.ParamName);
     }
 
     [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarActividadRecienteCasoDeUso(_mockRepositorio.Object, null!));
+            new ConsultarActividadRecienteCasoDeUso(_mockRepositorio.Object, _mockServiciosCustomerSupport.Object, null!));
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 

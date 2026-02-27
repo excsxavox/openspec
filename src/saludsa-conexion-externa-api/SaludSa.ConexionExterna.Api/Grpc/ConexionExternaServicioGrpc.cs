@@ -34,6 +34,8 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     private readonly IObtenerIncidentesCustomerSupportCasoDeUso _obtenerIncidentesCustomerSupportCasoDeUso;
     private readonly IObtenerControlCalidadCustomerSupportCasoDeUso _obtenerControlCalidadCustomerSupportCasoDeUso;
     private readonly IObtenerCitasCustomerSupportCasoDeUso _obtenerCitasCustomerSupportCasoDeUso;
+    private readonly IObtenerCustomerServiceCustomerSupportCasoDeUso _obtenerCustomerServiceCustomerSupportCasoDeUso;
+    private readonly IObtenerWelcomeCampaignCustomerSupportCasoDeUso _obtenerWelcomeCampaignCustomerSupportCasoDeUso;
     private readonly IObtenerNombreArchivoDigitalizacionCasoDeUso _obtenerNombreArchivoDigitalizacionCasoDeUso;
     private readonly ILoggerPort _logger;
 
@@ -55,6 +57,8 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         IObtenerIncidentesCustomerSupportCasoDeUso obtenerIncidentesCustomerSupportCasoDeUso,
         IObtenerControlCalidadCustomerSupportCasoDeUso obtenerControlCalidadCustomerSupportCasoDeUso,
         IObtenerCitasCustomerSupportCasoDeUso obtenerCitasCustomerSupportCasoDeUso,
+        IObtenerCustomerServiceCustomerSupportCasoDeUso obtenerCustomerServiceCustomerSupportCasoDeUso,
+        IObtenerWelcomeCampaignCustomerSupportCasoDeUso obtenerWelcomeCampaignCustomerSupportCasoDeUso,
         IObtenerNombreArchivoDigitalizacionCasoDeUso obtenerNombreArchivoDigitalizacionCasoDeUso,
         ILoggerPort logger)
     {
@@ -74,6 +78,10 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
             throw new ArgumentNullException(nameof(obtenerControlCalidadCustomerSupportCasoDeUso));
         _obtenerCitasCustomerSupportCasoDeUso = obtenerCitasCustomerSupportCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerCitasCustomerSupportCasoDeUso));
+        _obtenerCustomerServiceCustomerSupportCasoDeUso = obtenerCustomerServiceCustomerSupportCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerCustomerServiceCustomerSupportCasoDeUso));
+        _obtenerWelcomeCampaignCustomerSupportCasoDeUso = obtenerWelcomeCampaignCustomerSupportCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerWelcomeCampaignCustomerSupportCasoDeUso));
         _obtenerNombreArchivoDigitalizacionCasoDeUso = obtenerNombreArchivoDigitalizacionCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerNombreArchivoDigitalizacionCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -587,6 +595,102 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         {
             _logger.Error("Error en gRPC ObtenerCitasCustomerSupport", ex);
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener citas: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene las gestiones de atención al cliente (customerService) desde CustomerSupport API
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCustomerServiceCustomerSupportResponse> ObtenerCustomerServiceCustomerSupport(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCustomerServiceCustomerSupportRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var registros = await _obtenerCustomerServiceCustomerSupportCasoDeUso.EjecutarAsync(
+                request.ClientId,
+                context.CancellationToken);
+
+            var response = new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCustomerServiceCustomerSupportResponse
+            {
+                Exito = true,
+                Mensaje = "Atención al cliente obtenida exitosamente"
+            };
+
+            response.Registros.AddRange(registros.Select(r => new SaludSa.Compartido.Grpc.ConexionExterna.CustomerServiceCustomerSupportDto
+            {
+                Title = r.Title,
+                CompanyId = r.CompanyId,
+                CompanyName = r.CompanyName,
+                PlanId = r.PlanId,
+                PlanName = r.PlanName,
+                EntryDate = r.EntryDate,
+                Observation = r.Observation,
+                OperatorName = r.Operator
+            }));
+
+            return response;
+        }
+        catch (ArgumentException ex)
+        {
+            return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCustomerServiceCustomerSupportResponse
+            {
+                Exito = false,
+                Mensaje = ex.Message
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Error en gRPC ObtenerCustomerServiceCustomerSupport", ex);
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener atención al cliente: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene las gestiones de campaña de bienvenida (welcomeCampaign) desde CustomerSupport API
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerWelcomeCampaignCustomerSupportResponse> ObtenerWelcomeCampaignCustomerSupport(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerWelcomeCampaignCustomerSupportRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            var registros = await _obtenerWelcomeCampaignCustomerSupportCasoDeUso.EjecutarAsync(
+                request.ClientId,
+                context.CancellationToken);
+
+            var response = new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerWelcomeCampaignCustomerSupportResponse
+            {
+                Exito = true,
+                Mensaje = "Campaña de bienvenida obtenida exitosamente"
+            };
+
+            response.Registros.AddRange(registros.Select(r => new SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignCustomerSupportDto
+            {
+                Title = r.Title,
+                CompanyId = r.CompanyId,
+                CompanyName = r.CompanyName,
+                PlanId = r.PlanId,
+                PlanName = r.PlanName,
+                EntryDate = r.EntryDate,
+                Observation = r.Observation,
+                OperatorName = r.Operator
+            }));
+
+            return response;
+        }
+        catch (ArgumentException ex)
+        {
+            return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerWelcomeCampaignCustomerSupportResponse
+            {
+                Exito = false,
+                Mensaje = ex.Message
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Error en gRPC ObtenerWelcomeCampaignCustomerSupport", ex);
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener campaña de bienvenida: {ex.Message}"));
         }
     }
 

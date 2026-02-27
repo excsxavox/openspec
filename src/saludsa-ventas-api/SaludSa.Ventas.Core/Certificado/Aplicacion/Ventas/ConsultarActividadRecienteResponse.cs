@@ -39,4 +39,14 @@ public record ActividadRecienteDto
     /// Estado de la actividad (ej: "Completado", "Pendiente")
     /// </summary>
     public string Estado { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Tipo de actividad para el timeline: Venta, Incidente, ControlCalidad, Cita, AtencionCliente, Bienvenida
+    /// </summary>
+    public string? TipoActividad { get; init; }
+
+    /// <summary>
+    /// Fecha/hora para ordenar (ISO 8601 o ticks); se usa internamente para ordenar por fecha descendente
+    /// </summary>
+    public DateTimeOffset? FechaOrden { get; init; }
 }

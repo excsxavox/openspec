@@ -172,11 +172,15 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioIncidentesCustomerSupport, ServicioIncidentesCustomerSupport>();
         services.AddScoped<IServicioControlCalidadCustomerSupport, ServicioControlCalidadCustomerSupport>();
         services.AddScoped<IServicioCitasCustomerSupport, ServicioCitasCustomerSupport>();
+        services.AddScoped<IServicioCustomerServiceCustomerSupport, ServicioCustomerServiceCustomerSupport>();
+        services.AddScoped<IServicioWelcomeCampaignCustomerSupport, ServicioWelcomeCampaignCustomerSupport>();
         services.AddScoped<IDependenciasServiciosCustomerSupportFichaCliente, DependenciasServiciosCustomerSupportFichaCliente>(sp =>
             new DependenciasServiciosCustomerSupportFichaCliente(
                 sp.GetRequiredService<IServicioIncidentesCustomerSupport>(),
                 sp.GetRequiredService<IServicioControlCalidadCustomerSupport>(),
-                sp.GetRequiredService<IServicioCitasCustomerSupport>()));
+                sp.GetRequiredService<IServicioCitasCustomerSupport>(),
+                sp.GetRequiredService<IServicioCustomerServiceCustomerSupport>(),
+                sp.GetRequiredService<IServicioWelcomeCampaignCustomerSupport>()));
         services.AddScoped<IServicioPagosInstalmentos, ServicioPagosInstalmentos>();
         services.AddScoped<IObtenerNombreArchivoDigitalizacionServicio, ObtenerNombreArchivoDigitalizacionServicio>();
         services.AddScoped<IServicioUsuarios>(sp =>
