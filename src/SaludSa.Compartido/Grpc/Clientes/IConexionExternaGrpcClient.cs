@@ -74,6 +74,10 @@ public interface IConexionExternaGrpcClient
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta gRPC con lista de gestiones de campaña de bienvenida</returns>
     Task<ObtenerWelcomeCampaignCustomerSupportResponse> ObtenerWelcomeCampaignCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene las cancelaciones de un cliente desde CustomerSupport API
     /// </summary>
     /// <param name="clientId">ID del cliente (IdAffinity)</param>
@@ -125,26 +129,6 @@ public interface IConexionExternaGrpcClient
     Task<ObtenerServiciosAsistenciaPorClienteCompaniaResponse> ObtenerServiciosAsistenciaPorClienteCompaniaAsync(
         string clientIdentification,
         string assistanceCompanyId,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Obtiene customer service desde CustomerSupport API (api/CustomerSupport/customerService?client_id=...)
-    /// </summary>
-    /// <param name="clientId">ID del cliente (IdAffinity)</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Respuesta gRPC con exito, mensaje y contenido (cuerpo de la respuesta externa)</returns>
-    Task<ObtenerCustomerServiceCustomerSupportResponse> ObtenerCustomerServiceCustomerSupportAsync(
-        string clientId,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Obtiene welcome campaign desde CustomerSupport API (api/CustomerSupport/welcomeCampaign?client_id=...)
-    /// </summary>
-    /// <param name="clientId">ID del cliente (IdAffinity)</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Respuesta gRPC con exito, mensaje y contenido (cuerpo de la respuesta externa)</returns>
-    Task<ObtenerWelcomeCampaignCustomerSupportResponse> ObtenerWelcomeCampaignCustomerSupportAsync(
-        string clientId,
         CancellationToken cancellationToken = default);
 
     /// <summary>

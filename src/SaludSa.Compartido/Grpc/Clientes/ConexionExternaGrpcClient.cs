@@ -276,26 +276,22 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
     }
 
     /// <inheritdoc />
-    public async Task<ObtenerCustomerServiceCustomerSupportResponse> ObtenerCustomerServiceCustomerSupportAsync(
     public async Task<ObtenerCancelacionesCustomerSupportResponse> ObtenerCancelacionesCustomerSupportAsync(
         string clientId,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var request = new ObtenerCustomerServiceCustomerSupportRequest
             var request = new ObtenerCancelacionesCustomerSupportRequest
             {
                 ClientId = clientId
             };
 
-            return await _cliente.ObtenerCustomerServiceCustomerSupportAsync(request, cancellationToken: cancellationToken);
             return await _cliente.ObtenerCancelacionesCustomerSupportAsync(request, cancellationToken: cancellationToken);
         }
         catch (RpcException ex)
         {
             _loggerEventGrid.Error(
-                "Error gRPC al obtener atención al cliente (customerService)",
                 "Error gRPC al obtener cancelaciones CustomerSupport",
                 ex,
                 new Dictionary<string, string>
@@ -303,10 +299,6 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { CLAVE_LOG_CLIENT_ID, clientId },
                     { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
                 });
-            return new ObtenerCustomerServiceCustomerSupportResponse
-            {
-                Exito = false,
-                Mensaje = "Error al obtener atención al cliente desde Conexion Externa (gRPC)."
             return new ObtenerCancelacionesCustomerSupportResponse
             {
                 Exito = false,
@@ -316,18 +308,49 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error inesperado al obtener atención al cliente desde gRPC",
                 "Error inesperado al obtener cancelaciones desde gRPC",
                 ex,
                 new Dictionary<string, string>
                 {
                     { CLAVE_LOG_CLIENT_ID, clientId }
                 });
-            return new ObtenerCustomerServiceCustomerSupportResponse
+            return new ObtenerCancelacionesCustomerSupportResponse
             {
                 Exito = false,
-                Mensaje = "Error inesperado al obtener atención al cliente desde Conexion Externa."
+                Mensaje = "Error inesperado al obtener cancelaciones desde Conexion Externa."
             };
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ObtenerCustomerServiceCustomerSupportResponse> ObtenerCustomerServiceCustomerSupportAsync(
+        string clientId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerCustomerServiceCustomerSupportRequest { ClientId = clientId };
+            return await _cliente.ObtenerCustomerServiceCustomerSupportAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener customer service",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { CLAVE_LOG_CLIENT_ID, clientId },
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            throw new ErrorOperacionException("Error al obtener customer service desde Conexion Externa (gRPC).", ex);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener customer service desde gRPC",
+                ex,
+                new Dictionary<string, string> { { CLAVE_LOG_CLIENT_ID, clientId } });
+            throw new ErrorOperacionException("Error inesperado al obtener customer service desde Conexion Externa.", ex);
         }
     }
 
@@ -374,10 +397,6 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
             {
                 Exito = false,
                 Mensaje = "Error inesperado al obtener campaña de bienvenida desde Conexion Externa."
-            return new ObtenerCancelacionesCustomerSupportResponse
-            {
-                Exito = false,
-                Mensaje = "Error inesperado al obtener cancelaciones desde Conexion Externa."
             };
         }
     }
@@ -505,70 +524,6 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
                     { "AssistanceCompanyId", assistanceCompanyId }
                 });
             throw new ErrorOperacionException("Error inesperado al obtener servicios de asistencia desde Conexion Externa.", ex);
-        }
-    }
-
-    /// <inheritdoc />
-    public async Task<ObtenerCustomerServiceCustomerSupportResponse> ObtenerCustomerServiceCustomerSupportAsync(
-        string clientId,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var request = new ObtenerCustomerServiceCustomerSupportRequest { ClientId = clientId };
-            return await _cliente.ObtenerCustomerServiceCustomerSupportAsync(request, cancellationToken: cancellationToken);
-        }
-        catch (RpcException ex)
-        {
-            _loggerEventGrid.Error(
-                "Error gRPC al obtener customer service",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_CLIENT_ID, clientId },
-                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
-                });
-            throw new ErrorOperacionException("Error al obtener customer service desde Conexion Externa (gRPC).", ex);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error inesperado al obtener customer service desde gRPC",
-                ex,
-                new Dictionary<string, string> { { CLAVE_LOG_CLIENT_ID, clientId } });
-            throw new ErrorOperacionException("Error inesperado al obtener customer service desde Conexion Externa.", ex);
-        }
-    }
-
-    /// <inheritdoc />
-    public async Task<ObtenerWelcomeCampaignCustomerSupportResponse> ObtenerWelcomeCampaignCustomerSupportAsync(
-        string clientId,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var request = new ObtenerWelcomeCampaignCustomerSupportRequest { ClientId = clientId };
-            return await _cliente.ObtenerWelcomeCampaignCustomerSupportAsync(request, cancellationToken: cancellationToken);
-        }
-        catch (RpcException ex)
-        {
-            _loggerEventGrid.Error(
-                "Error gRPC al obtener welcome campaign",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_CLIENT_ID, clientId },
-                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
-                });
-            throw new ErrorOperacionException("Error al obtener welcome campaign desde Conexion Externa (gRPC).", ex);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error inesperado al obtener welcome campaign desde gRPC",
-                ex,
-                new Dictionary<string, string> { { CLAVE_LOG_CLIENT_ID, clientId } });
-            throw new ErrorOperacionException("Error inesperado al obtener welcome campaign desde Conexion Externa.", ex);
         }
     }
 
