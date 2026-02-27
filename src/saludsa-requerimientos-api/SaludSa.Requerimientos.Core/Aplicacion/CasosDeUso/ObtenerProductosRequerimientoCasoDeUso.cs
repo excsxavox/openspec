@@ -84,12 +84,18 @@ public class ObtenerProductosRequerimientoCasoDeUso
         SaludSa.Compartido.Grpc.ConexionExterna.ObtenerProductosRequerimientoResponse response)
     {
         return response.Productos.Select(p => new ProductoRequerimientoItemDto(
-            Plan: p.Plan ?? string.Empty,
+            ProductId: p.ProductId,
+            ProductName: p.ProductName ?? string.Empty,
+            ProductGroupId: p.ProductGroupId,
+            ProductGroupName: p.ProductGroupName ?? string.Empty,
+            PlanId: p.PlanId,
+            PlanName: p.PlanName ?? string.Empty,
             ClientId: p.ClientId,
             StartDate: p.StartDate ?? string.Empty,
             EndDate: p.EndDate ?? string.Empty,
             ContractId: p.ContractId,
-            CertificateNumber: p.CertificateNumber ?? string.Empty
+            CertificateNumber: p.CertificateNumber ?? string.Empty,
+            StateContractName: p.StateContractName ?? string.Empty
         )).ToList();
     }
 }

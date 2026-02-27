@@ -53,7 +53,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     {
         var idTenant = Guid.NewGuid();
         var idAffinity = 9;
-        var solicitud = CrearSolicitudValida();
+        var solicitud = CrearRequerimientoSolicitudValida();
 
         _mockObtencionDatosEmpresaServicio
             .Setup(s => s.ObtenerIdAffinityAsync(idTenant, It.IsAny<CancellationToken>()))
@@ -87,7 +87,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConIdTenantVacio_DeberiaLanzarValidacionDominioException()
     {
-        var solicitud = CrearSolicitudValida();
+        var solicitud = CrearRequerimientoSolicitudValida();
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, Guid.Empty));
@@ -102,7 +102,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConIdentificacionVacia_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { Identificacion = "" };
+        var solicitud = CrearRequerimientoSolicitudValida() with { Identificacion = "" };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -114,19 +114,19 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConClientIdNulo_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { ClientId = null };
+        var solicitud = CrearRequerimientoSolicitudValida() with { IdCliente = 0 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
 
-        Assert.Contains("ClientId", ex.Message);
+        Assert.Contains("IdCliente", ex.Message);
     }
 
     [Fact]
     public async Task EjecutarAsync_ConTelefonosContactoVacios_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { TelefonosContacto = new List<TelefonoContactoDto>() };
+        var solicitud = CrearRequerimientoSolicitudValida() with { TelefonosContacto = new List<TelefonoContactoDto>() };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -138,7 +138,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_CuandoRespuestaExitoFalse_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida();
+        var solicitud = CrearRequerimientoSolicitudValida();
         _mockObtencionDatosEmpresaServicio
             .Setup(s => s.ObtenerIdAffinityAsync(idTenant, It.IsAny<CancellationToken>()))
             .ReturnsAsync(9);
@@ -157,7 +157,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_CuandoRequerimientoEsNull_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida();
+        var solicitud = CrearRequerimientoSolicitudValida();
         _mockObtencionDatosEmpresaServicio
             .Setup(s => s.ObtenerIdAffinityAsync(idTenant, It.IsAny<CancellationToken>()))
             .ReturnsAsync(9);
@@ -175,7 +175,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConTelefonoPrincipal_DeberiaUsarTelefonoMarcadoComoPrincipal()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValidaConPrincipalYSecundario();
+        var solicitud = CrearRequerimientoSolicitudValidaConPrincipalYSecundario();
         _mockObtencionDatosEmpresaServicio
             .Setup(s => s.ObtenerIdAffinityAsync(idTenant, It.IsAny<CancellationToken>()))
             .ReturnsAsync(9);
@@ -200,7 +200,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConContractIdNulo_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { ContractId = null };
+        var solicitud = CrearRequerimientoSolicitudValida() with { ContractId = 0 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -212,7 +212,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConContractIdCero_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { ContractId = 0 };
+        var solicitud = CrearRequerimientoSolicitudValida() with { ContractId = 0 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -224,19 +224,19 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConClientIdCero_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { ClientId = 0 };
+        var solicitud = CrearRequerimientoSolicitudValida() with { IdCliente = 0 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
 
-        Assert.Contains("ClientId", ex.Message);
+        Assert.Contains("IdCliente", ex.Message);
     }
 
     [Fact]
     public async Task EjecutarAsync_ConIdCatTipoSolicitudVacio_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitud = "" };
+        var solicitud = CrearRequerimientoSolicitudValida() with { IdCatTipoSolicitud = 0 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -248,7 +248,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConIdCatTipoSolicitudNoNumerico_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitud = "abc" };
+        var solicitud = CrearRequerimientoSolicitudValida() with { IdCatTipoSolicitud = 0 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -260,7 +260,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConIdCatTipoSolicitudCero_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitud = "0" };
+        var solicitud = CrearRequerimientoSolicitudValida() with { IdCatTipoSolicitud = 0 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -272,7 +272,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConIdCatTipoSolicitanteVacio_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitante = "" };
+        var solicitud = CrearRequerimientoSolicitudValida() with { IdCatTipoSolicitante = 0 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -284,7 +284,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConIdCatTipoSolicitanteNoNumerico_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { IdCatTipoSolicitante = "xyz" };
+        var solicitud = CrearRequerimientoSolicitudValida() with { IdCatTipoSolicitante = 0 };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -296,7 +296,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConNombreSolicitanteVacio_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { NombreSolicitante = "" };
+        var solicitud = CrearRequerimientoSolicitudValida() with { NombreSolicitante = "" };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -308,7 +308,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConRelacionConTitularVacia_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { RelacionConTitular = "" };
+        var solicitud = CrearRequerimientoSolicitudValida() with { RelacionConTitular = "" };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -320,7 +320,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ConTelefonosContactoNull_DeberiaLanzarValidacionDominioException()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValida() with { TelefonosContacto = null! };
+        var solicitud = CrearRequerimientoSolicitudValida() with { TelefonosContacto = null! };
 
         var ex = await Assert.ThrowsAsync<ValidacionDominioException>(() =>
             _casoDeUso.EjecutarAsync(solicitud, idTenant));
@@ -332,7 +332,7 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_SinTelefonoPrincipal_DeberiaUsarPrimerTelefono()
     {
         var idTenant = Guid.NewGuid();
-        var solicitud = CrearSolicitudValidaSinPrincipal();
+        var solicitud = CrearRequerimientoSolicitudValidaSinPrincipal();
         _mockObtencionDatosEmpresaServicio
             .Setup(s => s.ObtenerIdAffinityAsync(idTenant, It.IsAny<CancellationToken>()))
             .ReturnsAsync(9);
@@ -353,78 +353,57 @@ public class GenerarRequerimientoCasoDeUsoPruebasUnitarias
             Times.Once);
     }
 
-    private static CrearSolicitudSolicitud CrearSolicitudValida()
+    private static CrearRequerimientoSolicitud CrearRequerimientoSolicitudValida()
     {
-        return new CrearSolicitudSolicitud(
-            IdClientes: Guid.NewGuid(),
-            IdCatTipoSolicitud: "1",
-            IdCatTipoSolicitante: "1",
+        return new CrearRequerimientoSolicitud(
+            IdCliente: 1,
+            Identificacion: "1306753698",
+            IdCatTipoSolicitud: 1,
+            IdCatTipoSolicitante: 1,
+            ContractId: 100,
             NombreSolicitante: "Juan Perez",
             RelacionConTitular: "Titular",
             Observacion: "Obs",
-            IdCatEstadoSolicitud: null,
-            IdUsuarioAsignado: null,
-            IdVenta: null,
-            IdEjecutivoCallCenter: null,
-            IdEjecutivoCallCenterAffinity: null,
-            IdAffinity: null,
             TelefonosContacto: new List<TelefonoContactoDto>
             {
                 new("CEL", "593", "999999999", true)
-            },
-            Identificacion: "1306753698",
-            ClientId: 1,
-            ContractId: 100);
+            });
     }
 
-    private static CrearSolicitudSolicitud CrearSolicitudValidaConPrincipalYSecundario()
+    private static CrearRequerimientoSolicitud CrearRequerimientoSolicitudValidaConPrincipalYSecundario()
     {
-        return new CrearSolicitudSolicitud(
-            IdClientes: Guid.NewGuid(),
-            IdCatTipoSolicitud: "1",
-            IdCatTipoSolicitante: "1",
+        return new CrearRequerimientoSolicitud(
+            IdCliente: 1,
+            Identificacion: "1306753698",
+            IdCatTipoSolicitud: 1,
+            IdCatTipoSolicitante: 1,
+            ContractId: 100,
             NombreSolicitante: "Juan",
             RelacionConTitular: "Titular",
             Observacion: null,
-            IdCatEstadoSolicitud: null,
-            IdUsuarioAsignado: null,
-            IdVenta: null,
-            IdEjecutivoCallCenter: null,
-            IdEjecutivoCallCenterAffinity: null,
-            IdAffinity: null,
             TelefonosContacto: new List<TelefonoContactoDto>
             {
                 new("CEL", "593", "222222222", false),
                 new("CEL", "593", "111111111", true)
-            },
-            Identificacion: "1306753698",
-            ClientId: 1,
-            ContractId: 100);
+            });
     }
 
-    private static CrearSolicitudSolicitud CrearSolicitudValidaSinPrincipal()
+    private static CrearRequerimientoSolicitud CrearRequerimientoSolicitudValidaSinPrincipal()
     {
-        return new CrearSolicitudSolicitud(
-            IdClientes: Guid.NewGuid(),
-            IdCatTipoSolicitud: "1",
-            IdCatTipoSolicitante: "1",
+        return new CrearRequerimientoSolicitud(
+            IdCliente: 1,
+            Identificacion: "1306753698",
+            IdCatTipoSolicitud: 1,
+            IdCatTipoSolicitante: 1,
+            ContractId: 100,
             NombreSolicitante: "Juan",
             RelacionConTitular: "Titular",
             Observacion: null,
-            IdCatEstadoSolicitud: null,
-            IdUsuarioAsignado: null,
-            IdVenta: null,
-            IdEjecutivoCallCenter: null,
-            IdEjecutivoCallCenterAffinity: null,
-            IdAffinity: null,
             TelefonosContacto: new List<TelefonoContactoDto>
             {
                 new("CEL", "593", "777777777", false),
                 new("CEL", "593", "888888888", false)
-            },
-            Identificacion: "1306753698",
-            ClientId: 1,
-            ContractId: 100);
+            });
     }
 
     #endregion
