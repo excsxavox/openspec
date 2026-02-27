@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -45,7 +47,7 @@ public class ControlCalidadClienteRepositorio : IControlCalidadClienteRepositori
 
     private static ControlCalidadClienteDto MapToControlCalidadClienteDto(Guid idCliente, ControlCalidadCustomerSupportDto r)
     {
-        var id = Guid.CreateFromName("ControlCalidad-" + (r.Title ?? "") + (r.EntryDate ?? ""));
+        var id = CrearGuidDeterminista("ControlCalidad-" + (r.Title ?? "") + (r.EntryDate ?? ""));
         var fechaEvaluacion = DateTime.TryParse(r.EntryDate, out var f) ? f : (DateTime?)null;
         var descripcion = string.IsNullOrWhiteSpace(r.Observation) ? r.Title : r.Observation;
         return new ControlCalidadClienteDto(
@@ -54,5 +56,11 @@ public class ControlCalidadClienteRepositorio : IControlCalidadClienteRepositori
             Descripcion: string.IsNullOrWhiteSpace(descripcion) ? null : descripcion,
             Estado: null,
             FechaEvaluacion: fechaEvaluacion);
+    }
+
+    private static Guid CrearGuidDeterminista(string nombre)
+    {
+        var bytes = MD5.HashData(Encoding.UTF8.GetBytes(nombre));
+        return new Guid(bytes);
     }
 }

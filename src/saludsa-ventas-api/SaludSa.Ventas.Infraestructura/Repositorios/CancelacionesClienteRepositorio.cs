@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.ConexionExterna;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -45,7 +47,7 @@ public class CancelacionesClienteRepositorio : ICancelacionesClienteRepositorio
 
     private static CancelacionClienteDto MapToCancelacionClienteDto(Guid idCliente, CancelacionCustomerSupportDto c)
     {
-        var id = Guid.CreateFromName("Cancelacion-" + (c.Title ?? "") + (c.EventDate ?? ""));
+        var id = CrearGuidDeterminista("Cancelacion-" + (c.Title ?? "") + (c.EventDate ?? ""));
         var fechaCancelacion = DateTime.TryParse(c.EventDate, out var f) ? f : (DateTime?)null;
         return new CancelacionClienteDto(
             Id: id,
@@ -53,5 +55,11 @@ public class CancelacionesClienteRepositorio : ICancelacionesClienteRepositorio
             NumeroPoliza: string.IsNullOrWhiteSpace(c.Title) ? null : c.Title,
             Motivo: string.IsNullOrWhiteSpace(c.Reason) ? null : c.Reason,
             FechaCancelacion: fechaCancelacion);
+    }
+
+    private static Guid CrearGuidDeterminista(string nombre)
+    {
+        var bytes = MD5.HashData(Encoding.UTF8.GetBytes(nombre));
+        return new Guid(bytes);
     }
 }
