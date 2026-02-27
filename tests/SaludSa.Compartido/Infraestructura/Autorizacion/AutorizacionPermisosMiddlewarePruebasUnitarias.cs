@@ -257,6 +257,75 @@ public class AutorizacionPermisosMiddlewarePruebasUnitarias
     }
 
     [Fact]
+    public async Task InvokeAsync_ConTokenBearerYAccesoDenegadoSesionInactiva_DeberiaRetornar401()
+    {
+        var context = CrearContextoConClienteGrpc(new ValidarAccesoRespuesta
+        {
+            Permitido = false,
+            CodigoError = "SESION_INACTIVA",
+            Mensaje = "Sesión expirada"
+        });
+        context.Request.Path = "/api/privado";
+        context.Request.Method = "GET";
+        context.Request.Headers.Authorization = "Bearer token";
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, "test")], "Test");
+        context.User = new ClaimsPrincipal(identity);
+        context.Response.Body = new MemoryStream();
+        RequestDelegate next = _ => Task.CompletedTask;
+        var middleware = CrearMiddleware(next, _mockLogger.Object);
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(401, context.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_ConTokenBearerYAccesoDenegadoErrorInesperado_DeberiaRetornar503()
+    {
+        var context = CrearContextoConClienteGrpc(new ValidarAccesoRespuesta
+        {
+            Permitido = false,
+            CodigoError = "ERROR_INESPERADO",
+            Mensaje = "Error inesperado al validar"
+        });
+        context.Request.Path = "/api/privado";
+        context.Request.Method = "GET";
+        context.Request.Headers.Authorization = "Bearer token";
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, "test")], "Test");
+        context.User = new ClaimsPrincipal(identity);
+        context.Response.Body = new MemoryStream();
+        RequestDelegate next = _ => Task.CompletedTask;
+        var middleware = CrearMiddleware(next, _mockLogger.Object);
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(503, context.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_ConTokenBearerYAccesoDenegadoCodigoErrorVacio_DeberiaRetornar403()
+    {
+        var context = CrearContextoConClienteGrpc(new ValidarAccesoRespuesta
+        {
+            Permitido = false,
+            CodigoError = "",
+            Mensaje = "Sin permiso"
+        });
+        context.Request.Path = "/api/privado";
+        context.Request.Method = "GET";
+        context.Request.Headers.Authorization = "Bearer token";
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, "test")], "Test");
+        context.User = new ClaimsPrincipal(identity);
+        context.Response.Body = new MemoryStream();
+        RequestDelegate next = _ => Task.CompletedTask;
+        var middleware = CrearMiddleware(next, _mockLogger.Object);
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(403, context.Response.StatusCode);
+    }
+
+    [Fact]
     public async Task InvokeAsync_CuandoServicioGrpcNoRegistrado_DeberiaRetornar503()
     {
         var context = new DefaultHttpContext();

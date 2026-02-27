@@ -18,44 +18,37 @@ public class IntOrDoubleJsonConverter : JsonConverter<int>
     /// <returns>Valor entero.</returns>
     public override int Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        try
+        switch (reader.TokenType)
         {
-            switch (reader.TokenType)
-            {
-                case JsonTokenType.Number:
-                    if (reader.TryGetInt32(out var intValue))
-                    {
-                        return intValue;
-                    }
+            case JsonTokenType.Number:
+                if (reader.TryGetInt32(out var intValue))
+                {
+                    return intValue;
+                }
 
-                    if (reader.TryGetInt64(out var longValue))
-                    {
-                        return (int)longValue;
-                    }
+                if (reader.TryGetInt64(out var longValue))
+                {
+                    return (int)longValue;
+                }
 
-                    if (reader.TryGetDouble(out var doubleValue))
-                    {
-                        return (int)doubleValue;
-                    }
+                if (reader.TryGetDouble(out var doubleValue))
+                {
+                    return (int)doubleValue;
+                }
 
-                    break;
+                break;
 
-                case JsonTokenType.String:
-                    var stringValue = reader.GetString();
-                    if (!string.IsNullOrWhiteSpace(stringValue) && int.TryParse(stringValue, out var parsedValue))
-                    {
-                        return parsedValue;
-                    }
+            case JsonTokenType.String:
+                var stringValue = reader.GetString();
+                if (!string.IsNullOrWhiteSpace(stringValue) && int.TryParse(stringValue, out var parsedValue))
+                {
+                    return parsedValue;
+                }
 
-                    break;
+                break;
 
-                case JsonTokenType.Null:
-                    return 0;
-            }
-        }
-        catch
-        {
-            // Ignorar excepciones de deserialización y retornar valor por defecto.
+            case JsonTokenType.Null:
+                return 0;
         }
 
         return 0;

@@ -22,6 +22,9 @@ public class InyeccionDependenciasPruebasUnitarias
         Assert.Contains(servicios, x => x.ServiceType == typeof(IObtenerProductosRequerimientoAffinityCasoDeUso));
         Assert.Contains(servicios, x => x.ServiceType == typeof(IGenerarRequerimientoAffinityCasoDeUso));
         Assert.Contains(servicios, x => x.ServiceType == typeof(IObtenerCancelacionesCustomerSupportCasoDeUso));
+        Assert.Contains(servicios, x => x.ServiceType == typeof(IObtenerIncidentesCustomerSupportCasoDeUso));
+        Assert.Contains(servicios, x => x.ServiceType == typeof(IObtenerControlCalidadCustomerSupportCasoDeUso));
+        Assert.Contains(servicios, x => x.ServiceType == typeof(IObtenerCitasCustomerSupportCasoDeUso));
         Assert.Contains(servicios, x => x.ServiceType == typeof(IObtenerNombreArchivoDigitalizacionCasoDeUso));
     }
 
