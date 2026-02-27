@@ -1,7 +1,7 @@
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
@@ -36,10 +36,10 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     /// <summary>
     /// Crea un cliente con IdAffinity para usar en pruebas.
     /// </summary>
-    private static Cliente CrearClienteConIdAffinity(int idAffinity)
+    private static ClienteEntity CrearClienteConIdAffinity(int idAffinity)
     {
-        var config = new Cliente.ClienteConfiguracion { IdAffinity = idAffinity };
-        return new Cliente(Guid.NewGuid(), config, "test");
+        var config = new ClienteEntity.ClienteConfiguracion { IdAffinity = idAffinity };
+        return new ClienteEntity(Guid.NewGuid(), config, "test");
     }
 
     #region Constructor
@@ -87,7 +87,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
         var idCliente = Guid.NewGuid();
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdAsync(idCliente, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Cliente?)null);
+            .ReturnsAsync((ClienteEntity?)null);
 
         var casoDeUso = CrearCasoDeUso();
         var request = new FichaClienteCallCenterRequest(idCliente);
@@ -103,8 +103,8 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ClienteSinIdAffinity_DeberiaRetornarRespuestaConItemsVacios()
     {
         var idCliente = Guid.NewGuid();
-        var config = new Cliente.ClienteConfiguracion { IdAffinity = null };
-        var cliente = new Cliente(Guid.NewGuid(), config, "test");
+        var config = new ClienteEntity.ClienteConfiguracion { IdAffinity = null };
+        var cliente = new ClienteEntity(Guid.NewGuid(), config, "test");
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdAsync(idCliente, It.IsAny<CancellationToken>()))
             .ReturnsAsync(cliente);
