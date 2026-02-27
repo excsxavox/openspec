@@ -51,7 +51,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
 
     /// <summary>
     /// Cuando Documentos = "DIGITALIZADOS" y Estados tiene valores, el request al caso de uso de ventas
-    /// debe tener SoloVentasConDocumentoConNumeroCertificado = true, EstadosAffinity con esos valores y NoForzarEstadoCompletadoPorDefecto = true.
+    /// debe tener SoloVentasDigitalizadas = true, EstadosAffinity con esos valores y NoForzarEstadoCompletadoPorDefecto = true.
     /// </summary>
     [Fact]
     public async Task EjecutarAsync_ConDocumentosDigitalizadosYEstados_DeberiaPasarRequestConSoloDigitalizadosYEstadosAffinity()
@@ -78,14 +78,16 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(capturedRequest);
         Assert.True(capturedRequest.NoForzarEstadoCompletadoPorDefecto);
-        Assert.True(capturedRequest.SoloVentasConDocumentoConNumeroCertificado);
+        Assert.True(capturedRequest.SoloVentasDigitalizadas);
+        Assert.Null(capturedRequest.SoloVentasConDocumentoConNumeroCertificado);
         Assert.NotNull(capturedRequest.EstadosAffinity);
         Assert.Contains("Vigente", capturedRequest.EstadosAffinity);
         Assert.Contains("Anulado", capturedRequest.EstadosAffinity);
     }
 
     /// <summary>
-    /// Cuando Documentos es null o no "DIGITALIZADOS", no debe setear SoloVentasConDocumentoConNumeroCertificado.
+    /// Cuando Documentos = "Pendientes", el request debe tener SoloVentasPendientesDigitalizacion = true
+    /// y SoloVentasConDocumentoConNumeroCertificado = null (no se filtra por certificado, sino por pendientes de digitalizar).
     /// </summary>
     [Fact]
     public async Task EjecutarAsync_SinDocumentosDigitalizados_NoDeberiaSetearSoloVentasConCertificado()
@@ -103,7 +105,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
             .ReturnsAsync(RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
                 new List<VentaConClienteDto>(), 0, 1, 10));
 
-        var solicitud = new ConsultarDigitalizacionSolicitud(Documentos: "Pendiente");
+        var solicitud = new ConsultarDigitalizacionSolicitud(Documentos: "Pendientes");
 
         var casoDeUso = CrearCasoDeUso();
         await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);
@@ -111,6 +113,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
         Assert.NotNull(capturedRequest);
         Assert.True(capturedRequest.NoForzarEstadoCompletadoPorDefecto);
         Assert.Null(capturedRequest.SoloVentasConDocumentoConNumeroCertificado);
+        Assert.True(capturedRequest.SoloVentasPendientesDigitalizacion);
     }
 
     /// <summary>
