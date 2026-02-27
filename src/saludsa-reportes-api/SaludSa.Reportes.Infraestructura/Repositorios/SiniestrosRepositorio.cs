@@ -174,7 +174,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     private sealed class FiltrosSiniestrosConfig
     {
         public string? FechaDesdeStr { get; set; }
-        public string FechaHastaStr { get; set; } = string.Empty;
+        public string? FechaHastaStr { get; set; }
         public List<string>? Sponsors { get; set; }
         public List<string>? GruposProducto { get; set; }
         public List<string>? Productos { get; set; }
@@ -201,8 +201,12 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
                 ?? throw new ArgumentException(MensajeErrorFechaDesdeInvalida);
         }
 
-        var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr)
-            ?? throw new ArgumentException(MensajeErrorFechaHastaInvalida);
+        DateTime? fechaHasta = null;
+        if (!string.IsNullOrWhiteSpace(filtros.FechaHastaStr))
+        {
+            fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr)
+                ?? throw new ArgumentException(MensajeErrorFechaHastaInvalida);
+        }
 
         var query = context.DetalleSiniestros.AsNoTracking().AsQueryable();
         query = AplicarFiltroFechaSiniestros(query, fechaDesde, fechaHasta);
@@ -220,9 +224,20 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     private static IQueryable<DetalleSiniestro> AplicarFiltroFechaSiniestros(
         IQueryable<DetalleSiniestro> query,
         DateTime? fechaDesde,
-        DateTime fechaHasta)
+        DateTime? fechaHasta)
     {
-        var fechaHastaExclusiva = fechaHasta.AddDays(DiasAgregarParaFechaExclusiva);
+        if (!fechaHasta.HasValue)
+        {
+            if (fechaDesde.HasValue)
+            {
+                return query.Where(ds =>
+                    ds.FechaSiniestro.HasValue &&
+                    ds.FechaSiniestro >= fechaDesde.Value);
+            }
+            return query;
+        }
+
+        var fechaHastaExclusiva = fechaHasta.Value.AddDays(DiasAgregarParaFechaExclusiva);
 
         // Filtrar solo por FECHA_SINIESTRO (no por FechaNotificacionSiniestro)
         if (fechaDesde.HasValue)
