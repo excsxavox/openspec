@@ -8,7 +8,7 @@ namespace SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
 /// <param name="Sponsor">Filtro opcional por sponsor (idCompania como string)</param>
 /// <param name="IdentificacionTitular">Filtro opcional por número de identificación del titular (busca intervinientes y clientes)</param>
 /// <param name="Estados">Filtro opcional por códigos de estado de la venta (WHERE IN EstadoAffinity; null = no filtro)</param>
-/// <param name="Documentos">DIGITALIZADOS = solo ventas con documento con NumeroCertificado; Pendiente o null = no filtro</param>
+/// <param name="Documentos">null/vacío = ventas con al menos un certificado; Pendiente = pendientes de digitalizar; DIGITALIZADOS = con al menos un doc digitalizado</param>
 /// <param name="GruposProducto">Filtro opcional por grupos de producto (códigos Affinity o GUIDs de catálogo)</param>
 /// <param name="Productos">Filtro opcional por productos (códigos Affinity o GUIDs)</param>
 /// <param name="Planes">Filtro opcional por planes (códigos Affinity o GUIDs)</param>

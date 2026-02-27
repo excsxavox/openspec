@@ -272,7 +272,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         // Esta lógica coincide con la consulta SQL: WHERE FECHA_COBERTURA_DESDE >= fechaDesde AND FECHA_COBERTURA_HASTA <= fechaHasta
         if (fechaDesde.HasValue)
         {
-            query = query.Where(c => 
+            query = query.Where(c =>
                 c.FechaCoberturaDesde != null &&
                 c.FechaCoberturaDesde.Value >= fechaDesde.Value &&
                 c.FechaCoberturaHasta != null &&
@@ -280,7 +280,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         }
         else
         {
-            query = query.Where(c => 
+            query = query.Where(c =>
                 c.FechaCoberturaHasta != null &&
                 c.FechaCoberturaHasta.Value <= fechaHasta);
         }
@@ -340,19 +340,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             var camposParseados = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
             dto.CamposDinamicos = camposParseados;
             dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(r.DescripcionJson, null);
-            
-            // Extraer campos específicos de zonificación como propiedades separadas
-            if (camposParseados != null)
-            {
-                // Buscar "region" (case-insensitive gracias a StringComparer.OrdinalIgnoreCase en ParsearCamposDinamicos)
-                dto.Region = camposParseados.TryGetValue("region", out var region) ? region?.ToString() : null;
-                
-                // Buscar "zona" (case-insensitive)
-                dto.Zona = camposParseados.TryGetValue("zona", out var zona) ? zona?.ToString() : null;
-                
-                // Buscar "sucursal" (case-insensitive)
-                dto.Sucursal = camposParseados.TryGetValue("sucursal", out var sucursal) ? sucursal?.ToString() : null;
-            }
         }
 
         return dto;

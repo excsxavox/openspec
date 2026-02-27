@@ -25,11 +25,15 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 /// <param name="IdVendedor">ID de vendedor/asesor único (WHERE IdVendedor =; ej. desde filtro asesor) (opcional)</param>
 /// <param name="EstadosAffinity">Lista de códigos EstadoAffinity para WHERE IN (opcional)</param>
 /// <param name="SoloVentasConDocumentoConNumeroCertificado">true = solo ventas con documento con NumeroCertificado (opcional)</param>
+/// <param name="SoloVentasPendientesDigitalizacion">true = tienen certificado y ningún documento con CodigoDigitalizacion (opcional)</param>
+/// <param name="SoloVentasDigitalizadas">true = al menos un documento con CodigoDigitalizacion (opcional)</param>
 public record ParametrosConsultaDigitalizacion(
     string? IdCatEstado = null,
     IEnumerable<string>? IdsCatEstado = null,
     IEnumerable<string>? EstadosAffinity = null,
     bool? SoloVentasConDocumentoConNumeroCertificado = null,
+    bool? SoloVentasPendientesDigitalizacion = null,
+    bool? SoloVentasDigitalizadas = null,
     int? IdGrupoProducto = null,
     int? IdProducto = null,
     int? IdPlan = null,
@@ -64,6 +68,8 @@ public static class ConsultarVentasRequestMapper
             IdsCatEstado: parametros.IdsCatEstado,
             EstadosAffinity: parametros.EstadosAffinity,
             SoloVentasConDocumentoConNumeroCertificado: parametros.SoloVentasConDocumentoConNumeroCertificado,
+            SoloVentasPendientesDigitalizacion: parametros.SoloVentasPendientesDigitalizacion,
+            SoloVentasDigitalizadas: parametros.SoloVentasDigitalizadas,
             NoForzarEstadoCompletadoPorDefecto: true, // Digitalización: no forzar COMPLETADO cuando no se envía "estados"
             IdGrupoProducto: parametros.IdGrupoProducto,
             IdProducto: parametros.IdProducto,
