@@ -1584,7 +1584,7 @@ public record ReporteMovimientoAgenciasExportarRequest(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteSiniestrosConsultaRequest(
-    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_SINIESTRO
+    string? FechaHasta = null,  // Opcional si se envía IdentificacionTitular o NombreTitular. Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_SINIESTRO
     string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde. Filtra por FECHA_SINIESTRO
     List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
     List<string>? GruposProducto = null, // Filtro opcional: lista de IDs de grupos de producto (filtra por ID_GRUPO_PRODUCTO)
@@ -1635,7 +1635,7 @@ public record ReporteSiniestrosItemDto(
 /// Request para exportar Reporte de Siniestros
 /// </summary>
 public record ReporteSiniestrosExportarRequest(
-    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_SINIESTRO
+    string? FechaHasta = null,  // Opcional si se envía IdentificacionTitular o NombreTitular. Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_SINIESTRO
     string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde. Filtra por FECHA_SINIESTRO
     List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
     List<string>? GruposProducto = null, // Filtro opcional: lista de IDs de grupos de producto (filtra por ID_GRUPO_PRODUCTO)
