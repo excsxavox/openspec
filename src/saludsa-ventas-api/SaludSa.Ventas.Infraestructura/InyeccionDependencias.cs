@@ -367,7 +367,6 @@ public static class InyeccionDependencias
         services.AddScoped<IControlCalidadClienteRepositorio, Repositorios.ControlCalidadClienteRepositorio>();
         services.AddScoped<ICancelacionesClienteRepositorio, Repositorios.CancelacionesClienteRepositorio>();
         services.AddScoped<IServicioClienteRepositorio, Repositorios.ServicioClienteRepositorio>();
-        services.AddScoped<ISiniestrosClienteRepositorio, Repositorios.SiniestrosClienteRepositorio>();
 
         // Manejadores Ficha Cliente Call Center (dinámico): cada uno implementa IFichaClienteCallCenterManejador.
         // El orden de la cadena es el orden de registro. Añadir un nuevo servicio = registrar aquí.

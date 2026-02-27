@@ -1,5 +1,7 @@
 using System.Text.Json;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Dominio.Repositorios;
 
@@ -17,14 +19,19 @@ public class ServicioClienteRepositorio : IServicioClienteRepositorio
     };
 
     private readonly IConexionExternaGrpcClient _conexionExternaGrpcClient;
+    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Inicializa el repositorio con el cliente gRPC de Conexión Externa
+    /// Inicializa el repositorio con el cliente gRPC de Conexión Externa y el logger.
     /// </summary>
     /// <param name="conexionExternaGrpcClient">Cliente gRPC para Conexión Externa</param>
-    public ServicioClienteRepositorio(IConexionExternaGrpcClient conexionExternaGrpcClient)
+    /// <param name="loggerEventGrid">Logger para excepciones</param>
+    public ServicioClienteRepositorio(
+        IConexionExternaGrpcClient conexionExternaGrpcClient,
+        ILoggerPort loggerEventGrid)
     {
         _conexionExternaGrpcClient = conexionExternaGrpcClient ?? throw new ArgumentNullException(nameof(conexionExternaGrpcClient));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -51,22 +58,10 @@ public class ServicioClienteRepositorio : IServicioClienteRepositorio
                     if (deserializado != null)
                         return deserializado;
                 }
-                catch (JsonException)
+                catch (JsonException ex)
                 {
-                    // Si el externo no devuelve JSON válido, devolver estructura con status false y mensaje
-                    return new ServiciosAsistenciaClienteResponse
-                    {
-                        Status = false,
-                        Data = null,
-                        Error = new ServiciosAsistenciaError
-                        {
-                            Code = -1,
-                            Title = "Error de formato",
-                            Message = "La respuesta del servicio externo no es un JSON válido.",
-                            DebugMessage = respuesta.Contenido.Length > 500 ? respuesta.Contenido[..500] + "..." : respuesta.Contenido
-                        },
-                        Message = "Error al interpretar la respuesta del servicio de asistencia."
-                    };
+                    _loggerEventGrid.Error("La respuesta del servicio externo no es un JSON válido.", ex);
+                    throw new ErrorOperacionException("Error al interpretar la respuesta del servicio de asistencia.", ex);
                 }
             }
 
