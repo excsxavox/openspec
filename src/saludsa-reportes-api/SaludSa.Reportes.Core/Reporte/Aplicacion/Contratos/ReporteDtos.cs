@@ -987,10 +987,6 @@ public record ReporteCuotasCobradasConsultaRequest(
 /// </summary>
 public class ReporteCuotasCobradasItemDto
 {
-    public string? Region { get; set; }                     // REGIÓN (extraída desde DESCRIPCION_JSON)
-    public string? Zona { get; set; }                       // ZONA (extraída desde DESCRIPCION_JSON)
-    public string? Sucursal { get; set; }                  // SUCURSAL (extraída desde DESCRIPCION_JSON)
-
     [System.Text.Json.Serialization.JsonIgnore]
     [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON) - Oculto de la serialización, solo campos separados se envían
