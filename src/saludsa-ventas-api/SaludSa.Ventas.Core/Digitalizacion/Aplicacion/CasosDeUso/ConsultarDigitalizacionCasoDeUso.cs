@@ -84,13 +84,16 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
 
         var (idsGrupoProducto, idsProducto, idsPlan) = await ResolverIdsProductosAsync(solicitud, cancellationToken);
         var estadosAffinity = ResolverEstadosAffinityYLog(solicitud);
-        var soloVentasConDocumentoConNumeroCertificado = ResolverSoloVentasConDocumento(solicitud);
+        var (soloVentasConDocumentoConNumeroCertificado, soloVentasPendientesDigitalizacion, soloVentasDigitalizadas) =
+            ResolverFiltrosDocumentos(solicitud);
 
         var parametros = new ParametrosConsultaDigitalizacion(
             IdCatEstado: null,
             IdsCatEstado: null,
             EstadosAffinity: estadosAffinity,
             SoloVentasConDocumentoConNumeroCertificado: soloVentasConDocumentoConNumeroCertificado,
+            SoloVentasPendientesDigitalizacion: soloVentasPendientesDigitalizacion,
+            SoloVentasDigitalizadas: soloVentasDigitalizadas,
             IdsGrupoProducto: idsGrupoProducto?.Count > 0 ? idsGrupoProducto : null,
             IdsProducto: idsProducto?.Count > 0 ? idsProducto : null,
             IdsPlan: idsPlan?.Count > 0 ? idsPlan : null,
@@ -189,12 +192,22 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         return codigosEstado;
     }
 
-    /// <summary>Indica si filtrar solo ventas con documento digitalizado (DIGITALIZADOS); null = sin filtro.</summary>
-    private static bool? ResolverSoloVentasConDocumento(ConsultarDigitalizacionSolicitud solicitud)
+    /// <summary>
+    /// Resuelve los filtros de documentos según el query param Documentos.
+    /// null/vacío = solo ventas con al menos un certificado; <see cref="FiltroDocumentosDigitalizacion.Pendientes"/> o <see cref="FiltroDocumentosDigitalizacion.Digitalizados"/> según el valor.
+    /// </summary>
+    private static (bool? SoloVentasConDocumentoConNumeroCertificado, bool? SoloVentasPendientesDigitalizacion, bool? SoloVentasDigitalizadas) ResolverFiltrosDocumentos(ConsultarDigitalizacionSolicitud solicitud)
     {
         if (string.IsNullOrWhiteSpace(solicitud.Documentos))
-            return null;
-        return string.Equals(solicitud.Documentos.Trim(), "DIGITALIZADOS", StringComparison.OrdinalIgnoreCase) ? true : null;
+            return (true, null, null); // Sin filtro: todas las ventas con al menos un número certificado
+        if (!Enum.TryParse<FiltroDocumentosDigitalizacion>(solicitud.Documentos.Trim(), ignoreCase: true, out var filtro))
+            return (true, null, null); // Valor no reconocido: comportamiento por defecto
+        return filtro switch
+        {
+            FiltroDocumentosDigitalizacion.Pendientes => (null, true, null),
+            FiltroDocumentosDigitalizacion.Digitalizados => (null, null, true),
+            _ => (true, null, null)
+        };
     }
 
     /// <summary>Extrae IdLugar desde el campo Lugar de la solicitud (un solo valor).</summary>
@@ -282,7 +295,8 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
                 .Where(d => !string.IsNullOrWhiteSpace(d.CodigoDigitalizacion))
                 .Select(d => d.CodigoDigitalizacion!.Trim()));
             var escaneadoFinal = string.IsNullOrWhiteSpace(escaneado) ? string.Empty : escaneado;
-            return venta with { NumeroCertificado = numeroCertificado, CantidadDocumentos = documentos.Count, Escaneado = escaneadoFinal };
+            var cantidadDocumentosDigitalizados = documentos.Count(d => !string.IsNullOrWhiteSpace(d.CodigoDigitalizacion));
+            return venta with { NumeroCertificado = numeroCertificado, CantidadDocumentos = cantidadDocumentosDigitalizados, Escaneado = escaneadoFinal };
         }).ToList();
     }
 
