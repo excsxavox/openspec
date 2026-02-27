@@ -601,6 +601,8 @@ public class ExportService : IExportService
             "agencia" => "Agencia",
             "provincia" => "Provincia",
             "ciudad" => "Ciudad",
+            "vendedores" => "Vendedores",
+            "asesores" => "Asesores",
             _ => FormatearNombrePropiedad(clave)
         };
     }
@@ -631,7 +633,7 @@ public class ExportService : IExportService
         var filtrosExcluidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "fechaDesde", "fechaHasta", "tipoFecha", ClavesFiltros.GRUPO_PRODUCTO, ClavesFiltros.GRUPOS_PRODUCTO, ClavesFiltros.GRUPO_PRODUCTOS,
-            ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", "vendedores", "tipoReporte", "tipoCancelacion",
+            ClavesFiltros.PRODUCTOS, ClavesFiltros.PLAN, ClavesFiltros.PLANES, "sponsors", "tipoReporte", "tipoCancelacion",
             "zonificacion", "zonificaciones", "filtrosDinamicos", "filtrosNombres",
             "estado"  // No mostrar en Excel al descargar: el usuario no quiere ver el filtro Estado en el reporte exportado
         };
