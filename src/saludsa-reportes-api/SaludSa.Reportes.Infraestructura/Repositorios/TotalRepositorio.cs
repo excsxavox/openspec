@@ -103,26 +103,38 @@ public class TotalRepositorio : ITotalRepositorio
         var propsInicio = ObtenerPropsRequestConsulta(request, pagina, tamanoPagina);
         try
         {
+            Console.WriteLine($"[Reporte Totales - DataFabric] Inicio consulta. FechaDesde={request?.FechaDesde}, FechaHasta={request?.FechaHasta}, TipoFecha={request?.TipoFecha}, Pagina={pagina}, TamanoPagina={tamanoPagina}");
+
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            Console.WriteLine("[Reporte Totales - DataFabric] DbContext creado correctamente.");
 
             var (fechaDesde, fechaHastaExclusiva) = ConvertirFechas(request.FechaDesde, request.FechaHasta);
+            Console.WriteLine($"[Reporte Totales - DataFabric] Fechas convertidas: fechaDesde={fechaDesde?.ToString("O") ?? "null"}, fechaHastaExclusiva={fechaHastaExclusiva:O}");
 
             // Construir consulta de conteo directamente desde HechosContratos para evitar problemas de traducción
             var queryHechosParaContar = context.HechosContratos.AsNoTracking();
             queryHechosParaContar = AplicarFiltroFechaHechos(queryHechosParaContar, request.TipoFecha, fechaDesde, fechaHastaExclusiva, context);
             queryHechosParaContar = AplicarTodosLosFiltrosHechos(queryHechosParaContar, request);
             var totalRegistros = await ContarRegistrosHechos(queryHechosParaContar, cancellationToken);
+            Console.WriteLine($"[Reporte Totales - DataFabric] Conteo (totalRegistros): {totalRegistros}");
 
             // Construir consulta completa con JOINs para los datos
             var queryBase = ConstruirQueryBaseConJoins(context);
             queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
             queryBase = AplicarTodosLosFiltros(queryBase, request);
             var datos = await ObtenerDatosPaginados(queryBase, pagina, tamanoPagina, cancellationToken);
+            Console.WriteLine($"[Reporte Totales - DataFabric] Datos obtenidos: {datos?.Count ?? 0} registros para la página solicitada.");
 
             return (datos ?? new List<ReporteTotalItemDto>(), totalRegistros);
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[Reporte Totales - DataFabric] ERROR: {ex.Message}");
+            Console.WriteLine($"[Reporte Totales - DataFabric] StackTrace: {ex.StackTrace}");
+            if (ex.InnerException != null)
+                Console.WriteLine($"[Reporte Totales - DataFabric] InnerException: {ex.InnerException.Message}");
+            if (ex.Message.Contains("String", StringComparison.OrdinalIgnoreCase) && ex.Message.Contains("Int16", StringComparison.OrdinalIgnoreCase))
+                Console.WriteLine("[Reporte Totales - DataFabric] CAUSA PROBABLE: columnas NACIONALIDAD_TITULAR y/o ESTADO_DIGITALIZACION son varchar en Fabric pero están mapeadas a short? en HechoContrato. Agregar value converter en ReportesDbContext.");
             var propsError = new Dictionary<string, string>(propsInicio ?? new Dictionary<string, string>()) { ["Mensaje"] = ex.Message };
             _loggerEventGrid.Error("Error al consultar totales - Reporte Total", ex, propsError);
             throw new InvalidOperationException("Error al consultar totales. Ver excepción interna para más detalles.", ex);
