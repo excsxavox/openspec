@@ -1,3 +1,6 @@
+using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.ConexionExterna;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Dominio.Repositorios;
 
@@ -5,18 +8,51 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 
 /// <summary>
 /// Implementación del repositorio de controles de calidad por cliente.
-/// Por defecto retorna lista vacía; puede extenderse con BD o servicio externo.
+/// Obtiene IdAffinity del cliente en BD y consulta vía gRPC a Conexión Externa (CustomerSupport qualityControl).
 /// </summary>
 public class ControlCalidadClienteRepositorio : IControlCalidadClienteRepositorio
 {
+    private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly IConexionExternaGrpcClient _conexionExternaGrpcClient;
+
     /// <summary>
-    /// Obtiene los controles de calidad de un cliente
+    /// Inicializa el repositorio con el repositorio de clientes y el cliente gRPC de Conexión Externa.
     /// </summary>
-    public Task<List<ControlCalidadClienteDto>> ConsultarPorIdClienteAsync(
+    public ControlCalidadClienteRepositorio(
+        IClienteRepositorio clienteRepositorio,
+        IConexionExternaGrpcClient conexionExternaGrpcClient)
+    {
+        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _conexionExternaGrpcClient = conexionExternaGrpcClient ?? throw new ArgumentNullException(nameof(conexionExternaGrpcClient));
+    }
+
+    /// <summary>
+    /// Obtiene los controles de calidad de un cliente. Resuelve IdAffinity desde idCliente y llama a CustomerSupport vía gRPC.
+    /// </summary>
+    public async Task<List<ControlCalidadClienteDto>> ConsultarPorIdClienteAsync(
         Guid idCliente,
         CancellationToken cancellationToken = default)
     {
-        // TODO: Implementar consulta a BD o servicio externo cuando exista la fuente de datos
-        return Task.FromResult(new List<ControlCalidadClienteDto>());
+        var cliente = await _clienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
+        if (cliente == null || !cliente.IdAffinity.HasValue)
+            return new List<ControlCalidadClienteDto>();
+
+        var idAffinity = cliente.IdAffinity.Value.ToString();
+        var respuesta = await _conexionExternaGrpcClient.ObtenerControlCalidadCustomerSupportAsync(idAffinity, cancellationToken);
+        var lista = respuesta?.Registros?.ToList() ?? new List<ControlCalidadCustomerSupportDto>();
+        return lista.Select(r => MapToControlCalidadClienteDto(idCliente, r)).ToList();
+    }
+
+    private static ControlCalidadClienteDto MapToControlCalidadClienteDto(Guid idCliente, ControlCalidadCustomerSupportDto r)
+    {
+        var id = Guid.CreateFromName("ControlCalidad-" + (r.Title ?? "") + (r.EntryDate ?? ""));
+        var fechaEvaluacion = DateTime.TryParse(r.EntryDate, out var f) ? f : (DateTime?)null;
+        var descripcion = string.IsNullOrWhiteSpace(r.Observation) ? r.Title : r.Observation;
+        return new ControlCalidadClienteDto(
+            Id: id,
+            IdCliente: idCliente,
+            Descripcion: string.IsNullOrWhiteSpace(descripcion) ? null : descripcion,
+            Estado: null,
+            FechaEvaluacion: fechaEvaluacion);
     }
 }
