@@ -58,4 +58,16 @@ public interface IConexionExternaGrpcClient
     Task<GenerarRequerimientoResponse> GenerarRequerimientoAsync(
         GenerarRequerimientoRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los servicios de asistencia por cliente y compañía desde CustomerSupport API (getAssistanceServicesByClientCompany)
+    /// </summary>
+    /// <param name="clientIdentification">Identificación del cliente</param>
+    /// <param name="assistanceCompanyId">ID de la compañía de asistencia</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta gRPC con exito, mensaje y contenido (cuerpo de la respuesta externa)</returns>
+    Task<ObtenerServiciosAsistenciaPorClienteCompaniaResponse> ObtenerServiciosAsistenciaPorClienteCompaniaAsync(
+        string clientIdentification,
+        string assistanceCompanyId,
+        CancellationToken cancellationToken = default);
 }

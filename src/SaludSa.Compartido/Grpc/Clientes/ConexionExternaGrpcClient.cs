@@ -232,4 +232,47 @@ public class ConexionExternaGrpcClient : IConexionExternaGrpcClient
             throw new ErrorOperacionException("Error inesperado al generar requerimiento desde Conexion Externa.", ex);
         }
     }
+
+    /// <inheritdoc />
+    public async Task<ObtenerServiciosAsistenciaPorClienteCompaniaResponse> ObtenerServiciosAsistenciaPorClienteCompaniaAsync(
+        string clientIdentification,
+        string assistanceCompanyId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerServiciosAsistenciaPorClienteCompaniaRequest
+            {
+                ClientIdentification = clientIdentification,
+                AssistanceCompanyId = assistanceCompanyId
+            };
+
+            return await _cliente.ObtenerServiciosAsistenciaPorClienteCompaniaAsync(request, cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener servicios de asistencia por cliente y compañía",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "ClientIdentification", clientIdentification },
+                    { "AssistanceCompanyId", assistanceCompanyId },
+                    { CLAVE_LOG_STATUS, ex.StatusCode.ToString() }
+                });
+            throw new ErrorOperacionException("Error al obtener servicios de asistencia desde Conexion Externa (gRPC).", ex);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener servicios de asistencia desde gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "ClientIdentification", clientIdentification },
+                    { "AssistanceCompanyId", assistanceCompanyId }
+                });
+            throw new ErrorOperacionException("Error inesperado al obtener servicios de asistencia desde Conexion Externa.", ex);
+        }
+    }
 }

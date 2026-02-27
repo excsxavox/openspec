@@ -10,6 +10,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
+using SaludSa.Ventas.Core.GestionFichaCliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
@@ -350,6 +351,12 @@ public static class InyeccionDependencias
 
         // Repositorios de Zonificación de Venta
         services.AddScoped<IZonificacionVentaRepositorio, Repositorios.ZonificacionVentaRepositorio>();
+
+        // Repositorios de Gestión Ficha Cliente
+        services.AddScoped<IControlCalidadClienteRepositorio, Repositorios.ControlCalidadClienteRepositorio>();
+        services.AddScoped<ICancelacionesClienteRepositorio, Repositorios.CancelacionesClienteRepositorio>();
+        services.AddScoped<IServicioClienteRepositorio, Repositorios.ServicioClienteRepositorio>();
+        services.AddScoped<ISiniestrosClienteRepositorio, Repositorios.SiniestrosClienteRepositorio>();
 
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();

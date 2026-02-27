@@ -31,6 +31,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     private readonly IGenerarRequerimientoAffinityCasoDeUso _generarRequerimientoCasoDeUso;
     private readonly IObtenerCancelacionesCustomerSupportCasoDeUso _obtenerCancelacionesCustomerSupportCasoDeUso;
     private readonly IObtenerNombreArchivoDigitalizacionCasoDeUso _obtenerNombreArchivoDigitalizacionCasoDeUso;
+    private readonly IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso _obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso;
     private readonly ILoggerPort _logger;
 
     private static readonly JsonSerializerOptions OpcionesJsonDigitalizacion = new()
@@ -48,6 +49,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         IGenerarRequerimientoAffinityCasoDeUso generarRequerimientoCasoDeUso,
         IObtenerCancelacionesCustomerSupportCasoDeUso obtenerCancelacionesCustomerSupportCasoDeUso,
         IObtenerNombreArchivoDigitalizacionCasoDeUso obtenerNombreArchivoDigitalizacionCasoDeUso,
+        IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso,
         ILoggerPort logger)
     {
         _obtenerDependientesCasoDeUso = obtenerDependientesCasoDeUso ??
@@ -62,6 +64,8 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
             throw new ArgumentNullException(nameof(obtenerCancelacionesCustomerSupportCasoDeUso));
         _obtenerNombreArchivoDigitalizacionCasoDeUso = obtenerNombreArchivoDigitalizacionCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerNombreArchivoDigitalizacionCasoDeUso));
+        _obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso = obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -367,6 +371,50 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                     { CLAVE_LOG_CLIENT_ID, request.ClientId }
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener cancelaciones: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene los servicios de asistencia por cliente y compañía desde CustomerSupport API (getAssistanceServicesByClientCompany)
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerServiciosAsistenciaPorClienteCompaniaResponse> ObtenerServiciosAsistenciaPorClienteCompania(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerServiciosAsistenciaPorClienteCompaniaRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.ClientIdentification) || string.IsNullOrWhiteSpace(request.AssistanceCompanyId))
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerServiciosAsistenciaPorClienteCompaniaResponse
+                {
+                    Exito = false,
+                    Mensaje = "client_identification y assistance_company_id son requeridos",
+                    Contenido = string.Empty
+                };
+            }
+
+            var resultado = await _obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.EjecutarAsync(
+                (request.ClientIdentification, request.AssistanceCompanyId),
+                context.CancellationToken);
+
+            return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerServiciosAsistenciaPorClienteCompaniaResponse
+            {
+                Exito = resultado.Exito,
+                Mensaje = resultado.Mensaje,
+                Contenido = resultado.Contenido ?? string.Empty
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC ObtenerServiciosAsistenciaPorClienteCompania",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "ClientIdentification", request.ClientIdentification },
+                    { "AssistanceCompanyId", request.AssistanceCompanyId }
+                });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener servicios de asistencia: {ex.Message}"));
         }
     }
 

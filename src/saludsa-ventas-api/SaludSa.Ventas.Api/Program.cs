@@ -154,7 +154,10 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
-    
+
+    // Evitar conflicto de schemaId cuando existen varios tipos con el mismo nombre (ej. ZonificacionVentaDto en distintos namespaces)
+    c.CustomSchemaIds(type => type.FullName?.Replace("+", ".") ?? type.Name);
+
     // Configurar autenticación JWT Bearer en Swagger
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {

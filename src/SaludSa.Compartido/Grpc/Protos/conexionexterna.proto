@@ -23,6 +23,9 @@ service ConexionExternaGrpc {
 
   // Obtiene el nombre de archivo de digitalización por contract_id (API getFileName)
   rpc ObtenerNombreArchivoDigitalizacion (ObtenerNombreArchivoDigitalizacionRequest) returns (ObtenerNombreArchivoDigitalizacionResponse);
+
+  // Obtiene los servicios de asistencia por cliente y compañía desde CustomerSupport API (getAssistanceServicesByClientCompany)
+  rpc ObtenerServiciosAsistenciaPorClienteCompania (ObtenerServiciosAsistenciaPorClienteCompaniaRequest) returns (ObtenerServiciosAsistenciaPorClienteCompaniaResponse);
 }
 
 // Solicitud para obtener dependientes
@@ -165,4 +168,17 @@ message ObtenerNombreArchivoDigitalizacionResponse {
   bool exito = 1;
   string mensaje = 2;
   string nombre_archivo = 3;
+}
+
+// Solicitud para obtener servicios de asistencia por cliente y compañía (CustomerSupport getAssistanceServicesByClientCompany)
+message ObtenerServiciosAsistenciaPorClienteCompaniaRequest {
+  string client_identification = 1;
+  string assistance_company_id = 2;
+}
+
+// Respuesta con el contenido devuelto por getAssistanceServicesByClientCompany (text/plain o JSON)
+message ObtenerServiciosAsistenciaPorClienteCompaniaResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  string contenido = 3;
 }
