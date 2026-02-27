@@ -13,7 +13,7 @@ namespace Reportes.Aplicacion.CasosUso;
 public class ConsultarSiniestrosCasoDeUso
 {
     private const int LongitudIdentificacionTitular = 10;
-    private const string MensajeErrorLongitudIdentificacionTitular = "La identificación del titular debe tener exactamente 10 caracteres.";
+    private const string MensajeErrorLongitudIdentificacionTitular = "La identificación del titular debe tener 10 o 13 caracteres.";
     private const string MensajeErrorIdentificacionTitularNoNumerica = "La identificación del titular debe ser numérica.";
     private const string MensajeErrorConsultarReporteSiniestros = "Error al consultar el reporte de siniestros";
 
@@ -112,7 +112,7 @@ public class ConsultarSiniestrosCasoDeUso
         if (string.IsNullOrWhiteSpace(identificacionTitular))
             return;
 
-        if (identificacionTitular.Length != LongitudIdentificacionTitular)
+        if (identificacionTitular.Length != LongitudIdentificacionTitular && identificacionTitular.Length != 13)
         {
             throw new ArgumentException(MensajeErrorLongitudIdentificacionTitular);
         }

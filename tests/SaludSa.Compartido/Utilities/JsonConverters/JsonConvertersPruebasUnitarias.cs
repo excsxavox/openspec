@@ -4,7 +4,8 @@ using SaludSa.Compartido.Utilities.JsonConverters;
 namespace SaludSa.Compartido.PruebasUnitarias.Utilities.JsonConverters;
 
 /// <summary>
-/// Pruebas unitarias para <see cref="DateTimeJsonConverter"/>, <see cref="NullableDateTimeJsonConverter"/> y <see cref="DateOnlyStringConverter"/>.
+/// Pruebas unitarias para <see cref="DateTimeJsonConverter"/>, <see cref="NullableDateTimeJsonConverter"/>,
+/// <see cref="DateOnlyStringConverter"/> y <see cref="IntOrDoubleJsonConverter"/>.
 /// </summary>
 public class JsonConvertersPruebasUnitarias
 {
@@ -149,6 +150,74 @@ public class JsonConvertersPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Equal(2026, resultado.Value.Year);
         Assert.Equal(2, resultado.Value.Month);
+    }
+
+    #endregion
+
+    #region IntOrDoubleJsonConverter
+
+    [Fact]
+    public void IntOrDoubleJsonConverter_Read_ConNumeroInt32_DeberiaRetornarValor()
+    {
+        var options = new JsonSerializerOptions { Converters = { new IntOrDoubleJsonConverter() } };
+        var resultado = JsonSerializer.Deserialize<int>("42", options);
+        Assert.Equal(42, resultado);
+    }
+
+    [Fact]
+    public void IntOrDoubleJsonConverter_Read_ConNumeroLongDentroDeRangoInt_DeberiaConvertirAInt()
+    {
+        var options = new JsonSerializerOptions { Converters = { new IntOrDoubleJsonConverter() } };
+        var resultado = JsonSerializer.Deserialize<int>("2147483647", options);
+        Assert.Equal(int.MaxValue, resultado);
+    }
+
+    [Fact]
+    public void IntOrDoubleJsonConverter_Read_ConNumeroDouble_DeberiaTruncarAInt()
+    {
+        var options = new JsonSerializerOptions { Converters = { new IntOrDoubleJsonConverter() } };
+        var resultado = JsonSerializer.Deserialize<int>("3.7", options);
+        Assert.Equal(3, resultado);
+    }
+
+    [Fact]
+    public void IntOrDoubleJsonConverter_Read_ConStringNumerico_DeberiaParsear()
+    {
+        var options = new JsonSerializerOptions { Converters = { new IntOrDoubleJsonConverter() } };
+        var resultado = JsonSerializer.Deserialize<int>("\"21\"", options);
+        Assert.Equal(21, resultado);
+    }
+
+    [Fact]
+    public void IntOrDoubleJsonConverter_Read_ConNull_DeberiaRetornarCero()
+    {
+        var options = new JsonSerializerOptions { Converters = { new IntOrDoubleJsonConverter() } };
+        var resultado = JsonSerializer.Deserialize<int>("null", options);
+        Assert.Equal(0, resultado);
+    }
+
+    [Fact]
+    public void IntOrDoubleJsonConverter_Read_ConStringVacio_DeberiaRetornarCero()
+    {
+        var options = new JsonSerializerOptions { Converters = { new IntOrDoubleJsonConverter() } };
+        var resultado = JsonSerializer.Deserialize<int>("\"\"", options);
+        Assert.Equal(0, resultado);
+    }
+
+    [Fact]
+    public void IntOrDoubleJsonConverter_Read_ConStringNoNumerico_DeberiaRetornarCero()
+    {
+        var options = new JsonSerializerOptions { Converters = { new IntOrDoubleJsonConverter() } };
+        var resultado = JsonSerializer.Deserialize<int>("\"abc\"", options);
+        Assert.Equal(0, resultado);
+    }
+
+    [Fact]
+    public void IntOrDoubleJsonConverter_Write_DeberiaEscribirNumero()
+    {
+        var options = new JsonSerializerOptions { Converters = { new IntOrDoubleJsonConverter() } };
+        var json = JsonSerializer.Serialize(100, options);
+        Assert.Equal("100", json);
     }
 
     #endregion

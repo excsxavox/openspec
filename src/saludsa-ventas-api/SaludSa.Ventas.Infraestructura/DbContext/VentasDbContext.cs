@@ -86,7 +86,7 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         public DbSet<MetodoPagoCliente> MetodosPagoClientes { get; set; }
 
         // Implementación de IVentasUnidadTrabajo
-        public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+        public virtual Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
         {
             return Database.BeginTransactionAsync(cancellationToken);
         }

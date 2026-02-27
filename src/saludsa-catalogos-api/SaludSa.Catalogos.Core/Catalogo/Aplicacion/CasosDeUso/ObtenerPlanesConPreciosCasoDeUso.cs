@@ -29,6 +29,12 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     private const string CATALOGO_PLANES = "planes";
     private const string PRODUCT_GROUP_ID = "product_group_id";
 
+    /// <summary>
+    /// Inicializa una nueva instancia del caso de uso de planes con precios.
+    /// </summary>
+    /// <param name="cache">Servicio de caché para catálogos (Affinity).</param>
+    /// <param name="affinityCliente">Cliente para obtener datos desde Affinity.</param>
+    /// <param name="loggerEventGrid">Logger para registro de eventos y errores.</param>
     public ObtenerPlanesConPreciosCasoDeUso(
         IServicioCache cache,
         IServicioAffinityCliente affinityCliente,
@@ -39,6 +45,12 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
+    /// <summary>
+    /// Ejecuta la obtención de planes con precios para el sponsor y filtros indicados.
+    /// </summary>
+    /// <param name="request">Solicitud con IdSponsor, grupos de producto, periodicidad y tipo de identificación.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Resultado con grupos de producto y planes agrupados por cobertura y periodicidad.</returns>
     public async Task<ObtenerPlanesConPreciosResultado> EjecutarAsync(
         ObtenerPlanesConPreciosRequest request,
         CancellationToken cancellationToken = default)
@@ -62,6 +74,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
     }
 
+    /// <summary>
+    /// Procesa el JSON de planes, aplica filtros de grupos y tipo de identificación, y construye el resultado exitoso o error.
+    /// </summary>
     private async Task<ObtenerPlanesConPreciosResultado?> ProcesarPlanesYValidar(
         ObtenerPlanesConPreciosRequest request,
         string jsonPlanes,
@@ -88,6 +103,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return await ConstruirResultadoExitosoAsync(request, validacionSponsor, planesAgrupados, idGruposProducto, cancellationToken);
     }
 
+    /// <summary>
+    /// Obtiene grupos de producto (caché o desde planes), calcula periodicidades y crea el resultado exitoso.
+    /// </summary>
     private async Task<ObtenerPlanesConPreciosResultado> ConstruirResultadoExitosoAsync(
         ObtenerPlanesConPreciosRequest request,
         (bool esValido, string mensaje, string? nombreSponsor) validacionSponsor,
@@ -106,6 +124,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return CrearResultadoExitoso(request, validacionSponsor, gruposProducto, planesAgrupados, idGruposProducto, periodicidadesDisponibles);
     }
 
+    /// <summary>
+    /// Crea un resultado de error a partir de una excepción no controlada.
+    /// </summary>
     private static ObtenerPlanesConPreciosResultado ManejarError(Exception ex)
     {
         return new ObtenerPlanesConPreciosResultado(
@@ -115,6 +136,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         );
     }
 
+    /// <summary>
+    /// Obtiene el JSON de planes desde caché; si no existe, lo solicita a Affinity y lo guarda en caché.
+    /// </summary>
     private async Task<string?> ObtenerPlanesDesdeCacheAsync(long sponsorId, CancellationToken cancellationToken)
     {
         var clavePlanes = $"affinity:catalogos:planes:sponsor_id={sponsorId}";
@@ -132,6 +156,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return await ObtenerPlanesDesdeAffinityAsync(sponsorId, clavePlanes, cancellationToken);
     }
 
+    /// <summary>
+    /// Indica si el JSON de planes representa un array vacío o null (valor devuelto por Redis).
+    /// </summary>
     private static bool EsArrayVacioEnRedis(string? jsonPlanes)
     {
         if (string.IsNullOrEmpty(jsonPlanes))
@@ -141,6 +168,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return esArrayVacio;
     }
 
+    /// <summary>
+    /// Obtiene el catálogo de planes desde Affinity y lo guarda en caché si la respuesta es válida.
+    /// </summary>
     private async Task<string?> ObtenerPlanesDesdeAffinityAsync(long sponsorId, string clavePlanes, CancellationToken cancellationToken)
     {
         try
@@ -166,12 +196,18 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
+    /// <summary>
+    /// Guarda el JSON de planes en caché con TTL de 30 minutos.
+    /// </summary>
     private async Task GuardarPlanesEnCacheAsync(string clavePlanes, string jsonPlanes, CancellationToken cancellationToken)
     {
         var ttl = TimeSpan.FromMinutes(30);
         await _cache.GuardarAsync(clavePlanes, jsonPlanes, ttl, cancellationToken);
     }
 
+    /// <summary>
+    /// Determina los IDs de grupos de producto a usar (request, filtro por tipo identificación o todos) y si se debe aplicar filtro de tipo de identificación.
+    /// </summary>
     private async Task<(List<long> grupos, bool usarFiltroTipoIdentificacion)> ProcesarFiltrosYGruposAsync(string jsonPlanes, ObtenerPlanesConPreciosRequest request)
     {
         var jsonElement = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
@@ -221,6 +257,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return (idGruposProducto, false);
     }
 
+    /// <summary>
+    /// Crea un resultado de error con el mensaje indicado.
+    /// </summary>
     private static ObtenerPlanesConPreciosResultado CrearResultadoError(string mensaje)
     {
         return new ObtenerPlanesConPreciosResultado(
@@ -229,6 +268,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         );
     }
 
+    /// <summary>
+    /// Construye el resultado exitoso con la respuesta de grupos, planes agrupados y periodicidades.
+    /// </summary>
     private static ObtenerPlanesConPreciosResultado CrearResultadoExitoso(
         ObtenerPlanesConPreciosRequest request,
         (bool esValido, string mensaje, string? nombreSponsor) validacionSponsor,
@@ -241,6 +283,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return new ObtenerPlanesConPreciosResultado(Exitoso: true, Data: respuesta);
     }
 
+    /// <summary>
+    /// Crea el DTO de respuesta exitosa con todos los datos calculados.
+    /// </summary>
     private static ObtenerPlanesConPreciosResponse CrearRespuestaExitoso(
         ObtenerPlanesConPreciosRequest request,
         (bool esValido, string mensaje, string? nombreSponsor) validacionSponsor,
@@ -262,7 +307,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     }
 
     /// <summary>
-    /// Extrae los IDs de grupos de productos de los planes que coinciden con el tipo de identificación
+    /// Extrae el array de planes desde un JsonElement: array directo, propiedad "datos" o propiedad "data".
     /// </summary>
     private static JsonElement ExtraerArrayDeJson(JsonElement jsonElement)
     {
@@ -291,6 +336,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return jsonElement;
     }
 
+    /// <summary>
+    /// Extrae los IDs de grupos de productos de los planes que coinciden con el tipo de identificación y opcionalmente solo activos.
+    /// </summary>
     private List<long> ExtraerGruposDePlanesFiltrados(JsonElement planesArray, int tipoIdentificacion, bool soloActivos)
     {
         var grupos = new HashSet<long>();
@@ -317,6 +365,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return grupos.ToList();
     }
 
+    /// <summary>
+    /// Valida si el plan es activo, cumple el filtro de tipo de identificación y tiene product_group_id; devuelve el grupoId si es válido.
+    /// </summary>
     private static bool EsPlanValidoParaExtraccion(JsonElement plan, string tipoIdentificacionStr, bool soloActivos, out long? grupoId)
     {
         grupoId = null;
@@ -391,11 +442,17 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
     }
 
+    /// <summary>
+    /// Ordena los grupos de producto por Orden y luego por Nombre.
+    /// </summary>
     private static List<GrupoProductoConPlanesDto> OrdenarGrupos(List<GrupoProductoConPlanesDto> grupos)
     {
         return grupos.OrderBy(g => g.Orden).ThenBy(g => g.Nombre).ToList();
     }
 
+    /// <summary>
+    /// Obtiene los grupos de producto desde la clave de caché de grupos-producto para el sponsor.
+    /// </summary>
     private async Task<List<GrupoProductoConPlanesDto>> ObtenerGruposDesdeCacheAsync(
         long sponsorId,
         List<long> idGrupos,
@@ -422,6 +479,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return new List<GrupoProductoConPlanesDto>();
     }
 
+    /// <summary>
+    /// Obtiene grupos de producto construyéndolos desde el JSON de planes (fallback cuando no hay caché de grupos).
+    /// </summary>
     private async Task<List<GrupoProductoConPlanesDto>> ObtenerGruposDesdePlanesAsync(
         long sponsorId,
         List<long> idGrupos,
@@ -462,6 +522,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return grupos;
     }
 
+    /// <summary>
+    /// Procesa un elemento de grupo del JSON: valida ID, extrae metadata y crea el DTO del grupo.
+    /// </summary>
     private GrupoProductoConPlanesDto? ProcesarGrupoIndividual(JsonElement grupo, List<long> idGrupos)
     {
         try
@@ -479,6 +542,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
     }
 
+    /// <summary>
+    /// Valida que el grupo tenga propiedad "id" y que esté incluido en la lista de IDs solicitados.
+    /// </summary>
     private static bool ValidarYExtraerIdGrupo(JsonElement grupo, List<long> idGrupos, out long? id)
     {
         id = null;
@@ -490,6 +556,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return id.HasValue && idGrupos.Contains(id.Value);
     }
 
+    /// <summary>
+    /// Extrae tipoProducto y requiereDigitalizacion desde la propiedad "metadata" del grupo.
+    /// </summary>
     private static GrupoProductoMetadataDto? ExtraerMetadataGrupo(JsonElement grupo)
     {
         if (!grupo.TryGetProperty("metadata", out var metadataProp) || metadataProp.ValueKind != JsonValueKind.Object)
@@ -507,6 +576,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return new GrupoProductoMetadataDto(tipoProducto, requiereDigitalizacion);
     }
 
+    /// <summary>
+    /// Crea un DTO de grupo de producto desde el JsonElement del grupo y la metadata.
+    /// </summary>
     private static GrupoProductoConPlanesDto CrearGrupoProductoDto(JsonElement grupo, long id, GrupoProductoMetadataDto? metadata)
     {
         return new GrupoProductoConPlanesDto(
@@ -554,6 +626,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return gruposDict.Values.ToList();
     }
 
+    /// <summary>
+    /// Valida que el plan esté activo (si aplica), tenga product_group_id y que el grupo esté en la lista solicitada.
+    /// </summary>
     private static bool ValidarPlanParaExtraccionGrupo(JsonElement plan, List<long> idGrupos, bool soloActivos, out long? grupoId)
     {
         grupoId = null;
@@ -568,6 +643,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return grupoId.HasValue && idGrupos.Contains(grupoId.Value);
     }
 
+    /// <summary>
+    /// Crea un DTO de grupo de producto a partir de un plan (fallback cuando no hay caché de grupos).
+    /// </summary>
     private static GrupoProductoConPlanesDto CrearGrupoDesdePlan(JsonElement plan, long grupoId)
     {
         var metadata = ExtraerMetadataDesdePlan(plan);
@@ -586,17 +664,31 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         );
     }
 
+    /// <summary>
+    /// Extrae tipoProducto y requiereDigitalizacion (is_digitalization_required) del plan.
+    /// </summary>
     private static GrupoProductoMetadataDto ExtraerMetadataDesdePlan(JsonElement plan)
     {
         string? tipoProducto = ObtenerPropiedad(plan, PLAN_PRODUCT_TYPE_NAME);
-        bool? requiereDigitalizacion = null;
-        
-        if (plan.TryGetProperty("is_digitalization_required", out var digitProp))
-            requiereDigitalizacion = digitProp.ValueKind == JsonValueKind.True;
-
+        bool? requiereDigitalizacion = ObtenerRequiereDigitalizacion(plan);
         return new GrupoProductoMetadataDto(tipoProducto, requiereDigitalizacion);
     }
 
+    /// <summary>
+    /// Obtiene el valor de is_digitalization_required del plan (true, false o null si no está presente).
+    /// </summary>
+    private static bool? ObtenerRequiereDigitalizacion(JsonElement plan)
+    {
+        if (!plan.TryGetProperty("is_digitalization_required", out var digitProp))
+            return null;
+        if (digitProp.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            return digitProp.GetBoolean();
+        return null;
+    }
+
+    /// <summary>
+    /// Determina el tipo de cliente (NATURAL o JURIDICO) según plan_product_type_name (PERSONA = NATURAL).
+    /// </summary>
     private static string DeterminarTipoClienteDesdePlan(JsonElement plan)
     {
         var tipoProducto = ObtenerPropiedad(plan, PLAN_PRODUCT_TYPE_NAME);
@@ -605,6 +697,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             : "JURIDICO";
     }
 
+    /// <summary>
+    /// Deserializa el JSON de planes, los procesa por grupo/periodicidad/cobertura y devuelve la lista de PlanAgrupadoDto ordenada.
+    /// </summary>
     private List<PlanAgrupadoDto> ProcesarYAgruparPlanes(
         string jsonPlanes,
         List<long> idGruposProducto,
@@ -633,6 +728,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
     }
 
+    /// <summary>
+    /// Recorre el array de planes y va acumulando precios en builders por producto (clave producto_nombre).
+    /// </summary>
     private Dictionary<string, PlanAgrupadoBuilder> ProcesarPlanesArray(
         JsonElement planesArray,
         List<long> idGruposProducto,
@@ -657,6 +755,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return planesAgrupados;
     }
 
+    /// <summary>
+    /// Construye cada PlanAgrupadoDto desde los builders y ordena por GrupoProductoId, ProductoId y NombrePlan.
+    /// </summary>
     private static List<PlanAgrupadoDto> ConstruirYOrdenarPlanes(Dictionary<string, PlanAgrupadoBuilder> planesAgrupados)
     {
         return planesAgrupados.Values
@@ -667,6 +768,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             .ToList();
     }
 
+    /// <summary>
+    /// Valida un plan, extrae su información, obtiene o crea el builder y agrega el detalle de precio según tipo de cobertura y periodicidad.
+    /// </summary>
     private static void ProcesarPlanIndividual(
         JsonElement plan,
         Dictionary<string, PlanAgrupadoBuilder> planesAgrupados,
@@ -698,6 +802,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
     }
 
+    /// <summary>
+    /// Valida que el plan esté activo (si aplica) y cumpla el filtro de tipo de identificación.
+    /// </summary>
     private static bool ValidarPlanBasico(JsonElement plan, string? tipoIdentificacionStr, bool soloActivos)
     {
         if (soloActivos && !EsPlanActivo(plan))
@@ -709,6 +816,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return true;
     }
 
+    /// <summary>
+    /// Valida que el plan tenga product_group_id y que esté en la lista de grupos solicitados; devuelve el grupoId.
+    /// </summary>
     private static bool ValidarGrupoProducto(JsonElement plan, List<long> idGruposProducto, out long? grupoId)
     {
         grupoId = null;
@@ -723,6 +833,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return true;
     }
 
+    /// <summary>
+    /// Obtiene periodicity_name del plan y valida que coincida con el filtro de periodicidad si existe.
+    /// </summary>
     private static bool ValidarPeriodicidad(JsonElement plan, string? periodicidadFiltro, out string? periodicidad)
     {
         periodicidad = ObtenerPropiedad(plan, "periodicity_name")?.ToUpperInvariant();
@@ -737,6 +850,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return true;
     }
 
+    /// <summary>
+    /// Obtiene el builder existente por clave (productoId_nombre) o crea uno nuevo con los datos del plan.
+    /// </summary>
     private static PlanAgrupadoBuilder ObtenerOCrearBuilder(
         JsonElement plan,
         Dictionary<string, PlanAgrupadoBuilder> planesAgrupados,
@@ -757,6 +873,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 NombreGrupoProducto = ObtenerPropiedad(plan, "product_group_name"),
                 TipoCliente = planInfo.TipoCliente,
                 TipoProducto = planInfo.TipoProducto,
+                RequiereDigitalizacion = ObtenerRequiereDigitalizacion(plan),
                 Coverages = planInfo.Coverages,
                 AssistanceServices = planInfo.AssistanceServices
             };
@@ -766,6 +883,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return builder;
     }
 
+    /// <summary>
+    /// Crea el DTO de detalle de precio para una periodicidad a partir de la información interna del plan.
+    /// </summary>
     private static DetallePrecioPlanDto CrearDetallePrecio(PlanInfoInterno planInfo, string periodicidad)
     {
         return new DetallePrecioPlanDto(
@@ -782,6 +902,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         );
     }
 
+    /// <summary>
+    /// Comprueba si el plan incluye el tipo de identificación en allowed_identification_types (lista separada por comas).
+    /// </summary>
     private static bool CumpleFiltroTipoIdentificacion(JsonElement plan, string tipoIdentificacionStr)
     {
         if (!plan.TryGetProperty("allowed_identification_types", out var allowedTypesProp))
@@ -795,6 +918,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return tiposPermitidos.Contains(tipoIdentificacionStr);
     }
 
+    /// <summary>
+    /// Valida plan_id y product_id del plan y construye la estructura interna PlanInfoInterno con todos los campos.
+    /// </summary>
     private static PlanInfoInterno? ExtraerInformacionPlan(JsonElement plan)
     {
         var ids = ValidarYExtraerIds(plan);
@@ -804,6 +930,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return CrearPlanInfoInterno(plan, ids.Value);
     }
 
+    /// <summary>
+    /// Crea la instancia de PlanInfoInterno con datos básicos, edad y servicios extraídos del plan.
+    /// </summary>
     private static PlanInfoInterno CrearPlanInfoInterno(JsonElement plan, (long PlanId, long ProductoId) ids)
     {
         var propiedadesBasicas = ExtraerPropiedadesBasicas(plan);
@@ -831,6 +960,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         };
     }
 
+    /// <summary>
+    /// Extrae del plan las propiedades básicas: nombres, códigos, precio, periodicidad y tipo de cliente/producto.
+    /// </summary>
     private static (string? NombrePlan, string? CodigoPlan, string? NombreProducto, string? NombreComercialProducto, string? CodigoProducto, decimal Precio, int PeriodicidadId, string? TipoCliente, string? TipoProducto) ExtraerPropiedadesBasicas(JsonElement plan)
     {
         return (
@@ -846,6 +978,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         );
     }
 
+    /// <summary>
+    /// Extrae las edades mínima/máxima de ingreso y máxima de permanencia del plan.
+    /// </summary>
     private static (int? EdadMinimaIngreso, int? EdadMaximaIngreso, int? EdadMaximaPermanencia) ExtraerPropiedadesEdad(JsonElement plan)
     {
         return (
@@ -855,6 +990,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         );
     }
 
+    /// <summary>
+    /// Extrae las URLs o datos de coverages y assistance_services del plan.
+    /// </summary>
     private static (string? Coverages, string? AssistanceServices) ExtraerServicios(JsonElement plan)
     {
         return (
@@ -863,6 +1001,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         );
     }
 
+    /// <summary>
+    /// Valida que el plan tenga plan_id y product_id numéricos mayores a cero; devuelve la tupla o null.
+    /// </summary>
     private static (long PlanId, long ProductoId)? ValidarYExtraerIds(JsonElement plan)
     {
         if (!plan.TryGetProperty("plan_id", out var planIdProp))
@@ -882,6 +1023,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return (planId.Value, productId.Value);
     }
 
+    /// <summary>
+    /// Extrae la propiedad coverages del plan como string o texto raw si no es string.
+    /// </summary>
     private static string? ExtraerCoverages(JsonElement plan)
     {
         if (!plan.TryGetProperty("coverages", out var coveragesProp))
@@ -896,6 +1040,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
+    /// <summary>
+    /// Extrae la propiedad assistance_services del plan como string o texto raw si no es string.
+    /// </summary>
     private static string? ExtraerAssistanceServices(JsonElement plan)
     {
         if (!plan.TryGetProperty("assistance_services", out var assistanceProp))
@@ -910,6 +1057,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
+    /// <summary>
+    /// Determina el tipo de cobertura según is_content_covered e is_structure_covered (Contenido, Estructura o ContenidoEstructura).
+    /// </summary>
     private static TipoCobertura DeterminarTipoCobertura(JsonElement plan)
     {
         var contenido = false;
@@ -941,6 +1091,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return TipoCobertura.Contenido;
     }
 
+    /// <summary>
+    /// Determina el tipo de cliente (NATURAL o JURIDICO) según plan_product_type_name (PERSONA = NATURAL, otro = JURIDICO).
+    /// </summary>
     private static string? DeterminarTipoCliente(JsonElement plan)
     {
         var tipoProducto = ObtenerPropiedad(plan, PLAN_PRODUCT_TYPE_NAME);
@@ -953,6 +1106,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             : "JURIDICO";
     }
 
+    /// <summary>
+    /// Recorre los planes agrupados y recopila las periodicidades (MENSUAL, ANUAL) presentes en sus variantes.
+    /// </summary>
     private static List<string> ObtenerPeriodicidadesDisponibles(List<PlanAgrupadoDto> planesAgrupados)
     {
         var periodicidades = new HashSet<string>();
@@ -973,6 +1129,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return periodicidades.OrderBy(p => p == PERIODICIDAD_MENSUAL ? 0 : 1).ToList();
     }
 
+    /// <summary>
+    /// Indica si el plan tiene al menos una variante con precio mensual (Contenido, Estructura o ContenidoEstructura).
+    /// </summary>
     private static bool TienePeriodicidadMensual(PlanAgrupadoDto plan)
     {
         return plan.Variantes.Contenido?.Mensual != null ||
@@ -980,6 +1139,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                plan.Variantes.ContenidoEstructura?.Mensual != null;
     }
 
+    /// <summary>
+    /// Indica si el plan tiene al menos una variante con precio anual (Contenido, Estructura o ContenidoEstructura).
+    /// </summary>
     private static bool TienePeriodicidadAnual(PlanAgrupadoDto plan)
     {
         return plan.Variantes.Contenido?.Anual != null ||
@@ -987,6 +1149,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                plan.Variantes.ContenidoEstructura?.Anual != null;
     }
 
+    /// <summary>
+    /// Valida que el sponsor exista en el catálogo de empresas, esté activo y sea de clasificación sponsor; devuelve nombre si es válido.
+    /// </summary>
     private async Task<(bool esValido, string mensaje, string? nombreSponsor)> ValidarSponsorAsync(
         long sponsorId,
         CancellationToken cancellationToken)
@@ -1014,6 +1179,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
     }
 
+    /// <summary>
+    /// Extrae el array de empresas: si ya es array lo devuelve; si es objeto busca "datos" o "data".
+    /// </summary>
     private static JsonElement? ExtraerArrayDeEmpresas(JsonElement empresasArray)
     {
         if (empresasArray.ValueKind == JsonValueKind.Array)
@@ -1029,6 +1197,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
+    /// <summary>
+    /// Intenta extraer un array desde las propiedades "datos" o "data" del objeto de empresas.
+    /// </summary>
     private static JsonElement? ExtraerArrayDesdeObjeto(JsonElement empresasArray)
     {
         if (empresasArray.TryGetProperty("datos", out var datosProperty) && datosProperty.ValueKind == JsonValueKind.Array)
@@ -1044,6 +1215,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
+    /// <summary>
+    /// Obtiene el JSON de empresas desde la clave de caché affinity:catalogos:empresas y lo deserializa.
+    /// </summary>
     private async Task<JsonElement?> ObtenerEmpresasDesdeCacheAsync(CancellationToken cancellationToken)
     {
         var claveEmpresas = "affinity:catalogos:empresas";
@@ -1057,6 +1231,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return JsonSerializer.Deserialize<JsonElement>(jsonEmpresas);
     }
 
+    /// <summary>
+    /// Busca el sponsor por id en el array de empresas y valida estado y clasificación; devuelve tupla con resultado y nombre.
+    /// </summary>
     private static (bool esValido, string mensaje, string? nombreSponsor) BuscarYValidarSponsor(
         JsonElement empresasArray,
         long sponsorId)
@@ -1076,6 +1253,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return (false, $"El sponsor {sponsorId} no existe en el sistema", null);
     }
 
+    /// <summary>
+    /// Valida que la empresa tenga estado activo y classification_id de sponsor; devuelve el nombre de la empresa si es válida.
+    /// </summary>
     private static (bool esValido, string mensaje, string? nombreSponsor) ValidarEmpresaComoSponsor(
         JsonElement empresa,
         long sponsorId)
@@ -1090,6 +1270,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return (true, "Sponsor válido", nombreSponsor);
     }
 
+    /// <summary>
+    /// Valida que la empresa tenga status activo (según Constantes.Affinity.StatusActivo); si no, devuelve mensaje de error.
+    /// </summary>
     private static bool ValidarEstadoActivo(JsonElement empresa, long sponsorId, out string mensajeError)
     {
         mensajeError = string.Empty;
@@ -1107,6 +1290,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return true;
     }
 
+    /// <summary>
+    /// Valida que la empresa tenga classification_id igual a Constantes.Affinity.ClassificationIdSponsor.
+    /// </summary>
     private static bool ValidarClassificationId(JsonElement empresa, long sponsorId, out string mensajeError)
     {
         mensajeError = string.Empty;
@@ -1124,6 +1310,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return true;
     }
 
+    /// <summary>
+    /// Obtiene el valor de la propiedad "name" de la empresa.
+    /// </summary>
     private static string? ObtenerNombreEmpresa(JsonElement empresa)
     {
         if (empresa.TryGetProperty("name", out var nombre))
@@ -1133,6 +1322,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
+    /// <summary>
+    /// Indica si el plan está disponible para formulario (is_available_for_form true o string "true").
+    /// </summary>
     private static bool EsPlanActivo(JsonElement plan)
     {
         if (plan.TryGetProperty("is_available_for_form", out var isAvailable))
@@ -1149,6 +1341,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return false;
     }
 
+    /// <summary>
+    /// Obtiene el valor string de una propiedad del JsonElement; devuelve null si no existe o no es string.
+    /// </summary>
     private static string? ObtenerPropiedad(JsonElement elemento, string propiedad)
     {
         if (elemento.TryGetProperty(propiedad, out var prop))
@@ -1158,6 +1353,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
+    /// <summary>
+    /// Obtiene el valor decimal de una propiedad numérica del JsonElement; devuelve null si no existe o no es número.
+    /// </summary>
     private static decimal? ObtenerDecimal(JsonElement elemento, string propiedad)
     {
         if (elemento.TryGetProperty(propiedad, out var prop) &&
@@ -1169,6 +1367,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
+    /// <summary>
+    /// Obtiene el valor long de una propiedad del JsonElement por nombre; delega en ObtenerValorLong(JsonElement).
+    /// </summary>
     private static long? ObtenerValorLong(JsonElement elemento, string propiedad)
     {
         if (elemento.TryGetProperty(propiedad, out var prop))
@@ -1178,6 +1379,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
+    /// <summary>
+    /// Convierte un JsonElement numérico a long (soporta Int64 y Double).
+    /// </summary>
     private static long? ObtenerValorLong(JsonElement elemento)
     {
         if (elemento.ValueKind == JsonValueKind.Number)
@@ -1196,45 +1400,84 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
-    // Clases auxiliares internas
+    /// <summary>
+    /// Tipo de cobertura del plan: solo contenido, solo estructura o contenido y estructura.
+    /// </summary>
     private enum TipoCobertura
     {
+        /// <summary>Solo contenido (is_content_covered).</summary>
         Contenido,
+        /// <summary>Solo estructura (is_structure_covered).</summary>
         Estructura,
+        /// <summary>Contenido y estructura.</summary>
         ContenidoEstructura
     }
 
+    /// <summary>
+    /// Estructura interna con los datos extraídos de un plan para construir DTOs y builders.
+    /// </summary>
     private sealed class PlanInfoInterno
     {
+        /// <summary>Identificador del plan.</summary>
         public long PlanId { get; set; }
+        /// <summary>Identificador del producto.</summary>
         public long ProductoId { get; set; }
+        /// <summary>Nombre del plan.</summary>
         public string? NombrePlan { get; set; }
+        /// <summary>Código del plan.</summary>
         public string? CodigoPlan { get; set; }
+        /// <summary>Nombre del producto.</summary>
         public string? NombreProducto { get; set; }
+        /// <summary>Nombre comercial del producto.</summary>
         public string? NombreComercialProducto { get; set; }
+        /// <summary>Código del producto.</summary>
         public string? CodigoProducto { get; set; }
+        /// <summary>Precio del plan.</summary>
         public decimal Precio { get; set; }
+        /// <summary>Identificador de la periodicidad (ej. MENSUAL, ANUAL).</summary>
         public int PeriodicidadId { get; set; }
+        /// <summary>Tipo de cliente (NATURAL/JURIDICO).</summary>
         public string? TipoCliente { get; set; }
+        /// <summary>Tipo de producto (ej. PERSONA, BIENES).</summary>
         public string? TipoProducto { get; set; }
+        /// <summary>Edad mínima de ingreso.</summary>
         public int? EdadMinimaIngreso { get; set; }
+        /// <summary>Edad máxima de ingreso.</summary>
         public int? EdadMaximaIngreso { get; set; }
+        /// <summary>Edad máxima de permanencia.</summary>
         public int? EdadMaximaPermanencia { get; set; }
+        /// <summary>URL o datos de coberturas.</summary>
         public string? Coverages { get; set; }
+        /// <summary>URL o datos de servicios de asistencia.</summary>
         public string? AssistanceServices { get; set; }
     }
 
+    /// <summary>
+    /// Acumula los detalles de precio por tipo de cobertura y periodicidad para un mismo producto y construye el PlanAgrupadoDto.
+    /// </summary>
     private sealed class PlanAgrupadoBuilder
     {
+        /// <summary>Identificador del producto.</summary>
         public long ProductoId { get; set; }
+        /// <summary>Nombre del producto.</summary>
         public string? NombreProducto { get; set; }
+        /// <summary>Nombre comercial del producto.</summary>
         public string? NombreComercialProducto { get; set; }
+        /// <summary>Código del producto.</summary>
         public string? CodigoProducto { get; set; }
+        /// <summary>Identificador del grupo de producto.</summary>
         public long GrupoProductoId { get; set; }
+        /// <summary>Nombre del grupo de producto.</summary>
         public string? NombreGrupoProducto { get; set; }
+        /// <summary>Tipo de cliente (NATURAL/JURIDICO).</summary>
         public string? TipoCliente { get; set; }
+        /// <summary>Tipo de producto (ej. PERSONA, BIENES).</summary>
         public string? TipoProducto { get; set; }
+        /// <summary>Indica si el plan requiere digitalización.</summary>
+        public bool? RequiereDigitalizacion { get; set; }
+        /// <summary>URL o datos de coberturas.</summary>
         public string? Coverages { get; set; }
+        /// <summary>URL o datos de servicios de asistencia.</summary>
         public string? AssistanceServices { get; set; }
 
         private DetallePrecioPlanDto? _contenidoMensual;
@@ -1244,6 +1487,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         private DetallePrecioPlanDto? _contenidoEstructuraMensual;
         private DetallePrecioPlanDto? _contenidoEstructuraAnual;
 
+        /// <summary>
+        /// Agrega un detalle de precio en la variante correspondiente al tipo de cobertura y periodicidad (MENSUAL/ANUAL).
+        /// </summary>
         public void AgregarPrecio(TipoCobertura tipo, string periodicidad, DetallePrecioPlanDto detalle)
         {
             var esMensual = periodicidad.Equals(PERIODICIDAD_MENSUAL, StringComparison.OrdinalIgnoreCase);
@@ -1271,6 +1517,10 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             }
         }
 
+        /// <summary>
+        /// Construye el DTO PlanAgrupadoDto con las variantes de precios acumuladas.
+        /// </summary>
+        /// <returns>Plan agrupado con variantes por tipo de cobertura y periodicidad.</returns>
         public PlanAgrupadoDto Construir()
         {
             var variantes = new VariantesPreciosDto(
@@ -1295,6 +1545,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 NombreGrupoProducto: NombreGrupoProducto,
                 TipoCliente: TipoCliente,
                 TipoProducto: TipoProducto,
+                RequiereDigitalizacion: RequiereDigitalizacion,
                 Variantes: variantes,
                 Coverages: Coverages,
                 AssistanceServices: AssistanceServices

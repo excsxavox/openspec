@@ -18,6 +18,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     private readonly Mock<IObtenerProductosRequerimientoAffinityCasoDeUso> _mockObtenerProductosRequerimientoCasoDeUso;
     private readonly Mock<IGenerarRequerimientoAffinityCasoDeUso> _mockGenerarRequerimientoCasoDeUso;
     private readonly Mock<IObtenerCancelacionesCustomerSupportCasoDeUso> _mockObtenerCancelacionesCustomerSupportCasoDeUso;
+    private readonly Mock<IObtenerIncidentesCustomerSupportCasoDeUso> _mockObtenerIncidentesCustomerSupportCasoDeUso;
+    private readonly Mock<IObtenerControlCalidadCustomerSupportCasoDeUso> _mockObtenerControlCalidadCustomerSupportCasoDeUso;
+    private readonly Mock<IObtenerCitasCustomerSupportCasoDeUso> _mockObtenerCitasCustomerSupportCasoDeUso;
     private readonly Mock<IObtenerNombreArchivoDigitalizacionCasoDeUso> _mockObtenerNombreArchivoDigitalizacionCasoDeUso;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ConexionExternaServicioGrpc _servicioGrpc;
@@ -29,6 +32,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         _mockObtenerProductosRequerimientoCasoDeUso = new Mock<IObtenerProductosRequerimientoAffinityCasoDeUso>();
         _mockGenerarRequerimientoCasoDeUso = new Mock<IGenerarRequerimientoAffinityCasoDeUso>();
         _mockObtenerCancelacionesCustomerSupportCasoDeUso = new Mock<IObtenerCancelacionesCustomerSupportCasoDeUso>();
+        _mockObtenerIncidentesCustomerSupportCasoDeUso = new Mock<IObtenerIncidentesCustomerSupportCasoDeUso>();
+        _mockObtenerControlCalidadCustomerSupportCasoDeUso = new Mock<IObtenerControlCalidadCustomerSupportCasoDeUso>();
+        _mockObtenerCitasCustomerSupportCasoDeUso = new Mock<IObtenerCitasCustomerSupportCasoDeUso>();
         _mockObtenerNombreArchivoDigitalizacionCasoDeUso = new Mock<IObtenerNombreArchivoDigitalizacionCasoDeUso>();
         _mockLogger = new Mock<ILoggerPort>();
 
@@ -38,6 +44,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             _mockObtenerProductosRequerimientoCasoDeUso.Object,
             _mockGenerarRequerimientoCasoDeUso.Object,
             _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+            _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+            _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+            _mockObtenerCitasCustomerSupportCasoDeUso.Object,
             _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
             _mockLogger.Object);
     }
@@ -160,6 +169,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerProductosRequerimientoCasoDeUso.Object,
                 _mockGenerarRequerimientoCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
                 _mockLogger.Object));
 
@@ -176,6 +188,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerProductosRequerimientoCasoDeUso.Object,
                 _mockGenerarRequerimientoCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
                 _mockLogger.Object));
 
@@ -192,6 +207,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 null!,
                 _mockGenerarRequerimientoCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
                 _mockLogger.Object));
 
@@ -208,6 +226,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerProductosRequerimientoCasoDeUso.Object,
                 null!,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
                 _mockLogger.Object));
 
@@ -224,6 +245,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerProductosRequerimientoCasoDeUso.Object,
                 _mockGenerarRequerimientoCasoDeUso.Object,
                 null!,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
                 _mockLogger.Object));
 
@@ -240,6 +264,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerProductosRequerimientoCasoDeUso.Object,
                 _mockGenerarRequerimientoCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 null!,
                 _mockLogger.Object));
 
@@ -256,6 +283,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerProductosRequerimientoCasoDeUso.Object,
                 _mockGenerarRequerimientoCasoDeUso.Object,
                 _mockObtenerCancelacionesCustomerSupportCasoDeUso.Object,
+                _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
+                _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
+                _mockObtenerCitasCustomerSupportCasoDeUso.Object,
                 _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
                 null!));
 
@@ -575,21 +605,33 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             {
                 new()
                 {
-                    Plan = "Plan Básico",
+                    ProductId = 1,
+                    ProductName = "Producto Basico",
+                    ProductGroupId = 10,
+                    ProductGroupName = "Grupo 1",
+                    PlanId = 5,
+                    PlanName = "Plan Básico",
                     ClientId = 123,
                     StartDate = "2024-01-01",
                     EndDate = "2024-12-31",
                     ContractId = 456,
-                    CertificateNumber = "CERT-123"
+                    CertificateNumber = "CERT-123",
+                    StateContractName = "Activo"
                 },
                 new()
                 {
-                    Plan = "Plan Premium",
+                    ProductId = 2,
+                    ProductName = "Producto Premium",
+                    ProductGroupId = 10,
+                    ProductGroupName = "Grupo 1",
+                    PlanId = 6,
+                    PlanName = "Plan Premium",
                     ClientId = 123,
                     StartDate = "2024-06-01",
                     EndDate = "2025-05-31",
                     ContractId = 789,
-                    CertificateNumber = "CERT-456"
+                    CertificateNumber = "CERT-456",
+                    StateContractName = "Activo"
                 }
             }
         };
@@ -608,9 +650,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
 
         Assert.True(resultado.Exito);
         Assert.Equal(2, resultado.Productos.Count);
-        Assert.Equal("Plan Básico", (string)resultado.Productos[0].Plan);
+        Assert.Equal("Plan Básico", (string)resultado.Productos[0].PlanName);
         Assert.Equal(123, (int)resultado.Productos[0].ClientId);
-        Assert.Equal("Plan Premium", (string)resultado.Productos[1].Plan);
+        Assert.Equal("Plan Premium", (string)resultado.Productos[1].PlanName);
     }
 
     [Fact]

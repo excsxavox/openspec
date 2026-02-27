@@ -102,10 +102,10 @@
       "campos": {
         "lugarNacimiento": {
           "tipo": "combobox",
-          "show": true,
+          "show": false,
           "label": "Lugar de nacimiento",
           "labelColor": "primary",
-          "required": true,
+          "required": false,
           "disabled": false,
           "className": "bg-[var(--color-white)]",
           "validators": {},
