@@ -38,7 +38,12 @@ public class IncidentesCallCenterManejador : IFichaClienteCallCenterManejador
         {
             return new FichaClienteCallCenterItem(
                 TipoIncidentes,
-                new { Exito = false, Mensaje = ex.Message, Datos = (object?)null });
+                new
+                {
+                    Exito = false,
+                    Mensaje = ex.Message ?? "Error inesperado al obtener incidentes",
+                    Datos = new List<SaludSa.Compartido.Grpc.ConexionExterna.IncidenteCustomerSupportDto>()
+                });
         }
     }
 }

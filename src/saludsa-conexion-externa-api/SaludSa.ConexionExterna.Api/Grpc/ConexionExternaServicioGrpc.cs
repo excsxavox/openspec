@@ -503,21 +503,24 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 Mensaje = "Incidentes obtenidos exitosamente"
             };
 
-            response.Incidentes.AddRange(incidentes.Select(i => new SaludSa.Compartido.Grpc.ConexionExterna.IncidenteCustomerSupportDto
+            if (incidentes != null)
             {
-                Title = i.Title,
-                Status = i.Status,
-                NotificationDate = i.NotificationDate,
-                IncidentDate = i.IncidentDate,
-                IncidentNumber = i.IncidentNumber,
-                CompanyId = i.CompanyId,
-                CompanyName = i.CompanyName,
-                PlanId = i.PlanId,
-                PlanName = i.PlanName,
-                Observation = i.Observation,
-                OperatorName = i.Operator,
-                EntryDate = i.EntryDate
-            }));
+                response.Incidentes.AddRange(incidentes.Select(i => new SaludSa.Compartido.Grpc.ConexionExterna.IncidenteCustomerSupportDto
+                {
+                    Title = i.Title ?? string.Empty,
+                    Status = i.Status ?? string.Empty,
+                    NotificationDate = i.NotificationDate ?? string.Empty,
+                    IncidentDate = i.IncidentDate ?? string.Empty,
+                    IncidentNumber = (int)i.IncidentNumber,
+                    CompanyId = (int)i.CompanyId,
+                    CompanyName = i.CompanyName ?? string.Empty,
+                    PlanId = (int)i.PlanId,
+                    PlanName = i.PlanName ?? string.Empty,
+                    Observation = i.Observation ?? string.Empty,
+                    OperatorName = i.Operator ?? string.Empty,
+                    EntryDate = i.EntryDate ?? string.Empty
+                }));
+            }
 
             return response;
         }

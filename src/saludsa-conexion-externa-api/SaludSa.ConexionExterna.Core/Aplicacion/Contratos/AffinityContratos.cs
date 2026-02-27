@@ -649,16 +649,16 @@ public record IncidenteCustomerSupportDto
     public string IncidentDate { get; init; } = string.Empty;
 
     /// <summary>
-    /// Número de incidente
+    /// Número de incidente (API puede devolver como número)
     /// </summary>
     [JsonPropertyName("incident_number")]
-    public int IncidentNumber { get; init; }
+    public double IncidentNumber { get; init; }
 
     /// <summary>
-    /// ID de la compañía
+    /// ID de la compañía (API puede devolver 8 o 8.0)
     /// </summary>
     [JsonPropertyName("company_id")]
-    public int CompanyId { get; init; }
+    public double CompanyId { get; init; }
 
     /// <summary>
     /// Nombre de la compañía
@@ -667,10 +667,10 @@ public record IncidenteCustomerSupportDto
     public string CompanyName { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del plan
+    /// ID del plan (API puede devolver 1 o 1.0)
     /// </summary>
     [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
+    public double PlanId { get; init; }
 
     /// <summary>
     /// Nombre del plan
@@ -698,18 +698,20 @@ public record IncidenteCustomerSupportDto
 }
 
 /// <summary>
-/// DTO que representa la respuesta completa de la API de incidentes de CustomerSupport
+/// DTO que representa la respuesta completa de la API de incidentes de CustomerSupport (endpoint devuelve "status" y "data")
 /// </summary>
 public record IncidentesCustomerSupportRespuesta
 {
     /// <summary>
-    /// Indica si la operación fue exitosa
+    /// Indica si la operación fue exitosa (API devuelve "status")
     /// </summary>
+    [JsonPropertyName("status")]
     public bool Status { get; init; }
 
     /// <summary>
-    /// Lista de incidentes
+    /// Lista de incidentes (API devuelve "data")
     /// </summary>
+    [JsonPropertyName("data")]
     public List<IncidenteCustomerSupportDto>? Data { get; init; }
 
     /// <summary>
