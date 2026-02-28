@@ -560,74 +560,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
 
             foreach (var r in registros)
             {
-                var dto = new SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadCustomerSupportDto
-                {
-                    Title = r.Title ?? string.Empty,
-                    CompanyId = (int)r.CompanyId,
-                    CompanyName = r.CompanyName ?? string.Empty,
-                    PlanId = (int)r.PlanId,
-                    PlanName = r.PlanName ?? string.Empty,
-                    OperatorName = r.Operator ?? string.Empty,
-                    EntryDate = r.EntryDate ?? string.Empty,
-                    Observation = r.Observation ?? string.Empty
-                };
-                if (r.Handlings != null)
-                {
-                    dto.Handlings.AddRange(r.Handlings.Select(h => new SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadHandlingDto
-                    {
-                        HandlingDate = h.HandlingDate ?? string.Empty,
-                        OperatorName = h.Operator ?? string.Empty,
-                        Observation = h.Observation ?? string.Empty,
-                        Phone = h.Phone ?? string.Empty
-                    }));
-                }
-                if (r.Detail != null)
-                {
-                    dto.Detail.AddRange(r.Detail.Select(d => new SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadDetailDto
-                    {
-                        CompanyId = (int)d.CompanyId,
-                        CompanyName = d.CompanyName ?? string.Empty,
-                        PlanId = (int)d.PlanId,
-                        PlanName = d.PlanName ?? string.Empty,
-                        AppointmentDate = d.AppointmentDate ?? string.Empty,
-                        Patient = d.Patient ?? string.Empty,
-                        Relationship = d.Relationship ?? string.Empty,
-                        SpecialtyType = d.SpecialtyType ?? string.Empty,
-                        Specialty = d.Specialty ?? string.Empty,
-                        Ciudad = d.Ciudad ?? string.Empty,
-                        Clinic = d.Clinic ?? string.Empty,
-                        Doctor = d.Doctor ?? string.Empty,
-                        Observation = d.Observation ?? string.Empty
-                    }));
-                }
-                if (r.Survey != null)
-                {
-                    foreach (var s in r.Survey)
-                    {
-                        var surveyDto = new SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadSurveyDto
-                        {
-                            Title = s.Title ?? string.Empty,
-                            CompanyId = (int)s.CompanyId,
-                            CompanyName = s.CompanyName ?? string.Empty,
-                            PlanId = (int)s.PlanId,
-                            PlanName = s.PlanName ?? string.Empty,
-                            Identification = s.Identification ?? string.Empty,
-                            FullName = s.FullName ?? string.Empty,
-                            Phone = s.Phone ?? string.Empty,
-                            SurveyDate = s.SurveyDate ?? string.Empty
-                        };
-                        if (s.Questions != null)
-                        {
-                            surveyDto.Questions.AddRange(s.Questions.Select(q => new SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadQuestionDto
-                            {
-                                Question = q.Question ?? string.Empty,
-                                Answer = q.Answer ?? string.Empty
-                            }));
-                        }
-                        dto.Survey.Add(surveyDto);
-                    }
-                }
-                response.Registros.Add(dto);
+                response.Registros.Add(MapControlCalidadRegistroToGrpcDto(r));
             }
 
             // DEBUG: ver en consola cuántos registros se envían por gRPC a Ventas
@@ -647,6 +580,84 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
             _logger.Error("Error en gRPC ObtenerControlCalidadCustomerSupport", ex);
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener control de calidad: {ex.Message}"));
         }
+    }
+
+    /// <summary>
+    /// Mapea un registro de control de calidad del contrato Core al DTO gRPC.
+    /// </summary>
+    /// <param name="r">Registro de control de calidad desde el caso de uso.</param>
+    /// <returns>DTO gRPC listo para la respuesta.</returns>
+    private static SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadCustomerSupportDto MapControlCalidadRegistroToGrpcDto(
+        ControlCalidadCustomerSupportDto r)
+    {
+        var dto = new SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadCustomerSupportDto
+        {
+            Title = r.Title ?? string.Empty,
+            CompanyId = (int)r.CompanyId,
+            CompanyName = r.CompanyName ?? string.Empty,
+            PlanId = (int)r.PlanId,
+            PlanName = r.PlanName ?? string.Empty,
+            OperatorName = r.Operator ?? string.Empty,
+            EntryDate = r.EntryDate ?? string.Empty,
+            Observation = r.Observation ?? string.Empty
+        };
+        if (r.Handlings != null)
+        {
+            dto.Handlings.AddRange(r.Handlings.Select(h => new SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadHandlingDto
+            {
+                HandlingDate = h.HandlingDate ?? string.Empty,
+                OperatorName = h.Operator ?? string.Empty,
+                Observation = h.Observation ?? string.Empty,
+                Phone = h.Phone ?? string.Empty
+            }));
+        }
+        if (r.Detail != null)
+        {
+            dto.Detail.AddRange(r.Detail.Select(d => new SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadDetailDto
+            {
+                CompanyId = (int)d.CompanyId,
+                CompanyName = d.CompanyName ?? string.Empty,
+                PlanId = (int)d.PlanId,
+                PlanName = d.PlanName ?? string.Empty,
+                AppointmentDate = d.AppointmentDate ?? string.Empty,
+                Patient = d.Patient ?? string.Empty,
+                Relationship = d.Relationship ?? string.Empty,
+                SpecialtyType = d.SpecialtyType ?? string.Empty,
+                Specialty = d.Specialty ?? string.Empty,
+                Ciudad = d.Ciudad ?? string.Empty,
+                Clinic = d.Clinic ?? string.Empty,
+                Doctor = d.Doctor ?? string.Empty,
+                Observation = d.Observation ?? string.Empty
+            }));
+        }
+        if (r.Survey != null)
+        {
+            foreach (var s in r.Survey)
+            {
+                var surveyDto = new SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadSurveyDto
+                {
+                    Title = s.Title ?? string.Empty,
+                    CompanyId = (int)s.CompanyId,
+                    CompanyName = s.CompanyName ?? string.Empty,
+                    PlanId = (int)s.PlanId,
+                    PlanName = s.PlanName ?? string.Empty,
+                    Identification = s.Identification ?? string.Empty,
+                    FullName = s.FullName ?? string.Empty,
+                    Phone = s.Phone ?? string.Empty,
+                    SurveyDate = s.SurveyDate ?? string.Empty
+                };
+                if (s.Questions != null)
+                {
+                    surveyDto.Questions.AddRange(s.Questions.Select(q => new SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadQuestionDto
+                    {
+                        Question = q.Question ?? string.Empty,
+                        Answer = q.Answer ?? string.Empty
+                    }));
+                }
+                dto.Survey.Add(surveyDto);
+            }
+        }
+        return dto;
     }
 
     /// <summary>

@@ -16,7 +16,7 @@ public class SiniestrosClienteRepositorio : ISiniestrosClienteRepositorio
         Guid idCliente,
         CancellationToken cancellationToken = default)
     {
-        // TODO: Implementar consulta a BD o servicio externo cuando exista la fuente de datos
+        // TOD-O: Implementar consulta a BD o servicio externo cuando exista la fuente de datos
         return Task.FromResult(new List<SiniestroClienteDto>());
     }
 }

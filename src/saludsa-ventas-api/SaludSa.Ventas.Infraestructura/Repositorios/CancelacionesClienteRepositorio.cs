@@ -16,7 +16,7 @@ public class CancelacionesClienteRepositorio : ICancelacionesClienteRepositorio
         Guid idCliente,
         CancellationToken cancellationToken = default)
     {
-        // TODO: Llamar a ConexionExterna gRPC ObtenerCancelacionesCustomerSupport y mapear a CancelacionClienteDto
+        // TOD-O: Llamar a ConexionExterna gRPC ObtenerCancelacionesCustomerSupport y mapear a CancelacionClienteDto
         return Task.FromResult(new List<CancelacionClienteDto>());
     }
 }

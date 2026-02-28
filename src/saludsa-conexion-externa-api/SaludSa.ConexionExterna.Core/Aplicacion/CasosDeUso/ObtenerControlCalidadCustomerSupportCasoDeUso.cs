@@ -99,29 +99,12 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
             var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido);
 
             // DEBUG: ver en consola si llega respuesta del API CustomerSupport
-            var preview = contenidoString.Length == 0 ? "(vacío)" : (contenidoString.Length > 300 ? contenidoString[..300] + "..." : contenidoString);
+            var preview = ObtenerPreviewContenido(contenidoString);
             Console.WriteLine($"[ControlCalidad] client_id={clientId} | StatusCode={respuesta.CodigoEstado} | ContentLength={contenidoString.Length} | Preview={preview}");
 
-            if (respuesta.CodigoEstado == 404)
+            if (respuesta.CodigoEstado is 404 or 401)
             {
-                _logger.Info(
-                    "No se encontraron registros de control de calidad para el cliente",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId }
-                    });
-                return new List<ControlCalidadCustomerSupportDto>();
-            }
-
-            if (respuesta.CodigoEstado == 401)
-            {
-                _logger.Warning(
-                    "CustomerSupport rechazó la solicitud de control de calidad (401 No autorizado). Verificar token y configuración.",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId },
-                        { CLAVE_LOG_STATUS_CODE, "401" }
-                    });
+                LogSalida404O401(respuesta.CodigoEstado, clientId);
                 return new List<ControlCalidadCustomerSupportDto>();
             }
 
@@ -182,7 +165,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
                 {
                     { CLAVE_LOG_CLIENT_ID, clientId },
                     { "Path", ex.Path ?? "" },
-                    { "LineNumber", ex.LineNumber.ToString() }
+                    { "LineNumber", ex.LineNumber?.ToString() ?? string.Empty }
                 });
             return new List<ControlCalidadCustomerSupportDto>();
         }
@@ -191,5 +174,45 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
             _logger.Error("Error inesperado al consultar control de calidad desde CustomerSupport", ex);
             return new List<ControlCalidadCustomerSupportDto>();
         }
+    }
+
+    /// <summary>
+    /// Obtiene una cadena de vista previa del contenido para depuración (vacío, recorte a 300 caracteres o completo).
+    /// </summary>
+    private static string ObtenerPreviewContenido(string contenidoString)
+    {
+        if (contenidoString.Length == 0)
+        {
+            return "(vacío)";
+        }
+
+        if (contenidoString.Length > 300)
+        {
+            return contenidoString[..300] + "...";
+        }
+
+        return contenidoString;
+    }
+
+    /// <summary>
+    /// Registra en log la salida por código 404 o 401 y no realiza otra acción.
+    /// </summary>
+    private void LogSalida404O401(int codigoEstado, string clientId)
+    {
+        if (codigoEstado == 404)
+        {
+            _logger.Info(
+                "No se encontraron registros de control de calidad para el cliente",
+                new Dictionary<string, string> { { CLAVE_LOG_CLIENT_ID, clientId } });
+            return;
+        }
+
+        _logger.Warning(
+            "CustomerSupport rechazó la solicitud de control de calidad (401 No autorizado). Verificar token y configuración.",
+            new Dictionary<string, string>
+            {
+                { CLAVE_LOG_CLIENT_ID, clientId },
+                { CLAVE_LOG_STATUS_CODE, "401" }
+            });
     }
 }
