@@ -26,6 +26,9 @@ public class FichaClienteControladorPruebasUnitarias
     private readonly Mock<IConsultarClientesListadoCasoDeUso> _mockConsultarClientesListado;
     private readonly Mock<IConsultarPagosInstalmentosCasoDeUso> _mockConsultarPagosInstalmentos;
     private readonly Mock<IDependenciasServiciosCustomerSupportFichaCliente> _mockServiciosCustomerSupport;
+    private readonly Mock<IServicioIncidentesCustomerSupport> _mockIncidentes;
+    private readonly Mock<IServicioControlCalidadCustomerSupport> _mockControlCalidad;
+    private readonly Mock<IServicioCitasCustomerSupport> _mockCitas;
     private readonly FichaClienteControlador _controlador;
 
     public FichaClienteControladorPruebasUnitarias()
@@ -45,12 +48,12 @@ public class FichaClienteControladorPruebasUnitarias
         _mockCasosDeUso.Setup(x => x.ConsultarClientesListado).Returns(_mockConsultarClientesListado.Object);
         _mockCasosDeUso.Setup(x => x.ConsultarPagosInstalmentos).Returns(_mockConsultarPagosInstalmentos.Object);
         _mockServiciosCustomerSupport = new Mock<IDependenciasServiciosCustomerSupportFichaCliente>();
-        var mockIncidentes = new Mock<IServicioIncidentesCustomerSupport>();
-        var mockControlCalidad = new Mock<IServicioControlCalidadCustomerSupport>();
-        var mockCitas = new Mock<IServicioCitasCustomerSupport>();
-        _mockServiciosCustomerSupport.Setup(x => x.Incidentes).Returns(mockIncidentes.Object);
-        _mockServiciosCustomerSupport.Setup(x => x.ControlCalidad).Returns(mockControlCalidad.Object);
-        _mockServiciosCustomerSupport.Setup(x => x.Citas).Returns(mockCitas.Object);
+        _mockIncidentes = new Mock<IServicioIncidentesCustomerSupport>();
+        _mockControlCalidad = new Mock<IServicioControlCalidadCustomerSupport>();
+        _mockCitas = new Mock<IServicioCitasCustomerSupport>();
+        _mockServiciosCustomerSupport.Setup(x => x.Incidentes).Returns(_mockIncidentes.Object);
+        _mockServiciosCustomerSupport.Setup(x => x.ControlCalidad).Returns(_mockControlCalidad.Object);
+        _mockServiciosCustomerSupport.Setup(x => x.Citas).Returns(_mockCitas.Object);
 
         _controlador = new FichaClienteControlador(
             _mockLogger.Object,
@@ -88,6 +91,18 @@ public class FichaClienteControladorPruebasUnitarias
                 _mockServiciosCustomerSupport.Object));
 
         Assert.Equal("casosDeUso", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConServiciosCustomerSupportNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new FichaClienteControlador(
+                _mockLogger.Object,
+                _mockCasosDeUso.Object,
+                null!));
+
+        Assert.Equal("serviciosCustomerSupport", ex.ParamName);
     }
 
     #endregion
@@ -306,6 +321,399 @@ public class FichaClienteControladorPruebasUnitarias
             x => x.EjecutarAsync(It.Is<ConsultarDatosClientePorSponsorRequest>(r => r.IdSponsor == idSponsor),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosClientePorSponsor_ConNumeroIdentificacion_DeberiaRetornarOk()
+    {
+        var numeroIdentificacion = "1234567890";
+        var respuesta = new ConsultarDatosClientePorSponsorResponse();
+        _mockConsultarDatosClientePorSponsor
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+
+        var resultado = await _controlador.ObtenerDatosClientePorSponsor(
+            numeroIdentificacion,
+            idSponsor: null,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockConsultarDatosClientePorSponsor.Verify(
+            x => x.EjecutarAsync(It.Is<ConsultarDatosClientePorSponsorRequest>(r => r.NumeroIdentificacion == numeroIdentificacion),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosClientePorSponsor_SinParametros_DeberiaUsarIdSponsorPorDefectoYRetornarOk()
+    {
+        var respuesta = new ConsultarDatosClientePorSponsorResponse();
+        _mockConsultarDatosClientePorSponsor
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+
+        var resultado = await _controlador.ObtenerDatosClientePorSponsor(
+            numeroIdentificacion: null,
+            idSponsor: null,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockConsultarDatosClientePorSponsor.Verify(
+            x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerDatosClientePorSponsor_ConExcepcion_DeberiaRetornarError500()
+    {
+        _mockConsultarDatosClientePorSponsor
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var resultado = await _controlador.ObtenerDatosClientePorSponsor(
+            "1234567890",
+            Guid.NewGuid(),
+            CancellationToken.None);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    #endregion
+
+    #region ObtenerProductosCliente
+
+    [Fact]
+    public async Task ObtenerProductosCliente_SinParametros_DeberiaRetornarBadRequest()
+    {
+        var resultado = await _controlador.ObtenerProductosCliente(
+            numeroIdentificacion: null,
+            idCliente: null,
+            CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockConsultarProductosCliente.Verify(
+            x => x.EjecutarAsync(It.IsAny<ConsultarProductosClienteRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObtenerProductosCliente_ConNumeroIdentificacion_DeberiaRetornarOk()
+    {
+        var respuesta = new ConsultarProductosClienteResponse();
+        _mockConsultarProductosCliente
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarProductosClienteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+
+        var resultado = await _controlador.ObtenerProductosCliente(
+            "1234567890",
+            idCliente: null,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockConsultarProductosCliente.Verify(
+            x => x.EjecutarAsync(It.Is<ConsultarProductosClienteRequest>(r => r.NumeroIdentificacion == "1234567890"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerProductosCliente_ConExcepcion_DeberiaRetornarError500()
+    {
+        _mockConsultarProductosCliente
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarProductosClienteRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var resultado = await _controlador.ObtenerProductosCliente(
+            "1234567890",
+            idCliente: null,
+            CancellationToken.None);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    #endregion
+
+    #region ObtenerPagosInstalmentos
+
+    [Fact]
+    public async Task ObtenerPagosInstalmentos_SinIdContrato_DeberiaRetornarBadRequest()
+    {
+        var resultado = await _controlador.ObtenerPagosInstalmentos(
+            idContratoAffinity: null,
+            CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockConsultarPagosInstalmentos.Verify(
+            x => x.EjecutarAsync(It.IsAny<ConsultarPagosInstalmentosRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObtenerPagosInstalmentos_ConIdCero_DeberiaRetornarBadRequest()
+    {
+        var resultado = await _controlador.ObtenerPagosInstalmentos(
+            idContratoAffinity: 0,
+            CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockConsultarPagosInstalmentos.Verify(
+            x => x.EjecutarAsync(It.IsAny<ConsultarPagosInstalmentosRequest>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObtenerPagosInstalmentos_ConIdValido_DeberiaRetornarOk()
+    {
+        var idContrato = 12345L;
+        var respuesta = new ConsultarPagosInstalmentosResponse(null);
+        _mockConsultarPagosInstalmentos
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarPagosInstalmentosRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+
+        var resultado = await _controlador.ObtenerPagosInstalmentos(
+            idContratoAffinity: idContrato,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockConsultarPagosInstalmentos.Verify(
+            x => x.EjecutarAsync(It.Is<ConsultarPagosInstalmentosRequest>(r => r.IdContratoAffinity == idContrato),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerPagosInstalmentos_ConExcepcion_DeberiaRetornarError500()
+    {
+        _mockConsultarPagosInstalmentos
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarPagosInstalmentosRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var resultado = await _controlador.ObtenerPagosInstalmentos(
+            idContratoAffinity: 1,
+            CancellationToken.None);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    #endregion
+
+    #region ObtenerInfoCliente - casos adicionales
+
+    [Fact]
+    public async Task ObtenerInfoCliente_ConNumeroIdentificacion_DeberiaRetornarOk()
+    {
+        var numeroIdentificacion = "1234567890";
+        var respuesta = new ConsultarInfoClienteResponse();
+        _mockConsultarInfoCliente
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+        _mockConsultarProductosCliente
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarProductosClienteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConsultarProductosClienteResponse());
+        _mockConsultarDatosClientePorSponsor
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConsultarDatosClientePorSponsorResponse());
+
+        var resultado = await _controlador.ObtenerInfoCliente(
+            numeroIdentificacion,
+            idCliente: null,
+            incluirOpcionesSelects: true,
+            idSponsor: null,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockConsultarInfoCliente.Verify(
+            x => x.EjecutarAsync(It.Is<ConsultarInfoClienteRequest>(r => r.NumeroIdentificacion == numeroIdentificacion),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerInfoCliente_ConExcepcion_DeberiaRetornarError500()
+    {
+        _mockConsultarInfoCliente
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var resultado = await _controlador.ObtenerInfoCliente(
+            "1234567890",
+            idCliente: null,
+            incluirOpcionesSelects: true,
+            idSponsor: null,
+            CancellationToken.None);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    #endregion
+
+    #region ObtenerIncidentes
+
+    [Fact]
+    public async Task ObtenerIncidentes_ConIdClienteVacio_DeberiaRetornarBadRequest()
+    {
+        var resultado = await _controlador.ObtenerIncidentes(
+            idCliente: string.Empty,
+            CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockIncidentes.Verify(
+            x => x.ObtenerIncidentesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObtenerIncidentes_ConIdClienteValido_DeberiaRetornarOk()
+    {
+        var idCliente = "client-001";
+        var lista = new List<IncidenteExternoDto>();
+        _mockIncidentes
+            .Setup(x => x.ObtenerIncidentesAsync(idCliente, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(lista);
+
+        var resultado = await _controlador.ObtenerIncidentes(
+            idCliente,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockIncidentes.Verify(
+            x => x.ObtenerIncidentesAsync(idCliente, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerIncidentes_ConExcepcion_DeberiaRetornarError500()
+    {
+        _mockIncidentes
+            .Setup(x => x.ObtenerIncidentesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var resultado = await _controlador.ObtenerIncidentes(
+            "client-001",
+            CancellationToken.None);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    #endregion
+
+    #region ObtenerControlCalidad
+
+    [Fact]
+    public async Task ObtenerControlCalidad_ConIdClienteVacio_DeberiaRetornarBadRequest()
+    {
+        var resultado = await _controlador.ObtenerControlCalidad(
+            idCliente: string.Empty,
+            CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockControlCalidad.Verify(
+            x => x.ObtenerControlCalidadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObtenerControlCalidad_ConIdClienteValido_DeberiaRetornarOk()
+    {
+        var idCliente = "client-001";
+        var lista = new List<ControlCalidadExternoDto>();
+        _mockControlCalidad
+            .Setup(x => x.ObtenerControlCalidadAsync(idCliente, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(lista);
+
+        var resultado = await _controlador.ObtenerControlCalidad(
+            idCliente,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockControlCalidad.Verify(
+            x => x.ObtenerControlCalidadAsync(idCliente, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerControlCalidad_ConExcepcion_DeberiaRetornarError500()
+    {
+        _mockControlCalidad
+            .Setup(x => x.ObtenerControlCalidadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var resultado = await _controlador.ObtenerControlCalidad(
+            "client-001",
+            CancellationToken.None);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    #endregion
+
+    #region ObtenerCitas
+
+    [Fact]
+    public async Task ObtenerCitas_ConIdClienteVacio_DeberiaRetornarBadRequest()
+    {
+        var resultado = await _controlador.ObtenerCitas(
+            idCliente: string.Empty,
+            CancellationToken.None);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
+        Assert.NotNull(badRequest.Value);
+        _mockCitas.Verify(
+            x => x.ObtenerCitasAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObtenerCitas_ConIdClienteValido_DeberiaRetornarOk()
+    {
+        var idCliente = "client-001";
+        var lista = new List<CitaExternoDto>();
+        _mockCitas
+            .Setup(x => x.ObtenerCitasAsync(idCliente, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(lista);
+
+        var resultado = await _controlador.ObtenerCitas(
+            idCliente,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockCitas.Verify(
+            x => x.ObtenerCitasAsync(idCliente, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ObtenerCitas_ConExcepcion_DeberiaRetornarError500()
+    {
+        _mockCitas
+            .Setup(x => x.ObtenerCitasAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error de prueba"));
+
+        var resultado = await _controlador.ObtenerCitas(
+            "client-001",
+            CancellationToken.None);
+
+        var objectResult = Assert.IsType<ObjectResult>(resultado);
+        Assert.Equal(500, objectResult.StatusCode);
     }
 
     #endregion
