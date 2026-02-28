@@ -183,64 +183,16 @@ public record PagosInstalmentosAffinityRespuesta
 public record ProductoRequerimientoAffinityDto
 {
     /// <summary>
-    /// ID del producto
-    /// </summary>
-    [JsonPropertyName("product_id")]
-    public int ProductId { get; init; }
-
-    /// <summary>
     /// Nombre del producto
     /// </summary>
     [JsonPropertyName("product_name")]
     public string ProductName { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del grupo de producto
-    /// </summary>
-    [JsonPropertyName("product_group_id")]
-    public int ProductGroupId { get; init; }
-
-    /// <summary>
-    /// Nombre del grupo de producto
-    /// </summary>
-    [JsonPropertyName("product_group_name")]
-    public string ProductGroupName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del contrato
-    /// </summary>
-    [JsonPropertyName("contract_id")]
-    public int ContractId { get; init; }
-
-    /// <summary>
     /// ID del cliente
     /// </summary>
     [JsonPropertyName("client_id")]
     public int ClientId { get; init; }
-
-    /// <summary>
-    /// Número de certificado
-    /// </summary>
-    [JsonPropertyName("certificate_number")]
-    public string CertificateNumber { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Nombre del estado del contrato
-    /// </summary>
-    [JsonPropertyName("state_contract_name")]
-    public string StateContractName { get; init; } = string.Empty;
 
     /// <summary>
     /// Fecha de inicio (formato ISO 8601)
@@ -253,6 +205,18 @@ public record ProductoRequerimientoAffinityDto
     /// </summary>
     [JsonPropertyName("end_date")]
     public string EndDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del contrato
+    /// </summary>
+    [JsonPropertyName("contract_id")]
+    public int ContractId { get; init; }
+
+    /// <summary>
+    /// Número de certificado
+    /// </summary>
+    [JsonPropertyName("certificate_number")]
+    public string CertificateNumber { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -278,39 +242,13 @@ public record ObtenerProductosRequerimientoResultado
 
 /// <summary>
 /// DTO de salida del caso de uso de productos de requerimiento (forma normalizada para la aplicación).
-/// Alineado con plan_name de la API; no incluye Plan.
 /// </summary>
 public record ProductoRequerimientoItemDto
 {
     /// <summary>
-    /// ID del producto
+    /// Nombre del plan/producto
     /// </summary>
-    public int ProductId { get; init; }
-
-    /// <summary>
-    /// Nombre del producto
-    /// </summary>
-    public string ProductName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del grupo de producto
-    /// </summary>
-    public int ProductGroupId { get; init; }
-
-    /// <summary>
-    /// Nombre del grupo de producto
-    /// </summary>
-    public string ProductGroupName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan
-    /// </summary>
-    public int PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan (alineado con plan_name de la API)
-    /// </summary>
-    public string PlanName { get; init; } = string.Empty;
+    public string Plan { get; init; } = string.Empty;
 
     /// <summary>
     /// ID del cliente
@@ -336,11 +274,6 @@ public record ProductoRequerimientoItemDto
     /// Número de certificado
     /// </summary>
     public string CertificateNumber { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Nombre del estado del contrato
-    /// </summary>
-    public string StateContractName { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -403,10 +336,10 @@ public record GenerarRequerimientoAffinityRequest
     public int TypeRequirementId { get; init; }
 
     /// <summary>
-    /// ID del tipo de solicitante (Affinity API espera string, ej. "21")
+    /// ID del tipo de solicitante
     /// </summary>
     [JsonPropertyName("requester_type_id")]
-    public string RequesterTypeId { get; init; } = string.Empty;
+    public int RequesterTypeId { get; init; }
 
     /// <summary>
     /// ID del contrato
@@ -447,7 +380,6 @@ public record GenerarRequerimientoAffinityDto
     /// <summary>
     /// ID del evento del flujo de requerimiento
     /// </summary>
-    [JsonPropertyName("requirement_flow_event_id")]
     public int RequirementFlowEventId { get; init; }
 }
 
@@ -483,28 +415,9 @@ public record GenerarRequerimientoAffinityRespuesta
 public record ErrorInfoDto
 {
     /// <summary>
-    /// Código de error
-    /// </summary>
-    [JsonPropertyName("code")]
-    public int Code { get; init; }
-
-    /// <summary>
-    /// Título del error
-    /// </summary>
-    [JsonPropertyName("title")]
-    public string? Title { get; init; }
-
-    /// <summary>
     /// Mensaje de error
     /// </summary>
-    [JsonPropertyName("message")]
     public string? Message { get; init; }
-
-    /// <summary>
-    /// Mensaje de depuración
-    /// </summary>
-    [JsonPropertyName("debugMessage")]
-    public string? DebugMessage { get; init; }
 }
 
 #region CustomerSupport - Cancelaciones

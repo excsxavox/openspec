@@ -86,17 +86,6 @@ public class GenerarRequerimientoAffinityCasoDeUso : IGenerarRequerimientoAffini
             return null;
         }
 
-        if (string.IsNullOrWhiteSpace(solicitud.RequesterTypeId))
-        {
-            _logger.Warning(
-                "Se intentó generar requerimiento con requester_type_id vacío",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_MENSAJE, "requester_type_id null o vacío" }
-                });
-            return null;
-        }
-
         try
         {
             // Obtener el token de Affinity antes de hacer la petición
@@ -134,7 +123,7 @@ public class GenerarRequerimientoAffinityCasoDeUso : IGenerarRequerimientoAffini
                 normalizedUrl += '/';
             }
 
-            var urlCompleta = $"{normalizedUrl}CustomerSupport/requirement";
+            var urlCompleta = $"{normalizedUrl}api/CustomerSupport/requirement";
 
             // Serializar el cuerpo de la solicitud
             var cuerpoJson = JsonSerializer.Serialize(solicitud, JsonOptions);

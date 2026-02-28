@@ -233,8 +233,6 @@ public class ConsultarVentasConClienteCasoDeUso : IConsultarVentasConClienteCaso
             IdsCatEstado: idsCatEstadoFiltro ?? request.IdsCatEstado,
             EstadosAffinity: request.EstadosAffinity,
             SoloVentasConDocumentoConNumeroCertificado: request.SoloVentasConDocumentoConNumeroCertificado,
-            SoloVentasPendientesDigitalizacion: request.SoloVentasPendientesDigitalizacion,
-            SoloVentasDigitalizadas: request.SoloVentasDigitalizadas,
             IdCatTipoVenta: request.IdCatTipoVenta,
             IdVendedor: request.IdVendedor,
             IdsVendedores: request.IdsVendedores,

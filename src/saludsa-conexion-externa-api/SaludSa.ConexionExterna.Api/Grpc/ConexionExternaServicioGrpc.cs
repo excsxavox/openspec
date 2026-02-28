@@ -272,7 +272,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 out var companyId,
                 out var clientId,
                 out var typeRequirementId,
-                out _,
+                out var requesterTypeId,
                 out var contractId);
 
             if (erroresValidacion.Count > 0)
@@ -296,7 +296,7 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 Identification = request.Identificacion,
                 ClientId = clientId,
                 TypeRequirementId = typeRequirementId,
-                RequesterTypeId = request.RequesterTypeId,
+                RequesterTypeId = requesterTypeId,
                 ContractId = contractId,
                 RelationshipRequester = request.RelationshipRequester,
                 RequesterName = request.RequesterName,
@@ -927,18 +927,12 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         {
             response.Productos.Add(new SaludSa.Compartido.Grpc.ConexionExterna.ProductoRequerimientoDto
             {
-                ProductId = p.ProductId,
-                ProductName = p.ProductName,
-                ProductGroupId = p.ProductGroupId,
-                ProductGroupName = p.ProductGroupName,
-                PlanId = p.PlanId,
-                PlanName = p.PlanName,
-                ContractId = p.ContractId,
+                Plan = p.Plan,
                 ClientId = p.ClientId,
-                CertificateNumber = p.CertificateNumber,
-                StateContractName = p.StateContractName,
                 StartDate = p.StartDate,
-                EndDate = p.EndDate
+                EndDate = p.EndDate,
+                ContractId = p.ContractId,
+                CertificateNumber = p.CertificateNumber
             });
         }
         return response;

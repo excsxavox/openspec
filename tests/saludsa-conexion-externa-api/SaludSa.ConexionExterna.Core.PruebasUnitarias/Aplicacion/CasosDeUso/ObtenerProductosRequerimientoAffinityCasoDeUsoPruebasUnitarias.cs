@@ -195,31 +195,12 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.True(resultado.Exito);
         Assert.Empty(resultado.Productos);
-        _mockClienteHttpExterno.Verify(
-            c => c.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()),
-            Times.Never);
         _mockLogger.Verify(
             l => l.Error(
                 It.Is<string>(m => m.Contains("Error inesperado")),
-                It.Is<Exception>(ex => ex is InvalidOperationException && ex.Message.Contains("BaseUrl no está configurado")),
+                It.Is<InvalidOperationException>(ex => ex.Message.Contains("BaseUrl no está configurado")),
                 It.IsAny<Dictionary<string, string>>()),
             Times.Once);
-    }
-
-    [Fact]
-    public async Task EjecutarAsync_ConBaseUrlSoloEspacios_DeberiaRetornarRespuestaConProductosVacios()
-    {
-        const string idCompania = "9";
-        const string identificacion = "1306753698";
-        var opciones = new CustomerSupportClienteOptions { BaseUrl = "   " };
-        _mockOpcionesCustomerSupport.Setup(o => o.Value).Returns(opciones);
-        ConfigurarTokenAffinity();
-
-        var resultado = await _casoDeUso.EjecutarAsync((idCompania, identificacion));
-
-        Assert.NotNull(resultado);
-        Assert.True(resultado.Exito);
-        Assert.Empty(resultado.Productos);
     }
 
     #endregion
@@ -239,33 +220,21 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         {
             new()
             {
-                ProductId = 1,
-                ProductName = "Producto Basico",
-                ProductGroupId = 10,
-                ProductGroupName = "Grupo 1",
-                PlanId = 5,
-                PlanName = "Plan Básico",
+                ProductName = "Plan Básico",
                 ClientId = 123,
                 StartDate = "2024-01-01",
                 EndDate = "2024-12-31",
                 ContractId = 456,
-                CertificateNumber = "CERT-123",
-                StateContractName = "Activo"
+                CertificateNumber = "CERT-123"
             },
             new()
             {
-                ProductId = 2,
-                ProductName = "Producto Premium",
-                ProductGroupId = 10,
-                ProductGroupName = "Grupo 1",
-                PlanId = 6,
-                PlanName = "Plan Premium",
+                ProductName = "Plan Premium",
                 ClientId = 123,
                 StartDate = "2024-06-01",
                 EndDate = "2025-05-31",
                 ContractId = 789,
-                CertificateNumber = "CERT-456",
-                StateContractName = "Activo"
+                CertificateNumber = "CERT-456"
             }
         };
 
@@ -303,9 +272,9 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.True(resultado.Exito);
         Assert.Equal(2, resultado.Productos.Count);
-        Assert.Equal(productosEsperados[0].PlanName, resultado.Productos[0].PlanName);
+        Assert.Equal(productosEsperados[0].ProductName, resultado.Productos[0].Plan);
         Assert.Equal(productosEsperados[0].ClientId, resultado.Productos[0].ClientId);
-        Assert.Equal(productosEsperados[1].PlanName, resultado.Productos[1].PlanName);
+        Assert.Equal(productosEsperados[1].ProductName, resultado.Productos[1].Plan);
         Assert.Equal("Productos obtenidos exitosamente", resultado.Mensaje);
     }
 

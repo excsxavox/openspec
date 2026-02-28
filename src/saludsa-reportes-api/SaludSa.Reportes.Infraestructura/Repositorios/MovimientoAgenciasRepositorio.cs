@@ -135,7 +135,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         string fechaHastaStr,
         List<string>? sponsors,
         List<string>? perfiles,
-        string? nombreUsuario,
+        List<string>? nombreUsuario,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         DateTime? fechaDesde = null;
@@ -202,15 +202,22 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
 
     private static IQueryable<MovimientoAgencia> AplicarFiltroNombreUsuarioMovimientoAgencias(
         IQueryable<MovimientoAgencia> query,
-        string? nombreUsuario)
+        List<string>? nombresUsuarios)
     {
-        if (string.IsNullOrWhiteSpace(nombreUsuario))
+        if (nombresUsuarios == null || nombresUsuarios.Count == 0)
             return query;
 
-        var nombreBusqueda = nombreUsuario.Trim();
+        var nombresBusqueda = nombresUsuarios
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .Select(n => n.Trim())
+            .ToList();
+
+        if (nombresBusqueda.Count == 0)
+            return query;
+
         return query.Where(ma =>
-            (ma.NombreVendedor != null && ma.NombreVendedor.Contains(nombreBusqueda)) ||
-            (ma.IdentificacionVendedor != null && ma.IdentificacionVendedor.Contains(nombreBusqueda)));
+            (ma.NombreVendedor != null && nombresBusqueda.Any(n => ma.NombreVendedor.Contains(n))) ||
+            (ma.IdentificacionVendedor != null && nombresBusqueda.Any(n => ma.IdentificacionVendedor.Contains(n))));
     }
 
     private static IQueryable<MovimientoAgencia> AplicarFiltrosDinamicosMovimientoAgencias(

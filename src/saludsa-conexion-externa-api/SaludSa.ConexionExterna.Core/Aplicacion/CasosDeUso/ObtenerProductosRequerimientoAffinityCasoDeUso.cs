@@ -3,7 +3,6 @@ using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Compartido.Utilities.JsonConverters;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 
@@ -27,8 +26,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNameCaseInsensitive = true,
-        Converters = { new IntOrDoubleJsonConverter() }
+        PropertyNameCaseInsensitive = true
         // No usar PropertyNamingPolicy porque la API usa nombres mixtos (snake_case y camelCase)
     };
 
@@ -132,6 +130,7 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
             }
 
             var urlCompleta = $"{normalizedUrl}api/CustomerSupport/requirement?company_id={Uri.EscapeDataString(idCompania)}&identification={Uri.EscapeDataString(identificacion)}";
+
             _logger.Info(
                 "Llamando a Affinity CustomerSupport API",
                 new Dictionary<string, string>
@@ -233,22 +232,16 @@ public class ObtenerProductosRequerimientoAffinityCasoDeUso : IObtenerProductosR
                 return CrearRespuestaExitoConProductosVacios();
             }
 
-            // Mapear a DTO de aplicación y retornar resultado listo para el handler (plan_name -> PlanName)
+            // Mapear a DTO de aplicación y retornar resultado listo para el handler
             var datos = respuestaWrapper.Data ?? new List<ProductoRequerimientoAffinityDto>();
             var productos = datos.Select(p => new ProductoRequerimientoItemDto
             {
-                ProductId = p.ProductId,
-                ProductName = p.ProductName ?? string.Empty,
-                ProductGroupId = p.ProductGroupId,
-                ProductGroupName = p.ProductGroupName ?? string.Empty,
-                PlanId = p.PlanId,
-                PlanName = p.PlanName ?? string.Empty,
+                Plan = p.ProductName ?? string.Empty,
                 ClientId = p.ClientId,
                 StartDate = p.StartDate ?? string.Empty,
                 EndDate = p.EndDate ?? string.Empty,
                 ContractId = p.ContractId,
-                CertificateNumber = p.CertificateNumber ?? string.Empty,
-                StateContractName = p.StateContractName ?? string.Empty
+                CertificateNumber = p.CertificateNumber ?? string.Empty
             }).ToList();
             return new ObtenerProductosRequerimientoResultado
             {
