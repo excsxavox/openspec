@@ -4,7 +4,6 @@ using Microsoft.Extensions.Options;
 using Moq;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
@@ -21,28 +20,24 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
 
     private readonly Mock<IClienteHttpExterno> _clienteHttpMock;
     private readonly Mock<IAffinityClientePort> _affinityClienteMock;
-    private readonly Mock<ILoggerPort> _loggerMock;
     private readonly IOptions<CustomerSupportClienteOptions> _opciones;
 
     public ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias()
     {
         _clienteHttpMock = new Mock<IClienteHttpExterno>();
         _affinityClienteMock = new Mock<IAffinityClientePort>();
-        _loggerMock = new Mock<ILoggerPort>();
         _opciones = Options.Create(new CustomerSupportClienteOptions { BaseUrl = BaseUrl });
     }
 
     private static ObtenerControlCalidadCustomerSupportCasoDeUso CrearCasoDeUso(
         IClienteHttpExterno? cliente = null,
         IOptions<CustomerSupportClienteOptions>? opciones = null,
-        IAffinityClientePort? affinity = null,
-        ILoggerPort? logger = null)
+        IAffinityClientePort? affinity = null)
     {
         return new ObtenerControlCalidadCustomerSupportCasoDeUso(
             cliente ?? Mock.Of<IClienteHttpExterno>(),
             opciones ?? Options.Create(new CustomerSupportClienteOptions { BaseUrl = BaseUrl }),
-            affinity ?? Mock.Of<IAffinityClientePort>(),
-            logger ?? Mock.Of<ILoggerPort>());
+            affinity ?? Mock.Of<IAffinityClientePort>());
     }
 
     [Theory]
@@ -54,8 +49,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var ex = await Assert.ThrowsAsync<ArgumentException>(() => sut.EjecutarAsync(clientId!));
 
@@ -68,7 +62,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_BaseUrlVacia_LanzaInvalidOperationException()
     {
         var opcionesVacias = Options.Create(new CustomerSupportClienteOptions { BaseUrl = "" });
-        var sut = CrearCasoDeUso(_clienteHttpMock.Object, opcionesVacias, _affinityClienteMock.Object, _loggerMock.Object);
+        var sut = CrearCasoDeUso(_clienteHttpMock.Object, opcionesVacias, _affinityClienteMock.Object);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             sut.EjecutarAsync("cliente-1"));
@@ -83,16 +77,12 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _loggerMock.Verify(
-            x => x.Error(It.Is<string>(s => s.Contains("inesperado") && s.Contains("control de calidad")), It.IsAny<Exception>()),
-            Times.Once);
         _clienteHttpMock.Verify(x => x.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -106,8 +96,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
@@ -131,8 +120,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
@@ -155,8 +143,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
@@ -197,8 +184,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
@@ -223,8 +209,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
@@ -246,16 +231,12 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _loggerMock.Verify(
-            x => x.Error(It.Is<string>(s => s.Contains("deserializar")), It.IsAny<Exception>(), It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -268,15 +249,11 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _loggerMock.Verify(
-            x => x.Error(It.Is<string>(s => s.Contains("inesperado")), It.IsAny<Exception>()),
-            Times.Once);
     }
 }
