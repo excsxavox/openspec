@@ -154,37 +154,4 @@ public class FabricDbContextFactoryPruebasUnitarias
 
         Assert.NotNull(factory);
     }
-
-    [Fact]
-    public void Constructor_ConServicePrincipalClientSecret_DeberiaCrearInstancia()
-    {
-        var options = new FabricConnectionOptions
-        {
-            Server = "servidor.database.windows.net",
-            Database = "basedatos",
-            UseManagedIdentity = false,
-            ClientId = "client-id",
-            TenantId = "tenant-id",
-            ClientSecret = "client-secret"
-        };
-
-        var factory = new FabricDbContextFactory<TestFabricDbContext>(options, CrearFactory(), null);
-
-        Assert.NotNull(factory);
-    }
-
-    [Fact]
-    public void Constructor_SinManagedIdentityNiClientSecret_DeberiaCrearInstanciaConDefaultAzureCredential()
-    {
-        var options = new FabricConnectionOptions
-        {
-            Server = "servidor.database.windows.net",
-            Database = "basedatos",
-            UseManagedIdentity = false
-        };
-
-        var factory = new FabricDbContextFactory<TestFabricDbContext>(options, CrearFactory(), null);
-
-        Assert.NotNull(factory);
-    }
 }

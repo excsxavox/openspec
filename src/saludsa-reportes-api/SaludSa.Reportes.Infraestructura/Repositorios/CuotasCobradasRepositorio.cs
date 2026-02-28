@@ -321,8 +321,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             FechaRealUltimoPago = Formato.DateTimeToString(r.FechaUltimoPago),
             // Mapear NumCitas directamente para preservar el valor real
             NumCitas = r.NumCitas,
-            // Estado no está en la nueva tabla, dejar null
-            Estado = null,
+            // Mapear Estado
+            Estado = r.Estado,
             MotivoCancelacion = r.MotivoCancelacion,
             IdentificacionContratante = r.IdentificacionContratante,
             NombreContratante = r.NombreContratante,

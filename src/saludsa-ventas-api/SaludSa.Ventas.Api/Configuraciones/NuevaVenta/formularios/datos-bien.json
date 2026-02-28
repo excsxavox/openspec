@@ -178,43 +178,28 @@
           "labelColor": "primary",
           "required": true,
           "readonly": false,
-          "validators": {},
-          "colSpan": 1
+          "validators": {}
         },
-        "datosManzanaCasa": {
-          "tipo": "subcampos",
+        "numeroManzana": {
+          "tipo": "input",
+          "inputType": "text",
           "show": true,
-          "label": "",
+          "label": "Número de manzana",
           "labelColor": "primary",
-          "required": false,
-          "validators": {},
-          "subcampos": {
-            "columns": 2,
-            "campos": {
-              "numeroManzana": {
-                "tipo": "input",
-                "inputType": "text",
-                "show": true,
-                "label": "Número de manzana",
-                "labelColor": "primary",
-                "required": true,
-                "readonly": false,
-                "validators": { "maxLength": 10 },
-                "colSpan": 1
-              },
-              "numeroCasa": {
-                "tipo": "input",
-                "inputType": "text",
-                "show": true,
-                "label": "Número de casa",
-                "labelColor": "primary",
-                "required": true,
-                "readonly": false,
-                "validators": { "maxLength": 10 },
-                "colSpan": 1
-              }
-            }
-          }
+          "required": true,
+          "readonly": false,
+          "validators": { "maxLength": 10 }
+        },
+        "numeroCasa": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Número de casa",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "validators": { "maxLength": 10 },
+          "colSpan": 2
         },
         "tipoEstructura": {
           "tipo": "select",

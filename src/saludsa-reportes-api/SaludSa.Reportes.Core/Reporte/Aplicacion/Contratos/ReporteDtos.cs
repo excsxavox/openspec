@@ -990,60 +990,60 @@ public class ReporteCuotasCobradasItemDto
     [System.Text.Json.Serialization.JsonIgnore]
     [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON) - Oculto de la serialización, solo campos separados se envían
-    [property: ExcelColumn(Name = "FECHA VENTA", Order = 0)]
+    [property: ExcelColumn(Name = "FECHA_VENTA", Order = 0)]
     public string? FechaVenta { get; set; }
 
-    [property: ExcelColumn(Name = "IDENTIFICACIÓN TITULAR", Order = 0)]
+    [property: ExcelColumn(Name = "IDENTIFICACION_TITULAR", Order = 0)]
     public string? IdentificacionTitular { get; set; }
 
-    [property: ExcelColumn(Name = "NOMBRE TITULAR", Order = 0)]
+    [property: ExcelColumn(Name = "NOMBRE_TITULAR", Order = 0)]
     public string? NombreTitular { get; set; }
 
     // (AQUÍ IRÁN LOS CAMPOS DINÁMICOS DE ZONIFICACIÓN: Región, Zona, Agencia, etc. que tienen Order = 0 internamente también)
 
-    [property: ExcelColumn(Name = "IDENTIFICACIÓN VENDEDOR", Order = 1)]
+    [property: ExcelColumn(Name = "ID_VENDEDOR", Order = 1)]
     public string? IdentificacionVendedor { get; set; }
 
-    [property: ExcelColumn(Name = "NOMBRE VENDEDOR", Order = 2)]
+    [property: ExcelColumn(Name = "NOMBRE_VENDEDOR", Order = 2)]
     public string? NombreVendedor { get; set; }
 
-    [property: ExcelColumn(Name = "CUOTAS COBRADAS", Order = 3)]
+    [property: ExcelColumn(Name = "CUOTAS_COBRADAS", Order = 3)]
     public long? CuotasCobradas { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA COBERTURA DESDE", Order = 4)]
+    [property: ExcelColumn(Name = "FECHA_DESDE", Order = 4)]
     public string? FechaCoberturaDesde { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA REAL ÚLTIMO PAGO", Order = 5)]
+    [property: ExcelColumn(Name = "FECHA_REAL_ULTIMO_PAGO", Order = 5)]
     public string? FechaRealUltimoPago { get; set; }
 
     [property: ExcelColumn(Name = "ESTADO", Order = 6)]
     public string? Estado { get; set; }
 
-    [property: ExcelColumn(Name = "MOTIVO CANCELACIÓN", Order = 7)]
+    [property: ExcelColumn(Name = "MOTIVO_CANCELACION", Order = 7)]
     public string? MotivoCancelacion { get; set; }
 
-    [property: ExcelColumn(Name = "IDENTIFICACIÓN CONTRATANTE", Order = 8)]
+    [property: ExcelColumn(Name = "IDENTIFICACION_CONTRATANTE", Order = 8)]
     public string? IdentificacionContratante { get; set; }
 
-    [property: ExcelColumn(Name = "NOMBRE CONTRATANTE", Order = 9)]
+    [property: ExcelColumn(Name = "NOMBRE_CONTRATANTE", Order = 9)]
     public string? NombreContratante { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA COBERTURA HASTA", Order = 10)]
+    [property: ExcelColumn(Hidden = true)]
     public string? FechaCoberturaHasta { get; set; }
 
-    [property: ExcelColumn(Name = "FECHA PRIMER PAGO", Order = 11)]
+    [property: ExcelColumn(Hidden = true)]
     public string? FechaPrimerPago { get; set; }
 
-    [property: ExcelColumn(Name = "NUM CITAS", Order = 12)]
+    [property: ExcelColumn(Hidden = true)]
     public long? NumCitas { get; set; }
 
-    [property: ExcelColumn(Name = "PRODUCTO", Order = 13)]
+    [property: ExcelColumn(Hidden = true)]
     public string? Producto { get; set; }
 
-    [property: ExcelColumn(Name = "PLAN", Order = 14)]
+    [property: ExcelColumn(Hidden = true)]
     public string? Plan { get; set; }
 
-    [property: ExcelColumn(Name = "GRUPO PRODUCTO", Order = 15)]
+    [property: ExcelColumn(Hidden = true)]
     public string? GrupoProducto { get; set; }
 
     /// <summary>
@@ -1525,7 +1525,7 @@ public record ReporteMovimientoAgenciasConsultaRequest(
     List<string>? Sponsors = null,  // Opcional (para poder recibir vacío cuando es "Todos")
     string? FechaDesde = null,              // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Perfiles = null,  // Opcional (default "Todos")
-    string? NombreUsuario = null    // Opcional (búsqueda de texto)
+    List<string>? NombreUsuario = null    // Opcional (búsqueda de texto)
 )
 {
     /// <summary>
@@ -1565,7 +1565,7 @@ public record ReporteMovimientoAgenciasExportarRequest(
     List<string>? Sponsors = null,  // Opcional (para poder recibir vacío cuando es "Todos")
     string? FechaDesde = null,              // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Perfiles = null,  // Opcional (default "Todos")
-    string? NombreUsuario = null    // Opcional (búsqueda de texto)
+    List<string>? NombreUsuario = null    // Opcional (búsqueda de texto)
 )
 {
     /// <summary>

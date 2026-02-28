@@ -5,6 +5,5 @@
     "sonarlint.connectedMode.project": {
       "connectionId": "https-sonarqube-saludsa-com-ec-9001",
       "projectKey": "api-nexsa"
-    },
-    "liveServer.settings.port": 5501
+    }
   }
