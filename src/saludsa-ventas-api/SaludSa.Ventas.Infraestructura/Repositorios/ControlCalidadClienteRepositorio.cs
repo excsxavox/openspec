@@ -61,7 +61,7 @@ public class ControlCalidadClienteRepositorio : IControlCalidadClienteRepositori
 
     private static Guid CrearGuidDeterminista(string nombre)
     {
-        var bytes = MD5.HashData(Encoding.UTF8.GetBytes(nombre));
-        return new Guid(bytes);
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(nombre));
+        return new Guid(hash.AsSpan(0, 16));
     }
 }
