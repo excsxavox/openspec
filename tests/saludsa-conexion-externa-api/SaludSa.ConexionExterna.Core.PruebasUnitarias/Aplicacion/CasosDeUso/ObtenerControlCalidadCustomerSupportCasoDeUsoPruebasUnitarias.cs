@@ -254,7 +254,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
         _loggerMock.Verify(
-            x => x.Error(It.Is<string>(s => s.Contains("deserializar")), It.IsAny<JsonException>()),
+            x => x.Error(It.Is<string>(s => s.Contains("deserializar")), It.IsAny<Exception>(), It.IsAny<Dictionary<string, string>>()),
             Times.Once);
     }
 
