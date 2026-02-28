@@ -36,10 +36,10 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     /// <summary>
     /// Crea un cliente con IdAffinity para usar en pruebas.
     /// </summary>
-    private static Cliente CrearClienteConIdAffinity(int idAffinity)
+    private static SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente CrearClienteConIdAffinity(int idAffinity)
     {
-        var config = new Cliente.ClienteConfiguracion { IdAffinity = idAffinity };
-        return new Cliente(Guid.NewGuid(), config, "test");
+        var config = new SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente.ClienteConfiguracion { IdAffinity = idAffinity };
+        return new SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente(Guid.NewGuid(), config, "test");
     }
 
     #region Constructor
@@ -87,7 +87,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
         var idCliente = Guid.NewGuid();
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdAsync(idCliente, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Cliente?)null);
+            .ReturnsAsync((SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente?)null);
 
         var casoDeUso = CrearCasoDeUso();
         var request = new FichaClienteCallCenterRequest(idCliente);
@@ -103,8 +103,8 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_ClienteSinIdAffinity_DeberiaRetornarRespuestaConItemsVacios()
     {
         var idCliente = Guid.NewGuid();
-        var config = new Cliente.ClienteConfiguracion { IdAffinity = null };
-        var cliente = new Cliente(Guid.NewGuid(), config, "test");
+        var config = new SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente.ClienteConfiguracion { IdAffinity = null };
+        var cliente = new SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente(Guid.NewGuid(), config, "test");
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdAsync(idCliente, It.IsAny<CancellationToken>()))
             .ReturnsAsync(cliente);
