@@ -42,6 +42,14 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
             _mockContactoRepositorio.Object,
             _mockServicioCompania.Object,
             _mockServicioCatalogos.Object);
+
+        // Por defecto, ConsultarTodosAsync (usado al buscar por numeroIdentificacion) devuelve lista vacía.
+        // Cada test que espere intervinientes debe hacer Setup de ConsultarTodosAsync con la lista adecuada.
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarIntervinientesFiltros>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente>());
     }
 
     #region Helpers

@@ -110,7 +110,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
         var filtros = new ConsultarIntervinientesFiltros(
             NumeroIdentificacion: numeroIdentificacion.Trim(),
             IdCompania: idSponsor);
-        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
+        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken)
+            ?? new List<Interviniente>();
         var intervinientesActivos = intervinientes.Where(i => i.Activo).ToList();
 
         if (intervinientesActivos.Count == 0)
