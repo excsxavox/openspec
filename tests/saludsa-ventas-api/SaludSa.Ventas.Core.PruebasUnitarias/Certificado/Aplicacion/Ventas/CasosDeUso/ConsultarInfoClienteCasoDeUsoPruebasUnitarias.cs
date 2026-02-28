@@ -104,6 +104,31 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
+    public void Constructor_ConObtenerIdCompaniaUsuarioNull_DeberiaLanzarArgumentNullException()
+    {
+        var consultarDatosPorSponsor = new ConsultarDatosClientePorSponsorCasoDeUso(
+            Mock.Of<IVentaRepositorio>(),
+            Mock.Of<IClienteRepositorio>(),
+            Mock.Of<IIntervinienteRepositorio>(),
+            Mock.Of<IContactoRepositorio>(),
+            Mock.Of<IServicioCompania>(),
+            Mock.Of<IServicioCatalogos>());
+        var repositorios = CrearRepositorios(
+            _mockIntervinienteRepositorio.Object,
+            _mockClienteRepositorio.Object,
+            _mockContactoRepositorio.Object,
+            _mockClienteDireccionRepositorio.Object);
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarInfoClienteCasoDeUso(
+                repositorios,
+                consultarDatosPorSponsor,
+                _mockServicioCatalogos.Object,
+                null!,
+                _mockLogger.Object));
+        Assert.Equal("obtenerIdCompaniaUsuario", ex.ParamName);
+    }
+
+    [Fact]
     public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
     {
         var consultarDatosPorSponsor = new ConsultarDatosClientePorSponsorCasoDeUso(
@@ -127,4 +152,107 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
                 null!));
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
+
+    #region EjecutarAsync
+
+    private ConsultarInfoClienteCasoDeUso CrearCasoDeUso()
+    {
+        var consultarDatosPorSponsor = new ConsultarDatosClientePorSponsorCasoDeUso(
+            Mock.Of<IVentaRepositorio>(),
+            Mock.Of<IClienteRepositorio>(),
+            Mock.Of<IIntervinienteRepositorio>(),
+            Mock.Of<IContactoRepositorio>(),
+            Mock.Of<IServicioCompania>(),
+            Mock.Of<IServicioCatalogos>());
+        return new ConsultarInfoClienteCasoDeUso(
+            CrearRepositorios(
+                _mockIntervinienteRepositorio.Object,
+                _mockClienteRepositorio.Object,
+                _mockContactoRepositorio.Object,
+                _mockClienteDireccionRepositorio.Object),
+            consultarDatosPorSponsor,
+            _mockServicioCatalogos.Object,
+            _mockObtenerIdCompaniaUsuario.Object,
+            _mockLogger.Object);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_SinNumeroIdentificacionNiIdCliente_DeberiaRetornarRespuestaConOpcionesSelectsSegunFlag()
+    {
+        var casoDeUso = CrearCasoDeUso();
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SaludSa.Ventas.Core.Certificado.Dominio.Servicios.CatalogoCompleto?)null);
+
+        var requestSinOpciones = new ConsultarInfoClienteRequest { IncluirOpcionesSelects = false };
+        var resultadoSinOpciones = await casoDeUso.EjecutarAsync(requestSinOpciones);
+
+        Assert.NotNull(resultadoSinOpciones);
+        Assert.Null(resultadoSinOpciones.OpcionesSelects);
+
+        var requestConOpciones = new ConsultarInfoClienteRequest { IncluirOpcionesSelects = true };
+        var resultadoConOpciones = await casoDeUso.EjecutarAsync(requestConOpciones);
+
+        Assert.NotNull(resultadoConOpciones);
+        Assert.NotNull(resultadoConOpciones.OpcionesSelects);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConNumeroIdentificacionNoEncontrado_DeberiaRetornarRespuestaSinDatosDeCliente()
+    {
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente?)null);
+        var casoDeUso = CrearCasoDeUso();
+
+        var request = new ConsultarInfoClienteRequest { NumeroIdentificacion = "9999999999", IncluirOpcionesSelects = false };
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.NotNull(resultado.DatosGenerales);
+        Assert.Equal(string.Empty, resultado.DatosGenerales.Nombres);
+        Assert.NotNull(resultado.DatosContacto);
+        Assert.Empty(resultado.DatosContacto.Contactos);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConIdClienteNoEncontrado_DeberiaRetornarRespuestaSinDatosDeCliente()
+    {
+        _mockClienteRepositorio
+            .Setup(r => r.ObtenerPorIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente?)null);
+        var casoDeUso = CrearCasoDeUso();
+        var idCliente = Guid.NewGuid();
+
+        var request = new ConsultarInfoClienteRequest { IdCliente = idCliente, IncluirOpcionesSelects = false };
+        var resultado = await casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.NotNull(resultado.DatosGenerales);
+        Assert.Equal(string.Empty, resultado.DatosGenerales.Nombres);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConExcepcion_DeberiaRegistrarErrorYRelanzar()
+    {
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Error base de datos"));
+        var casoDeUso = CrearCasoDeUso();
+
+        var request = new ConsultarInfoClienteRequest { NumeroIdentificacion = "123", IncluirOpcionesSelects = false };
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            casoDeUso.EjecutarAsync(request));
+
+        Assert.Equal("Error base de datos", ex.Message);
+        _mockLogger.Verify(
+            x => x.Error(
+                "Error al consultar información del cliente",
+                ex,
+                It.Is<Dictionary<string, string>>(d =>
+                    d.ContainsKey("NumeroIdentificacion") && d.ContainsKey("IdCliente") && d.ContainsKey("Mensaje"))),
+            Times.Once);
+    }
+
+    #endregion
 }

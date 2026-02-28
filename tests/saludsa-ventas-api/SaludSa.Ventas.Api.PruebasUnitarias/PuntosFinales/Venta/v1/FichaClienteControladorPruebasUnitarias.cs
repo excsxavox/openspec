@@ -721,6 +721,41 @@ public class FichaClienteControladorPruebasUnitarias
     #region ObtenerClientes
 
     [Fact]
+    public async Task ObtenerClientes_ConRequestValido_DeberiaInvocarCasoDeUsoYRetornarOk()
+    {
+        var request = new ConsultarClientesListadoRequest
+        {
+            Pagina = 2,
+            TamanoPagina = 25,
+            IdSponsor = Guid.NewGuid(),
+            Busqueda = "test"
+        };
+        var respuesta = new ConsultarClientesListadoResponse
+        {
+            Clientes = new List<ClienteListadoDto>(),
+            TotalRegistros = 0,
+            Pagina = 2,
+            TamanoPagina = 25
+        };
+        _mockConsultarClientesListado
+            .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarClientesListadoRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(respuesta);
+
+        var resultado = await _controlador.ObtenerClientes(
+            request,
+            CancellationToken.None);
+
+        var ok = Assert.IsType<OkObjectResult>(resultado);
+        Assert.NotNull(ok.Value);
+        _mockConsultarClientesListado.Verify(
+            x => x.EjecutarAsync(
+                It.Is<ConsultarClientesListadoRequest>(r =>
+                    r.Pagina == 2 && r.TamanoPagina == 25 && r.IdSponsor == request.IdSponsor && r.Busqueda == "test"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task ObtenerClientes_ConRequestNulo_DeberiaUsarValoresPorDefectoYRetornarOk()
     {
         var respuesta = new ConsultarClientesListadoResponse
