@@ -15,12 +15,12 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Ventas.Cas
 public class ObtenerClientePorCedulaCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<ILoggerPort> _mockLogger;
-    private readonly ObtenerClientePorCedulaCasoDeUso? _casoDeUso;
+    private readonly ObtenerClientePorCedulaCasoDeUso _casoDeUso;
 
     public ObtenerClientePorCedulaCasoDeUsoPruebasUnitarias()
     {
         _mockLogger = new Mock<ILoggerPort>();
-        _casoDeUso = CrearCasoDeUso();
+        _casoDeUso = CrearCasoDeUso(_mockLogger.Object);
     }
 
     [Fact]
@@ -42,8 +42,6 @@ public class ObtenerClientePorCedulaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConNumeroIdentificacionVacio_DeberiaRetornarFallo()
     {
-        if (_casoDeUso == null) return;
-
         var resultado = await _casoDeUso.EjecutarAsync("", Guid.NewGuid());
 
         Assert.False(resultado.EsExitoso);
@@ -52,8 +50,6 @@ public class ObtenerClientePorCedulaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConEspaciosEnBlanco_DeberiaRetornarFallo()
     {
-        if (_casoDeUso == null) return;
-
         var resultado = await _casoDeUso.EjecutarAsync("   ", Guid.NewGuid());
 
         Assert.False(resultado.EsExitoso);
@@ -62,44 +58,36 @@ public class ObtenerClientePorCedulaCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task EjecutarAsync_ConClienteNoEncontrado_DeberiaRetornarFallo()
     {
-        if (_casoDeUso == null) return;
-
         var resultado = await _casoDeUso.EjecutarAsync("1234567890", Guid.NewGuid());
 
         Assert.False(resultado.EsExitoso);
     }
 
     /// <summary>
-    /// Crea una instancia del caso de uso con dependencias mockeadas
+    /// Crea una instancia del caso de uso con dependencias mockeadas.
+    /// Si el setup falla, la excepción se propaga y el test falla con el mensaje real.
     /// </summary>
-    private ObtenerClientePorCedulaCasoDeUso? CrearCasoDeUso()
+    private static ObtenerClientePorCedulaCasoDeUso CrearCasoDeUso(ILoggerPort logger)
     {
-        try
-        {
-            var mockIntervinienteRepo = new Mock<IIntervinienteRepositorio>();
-            var mockLoggerInterno = new Mock<ILoggerPort>();
+        var mockIntervinienteRepo = new Mock<IIntervinienteRepositorio>();
+        var mockLoggerInterno = new Mock<ILoggerPort>();
 
-            var consultarIntervinientesCasoDeUso = new ConsultarIntervinientesCasoDeUso(
-                mockIntervinienteRepo.Object,
-                mockLoggerInterno.Object);
+        var consultarIntervinientesCasoDeUso = new ConsultarIntervinientesCasoDeUso(
+            mockIntervinienteRepo.Object,
+            mockLoggerInterno.Object);
 
-            var mockClienteRepo = new Mock<IClienteRepositorio>();
-            var mockContactoRepo = new Mock<IContactoRepositorio>();
+        var mockClienteRepo = new Mock<IClienteRepositorio>();
+        var mockContactoRepo = new Mock<IContactoRepositorio>();
 
-            var consultarIntervinientesCompletas = new ConsultarIntervinientesCompletasCasoDeUso(
-                consultarIntervinientesCasoDeUso,
-                mockClienteRepo.Object,
-                mockContactoRepo.Object,
-                mockIntervinienteRepo.Object,
-                mockLoggerInterno.Object);
+        var consultarIntervinientesCompletas = new ConsultarIntervinientesCompletasCasoDeUso(
+            consultarIntervinientesCasoDeUso,
+            mockClienteRepo.Object,
+            mockContactoRepo.Object,
+            mockIntervinienteRepo.Object,
+            mockLoggerInterno.Object);
 
-            return new ObtenerClientePorCedulaCasoDeUso(
-                consultarIntervinientesCompletas,
-                _mockLogger.Object);
-        }
-        catch
-        {
-            return null;
-        }
+        return new ObtenerClientePorCedulaCasoDeUso(
+            consultarIntervinientesCompletas,
+            logger);
     }
 }

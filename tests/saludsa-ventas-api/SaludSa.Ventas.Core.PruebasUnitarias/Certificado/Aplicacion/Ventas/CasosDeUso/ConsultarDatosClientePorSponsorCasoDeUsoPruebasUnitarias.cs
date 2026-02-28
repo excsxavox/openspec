@@ -1,4 +1,5 @@
 using Moq;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -22,6 +23,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     private readonly Mock<IContactoRepositorio> _mockContactoRepositorio;
     private readonly Mock<IServicioCompania> _mockServicioCompania;
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
+    private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ConsultarDatosClientePorSponsorCasoDeUso _casoDeUso;
 
     /// <summary>
@@ -35,13 +37,15 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         _mockContactoRepositorio = new Mock<IContactoRepositorio>();
         _mockServicioCompania = new Mock<IServicioCompania>();
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
+        _mockLogger = new Mock<ILoggerPort>();
         _casoDeUso = new ConsultarDatosClientePorSponsorCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockContactoRepositorio.Object,
             _mockServicioCompania.Object,
-            _mockServicioCatalogos.Object);
+            _mockServicioCatalogos.Object,
+            _mockLogger.Object);
 
         // Por defecto, ConsultarTodosAsync (usado al buscar por numeroIdentificacion) devuelve lista vacía.
         // Cada test que espere intervinientes debe hacer Setup de ConsultarTodosAsync con la lista adecuada.
@@ -292,7 +296,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 _mockIntervinienteRepositorio.Object,
                 _mockContactoRepositorio.Object,
                 _mockServicioCompania.Object,
-                _mockServicioCatalogos.Object));
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
         Assert.Equal("ventaRepositorio", ex.ParamName);
     }
 
@@ -309,7 +314,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 _mockIntervinienteRepositorio.Object,
                 _mockContactoRepositorio.Object,
                 _mockServicioCompania.Object,
-                _mockServicioCatalogos.Object));
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
         Assert.Equal("clienteRepositorio", ex.ParamName);
     }
 
@@ -326,7 +332,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 null!,
                 _mockContactoRepositorio.Object,
                 _mockServicioCompania.Object,
-                _mockServicioCatalogos.Object));
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
         Assert.Equal("intervinienteRepositorio", ex.ParamName);
     }
 
@@ -343,7 +350,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 _mockIntervinienteRepositorio.Object,
                 null!,
                 _mockServicioCompania.Object,
-                _mockServicioCatalogos.Object));
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
         Assert.Equal("contactoRepositorio", ex.ParamName);
     }
 
@@ -360,7 +368,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 _mockIntervinienteRepositorio.Object,
                 _mockContactoRepositorio.Object,
                 null!,
-                _mockServicioCatalogos.Object));
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
         Assert.Equal("servicioCompania", ex.ParamName);
     }
 
@@ -377,8 +386,24 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 _mockIntervinienteRepositorio.Object,
                 _mockContactoRepositorio.Object,
                 _mockServicioCompania.Object,
-                null!));
+                null!,
+                _mockLogger.Object));
         Assert.Equal("servicioCatalogos", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarDatosClientePorSponsorCasoDeUso(
+                _mockVentaRepositorio.Object,
+                _mockClienteRepositorio.Object,
+                _mockIntervinienteRepositorio.Object,
+                _mockContactoRepositorio.Object,
+                _mockServicioCompania.Object,
+                _mockServicioCatalogos.Object,
+                null!));
+        Assert.Equal("logger", ex.ParamName);
     }
 
     #endregion

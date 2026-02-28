@@ -1,4 +1,5 @@
 using System.Linq;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
@@ -22,14 +23,19 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
     private readonly IContactoRepositorio _contactoRepositorio;
     private readonly IServicioCompania _servicioCompania;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly ILoggerPort _logger;
 
+    /// <summary>
+    /// Inicializa una nueva instancia de <see cref="ConsultarDatosClientePorSponsorCasoDeUso"/>.
+    /// </summary>
     public ConsultarDatosClientePorSponsorCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IContactoRepositorio contactoRepositorio,
         IServicioCompania servicioCompania,
-        IServicioCatalogos servicioCatalogos)
+        IServicioCatalogos servicioCatalogos,
+        ILoggerPort logger)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
@@ -37,6 +43,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
         _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
         _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -245,8 +252,9 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
                      string.Equals(v.CodigoVariable?.Replace("@", "").Replace("prm", "").Replace("_", ""), codigoNormalizado, StringComparison.OrdinalIgnoreCase)));
             return variable?.Descripcion;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Error($"Error al obtener nombre de ciudad desde catálogo (código: {codigoCiudad})", ex);
             return null;
         }
     }
@@ -277,8 +285,9 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
                      string.Equals(v.CodigoVariable?.Replace("@", "").Replace("prm", "").Replace("_", ""), codigoNormalizado, StringComparison.OrdinalIgnoreCase)));
             return variable?.Descripcion;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Error($"Error al obtener nombre de provincia desde catálogo (código: {codigoProvincia})", ex);
             return null;
         }
     }
@@ -558,8 +567,9 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
                 interviniente.IdIntervinientes,
                 cancellationToken);
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Error("Error al obtener cliente por número de identificación", ex);
             return null;
         }
     }

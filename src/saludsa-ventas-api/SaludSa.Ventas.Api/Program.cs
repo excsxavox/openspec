@@ -227,15 +227,7 @@ app.UseRouting();
 app.UseAutenticacionJwt();
 
 // Middleware de autorización de permisos
-app.UseAutorizacionPermisos(options =>
-{
-    // Agregar rutas públicas para testing (solo en desarrollo)
-    if (app.Environment.IsDevelopment())
-    {
-        options.RutasPublicas.Add("/api/ventas/v1/clientes/buscar");
-        options.RutasPublicas.Add("/api/ventas/v1/ficha-cliente/pagos");
-    }
-});
+app.UseAutorizacionPermisos(_ => { });
 
 // Middleware de autenticación de ASP.NET Core (requerido para [Authorize])
 app.UseAuthentication();
@@ -244,11 +236,6 @@ app.UseAuthorization();
 
 // Mapear servicios gRPC (antes de MapControllers)
 app.MapGrpcService<SaludSa.Ventas.Api.Grpc.DigitalizacionServicioGrpc>();
-
-if (app.Environment.IsDevelopment())
-{
-    app.MapGrpcReflectionService();
-}
 
 app.MapControllers();
 

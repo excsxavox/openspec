@@ -49,7 +49,8 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
             Mock.Of<IIntervinienteRepositorio>(),
             Mock.Of<IContactoRepositorio>(),
             Mock.Of<IServicioCompania>(),
-            Mock.Of<IServicioCatalogos>());
+            Mock.Of<IServicioCatalogos>(),
+            _mockLogger.Object);
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ConsultarInfoClienteCasoDeUso(
                 null!,
@@ -87,7 +88,8 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
             Mock.Of<IIntervinienteRepositorio>(),
             Mock.Of<IContactoRepositorio>(),
             Mock.Of<IServicioCompania>(),
-            Mock.Of<IServicioCatalogos>());
+            Mock.Of<IServicioCatalogos>(),
+            _mockLogger.Object);
         var repositorios = CrearRepositorios(
             _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
@@ -112,7 +114,8 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
             Mock.Of<IIntervinienteRepositorio>(),
             Mock.Of<IContactoRepositorio>(),
             Mock.Of<IServicioCompania>(),
-            Mock.Of<IServicioCatalogos>());
+            Mock.Of<IServicioCatalogos>(),
+            _mockLogger.Object);
         var repositorios = CrearRepositorios(
             _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
@@ -137,7 +140,8 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
             Mock.Of<IIntervinienteRepositorio>(),
             Mock.Of<IContactoRepositorio>(),
             Mock.Of<IServicioCompania>(),
-            Mock.Of<IServicioCatalogos>());
+            Mock.Of<IServicioCatalogos>(),
+            _mockLogger.Object);
         var repositorios = CrearRepositorios(
             _mockIntervinienteRepositorio.Object,
             _mockClienteRepositorio.Object,
@@ -163,7 +167,8 @@ public class ConsultarInfoClienteCasoDeUsoPruebasUnitarias
             Mock.Of<IIntervinienteRepositorio>(),
             Mock.Of<IContactoRepositorio>(),
             Mock.Of<IServicioCompania>(),
-            Mock.Of<IServicioCatalogos>());
+            Mock.Of<IServicioCatalogos>(),
+            _mockLogger.Object);
         return new ConsultarInfoClienteCasoDeUso(
             CrearRepositorios(
                 _mockIntervinienteRepositorio.Object,
