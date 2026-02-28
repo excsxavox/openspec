@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using SaludSa.Compartido.Grpc.Clientes;
@@ -48,7 +49,7 @@ public class ControlCalidadClienteRepositorio : IControlCalidadClienteRepositori
     private static ControlCalidadClienteDto MapToControlCalidadClienteDto(Guid idCliente, ControlCalidadCustomerSupportDto r)
     {
         var id = CrearGuidDeterminista("ControlCalidad-" + (r.Title ?? "") + (r.EntryDate ?? ""));
-        var fechaEvaluacion = DateTime.TryParse(r.EntryDate, out var f) ? f : (DateTime?)null;
+        var fechaEvaluacion = DateTime.TryParse(r.EntryDate, CultureInfo.InvariantCulture, out var f) ? f : (DateTime?)null;
         var descripcion = string.IsNullOrWhiteSpace(r.Observation) ? r.Title : r.Observation;
         return new ControlCalidadClienteDto(
             Id: id,

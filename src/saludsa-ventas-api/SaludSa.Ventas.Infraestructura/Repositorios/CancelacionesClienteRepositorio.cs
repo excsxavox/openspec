@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using SaludSa.Compartido.Grpc.Clientes;
@@ -48,7 +49,7 @@ public class CancelacionesClienteRepositorio : ICancelacionesClienteRepositorio
     private static CancelacionClienteDto MapToCancelacionClienteDto(Guid idCliente, CancelacionCustomerSupportDto c)
     {
         var id = CrearGuidDeterminista("Cancelacion-" + (c.Title ?? "") + (c.EventDate ?? ""));
-        var fechaCancelacion = DateTime.TryParse(c.EventDate, out var f) ? f : (DateTime?)null;
+        var fechaCancelacion = DateTime.TryParse(c.EventDate, CultureInfo.InvariantCulture, out var f) ? f : (DateTime?)null;
         return new CancelacionClienteDto(
             Id: id,
             IdCliente: idCliente,
