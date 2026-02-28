@@ -167,7 +167,9 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     }
 
     /// <summary>
-    /// Construye la lista de clientes listado aplicando filtros
+    /// Construye la lista de clientes listado aplicando filtros.
+    /// Agrupa por identificador (misma persona en varios sponsors) y devuelve un solo registro por cliente,
+    /// usando el último IdSponsor y NombreSponsor encontrados en el grupo.
     /// </summary>
     private async Task<List<ClienteListadoDto>> ConstruirClientesListadoAsync(
         List<Cliente.Dominio.Entidades.Cliente> clientes,
@@ -198,7 +200,12 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
                 clientesListado.Add(clienteListado);
             }
         }
-        return clientesListado;
+
+        // Evitar duplicados: mismo cliente (misma identificación) en varios sponsors → un solo registro con el último sponsor
+        return clientesListado
+            .GroupBy(c => c.Identificador?.Trim() ?? string.Empty)
+            .Select(g => g.Last())
+            .ToList();
     }
 
     /// <summary>

@@ -18,6 +18,7 @@ namespace SaludSa.Ventas.Api.PruebasUnitarias.PuntosFinales.Venta.v1;
 public class FichaClienteControladorPruebasUnitarias
 {
     private readonly Mock<ILoggerPort> _mockLogger;
+    private readonly Mock<IDependenciasFichaClienteCasosDeUso> _mockCasosDeUso;
     private readonly Mock<IConsultarActividadRecienteCasoDeUso> _mockConsultarActividadReciente;
     private readonly Mock<IConsultarDatosClientePorSponsorCasoDeUso> _mockConsultarDatosClientePorSponsor;
     private readonly Mock<IConsultarProductosClienteCasoDeUso> _mockConsultarProductosCliente;
@@ -36,6 +37,13 @@ public class FichaClienteControladorPruebasUnitarias
         _mockConsultarInfoCliente = new Mock<IConsultarInfoClienteCasoDeUso>();
         _mockConsultarClientesListado = new Mock<IConsultarClientesListadoCasoDeUso>();
         _mockConsultarPagosInstalmentos = new Mock<IConsultarPagosInstalmentosCasoDeUso>();
+        _mockCasosDeUso = new Mock<IDependenciasFichaClienteCasosDeUso>();
+        _mockCasosDeUso.Setup(x => x.ConsultarActividadReciente).Returns(_mockConsultarActividadReciente.Object);
+        _mockCasosDeUso.Setup(x => x.ConsultarDatosClientePorSponsor).Returns(_mockConsultarDatosClientePorSponsor.Object);
+        _mockCasosDeUso.Setup(x => x.ConsultarProductosCliente).Returns(_mockConsultarProductosCliente.Object);
+        _mockCasosDeUso.Setup(x => x.ConsultarInfoCliente).Returns(_mockConsultarInfoCliente.Object);
+        _mockCasosDeUso.Setup(x => x.ConsultarClientesListado).Returns(_mockConsultarClientesListado.Object);
+        _mockCasosDeUso.Setup(x => x.ConsultarPagosInstalmentos).Returns(_mockConsultarPagosInstalmentos.Object);
         _mockServiciosCustomerSupport = new Mock<IDependenciasServiciosCustomerSupportFichaCliente>();
         var mockIncidentes = new Mock<IServicioIncidentesCustomerSupport>();
         var mockControlCalidad = new Mock<IServicioControlCalidadCustomerSupport>();
@@ -46,12 +54,7 @@ public class FichaClienteControladorPruebasUnitarias
 
         _controlador = new FichaClienteControlador(
             _mockLogger.Object,
-            _mockConsultarActividadReciente.Object,
-            _mockConsultarDatosClientePorSponsor.Object,
-            _mockConsultarProductosCliente.Object,
-            _mockConsultarInfoCliente.Object,
-            _mockConsultarClientesListado.Object,
-            _mockConsultarPagosInstalmentos.Object,
+            _mockCasosDeUso.Object,
             _mockServiciosCustomerSupport.Object)
         {
             ControllerContext = new ControllerContext
@@ -69,32 +72,22 @@ public class FichaClienteControladorPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 null!,
-                _mockConsultarActividadReciente.Object,
-                _mockConsultarDatosClientePorSponsor.Object,
-                _mockConsultarProductosCliente.Object,
-                _mockConsultarInfoCliente.Object,
-                _mockConsultarClientesListado.Object,
-                _mockConsultarPagosInstalmentos.Object,
+                _mockCasosDeUso.Object,
                 _mockServiciosCustomerSupport.Object));
 
         Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
-    public void Constructor_ConConsultarActividadRecienteNull_DeberiaLanzarArgumentNullException()
+    public void Constructor_ConCasosDeUsoNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 _mockLogger.Object,
                 null!,
-                _mockConsultarDatosClientePorSponsor.Object,
-                _mockConsultarProductosCliente.Object,
-                _mockConsultarInfoCliente.Object,
-                _mockConsultarClientesListado.Object,
-                _mockConsultarPagosInstalmentos.Object,
                 _mockServiciosCustomerSupport.Object));
 
-        Assert.Equal("consultarActividadRecienteCasoDeUso", ex.ParamName);
+        Assert.Equal("casosDeUso", ex.ParamName);
     }
 
     #endregion

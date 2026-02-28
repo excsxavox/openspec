@@ -98,32 +98,37 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
     }
 
     /// <summary>
-    /// Obtiene datos de cliente por número de identificación
+    /// Obtiene datos de cliente por número de identificación.
+    /// Si solo se proporciona numeroIdentificacion (sin idSponsor), devuelve todos los sponsors activos a los que pertenece el cliente.
+    /// Si además se proporciona idSponsor, filtra a ese sponsor.
     /// </summary>
     private async Task<IEnumerable<DatosClientePorSponsor>> ObtenerDatosPorNumeroIdentificacionAsync(
         string numeroIdentificacion,
         Guid? idSponsor,
         CancellationToken cancellationToken)
     {
-        var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-            numeroIdentificacion.Trim(), cancellationToken);
+        var filtros = new ConsultarIntervinientesFiltros(
+            NumeroIdentificacion: numeroIdentificacion.Trim(),
+            IdCompania: idSponsor);
+        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
+        var intervinientesActivos = intervinientes.Where(i => i.Activo).ToList();
 
-        if (interviniente == null || !interviniente.Activo)
+        if (intervinientesActivos.Count == 0)
         {
             return Enumerable.Empty<DatosClientePorSponsor>();
         }
 
-        // Aplicar filtro por sponsor si se proporciona
-        if (idSponsor.HasValue && interviniente.IdCompania != idSponsor.Value)
+        var resultados = new List<DatosClientePorSponsor>();
+        foreach (var interviniente in intervinientesActivos)
         {
-            return Enumerable.Empty<DatosClientePorSponsor>();
+            var datos = await ConstruirDatosClientePorSponsorAsync(interviniente, cancellationToken);
+            if (datos != null)
+            {
+                resultados.Add(datos);
+            }
         }
 
-        var datos = await ConstruirDatosClientePorSponsorAsync(interviniente, cancellationToken);
-
-        return datos != null
-            ? new List<DatosClientePorSponsor> { datos }
-            : Enumerable.Empty<DatosClientePorSponsor>();
+        return resultados;
     }
 
     /// <summary>
