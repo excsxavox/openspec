@@ -71,26 +71,27 @@ public class RequerimientosControlador : ControllerBase
     /// - Teléfono de contacto (se extrae el teléfono principal de la lista)
     /// 
     /// Validaciones:
-    /// - IdCliente es requerido (int mayor que cero, Affinity client ID)
     /// - Identificacion es requerida (string no vacío)
-    /// - IdCatTipoSolicitud es requerido (int mayor que cero)
-    /// - IdCatTipoSolicitante es requerido (int mayor que cero)
+    /// - ClientId es requerido (int mayor que cero, Affinity client ID)
     /// - ContractId es requerido (int mayor que cero, Affinity contract ID)
+    /// - IdCatTipoSolicitud es requerido y debe ser parseable a int mayor que cero
+    /// - IdCatTipoSolicitante es requerido y debe ser parseable a int mayor que cero
     /// - NombreSolicitante es requerido
     /// - RelacionConTitular es requerida
     /// - Debe proporcionar al menos un teléfono de contacto
     /// - El IdTenant se obtiene del token JWT y se convierte a IdAffinity
     /// </remarks>
     /// <param name="solicitud">Datos del requerimiento a generar. Debe incluir:
-    /// - IdCliente (int requerido): ID del cliente en Affinity (obtenido del endpoint GET productos)
     /// - Identificacion (string requerido): Número de identificación del cliente
-    /// - IdCatTipoSolicitud (int requerido): ID del tipo de requerimiento
-    /// - IdCatTipoSolicitante (int requerido): ID del tipo de solicitante
+    /// - ClientId (int requerido): ID del cliente en Affinity (obtenido del endpoint GET productos)
     /// - ContractId (int requerido): ID del contrato en Affinity (obtenido del endpoint GET productos)
+    /// - IdCatTipoSolicitud (string requerido): ID del tipo de requerimiento (debe ser parseable a int)
+    /// - IdCatTipoSolicitante (string requerido): ID del tipo de solicitante (debe ser parseable a int)
     /// - NombreSolicitante (string requerido): Nombre del solicitante
     /// - RelacionConTitular (string requerido): Relación del solicitante con el titular
     /// - Observacion (string opcional): Observaciones adicionales
     /// - TelefonosContacto (List requerido): Lista de teléfonos de contacto (mínimo uno, se usa el principal)
+    /// - Otros campos opcionales se mantienen para compatibilidad pero no se usan en el flujo de Affinity
     /// </param>
     /// <param name="cancellationToken">Token de cancelación para la operación asíncrona</param>
     /// <returns>
@@ -130,7 +131,7 @@ public class RequerimientosControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CrearRequerimiento(
-        [FromBody] CrearRequerimientoSolicitud solicitud,
+        [FromBody] CrearSolicitudSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
         try
@@ -380,18 +381,12 @@ public class RequerimientosControlador : ControllerBase
     /// - statusCode: 200
     /// - message: "Productos obtenidos exitosamente"
     /// - data: Lista de ProductoRequerimientoItemDto con:
-    ///   - ProductId (int): ID del producto
-    ///   - ProductName (string): Nombre del producto
-    ///   - ProductGroupId (int): ID del grupo de producto
-    ///   - ProductGroupName (string): Nombre del grupo de producto
-    ///   - PlanId (int): ID del plan
-    ///   - PlanName (string): Nombre del plan (alineado con plan_name de la API)
+    ///   - Plan (string): Nombre del plan/producto
     ///   - ClientId (int): ID del cliente en Affinity
     ///   - StartDate (string): Fecha de inicio del producto
     ///   - EndDate (string): Fecha de fin del producto
     ///   - ContractId (int): ID del contrato
     ///   - CertificateNumber (string): Número de certificado
-    ///   - StateContractName (string): Nombre del estado del contrato
     /// - errors: null
     /// </returns>
     /// <response code="200">Productos obtenidos exitosamente. Retorna RespuestaApi con lista de ProductoRequerimientoItemDto en la propiedad data.</response>

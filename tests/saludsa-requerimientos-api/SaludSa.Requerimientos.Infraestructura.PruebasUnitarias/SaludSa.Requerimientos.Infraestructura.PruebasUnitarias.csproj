@@ -10,8 +10,6 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.2" />
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="Moq" Version="4.20.70" />
     <PackageReference Include="xunit" Version="2.9.2" />
@@ -20,7 +18,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\SaludSa.Compartido\SaludSa.Compartido.csproj" />
-    <ProjectReference Include="..\..\..\src\saludsa-requerimientos-api\SaludSa.Requerimientos.Core\SaludSa.Requerimientos.Core.csproj" />
     <ProjectReference Include="..\..\..\src\saludsa-requerimientos-api\SaludSa.Requerimientos.Infraestructura\SaludSa.Requerimientos.Infraestructura.csproj" />
   </ItemGroup>
 

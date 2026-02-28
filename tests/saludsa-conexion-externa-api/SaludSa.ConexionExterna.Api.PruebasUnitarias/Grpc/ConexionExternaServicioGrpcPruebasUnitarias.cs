@@ -605,33 +605,21 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             {
                 new()
                 {
-                    ProductId = 1,
-                    ProductName = "Producto Basico",
-                    ProductGroupId = 10,
-                    ProductGroupName = "Grupo 1",
-                    PlanId = 5,
-                    PlanName = "Plan Básico",
+                    Plan = "Plan Básico",
                     ClientId = 123,
                     StartDate = "2024-01-01",
                     EndDate = "2024-12-31",
                     ContractId = 456,
-                    CertificateNumber = "CERT-123",
-                    StateContractName = "Activo"
+                    CertificateNumber = "CERT-123"
                 },
                 new()
                 {
-                    ProductId = 2,
-                    ProductName = "Producto Premium",
-                    ProductGroupId = 10,
-                    ProductGroupName = "Grupo 1",
-                    PlanId = 6,
-                    PlanName = "Plan Premium",
+                    Plan = "Plan Premium",
                     ClientId = 123,
                     StartDate = "2024-06-01",
                     EndDate = "2025-05-31",
                     ContractId = 789,
-                    CertificateNumber = "CERT-456",
-                    StateContractName = "Activo"
+                    CertificateNumber = "CERT-456"
                 }
             }
         };
@@ -650,9 +638,9 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
 
         Assert.True(resultado.Exito);
         Assert.Equal(2, resultado.Productos.Count);
-        Assert.Equal("Plan Básico", (string)resultado.Productos[0].PlanName);
+        Assert.Equal("Plan Básico", (string)resultado.Productos[0].Plan);
         Assert.Equal(123, (int)resultado.Productos[0].ClientId);
-        Assert.Equal("Plan Premium", (string)resultado.Productos[1].PlanName);
+        Assert.Equal("Plan Premium", (string)resultado.Productos[1].Plan);
     }
 
     [Fact]
