@@ -1525,7 +1525,7 @@ public record ReporteMovimientoAgenciasConsultaRequest(
     List<string>? Sponsors = null,  // Opcional (para poder recibir vacío cuando es "Todos")
     string? FechaDesde = null,              // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Perfiles = null,  // Opcional (default "Todos")
-    string? NombreUsuario = null    // Opcional (búsqueda de texto)
+    List<string>? NombreUsuario = null    // Opcional (búsqueda de texto)
 )
 {
     /// <summary>
@@ -1565,7 +1565,7 @@ public record ReporteMovimientoAgenciasExportarRequest(
     List<string>? Sponsors = null,  // Opcional (para poder recibir vacío cuando es "Todos")
     string? FechaDesde = null,              // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Perfiles = null,  // Opcional (default "Todos")
-    string? NombreUsuario = null    // Opcional (búsqueda de texto)
+    List<string>? NombreUsuario = null    // Opcional (búsqueda de texto)
 )
 {
     /// <summary>
