@@ -116,6 +116,23 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     }
 
     /// <summary>
+    /// Configura el mock de intervinientes para búsqueda por número de identificación.
+    /// El caso de uso usa ConsultarTodosAsync en esa ruta; los tests deben devolver la misma lista.
+    /// </summary>
+    private void ConfigurarIntervinientesParaNumeroIdentificacion(Interviniente interviniente)
+    {
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
+                It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(interviniente);
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarIntervinientesFiltros>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente> { interviniente });
+    }
+
+    /// <summary>
     /// Crea un contacto de prueba.
     /// </summary>
     private static Contacto CrearContacto(
@@ -169,10 +186,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var cliente = CrearCliente(idCliente, idInterviniente);
         var contacto = CrearContacto(idCliente, tipoContacto, telefonos);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -433,6 +447,11 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
             .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
                 It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(intervinienteInactivo);
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarIntervinientesFiltros>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente> { intervinienteInactivo });
 
         var request = new ConsultarDatosClientePorSponsorRequest
         {
@@ -517,10 +536,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(
             idInterviniente, idCompania);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         var request = new ConsultarDatosClientePorSponsorRequest
         {
@@ -834,10 +850,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1040,10 +1053,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                "1234567890", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1099,10 +1109,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
 
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1134,10 +1141,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente, activo: false);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1250,10 +1254,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var contactoInactivo = CrearContacto(idCliente, "TITULAR",
             "{\"telefono1\": \"0991234567\"}", activo: false);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1466,10 +1467,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1519,10 +1517,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1926,10 +1921,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                "1234567890", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1986,6 +1978,11 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 contador++;
                 return contador == 1 ? interviniente : null;
             });
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarIntervinientesFiltros>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente> { interviniente });
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -2225,10 +2222,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var contacto1 = CrearContacto(idCliente, "TITULAR", "{\"telefono1\": \"0991234567\"}");
         var contacto2 = CrearContacto(idCliente, "CONYUGE", "{\"telefono1\": \"0997654321\"}");
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(

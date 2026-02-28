@@ -140,8 +140,9 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
         CancellationToken cancellationToken)
     {
         var filtros = new ConsultarIntervinientesFiltros(IdCompania: idSponsor);
-        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
-        
+        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken)
+            ?? new List<Interviniente>();
+
         // Filtrar solo los activos
         var intervinientesActivos = intervinientes.Where(i => i.Activo).ToList();
         var resultados = new List<DatosClientePorSponsor>();
@@ -178,7 +179,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
         var contactos = await _contactoRepositorio.ConsultarTodosAsync(
             cliente.IdClientes,
             new ConsultarContactosFiltros(),
-            cancellationToken);
+            cancellationToken) ?? new List<Contacto>();
 
         var contactosActivos = contactos.Where(c => c.Activo).ToList();
         
@@ -500,7 +501,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
 
         // Obtener ventas del cliente
         var filtrosVentas = new ConsultarVentasFiltros(IdsClientes: new[] { cliente.IdClientes });
-        var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtrosVentas, cancellationToken);
+        var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtrosVentas, cancellationToken)
+            ?? new List<Venta>();
 
         // Calcular estadísticas por sponsor
         var estadisticasPorSponsor = ventas
