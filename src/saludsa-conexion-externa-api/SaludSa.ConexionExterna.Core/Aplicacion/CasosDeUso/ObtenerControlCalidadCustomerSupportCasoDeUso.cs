@@ -116,13 +116,17 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
             var lista = respuestaWrapper.Data ?? new List<ControlCalidadCustomerSupportDto>();
             return lista;
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            return new List<ControlCalidadCustomerSupportDto>();
+            throw new InvalidOperationException(
+                "Error al deserializar respuesta de control de calidad desde CustomerSupport. Verificar que la API devuelve { \"status\": bool, \"data\": [ ... ] }.",
+                ex);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            return new List<ControlCalidadCustomerSupportDto>();
+            throw new InvalidOperationException(
+                "Error inesperado al consultar control de calidad desde CustomerSupport.",
+                ex);
         }
     }
 }

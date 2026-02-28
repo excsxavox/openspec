@@ -69,7 +69,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_AutenticacionFalla_DevuelveListaVaciaYRegistraError()
+    public async Task EjecutarAsync_AutenticacionFalla_LanzaInvalidOperationException()
     {
         _affinityClienteMock
             .Setup(x => x.AutenticarAsync(It.IsAny<CancellationToken>()))
@@ -79,10 +79,10 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
             _opciones,
             _affinityClienteMock.Object);
 
-        var resultado = await sut.EjecutarAsync("cliente-1");
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.EjecutarAsync("cliente-1"));
 
-        Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.Contains("inesperado", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(ex.InnerException);
         _clienteHttpMock.Verify(x => x.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -218,7 +218,7 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_JsonInvalido_DevuelveListaVaciaYRegistraError()
+    public async Task EjecutarAsync_JsonInvalido_LanzaInvalidOperationException()
     {
         _affinityClienteMock.Setup(x => x.AutenticarAsync(It.IsAny<CancellationToken>())).ReturnsAsync("token");
         _clienteHttpMock
@@ -233,14 +233,14 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
             _opciones,
             _affinityClienteMock.Object);
 
-        var resultado = await sut.EjecutarAsync("cliente-1");
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.EjecutarAsync("cliente-1"));
 
-        Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.Contains("deserializar", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.IsType<JsonException>(ex.InnerException);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ClienteHttpLanzaExcepcion_DevuelveListaVaciaYRegistraError()
+    public async Task EjecutarAsync_ClienteHttpLanzaExcepcion_LanzaInvalidOperationException()
     {
         _affinityClienteMock.Setup(x => x.AutenticarAsync(It.IsAny<CancellationToken>())).ReturnsAsync("token");
         _clienteHttpMock
@@ -251,9 +251,9 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUsoPruebasUnitarias
             _opciones,
             _affinityClienteMock.Object);
 
-        var resultado = await sut.EjecutarAsync("cliente-1");
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.EjecutarAsync("cliente-1"));
 
-        Assert.NotNull(resultado);
-        Assert.Empty(resultado);
+        Assert.Contains("inesperado", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.IsType<HttpRequestException>(ex.InnerException);
     }
 }

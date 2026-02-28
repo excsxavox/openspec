@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
@@ -14,18 +13,12 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerCustomerServiceCustomerSupportCasoDeUso : IObtenerCustomerServiceCustomerSupportCasoDeUso
 {
-    private const string CLAVE_LOG_CLIENT_ID = "ClientId";
-    private const string CLAVE_LOG_MENSAJE = "Mensaje";
-    private const string CLAVE_LOG_STATUS_CODE = "StatusCode";
-    private const string CLAVE_LOG_STATUS = "Status";
-
     /// <summary>Ruta del endpoint de atención al cliente (se concatena a la BaseUrl de CustomerSupport).</summary>
     private const string RUTA_CUSTOMER_SERVICE = "api/CustomerSupport/customerService";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
     private readonly IAffinityClientePort _affinityCliente;
-    private readonly ILoggerPort _logger;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -38,13 +31,11 @@ public class ObtenerCustomerServiceCustomerSupportCasoDeUso : IObtenerCustomerSe
     public ObtenerCustomerServiceCustomerSupportCasoDeUso(
         IClienteHttpExterno clienteHttpExterno,
         IOptions<CustomerSupportClienteOptions> opcionesCustomerSupport,
-        IAffinityClientePort affinityCliente,
-        ILoggerPort logger)
+        IAffinityClientePort affinityCliente)
     {
         _clienteHttpExterno = clienteHttpExterno ?? throw new ArgumentNullException(nameof(clienteHttpExterno));
         _opcionesCustomerSupport = opcionesCustomerSupport ?? throw new ArgumentNullException(nameof(opcionesCustomerSupport));
         _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -59,12 +50,6 @@ public class ObtenerCustomerServiceCustomerSupportCasoDeUso : IObtenerCustomerSe
     {
         if (string.IsNullOrWhiteSpace(clientId))
         {
-            _logger.Warning(
-                "Se intentó consultar customerService con client_id vacío",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_CLIENT_ID, "null o vacío" }
-                });
             return new List<CustomerServiceCustomerSupportDto>();
         }
 
@@ -105,12 +90,6 @@ public class ObtenerCustomerServiceCustomerSupportCasoDeUso : IObtenerCustomerSe
 
             if (respuesta.CodigoEstado == 404)
             {
-                _logger.Info(
-                    "No se encontraron gestiones de atención al cliente para el cliente",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId }
-                    });
                 return new List<CustomerServiceCustomerSupportDto>();
             }
 
@@ -118,14 +97,6 @@ public class ObtenerCustomerServiceCustomerSupportCasoDeUso : IObtenerCustomerSe
 
             if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
             {
-                _logger.Warning(
-                    "Error al consultar customerService desde CustomerSupport",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId },
-                        { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
-                        { CLAVE_LOG_MENSAJE, contenidoString }
-                    });
                 return new List<CustomerServiceCustomerSupportDto>();
             }
 
@@ -135,38 +106,27 @@ public class ObtenerCustomerServiceCustomerSupportCasoDeUso : IObtenerCustomerSe
 
             if (respuestaWrapper == null)
             {
-                _logger.Warning(
-                    "Respuesta nula al consultar customerService desde CustomerSupport",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId }
-                    });
                 return new List<CustomerServiceCustomerSupportDto>();
             }
 
             if (!respuestaWrapper.Status)
             {
-                var errorMessage = respuestaWrapper.Error?.Message ?? respuestaWrapper.Message ?? "Error desconocido";
-                _logger.Warning(
-                    "CustomerSupport retornó status false al consultar customerService",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId },
-                        { CLAVE_LOG_STATUS, respuestaWrapper.Status.ToString() },
-                        { CLAVE_LOG_MENSAJE, errorMessage }
-                    });
                 return new List<CustomerServiceCustomerSupportDto>();
             }
 
             return respuestaWrapper.Data ?? new List<CustomerServiceCustomerSupportDto>();
         }
+        catch (JsonException ex)
+        {
+            throw new InvalidOperationException(
+                "Error al deserializar respuesta de customerService desde CustomerSupport.",
+                ex);
+        }
         catch (Exception ex)
         {
-            var mensaje = ex is JsonException
-                ? "Error al deserializar respuesta de customerService desde CustomerSupport"
-                : "Error inesperado al consultar customerService desde CustomerSupport";
-            _logger.Error(mensaje, ex);
-            return new List<CustomerServiceCustomerSupportDto>();
+            throw new InvalidOperationException(
+                "Error inesperado al consultar customerService desde CustomerSupport.",
+                ex);
         }
     }
 }
