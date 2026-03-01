@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Infraestructura.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
@@ -12,11 +11,6 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso : IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso
 {
-    private const string ClaveLogClientIdentification = "ClientIdentification";
-    private const string ClaveLogAssistanceCompanyId = "AssistanceCompanyId";
-    private const string ClaveLogMensaje = "Mensaje";
-    private const string ClaveLogStatusCode = "StatusCode";
-
     /// <summary>Ruta y query de getAssistanceServicesByClientCompany (se concatena a la BaseUrl de CustomerSupport).</summary>
     private const string RutaGetAssistanceServices = "api/CustomerSupport/getAssistanceServicesByClientCompany";
 
@@ -27,19 +21,16 @@ public class ObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso : IObtenerSer
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
-    private readonly ILoggerPort _logger;
 
     /// <summary>
     /// Inicializa el caso de uso con las dependencias necesarias
     /// </summary>
     public ObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso(
         IClienteHttpExterno clienteHttpExterno,
-        IOptions<CustomerSupportClienteOptions> opcionesCustomerSupport,
-        ILoggerPort logger)
+        IOptions<CustomerSupportClienteOptions> opcionesCustomerSupport)
     {
         _clienteHttpExterno = clienteHttpExterno ?? throw new ArgumentNullException(nameof(clienteHttpExterno));
         _opcionesCustomerSupport = opcionesCustomerSupport ?? throw new ArgumentNullException(nameof(opcionesCustomerSupport));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -56,13 +47,6 @@ public class ObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso : IObtenerSer
 
         if (string.IsNullOrWhiteSpace(clientIdentification) || string.IsNullOrWhiteSpace(assistanceCompanyId))
         {
-            _logger.Warning(
-                "Se intentó consultar servicios de asistencia con parámetros vacíos",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogClientIdentification, clientIdentification ?? "null" },
-                    { ClaveLogAssistanceCompanyId, assistanceCompanyId ?? "null" }
-                });
             return new ObtenerServiciosAsistenciaPorClienteCompaniaResultado(
                 false,
                 "client_identification y assistance_company_id son requeridos",
@@ -97,15 +81,6 @@ public class ObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso : IObtenerSer
                     contenidoString);
             }
 
-            _logger.Warning(
-                "Error al consultar servicios de asistencia desde CustomerSupport",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogClientIdentification, clientIdentification },
-                    { ClaveLogAssistanceCompanyId, assistanceCompanyId },
-                    { ClaveLogStatusCode, respuesta.CodigoEstado.ToString() },
-                    { ClaveLogMensaje, contenidoString }
-                });
             return new ObtenerServiciosAsistenciaPorClienteCompaniaResultado(
                 false,
                 $"El servicio externo respondió con código {respuesta.CodigoEstado}",
@@ -113,19 +88,9 @@ public class ObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso : IObtenerSer
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error inesperado al consultar servicios de asistencia desde CustomerSupport",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogClientIdentification, clientIdentification },
-                    { ClaveLogAssistanceCompanyId, assistanceCompanyId },
-                    { ClaveLogMensaje, ex.Message }
-                });
-            return new ObtenerServiciosAsistenciaPorClienteCompaniaResultado(
-                false,
-                $"Error al consultar servicios de asistencia: {ex.Message}",
-                string.Empty);
+            throw new InvalidOperationException(
+                "Error inesperado al consultar servicios de asistencia desde CustomerSupport.",
+                ex);
         }
     }
 }

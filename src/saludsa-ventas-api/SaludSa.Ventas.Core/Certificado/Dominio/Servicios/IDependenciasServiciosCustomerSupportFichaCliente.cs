@@ -1,7 +1,7 @@
 namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 /// <summary>
-/// Dependencias agrupadas de servicios de CustomerSupport usados por la ficha del cliente (incidentes, control de calidad, citas).
+/// Dependencias agrupadas de servicios de CustomerSupport usados por la ficha del cliente (incidentes, control de calidad, citas, atención al cliente, campaña de bienvenida).
 /// </summary>
 public interface IDependenciasServiciosCustomerSupportFichaCliente
 {
@@ -19,4 +19,14 @@ public interface IDependenciasServiciosCustomerSupportFichaCliente
     /// Servicio de citas desde CustomerSupport API.
     /// </summary>
     IServicioCitasCustomerSupport Citas { get; }
+
+    /// <summary>
+    /// Servicio de atención al cliente (customerService) desde CustomerSupport API.
+    /// </summary>
+    IServicioCustomerServiceCustomerSupport CustomerService { get; }
+
+    /// <summary>
+    /// Servicio de campaña de bienvenida (welcomeCampaign) desde CustomerSupport API.
+    /// </summary>
+    IServicioWelcomeCampaignCustomerSupport WelcomeCampaign { get; }
 }

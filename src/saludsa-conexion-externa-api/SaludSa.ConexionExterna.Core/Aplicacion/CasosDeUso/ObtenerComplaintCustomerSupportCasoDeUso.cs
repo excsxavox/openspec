@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
@@ -15,17 +14,12 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerComplaintCustomerSupportCasoDeUso : IObtenerComplaintCustomerSupportCasoDeUso
 {
-    private const string ClaveLogId = "Id";
-    private const string ClaveLogMensaje = "Mensaje";
-    private const string ClaveLogStatusCode = "StatusCode";
-
     /// <summary>Ruta base del endpoint (se concatena id: api/CustomerSupport/complaint/{id}).</summary>
     private const string RutaComplaint = "api/CustomerSupport/complaint";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
     private readonly IAffinityClientePort _affinityCliente;
-    private readonly ILoggerPort _logger;
 
     /// <summary>
     /// Inicializa el caso de uso con las dependencias necesarias
@@ -33,13 +27,11 @@ public class ObtenerComplaintCustomerSupportCasoDeUso : IObtenerComplaintCustome
     public ObtenerComplaintCustomerSupportCasoDeUso(
         IClienteHttpExterno clienteHttpExterno,
         IOptions<CustomerSupportClienteOptions> opcionesCustomerSupport,
-        IAffinityClientePort affinityCliente,
-        ILoggerPort logger)
+        IAffinityClientePort affinityCliente)
     {
         _clienteHttpExterno = clienteHttpExterno ?? throw new ArgumentNullException(nameof(clienteHttpExterno));
         _opcionesCustomerSupport = opcionesCustomerSupport ?? throw new ArgumentNullException(nameof(opcionesCustomerSupport));
         _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -54,9 +46,6 @@ public class ObtenerComplaintCustomerSupportCasoDeUso : IObtenerComplaintCustome
     {
         if (string.IsNullOrWhiteSpace(id))
         {
-            _logger.Warning(
-                "Se intentó consultar complaint con id vacío",
-                new Dictionary<string, string> { { ClaveLogId, "null o vacío" } });
             return new ObtenerComplaintCustomerSupportResultado(false, "id es requerido", string.Empty);
         }
 
@@ -85,14 +74,6 @@ public class ObtenerComplaintCustomerSupportCasoDeUso : IObtenerComplaintCustome
                     contenidoString);
             }
 
-            _logger.Warning(
-                "Error al consultar complaint desde CustomerSupport",
-                new Dictionary<string, string>
-                {
-                    { ClaveLogId, id },
-                    { ClaveLogStatusCode, respuesta.CodigoEstado.ToString() },
-                    { ClaveLogMensaje, contenidoString.Length > 200 ? contenidoString[..200] + "..." : contenidoString }
-                });
             return new ObtenerComplaintCustomerSupportResultado(
                 false,
                 $"Código de estado: {respuesta.CodigoEstado}",
@@ -100,14 +81,9 @@ public class ObtenerComplaintCustomerSupportCasoDeUso : IObtenerComplaintCustome
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error inesperado al consultar complaint desde CustomerSupport",
-                ex,
-                new Dictionary<string, string> { { ClaveLogId, id }, { ClaveLogMensaje, ex.Message } });
-            return new ObtenerComplaintCustomerSupportResultado(
-                false,
-                ex.Message,
-                string.Empty);
+            throw new InvalidOperationException(
+                "Error inesperado al consultar complaint desde CustomerSupport.",
+                ex);
         }
     }
 }

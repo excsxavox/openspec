@@ -1,21 +1,23 @@
-using System.Globalization;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using Venta = SaludSa.Ventas.Core.Certificado.Entidades.Venta;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para consultar la actividad reciente de un cliente o vendedor
+/// Caso de uso para consultar la actividad reciente de un cliente (ventas asociadas).
 /// </summary>
 public class ConsultarActividadRecienteCasoDeUso : IConsultarActividadRecienteCasoDeUso
 {
     private readonly IVentaRepositorio _repositorio;
     private readonly ILoggerPort _loggerEventGrid;
-    private const string KeyMensaje = "Mensaje";
 
+    /// <summary>
+    /// Inicializa una nueva instancia de <see cref="ConsultarActividadRecienteCasoDeUso"/>.
+    /// </summary>
     public ConsultarActividadRecienteCasoDeUso(
         IVentaRepositorio repositorio,
         ILoggerPort loggerEventGrid)
@@ -24,160 +26,33 @@ public class ConsultarActividadRecienteCasoDeUso : IConsultarActividadRecienteCa
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
-    /// <summary>
-    /// Ejecuta la consulta de actividad reciente
-    /// </summary>
+    /// <inheritdoc />
     public async Task<ConsultarActividadRecienteResponse> EjecutarAsync(
         ConsultarActividadRecienteRequest request,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            // Construir filtros según los parámetros recibidos
-            var filtros = new ConsultarVentasFiltros(
-                IdCliente: request.IdCliente,
-                IdVendedor: request.IdVendedor
-            );
+        var filtros = new ConsultarVentasFiltros(IdCliente: request.IdCliente);
+        var ventas = await _repositorio.ConsultarTodosAsync(filtros, cancellationToken);
 
-            // Consultar ventas más recientes
-            var ventas = await _repositorio.ConsultarTodosAsync(filtros, cancellationToken);
+        var actividades = ventas
+            .OrderByDescending(v => v.FechaCreacion)
+            .Take(Math.Max(1, Math.Min(request.Limite, 100)))
+            .Select(MapVentaToActividadReciente)
+            .ToList();
 
-            // Ordenar por fecha de creación descendente y tomar el límite
-            var ventasRecientes = ventas
-                .OrderByDescending(v => v.FechaCreacion)
-                .Take(request.Limite)
-                .ToList();
-
-            // Transformar entidades de venta a entidades de dominio de actividad
-            var actividadesDominio = ventasRecientes.Select(v => new ActividadReciente
-            {
-                IdVenta = v.IdVentas,
-                FechaCreacion = v.FechaCreacion,
-                IdCatEstado = v.IdCatEstado,
-                IdCatPeriodicidadPago = v.IdCatPeriodicidadPago,
-                IdPlan = v.IdPlan,
-                IdCompania = v.IdCompania
-            });
-
-            // Transformar entidades de dominio a DTOs de aplicación
-            var actividadesDto = actividadesDominio
-                .Select(a => MapearActividadADto(a))
-                .ToList();
-
-            return new ConsultarActividadRecienteResponse
-            {
-                Actividades = actividadesDto
-            };
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al consultar actividad reciente",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "IdCliente", request.IdCliente?.ToString() ?? "null" },
-                    { "IdVendedor", request.IdVendedor?.ToString() ?? "null" },
-                    { "Limite", request.Limite.ToString() },
-                    { KeyMensaje, ex.Message }
-                });
-            throw;
-        }
+        return new ConsultarActividadRecienteResponse { Actividades = actividades };
     }
 
-    /// <summary>
-    /// Mapea una entidad de dominio de actividad a un DTO de aplicación
-    /// </summary>
-    private static ActividadRecienteDto MapearActividadADto(ActividadReciente actividad)
+    private static ActividadReciente MapVentaToActividadReciente(Venta v)
     {
-        var fechaCreacion = actividad.FechaCreacion;
-        
-        // Formatear fecha (ej: "Enero 12, 2026")
-        var fechaFormateada = fechaCreacion?.ToString("MMMM dd, yyyy", new CultureInfo("es-ES")) ?? string.Empty;
-        
-        // Formatear hora (ej: "10:00 AM")
-        var horaFormateada = fechaCreacion?.ToString("hh:mm tt", new CultureInfo("en-US")) ?? string.Empty;
-
-        // Determinar título según el estado y tipo de venta
-        var titulo = GenerarTituloActividad(actividad);
-
-        // Determinar estado legible
-        var estadoLegible = MapearEstadoALegible(actividad.IdCatEstado);
-
-        // Obtener nombre del sponsor (por ahora usamos el ID, se puede mejorar obteniendo desde catálogo)
-        var sponsorNombre = $"Sponsor {actividad.IdCompania.ToString().Substring(0, 8)}";
-
-        return new ActividadRecienteDto
+        return new ActividadReciente
         {
-            Fecha = fechaFormateada,
-            Hora = horaFormateada,
-            Titulo = titulo,
-            Sponsor = sponsorNombre,
-            Estado = estadoLegible
+            IdVenta = v.IdVentas,
+            FechaCreacion = v.FechaCreacion,
+            IdCatEstado = v.IdCatEstado,
+            IdCatPeriodicidadPago = v.IdCatPeriodicidadPago,
+            IdPlan = v.IdPlan,
+            IdCompania = v.IdCompania
         };
-    }
-
-    /// <summary>
-    /// Genera un título descriptivo para la actividad basado en la entidad de dominio
-    /// </summary>
-    private static string GenerarTituloActividad(ActividadReciente actividad)
-    {
-        // Si el estado indica que es un pago completado
-        if (actividad.IdCatEstado.Contains("COMPLETADO", StringComparison.OrdinalIgnoreCase) ||
-            actividad.IdCatEstado.Contains("REALIZADO", StringComparison.OrdinalIgnoreCase))
-        {
-            // Determinar tipo de pago según periodicidad
-            var tipoPago = actividad.IdCatPeriodicidadPago switch
-            {
-                var p when p.Contains("MENSUAL", StringComparison.OrdinalIgnoreCase) => "Pago mensual",
-                var p when p.Contains("TRIMESTRAL", StringComparison.OrdinalIgnoreCase) => "Pago trimestral",
-                var p when p.Contains("SEMESTRAL", StringComparison.OrdinalIgnoreCase) => "Pago semestral",
-                var p when p.Contains("ANUAL", StringComparison.OrdinalIgnoreCase) => "Pago anual",
-                _ => "Pago"
-            };
-
-            return $"{tipoPago} - Plan {actividad.IdPlan}";
-        }
-
-        // Si está pendiente
-        if (actividad.IdCatEstado.Contains("PENDIENTE", StringComparison.OrdinalIgnoreCase))
-        {
-            return "Venta pendiente de confirmación";
-        }
-
-        // Título genérico
-        return $"Venta - Plan {actividad.IdPlan}";
-    }
-
-    /// <summary>
-    /// Mapea el código de estado a un texto legible
-    /// </summary>
-    private static string MapearEstadoALegible(string idCatEstado)
-    {
-        if (string.IsNullOrWhiteSpace(idCatEstado))
-        {
-            return "Pendiente";
-        }
-
-        // Normalizar el estado
-        var estadoUpper = idCatEstado.ToUpperInvariant();
-
-        if (estadoUpper.Contains("COMPLETADO") || estadoUpper.Contains("REALIZADO") || estadoUpper.Contains("FINALIZADO"))
-        {
-            return "Completado";
-        }
-
-        if (estadoUpper.Contains("PENDIENTE") || estadoUpper.Contains("EN_PROCESO"))
-        {
-            return "Pendiente";
-        }
-
-        if (estadoUpper.Contains("CANCELADO") || estadoUpper.Contains("ANULADO"))
-        {
-            return "Cancelado";
-        }
-
-        // Retornar el estado original si no coincide con ningún patrón conocido
-        return idCatEstado;
     }
 }
