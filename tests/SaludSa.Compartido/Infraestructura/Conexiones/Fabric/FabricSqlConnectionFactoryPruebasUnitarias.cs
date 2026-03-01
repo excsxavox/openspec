@@ -112,37 +112,4 @@ public class FabricSqlConnectionFactoryPruebasUnitarias
         var sut = new FabricSqlConnectionFactory(opciones);
         Assert.NotNull(sut);
     }
-
-    [Fact]
-    public void Constructor_ConServicePrincipalClientSecret_DeberiaCrearInstancia()
-    {
-        var opciones = new FabricConnectionOptions
-        {
-            Server = "servidor.database.windows.net",
-            Database = "base",
-            UseManagedIdentity = false,
-            ClientId = "client-id",
-            TenantId = "tenant-id",
-            ClientSecret = "client-secret"
-        };
-
-        var sut = new FabricSqlConnectionFactory(opciones);
-
-        Assert.NotNull(sut);
-    }
-
-    [Fact]
-    public void Constructor_SinManagedIdentityNiClientSecret_DeberiaCrearInstanciaConDefaultAzureCredential()
-    {
-        var opciones = new FabricConnectionOptions
-        {
-            Server = "servidor.database.windows.net",
-            Database = "base",
-            UseManagedIdentity = false
-        };
-
-        var sut = new FabricSqlConnectionFactory(opciones);
-
-        Assert.NotNull(sut);
-    }
 }

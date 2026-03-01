@@ -17,6 +17,7 @@ Write-Host ""
 # Incluye Core, Infraestructura y Api para cobertura completa en SonarQube
 # Omitido: SaludSa.Perfil.Api (ListarPerfilesCasoDeUso es clase concreta, no mockeable)
 $testProjects = @(
+    "tests/SaludSa.Compartido/SaludSa.Compartido.PruebasUnitarias.csproj",
     "tests/saludsa-reportes-api/SaludSa.Reportes.Core.PruebasUnitarias/SaludSa.Reportes.Core.PruebasUnitarias.csproj",
     "tests/saludsa-reportes-api/SaludSa.Reportes.Infraestructura.PruebasUnitarias/SaludSa.Reportes.Infraestructura.PruebasUnitarias.csproj",
     "tests/saludsa-reportes-api/SaludSa.Reportes.Api.PruebasUnitarias/SaludSa.Reportes.Api.PruebasUnitarias.csproj",

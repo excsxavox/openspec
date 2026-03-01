@@ -1,0 +1,47 @@
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+
+namespace SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
+
+/// <summary>
+/// Dependencias agrupadas de casos de uso para el controlador de ficha de cliente (reduce parámetros del constructor).
+/// </summary>
+public class DependenciasFichaClienteCasosDeUso : IDependenciasFichaClienteCasosDeUso
+{
+    /// <inheritdoc />
+    public IConsultarActividadRecienteCasoDeUso ConsultarActividadReciente { get; }
+
+    /// <inheritdoc />
+    public IConsultarDatosClientePorSponsorCasoDeUso ConsultarDatosClientePorSponsor { get; }
+
+    /// <inheritdoc />
+    public IConsultarProductosClienteCasoDeUso ConsultarProductosCliente { get; }
+
+    /// <inheritdoc />
+    public IConsultarInfoClienteCasoDeUso ConsultarInfoCliente { get; }
+
+    /// <inheritdoc />
+    public IConsultarClientesListadoCasoDeUso ConsultarClientesListado { get; }
+
+    /// <inheritdoc />
+    public IConsultarPagosInstalmentosCasoDeUso ConsultarPagosInstalmentos { get; }
+
+    /// <summary>
+    /// Inicializa una nueva instancia con los casos de uso de ficha de cliente.
+    /// </summary>
+    public DependenciasFichaClienteCasosDeUso(
+        IConsultarActividadRecienteCasoDeUso consultarActividadReciente,
+        IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsor,
+        IConsultarProductosClienteCasoDeUso consultarProductosCliente,
+        IConsultarInfoClienteCasoDeUso consultarInfoCliente,
+        IConsultarClientesListadoCasoDeUso consultarClientesListado,
+        IConsultarPagosInstalmentosCasoDeUso consultarPagosInstalmentos)
+    {
+        ConsultarActividadReciente = consultarActividadReciente ?? throw new ArgumentNullException(nameof(consultarActividadReciente));
+        ConsultarDatosClientePorSponsor = consultarDatosClientePorSponsor ?? throw new ArgumentNullException(nameof(consultarDatosClientePorSponsor));
+        ConsultarProductosCliente = consultarProductosCliente ?? throw new ArgumentNullException(nameof(consultarProductosCliente));
+        ConsultarInfoCliente = consultarInfoCliente ?? throw new ArgumentNullException(nameof(consultarInfoCliente));
+        ConsultarClientesListado = consultarClientesListado ?? throw new ArgumentNullException(nameof(consultarClientesListado));
+        ConsultarPagosInstalmentos = consultarPagosInstalmentos ?? throw new ArgumentNullException(nameof(consultarPagosInstalmentos));
+    }
+}

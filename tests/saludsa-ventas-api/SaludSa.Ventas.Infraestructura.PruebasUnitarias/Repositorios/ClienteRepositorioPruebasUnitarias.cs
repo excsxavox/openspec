@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -302,6 +303,253 @@ public class ClienteRepositorioPruebasUnitarias
         Assert.NotNull(resultado);
         Assert.Single(resultado);
     }
+
+    #region Busqueda general (AplicarFiltroBusquedaGeneral y StringComparison.OrdinalIgnoreCase)
+
+    [Fact]
+    public async Task ConsultarTodosAsync_ConBusquedaNull_DeberiaRetornarTodosSegunOtrosFiltros()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        AgregarClienteConInterviniente(contexto, idCompania);
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros(IdCompania: idCompania, Busqueda: null);
+
+        var resultado = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarTodosAsync_ConBusquedaVacia_DeberiaRetornarTodosSegunOtrosFiltros()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        AgregarClienteConInterviniente(contexto, idCompania);
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros(IdCompania: idCompania, Busqueda: "   ");
+
+        var resultado = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarTodosAsync_ConBusquedaGeneral_ComparacionInsensibleMayusculas_DeberiaEncontrarCliente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        AgregarClienteConInterviniente(contexto, idCompania, nombres: "María", apellidos: "López García", numeroIdentificacion: "1111111111");
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+
+        var filtrosMinusculas = new ConsultarClientesFiltros(IdCompania: idCompania, Busqueda: "maría");
+        var resultadoMinusculas = await repositorio.ConsultarTodosAsync(filtrosMinusculas);
+        Assert.NotNull(resultadoMinusculas);
+        Assert.Single(resultadoMinusculas);
+
+        var filtrosMayusculas = new ConsultarClientesFiltros(IdCompania: idCompania, Busqueda: "LÓPEZ");
+        var resultadoMayusculas = await repositorio.ConsultarTodosAsync(filtrosMayusculas);
+        Assert.NotNull(resultadoMayusculas);
+        Assert.Single(resultadoMayusculas);
+    }
+
+    [Fact]
+    public async Task ConsultarTodosAsync_ConBusquedaPorCedula10Digitos_DeberiaFiltrarPorInterviniente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        AgregarClienteConInterviniente(contexto, idCompania, numeroIdentificacion: "1234567890");
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros(IdCompania: idCompania, Busqueda: "1234567890");
+
+        var resultado = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        Assert.Equal("1234567890", resultado[0].Interviniente?.NumeroIdentificacion);
+    }
+
+    [Fact]
+    public async Task ConsultarTodosAsync_ConBusquedaPorApellidos_DeberiaFiltrar()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        AgregarClienteConInterviniente(contexto, idCompania, apellidos: "García Ruiz");
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros(IdCompania: idCompania, Busqueda: "García");
+
+        var resultado = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarTodosAsync_ConBusquedaPorIdCatCiudad_DeberiaFiltrar()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        AgregarClienteConInterviniente(contexto, idCompania, idCatCiudadResidencia: "UIO");
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros(IdCompania: idCompania, Busqueda: "UIO");
+
+        var resultado = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarTodosAsync_ConBusquedaNumericaMenor10Digitos_SinDocumentos_DeberiaFiltrarPorInterviniente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        AgregarClienteConInterviniente(contexto, idCompania, numeroIdentificacion: "1234567890");
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros(IdCompania: idCompania, Busqueda: "123");
+
+        var resultado = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+    }
+
+    [Fact]
+    public async Task ConsultarTodosAsync_ConBusquedaPorNumeroCertificado_DeberiaIncluirClientePorDocumento()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        var (_, cliente) = AgregarClienteConInterviniente(contexto, idCompania, numeroIdentificacion: "9999888877");
+
+        var venta = new Venta
+        {
+            IdVentas = Guid.NewGuid(),
+            IdCompania = idCompania,
+            IdClienteTipoTitular = cliente.IdClientes,
+            IdClienteTipoContratante = cliente.IdClientes,
+            IdIntervinienteTipoFacturacion = Guid.NewGuid(),
+            IdGrupoProducto = 1,
+            IdProducto = 1,
+            IdPlan = 1,
+            IdCatPeriodicidadPago = "M",
+            Monto = 100,
+            IdCatEtapa = "POST",
+            IdCatEstado = "ACT",
+            IdCatTipoVenta = "NUEVA",
+            IdVendedor = Guid.NewGuid(),
+            IdJerarquiaZona = Guid.NewGuid(),
+            IdLugar = Guid.NewGuid(),
+            IdCatPeriodo = "2025"
+        };
+        venta.MarcarCreacion("test");
+        contexto.Ventas.Add(venta);
+
+        var documento = new Documento
+        {
+            IdDocumentos = Guid.NewGuid(),
+            IdVentas = venta.IdVentas,
+            NumeroCertificado = "Cert-456",
+            IdCatTipoDocumento = "CERT",
+            Repositorio = "repo",
+            NombreArchivo = "doc.pdf",
+            Extension = "pdf",
+            Tamanio = 0,
+            IdCatEstadoDocumento = "GEN",
+            IdGeneradoPorUsuario = Guid.NewGuid()
+        };
+        documento.MarcarCreacion("test");
+        contexto.Documentos.Add(documento);
+        await contexto.SaveChangesAsync();
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros(IdCompania: idCompania, Busqueda: "456");
+
+        var resultado = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        Assert.Equal(cliente.IdClientes, resultado[0].IdClientes);
+    }
+
+    /// <summary>
+    /// Búsqueda numérica que coincide con parte del NumeroCertificado (rama por certificado).
+    /// </summary>
+    [Fact]
+    public async Task ConsultarTodosAsync_ConBusquedaNumericaQueCoincideConCertificado_DeberiaIncluirCliente()
+    {
+        using var contexto = CrearContextoInMemory();
+        var idCompania = Guid.NewGuid();
+        var (_, cliente) = AgregarClienteConInterviniente(contexto, idCompania, numeroIdentificacion: "7777666655");
+
+        var venta = new Venta
+        {
+            IdVentas = Guid.NewGuid(),
+            IdCompania = idCompania,
+            IdClienteTipoTitular = cliente.IdClientes,
+            IdClienteTipoContratante = cliente.IdClientes,
+            IdIntervinienteTipoFacturacion = Guid.NewGuid(),
+            IdGrupoProducto = 1,
+            IdProducto = 1,
+            IdPlan = 1,
+            IdCatPeriodicidadPago = "M",
+            Monto = 100,
+            IdCatEtapa = "POST",
+            IdCatEstado = "ACT",
+            IdCatTipoVenta = "NUEVA",
+            IdVendedor = Guid.NewGuid(),
+            IdJerarquiaZona = Guid.NewGuid(),
+            IdLugar = Guid.NewGuid(),
+            IdCatPeriodo = "2025"
+        };
+        venta.MarcarCreacion("test");
+        contexto.Ventas.Add(venta);
+
+        var documento = new Documento
+        {
+            IdDocumentos = Guid.NewGuid(),
+            IdVentas = venta.IdVentas,
+            NumeroCertificado = "Cert-789",
+            IdCatTipoDocumento = "CERT",
+            Repositorio = "repo",
+            NombreArchivo = "doc.pdf",
+            Extension = "pdf",
+            Tamanio = 0,
+            IdCatEstadoDocumento = "GEN",
+            IdGeneradoPorUsuario = Guid.NewGuid()
+        };
+        documento.MarcarCreacion("test");
+        contexto.Documentos.Add(documento);
+        await contexto.SaveChangesAsync();
+
+        var logger = new Mock<ILoggerPort>().Object;
+        var repositorio = new ClienteRepositorio(contexto, logger);
+        var filtros = new ConsultarClientesFiltros(IdCompania: idCompania, Busqueda: "789");
+
+        var resultado = await repositorio.ConsultarTodosAsync(filtros);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        Assert.Equal(cliente.IdClientes, resultado[0].IdClientes);
+    }
+
+    #endregion
 
     #region ConsultarConIntervinienteAsync
 

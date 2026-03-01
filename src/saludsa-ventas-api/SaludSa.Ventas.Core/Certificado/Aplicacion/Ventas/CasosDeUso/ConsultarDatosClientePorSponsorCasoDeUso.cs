@@ -1,4 +1,5 @@
 using System.Linq;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
@@ -21,19 +22,28 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
     private readonly IServicioCompania _servicioCompania;
+    private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly ILoggerPort _logger;
 
+    /// <summary>
+    /// Inicializa una nueva instancia de <see cref="ConsultarDatosClientePorSponsorCasoDeUso"/>.
+    /// </summary>
     public ConsultarDatosClientePorSponsorCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IContactoRepositorio contactoRepositorio,
-        IServicioCompania servicioCompania)
+        IServicioCompania servicioCompania,
+        IServicioCatalogos servicioCatalogos,
+        ILoggerPort logger)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
         _servicioCompania = servicioCompania ?? throw new ArgumentNullException(nameof(servicioCompania));
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -95,32 +105,38 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
     }
 
     /// <summary>
-    /// Obtiene datos de cliente por número de identificación
+    /// Obtiene datos de cliente por número de identificación.
+    /// Si solo se proporciona numeroIdentificacion (sin idSponsor), devuelve todos los sponsors activos a los que pertenece el cliente.
+    /// Si además se proporciona idSponsor, filtra a ese sponsor.
     /// </summary>
     private async Task<IEnumerable<DatosClientePorSponsor>> ObtenerDatosPorNumeroIdentificacionAsync(
         string numeroIdentificacion,
         Guid? idSponsor,
         CancellationToken cancellationToken)
     {
-        var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-            numeroIdentificacion.Trim(), cancellationToken);
+        var filtros = new ConsultarIntervinientesFiltros(
+            NumeroIdentificacion: numeroIdentificacion.Trim(),
+            IdCompania: idSponsor);
+        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken)
+            ?? new List<Interviniente>();
+        var intervinientesActivos = intervinientes.Where(i => i.Activo).ToList();
 
-        if (interviniente == null || !interviniente.Activo)
+        if (intervinientesActivos.Count == 0)
         {
             return Enumerable.Empty<DatosClientePorSponsor>();
         }
 
-        // Aplicar filtro por sponsor si se proporciona
-        if (idSponsor.HasValue && interviniente.IdCompania != idSponsor.Value)
+        var resultados = new List<DatosClientePorSponsor>();
+        foreach (var interviniente in intervinientesActivos)
         {
-            return Enumerable.Empty<DatosClientePorSponsor>();
+            var datos = await ConstruirDatosClientePorSponsorAsync(interviniente, cancellationToken);
+            if (datos != null)
+            {
+                resultados.Add(datos);
+            }
         }
 
-        var datos = await ConstruirDatosClientePorSponsorAsync(interviniente, cancellationToken);
-
-        return datos != null
-            ? new List<DatosClientePorSponsor> { datos }
-            : Enumerable.Empty<DatosClientePorSponsor>();
+        return resultados;
     }
 
     /// <summary>
@@ -131,8 +147,9 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
         CancellationToken cancellationToken)
     {
         var filtros = new ConsultarIntervinientesFiltros(IdCompania: idSponsor);
-        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken);
-        
+        var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken)
+            ?? new List<Interviniente>();
+
         // Filtrar solo los activos
         var intervinientesActivos = intervinientes.Where(i => i.Activo).ToList();
         var resultados = new List<DatosClientePorSponsor>();
@@ -169,12 +186,12 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
         var contactos = await _contactoRepositorio.ConsultarTodosAsync(
             cliente.IdClientes,
             new ConsultarContactosFiltros(),
-            cancellationToken);
+            cancellationToken) ?? new List<Contacto>();
 
         var contactosActivos = contactos.Where(c => c.Activo).ToList();
         
-        // Construir ubicación desde provincia y ciudad
-        var ubicacion = ConstruirUbicacion(interviniente.IdCatProvincia, interviniente.IdCatCiudad);
+        // Construir ubicación desde provincia y ciudad (nombres desde catálogo)
+        var ubicacion = await ConstruirUbicacionAsync(interviniente.IdCatProvincia, interviniente.IdCatCiudad, cancellationToken);
         
         // Obtener nombre del sponsor desde la base de datos
         var nombreSponsor = await ObtenerNombreSponsorAsync(interviniente.IdCompania, cancellationToken);
@@ -195,15 +212,84 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
     }
 
     /// <summary>
-    /// Construye la ubicación desde provincia y ciudad
+    /// Construye la ubicación desde provincia y ciudad resolviendo los nombres en el catálogo.
     /// </summary>
-    private static string ConstruirUbicacion(string? idCatProvincia, string? idCatCiudad)
+    private async Task<string> ConstruirUbicacionAsync(
+        string? idCatProvincia,
+        string? idCatCiudad,
+        CancellationToken cancellationToken)
     {
-        // Por ahora retornar un formato básico
-        // En el futuro se puede consultar el catálogo para obtener nombres reales
-        var provincia = !string.IsNullOrWhiteSpace(idCatProvincia) ? idCatProvincia : "N/A";
-        var ciudad = !string.IsNullOrWhiteSpace(idCatCiudad) ? idCatCiudad : "N/A";
+        var nombreCiudad = await ObtenerNombreCiudadAsync(idCatCiudad, cancellationToken);
+        var nombreProvincia = await ObtenerNombreProvinciaAsync(idCatProvincia, cancellationToken);
+        var ciudad = !string.IsNullOrWhiteSpace(nombreCiudad) ? nombreCiudad : "N/A";
+        var provincia = !string.IsNullOrWhiteSpace(nombreProvincia) ? nombreProvincia : "N/A";
         return $"{ciudad}, {provincia} - Ecuador";
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de la ciudad desde el catálogo usando código o GUID.
+    /// </summary>
+    private async Task<string?> ObtenerNombreCiudadAsync(string? codigoCiudad, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoCiudad))
+            return null;
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+                return null;
+            if (Guid.TryParse(codigoCiudad, out var guidCiudad))
+            {
+                var variablePorGuid = catalogo.Variables
+                    .FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guidCiudad);
+                if (variablePorGuid != null)
+                    return variablePorGuid.Descripcion;
+            }
+            var codigoNormalizado = codigoCiudad.Trim().ToUpperInvariant();
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva &&
+                    (string.Equals(v.CodigoVariable, codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(v.CodigoVariable?.Replace("@", "").Replace("prm", "").Replace("_", ""), codigoNormalizado, StringComparison.OrdinalIgnoreCase)));
+            return variable?.Descripcion;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Error al obtener nombre de ciudad desde catálogo (código: {codigoCiudad})", ex);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el nombre de la provincia desde el catálogo usando código o GUID.
+    /// </summary>
+    private async Task<string?> ObtenerNombreProvinciaAsync(string? codigoProvincia, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(codigoProvincia))
+            return null;
+        try
+        {
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("provincias", cancellationToken);
+            if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+                return null;
+            if (Guid.TryParse(codigoProvincia, out var guidProvincia))
+            {
+                var variablePorGuid = catalogo.Variables
+                    .FirstOrDefault(v => v.EstaActiva && v.IdCatalogoDetalles == guidProvincia);
+                if (variablePorGuid != null)
+                    return variablePorGuid.Descripcion;
+            }
+            var codigoNormalizado = codigoProvincia.Trim().ToUpperInvariant();
+            var variable = catalogo.Variables
+                .FirstOrDefault(v => v.EstaActiva &&
+                    (string.Equals(v.CodigoVariable, codigoNormalizado, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(v.CodigoVariable?.Replace("@", "").Replace("prm", "").Replace("_", ""), codigoNormalizado, StringComparison.OrdinalIgnoreCase)));
+            return variable?.Descripcion;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Error al obtener nombre de provincia desde catálogo (código: {codigoProvincia})", ex);
+            return null;
+        }
     }
 
     /// <summary>
@@ -424,7 +510,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
 
         // Obtener ventas del cliente
         var filtrosVentas = new ConsultarVentasFiltros(IdsClientes: new[] { cliente.IdClientes });
-        var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtrosVentas, cancellationToken);
+        var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtrosVentas, cancellationToken)
+            ?? new List<Venta>();
 
         // Calcular estadísticas por sponsor
         var estadisticasPorSponsor = ventas
@@ -480,8 +567,9 @@ public class ConsultarDatosClientePorSponsorCasoDeUso : IConsultarDatosClientePo
                 interviniente.IdIntervinientes,
                 cancellationToken);
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Error("Error al obtener cliente por número de identificación", ex);
             return null;
         }
     }
