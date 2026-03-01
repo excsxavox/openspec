@@ -1,5 +1,4 @@
 using Moq;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
@@ -15,13 +14,11 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.GestionFichaCliente.Aplicacion.Ca
 public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IClienteRepositorio> _mockClienteRepositorio;
-    private readonly Mock<ILoggerPort> _mockLogger;
     private readonly List<IFichaClienteCallCenterManejador> _manejadores;
 
     public ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias()
     {
         _mockClienteRepositorio = new Mock<IClienteRepositorio>();
-        _mockLogger = new Mock<ILoggerPort>();
         _manejadores = new List<IFichaClienteCallCenterManejador>();
     }
 
@@ -29,8 +26,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     {
         return new ObtenerFichaClienteCallCenterCasoDeUso(
             _mockClienteRepositorio.Object,
-            _manejadores,
-            _mockLogger.Object);
+            _manejadores);
     }
 
     /// <summary>
@@ -48,10 +44,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     public void Constructor_ConClienteRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerFichaClienteCallCenterCasoDeUso(
-                null!,
-                _manejadores,
-                _mockLogger.Object));
+            new ObtenerFichaClienteCallCenterCasoDeUso(null!, _manejadores));
         Assert.Equal("clienteRepositorio", ex.ParamName);
     }
 
@@ -59,22 +52,8 @@ public class ObtenerFichaClienteCallCenterCasoDeUsoPruebasUnitarias
     public void Constructor_ConManejadoresNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerFichaClienteCallCenterCasoDeUso(
-                _mockClienteRepositorio.Object,
-                null!,
-                _mockLogger.Object));
+            new ObtenerFichaClienteCallCenterCasoDeUso(_mockClienteRepositorio.Object, null!));
         Assert.Equal("manejadores", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerFichaClienteCallCenterCasoDeUso(
-                _mockClienteRepositorio.Object,
-                _manejadores,
-                null!));
-        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     #endregion

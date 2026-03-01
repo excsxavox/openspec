@@ -563,8 +563,6 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                 response.Registros.Add(MapControlCalidadRegistroToGrpcDto(r));
             }
 
-            // DEBUG: ver en consola cuántos registros se envían por gRPC a Ventas
-            Console.WriteLine($"[ControlCalidad gRPC] client_id={request.ClientId} | Registros enviados={response.Registros.Count}");
             return response;
         }
         catch (ArgumentException ex)

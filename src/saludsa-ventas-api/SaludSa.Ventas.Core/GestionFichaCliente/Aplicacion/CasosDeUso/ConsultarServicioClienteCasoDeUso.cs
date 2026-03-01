@@ -1,5 +1,4 @@
 using SaludSa.Compartido.Dominio.Excepciones;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Dominio.Repositorios;
@@ -12,19 +11,14 @@ namespace SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 public class ConsultarServicioClienteCasoDeUso : IConsultarServicioClienteCasoDeUso
 {
     private readonly IServicioClienteRepositorio _repositorio;
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Inicializa el caso de uso
     /// </summary>
     /// <param name="repositorio">Repositorio de servicios al cliente</param>
-    /// <param name="loggerEventGrid">Logger para Event Grid</param>
-    public ConsultarServicioClienteCasoDeUso(
-        IServicioClienteRepositorio repositorio,
-        ILoggerPort loggerEventGrid)
+    public ConsultarServicioClienteCasoDeUso(IServicioClienteRepositorio repositorio)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -44,7 +38,6 @@ public class ConsultarServicioClienteCasoDeUso : IConsultarServicioClienteCasoDe
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar servicios al cliente", ex);
             throw new ErrorOperacionException("Error al consultar servicios al cliente", ex);
         }
     }
