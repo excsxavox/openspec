@@ -184,6 +184,15 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<IServicioCitasCustomerSupport>(),
                 sp.GetRequiredService<IServicioCustomerServiceCustomerSupport>(),
                 sp.GetRequiredService<IServicioWelcomeCampaignCustomerSupport>()));
+                sp.GetRequiredService<IServicioCitasCustomerSupport>()));
+        services.AddScoped<IDependenciasFichaClienteCasosDeUso, DependenciasFichaClienteCasosDeUso>(sp =>
+            new DependenciasFichaClienteCasosDeUso(
+                sp.GetRequiredService<IConsultarActividadRecienteCasoDeUso>(),
+                sp.GetRequiredService<IConsultarDatosClientePorSponsorCasoDeUso>(),
+                sp.GetRequiredService<IConsultarProductosClienteCasoDeUso>(),
+                sp.GetRequiredService<IConsultarInfoClienteCasoDeUso>(),
+                sp.GetRequiredService<IConsultarClientesListadoCasoDeUso>(),
+                sp.GetRequiredService<IConsultarPagosInstalmentosCasoDeUso>()));
         services.AddScoped<IServicioPagosInstalmentos, ServicioPagosInstalmentos>();
         services.AddScoped<IObtenerNombreArchivoDigitalizacionServicio, ObtenerNombreArchivoDigitalizacionServicio>();
         services.AddScoped<IServicioUsuarios>(sp =>

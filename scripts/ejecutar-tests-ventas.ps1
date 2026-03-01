@@ -19,6 +19,7 @@ Write-Host "Ejecutando tests de Ventas..." -ForegroundColor Cyan
 Write-Host ""
 
 $testProjects = @(
+    "tests/SaludSa.Compartido/SaludSa.Compartido.PruebasUnitarias.csproj",
     "tests/saludsa-ventas-api/SaludSa.Ventas.Core.PruebasUnitarias/SaludSa.Ventas.Core.PruebasUnitarias.csproj",
     "tests/saludsa-ventas-api/SaludSa.Ventas.Infraestructura.PruebasUnitarias/SaludSa.Ventas.Infraestructura.PruebasUnitarias.csproj",
     "tests/saludsa-ventas-api/SaludSa.Ventas.Api.PruebasUnitarias/SaludSa.Ventas.Api.PruebasUnitarias.csproj"
