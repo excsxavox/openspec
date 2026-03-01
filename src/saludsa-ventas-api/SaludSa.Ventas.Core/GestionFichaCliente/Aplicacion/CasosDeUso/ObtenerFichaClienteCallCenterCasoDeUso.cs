@@ -1,3 +1,4 @@
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
@@ -31,21 +32,28 @@ public class ObtenerFichaClienteCallCenterCasoDeUso : IObtenerFichaClienteCallCe
         FichaClienteCallCenterRequest request,
         CancellationToken cancellationToken = default)
     {
-        var cliente = await _clienteRepositorio.ObtenerPorIdAsync(request.IdCliente, cancellationToken);
-        if (cliente == null || !cliente.IdAffinity.HasValue)
+        try
         {
-            return new FichaClienteCallCenterRespuesta(new List<FichaClienteCallCenterItem>(), CodigoAffinity: null);
+            var cliente = await _clienteRepositorio.ObtenerPorIdAsync(request.IdCliente, cancellationToken);
+            if (cliente == null || !cliente.IdAffinity.HasValue)
+            {
+                return new FichaClienteCallCenterRespuesta(new List<FichaClienteCallCenterItem>(), CodigoAffinity: null);
+            }
+
+            var idAffinity = cliente.IdAffinity.Value.ToString();
+            var items = new List<FichaClienteCallCenterItem>();
+
+            foreach (var manejador in _manejadores)
+            {
+                var item = await manejador.ObtenerItemAsync(idAffinity, cancellationToken);
+                items.Add(item);
+            }
+
+            return new FichaClienteCallCenterRespuesta(items, CodigoAffinity: idAffinity);
         }
-
-        var idAffinity = cliente.IdAffinity.Value.ToString();
-        var items = new List<FichaClienteCallCenterItem>();
-
-        foreach (var manejador in _manejadores)
+        catch (Exception ex)
         {
-            var item = await manejador.ObtenerItemAsync(idAffinity, cancellationToken);
-            items.Add(item);
+            throw new ErrorOperacionException("Error al obtener la ficha cliente call center", ex);
         }
-
-        return new FichaClienteCallCenterRespuesta(items, CodigoAffinity: idAffinity);
     }
 }
