@@ -27,7 +27,7 @@ public class WelcomeCampaignCallCenterManejador : FichaClienteCallCenterManejado
     {
         try
         {
-            var respuesta = await _grpcClient.ObtenerWelcomeCampaignCustomerSupportAsync(idAffinity, cancellationToken);
+            var respuesta = await GrpcClient.ObtenerWelcomeCampaignCustomerSupportAsync(idAffinity, cancellationToken);
 
             object datos = new
             {

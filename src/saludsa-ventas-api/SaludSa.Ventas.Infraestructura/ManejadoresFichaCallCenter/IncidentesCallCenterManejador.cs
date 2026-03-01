@@ -25,7 +25,7 @@ public class IncidentesCallCenterManejador : FichaClienteCallCenterManejadorBase
     {
         try
         {
-            var respuesta = await _grpcClient.ObtenerIncidentesCustomerSupportAsync(idAffinity, cancellationToken);
+            var respuesta = await GrpcClient.ObtenerIncidentesCustomerSupportAsync(idAffinity, cancellationToken);
             var datos = respuesta?.Incidentes?.ToList() ?? new List<SaludSa.Compartido.Grpc.ConexionExterna.IncidenteCustomerSupportDto>();
             return new FichaClienteCallCenterItem(
                 TipoIncidentes,

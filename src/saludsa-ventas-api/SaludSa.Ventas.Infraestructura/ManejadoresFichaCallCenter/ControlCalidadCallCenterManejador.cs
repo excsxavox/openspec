@@ -26,7 +26,7 @@ public class ControlCalidadCallCenterManejador : FichaClienteCallCenterManejador
         var listaVacia = new List<SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadCustomerSupportDto>();
         try
         {
-            var respuesta = await _grpcClient.ObtenerControlCalidadCustomerSupportAsync(idAffinity, cancellationToken);
+            var respuesta = await GrpcClient.ObtenerControlCalidadCustomerSupportAsync(idAffinity, cancellationToken);
             var datos = respuesta?.Registros?.ToList() ?? listaVacia;
             return new FichaClienteCallCenterItem(
                 TipoControlCalidad,

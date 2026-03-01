@@ -1,5 +1,4 @@
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 
 namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
@@ -10,20 +9,13 @@ namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 public class ServicioClienteCallCenterManejador : FichaClienteCallCenterManejadorBase
 {
     private const string TipoServicioCliente = "servicio-cliente";
-    private const int LongitudMaximaPreviewLog = 500;
-    private const string ClaveLogJsonPreview = "JsonPreview";
-
-    private readonly IConexionExternaGrpcClient _grpcClient;
 
     /// <summary>
-    /// Inicializa el manejador con el cliente gRPC de Conexión Externa y el logger.
+    /// Inicializa el manejador con el cliente gRPC de Conexión Externa.
     /// </summary>
-    public ServicioClienteCallCenterManejador(
-        IConexionExternaGrpcClient grpcClient,
-        ILoggerPort loggerEventGrid)
+    public ServicioClienteCallCenterManejador(IConexionExternaGrpcClient grpcClient)
         : base(TipoServicioCliente, grpcClient)
     {
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -34,7 +26,7 @@ public class ServicioClienteCallCenterManejador : FichaClienteCallCenterManejado
         var listaVacia = new List<SaludSa.Compartido.Grpc.ConexionExterna.CustomerServiceCustomerSupportDto>();
         try
         {
-            var respuesta = await _grpcClient.ObtenerCustomerServiceCustomerSupportAsync(idAffinity, cancellationToken);
+            var respuesta = await GrpcClient.ObtenerCustomerServiceCustomerSupportAsync(idAffinity, cancellationToken);
             var datos = respuesta?.Registros?.ToList() ?? listaVacia;
             return new FichaClienteCallCenterItem(
                 TipoServicioCliente,
@@ -56,8 +48,6 @@ public class ServicioClienteCallCenterManejador : FichaClienteCallCenterManejado
                     Datos = listaVacia
                 });
         }
-
-        return new FichaClienteCallCenterDatosConLista(respuesta?.Exito ?? false, respuesta?.Mensaje ?? string.Empty, null);
     }
 
     /// <inheritdoc />
