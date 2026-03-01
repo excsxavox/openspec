@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Reportes.Aplicacion.Puertos;
 using Reportes.Infraestructura.Data;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Infraestructura.Servicios;
 
@@ -11,13 +12,17 @@ namespace Reportes.Infraestructura.Servicios;
 public class NombreSponsorServicio : INombreSponsorServicio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
+    private readonly ILoggerPort _logger;
 
     /// <summary>
-    /// Inicializa el servicio con la factoría de contexto.
+    /// Inicializa el servicio con la factoría de contexto y el logger.
     /// </summary>
-    public NombreSponsorServicio(IFabricDbContextFactory<ReportesDbContext> dbContextFactory)
+    public NombreSponsorServicio(
+        IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
+        ILoggerPort logger)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <inheritdoc />
@@ -60,8 +65,9 @@ public class NombreSponsorServicio : INombreSponsorServicio
 
             return null;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.Error($"Error al obtener nombre del sponsor por ID (sponsorId: {sponsorId})", ex);
             return null;
         }
     }
