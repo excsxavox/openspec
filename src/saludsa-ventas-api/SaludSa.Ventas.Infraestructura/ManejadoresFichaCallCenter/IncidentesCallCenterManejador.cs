@@ -1,5 +1,4 @@
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 
 namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
@@ -7,24 +6,22 @@ namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 /// <summary>
 /// Manejador que llama a CustomerSupport incident (api/CustomerSupport/incident?client_id=...) y devuelve tipo + dato.
 /// </summary>
-public class IncidentesCallCenterManejador : IFichaClienteCallCenterManejador
+public class IncidentesCallCenterManejador : FichaClienteCallCenterManejadorBase
 {
     private const string TipoIncidentes = "incidentes";
 
-    private readonly IConexionExternaGrpcClient _grpcClient;
-
     /// <summary>
-    /// Inicializa el manejador con el cliente gRPC de Conexión Externa
+    /// Inicializa el manejador con el cliente gRPC de Conexión Externa.
     /// </summary>
     public IncidentesCallCenterManejador(IConexionExternaGrpcClient grpcClient)
+        : base(TipoIncidentes, grpcClient)
     {
-        _grpcClient = grpcClient ?? throw new ArgumentNullException(nameof(grpcClient));
     }
 
     /// <inheritdoc />
-    public async Task<FichaClienteCallCenterItem> ObtenerItemAsync(
+    protected override async Task<object?> ObtenerDatosAsync(
         string idAffinity,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         try
         {

@@ -8,6 +8,8 @@ public record FichaClienteCallCenterRequest(Guid IdCliente);
 
 /// <summary>
 /// Un ítem de la respuesta: tipo de consulta externa y datos devueltos por esa API.
+/// Data sigue una estructura definida en contratos: <see cref="FichaClienteCallCenterDatosConLista"/> (incidentes, cancelaciones, control-calidad, citas),
+/// <see cref="FichaClienteCallCenterDatosConContenido"/> (welcome-campaign, complaint) o <see cref="ServiciosAsistenciaClienteResponse"/> (servicio-cliente).
 /// </summary>
 public record FichaClienteCallCenterItem(string Tipo, object? Data);
 

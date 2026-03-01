@@ -1,3 +1,4 @@
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
@@ -54,7 +55,7 @@ public class ConsultarCancelacionesClienteCasoDeUso : IConsultarCancelacionesCli
                     { ClaveLogIdCliente, request.IdCliente.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
-            throw;
+            throw new ErrorOperacionException("Error al consultar cancelaciones del cliente", ex);
         }
     }
 }

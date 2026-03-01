@@ -1,3 +1,4 @@
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Puertos;
@@ -10,9 +11,6 @@ namespace SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 /// </summary>
 public class ConsultarServicioClienteCasoDeUso : IConsultarServicioClienteCasoDeUso
 {
-    private const string ClaveLogMensaje = "Mensaje";
-    private const string ClaveLogIdCliente = "IdCliente";
-
     private readonly IServicioClienteRepositorio _repositorio;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -46,15 +44,8 @@ public class ConsultarServicioClienteCasoDeUso : IConsultarServicioClienteCasoDe
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar servicios al cliente",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogIdCliente, request.IdCliente?.ToString() ?? "null" },
-                    { ClaveLogMensaje, ex.Message }
-                });
-            throw;
+            _loggerEventGrid.Error("Error al consultar servicios al cliente", ex);
+            throw new ErrorOperacionException("Error al consultar servicios al cliente", ex);
         }
     }
 }

@@ -1,5 +1,4 @@
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 
 namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
@@ -9,24 +8,22 @@ namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 /// GET {BaseUrl}/api/CustomerSupport/welcomeCampaign?client_id={idAffinity}.
 /// Devuelve tipo "welcome-campaign" y el dato (Exito, Mensaje, Registros).
 /// </summary>
-public class WelcomeCampaignCallCenterManejador : IFichaClienteCallCenterManejador
+public class WelcomeCampaignCallCenterManejador : FichaClienteCallCenterManejadorBase
 {
     private const string TipoWelcomeCampaign = "welcome-campaign";
 
-    private readonly IConexionExternaGrpcClient _grpcClient;
-
     /// <summary>
-    /// Inicializa el manejador con el cliente gRPC de Conexión Externa
+    /// Inicializa el manejador con el cliente gRPC de Conexión Externa.
     /// </summary>
     public WelcomeCampaignCallCenterManejador(IConexionExternaGrpcClient grpcClient)
+        : base(TipoWelcomeCampaign, grpcClient)
     {
-        _grpcClient = grpcClient ?? throw new ArgumentNullException(nameof(grpcClient));
     }
 
     /// <inheritdoc />
-    public async Task<FichaClienteCallCenterItem> ObtenerItemAsync(
+    protected override async Task<object?> ObtenerDatosAsync(
         string idAffinity,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -48,4 +45,8 @@ public class WelcomeCampaignCallCenterManejador : IFichaClienteCallCenterManejad
                 new { Exito = false, Mensaje = ex.Message, Registros = new List<SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignCustomerSupportDto>() });
         }
     }
+
+    /// <inheritdoc />
+    protected override object CrearDatosError(Exception ex) =>
+        new FichaClienteCallCenterDatosConContenido(false, ex.Message, string.Empty);
 }

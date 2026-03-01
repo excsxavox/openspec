@@ -1,7 +1,7 @@
 using Moq;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;

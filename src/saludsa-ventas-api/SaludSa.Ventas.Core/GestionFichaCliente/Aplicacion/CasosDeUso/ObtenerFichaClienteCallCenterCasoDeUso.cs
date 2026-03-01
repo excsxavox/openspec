@@ -21,7 +21,7 @@ public class ObtenerFichaClienteCallCenterCasoDeUso : IObtenerFichaClienteCallCe
     /// Inicializa el caso de uso
     /// </summary>
     /// <param name="clienteRepositorio">Repositorio para obtener IdAffinity del cliente</param>
-    /// <param name="manejadores">Cadena de manejadores (orden: incidentes, cancelaciones, control-calidad, citas, servicio-cliente)</param>
+    /// <param name="manejadores">Cadena de manejadores (orden: incidentes, cancelaciones, control-calidad, citas, servicio-cliente, welcome-campaign, complaint)</param>
     /// <param name="loggerEventGrid">Logger</param>
     public ObtenerFichaClienteCallCenterCasoDeUso(
         IClienteRepositorio clienteRepositorio,

@@ -9,7 +9,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.FichaClienteCallCenter.v1;
 
 /// <summary>
 /// Endpoint centralizado de ficha cliente para call center.
-/// Recibe solo idCliente; en base de datos se obtiene IdAffinity y con él se llama a cada API externa (incidentes, cancelaciones, control-calidad, citas, servicio-cliente).
+/// Recibe solo idCliente; en base de datos se obtiene IdAffinity y con él se llama a cada API externa (incidentes, cancelaciones, control-calidad, citas, servicio-cliente, welcome-campaign, complaint).
 /// Devuelve una lista de ítems (tipo + dato) por cada servicio externo.
 /// </summary>
 [ApiController]
@@ -39,10 +39,10 @@ public class FichaClienteCallCenterControlador : ControllerBase
         _obtenerFichaClienteCallCenterCasoDeUso = obtenerFichaClienteCallCenterCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFichaClienteCallCenterCasoDeUso));
     }
 
-    /// <summary>
-    /// Obtiene la ficha cliente call center: con idCliente se busca IdAffinity en BD y se llama a cada API externa (incident, cancellation, qualityControl, appointment, getAssistanceServicesByClientCompany) con client_id = IdAffinity.
-    /// Devuelve una lista de ítems con tipo y dato de cada servicio.
-    /// </summary>
+/// <summary>
+/// Obtiene la ficha cliente call center: con idCliente se busca IdAffinity en BD y se llama a cada API externa (incidentes, cancelaciones, control-calidad, citas, servicio-cliente, welcome-campaign, complaint) con client_id = IdAffinity.
+/// Devuelve una lista de ítems con tipo y dato de cada servicio.
+/// </summary>
     /// <param name="idCliente">ID del cliente (Guid); con él se busca IdAffinity en base de datos para las llamadas externas</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de ítems (tipo, data) por cada API externa</returns>
