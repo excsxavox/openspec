@@ -24,6 +24,10 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerControlCalidadCustomerSupportCasoDeUso, ObtenerControlCalidadCustomerSupportCasoDeUso>();
         services.AddScoped<IObtenerCitasCustomerSupportCasoDeUso, ObtenerCitasCustomerSupportCasoDeUso>();
         services.AddScoped<IObtenerNombreArchivoDigitalizacionCasoDeUso, ObtenerNombreArchivoDigitalizacionCasoDeUso>();
+        services.AddScoped<IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso, ObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso>();
+        services.AddScoped<IObtenerCustomerServiceCustomerSupportCasoDeUso, ObtenerCustomerServiceCustomerSupportCasoDeUso>();
+        services.AddScoped<IObtenerWelcomeCampaignCustomerSupportCasoDeUso, ObtenerWelcomeCampaignCustomerSupportCasoDeUso>();
+        services.AddScoped<IObtenerComplaintCustomerSupportCasoDeUso, ObtenerComplaintCustomerSupportCasoDeUso>();
         return services;
     }
 }

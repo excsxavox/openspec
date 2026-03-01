@@ -35,6 +35,10 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
     private readonly IObtenerControlCalidadCustomerSupportCasoDeUso _obtenerControlCalidadCustomerSupportCasoDeUso;
     private readonly IObtenerCitasCustomerSupportCasoDeUso _obtenerCitasCustomerSupportCasoDeUso;
     private readonly IObtenerNombreArchivoDigitalizacionCasoDeUso _obtenerNombreArchivoDigitalizacionCasoDeUso;
+    private readonly IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso _obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso;
+    private readonly IObtenerCustomerServiceCustomerSupportCasoDeUso _obtenerCustomerServiceCustomerSupportCasoDeUso;
+    private readonly IObtenerWelcomeCampaignCustomerSupportCasoDeUso _obtenerWelcomeCampaignCustomerSupportCasoDeUso;
+    private readonly IObtenerComplaintCustomerSupportCasoDeUso _obtenerComplaintCustomerSupportCasoDeUso;
     private readonly ILoggerPort _logger;
 
     private static readonly JsonSerializerOptions OpcionesJsonDigitalizacion = new()
@@ -56,6 +60,10 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
         IObtenerControlCalidadCustomerSupportCasoDeUso obtenerControlCalidadCustomerSupportCasoDeUso,
         IObtenerCitasCustomerSupportCasoDeUso obtenerCitasCustomerSupportCasoDeUso,
         IObtenerNombreArchivoDigitalizacionCasoDeUso obtenerNombreArchivoDigitalizacionCasoDeUso,
+        IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso,
+        IObtenerCustomerServiceCustomerSupportCasoDeUso obtenerCustomerServiceCustomerSupportCasoDeUso,
+        IObtenerWelcomeCampaignCustomerSupportCasoDeUso obtenerWelcomeCampaignCustomerSupportCasoDeUso,
+        IObtenerComplaintCustomerSupportCasoDeUso obtenerComplaintCustomerSupportCasoDeUso,
         ILoggerPort logger)
     {
         _obtenerDependientesCasoDeUso = obtenerDependientesCasoDeUso ??
@@ -76,6 +84,14 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
             throw new ArgumentNullException(nameof(obtenerCitasCustomerSupportCasoDeUso));
         _obtenerNombreArchivoDigitalizacionCasoDeUso = obtenerNombreArchivoDigitalizacionCasoDeUso ??
             throw new ArgumentNullException(nameof(obtenerNombreArchivoDigitalizacionCasoDeUso));
+        _obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso = obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso));
+        _obtenerCustomerServiceCustomerSupportCasoDeUso = obtenerCustomerServiceCustomerSupportCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerCustomerServiceCustomerSupportCasoDeUso));
+        _obtenerWelcomeCampaignCustomerSupportCasoDeUso = obtenerWelcomeCampaignCustomerSupportCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerWelcomeCampaignCustomerSupportCasoDeUso));
+        _obtenerComplaintCustomerSupportCasoDeUso = obtenerComplaintCustomerSupportCasoDeUso ??
+            throw new ArgumentNullException(nameof(obtenerComplaintCustomerSupportCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -381,6 +397,170 @@ public class ConexionExternaServicioGrpc : SaludSa.Compartido.Grpc.ConexionExter
                     { CLAVE_LOG_CLIENT_ID, request.ClientId }
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener cancelaciones: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene los servicios de asistencia por cliente y compañía desde CustomerSupport API (getAssistanceServicesByClientCompany)
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerServiciosAsistenciaPorClienteCompaniaResponse> ObtenerServiciosAsistenciaPorClienteCompania(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerServiciosAsistenciaPorClienteCompaniaRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.ClientIdentification) || string.IsNullOrWhiteSpace(request.AssistanceCompanyId))
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerServiciosAsistenciaPorClienteCompaniaResponse
+                {
+                    Exito = false,
+                    Mensaje = "client_identification y assistance_company_id son requeridos",
+                    Contenido = string.Empty
+                };
+            }
+
+            var resultado = await _obtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.EjecutarAsync(
+                (request.ClientIdentification, request.AssistanceCompanyId),
+                context.CancellationToken);
+
+            return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerServiciosAsistenciaPorClienteCompaniaResponse
+            {
+                Exito = resultado.Exito,
+                Mensaje = resultado.Mensaje,
+                Contenido = resultado.Contenido ?? string.Empty
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC ObtenerServiciosAsistenciaPorClienteCompania",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "ClientIdentification", request.ClientIdentification },
+                    { "AssistanceCompanyId", request.AssistanceCompanyId }
+                });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener servicios de asistencia: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene customer service desde CustomerSupport API (api/CustomerSupport/customerService?client_id=...)
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCustomerServiceCustomerSupportResponse> ObtenerCustomerServiceCustomerSupport(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCustomerServiceCustomerSupportRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.ClientId))
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCustomerServiceCustomerSupportResponse
+                {
+                    Exito = false,
+                    Mensaje = MENSAJE_CLIENT_ID_REQUERIDO,
+                    Contenido = string.Empty
+                };
+            }
+
+            var resultado = await _obtenerCustomerServiceCustomerSupportCasoDeUso.EjecutarAsync(
+                request.ClientId,
+                context.CancellationToken);
+
+            return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerCustomerServiceCustomerSupportResponse
+            {
+                Exito = resultado.Exito,
+                Mensaje = resultado.Mensaje ?? string.Empty,
+                Contenido = resultado.Contenido ?? string.Empty
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC ObtenerCustomerServiceCustomerSupport",
+                ex,
+                new Dictionary<string, string> { { CLAVE_LOG_CLIENT_ID, request.ClientId } });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener customer service: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene welcome campaign desde CustomerSupport API (api/CustomerSupport/welcomeCampaign?client_id=...)
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerWelcomeCampaignCustomerSupportResponse> ObtenerWelcomeCampaignCustomerSupport(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerWelcomeCampaignCustomerSupportRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.ClientId))
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerWelcomeCampaignCustomerSupportResponse
+                {
+                    Exito = false,
+                    Mensaje = MENSAJE_CLIENT_ID_REQUERIDO,
+                    Contenido = string.Empty
+                };
+            }
+
+            var resultado = await _obtenerWelcomeCampaignCustomerSupportCasoDeUso.EjecutarAsync(
+                request.ClientId,
+                context.CancellationToken);
+
+            return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerWelcomeCampaignCustomerSupportResponse
+            {
+                Exito = resultado.Exito,
+                Mensaje = resultado.Mensaje ?? string.Empty,
+                Contenido = resultado.Contenido ?? string.Empty
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC ObtenerWelcomeCampaignCustomerSupport",
+                ex,
+                new Dictionary<string, string> { { CLAVE_LOG_CLIENT_ID, request.ClientId } });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener welcome campaign: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene complaint desde CustomerSupport API (api/CustomerSupport/complaint/{id})
+    /// </summary>
+    public override async Task<SaludSa.Compartido.Grpc.ConexionExterna.ObtenerComplaintCustomerSupportResponse> ObtenerComplaintCustomerSupport(
+        SaludSa.Compartido.Grpc.ConexionExterna.ObtenerComplaintCustomerSupportRequest request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.Id))
+            {
+                return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerComplaintCustomerSupportResponse
+                {
+                    Exito = false,
+                    Mensaje = "El id es requerido",
+                    Contenido = string.Empty
+                };
+            }
+
+            var resultado = await _obtenerComplaintCustomerSupportCasoDeUso.EjecutarAsync(
+                request.Id,
+                context.CancellationToken);
+
+            return new SaludSa.Compartido.Grpc.ConexionExterna.ObtenerComplaintCustomerSupportResponse
+            {
+                Exito = resultado.Exito,
+                Mensaje = resultado.Mensaje ?? string.Empty,
+                Contenido = resultado.Contenido ?? string.Empty
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(
+                "Error en gRPC ObtenerComplaintCustomerSupport",
+                ex,
+                new Dictionary<string, string> { { "Id", request.Id } });
+            throw new RpcException(new Status(StatusCode.Internal, $"Error al obtener complaint: {ex.Message}"));
         }
     }
 

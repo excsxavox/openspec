@@ -39,6 +39,18 @@ public class ReporteOperativoControlador : ReporteBaseControlador
     private const string ReporteSiniestros = "Siniestros";
     private const string ReporteRequerimientos = "Requerimientos";
 
+    /// <summary>
+    /// Nombre del tipo de reporte de alertas para el archivo exportado (incluye "y" en Cuotas 0 y 1).
+    /// </summary>
+    private static string NombreTipoReporteAlertasParaArchivo(TipoReporteAlertas tipo) => tipo switch
+    {
+        TipoReporteAlertas.Reventas => "Reventa",
+        TipoReporteAlertas.CancelacionesCuota01 => "CancelacionesCuotas0y1",
+        TipoReporteAlertas.CancelacionesVendedor => "CancelacionVendedores",
+        TipoReporteAlertas.Devoluciones => "Devoluciones",
+        _ => tipo.ToString()
+    };
+
     private readonly IObtenerDatosSponsorParaReporteServicio _obtenerDatosSponsor;
 
     /// <summary>
@@ -194,7 +206,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
                 ? request.SponsorId
                 : request.Filtros?.Sponsors?.FirstOrDefault();
             var (nombreSponsorAlertas, _) = await _obtenerDatosSponsor.ObtenerNombreYLogoAsync(sponsorIdAlertas, cancellationToken);
-            request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync("Alertas" + request.TipoReporte.ToString(), nombreSponsorAlertas, cancellationToken: cancellationToken) };
+            request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync("Alertas" + NombreTipoReporteAlertasParaArchivo(request.TipoReporte), nombreSponsorAlertas, cancellationToken: cancellationToken) };
             LoggerEventGrid.Info("Exportación de reporte de alertas unificado iniciada", new Dictionary<string, string>
             {
                 { ClaveReporte, request.TipoReporte.ToString() },

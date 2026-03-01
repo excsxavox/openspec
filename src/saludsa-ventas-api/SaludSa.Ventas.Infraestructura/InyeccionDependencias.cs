@@ -10,7 +10,10 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.UnidadTrabajo;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
+using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.CadenaResponsabilidad;
+using SaludSa.Ventas.Core.GestionFichaCliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
+using SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios.Dependencias;
@@ -367,6 +370,21 @@ public static class InyeccionDependencias
 
         // Repositorios de Zonificación de Venta
         services.AddScoped<IZonificacionVentaRepositorio, Repositorios.ZonificacionVentaRepositorio>();
+
+        // Repositorios de Gestión Ficha Cliente
+        services.AddScoped<IControlCalidadClienteRepositorio, Repositorios.ControlCalidadClienteRepositorio>();
+        services.AddScoped<ICancelacionesClienteRepositorio, Repositorios.CancelacionesClienteRepositorio>();
+        services.AddScoped<IServicioClienteRepositorio, Repositorios.ServicioClienteRepositorio>();
+
+        // Manejadores Ficha Cliente Call Center (dinámico): cada uno implementa IFichaClienteCallCenterManejador.
+        // El orden de la cadena es el orden de registro. Añadir un nuevo servicio = registrar aquí.
+        services.AddScoped<IFichaClienteCallCenterManejador, IncidentesCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, CancelacionesCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, ControlCalidadCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, CitasCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, ServicioClienteCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, WelcomeCampaignCallCenterManejador>();
+        services.AddScoped<IFichaClienteCallCenterManejador, ComplaintCallCenterManejador>();
 
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
