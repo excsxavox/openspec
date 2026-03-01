@@ -3,7 +3,6 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using Venta = SaludSa.Ventas.Core.Certificado.Entidades.Venta;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -14,7 +13,6 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class ConsultarActividadRecienteCasoDeUso : IConsultarActividadRecienteCasoDeUso
 {
     private readonly IVentaRepositorio _repositorio;
-    private readonly IDependenciasServiciosCustomerSupportFichaCliente _serviciosCustomerSupport;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -22,11 +20,9 @@ public class ConsultarActividadRecienteCasoDeUso : IConsultarActividadRecienteCa
     /// </summary>
     public ConsultarActividadRecienteCasoDeUso(
         IVentaRepositorio repositorio,
-        IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport,
         ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _serviciosCustomerSupport = serviciosCustomerSupport ?? throw new ArgumentNullException(nameof(serviciosCustomerSupport));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
