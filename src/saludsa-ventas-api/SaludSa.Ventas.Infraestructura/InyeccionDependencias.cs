@@ -184,7 +184,6 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<IServicioCitasCustomerSupport>(),
                 sp.GetRequiredService<IServicioCustomerServiceCustomerSupport>(),
                 sp.GetRequiredService<IServicioWelcomeCampaignCustomerSupport>()));
-                sp.GetRequiredService<IServicioCitasCustomerSupport>()));
         services.AddScoped<IDependenciasFichaClienteCasosDeUso, DependenciasFichaClienteCasosDeUso>(sp =>
             new DependenciasFichaClienteCasosDeUso(
                 sp.GetRequiredService<IConsultarActividadRecienteCasoDeUso>(),

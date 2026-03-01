@@ -3,6 +3,7 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -26,10 +27,6 @@ public class FichaClienteControlador : ControllerBase
     private const string MensajeIdClienteRequerido = "El idCliente es requerido";
 
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
-    private readonly IConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
-    private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
-    private readonly IConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
     private readonly IDependenciasFichaClienteCasosDeUso _casosDeUso;
     private readonly IDependenciasServiciosCustomerSupportFichaCliente _serviciosCustomerSupport;
 
@@ -38,17 +35,6 @@ public class FichaClienteControlador : ControllerBase
     /// </summary>
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
-        IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
-        IConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
-        IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
-        IConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso,
-        IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport)
-    {
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _consultarDatosClientePorSponsorCasoDeUso = consultarDatosClientePorSponsorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDatosClientePorSponsorCasoDeUso));
-        _consultarProductosClienteCasoDeUso = consultarProductosClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarProductosClienteCasoDeUso));
-        _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
-        _consultarClientesListadoCasoDeUso = consultarClientesListadoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarClientesListadoCasoDeUso));
         IDependenciasFichaClienteCasosDeUso casosDeUso,
         IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport)
     {

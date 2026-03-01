@@ -33,6 +33,7 @@ public class FichaClienteControladorPruebasUnitarias
     public FichaClienteControladorPruebasUnitarias()
     {
         _mockLogger = new Mock<ILoggerPort>();
+        _mockConsultarActividadReciente = new Mock<IConsultarActividadRecienteCasoDeUso>();
         _mockConsultarDatosClientePorSponsor = new Mock<IConsultarDatosClientePorSponsorCasoDeUso>();
         _mockConsultarProductosCliente = new Mock<IConsultarProductosClienteCasoDeUso>();
         _mockConsultarInfoCliente = new Mock<IConsultarInfoClienteCasoDeUso>();
@@ -55,10 +56,6 @@ public class FichaClienteControladorPruebasUnitarias
 
         _controlador = new FichaClienteControlador(
             _mockLogger.Object,
-            _mockConsultarDatosClientePorSponsor.Object,
-            _mockConsultarProductosCliente.Object,
-            _mockConsultarInfoCliente.Object,
-            _mockConsultarClientesListado.Object,
             _mockCasosDeUso.Object,
             _mockServiciosCustomerSupport.Object)
         {
@@ -77,10 +74,6 @@ public class FichaClienteControladorPruebasUnitarias
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new FichaClienteControlador(
                 null!,
-                _mockConsultarDatosClientePorSponsor.Object,
-                _mockConsultarProductosCliente.Object,
-                _mockConsultarInfoCliente.Object,
-                _mockConsultarClientesListado.Object,
                 _mockCasosDeUso.Object,
                 _mockServiciosCustomerSupport.Object));
 

@@ -62,6 +62,7 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarVentasCompletasCasoDeUso>();
         services.AddScoped<ConsultarVentasConClienteCasoDeUso>();
         services.AddScoped<ConsultarMetricasVentasCasoDeUso>();
+        services.AddScoped<IConsultarActividadRecienteCasoDeUso, ConsultarActividadRecienteCasoDeUso>();
         services.AddScoped<IConsultarDatosClientePorSponsorCasoDeUso, ConsultarDatosClientePorSponsorCasoDeUso>();
         services.AddScoped<IConsultarInfoClienteCasoDeUso, ConsultarInfoClienteCasoDeUso>();
         services.AddScoped<IConsultarProductosClienteCasoDeUso, ConsultarProductosClienteCasoDeUso>();
