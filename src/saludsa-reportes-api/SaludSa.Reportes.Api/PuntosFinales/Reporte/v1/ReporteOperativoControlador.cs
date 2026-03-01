@@ -206,7 +206,7 @@ public class ReporteOperativoControlador : ReporteBaseControlador
                 ? request.SponsorId
                 : request.Filtros?.Sponsors?.FirstOrDefault();
             var (nombreSponsorAlertas, _) = await _obtenerDatosSponsor.ObtenerNombreYLogoAsync(sponsorIdAlertas, cancellationToken);
-            request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync("Alertas" + request.TipoReporte.ToString(), nombreSponsorAlertas, cancellationToken: cancellationToken) };
+            request = request with { NombreArchivo = await RegistradorAuditoria.GenerarNombreArchivoAsync("Alertas" + NombreTipoReporteAlertasParaArchivo(request.TipoReporte), nombreSponsorAlertas, cancellationToken: cancellationToken) };
             LoggerEventGrid.Info("Exportación de reporte de alertas unificado iniciada", new Dictionary<string, string>
             {
                 { ClaveReporte, request.TipoReporte.ToString() },
