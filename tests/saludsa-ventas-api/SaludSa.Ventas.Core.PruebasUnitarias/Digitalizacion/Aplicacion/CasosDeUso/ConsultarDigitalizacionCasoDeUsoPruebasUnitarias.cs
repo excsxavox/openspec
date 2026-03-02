@@ -24,6 +24,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
     private readonly Mock<IDocumentoRepositorio> _mockDocumentoRepositorio;
     private readonly Mock<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio> _mockConversionCodigosAffinityServicio;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
+    private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
     private readonly Mock<ILoggerPort> _mockLogger;
 
     public ConsultarDigitalizacionCasoDeUsoPruebasUnitarias()
@@ -34,6 +35,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
         _mockDocumentoRepositorio = new Mock<IDocumentoRepositorio>();
         _mockConversionCodigosAffinityServicio = new Mock<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IConversionCodigosAffinityServicio>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
+        _mockServicioCatalogos = new Mock<IServicioCatalogos>();
         _mockLogger = new Mock<ILoggerPort>();
     }
 
@@ -46,6 +48,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
             _mockDocumentoRepositorio.Object,
             _mockConversionCodigosAffinityServicio.Object,
             _mockServicioUsuarios.Object,
+            _mockServicioCatalogos.Object,
             _mockLogger.Object);
     }
 
@@ -103,7 +106,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
             .ReturnsAsync(RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
                 new List<VentaConClienteDto>(), 0, 1, 10));
 
-        var solicitud = new ConsultarDigitalizacionSolicitud(Documentos: "Pendiente");
+        var solicitud = new ConsultarDigitalizacionSolicitud(Documentos: "Pendientes");
 
         var casoDeUso = CrearCasoDeUso();
         await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);

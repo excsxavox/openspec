@@ -33,7 +33,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
 
     // Tiempos de expiración del cache
     private static readonly TimeSpan TiempoExpiracionProductos = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan TiempoExpiracionNombresPlanes = TimeSpan.FromMinutes(30);
 
     // Prefijos para las claves de cache
     private const string PrefijoCacheProductos = "productos_cliente_";
@@ -768,16 +767,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     private static string GenerarClaveCacheNombrePlan(int idPlan, Guid idCompania)
     {
         return $"{PrefijoCacheNombrePlan}{idPlan}_{idCompania.ToString().ToLowerInvariant()}";
-    }
-
-    /// <summary>
-    /// Convierte un Guid a long (aproximación para compatibilidad con el servicio de catálogos)
-    /// </summary>
-    private static long ConvertirGuidALong(Guid guid)
-    {
-        // Tomar los primeros 8 bytes del GUID y convertirlos a long
-        var bytes = guid.ToByteArray();
-        return BitConverter.ToInt64(bytes, 0);
     }
 
     /// <summary>
