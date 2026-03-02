@@ -7,20 +7,20 @@ param(
 )
 
 $Configuration = "Release"
-$ResultsDirectory = "./TestResults"
+$ResultsDirectory = "./TestResultsReportes"
 $CoverletSettings = "coverlet.runsettings"
 
 Write-Host "Ejecutando tests de Reportes..." -ForegroundColor Cyan
 Write-Host ""
 
 $testProjects = @(
+    "tests/saludsa-reportes-api/SaludSa.Reportes.Api.PruebasUnitarias/SaludSa.Reportes.Api.PruebasUnitarias.csproj",
     "tests/saludsa-reportes-api/SaludSa.Reportes.Core.PruebasUnitarias/SaludSa.Reportes.Core.PruebasUnitarias.csproj",
-    "tests/saludsa-reportes-api/SaludSa.Reportes.Infraestructura.PruebasUnitarias/SaludSa.Reportes.Infraestructura.PruebasUnitarias.csproj",
-    "tests/saludsa-reportes-api/SaludSa.Reportes.Api.PruebasUnitarias/SaludSa.Reportes.Api.PruebasUnitarias.csproj"
+    "tests/saludsa-reportes-api/SaludSa.Reportes.Infraestructura.PruebasUnitarias/SaludSa.Reportes.Infraestructura.PruebasUnitarias.csproj"
 )
 
 if ($Limpiar -and (Test-Path $ResultsDirectory)) {
-    Write-Host "Limpiando TestResults anteriores..." -ForegroundColor Yellow
+    Write-Host "Limpiando $ResultsDirectory anteriores..." -ForegroundColor Yellow
     Remove-Item -Path $ResultsDirectory -Recurse -Force
 }
 
@@ -145,7 +145,7 @@ if ($coverageFiles.Count -gt 0) {
             Copy-Item -Path $consolidatedFile -Destination $finalCoverageFile -Force
             Write-Host "Reporte consolidado: $finalCoverageFile" -ForegroundColor Green
         }
-        $coverageReportDir = "CoverageReport"
+        $coverageReportDir = "CoverageReportReportes"
         if (Test-Path $coverageReportDir) { Remove-Item -Path $coverageReportDir -Recurse -Force }
         Copy-Item -Path $consolidatedCoverageDir -Destination $coverageReportDir -Recurse -Force
         Write-Host "Reporte HTML: $coverageReportDir\index.html" -ForegroundColor Green

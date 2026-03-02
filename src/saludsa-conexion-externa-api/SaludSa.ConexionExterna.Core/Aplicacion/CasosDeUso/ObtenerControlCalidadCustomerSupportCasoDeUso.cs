@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 
@@ -13,18 +12,12 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCalidadCustomerSupportCasoDeUso
 {
-    private const string CLAVE_LOG_CLIENT_ID = "ClientId";
-    private const string CLAVE_LOG_MENSAJE = "Mensaje";
-    private const string CLAVE_LOG_STATUS_CODE = "StatusCode";
-    private const string CLAVE_LOG_STATUS = "Status";
-
     /// <summary>Ruta del endpoint de control de calidad (se concatena a la BaseUrl de CustomerSupport).</summary>
     private const string RUTA_CONTROL_CALIDAD = "api/CustomerSupport/qualityControl";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
     private readonly IAffinityClientePort _affinityCliente;
-    private readonly ILoggerPort _logger;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -37,13 +30,11 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
     public ObtenerControlCalidadCustomerSupportCasoDeUso(
         IClienteHttpExterno clienteHttpExterno,
         IOptions<CustomerSupportClienteOptions> opcionesCustomerSupport,
-        IAffinityClientePort affinityCliente,
-        ILoggerPort logger)
+        IAffinityClientePort affinityCliente)
     {
         _clienteHttpExterno = clienteHttpExterno ?? throw new ArgumentNullException(nameof(clienteHttpExterno));
         _opcionesCustomerSupport = opcionesCustomerSupport ?? throw new ArgumentNullException(nameof(opcionesCustomerSupport));
         _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -96,29 +87,15 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
 
             var respuesta = await _clienteHttpExterno.EjecutarAsync(request, cancellationToken);
 
-            if (respuesta.CodigoEstado == 404)
+            var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido);
+
+            if (respuesta.CodigoEstado is 404 or 401)
             {
-                _logger.Info(
-                    "No se encontraron registros de control de calidad para el cliente",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId }
-                    });
                 return new List<ControlCalidadCustomerSupportDto>();
             }
 
-            var contenidoString = System.Text.Encoding.UTF8.GetString(respuesta.Contenido);
-
             if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
             {
-                _logger.Warning(
-                    "Error al consultar control de calidad desde CustomerSupport",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId },
-                        { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
-                        { CLAVE_LOG_MENSAJE, contenidoString }
-                    });
                 return new List<ControlCalidadCustomerSupportDto>();
             }
 
@@ -128,38 +105,28 @@ public class ObtenerControlCalidadCustomerSupportCasoDeUso : IObtenerControlCali
 
             if (respuestaWrapper == null)
             {
-                _logger.Warning(
-                    "Respuesta nula al consultar control de calidad desde CustomerSupport",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId }
-                    });
                 return new List<ControlCalidadCustomerSupportDto>();
             }
 
             if (!respuestaWrapper.Status)
             {
-                var errorMessage = respuestaWrapper.Error?.Message ?? respuestaWrapper.Message ?? "Error desconocido";
-                _logger.Warning(
-                    "CustomerSupport retornó status false al consultar control de calidad",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId },
-                        { CLAVE_LOG_STATUS, respuestaWrapper.Status.ToString() },
-                        { CLAVE_LOG_MENSAJE, errorMessage }
-                    });
                 return new List<ControlCalidadCustomerSupportDto>();
             }
 
-            return respuestaWrapper.Data ?? new List<ControlCalidadCustomerSupportDto>();
+            var lista = respuestaWrapper.Data ?? new List<ControlCalidadCustomerSupportDto>();
+            return lista;
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidOperationException(
+                "Error al deserializar respuesta de control de calidad desde CustomerSupport. Verificar que la API devuelve { \"status\": bool, \"data\": [ ... ] }.",
+                ex);
         }
         catch (Exception ex)
         {
-            var mensaje = ex is JsonException
-                ? "Error al deserializar respuesta de control de calidad desde CustomerSupport"
-                : "Error inesperado al consultar control de calidad desde CustomerSupport";
-            _logger.Error(mensaje, ex);
-            return new List<ControlCalidadCustomerSupportDto>();
+            throw new InvalidOperationException(
+                "Error inesperado al consultar control de calidad desde CustomerSupport.",
+                ex);
         }
     }
 }

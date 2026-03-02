@@ -110,7 +110,21 @@ public class VentasControlador : VentasControladorBase
     }
 
     /// <summary>
+    /// Indica si el usuario debe ver solo sus propias ventas (filtrar por IdVendedor), sin zonificación.
+    /// Cierto cuando: EsUltimoNivel (zona sin hijos) o cuando la única zona visible es la suya (equivalente a hoja).
+    /// </summary>
+    private static bool EsZonaUltimoNivelOSoloMiZona(ContextoZonaUsuarioDto contextoZona)
+    {
+        if (contextoZona.EsUltimoNivel)
+            return true;
+        if (contextoZona.IdsZonasVisibles == null || contextoZona.IdsZonasVisibles.Count != 1)
+            return false;
+        return contextoZona.IdsZonasVisibles[0] == contextoZona.IdZona;
+    }
+
+    /// <summary>
     /// Obtiene los filtros de vendedor y jerarquía de zona según el contexto de zona del usuario.
+    /// Cuando la zona es de último nivel (sin hijas) o solo tiene visible su propia zona, solo se traen ventas donde el usuario es el vendedor.
     /// </summary>
     private static (Guid? idVendedorFiltro, IEnumerable<Guid>? idsJerarquiaZonaFiltro) ObtenerFiltrosZonaVendedor(
         ContextoZonaUsuarioDto contextoZona,
@@ -119,7 +133,7 @@ public class VentasControlador : VentasControladorBase
     {
         if (contextoZona.IgnorarZonificacion)
             return (null, null);
-        if (contextoZona.EsUltimoNivel)
+        if (EsZonaUltimoNivelOSoloMiZona(contextoZona))
             return (idUsuario, null);
         if (contextoZona.IdsZonasVisibles.Count == 0)
             return (null, null);
@@ -155,12 +169,13 @@ public class VentasControlador : VentasControladorBase
 
     /// <summary>
     /// Aplica la zonificación del usuario al filtro de lugares (restringe a IdsLugaresVisibles si aplica).
+    /// Cuando la zona es de último nivel o solo visible su zona, no se aplica zonificación: solo se traen las ventas del vendedor.
     /// </summary>
     private static IEnumerable<Guid>? AplicarZonificacionALugares(
         ContextoZonaUsuarioDto contextoZona,
         IEnumerable<Guid>? idsLugaresFiltro)
     {
-        if (contextoZona.IgnorarZonificacion || contextoZona.IdsLugaresVisibles == null)
+        if (contextoZona.IgnorarZonificacion || EsZonaUltimoNivelOSoloMiZona(contextoZona) || contextoZona.IdsLugaresVisibles == null)
             return idsLugaresFiltro;
         if (idsLugaresFiltro == null)
             return contextoZona.IdsLugaresVisibles;
@@ -263,7 +278,7 @@ public class VentasControlador : VentasControladorBase
             var contextoZona = await _servicioUsuarios.ObtenerContextoZonaUsuarioAsync(idUsuario, cancellationToken);
 
             var tieneAcceso = contextoZona.IgnorarZonificacion
-                || (contextoZona.EsUltimoNivel
+                || (EsZonaUltimoNivelOSoloMiZona(contextoZona)
                     ? ventaCompleta.Venta.IdVendedor == idUsuario
                     : contextoZona.IdsZonasVisibles.Count > 0 && contextoZona.IdsZonasVisibles.Contains(ventaCompleta.Venta.IdJerarquiaZona));
 
@@ -310,7 +325,7 @@ public class VentasControlador : VentasControladorBase
             IEnumerable<Guid>? idsJerarquiaZonaFiltro = null;
             if (!contextoZona.IgnorarZonificacion)
             {
-                if (contextoZona.EsUltimoNivel)
+                if (EsZonaUltimoNivelOSoloMiZona(contextoZona))
                 {
                     idVendedorFiltro = idUsuario;
                 }

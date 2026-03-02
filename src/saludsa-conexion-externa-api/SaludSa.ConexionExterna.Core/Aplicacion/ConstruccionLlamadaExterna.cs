@@ -65,4 +65,32 @@ public static class ConstruccionLlamadaExterna
             TimeoutSegundos = timeoutSegundos
         };
     }
+
+    /// <summary>
+    /// Crea una solicitud GET sin autorización (solo encabezados opcionales, ej: accept: text/plain).
+    /// </summary>
+    /// <param name="baseUrlNormalizada">URL base ya normalizada (usar <see cref="NormalizarBaseUrl"/>).</param>
+    /// <param name="rutaYQuery">Ruta y query (ej: "api/CustomerSupport/getAssistanceServicesByClientCompany?clientIdentification=4&amp;assistanceCompanyId=4").</param>
+    /// <param name="encabezados">Encabezados opcionales (ej: accept: text/plain).</param>
+    /// <param name="timeoutSegundos">Timeout en segundos. Por defecto 30.</param>
+    /// <returns>Solicitud lista para enviar con <see cref="IClienteHttpExterno"/>.</returns>
+    public static LlamadaExternaRequest CrearRequestGetSinBearer(
+        string baseUrlNormalizada,
+        string rutaYQuery,
+        IReadOnlyDictionary<string, string>? encabezados = null,
+        int timeoutSegundos = TimeoutSegundosPorDefecto)
+    {
+        var urlCompleta = baseUrlNormalizada + rutaYQuery.TrimStart('/');
+        var encabezadosDict = encabezados != null
+            ? new Dictionary<string, string>(encabezados)
+            : new Dictionary<string, string>();
+
+        return new LlamadaExternaRequest
+        {
+            Url = urlCompleta,
+            Metodo = "GET",
+            Encabezados = encabezadosDict,
+            TimeoutSegundos = timeoutSegundos
+        };
+    }
 }

@@ -206,4 +206,78 @@ public class ServicioUsuariosPruebasUnitarias
             x => x.Error(It.IsAny<string>(), It.IsAny<Exception>(), It.IsAny<Dictionary<string, string>>()),
             Times.Once);
     }
+
+    [Fact]
+    public async Task ObtenerIdsLugaresIncluyendoHijosAsync_DeberiaDelegarEnGrpcYRetornarIds()
+    {
+        var idLugar = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
+        var idsEsperados = new[] { idLugar, Guid.NewGuid() };
+        _mockUsuariosGrpcClient
+            .Setup(c => c.ObtenerIdsLugaresIncluyendoHijosAsync(idLugar, idCompania, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(idsEsperados);
+
+        var resultado = await _servicio.ObtenerIdsLugaresIncluyendoHijosAsync(idLugar, idCompania, CancellationToken.None);
+
+        Assert.NotNull(resultado);
+        Assert.Equal(2, resultado.Count);
+        Assert.Contains(idLugar, resultado);
+    }
+
+    [Fact]
+    public async Task FiltrarUsuariosPorCompaniaYLugaresAsync_ConListaVacia_DeberiaRetornarListaVacia()
+    {
+        var resultado = await _servicio.FiltrarUsuariosPorCompaniaYLugaresAsync(
+            Guid.NewGuid(),
+            Array.Empty<Guid>(),
+            CancellationToken.None);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado);
+        _mockUsuariosGrpcClient.Verify(
+            c => c.FiltrarUsuariosPorCompaniaYZonificacionAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<IReadOnlyList<Guid>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task FiltrarUsuariosPorCompaniaYLugaresAsync_ConLugaresValidos_DeberiaRetornarIdsUsuarios()
+    {
+        var idTenant = Guid.NewGuid();
+        var idLugar = Guid.NewGuid();
+        var idUsuario = Guid.NewGuid();
+        var usuariosRespuesta = new[]
+        {
+            new UsuarioJerarquiaRespuestaDto(IdUsuario: idUsuario, IdAffinity: null, Nombres: "Usuario Test", Apellidos: "U001")
+        };
+        _mockUsuariosGrpcClient
+            .Setup(c => c.FiltrarUsuariosPorCompaniaYZonificacionAsync(
+                idTenant,
+                It.IsAny<IReadOnlyList<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(usuariosRespuesta);
+
+        var resultado = await _servicio.FiltrarUsuariosPorCompaniaYLugaresAsync(
+            idTenant,
+            new[] { idLugar },
+            CancellationToken.None);
+
+        Assert.NotNull(resultado);
+        Assert.Single(resultado);
+        Assert.Equal(idUsuario, resultado[0]);
+    }
+
+    [Fact]
+    public async Task ObtenerZonasConRutaAsync_ConListaVacia_DeberiaRetornarDiccionarioVacio()
+    {
+        var resultado = await _servicio.ObtenerZonasConRutaAsync(
+            Array.Empty<Guid>(),
+            null,
+            CancellationToken.None);
+
+        Assert.NotNull(resultado);
+        Assert.Empty(resultado);
+    }
 }

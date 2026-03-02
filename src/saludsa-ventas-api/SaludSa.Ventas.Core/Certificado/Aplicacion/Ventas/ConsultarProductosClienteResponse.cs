@@ -40,7 +40,13 @@ public record ProductoClienteDto
     public string Certificado { get; init; } = string.Empty;
 
     /// <summary>
-    /// Tarifa formateada (ej: "$20.00")
+    /// ID del contrato en Affinity (Ventas.Ventas.IdContratoAffinity, bigint, null).
+    /// Sirve para consultar pagos e instalmentos vía GET ficha-cliente/pagos?idContratoAffinity=...
+    /// </summary>
+    public long? IdContratoAffinity { get; init; }
+
+    /// <summary>
+    /// Tarifa con 2 decimales, sin símbolo de moneda (ej: "12.50", "12.00").
     /// </summary>
     public string Tarifa { get; init; } = string.Empty;
 

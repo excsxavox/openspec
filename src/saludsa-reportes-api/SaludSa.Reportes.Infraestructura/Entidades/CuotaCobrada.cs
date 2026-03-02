@@ -174,4 +174,10 @@ public class CuotaCobrada
     /// </summary>
     [Column("FECHA_CARGA")]
     public DateTime? FechaCarga { get; set; }
+
+    /// <summary>
+    /// Estado actual de la cuota
+    /// </summary>
+    [Column("ESTADO")]
+    public string? Estado { get; set; }
 }

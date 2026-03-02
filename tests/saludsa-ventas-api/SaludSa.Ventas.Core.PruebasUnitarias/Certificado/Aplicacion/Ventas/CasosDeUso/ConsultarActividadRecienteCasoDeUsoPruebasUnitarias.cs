@@ -1,8 +1,6 @@
 using Moq;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
@@ -14,32 +12,20 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Ventas.Cas
 public class ConsultarActividadRecienteCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IVentaRepositorio> _mockRepositorio;
-    private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ConsultarActividadRecienteCasoDeUso _casoDeUso;
 
     public ConsultarActividadRecienteCasoDeUsoPruebasUnitarias()
     {
         _mockRepositorio = new Mock<IVentaRepositorio>();
-        _mockLogger = new Mock<ILoggerPort>();
-        _casoDeUso = new ConsultarActividadRecienteCasoDeUso(
-            _mockRepositorio.Object,
-            _mockLogger.Object);
+        _casoDeUso = new ConsultarActividadRecienteCasoDeUso(_mockRepositorio.Object);
     }
 
     [Fact]
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarActividadRecienteCasoDeUso(null!, _mockLogger.Object));
+            new ConsultarActividadRecienteCasoDeUso(null!));
         Assert.Equal("repositorio", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarActividadRecienteCasoDeUso(_mockRepositorio.Object, null!));
-        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
@@ -107,7 +93,7 @@ public class ConsultarActividadRecienteCasoDeUsoPruebasUnitarias
     {
         var request = new ConsultarActividadRecienteRequest
         {
-            IdVendedor = Guid.NewGuid(),
+            IdCliente = Guid.NewGuid(),
             Limite = 2
         };
 
@@ -144,7 +130,7 @@ public class ConsultarActividadRecienteCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaRegistrarErrorYRelanzar()
+    public async Task EjecutarAsync_ConExcepcionDelRepositorio_DeberiaRelanzarExcepcion()
     {
         var request = new ConsultarActividadRecienteRequest
         {
@@ -160,17 +146,10 @@ public class ConsultarActividadRecienteCasoDeUsoPruebasUnitarias
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _casoDeUso.EjecutarAsync(request));
-
-        _mockLogger.Verify(
-            l => l.Error(
-                It.IsAny<string>(),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConEstadoCompletado_DeberiaMapearEstadoCorrectamente()
+    public async Task EjecutarAsync_ConEstadoCompletado_DeberiaMapearIdCatEstadoYPeriodicidadCorrectamente()
     {
         var request = new ConsultarActividadRecienteRequest
         {
@@ -205,7 +184,7 @@ public class ConsultarActividadRecienteCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Single(resultado.Actividades);
-        Assert.Equal("Completado", resultado.Actividades[0].Estado);
-        Assert.Contains("Pago mensual", resultado.Actividades[0].Titulo);
+        Assert.Equal("COMPLETADO", resultado.Actividades[0].IdCatEstado);
+        Assert.Equal("MENSUAL", resultado.Actividades[0].IdCatPeriodicidadPago);
     }
 }
