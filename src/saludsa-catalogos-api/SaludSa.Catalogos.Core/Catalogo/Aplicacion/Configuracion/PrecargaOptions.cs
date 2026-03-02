@@ -1,53 +1,38 @@
+using System.Globalization;
+
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 
 /// <summary>
-/// Opciones de configuracion para la precarga automatica de catalogos
-/// REQUERIDO: Debe configurarse en appsettings.json o Key Vault en la seccion "Precarga"
+/// Opciones de precarga de catálogos. Sección "Precarga" en appsettings.
+/// Solo dos variables: hora diaria (Ecuador) y minutos de reintento si falla.
 /// </summary>
 public class PrecargaOptions
 {
     public const string SectionName = "Precarga";
 
     /// <summary>
-    /// Habilita o deshabilita la precarga automatica al iniciar la aplicacion
-    /// REQUERIDO: Debe configurarse explicitamente
+    /// Hora en Ecuador (UTC-5) para ejecutar la precarga una vez al día (formato "HH:mm" o "HH:mm:ss").
+    /// Ejemplo: "16:42" = 4:42 PM Ecuador.
     /// </summary>
-    public bool? HabilitarPrecargaAutomatica { get; set; }
+    public string? HoraPrecargaDiariaUtc { get; set; }
 
     /// <summary>
-    /// Tiempo de espera en segundos antes de la primera precarga
-    /// Permite que Redis y otros servicios esten listos
-    /// REQUERIDO: Debe configurarse explicitamente
+    /// Minutos de espera antes de reintentar la precarga si falla.
     /// </summary>
-    public int? DelayInicialSegundos { get; set; }
+    public int? ReintentoPrecargaMinutos { get; set; }
 
     /// <summary>
-    /// Intervalo en horas para renovar los catalogos
-    /// Recomendado: menor que el tiempo de expiracion del cache
-    /// REQUERIDO: Debe configurarse explicitamente
+    /// Timeout en segundos para la verificación de Affinity al inicio del ciclo de precarga.
     /// </summary>
-    public double? IntervaloRenovacionHoras { get; set; }
+    public int? TimeoutAffinitySegundos { get; set; }
 
     /// <summary>
-    /// Si es true, limpia el cache antes de cada precarga
-    /// REQUERIDO: Debe configurarse explicitamente
+    /// Obtiene la hora diaria de precarga (Ecuador), o null si no está configurada o el formato es inválido.
     /// </summary>
-    public bool? LimpiarCacheAntesDePrecarga { get; set; }
-
-    /// <summary>
-    /// Si es true, habilita la renovación periódica automática cada IntervaloRenovacionHoras
-    /// Si es false, solo se ejecuta la precarga inicial cuando Redis está vacío
-    /// Por defecto: true (para producción). En desarrollo local, configurar como false
-    /// </summary>
-    public bool? HabilitarRenovacionPeriodica { get; set; } = true;
-
-    /// <summary>
-    /// Obtiene el TimeSpan para el delay inicial
-    /// </summary>
-    public TimeSpan DelayInicial => TimeSpan.FromSeconds(DelayInicialSegundos!.Value);
-
-    /// <summary>
-    /// Obtiene el TimeSpan para el intervalo de renovacion
-    /// </summary>
-    public TimeSpan IntervaloRenovacion => TimeSpan.FromHours(IntervaloRenovacionHoras!.Value);
+    public TimeOnly? ObtenerHoraPrecargaDiariaUtc()
+    {
+        if (string.IsNullOrWhiteSpace(HoraPrecargaDiariaUtc))
+            return null;
+        return TimeOnly.TryParse(HoraPrecargaDiariaUtc.Trim(), CultureInfo.InvariantCulture, out var hora) ? hora : null;
+    }
 }
