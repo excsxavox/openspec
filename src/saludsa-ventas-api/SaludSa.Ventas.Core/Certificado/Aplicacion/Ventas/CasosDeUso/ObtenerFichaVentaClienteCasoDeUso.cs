@@ -218,8 +218,9 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             var tipoCuenta = elementToRead.TryGetProperty("TipoCuenta", out var tc) ? tc.GetString() : null;
             return (nombreBanco, tipoCuenta);
         }
-        catch
+        catch (JsonException)
         {
+            // JSON inválido en InformacionMetodoPago; se retorna null para que la UI muestre valores por defecto.
             return (null, null);
         }
     }
