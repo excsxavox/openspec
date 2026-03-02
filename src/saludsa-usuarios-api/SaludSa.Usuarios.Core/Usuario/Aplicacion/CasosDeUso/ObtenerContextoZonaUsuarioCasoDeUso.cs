@@ -7,14 +7,11 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para obtener el contexto de zona del usuario (jerarquía para filtrado de ventas).
-/// Determina si el usuario está en el último nivel (solo ve sus ventas) o puede ver ventas de su zona y subzonas.
-/// Si el usuario tiene el rol que oculta la empresa en el header, se devuelve IgnorarZonificacion = true para mostrar todas las ventas.
+/// La zona se obtiene desde el lugar activo del usuario (UsuarioLugares Activo=1); se usa la zona de mayor Nivel (más profunda).
+/// Si el usuario tiene el rol que oculta la empresa en el header, se devuelve IgnorarZonificacion = true.
 /// </summary>
 public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCasoDeUso
 {
-    /// <summary>
-    /// Nombre del rol que oculta la empresa en el header y debe ignorar el filtro de zonificación en Ventas Pendientes/Realizadas.
-    /// </summary>
     private const string RolQueIgnoraZonificacion = "Administrador de Servicios";
 
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
@@ -24,9 +21,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
     private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
     private readonly ILugarRepositorio _lugarRepositorio;
 
-    /// <summary>
-    /// Constructor del caso de uso
-    /// </summary>
     public ObtenerContextoZonaUsuarioCasoDeUso(
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
@@ -43,51 +37,120 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
         _lugarRepositorio = lugarRepositorio ?? throw new ArgumentNullException(nameof(lugarRepositorio));
     }
 
-    /// <summary>
-    /// Obtiene el contexto de zona del usuario: id_zona, es_ultimo_nivel, ids_zonas_visibles e ignorar_zonificacion.
-    /// </summary>
-    /// <param name="idUsuario">ID del usuario</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Contexto con IdZona (Empty si no tiene), EsUltimoNivel, IdsZonasVisibles e IgnorarZonificacion</returns>
+    /// <inheritdoc />
     public async Task<ContextoZonaUsuarioDto> EjecutarAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default)
     {
+        Console.WriteLine($"[ContextoZona] EjecutarAsync idUsuario={idUsuario}");
         var ignorarZonificacion = await ObtenerIgnorarZonificacionAsync(idUsuario, cancellationToken);
 
         if (idUsuario == Guid.Empty)
         {
-            return new ContextoZonaUsuarioDto(Guid.Empty, true, Array.Empty<Guid>(), ignorarZonificacion, IdsLugaresVisibles: null);
+            return CrearContextoVacio(ignorarZonificacion);
         }
 
-        var usuarioZona = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
-        if (usuarioZona == null)
+        var (idZona, esUltimoNivel) = await ObtenerZonaUltimoNivelDesdeLugaresActivosAsync(idUsuario, cancellationToken);
+        Console.WriteLine($"[ContextoZona] EjecutarAsync resultado idZona={idZona}, esUltimoNivel={esUltimoNivel}");
+        if (!idZona.HasValue)
         {
-            return new ContextoZonaUsuarioDto(Guid.Empty, true, Array.Empty<Guid>(), ignorarZonificacion, IdsLugaresVisibles: null);
+            return CrearContextoVacio(ignorarZonificacion);
         }
 
-        var idZona = usuarioZona.IdZona;
-        var hijos = await _jerarquiaZonaRepositorio.ObtenerHijosAsync(idZona, cancellationToken);
+        var idsZonasVisibles = await ConstruirIdsZonasVisiblesAsync(idZona.Value, esUltimoNivel, cancellationToken);
+        var idsLugaresVisibles = esUltimoNivel
+            ? null
+            : await ObtenerIdsLugaresVisiblesSegunMiLugarYZonificacionAsync(idUsuario, cancellationToken);
+
+        return new ContextoZonaUsuarioDto(idZona.Value, esUltimoNivel, idsZonasVisibles, ignorarZonificacion, idsLugaresVisibles);
+    }
+
+    /// <summary>
+    /// Obtiene la zona de último nivel del usuario a partir únicamente de sus UsuarioLugar con Activo=1.
+    /// Se considera "último nivel" la zona con mayor Nivel (más profunda en la jerarquía) entre los lugares activos.
+    /// </summary>
+    private async Task<(Guid? idZona, bool esUltimoNivel)> ObtenerZonaUltimoNivelDesdeLugaresActivosAsync(
+        Guid idUsuario,
+        CancellationToken cancellationToken)
+    {
+        var lugaresActivos = await _usuarioLugarRepositorio.ObtenerPorUsuarioSoloActivosAsync(idUsuario, cancellationToken);
+        Console.WriteLine($"[ContextoZona] idUsuario={idUsuario}, lugaresActivos count={lugaresActivos?.Count ?? 0}");
+
+        if (lugaresActivos == null || lugaresActivos.Count == 0)
+        {
+            Console.WriteLine("[ContextoZona] Sin lugares activos, retorno (null, true)");
+            return (null, true);
+        }
+
+        Guid? idZonaSeleccionada = null;
+        int nivelMaximo = -1;
+
+        foreach (var usuarioLugar in lugaresActivos)
+        {
+            var lugar = await _lugarRepositorio.ObtenerPorIdAsync(usuarioLugar.IdLugar, cancellationToken);
+            Console.WriteLine($"[ContextoZona] UsuarioLugar IdLugar={usuarioLugar.IdLugar}, Lugar={(lugar != null ? "OK" : "NULL")}, Lugar.IdZona={(lugar?.IdZona ?? Guid.Empty)}");
+
+            if (lugar == null)
+            {
+                continue;
+            }
+
+            var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(lugar.IdZona, cancellationToken);
+            Console.WriteLine($"[ContextoZona] Zona IdZona={lugar.IdZona}, Zona={(zona != null ? "OK" : "NULL")}, Nivel={zona?.Nivel ?? -1}, Activo={zona?.Activo}");
+
+            if (zona == null || !zona.Activo)
+            {
+                Console.WriteLine("[ContextoZona] Zona null o inactiva, skip");
+                continue;
+            }
+
+            if (zona.Nivel > nivelMaximo)
+            {
+                nivelMaximo = zona.Nivel;
+                idZonaSeleccionada = lugar.IdZona;
+                Console.WriteLine($"[ContextoZona] Nueva zona seleccionada: IdZona={lugar.IdZona}, Nivel={zona.Nivel} (nivelMaximo={nivelMaximo})");
+            }
+            else
+            {
+                Console.WriteLine($"[ContextoZona] Zona no supera nivelMaximo: Nivel={zona.Nivel}, nivelMaximo={nivelMaximo}, no se actualiza");
+            }
+        }
+
+        Console.WriteLine($"[ContextoZona] Resultado: idZonaSeleccionada={idZonaSeleccionada}, nivelMaximo={nivelMaximo}");
+
+        if (!idZonaSeleccionada.HasValue)
+        {
+            Console.WriteLine("[ContextoZona] idZonaSeleccionada null, retorno (null, true)");
+            return (null, true);
+        }
+
+        var hijos = await _jerarquiaZonaRepositorio.ObtenerHijosAsync(idZonaSeleccionada.Value, cancellationToken);
         var esUltimoNivel = hijos == null || hijos.Count == 0;
+        Console.WriteLine($"[ContextoZona] Hijos de {idZonaSeleccionada}: count={hijos?.Count ?? 0}, esUltimoNivel={esUltimoNivel}");
+        return (idZonaSeleccionada, esUltimoNivel);
+    }
 
-        IReadOnlyList<Guid> idsZonasVisibles;
-        IReadOnlyList<Guid> idsLugaresVisibles;
-
+    /// <summary>
+    /// Construye la lista de IDs de zonas visibles: solo la zona si es último nivel, o zona + descendientes.
+    /// </summary>
+    private async Task<IReadOnlyList<Guid>> ConstruirIdsZonasVisiblesAsync(
+        Guid idZona,
+        bool esUltimoNivel,
+        CancellationToken cancellationToken)
+    {
         if (esUltimoNivel)
         {
-            idsZonasVisibles = new List<Guid> { idZona };
-        }
-        else
-        {
-            var idsVisibles = new List<Guid> { idZona };
-            await AgregarIdsZonasDescendientesAsync(idZona, idsVisibles, cancellationToken);
-            idsZonasVisibles = idsVisibles;
+            return new List<Guid> { idZona };
         }
 
-        // Solo mis lugares (UsuarioLugar) y sus hijos (por IdLugarPadre), restringidos a mi zonificación (IdZona en idsZonasVisibles)
-        idsLugaresVisibles = await ObtenerIdsLugaresVisiblesSegunMiLugarYZonificacionAsync(idUsuario, cancellationToken);
+        var idsVisibles = new List<Guid> { idZona };
+        await AgregarIdsZonasDescendientesAsync(idZona, idsVisibles, cancellationToken);
+        return idsVisibles;
+    }
 
-        return new ContextoZonaUsuarioDto(idZona, esUltimoNivel, idsZonasVisibles, ignorarZonificacion, idsLugaresVisibles);
+    private static ContextoZonaUsuarioDto CrearContextoVacio(bool ignorarZonificacion)
+    {
+        return new ContextoZonaUsuarioDto(Guid.Empty, true, Array.Empty<Guid>(), ignorarZonificacion, IdsLugaresVisibles: null);
     }
 
     /// <summary>
@@ -98,8 +161,8 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
         Guid idUsuario,
         CancellationToken cancellationToken)
     {
-        var usuarioLugares = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(idUsuario, cancellationToken);
-        // Sin UsuarioLugar no se puede restringir a "mi lugar": se devuelve lista vacía
+        var usuarioLugares = await _usuarioLugarRepositorio.ObtenerPorUsuarioSoloActivosAsync(idUsuario, cancellationToken);
+        // Sin UsuarioLugar activo no se puede restringir a "mi lugar": se devuelve lista vacía
         if (usuarioLugares == null || usuarioLugares.Count == 0)
         {
             return new List<Guid>();
