@@ -14,7 +14,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
 {
     private const string RolQueIgnoraZonificacion = "Administrador de Servicios";
 
-    private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
@@ -22,14 +21,12 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
     private readonly ILugarRepositorio _lugarRepositorio;
 
     public ObtenerContextoZonaUsuarioCasoDeUso(
-        IUsuarioZonaRepositorio usuarioZonaRepositorio,
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
         IUsuarioRepositorio usuarioRepositorio,
         ICompaniaNegocioRepositorio companiaNegocioRepositorio,
         IUsuarioLugarRepositorio usuarioLugarRepositorio,
         ILugarRepositorio lugarRepositorio)
     {
-        _usuarioZonaRepositorio = usuarioZonaRepositorio ?? throw new ArgumentNullException(nameof(usuarioZonaRepositorio));
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
         _usuarioRepositorio = usuarioRepositorio ?? throw new ArgumentNullException(nameof(usuarioRepositorio));
         _companiaNegocioRepositorio = companiaNegocioRepositorio ?? throw new ArgumentNullException(nameof(companiaNegocioRepositorio));

@@ -30,7 +30,7 @@ public class UsuarioLugarRepositorio : IUsuarioLugarRepositorio
     public async Task<List<UsuarioLugar>> ObtenerPorUsuarioSoloActivosAsync(Guid idUsuario, CancellationToken cancellationToken = default)
     {
         return await _contexto.UsuarioLugares
-            .Where(ul => ul.IdUsuario == idUsuario && ul.Activo == true)
+            .Where(ul => ul.IdUsuario == idUsuario && ul.Activo)
             .OrderBy(ul => ul.IdUsuarioLugar)
             .ToListAsync(cancellationToken);
     }
