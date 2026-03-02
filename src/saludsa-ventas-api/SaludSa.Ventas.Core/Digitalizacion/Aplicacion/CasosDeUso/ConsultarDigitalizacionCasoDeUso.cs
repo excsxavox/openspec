@@ -49,6 +49,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     /// <param name="servicioUsuarios">Servicio para llamar gRPC Usuarios (expandir lugares con hijos → IdsLugares para filtro por lugar)</param>
     /// <param name="servicioCatalogos">Servicio de catálogos (expandir IDs ESTADOS_CONTRATO_RESUMIDO a IDs ESTADOS_CONTRATO vía gRPC)</param>
     /// <param name="loggerEventGrid">Logger para eventos e errores</param>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Dependencias del caso de uso; Necesario para la funcionalidad.")]
     public ConsultarDigitalizacionCasoDeUso(
         IConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
         IIntervinienteRepositorio intervinienteRepositorio,
