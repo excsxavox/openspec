@@ -46,13 +46,14 @@ public class CambiarEstadoVentaCasoDeUso : ICambiarEstadoVentaCasoDeUso
                     $"No es válido cambiar el estado de {estadoActual.EstadoActual} a {request.NuevoEstado}");
             }
 
-            // 3️⃣ Actualizar estado
+            // 3️⃣ Actualizar estado (y opcionalmente IdCatTipoVenta)
             var actualizado = await _servicioVenta.ActualizarEstadoAsync(
                 request.VentaId,
                 request.NuevoEstado,
                 request.UsuarioId,
                 request.Observacion,
                 request.IdContratoAffinity,
+                request.IdCatTipoVenta,
                 cancellationToken);
 
             if (!actualizado)

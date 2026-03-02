@@ -196,7 +196,7 @@
           "show": true,
           "label": "Celular",
           "labelColor": "primary",
-          "required": true,
+          "required": false,
           "readonly": false,
           "validators": {
             "minLength": 10,
@@ -284,6 +284,17 @@
           "endpoint": "CIUDADES",
           "dependsOn": "provinciaTrabajo"
         },
+        "tipoTelefonoTrabajo": {
+          "tipo": "combobox",
+          "show": true,
+          "label": "Tipo de teléfono trabajo",
+          "labelColor": "primary",
+          "required": false,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "TIPO_TELEFONO"
+        },
         "telefonoTrabajo": {
           "tipo": "input",
           "inputType": "tel",
@@ -292,13 +303,10 @@
           "labelColor": "primary",
           "required": false,
           "readonly": false,
-          "validators": {
-            "minLength": 7,
-            "maxLength": 10
-          },
+          "validators": {},
           "allowedChars": "0-9",
           "className": "bg-[var(--color-white)]",
-          "colSpan": 2
+          "disabledWhen": { "field": "tipoTelefonoTrabajo", "operator": "empty" }
         }
       }
     }

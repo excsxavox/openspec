@@ -18,7 +18,7 @@ public interface IVentaRepositorio
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Actualiza el estado de una venta
+    /// Actualiza el estado de una venta y opcionalmente la columna IdCatTipoVenta (GUID del catálogo CLASIFICACION_TIPO_VENTA).
     /// </summary>
     Task<bool> ActualizarEstadoAsync(
         Guid ventaId,
@@ -26,6 +26,7 @@ public interface IVentaRepositorio
         int usuarioId,
         string? observacion,
         long? idContratoAffinity = null,
+        string? idCatTipoVenta = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -81,6 +81,7 @@ public class VentaRepositorio : IVentaRepositorio
         int usuarioId,
         string? observacion,
         long? idContratoAffinity = null,
+        string? idCatTipoVenta = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -103,13 +104,19 @@ public class VentaRepositorio : IVentaRepositorio
             {
                 venta.IdCatEstado = nuevoEstado;
             }
-            
+
             // Actualizar IdContratoAffinity si se proporciona
             if (idContratoAffinity.HasValue)
             {
                 venta.IdContratoAffinity = idContratoAffinity.Value;
             }
-            
+
+            // Registrar IdCatTipoVenta (GUID del catálogo CLASIFICACION_TIPO_VENTA) si se proporciona
+            if (!string.IsNullOrWhiteSpace(idCatTipoVenta))
+            {
+                venta.IdCatTipoVenta = idCatTipoVenta.Trim();
+            }
+
             // Si está vacío, mantener el estado actual
             venta.MarcarModificacion(usuarioId.ToString());
 
