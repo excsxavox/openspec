@@ -35,6 +35,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     private readonly IDocumentoRepositorio _documentoRepositorio;
     private readonly IConversionCodigosAffinityServicio _conversionCodigosAffinityServicio;
     private readonly IServicioUsuarios _servicioUsuarios;
+    private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
@@ -46,6 +47,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     /// <param name="documentoRepositorio">Repositorio de documentos (enriquecimiento por venta)</param>
     /// <param name="conversionCodigosAffinityServicio">Servicio para resolver códigos Affinity / GUIDs a IDs numéricos (grupos, productos, planes)</param>
     /// <param name="servicioUsuarios">Servicio para llamar gRPC Usuarios (expandir lugares con hijos → IdsLugares para filtro por lugar)</param>
+    /// <param name="servicioCatalogos">Servicio de catálogos (expandir IDs ESTADOS_CONTRATO_RESUMIDO a IDs ESTADOS_CONTRATO vía gRPC)</param>
     /// <param name="loggerEventGrid">Logger para eventos e errores</param>
     public ConsultarDigitalizacionCasoDeUso(
         IConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
@@ -54,6 +56,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         IDocumentoRepositorio documentoRepositorio,
         IConversionCodigosAffinityServicio conversionCodigosAffinityServicio,
         IServicioUsuarios servicioUsuarios,
+        IServicioCatalogos servicioCatalogos,
         ILoggerPort loggerEventGrid)
     {
         _consultarVentasConClienteCasoDeUso = consultarVentasConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasConClienteCasoDeUso));
@@ -62,6 +65,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
         _conversionCodigosAffinityServicio = conversionCodigosAffinityServicio ?? throw new ArgumentNullException(nameof(conversionCodigosAffinityServicio));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
+        _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -87,13 +91,13 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         }
 
         var (idsGrupoProducto, idsProducto, idsPlan) = await ResolverIdsProductosAsync(solicitud, cancellationToken);
-        var estadosAffinity = ResolverEstadosAffinityYLog(solicitud);
+        var (idsCatEstado, estadosAffinity) = await ResolverEstadosParaDigitalizacionAsync(solicitud, cancellationToken);
         var (soloVentasConDocumentoConNumeroCertificado, soloVentasPendientesDigitalizacion, soloVentasDigitalizadas) =
             ResolverFiltrosDocumentos(solicitud);
 
         var parametros = new ParametrosConsultaDigitalizacion(
             IdCatEstado: null,
-            IdsCatEstado: null,
+            IdsCatEstado: idsCatEstado,
             EstadosAffinity: estadosAffinity,
             SoloVentasConDocumentoConNumeroCertificado: soloVentasConDocumentoConNumeroCertificado,
             SoloVentasPendientesDigitalizacion: soloVentasPendientesDigitalizacion,
@@ -186,15 +190,42 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         return (idsGrupoProducto, idsProducto, idsPlan);
     }
 
-    /// <summary>Obtiene códigos EstadoAffinity desde la solicitud y registra en log cuando hay filtro.</summary>
-    private List<string>? ResolverEstadosAffinityYLog(ConsultarDigitalizacionSolicitud solicitud)
+    /// <summary>
+    /// Resuelve el filtro de estados: si los valores son GUIDs de ESTADOS_CONTRATO_RESUMIDO,
+    /// los expande a IdsCatEstado del catálogo ESTADOS_CONTRATO vía gRPC; si no, usa EstadosAffinity (códigos).
+    /// </summary>
+    private async Task<(List<string>? IdsCatEstado, List<string>? EstadosAffinity)> ResolverEstadosParaDigitalizacionAsync(
+        ConsultarDigitalizacionSolicitud solicitud,
+        CancellationToken cancellationToken)
     {
         var codigosEstado = ObtenerCodigosEstado(solicitud);
         if (codigosEstado.Count == 0)
-            return null;
+            return (null, null);
+
+        var idsResumido = ExtraerGuidsEstadosResumido(codigosEstado);
+        if (idsResumido.Count == codigosEstado.Count && idsResumido.Count > 0)
+        {
+            var idsHijos = await _servicioCatalogos.ObtenerIdsEstadoContratoPorIdsResumidoAsync(idsResumido, cancellationToken);
+            if (idsHijos.Count > 0)
+                return (idsHijos, null);
+            return (null, null);
+        }
+
         _loggerEventGrid.Info("Filtro por EstadoAffinity (digitalización)",
             new Dictionary<string, string> { { "EstadosAffinity", string.Join(", ", codigosEstado) } });
-        return codigosEstado;
+        return (null, codigosEstado);
+    }
+
+    /// <summary>Extrae los valores que son GUID válidos (IDs de ESTADOS_CONTRATO_RESUMIDO).</summary>
+    private static List<Guid> ExtraerGuidsEstadosResumido(List<string> codigosEstado)
+    {
+        var resultado = new List<Guid>();
+        foreach (var s in codigosEstado)
+        {
+            if (!string.IsNullOrWhiteSpace(s) && Guid.TryParse(s.Trim(), out var guid) && guid != Guid.Empty)
+                resultado.Add(guid);
+        }
+        return resultado;
     }
 
     /// <summary>

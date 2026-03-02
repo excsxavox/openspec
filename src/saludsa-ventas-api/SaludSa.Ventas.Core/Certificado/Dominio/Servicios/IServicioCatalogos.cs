@@ -40,6 +40,18 @@ public interface IServicioCatalogos
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene los IdCatalogoDetalles del catálogo ESTADOS_CONTRATO cuyos IdCatalogoDetallePadre
+    /// están en la lista de IDs del catálogo ESTADOS_CONTRATO_RESUMIDO. Usado para filtrar ventas por estado
+    /// cuando el cliente envía IDs de estados resumidos.
+    /// </summary>
+    /// <param name="idsEstadosResumido">IDs (GUID) de CatalogoDetalles del catálogo ESTADOS_CONTRATO_RESUMIDO.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Lista de IdCatalogoDetalles (como string) del catálogo ESTADOS_CONTRATO para usar en IdsCatEstado.</returns>
+    Task<List<string>> ObtenerIdsEstadoContratoPorIdsResumidoAsync(
+        IEnumerable<Guid> idsEstadosResumido,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene un plan específico por su ID y el ID de la empresa desde el catálogo de planes.
     /// </summary>
     /// <param name="idProducto">Opcional. Si se indica junto con idGrupoProducto, se filtra por los 3 IDs.</param>
