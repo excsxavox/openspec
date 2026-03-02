@@ -4,7 +4,6 @@ using Microsoft.Extensions.Options;
 using Moq;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
@@ -21,28 +20,24 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
 
     private readonly Mock<IClienteHttpExterno> _clienteHttpMock;
     private readonly Mock<IAffinityClientePort> _affinityClienteMock;
-    private readonly Mock<ILoggerPort> _loggerMock;
     private readonly IOptions<CustomerSupportClienteOptions> _opciones;
 
     public ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias()
     {
         _clienteHttpMock = new Mock<IClienteHttpExterno>();
         _affinityClienteMock = new Mock<IAffinityClientePort>();
-        _loggerMock = new Mock<ILoggerPort>();
         _opciones = Options.Create(new CustomerSupportClienteOptions { BaseUrl = BaseUrl });
     }
 
     private static ObtenerCitasCustomerSupportCasoDeUso CrearCasoDeUso(
         IClienteHttpExterno? cliente = null,
         IOptions<CustomerSupportClienteOptions>? opciones = null,
-        IAffinityClientePort? affinity = null,
-        ILoggerPort? logger = null)
+        IAffinityClientePort? affinity = null)
     {
         return new ObtenerCitasCustomerSupportCasoDeUso(
             cliente ?? Mock.Of<IClienteHttpExterno>(),
             opciones ?? Options.Create(new CustomerSupportClienteOptions { BaseUrl = BaseUrl }),
-            affinity ?? Mock.Of<IAffinityClientePort>(),
-            logger ?? Mock.Of<ILoggerPort>());
+            affinity ?? Mock.Of<IAffinityClientePort>());
     }
 
     [Theory]
@@ -54,16 +49,12 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync(clientId!);
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _loggerMock.Verify(
-            x => x.Warning(It.Is<string>(s => s.Contains("client_id vacío")), It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
         _affinityClienteMock.Verify(x => x.AutenticarAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -71,14 +62,14 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
     public async Task EjecutarAsync_BaseUrlVacia_LanzaInvalidOperationException()
     {
         var opcionesVacias = Options.Create(new CustomerSupportClienteOptions { BaseUrl = "" });
-        var sut = CrearCasoDeUso(_clienteHttpMock.Object, opcionesVacias, _affinityClienteMock.Object, _loggerMock.Object);
+        var sut = CrearCasoDeUso(_clienteHttpMock.Object, opcionesVacias, _affinityClienteMock.Object);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             sut.EjecutarAsync("cliente-1"));
     }
 
     [Fact]
-    public async Task EjecutarAsync_AutenticacionFalla_DevuelveListaVaciaYRegistraError()
+    public async Task EjecutarAsync_AutenticacionFalla_LanzaInvalidOperationException()
     {
         _affinityClienteMock
             .Setup(x => x.AutenticarAsync(It.IsAny<CancellationToken>()))
@@ -86,16 +77,9 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
-        var resultado = await sut.EjecutarAsync("cliente-1");
-
-        Assert.NotNull(resultado);
-        Assert.Empty(resultado);
-        _loggerMock.Verify(
-            x => x.Error(It.Is<string>(s => s.Contains("inesperado") && s.Contains("citas")), It.IsAny<Exception>()),
-            Times.Once);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.EjecutarAsync("cliente-1"));
         _clienteHttpMock.Verify(x => x.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -109,8 +93,7 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
@@ -134,8 +117,7 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
@@ -158,8 +140,7 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
@@ -206,8 +187,7 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
@@ -233,8 +213,7 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
         var resultado = await sut.EjecutarAsync("cliente-1");
 
@@ -243,7 +222,7 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_JsonInvalido_DevuelveListaVaciaYRegistraError()
+    public async Task EjecutarAsync_JsonInvalido_LanzaInvalidOperationException()
     {
         _affinityClienteMock.Setup(x => x.AutenticarAsync(It.IsAny<CancellationToken>())).ReturnsAsync("token");
         _clienteHttpMock
@@ -256,20 +235,13 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
-        var resultado = await sut.EjecutarAsync("cliente-1");
-
-        Assert.NotNull(resultado);
-        Assert.Empty(resultado);
-        _loggerMock.Verify(
-            x => x.Error(It.Is<string>(s => s.Contains("deserializar")), It.IsAny<JsonException>()),
-            Times.Once);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.EjecutarAsync("cliente-1"));
     }
 
     [Fact]
-    public async Task EjecutarAsync_ClienteHttpLanzaExcepcion_DevuelveListaVaciaYRegistraError()
+    public async Task EjecutarAsync_ClienteHttpLanzaExcepcion_LanzaInvalidOperationException()
     {
         _affinityClienteMock.Setup(x => x.AutenticarAsync(It.IsAny<CancellationToken>())).ReturnsAsync("token");
         _clienteHttpMock
@@ -278,15 +250,8 @@ public class ObtenerCitasCustomerSupportCasoDeUsoPruebasUnitarias
         var sut = CrearCasoDeUso(
             _clienteHttpMock.Object,
             _opciones,
-            _affinityClienteMock.Object,
-            _loggerMock.Object);
+            _affinityClienteMock.Object);
 
-        var resultado = await sut.EjecutarAsync("cliente-1");
-
-        Assert.NotNull(resultado);
-        Assert.Empty(resultado);
-        _loggerMock.Verify(
-            x => x.Error(It.Is<string>(s => s.Contains("inesperado")), It.IsAny<Exception>()),
-            Times.Once);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.EjecutarAsync("cliente-1"));
     }
 }

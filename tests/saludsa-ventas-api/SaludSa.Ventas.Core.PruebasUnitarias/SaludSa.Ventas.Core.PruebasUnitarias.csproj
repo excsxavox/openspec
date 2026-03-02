@@ -29,4 +29,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- Excluido: depende de IConsultarActividadRecienteCasoDeUso y DTOs que no existen en Core en esta rama. -->
+  <ItemGroup>
+    <Compile Remove="Certificado\Aplicacion\Ventas\CasosDeUso\ConsultarActividadRecienteCasoDeUsoPruebasUnitarias.cs" />
+  </ItemGroup>
+
 </Project>

@@ -4,9 +4,8 @@ using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 namespace SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
 
 /// <summary>
-/// Puerto de entrada para obtener customer service desde CustomerSupport API (api/CustomerSupport/customerService?client_id=...)
+/// Puerto de entrada para obtener gestiones de atención al cliente desde CustomerSupport API (endpoint customerService)
 /// </summary>
-public interface IObtenerCustomerServiceCustomerSupportCasoDeUso
-    : ICasoDeUso<string, ObtenerCustomerServiceCustomerSupportResultado>
+public interface IObtenerCustomerServiceCustomerSupportCasoDeUso : ICasoDeUso<string, List<CustomerServiceCustomerSupportDto>>
 {
 }

@@ -4,7 +4,6 @@ using Microsoft.Extensions.Options;
 using Moq;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
@@ -21,7 +20,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     private readonly Mock<IClienteHttpExterno> _mockClienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
     private readonly Mock<IAffinityClientePort> _mockAffinityCliente;
-    private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ObtenerCancelacionesCustomerSupportCasoDeUso _casoDeUso;
 
     public ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias()
@@ -29,13 +27,11 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
         _mockClienteHttpExterno = new Mock<IClienteHttpExterno>();
         _opcionesCustomerSupport = Options.Create(new CustomerSupportClienteOptions { BaseUrl = UrlBasePruebas });
         _mockAffinityCliente = new Mock<IAffinityClientePort>();
-        _mockLogger = new Mock<ILoggerPort>();
 
         _casoDeUso = new ObtenerCancelacionesCustomerSupportCasoDeUso(
             _mockClienteHttpExterno.Object,
             _opcionesCustomerSupport,
-            _mockAffinityCliente.Object,
-            _mockLogger.Object);
+            _mockAffinityCliente.Object);
     }
 
     [Fact]
@@ -45,8 +41,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
             new ObtenerCancelacionesCustomerSupportCasoDeUso(
                 null!,
                 _opcionesCustomerSupport,
-                _mockAffinityCliente.Object,
-                _mockLogger.Object));
+                _mockAffinityCliente.Object));
 
         Assert.Equal("clienteHttpExterno", ex.ParamName);
     }
@@ -58,8 +53,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
             new ObtenerCancelacionesCustomerSupportCasoDeUso(
                 _mockClienteHttpExterno.Object,
                 null!,
-                _mockAffinityCliente.Object,
-                _mockLogger.Object));
+                _mockAffinityCliente.Object));
 
         Assert.Equal("opcionesCustomerSupport", ex.ParamName);
     }
@@ -71,23 +65,9 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
             new ObtenerCancelacionesCustomerSupportCasoDeUso(
                 _mockClienteHttpExterno.Object,
                 _opcionesCustomerSupport,
-                null!,
-                _mockLogger.Object));
-
-        Assert.Equal("affinityCliente", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerCancelacionesCustomerSupportCasoDeUso(
-                _mockClienteHttpExterno.Object,
-                _opcionesCustomerSupport,
-                _mockAffinityCliente.Object,
                 null!));
 
-        Assert.Equal("logger", ex.ParamName);
+        Assert.Equal("affinityCliente", ex.ParamName);
     }
 
     [Fact]
@@ -97,11 +77,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("client_id vacío")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -114,23 +89,14 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConErrorDeAutenticacion_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConErrorDeAutenticacion_DeberiaLanzarInvalidOperationException()
     {
         const string clientId = "1306824515";
         _mockAffinityCliente
             .Setup(a => a.AutenticarAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error de autenticación"));
 
-        var resultado = await _casoDeUso.EjecutarAsync(clientId);
-
-        Assert.NotNull(resultado);
-        Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Error(
-                It.Is<string>(m => m.Contains("Error al autenticar con Affinity")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _casoDeUso.EjecutarAsync(clientId));
     }
 
     [Fact]
@@ -224,11 +190,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Info(
-                It.Is<string>(m => m.Contains("No se encontraron cancelaciones")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -251,11 +212,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("Error al consultar cancelaciones desde CustomerSupport")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -295,11 +251,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("CustomerSupport retornó status false")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -322,11 +273,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Warning(
-                It.Is<string>(m => m.Contains("Respuesta nula")),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
     }
 
     [Fact]
@@ -362,7 +308,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConJsonInvalido_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConJsonInvalido_DeberiaLanzarInvalidOperationException()
     {
         const string clientId = "1306824515";
         ConfigurarTokenAffinity();
@@ -377,20 +323,11 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
             .Setup(c => c.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(respuestaMock);
 
-        var resultado = await _casoDeUso.EjecutarAsync(clientId);
-
-        Assert.NotNull(resultado);
-        Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Error(
-                It.Is<string>(m => m.Contains("Error al deserializar respuesta")),
-                It.IsAny<JsonException>(),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _casoDeUso.EjecutarAsync(clientId));
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConExcepcionDelClienteHttp_DeberiaRetornarListaVacia()
+    public async Task EjecutarAsync_ConExcepcionDelClienteHttp_DeberiaLanzarInvalidOperationException()
     {
         const string clientId = "1306824515";
         ConfigurarTokenAffinity();
@@ -399,16 +336,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
             .Setup(c => c.EjecutarAsync(It.IsAny<LlamadaExternaRequest>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error de conexión"));
 
-        var resultado = await _casoDeUso.EjecutarAsync(clientId);
-
-        Assert.NotNull(resultado);
-        Assert.Empty(resultado);
-        _mockLogger.Verify(
-            l => l.Error(
-                It.Is<string>(m => m.Contains("Error inesperado")),
-                It.IsAny<Exception>(),
-                It.IsAny<Dictionary<string, string>>()),
-            Times.Once);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _casoDeUso.EjecutarAsync(clientId));
     }
 
     [Fact]
@@ -419,8 +347,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
         var casoDeUso = new ObtenerCancelacionesCustomerSupportCasoDeUso(
             _mockClienteHttpExterno.Object,
             Options.Create(new CustomerSupportClienteOptions { BaseUrl = urlConfigurada }),
-            _mockAffinityCliente.Object,
-            _mockLogger.Object);
+            _mockAffinityCliente.Object);
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta
@@ -453,8 +380,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
         var casoDeUso = new ObtenerCancelacionesCustomerSupportCasoDeUso(
             _mockClienteHttpExterno.Object,
             Options.Create(new CustomerSupportClienteOptions { BaseUrl = "" }),
-            _mockAffinityCliente.Object,
-            _mockLogger.Object);
+            _mockAffinityCliente.Object);
         ConfigurarTokenAffinity();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => casoDeUso.EjecutarAsync(clientId));
@@ -471,8 +397,7 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUsoPruebasUnitarias
         var casoDeUso = new ObtenerCancelacionesCustomerSupportCasoDeUso(
             _mockClienteHttpExterno.Object,
             Options.Create(new CustomerSupportClienteOptions { BaseUrl = baseUrl }),
-            _mockAffinityCliente.Object,
-            _mockLogger.Object);
+            _mockAffinityCliente.Object);
         ConfigurarTokenAffinity();
 
         var respuestaMock = new LlamadaExternaRespuesta

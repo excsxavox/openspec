@@ -21,10 +21,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
     private readonly Mock<IObtenerIncidentesCustomerSupportCasoDeUso> _mockObtenerIncidentesCustomerSupportCasoDeUso;
     private readonly Mock<IObtenerControlCalidadCustomerSupportCasoDeUso> _mockObtenerControlCalidadCustomerSupportCasoDeUso;
     private readonly Mock<IObtenerCitasCustomerSupportCasoDeUso> _mockObtenerCitasCustomerSupportCasoDeUso;
-    private readonly Mock<IObtenerNombreArchivoDigitalizacionCasoDeUso> _mockObtenerNombreArchivoDigitalizacionCasoDeUso;
-    private readonly Mock<IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso> _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso;
     private readonly Mock<IObtenerCustomerServiceCustomerSupportCasoDeUso> _mockObtenerCustomerServiceCustomerSupportCasoDeUso;
     private readonly Mock<IObtenerWelcomeCampaignCustomerSupportCasoDeUso> _mockObtenerWelcomeCampaignCustomerSupportCasoDeUso;
+    private readonly Mock<IObtenerNombreArchivoDigitalizacionCasoDeUso> _mockObtenerNombreArchivoDigitalizacionCasoDeUso;
+    private readonly Mock<IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso> _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso;
     private readonly Mock<IObtenerComplaintCustomerSupportCasoDeUso> _mockObtenerComplaintCustomerSupportCasoDeUso;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ConexionExternaServicioGrpc _servicioGrpc;
@@ -39,10 +39,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
         _mockObtenerIncidentesCustomerSupportCasoDeUso = new Mock<IObtenerIncidentesCustomerSupportCasoDeUso>();
         _mockObtenerControlCalidadCustomerSupportCasoDeUso = new Mock<IObtenerControlCalidadCustomerSupportCasoDeUso>();
         _mockObtenerCitasCustomerSupportCasoDeUso = new Mock<IObtenerCitasCustomerSupportCasoDeUso>();
-        _mockObtenerNombreArchivoDigitalizacionCasoDeUso = new Mock<IObtenerNombreArchivoDigitalizacionCasoDeUso>();
-        _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso = new Mock<IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso>();
         _mockObtenerCustomerServiceCustomerSupportCasoDeUso = new Mock<IObtenerCustomerServiceCustomerSupportCasoDeUso>();
         _mockObtenerWelcomeCampaignCustomerSupportCasoDeUso = new Mock<IObtenerWelcomeCampaignCustomerSupportCasoDeUso>();
+        _mockObtenerNombreArchivoDigitalizacionCasoDeUso = new Mock<IObtenerNombreArchivoDigitalizacionCasoDeUso>();
+        _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso = new Mock<IObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso>();
         _mockObtenerComplaintCustomerSupportCasoDeUso = new Mock<IObtenerComplaintCustomerSupportCasoDeUso>();
         _mockLogger = new Mock<ILoggerPort>();
 
@@ -55,10 +55,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
             _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
             _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
             _mockObtenerCitasCustomerSupportCasoDeUso.Object,
-            _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
-            _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
             _mockObtenerCustomerServiceCustomerSupportCasoDeUso.Object,
             _mockObtenerWelcomeCampaignCustomerSupportCasoDeUso.Object,
+            _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
+            _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
             _mockObtenerComplaintCustomerSupportCasoDeUso.Object,
             _mockLogger.Object);
     }
@@ -184,10 +184,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
                 _mockObtenerCitasCustomerSupportCasoDeUso.Object,
-                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
-                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerCustomerServiceCustomerSupportCasoDeUso.Object,
                 _mockObtenerWelcomeCampaignCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
+                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerComplaintCustomerSupportCasoDeUso.Object,
                 _mockLogger.Object));
 
@@ -207,10 +207,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
                 _mockObtenerCitasCustomerSupportCasoDeUso.Object,
-                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
-                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerCustomerServiceCustomerSupportCasoDeUso.Object,
                 _mockObtenerWelcomeCampaignCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
+                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerComplaintCustomerSupportCasoDeUso.Object,
                 _mockLogger.Object));
 
@@ -230,10 +230,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
                 _mockObtenerCitasCustomerSupportCasoDeUso.Object,
-                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
-                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerCustomerServiceCustomerSupportCasoDeUso.Object,
                 _mockObtenerWelcomeCampaignCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
+                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerComplaintCustomerSupportCasoDeUso.Object,
                 _mockLogger.Object));
 
@@ -253,10 +253,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
                 _mockObtenerCitasCustomerSupportCasoDeUso.Object,
-                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
-                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerCustomerServiceCustomerSupportCasoDeUso.Object,
                 _mockObtenerWelcomeCampaignCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
+                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerComplaintCustomerSupportCasoDeUso.Object,
                 _mockLogger.Object));
 
@@ -276,10 +276,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
                 _mockObtenerCitasCustomerSupportCasoDeUso.Object,
-                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
-                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerCustomerServiceCustomerSupportCasoDeUso.Object,
                 _mockObtenerWelcomeCampaignCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
+                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerComplaintCustomerSupportCasoDeUso.Object,
                 _mockLogger.Object));
 
@@ -299,10 +299,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
                 _mockObtenerCitasCustomerSupportCasoDeUso.Object,
-                null!,
-                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerCustomerServiceCustomerSupportCasoDeUso.Object,
                 _mockObtenerWelcomeCampaignCustomerSupportCasoDeUso.Object,
+                null!,
+                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerComplaintCustomerSupportCasoDeUso.Object,
                 _mockLogger.Object));
 
@@ -322,10 +322,10 @@ public class ConexionExternaServicioGrpcPruebasUnitarias
                 _mockObtenerIncidentesCustomerSupportCasoDeUso.Object,
                 _mockObtenerControlCalidadCustomerSupportCasoDeUso.Object,
                 _mockObtenerCitasCustomerSupportCasoDeUso.Object,
-                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
-                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerCustomerServiceCustomerSupportCasoDeUso.Object,
                 _mockObtenerWelcomeCampaignCustomerSupportCasoDeUso.Object,
+                _mockObtenerNombreArchivoDigitalizacionCasoDeUso.Object,
+                _mockObtenerServiciosAsistenciaPorClienteCompaniaCasoDeUso.Object,
                 _mockObtenerComplaintCustomerSupportCasoDeUso.Object,
                 null!));
 

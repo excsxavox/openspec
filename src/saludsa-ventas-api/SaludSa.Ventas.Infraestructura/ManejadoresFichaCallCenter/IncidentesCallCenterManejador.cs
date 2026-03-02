@@ -23,11 +23,24 @@ public class IncidentesCallCenterManejador : FichaClienteCallCenterManejadorBase
         string idAffinity,
         CancellationToken cancellationToken)
     {
-        var respuesta = await GrpcClient.ObtenerIncidentesCustomerSupportAsync(idAffinity, cancellationToken);
-        var lista = respuesta?.Incidentes?.ToList() ?? new List<SaludSa.Compartido.Grpc.ConexionExterna.IncidenteCustomerSupportDto>();
-        return new FichaClienteCallCenterDatosConLista(
-            respuesta?.Exito ?? false,
-            respuesta?.Mensaje ?? string.Empty,
-            lista);
+        try
+        {
+            var respuesta = await GrpcClient.ObtenerIncidentesCustomerSupportAsync(idAffinity, cancellationToken);
+            var datos = respuesta?.Incidentes?.ToList() ?? new List<SaludSa.Compartido.Grpc.ConexionExterna.IncidenteCustomerSupportDto>();
+            return new FichaClienteCallCenterItem(
+                TipoIncidentes,
+                new { Exito = respuesta?.Exito ?? false, Mensaje = respuesta?.Mensaje ?? string.Empty, Datos = datos });
+        }
+        catch (Exception ex)
+        {
+            return new FichaClienteCallCenterItem(
+                TipoIncidentes,
+                new
+                {
+                    Exito = false,
+                    Mensaje = ex.Message ?? "Error inesperado al obtener incidentes",
+                    Datos = new List<SaludSa.Compartido.Grpc.ConexionExterna.IncidenteCustomerSupportDto>()
+                });
+        }
     }
 }

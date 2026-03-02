@@ -1,32 +1,21 @@
-using System.Text.Json;
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 
 namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 
 /// <summary>
-/// Manejador que llama a CustomerSupport getAssistanceServicesByClientCompany y devuelve tipo "servicio-cliente" (estructura status, data, error, message).
+/// Manejador que llama a CustomerSupport customerService (api/CustomerSupport/customerService?client_id=...) y devuelve tipo "servicio-cliente" con Exito, Mensaje, Datos.
 /// </summary>
 public class ServicioClienteCallCenterManejador : FichaClienteCallCenterManejadorBase
 {
     private const string TipoServicioCliente = "servicio-cliente";
-    private const int LongitudMaximaPreviewLog = 500;
-    private const string ClaveLogJsonPreview = "JsonPreview";
-
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
-    /// Inicializa el manejador con el cliente gRPC de Conexión Externa y el logger.
+    /// Inicializa el manejador con el cliente gRPC de Conexión Externa.
     /// </summary>
-    public ServicioClienteCallCenterManejador(
-        IConexionExternaGrpcClient grpcClient,
-        ILoggerPort loggerEventGrid)
+    public ServicioClienteCallCenterManejador(IConexionExternaGrpcClient grpcClient)
         : base(TipoServicioCliente, grpcClient)
     {
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
@@ -34,34 +23,31 @@ public class ServicioClienteCallCenterManejador : FichaClienteCallCenterManejado
         string idAffinity,
         CancellationToken cancellationToken)
     {
-        var respuesta = await GrpcClient.ObtenerServiciosAsistenciaPorClienteCompaniaAsync(
-            idAffinity,
-            idAffinity,
-            cancellationToken);
-
-        if (respuesta?.Exito == true && !string.IsNullOrEmpty(respuesta.Contenido))
+        var listaVacia = new List<SaludSa.Compartido.Grpc.ConexionExterna.CustomerServiceCustomerSupportDto>();
+        try
         {
-            try
-            {
-                var deserializado = JsonSerializer.Deserialize<ServiciosAsistenciaClienteResponse>(respuesta.Contenido, JsonOptions);
-                if (deserializado != null)
-                    return deserializado;
-                return new FichaClienteCallCenterDatosConLista(false, "Respuesta externa vacía", null);
-            }
-            catch (JsonException ex)
-            {
-                var jsonPreview = respuesta.Contenido.Length > LongitudMaximaPreviewLog
-                    ? string.Concat(respuesta.Contenido.AsSpan(0, LongitudMaximaPreviewLog), "...")
-                    : respuesta.Contenido;
-                _loggerEventGrid.Error(
-                    "Error al deserializar respuesta de getAssistanceServicesByClientCompany",
-                    ex,
-                    new Dictionary<string, string> { { ClaveLogJsonPreview, jsonPreview } });
-                return new FichaClienteCallCenterDatosConContenido(false, "Respuesta externa no es JSON válido", jsonPreview);
-            }
+            var respuesta = await GrpcClient.ObtenerCustomerServiceCustomerSupportAsync(idAffinity, cancellationToken);
+            var datos = respuesta?.Registros?.ToList() ?? listaVacia;
+            return new FichaClienteCallCenterItem(
+                TipoServicioCliente,
+                new
+                {
+                    Exito = respuesta?.Exito ?? false,
+                    Mensaje = respuesta?.Mensaje ?? "Servicio al cliente obtenido exitosamente",
+                    Datos = datos
+                });
         }
-
-        return new FichaClienteCallCenterDatosConLista(respuesta?.Exito ?? false, respuesta?.Mensaje ?? string.Empty, null);
+        catch (Exception ex)
+        {
+            return new FichaClienteCallCenterItem(
+                TipoServicioCliente,
+                new
+                {
+                    Exito = false,
+                    Mensaje = ex.Message ?? "Error inesperado al obtener servicio al cliente",
+                    Datos = listaVacia
+                });
+        }
     }
 
     /// <inheritdoc />

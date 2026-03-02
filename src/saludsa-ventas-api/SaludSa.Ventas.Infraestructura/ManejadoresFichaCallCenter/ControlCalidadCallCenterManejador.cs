@@ -23,11 +23,30 @@ public class ControlCalidadCallCenterManejador : FichaClienteCallCenterManejador
         string idAffinity,
         CancellationToken cancellationToken)
     {
-        var respuesta = await GrpcClient.ObtenerControlCalidadCustomerSupportAsync(idAffinity, cancellationToken);
-        var lista = respuesta?.Registros?.ToList() ?? new List<SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadCustomerSupportDto>();
-        return new FichaClienteCallCenterDatosConLista(
-            respuesta?.Exito ?? false,
-            respuesta?.Mensaje ?? string.Empty,
-            lista);
+        var listaVacia = new List<SaludSa.Compartido.Grpc.ConexionExterna.ControlCalidadCustomerSupportDto>();
+        try
+        {
+            var respuesta = await GrpcClient.ObtenerControlCalidadCustomerSupportAsync(idAffinity, cancellationToken);
+            var datos = respuesta?.Registros?.ToList() ?? listaVacia;
+            return new FichaClienteCallCenterItem(
+                TipoControlCalidad,
+                new
+                {
+                    Exito = respuesta?.Exito ?? false,
+                    Mensaje = respuesta?.Mensaje ?? "Control de calidad obtenido exitosamente",
+                    Datos = datos
+                });
+        }
+        catch (Exception ex)
+        {
+            return new FichaClienteCallCenterItem(
+                TipoControlCalidad,
+                new
+                {
+                    Exito = false,
+                    Mensaje = ex.Message ?? "Error inesperado al obtener control de calidad",
+                    Datos = listaVacia
+                });
+        }
     }
 }

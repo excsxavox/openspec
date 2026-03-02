@@ -4,7 +4,9 @@ using SaludSa.Ventas.Core.GestionFichaCliente.Aplicacion.Contratos;
 namespace SaludSa.Ventas.Infraestructura.ManejadoresFichaCallCenter;
 
 /// <summary>
-/// Manejador que llama vía gRPC a Conexión Externa (api/CustomerSupport/welcomeCampaign?client_id=...) y devuelve tipo "welcome-campaign".
+/// Manejador que llama vía gRPC a Conexión Externa, la cual invoca al externo
+/// GET {BaseUrl}/api/CustomerSupport/welcomeCampaign?client_id={idAffinity}.
+/// Devuelve tipo "welcome-campaign" y el dato (Exito, Mensaje, Registros).
 /// </summary>
 public class WelcomeCampaignCallCenterManejador : FichaClienteCallCenterManejadorBase
 {
@@ -23,11 +25,25 @@ public class WelcomeCampaignCallCenterManejador : FichaClienteCallCenterManejado
         string idAffinity,
         CancellationToken cancellationToken)
     {
-        var respuesta = await GrpcClient.ObtenerWelcomeCampaignCustomerSupportAsync(idAffinity, cancellationToken);
-        return new FichaClienteCallCenterDatosConContenido(
-            respuesta?.Exito ?? false,
-            respuesta?.Mensaje ?? string.Empty,
-            respuesta?.Contenido ?? string.Empty);
+        try
+        {
+            var respuesta = await GrpcClient.ObtenerWelcomeCampaignCustomerSupportAsync(idAffinity, cancellationToken);
+
+            object datos = new
+            {
+                Exito = respuesta?.Exito ?? false,
+                Mensaje = respuesta?.Mensaje ?? string.Empty,
+                Registros = respuesta?.Registros?.ToList() ?? new List<SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignCustomerSupportDto>()
+            };
+
+            return new FichaClienteCallCenterItem(TipoWelcomeCampaign, datos);
+        }
+        catch (Exception ex)
+        {
+            return new FichaClienteCallCenterItem(
+                TipoWelcomeCampaign,
+                new { Exito = false, Mensaje = ex.Message, Registros = new List<SaludSa.Compartido.Grpc.ConexionExterna.WelcomeCampaignCustomerSupportDto>() });
+        }
     }
 
     /// <inheritdoc />

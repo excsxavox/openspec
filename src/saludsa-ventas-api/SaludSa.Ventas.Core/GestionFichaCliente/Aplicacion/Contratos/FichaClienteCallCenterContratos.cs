@@ -14,6 +14,8 @@ public record FichaClienteCallCenterRequest(Guid IdCliente);
 public record FichaClienteCallCenterItem(string Tipo, object? Data);
 
 /// <summary>
-/// Respuesta del endpoint: lista de resultados, uno por cada API externa llamada (incidentes, cancelaciones, control-calidad, citas, servicio-cliente, welcome-campaign, complaint).
+/// Respuesta del endpoint: código Affinity del cliente y lista de resultados, uno por cada API externa llamada (incidentes, cancelaciones, control-calidad, citas, servicio-cliente).
 /// </summary>
-public record FichaClienteCallCenterRespuesta(List<FichaClienteCallCenterItem> Items);
+/// <param name="Items">Lista de ítems por tipo de gestión.</param>
+/// <param name="CodigoAffinity">Código Affinity del cliente (obtenido desde BD a partir de idCliente); null si el cliente no tiene IdAffinity.</param>
+public record FichaClienteCallCenterRespuesta(List<FichaClienteCallCenterItem> Items, string? CodigoAffinity = null);
