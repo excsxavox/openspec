@@ -28,7 +28,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IServicioDependientes _servicioDependientes;
-    private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMemoryCache _cache;
 
@@ -62,7 +61,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         IServicioCatalogos servicioCatalogos,
         IServicioUsuarios servicioUsuarios,
         IServicioDependientes servicioDependientes,
-        IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
         ILoggerPort loggerEventGrid,
         IMemoryCache cache)
     {
@@ -70,7 +68,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _servicioDependientes = servicioDependientes ?? throw new ArgumentNullException(nameof(servicioDependientes));
-        _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
     }
@@ -553,7 +550,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     /// Carga dependientes para una lista de números de certificado en paralelo (una llamada externa por certificado distinto).
     /// </summary>
     private async Task<IReadOnlyDictionary<string, List<DependienteDto>>> CargarDependientesPorCertificadoAsync(
-        IReadOnlyList<string> certificados,
+        List<string> certificados,
         CancellationToken cancellationToken)
     {
         if (certificados == null || certificados.Count == 0)

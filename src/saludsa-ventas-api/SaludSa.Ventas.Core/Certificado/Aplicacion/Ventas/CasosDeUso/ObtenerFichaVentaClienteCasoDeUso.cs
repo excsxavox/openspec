@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.Json;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -25,7 +24,6 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IDocumentoRepositorio _documentoRepositorio;
     private readonly IObtencionMetodosPagoServicio _obtencionMetodosPagoServicio;
-    private readonly ILoggerPort _logger;
 
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ObtenerFichaVentaClienteCasoDeUso"/>.
@@ -35,15 +33,13 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
         IDocumentoRepositorio documentoRepositorio,
-        IObtencionMetodosPagoServicio obtencionMetodosPagoServicio,
-        ILoggerPort logger)
+        IObtencionMetodosPagoServicio obtencionMetodosPagoServicio)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
         _obtencionMetodosPagoServicio = obtencionMetodosPagoServicio ?? throw new ArgumentNullException(nameof(obtencionMetodosPagoServicio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <inheritdoc />

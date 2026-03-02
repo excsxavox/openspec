@@ -114,33 +114,37 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     /// <summary>
     /// Construye un diccionario id/código -> descripción desde un catálogo (por GUID y por código normalizado).
     /// </summary>
-    private static IReadOnlyDictionary<string, string> ConstruirMapaDesdeCatalogo(CatalogoCompleto? catalogo)
+    private static Dictionary<string, string> ConstruirMapaDesdeCatalogo(CatalogoCompleto? catalogo)
     {
         if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
         {
-            return new Dictionary<string, string>(0);
+            return new Dictionary<string, string>(0, StringComparer.OrdinalIgnoreCase);
         }
 
-        var mapa = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var v in catalogo.Variables.Where(x => x.EstaActiva))
-        {
-            if (!string.IsNullOrWhiteSpace(v.Descripcion))
+        var comparer = StringComparer.OrdinalIgnoreCase;
+        var pares = catalogo.Variables
+            .Where(x => x.EstaActiva && !string.IsNullOrWhiteSpace(x.Descripcion))
+            .SelectMany(v =>
             {
+                var lista = new List<(string Clave, string Valor)>();
                 if (v.IdCatalogoDetalles.HasValue && v.IdCatalogoDetalles.Value != Guid.Empty)
                 {
-                    mapa[v.IdCatalogoDetalles.Value.ToString()] = v.Descripcion;
+                    lista.Add((v.IdCatalogoDetalles.Value.ToString(), v.Descripcion!));
                 }
 
                 var codigoNorm = (v.CodigoVariable ?? string.Empty).Trim().ToUpperInvariant()
                     .Replace("@", string.Empty).Replace("prm", string.Empty).Replace("_", string.Empty);
                 if (!string.IsNullOrEmpty(codigoNorm))
                 {
-                    mapa[codigoNorm] = v.Descripcion;
+                    lista.Add((codigoNorm, v.Descripcion!));
                 }
-            }
-        }
 
-        return mapa;
+                return lista;
+            });
+
+        return pares
+            .GroupBy(p => p.Clave, comparer)
+            .ToDictionary(g => g.Key, g => g.Last().Valor, comparer);
     }
 
     /// <summary>

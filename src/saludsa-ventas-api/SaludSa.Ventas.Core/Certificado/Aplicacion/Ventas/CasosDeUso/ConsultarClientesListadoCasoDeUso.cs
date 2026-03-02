@@ -202,7 +202,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     /// Construye un DTO de cliente listado aplicando filtros
     /// </summary>
     /// <param name="mapaCiudades">Mapa código/GUID ciudad -> nombre; evita llamadas repetidas al catálogo.</param>
-    private Task<ClienteListadoDto?> ConstruirClienteListadoDtoAsync(
+    private static Task<ClienteListadoDto?> ConstruirClienteListadoDtoAsync(
         Cliente.Dominio.Entidades.Cliente cliente,
         Dictionary<Guid, Interviniente> intervinientesDict,
         Dictionary<Guid, List<Venta>> ventasPorCliente,

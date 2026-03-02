@@ -35,6 +35,7 @@ public class DependenciasFichaClienteCasosDeUso : IDependenciasFichaClienteCasos
     /// <summary>
     /// Inicializa una nueva instancia con los casos de uso de ficha de cliente.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Contenedor de casos de uso del controlador ficha cliente; agrupar en subcontenedores requeriría refactor de la interfaz y consumidores.")]
     public DependenciasFichaClienteCasosDeUso(
         IConsultarActividadRecienteCasoDeUso consultarActividadReciente,
         IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsor,
