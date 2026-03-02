@@ -24,6 +24,8 @@ public class FichaClienteControladorPruebasUnitarias
     private readonly Mock<IConsultarInfoClienteCasoDeUso> _mockConsultarInfoCliente;
     private readonly Mock<IConsultarClientesListadoCasoDeUso> _mockConsultarClientesListado;
     private readonly Mock<IConsultarPagosInstalmentosCasoDeUso> _mockConsultarPagosInstalmentos;
+    private readonly Mock<IConsultarSponsorsPorClienteCasoDeUso> _mockConsultarSponsorsPorCliente;
+    private readonly Mock<IObtenerFichaVentaClienteCasoDeUso> _mockObtenerFichaVentaCliente;
     private readonly Mock<IDependenciasServiciosCustomerSupportFichaCliente> _mockServiciosCustomerSupport;
     private readonly Mock<IServicioIncidentesCustomerSupport> _mockIncidentes;
     private readonly Mock<IServicioControlCalidadCustomerSupport> _mockControlCalidad;
@@ -39,6 +41,8 @@ public class FichaClienteControladorPruebasUnitarias
         _mockConsultarInfoCliente = new Mock<IConsultarInfoClienteCasoDeUso>();
         _mockConsultarClientesListado = new Mock<IConsultarClientesListadoCasoDeUso>();
         _mockConsultarPagosInstalmentos = new Mock<IConsultarPagosInstalmentosCasoDeUso>();
+        _mockConsultarSponsorsPorCliente = new Mock<IConsultarSponsorsPorClienteCasoDeUso>();
+        _mockObtenerFichaVentaCliente = new Mock<IObtenerFichaVentaClienteCasoDeUso>();
         _mockCasosDeUso = new Mock<IDependenciasFichaClienteCasosDeUso>();
         _mockCasosDeUso.Setup(x => x.ConsultarActividadReciente).Returns(_mockConsultarActividadReciente.Object);
         _mockCasosDeUso.Setup(x => x.ConsultarDatosClientePorSponsor).Returns(_mockConsultarDatosClientePorSponsor.Object);
@@ -46,6 +50,8 @@ public class FichaClienteControladorPruebasUnitarias
         _mockCasosDeUso.Setup(x => x.ConsultarInfoCliente).Returns(_mockConsultarInfoCliente.Object);
         _mockCasosDeUso.Setup(x => x.ConsultarClientesListado).Returns(_mockConsultarClientesListado.Object);
         _mockCasosDeUso.Setup(x => x.ConsultarPagosInstalmentos).Returns(_mockConsultarPagosInstalmentos.Object);
+        _mockCasosDeUso.Setup(x => x.ConsultarSponsorsPorCliente).Returns(_mockConsultarSponsorsPorCliente.Object);
+        _mockCasosDeUso.Setup(x => x.ObtenerFichaVentaCliente).Returns(_mockObtenerFichaVentaCliente.Object);
         _mockServiciosCustomerSupport = new Mock<IDependenciasServiciosCustomerSupportFichaCliente>();
         _mockIncidentes = new Mock<IServicioIncidentesCustomerSupport>();
         _mockControlCalidad = new Mock<IServicioControlCalidadCustomerSupport>();
@@ -281,6 +287,9 @@ public class FichaClienteControladorPruebasUnitarias
         _mockConsultarDatosClientePorSponsor
             .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ConsultarDatosClientePorSponsorResponse());
+        _mockObtenerFichaVentaCliente
+            .Setup(x => x.EjecutarAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.FromResult<(InformacionProductoDto?, InformacionContratanteDto?, DatosFacturacionDto?)>((null, null, null)));
 
         var idSponsor = Guid.NewGuid();
         var resultado = await _controlador.ObtenerInfoCliente(
