@@ -279,12 +279,17 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
                     ? (int)idAffinityUsuario.Value 
                     : 0;
                 
-                // El IdContratoAffinity ya está guardado, solo pasamos null para que no se sobrescriba
+                // El IdContratoAffinity ya está guardado, solo pasamos null para que no se sobrescriba.
+                // IdCatTipoVenta: GUID del catálogo CLASIFICACION_TIPO_VENTA enviado por el front (venta oficina/digital).
+                var idCatTipoVenta = request.ClasificacionTipoVenta.HasValue && request.ClasificacionTipoVenta.Value != Guid.Empty
+                    ? request.ClasificacionTipoVenta.Value.ToString()
+                    : null;
                 await MarcarVentaComoCompletadoAsync(
-                    request.IdVentas, 
-                    usuarioIdAffinity, 
-                    "Venta en oficina - certificado generado", 
+                    request.IdVentas,
+                    usuarioIdAffinity,
+                    "Venta en oficina - certificado generado",
                     idContratoAffinity: null,
+                    idCatTipoVenta: idCatTipoVenta,
                     cancellationToken);
             }
 
@@ -303,13 +308,14 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     }
 
     /// <summary>
-    /// Cambia el estado de la venta a COMPLETADO. Si falla, solo se registra en log sin afectar la respuesta.
+    /// Cambia el estado de la venta a COMPLETADO y opcionalmente actualiza IdCatTipoVenta. Si falla, solo se registra en log sin afectar la respuesta.
     /// </summary>
     private async Task MarcarVentaComoCompletadoAsync(
         Guid ventaId,
         int usuarioId,
         string? observacion,
         long? idContratoAffinity,
+        string? idCatTipoVenta,
         CancellationToken cancellationToken)
     {
         try
@@ -320,7 +326,8 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
                 NuevoEstado = EstadoCompletado,
                 UsuarioId = usuarioId,
                 Observacion = observacion,
-                IdContratoAffinity = idContratoAffinity
+                IdContratoAffinity = idContratoAffinity,
+                IdCatTipoVenta = idCatTipoVenta
             };
 
             var resultado = await _cambiarEstadoVentaCasoDeUso.EjecutarAsync(cambioEstadoRequest, cancellationToken);
