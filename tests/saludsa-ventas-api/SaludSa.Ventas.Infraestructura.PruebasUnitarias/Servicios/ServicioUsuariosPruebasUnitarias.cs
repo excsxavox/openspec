@@ -225,9 +225,9 @@ public class ServicioUsuariosPruebasUnitarias
     }
 
     [Fact]
-    public async Task FiltrarUsuariosPorCompaniaYLugaresAsync_ConListaVacia_DeberiaRetornarListaVacia()
+    public async Task ObtenerIdsLugaresExpandidosConHijosAsync_ConListaVacia_DeberiaRetornarListaVacia()
     {
-        var resultado = await _servicio.FiltrarUsuariosPorCompaniaYLugaresAsync(
+        var resultado = await _servicio.ObtenerIdsLugaresExpandidosConHijosAsync(
             Guid.NewGuid(),
             Array.Empty<Guid>(),
             CancellationToken.None);
@@ -243,30 +243,28 @@ public class ServicioUsuariosPruebasUnitarias
     }
 
     [Fact]
-    public async Task FiltrarUsuariosPorCompaniaYLugaresAsync_ConLugaresValidos_DeberiaRetornarIdsUsuarios()
+    public async Task ObtenerIdsLugaresExpandidosConHijosAsync_ConLugaresValidos_DeberiaRetornarIdsLugaresExpandidos()
     {
         var idTenant = Guid.NewGuid();
         var idLugar = Guid.NewGuid();
-        var idUsuario = Guid.NewGuid();
-        var usuariosRespuesta = new[]
-        {
-            new UsuarioJerarquiaRespuestaDto(IdUsuario: idUsuario, IdAffinity: null, Nombres: "Usuario Test", Apellidos: "U001")
-        };
+        var idLugarHijo = Guid.NewGuid();
+        var idsLugaresRespuesta = new[] { idLugar, idLugarHijo };
         _mockUsuariosGrpcClient
             .Setup(c => c.FiltrarUsuariosPorCompaniaYZonificacionAsync(
                 idTenant,
                 It.IsAny<IReadOnlyList<Guid>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(usuariosRespuesta);
+            .ReturnsAsync(idsLugaresRespuesta);
 
-        var resultado = await _servicio.FiltrarUsuariosPorCompaniaYLugaresAsync(
+        var resultado = await _servicio.ObtenerIdsLugaresExpandidosConHijosAsync(
             idTenant,
             new[] { idLugar },
             CancellationToken.None);
 
         Assert.NotNull(resultado);
-        Assert.Single(resultado);
-        Assert.Equal(idUsuario, resultado[0]);
+        Assert.Equal(2, resultado.Count);
+        Assert.Contains(idLugar, resultado);
+        Assert.Contains(idLugarHijo, resultado);
     }
 
     [Fact]

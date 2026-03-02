@@ -370,14 +370,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 context.CancellationToken);
 
             var respuesta = new UsuariosGrpc.FiltrarUsuariosPorCompaniaYZonificacionRespuesta();
-            respuesta.Usuarios.AddRange(resultado.Usuarios.Select(u => new UsuariosGrpc.UsuarioJerarquiaRespuestaGrpc
-            {
-                IdUsuario = u.IdUsuario,
-                IdAffinity = u.IdAffinity,
-                Nombres = u.Nombres,
-                Apellidos = u.Apellidos
-            }));
-
+            respuesta.IdsLugares.AddRange(resultado.IdsLugares.Select(g => g.ToString()));
             return respuesta;
         }
         catch (Exception ex)

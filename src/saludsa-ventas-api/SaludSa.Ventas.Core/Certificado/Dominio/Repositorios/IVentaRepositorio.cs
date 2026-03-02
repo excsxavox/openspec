@@ -97,6 +97,8 @@ public record ConsultarVentasFiltros(
     IEnumerable<string>? IdsCatEstado = null, // Para filtrar por múltiples estados (ej. Activo, Anulado, Cancelado)
     IEnumerable<string>? EstadosAffinity = null, // Filtro directo por campo EstadoAffinity de la tabla Ventas (WHERE IN)
     bool? SoloVentasConDocumentoConNumeroCertificado = null, // true = solo ventas que tienen al menos un documento con NumeroCertificado
+    bool? SoloVentasPendientesDigitalizacion = null, // true = tienen certificado y ningún documento con CodigoDigitalizacion
+    bool? SoloVentasDigitalizadas = null, // true = al menos un documento con CodigoDigitalizacion
     string? IdCatTipoVenta = null,
     Guid? IdVendedor = null,
     IEnumerable<Guid>? IdsVendedores = null, // Filtro por múltiples vendedores (WHERE IdVendedor IN)

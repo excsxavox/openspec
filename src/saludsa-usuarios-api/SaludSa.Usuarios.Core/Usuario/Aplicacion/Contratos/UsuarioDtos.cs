@@ -228,10 +228,10 @@ public record UsuarioJerarquiaItemResponse(
 );
 
 /// <summary>
-/// Respuesta del caso de uso FiltrarUsuariosPorCompaniaYZonificacion (hexagonal: el adaptador gRPC solo copia estos datos).
+/// Respuesta del caso de uso FiltrarUsuariosPorCompaniaYZonificacion: lugares enviados más sus hijos en la jerarquía (hexagonal: el adaptador gRPC solo copia estos datos).
 /// </summary>
 public record FiltrarUsuariosPorCompaniaYZonificacionResponse(
-    IReadOnlyList<UsuarioJerarquiaItemResponse> Usuarios
+    IReadOnlyList<Guid> IdsLugares
 );
 
 /// <summary>
