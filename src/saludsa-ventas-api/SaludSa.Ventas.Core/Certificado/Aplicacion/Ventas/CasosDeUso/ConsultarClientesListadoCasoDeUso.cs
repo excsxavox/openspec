@@ -1,4 +1,5 @@
 using System.Text;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -96,18 +97,8 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar listado de clientes",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Pagina", request.Pagina?.ToString() ?? "null" },
-                    { "TamanoPagina", request.TamanoPagina?.ToString() ?? "null" },
-                    { "IdSponsor", request.IdSponsor?.ToString() ?? "null" },
-                    { "Busqueda", request.Busqueda ?? "null" },
-                    { "Mensaje", ex.Message }
-                });
-            throw;
+            _loggerEventGrid.Error("Error al consultar listado de clientes", ex);
+            throw new ErrorOperacionException("Error al consultar listado de clientes", ex);
         }
     }
 

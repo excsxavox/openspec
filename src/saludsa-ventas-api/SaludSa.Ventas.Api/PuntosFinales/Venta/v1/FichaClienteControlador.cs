@@ -18,13 +18,20 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 [Produces("application/json")]
 public class FichaClienteControlador : ControllerBase
 {
-    private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
     private const string ClaveLogAccion = "Accion";
     private const string ClaveLogIdCliente = "IdCliente";
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
     private const string ClaveLogIdSponsor = "IdSponsor";
     private const string MensajeIdClienteRequerido = "El idCliente es requerido";
+
+    private const int LimiteActividadRecienteDefault = 10;
+    private const int LimiteActividadRecienteMax = 100;
+    private const int TamanoPaginaClientesDefault = 50;
+    private const int TamanoPaginaClientesMax = 1000;
+    private const string MonedaDefault = "USD";
+    private const string EstadoPlanActivo = "Activo";
+    private const string EstadoPlanInactivo = "Inactivo";
 
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IDependenciasFichaClienteCasosDeUso _casosDeUso;
@@ -56,7 +63,7 @@ public class FichaClienteControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerActividadReciente(
         [FromQuery] Guid idCliente,
-        [FromQuery] int limite = 10,
+        [FromQuery] int limite = LimiteActividadRecienteDefault,
         CancellationToken cancellationToken = default)
     {
         try
@@ -73,9 +80,9 @@ public class FichaClienteControlador : ControllerBase
                 return this.BadRequest(MensajeIdClienteRequerido);
             }
             // Validar límite
-            if (limite <= 0 || limite > 100)
+            if (limite <= 0 || limite > LimiteActividadRecienteMax)
             {
-                return this.BadRequest("El límite debe estar entre 1 y 100");
+                return this.BadRequest($"El límite debe estar entre 1 y {LimiteActividadRecienteMax}");
             }
             var request = new ConsultarActividadRecienteRequest
             {
@@ -127,23 +134,18 @@ public class FichaClienteControlador : ControllerBase
             // Si no se proporciona ningún filtro, intentar obtener el ID del sponsor del token JWT
             if (string.IsNullOrWhiteSpace(numeroIdentificacion) && !idSponsor.HasValue)
             {
-                try
+                var idCompaniaGuid = User.ObtenerIdCompania();
+                if (idCompaniaGuid.HasValue)
                 {
-                    var idCompaniaGuid = User.ObtenerIdCompania();
-                    if (idCompaniaGuid.HasValue)
-                    {
-                        idSponsor = idCompaniaGuid.Value;
-                    }
-                }
-                catch
-                {
-                    // Para desarrollo sin JWT, usar un GUID por defecto
-                    idSponsor = GuidDefaultDesarrollo;
+                    idSponsor = idCompaniaGuid.Value;
                 }
             }
-            // ============================================
-            // CÓDIGO NUEVO: Usa caso de uso normal
-            // ============================================
+
+            if (string.IsNullOrWhiteSpace(numeroIdentificacion) && !idSponsor.HasValue)
+            {
+                return this.BadRequest("Debe proporcionar numeroIdentificacion, idSponsor o estar autenticado con IdCompania en el token.");
+            }
+
             var request = new ConsultarDatosClientePorSponsorRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
@@ -365,8 +367,13 @@ public class FichaClienteControlador : ControllerBase
                 IdVenta = idVenta
             };
 
-            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+            var idCompania = User.ObtenerIdCompania();
             var idSponsorFiltro = idSponsor ?? idCompania;
+
+            if (!idSponsorFiltro.HasValue)
+            {
+                return this.BadRequest("Se requiere idSponsor en la consulta o autenticación con IdCompania en el token.");
+            }
 
             // Secuencial para evitar uso concurrente del mismo DbContext (no es thread-safe).
             var respuesta = await _casosDeUso.ConsultarInfoCliente.EjecutarAsync(request, cancellationToken);
@@ -463,7 +470,7 @@ public class FichaClienteControlador : ControllerBase
                 {
                     NombrePlan = p.Nombre,
                     CodigoPoliza = p.IdPoliza,
-                    Estado = p.Activo ? "Activo" : "Inactivo",
+                    Estado = p.Activo ? EstadoPlanActivo : EstadoPlanInactivo,
                     Rol = p.Rol,
                     Venta = new VentaPlanDto
                     {
@@ -478,7 +485,7 @@ public class FichaClienteControlador : ControllerBase
                     Costos = new CostosPlanDto
                     {
                         Tarifa = ExtraerTarifaDecimal(p.Tarifa),
-                        Moneda = "USD"
+                        Moneda = MonedaDefault
                     },
                     DependientesAsociados = p.Dependientes.Count
                 }).ToList();
@@ -645,8 +652,8 @@ public class FichaClienteControlador : ControllerBase
 
             var paginaNormalizada = request.Pagina.HasValue ? Math.Max(1, request.Pagina.Value) : 1;
             var tamanoPaginaNormalizado = request.TamanoPagina.HasValue
-                ? Math.Max(1, Math.Min(request.TamanoPagina.Value, 1000))
-                : 50;
+                ? Math.Max(1, Math.Min(request.TamanoPagina.Value, TamanoPaginaClientesMax))
+                : TamanoPaginaClientesDefault;
 
             _loggerEventGrid.Info("Consulta de clientes", new Dictionary<string, string>
             {

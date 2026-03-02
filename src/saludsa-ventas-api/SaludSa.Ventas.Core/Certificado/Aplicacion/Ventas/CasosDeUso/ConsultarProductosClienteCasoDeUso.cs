@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using Microsoft.Extensions.Caching.Memory;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Dependencias;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
@@ -247,16 +248,8 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar productos del cliente",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogNumeroIdentificacion, request.NumeroIdentificacion ?? "null" },
-                    { ClaveLogIdCliente, request.IdCliente?.ToString() ?? "null" },
-                    { ClaveLogMensaje, ex.Message }
-                });
-            throw;
+            _loggerEventGrid.Error("Error al consultar productos del cliente", ex);
+            throw new ErrorOperacionException("Error al consultar productos del cliente", ex);
         }
     }
 
@@ -308,17 +301,8 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al obtener productos del cliente",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "null" },
-                    { ClaveLogIdCliente, idCliente?.ToString() ?? "null" },
-                    { "SoloActivos", soloActivos.ToString() },
-                    { ClaveLogMensaje, ex.Message }
-                });
-            throw;
+            _loggerEventGrid.Error("Error al obtener productos del cliente", ex);
+            throw new ErrorOperacionException("Error al obtener productos del cliente", ex);
         }
     }
 
