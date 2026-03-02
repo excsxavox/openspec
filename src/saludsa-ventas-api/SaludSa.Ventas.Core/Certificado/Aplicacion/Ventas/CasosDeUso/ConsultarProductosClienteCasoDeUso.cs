@@ -133,11 +133,9 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     request.SoloActivos,
                     cancellationToken);
 
-                var msProductos = sw.ElapsedMilliseconds;
                 _loggerEventGrid.Info(
                     "ProductosCliente [tiempo] ObtenerProductosAsync",
-                    new Dictionary<string, string> { { "ms", msProductos.ToString() } });
-                Console.WriteLine($"[ProductosCliente tiempo] ObtenerProductosAsync: {msProductos} ms");
+                    new Dictionary<string, string> { { "ms", sw.ElapsedMilliseconds.ToString() } });
 
                 var listaProductos = productosDominio.ToList();
 
@@ -153,11 +151,9 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
 
                 await Task.WhenAll(tareaCatalogos, tareaDependientes);
 
-                var msCatalogosDeps = sw.ElapsedMilliseconds - tCatalogos;
                 _loggerEventGrid.Info(
                     "ProductosCliente [tiempo] CatalogosYDependientes",
-                    new Dictionary<string, string> { { "ms", msCatalogosDeps.ToString() } });
-                Console.WriteLine($"[ProductosCliente tiempo] CatalogosYDependientes: {msCatalogosDeps} ms");
+                    new Dictionary<string, string> { { "ms", (sw.ElapsedMilliseconds - tCatalogos).ToString() } });
 
                 var catalogosPorCompania = await tareaCatalogos;
                 var dependientesPorCertificado = await tareaDependientes;
@@ -208,11 +204,9 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     productosDto.Add(productoDto);
                 }
 
-                var msMapeo = sw.ElapsedMilliseconds - tMapeo;
                 _loggerEventGrid.Info(
                     "ProductosCliente [tiempo] MapeoDTOs",
-                    new Dictionary<string, string> { { "ms", msMapeo.ToString() } });
-                Console.WriteLine($"[ProductosCliente tiempo] MapeoDTOs: {msMapeo} ms");
+                    new Dictionary<string, string> { { "ms", (sw.ElapsedMilliseconds - tMapeo).ToString() } });
 
                 var respuesta = new ConsultarProductosClienteResponse
                 {
@@ -220,11 +214,9 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                     TotalRegistros = productosDto.Count
                 };
 
-                var msTotal = sw.ElapsedMilliseconds;
                 _loggerEventGrid.Info(
                     "ProductosCliente [tiempo] Total",
-                    new Dictionary<string, string> { { "ms", msTotal.ToString() } });
-                Console.WriteLine($"[ProductosCliente tiempo] Total: {msTotal} ms");
+                    new Dictionary<string, string> { { "ms", sw.ElapsedMilliseconds.ToString() } });
 
                 // Guardar en cache con tiempo de expiración
                 var opcionesCache = new MemoryCacheEntryOptions
@@ -284,11 +276,9 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             var idClienteConsulta = await ResolverIdClienteConsultaAsync(
                 numeroIdentificacion, idCliente, cancellationToken);
 
-            var msResolver = sw.ElapsedMilliseconds;
             _loggerEventGrid.Info(
                 "ProductosCliente [tiempo] ResolverIdCliente",
-                new Dictionary<string, string> { { "ms", msResolver.ToString() } });
-            Console.WriteLine($"[ProductosCliente tiempo] ResolverIdCliente: {msResolver} ms");
+                new Dictionary<string, string> { { "ms", sw.ElapsedMilliseconds.ToString() } });
 
             if (!idClienteConsulta.HasValue)
             {
@@ -304,15 +294,13 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             var ventasConDoc = await _repositorios.VentaRepositorio.ConsultarVentasConDocumentoPrincipalAsync(
                 filtros, cancellationToken);
 
-            var msVentas = sw.ElapsedMilliseconds - tVentas;
             _loggerEventGrid.Info(
                 "ProductosCliente [tiempo] ConsultarVentasConDocumentoPrincipal",
                 new Dictionary<string, string>
                 {
-                    { "ms", msVentas.ToString() },
+                    { "ms", (sw.ElapsedMilliseconds - tVentas).ToString() },
                     { "cantidad", ventasConDoc.Count.ToString() }
                 });
-            Console.WriteLine($"[ProductosCliente tiempo] ConsultarVentasConDocumentoPrincipal: {msVentas} ms (cantidad: {ventasConDoc.Count})");
 
             var productos = ConstruirProductosDesdeVentasConDocumento(ventasConDoc, idClienteConsulta.Value);
 
@@ -543,7 +531,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         IEnumerable<ProductoClienteDominio> productos,
         CancellationToken cancellationToken)
     {
-        var swCatalogos = Stopwatch.StartNew();
         var idsCompaniaDistintos = productos.Select(p => p.IdCompania).Distinct().ToList();
         if (idsCompaniaDistintos.Count == 0)
         {
@@ -575,8 +562,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
 
         var tareas = idsCompaniaDistintos.Select(id => CargarPorCompaniaAsync(id)).ToList();
         var resultados = await Task.WhenAll(tareas);
-        swCatalogos.Stop();
-        Console.WriteLine($"[ProductosCliente tiempo] CatalogosPlanes (por compañía): {swCatalogos.ElapsedMilliseconds} ms (compañías: {idsCompaniaDistintos.Count})");
         return resultados.ToDictionary(kv => kv.Key, kv => kv.Value);
     }
 
@@ -587,7 +572,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         IReadOnlyList<string> certificados,
         CancellationToken cancellationToken)
     {
-        var swDeps = Stopwatch.StartNew();
         if (certificados == null || certificados.Count == 0)
         {
             return new Dictionary<string, List<DependienteDto>>(StringComparer.OrdinalIgnoreCase);
@@ -601,8 +585,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             mapa[certificados[i]] = listas[i];
         }
 
-        swDeps.Stop();
-        Console.WriteLine($"[ProductosCliente tiempo] Dependientes (API externa): {swDeps.ElapsedMilliseconds} ms (certificados: {certificados.Count})");
         return mapa;
     }
 
