@@ -35,6 +35,11 @@ public class FnLoggingProcesar
                 var reporteEvent = eventGridEvent.Data.ToObjectFromJson<ReporteEvento>(jsonOptions);
                 if (reporteEvent == null)
                 {
+                    if (_logger.IsEnabled(LogLevel.Information))
+                    {
+                        _logger.LogInformation("No se pudo deserializar auditoria.reporte, se ignora. EventId={EventId}, Data={EventData}",
+                            eventGridEvent.Id, eventGridEvent.Data?.ToString());
+                    }
                     return;
                 }
                 if (string.IsNullOrEmpty(reporteEvent.CorrelacionId))
@@ -60,6 +65,12 @@ public class FnLoggingProcesar
                     logEvent.FechaEvento = eventGridEvent.EventTime.UtcDateTime;
                 await _procesarLogUseCase.HandleAsync(logEvent);
                 return;
+            }
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("EventType no manejado, se ignora. EventType={EventType}, EventId={EventId}",
+                    eventGridEvent.EventType, eventGridEvent.Id);
             }
         }
         catch (Exception ex)
