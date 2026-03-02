@@ -39,8 +39,10 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         bool esPersona,
         Venta venta,
         DatosRegistroAffinity datosRegistro,
+        bool? hasDigitalAcceptance = null,
         CancellationToken cancellationToken = default)
     {
+        var aceptacionDigital = hasDigitalAcceptance ?? false;
         if (esPersona)
         {
             return await RegistrarPersonaEnAffinityAsync(
@@ -49,6 +51,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 datosRegistro.IntervinienteFacturacion,
                 datosRegistro.ClienteTitular,
                 datosRegistro.MetodoPagoActivo,
+                aceptacionDigital,
                 cancellationToken);
         }
         else
@@ -69,6 +72,7 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
         Interviniente? intervinienteFacturacion,
         ClienteEntity? clienteTitular,
         MetodoPagoCliente? metodoPagoActivo,
+        bool aceptacionDigital = false,
         CancellationToken cancellationToken = default)
     {
         try
@@ -129,7 +133,8 @@ public class RegistroAffinityCasoDeUso : IRegistroAffinityServicio
                 idTipoPago, idTipoCliente,
                 datosContratanteCompletos.DatosCliente, datosContratanteCompletos.Interviniente, datosContratanteCompletos.GeneroId,
                 datosContratanteCompletos.DatosUbicacion, datosContratanteCompletos.DatosContacto,
-                codigoIdentificacionTitular, datosContratanteCompletos.CodigoIdentificacion);
+                codigoIdentificacionTitular, datosContratanteCompletos.CodigoIdentificacion,
+                AceptacionDigital: aceptacionDigital);
             var registrarPersonaRequest = _dependencias.ConstruccionRequestServicio.ConstruirRequestRegistrarPersona(datosRequest);
             
             (string? numeroCertificado, long? contractId) = await EnviarRegistroPersonaAsync(

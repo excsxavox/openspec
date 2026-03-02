@@ -12,23 +12,27 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 public interface IRegistroAffinityServicio
 {
     /// <summary>
-    /// Registra en Affinity según el tipo de plan (persona o bienes)
+    /// Registra en Affinity según el tipo de plan (persona o bienes).
     /// </summary>
+    /// <param name="hasDigitalAcceptance">true = venta digital (has_digital_acceptance en Affinity), false = venta en oficina. Si null, se usa false.</param>
     Task<(string? numeroCertificado, long? idContratoAffinity)> RegistrarEnAffinitySegunTipoAsync(
         bool esPersona,
         Venta venta,
         DatosRegistroAffinity datosRegistro,
+        bool? hasDigitalAcceptance = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Registra una persona en Affinity
+    /// Registra una persona en Affinity.
     /// </summary>
+    /// <param name="aceptacionDigital">true = has_digital_acceptance en Affinity (venta digital), false = venta en oficina.</param>
     Task<(string? NumeroCertificado, long? ContractId)> RegistrarPersonaEnAffinityAsync(
         Venta venta,
         DatosCliente datosTitular,
         Interviniente? intervinienteFacturacion,
         ClienteEntity? clienteTitular,
         MetodoPagoCliente? metodoPagoActivo,
+        bool aceptacionDigital = false,
         CancellationToken cancellationToken = default);
 
     /// <summary>
