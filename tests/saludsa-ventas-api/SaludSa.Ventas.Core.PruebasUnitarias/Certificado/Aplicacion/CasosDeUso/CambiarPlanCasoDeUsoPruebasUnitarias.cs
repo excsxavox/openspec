@@ -127,6 +127,7 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
                 It.IsAny<int>(),
                 It.IsAny<string?>(),
                 It.IsAny<long?>(),
+                It.IsAny<string?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
@@ -183,6 +184,7 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
                 123,
                 It.IsAny<string?>(),
                 It.IsAny<long?>(),
+                It.IsAny<string?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
@@ -195,6 +197,7 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
                 123,
                 It.IsAny<string?>(),
                 It.IsAny<long?>(),
+                It.IsAny<string?>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -226,6 +229,7 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
                 hashCodeEsperado,
                 It.IsAny<string?>(),
                 It.IsAny<long?>(),
+                It.IsAny<string?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
@@ -238,6 +242,7 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
                 hashCodeEsperado,
                 It.IsAny<string?>(),
                 It.IsAny<long?>(),
+                It.IsAny<string?>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -267,6 +272,7 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
                 0,
                 It.IsAny<string?>(),
                 It.IsAny<long?>(),
+                It.IsAny<string?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
@@ -279,6 +285,7 @@ public class CambiarPlanCasoDeUsoPruebasUnitarias
                 0,
                 It.IsAny<string?>(),
                 It.IsAny<long?>(),
+                It.IsAny<string?>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

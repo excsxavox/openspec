@@ -14,5 +14,6 @@ public interface IVentasApiCliente
         int usuarioId,
         string? observacion,
         long? idContratoAffinity = null,
+        string? idCatTipoVenta = null,
         CancellationToken cancellationToken = default);
 }

@@ -36,6 +36,7 @@ public class VentasApiCliente : IVentasApiCliente
         int usuarioId,
         string? observacion,
         long? idContratoAffinity = null,
+        string? idCatTipoVenta = null,
         CancellationToken cancellationToken = default)
     {
         _loggerEventGrid.Info(
@@ -44,7 +45,8 @@ public class VentasApiCliente : IVentasApiCliente
             {
                 { "VentaId", ventaId.ToString() },
                 { "NuevoEstado", nuevoEstado },
-                { "IdContratoAffinity", idContratoAffinity?.ToString() ?? "N/A" }
+                { "IdContratoAffinity", idContratoAffinity?.ToString() ?? "N/A" },
+                { "IdCatTipoVenta", idCatTipoVenta ?? "N/A" }
             });
 
         return _repositorio.ActualizarEstadoAsync(
@@ -53,6 +55,7 @@ public class VentasApiCliente : IVentasApiCliente
             usuarioId,
             observacion,
             idContratoAffinity,
+            idCatTipoVenta,
             cancellationToken);
     }
 }

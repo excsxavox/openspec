@@ -21,6 +21,17 @@ public class UsuarioLugarRepositorio : IUsuarioLugarRepositorio
     {
         return await _contexto.UsuarioLugares
             .Where(ul => ul.IdUsuario == idUsuario && ul.Activo)
+            .OrderBy(ul => ul.IdUsuarioLugar)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Solo registros con Activo = 1 (true). En SQL: WHERE Activo = 1.</remarks>
+    public async Task<List<UsuarioLugar>> ObtenerPorUsuarioSoloActivosAsync(Guid idUsuario, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.UsuarioLugares
+            .Where(ul => ul.IdUsuario == idUsuario && ul.Activo)
+            .OrderBy(ul => ul.IdUsuarioLugar)
             .ToListAsync(cancellationToken);
     }
 

@@ -45,13 +45,11 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     {
         var catalogosActualizados = new List<string>();
 
-        // 1. Autenticar
         await _affinityCliente.AutenticarAsync(cancellationToken);
 
         var expiracionCatalogos = _cacheOptions.ExpiracionCatalogos;
         var expiracionPlanes = _cacheOptions.ExpiracionPlanes;
 
-        // 2. Precargar cat?logos base (sin dependencias ni par?metros m?ltiples)
         var catalogosBase = _catalogosConfig
             .Where(c => c.Value.Precargable 
                 && string.IsNullOrEmpty(c.Value.UsarDataDe) 
@@ -67,7 +65,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 cancellationToken);
         }
 
-        // 3. Precargar cat?logos con 1 par?metro dependiente (legacy)
         var catalogosDependientes = _catalogosConfig
             .Where(c => c.Value.Precargable 
                 && !string.IsNullOrEmpty(c.Value.UsarDataDe)
@@ -76,9 +73,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
         foreach (var (nombreCatalogo, config) in catalogosDependientes)
         {
-            // Determinar expiraci?n din?micamente basado en configuraci?n
             var expiracion = config.UsarExpiracionPlanes ? expiracionPlanes : expiracionCatalogos;
-            
             await PrecargarCatalogoDependienteAsync(
                 nombreCatalogo, 
                 config, 
@@ -87,7 +82,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 cancellationToken);
         }
 
-        // 4. Precargar cat?logos con m?ltiples par?metros (NUEVO)
         var catalogosMultiParametro = _catalogosConfig
             .Where(c => c.Value.Precargable 
                 && c.Value.Parametros != null 
@@ -134,7 +128,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                     { "ExpiracionHoras", expiracion.TotalHours.ToString("F2") }
                 });
 
-            // Obtener datos como JSON string (más eficiente)
             _loggerEventGrid.Info(
                 "Obteniendo datos de Affinity",
                 new Dictionary<string, string>
@@ -172,7 +165,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
             }
 
             var claveCatalogo = $"affinity:catalogos:{nombreCatalogo}";
-            
+            await _cache.EliminarAsync(claveCatalogo, cancellationToken);
             _loggerEventGrid.Info(
                 "Llamando a GuardarAsync",
                 new Dictionary<string, string>
@@ -291,18 +284,13 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         try
         {
             if (string.IsNullOrEmpty(config.UsarDataDe))
-            {
                 return;
-            }
 
-            // Obtener cat?logo origen desde cache (JSON raw sin deserializar)
             var claveOrigen = $"affinity:catalogos:{config.UsarDataDe}";
             var jsonOrigen = await _cache.ObtenerRawAsync(claveOrigen, cancellationToken);
 
             if (string.IsNullOrEmpty(jsonOrigen))
-            {
                 return;
-            }
 
             // Parsear el JSON string a JsonElement
             JsonElement datosOrigen;
@@ -327,11 +315,9 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 return;
             }
 
-            // Extraer valores de la propiedad especificada
             var propiedadExtraer = config.ExtraerPropiedad ?? "id";
             var valoresAPrecargar = ExtraerIdsDeJsonElement(nombreCatalogo, config, datosOrigen, propiedadExtraer);
 
-            // Precargar para cada valor usando el par?metro especificado
             foreach (var valor in valoresAPrecargar)
             {
                 await PrecargarConParametroAsync(
@@ -485,18 +471,18 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     {
         try
         {
-            // Construir diccionario de par?metros usando el nombre configurado
             var nombreParametro = config.EnviarComo ?? "id";
             var parametros = new Dictionary<string, string>
             {
                 { nombreParametro, valor.ToString() }
             };
 
-            // Obtener datos con el par?metro especificado
             var jsonDatos = await _affinityCliente.ObtenerCatalogoAsync(nombreCatalogo, parametros, cancellationToken);
+            if (string.IsNullOrWhiteSpace(jsonDatos))
+                return;
 
             var claveCatalogo = $"affinity:catalogos:{nombreCatalogo}:{nombreParametro}={valor}";
-            
+            await _cache.EliminarAsync(claveCatalogo, cancellationToken);
             await _cache.GuardarAsync(claveCatalogo, jsonDatos, expiracion, cancellationToken);
 
             catalogosActualizados.Add($"{nombreCatalogo}:{nombreParametro}={valor}");
@@ -528,25 +514,20 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     {
         try
         {
-            // 1. Obtener valores de cada par?metro desde sus cat?logos origen
             var listaDeValores = new List<List<(string parametro, string valor)>>();
 
             foreach (var parametro in config.Parametros!)
             {
                 var valores = await ObtenerValoresDeParametroAsync(parametro, cancellationToken);
-                
+
                 if (valores.Count == 0)
-                {
-                    return; // No hay datos, no precargar
-                }
+                    return;
 
                 listaDeValores.Add(valores);
             }
 
-            // 2. Generar producto cartesiano (todas las combinaciones)
             var combinaciones = GenerarCombinaciones(listaDeValores);
 
-            // 3. Precargar cada combinaci?n
             foreach (var combo in combinaciones)
             {
                 await PrecargarConCombinacionAsync(
@@ -690,15 +671,17 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     {
         try
         {
-            // Obtener datos con la combinaci?n de par?metros
+            // Obtener datos con la combinación de parámetros
             var jsonDatos = await _affinityCliente.ObtenerCatalogoAsync(nombreCatalogo, parametros, cancellationToken);
+            if (string.IsNullOrWhiteSpace(jsonDatos))
+                return;
 
-            // Construir clave de Redis con par?metros ordenados
-            var paramsOrdenados = string.Join("&", 
+            // Construir clave de Redis con parámetros ordenados
+            var paramsOrdenados = string.Join("&",
                 parametros.OrderBy(p => p.Key)
                          .Select(p => $"{p.Key}={p.Value}"));
             var claveCatalogo = $"affinity:catalogos:{nombreCatalogo}:{paramsOrdenados}";
-
+            await _cache.EliminarAsync(claveCatalogo, cancellationToken);
             await _cache.GuardarAsync(claveCatalogo, jsonDatos, expiracion, cancellationToken);
             catalogosActualizados.Add($"{nombreCatalogo}:{paramsOrdenados}");
         }

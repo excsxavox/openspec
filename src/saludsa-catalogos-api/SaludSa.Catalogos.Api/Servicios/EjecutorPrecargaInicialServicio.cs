@@ -1,8 +1,6 @@
-using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
-using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Api.Servicios;
 
@@ -12,7 +10,7 @@ namespace SaludSa.Catalogos.Api.Servicios;
 /// </summary>
 public class EjecutorPrecargaInicialServicio
 {
-    private const string ClaveReferenciaCache = "affinity:catalogos:provincias";
+    private const string ClaveReferenciaCache = "affinity:catalogos:empresas";
     private const string ClaveLockPrecarga = "affinity:precarga:lock";
     private const int TiempoExpiracionLockMinutos = 5;
     private const int MaxIntentosEspera = 40;
@@ -43,7 +41,6 @@ public class EjecutorPrecargaInicialServicio
     {
         _loggerEventGrid.Info("Redis vacio. Ejecutando precarga inicial con lock distribuido...", new Dictionary<string, string>());
 
-        // Intentar obtener lock distribuido (solo un pod precargará)
         var lockValue = Guid.NewGuid().ToString();
         var lockExpiracion = TimeSpan.FromMinutes(TiempoExpiracionLockMinutos);
 
@@ -54,13 +51,9 @@ public class EjecutorPrecargaInicialServicio
             cancellationToken);
 
         if (obtuveLock)
-        {
             await EjecutarPrecargaConLockObtenidoAsync(lockValue, cancellationToken);
-        }
         else
-        {
             await EsperarPrecargaDeOtroPodAsync(cancellationToken);
-        }
     }
 
     /// <summary>
@@ -72,7 +65,6 @@ public class EjecutorPrecargaInicialServicio
     {
         try
         {
-            // Este pod ganó el lock, él hace la precarga
             var precargaCasoDeUso = _scope.ServiceProvider
                 .GetRequiredService<IPrecargarCatalogosCasoDeUso>();
 
@@ -84,7 +76,6 @@ public class EjecutorPrecargaInicialServicio
         }
         finally
         {
-            // Liberar el lock siempre, incluso si hubo un error
             try
             {
                 await _cache.LiberarLockAsync(ClaveLockPrecarga, lockValue, cancellationToken);
@@ -107,14 +98,15 @@ public class EjecutorPrecargaInicialServicio
     /// </summary>
     private async Task EsperarPrecargaDeOtroPodAsync(CancellationToken cancellationToken)
     {
-        // Otro pod está precargando, esperamos a que termine
         var intentos = 0;
 
         while (intentos < MaxIntentosEspera)
         {
             await Task.Delay(TimeSpan.FromSeconds(IntervaloEsperaSegundos), cancellationToken);
 
-            if (await _cache.ExisteAsync(ClaveReferenciaCache, cancellationToken))
+            var existe = await _cache.ExisteAsync(ClaveReferenciaCache, cancellationToken);
+
+            if (existe)
             {
                 _precargaEstado.MarcarCompletada();
                 _loggerEventGrid.Info("Precarga completada por otro pod. Estado marcado como completado.", new Dictionary<string, string>());
@@ -125,8 +117,6 @@ public class EjecutorPrecargaInicialServicio
         }
 
         if (intentos >= MaxIntentosEspera)
-        {
             _loggerEventGrid.Warning("Se agotaron los intentos esperando la precarga de otro pod. El microservicio continuará sin precarga.", new Dictionary<string, string>());
-        }
     }
 }
