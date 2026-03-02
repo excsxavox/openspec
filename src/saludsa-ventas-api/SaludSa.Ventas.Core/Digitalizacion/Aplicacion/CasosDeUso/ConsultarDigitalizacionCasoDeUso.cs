@@ -45,7 +45,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     /// <param name="clienteRepositorio">Repositorio de clientes (por interviniente)</param>
     /// <param name="documentoRepositorio">Repositorio de documentos (enriquecimiento por venta)</param>
     /// <param name="conversionCodigosAffinityServicio">Servicio para resolver códigos Affinity / GUIDs a IDs numéricos (grupos, productos, planes)</param>
-    /// <param name="servicioUsuarios">Servicio para llamar gRPC Usuarios (filtrar usuarios por compañía y lugares → IdsVendedores)</param>
+    /// <param name="servicioUsuarios">Servicio para llamar gRPC Usuarios (expandir lugares con hijos → IdsLugares para filtro por lugar)</param>
     /// <param name="loggerEventGrid">Logger para eventos e errores</param>
     public ConsultarDigitalizacionCasoDeUso(
         IConsultarVentasConClienteCasoDeUso consultarVentasConClienteCasoDeUso,
@@ -77,10 +77,14 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         var idsClientes = await ResolverIdsClientesAsync(solicitud.IdentificacionTitular, cancellationToken);
         var idLugares = ExtraerIdsLugares(solicitud);
 
-        var (idsVendedores, idLugar, respuestaVacia) = await ResolverVendedoresYLugarAsync(
+        var (idsVendedores, idLugar, idsLugares, respuestaVacia) = await ResolverVendedoresYLugarAsync(
             solicitud, idCompania, idLugares, cancellationToken);
         if (respuestaVacia)
+        {
+            if (pagina.HasValue && tamanoPagina.HasValue)
+                return RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(new List<VentaConClienteDto>(), 0, pagina.Value, tamanoPagina.Value);
             return RespuestaConsultaRepositorio<VentaConClienteDto>.SinPaginacion(new List<VentaConClienteDto>());
+        }
 
         var (idsGrupoProducto, idsProducto, idsPlan) = await ResolverIdsProductosAsync(solicitud, cancellationToken);
         var estadosAffinity = ResolverEstadosAffinityYLog(solicitud);
@@ -99,6 +103,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
             IdsPlan: idsPlan?.Count > 0 ? idsPlan : null,
             IdJerarquiaZona: null,
             IdLugar: idLugar,
+            IdsLugares: idsLugares,
             FechaVentaDesde: solicitud.FechaDesde,
             FechaVentaHasta: solicitud.FechaHasta,
             IdsClientes: idsClientes,
@@ -137,8 +142,8 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         return await BuscarClientesPorIdentificacionTitularAsync(identificacionTitular, cancellationToken);
     }
 
-    /// <summary>Resuelve ids de vendedores y lugar según asesores o lugares+compañía; RespuestaVacia=true indica retorno vacío inmediato.</summary>
-    private async Task<(List<Guid>? IdsVendedores, Guid? IdLugar, bool RespuestaVacia)> ResolverVendedoresYLugarAsync(
+    /// <summary>Resuelve filtro por asesor (IdVendedor) o por lugares (IdLugar/IdsLugares). Si hay asesor se filtra solo por IdVendedor; si hay lugares se filtra solo por IdLugar/IdsLugares. RespuestaVacia=true indica retorno vacío inmediato.</summary>
+    private async Task<(List<Guid>? IdsVendedores, Guid? IdLugar, List<Guid>? IdsLugares, bool RespuestaVacia)> ResolverVendedoresYLugarAsync(
         ConsultarDigitalizacionSolicitud solicitud,
         Guid? idCompania,
         List<Guid> idLugares,
@@ -146,18 +151,18 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
     {
         var idsAsesores = ExtraerIdsAsesores(solicitud);
         if (idsAsesores.Count > 0)
-            return (idsAsesores, ExtraerIdLugar(solicitud), false);
+            return (idsAsesores, null, null, false);
 
         if (idLugares.Count > 0 && idCompania.HasValue && idCompania.Value != Guid.Empty)
         {
-            var idsVendedores = (await _servicioUsuarios.FiltrarUsuariosPorCompaniaYLugaresAsync(
+            var idsLugaresExpandidos = (await _servicioUsuarios.ObtenerIdsLugaresExpandidosConHijosAsync(
                 idCompania.Value, idLugares, cancellationToken)).ToList();
-            if (idsVendedores.Count == 0)
-                return (null, null, true);
-            return (idsVendedores, null, false);
+            if (idsLugaresExpandidos.Count == 0)
+                return (null, null, null, true);
+            return (null, null, idsLugaresExpandidos, false);
         }
 
-        return (null, ExtraerIdLugar(solicitud), false);
+        return (null, ExtraerIdLugar(solicitud), null, false);
     }
 
     /// <summary>Resuelve IDs de grupo de producto, producto y plan desde la solicitud contra el catálogo Affinity.</summary>
