@@ -103,7 +103,7 @@ public class ConsultarDigitalizacionCasoDeUsoPruebasUnitarias
             .ReturnsAsync(RespuestaConsultaRepositorio<VentaConClienteDto>.ConPaginacion(
                 new List<VentaConClienteDto>(), 0, 1, 10));
 
-        var solicitud = new ConsultarDigitalizacionSolicitud(Documentos: "Pendiente");
+        var solicitud = new ConsultarDigitalizacionSolicitud(Documentos: "Pendientes");
 
         var casoDeUso = CrearCasoDeUso();
         await casoDeUso.EjecutarAsync(solicitud, null, 1, 10);

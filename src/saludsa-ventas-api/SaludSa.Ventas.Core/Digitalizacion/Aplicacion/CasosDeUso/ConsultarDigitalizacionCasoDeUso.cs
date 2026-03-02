@@ -210,7 +210,7 @@ public class ConsultarDigitalizacionCasoDeUso : IConsultarDigitalizacionCasoDeUs
         return filtro switch
         {
             FiltroDocumentosDigitalizacion.Pendientes => (null, true, null),
-            FiltroDocumentosDigitalizacion.Digitalizados => (null, null, true),
+            FiltroDocumentosDigitalizacion.Digitalizados => (true, null, true), // certificado + al menos uno digitalizado
             _ => (true, null, null)
         };
     }
