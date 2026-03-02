@@ -12,6 +12,22 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public static class VentaConsultaHelper
 {
     /// <summary>
+    /// GUID del catálogo para estado de venta "Completado" (alternativa al código "COMPLETADO").
+    /// </summary>
+    public static readonly Guid IdCatEstadoCompletadoGuid = new("87A8C705-9027-427A-8896-7FEF80AC75EB");
+
+    /// <summary>
+    /// Códigos y GUID aceptados como estado "completado" para filtros (lista para IdsCatEstado).
+    /// Incluye GUID en mayúsculas y minúsculas por si la BD almacena con distinta grafía.
+    /// </summary>
+    public static readonly IReadOnlyList<string> IdsCatEstadoCompletado = new[]
+    {
+        "COMPLETADO",
+        "87A8C705-9027-427A-8896-7FEF80AC75EB",
+        "87a8c705-9027-427a-8896-7fef80ac75eb"
+    };
+
+    /// <summary>
     /// Obtiene la expresión para filtrar ventas activas con estados específicos
     /// </summary>
     public static Expression<Func<Venta, bool>> EsVentaActivaConEstadosValidos()
@@ -26,6 +42,25 @@ public static class VentaConsultaHelper
     public static bool EsEstadoVentaActivo(string? idCatEstado)
     {
         return idCatEstado == "ACTIVA" || idCatEstado == "COMPLETADO" || idCatEstado == "APROBADO";
+    }
+
+    /// <summary>
+    /// Verifica si el estado de venta es "completado" (código COMPLETADO o GUID del catálogo).
+    /// </summary>
+    public static bool EsEstadoCompletado(string? idCatEstado)
+    {
+        if (string.IsNullOrWhiteSpace(idCatEstado))
+        {
+            return false;
+        }
+
+        var valor = idCatEstado.Trim();
+        if (string.Equals(valor, "COMPLETADO", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return Guid.TryParse(valor, out var guid) && guid == IdCatEstadoCompletadoGuid;
     }
 
     /// <summary>

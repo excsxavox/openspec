@@ -1,6 +1,7 @@
 using System.Text;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -217,6 +218,11 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
             return Task.FromResult<ClienteListadoDto?>(null);
         }
         var ventasCliente = ventasPorCliente.GetValueOrDefault(cliente.IdClientes, new List<Venta>());
+        // Solo incluir contratantes y titulares; excluir clientes que solo aparecen como facturación u otro rol
+        if (ventasCliente.Count == 0)
+        {
+            return Task.FromResult<ClienteListadoDto?>(null);
+        }
         var rol = DeterminarRol(ventasCliente, cliente.IdClientes);
         var idSponsor = interviniente.IdCompania;
         var nombreSponsor = nombresSponsorsDict.GetValueOrDefault(idSponsor) ?? $"Sponsor {idSponsor.ToString().Substring(0, 8)}";
@@ -246,7 +252,7 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
     }
 
     /// <summary>
-    /// Obtiene ventas agrupadas por cliente
+    /// Obtiene ventas COMPLETADAS agrupadas por cliente (solo estado COMPLETADO para el listado de ficha cliente).
     /// </summary>
     private async Task<Dictionary<Guid, List<Venta>>> ObtenerVentasPorClientesAsync(
         List<Guid> idsClientes,
@@ -254,10 +260,11 @@ public class ConsultarClientesListadoCasoDeUso : IConsultarClientesListadoCasoDe
         CancellationToken cancellationToken)
     {
         var ventasPorCliente = new Dictionary<Guid, List<Venta>>();
-        // Obtener ventas donde el cliente es contratante o titular, filtrando por compañía si se proporciona
+        // Solo ventas en estado completado (código COMPLETADO o GUID del catálogo) donde el cliente es contratante o titular
         var filtrosVentas = new ConsultarVentasFiltros(
             IdCompania: idCompania,
-            IdsClientes: idsClientes);
+            IdsClientes: idsClientes,
+            IdsCatEstado: VentaConsultaHelper.IdsCatEstadoCompletado.ToList());
         var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtrosVentas, cancellationToken);
         
         // Asegurar que nunca sea null usando null-coalescing

@@ -124,7 +124,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
 
                 var sw = Stopwatch.StartNew();
 
-                // Obtener productos desde los repositorios (solo ventas en estado COMPLETADO)
+                // Obtener productos desde los repositorios (ventas del cliente, luego se filtran solo COMPLETADO en memoria)
                 var productosDominio = await ObtenerProductosAsync(
                     request.NumeroIdentificacion,
                     request.IdCliente,
@@ -275,14 +275,18 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                 return Enumerable.Empty<ProductoClienteDominio>();
             }
 
-            // Una sola consulta a BD: ventas COMPLETADO + documento principal (Include).
+            // Una sola consulta a BD: todas las ventas del cliente (sin filtrar por estado) + documento principal (Include).
+            // Luego se filtran en memoria solo las COMPLETADO (case-insensitive) por si en BD la grafía varía.
             var tVentas = sw.ElapsedMilliseconds;
             var filtros = new ConsultarVentasFiltros(
                 IdCliente: idClienteConsulta.Value,
-                SoloVentasActivas: soloActivos,
-                IdCatEstado: "COMPLETADO");
-            var ventasConDoc = await _repositorios.VentaRepositorio.ConsultarVentasConDocumentoPrincipalAsync(
+                SoloVentasActivas: soloActivos);
+            var todasVentasConDoc = await _repositorios.VentaRepositorio.ConsultarVentasConDocumentoPrincipalAsync(
                 filtros, cancellationToken);
+
+            var ventasConDoc = todasVentasConDoc
+                .Where(v => v.Venta != null && VentaConsultaHelper.EsEstadoCompletado(v.Venta.IdCatEstado))
+                .ToList();
 
             _loggerEventGrid.Info(
                 "ProductosCliente [tiempo] ConsultarVentasConDocumentoPrincipal",

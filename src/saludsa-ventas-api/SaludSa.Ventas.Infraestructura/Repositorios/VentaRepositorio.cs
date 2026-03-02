@@ -316,18 +316,23 @@ public class VentaRepositorio : IVentaRepositorio
                     .Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != ""));
             }
 
-            // Una sola consulta: ventas + documentos activos con CodigoDigitalizacion (Include). Documento principal = el más reciente por FechaCreacion.
+            // Incluir documentos activos que tengan CodigoDigitalizacion o NumeroCertificado (para mostrar certificado en ficha cliente).
+            // Documento principal: preferir el que tenga NumeroCertificado; si ninguno, el más reciente por FechaCreacion.
             var ventas = await query
                 .Include(v => v.Documentos.Where(d => d.Activo
-                    && d.CodigoDigitalizacion != null
-                    && d.CodigoDigitalizacion != ""))
+                    && ((d.CodigoDigitalizacion != null && d.CodigoDigitalizacion != "")
+                        || (d.NumeroCertificado != null && d.NumeroCertificado != ""))))
                 .OrderByDescending(v => v.FechaCreacion)
                 .ToListAsync(cancellationToken);
 
             return ventas
-                .Select(v => new VentaConDocumentoPrincipal(
-                    v,
-                    v.Documentos.OrderByDescending(d => d.FechaCreacion).FirstOrDefault()))
+                .Select(v =>
+                {
+                    var docsOrdenados = v.Documentos.OrderByDescending(d => d.FechaCreacion).ToList();
+                    var docConCertificado = docsOrdenados.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d.NumeroCertificado));
+                    var documentoPrincipal = docConCertificado ?? docsOrdenados.FirstOrDefault();
+                    return new VentaConDocumentoPrincipal(v, documentoPrincipal);
+                })
                 .ToList();
         }
         catch (Exception ex)
