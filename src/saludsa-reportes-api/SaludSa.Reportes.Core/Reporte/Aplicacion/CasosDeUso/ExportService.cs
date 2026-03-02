@@ -158,7 +158,7 @@ public class ExportService : IExportService
         }
 
         var provider = _serviceProvider.GetRequiredService(providerType) as IReporteDataProvider<TRequest, TItem>;
-        
+
         if (provider == null)
         {
             throw new InvalidOperationException($"No se pudo resolver el proveedor de datos para {tipoReporte}");
@@ -554,7 +554,7 @@ public class ExportService : IExportService
     /// </summary>
     private static bool EsTodos(string? valor)
     {
-        return !string.IsNullOrWhiteSpace(valor) && 
+        return !string.IsNullOrWhiteSpace(valor) &&
                valor.Equals(ValorFiltroTodos, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -784,12 +784,12 @@ public class ExportService : IExportService
         if (propiedad != null)
         {
             var valor = propiedad.GetValue(filtros);
-            
+
             if (valor is string fechaStr)
             {
                 return SaludSa.Compartido.Utilities.Fecha.Formato.StringToDateTime(fechaStr);
             }
-            
+
             return valor as DateTime?;
         }
         return null;
@@ -801,12 +801,12 @@ public class ExportService : IExportService
         if (propiedad != null)
         {
             var valor = propiedad.GetValue(filtros);
-            
+
             if (valor is string fechaStr)
             {
                 return SaludSa.Compartido.Utilities.Fecha.Formato.StringToDateTime(fechaStr);
             }
-            
+
             return valor as DateTime?;
         }
         return null;
@@ -922,7 +922,8 @@ public class ExportService : IExportService
         {
             TipoReporte.VentasDesempeno,
             TipoReporte.Cancelaciones,
-            TipoReporte.Totales
+            TipoReporte.Totales,
+            TipoReporte.CuotasCobradas
         };
 
         return tiposConColumnasDinamicas.Contains(tipoReporte);
@@ -938,7 +939,7 @@ public class ExportService : IExportService
     {
         var servicioColumnasDinamicas = _serviceProvider.GetRequiredService<ProcesarColumnasDinamicasService>();
         var datosProcesados = servicioColumnasDinamicas.ProcesarConColumnasDinamicas(datos, "DescripcionJson");
-        
+
         if (datosProcesados == null || datosProcesados.Count == 0)
         {
             builder.AddTable(datos, columnMappings);
@@ -958,10 +959,10 @@ public class ExportService : IExportService
     {
         var mapeoNombres = GenerarMapeoNombresDesdeAtributos<TItem>();
         AgregarColumnasDinamicasAlMapeo(mapeoNombres, datosProcesados);
-        
+
         var mapeoFinal = new Dictionary<string, string>(mapeoNombres, StringComparer.OrdinalIgnoreCase);
         AplicarMapeoPersonalizado(mapeoFinal, columnMappings);
-        
+
         return mapeoFinal;
     }
 

@@ -989,6 +989,10 @@ public class ReporteCuotasCobradasItemDto
 {
     [System.Text.Json.Serialization.JsonIgnore]
     [ExcelColumn(Hidden = true)]
+    public string? DescripcionJson { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    [ExcelColumn(Hidden = true)]
     public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON) - Oculto de la serialización, solo campos separados se envían
     [property: ExcelColumn(Name = "FECHA_VENTA", Order = 0)]
     public string? FechaVenta { get; set; }

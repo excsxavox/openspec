@@ -328,7 +328,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             NombreContratante = r.NombreContratante,
             Producto = r.CmpProducto,
             Plan = r.Plan,
-            GrupoProducto = r.CmpNombreGrupoProducto
+            GrupoProducto = r.CmpNombreGrupoProducto,
+            DescripcionJson = r.DescripcionJson
         };
 
         // Parsear DESCRIPCION_JSON y agregar campos dinámicos (region, zona, agencia, etc.)
