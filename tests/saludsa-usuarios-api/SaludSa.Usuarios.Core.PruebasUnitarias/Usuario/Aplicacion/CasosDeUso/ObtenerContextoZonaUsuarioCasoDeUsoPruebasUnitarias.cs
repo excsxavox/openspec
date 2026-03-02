@@ -11,7 +11,6 @@ namespace SaludSa.Usuarios.Core.PruebasUnitarias.Usuario.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
 {
-    private readonly Mock<IUsuarioZonaRepositorio> _mockUsuarioZonaRepositorio;
     private readonly Mock<IJerarquiaZonaRepositorio> _mockJerarquiaZonaRepositorio;
     private readonly Mock<IUsuarioRepositorio> _mockUsuarioRepositorio;
     private readonly Mock<ICompaniaNegocioRepositorio> _mockCompaniaNegocioRepositorio;
@@ -23,7 +22,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
     /// </summary>
     public ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias()
     {
-        _mockUsuarioZonaRepositorio = new Mock<IUsuarioZonaRepositorio>();
         _mockJerarquiaZonaRepositorio = new Mock<IJerarquiaZonaRepositorio>();
         _mockUsuarioRepositorio = new Mock<IUsuarioRepositorio>();
         _mockCompaniaNegocioRepositorio = new Mock<ICompaniaNegocioRepositorio>();
@@ -33,7 +31,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
 
     private ObtenerContextoZonaUsuarioCasoDeUso CrearCasoDeUso() =>
         new(
-            _mockUsuarioZonaRepositorio.Object,
             _mockJerarquiaZonaRepositorio.Object,
             _mockUsuarioRepositorio.Object,
             _mockCompaniaNegocioRepositorio.Object,
@@ -43,26 +40,10 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
     #region Constructor
 
     [Fact]
-    public void Constructor_ConUsuarioZonaRepositorioNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ObtenerContextoZonaUsuarioCasoDeUso(
-                null!,
-                _mockJerarquiaZonaRepositorio.Object,
-                _mockUsuarioRepositorio.Object,
-                _mockCompaniaNegocioRepositorio.Object,
-                _mockUsuarioLugarRepositorio.Object,
-                _mockLugarRepositorio.Object));
-
-        Assert.Equal("usuarioZonaRepositorio", ex.ParamName);
-    }
-
-    [Fact]
     public void Constructor_ConJerarquiaZonaRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerContextoZonaUsuarioCasoDeUso(
-                _mockUsuarioZonaRepositorio.Object,
                 null!,
                 _mockUsuarioRepositorio.Object,
                 _mockCompaniaNegocioRepositorio.Object,
@@ -77,7 +58,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerContextoZonaUsuarioCasoDeUso(
-                _mockUsuarioZonaRepositorio.Object,
                 _mockJerarquiaZonaRepositorio.Object,
                 null!,
                 _mockCompaniaNegocioRepositorio.Object,
@@ -92,7 +72,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
             new ObtenerContextoZonaUsuarioCasoDeUso(
-                _mockUsuarioZonaRepositorio.Object,
                 _mockJerarquiaZonaRepositorio.Object,
                 _mockUsuarioRepositorio.Object,
                 null!,
@@ -100,6 +79,34 @@ public class ObtenerContextoZonaUsuarioCasoDeUsoPruebasUnitarias
                 _mockLugarRepositorio.Object));
 
         Assert.Equal("companiaNegocioRepositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConUsuarioLugarRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtenerContextoZonaUsuarioCasoDeUso(
+                _mockJerarquiaZonaRepositorio.Object,
+                _mockUsuarioRepositorio.Object,
+                _mockCompaniaNegocioRepositorio.Object,
+                null!,
+                _mockLugarRepositorio.Object));
+
+        Assert.Equal("usuarioLugarRepositorio", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLugarRepositorioNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ObtenerContextoZonaUsuarioCasoDeUso(
+                _mockJerarquiaZonaRepositorio.Object,
+                _mockUsuarioRepositorio.Object,
+                _mockCompaniaNegocioRepositorio.Object,
+                _mockUsuarioLugarRepositorio.Object,
+                null!));
+
+        Assert.Equal("lugarRepositorio", ex.ParamName);
     }
 
     #endregion
