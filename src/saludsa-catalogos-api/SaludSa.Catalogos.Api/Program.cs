@@ -4,6 +4,7 @@ using SaludSa.Catalogos.Infraestructura.Adaptadores;
 using SaludSa.Catalogos.Nucleo;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Catalogos.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
@@ -66,37 +67,30 @@ ValidarCredencialesAffinity(affinityClienteOptions);
 var loggerEventGrid = app.Services.GetRequiredService<SaludSa.Compartido.Logging.Abstractions.ILoggerPort>();
 
 // ============================================
-// PRECARGA CONDICIONAL ANTES DE ABRIR PUERTOS
+// PRECARGA AL ARRANQUE: comprobar que el estatus de la precarga sea óptimo
 // ============================================
-if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
+try
 {
-    try
-    {
-        using var scope = app.Services.CreateScope();
-        var cache = scope.ServiceProvider.GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios.IServicioCache>();
-        var precargaEstado = app.Services.GetRequiredService<IServicioEstadoPrecarga>();
+    using var scope = app.Services.CreateScope();
+    var cache = scope.ServiceProvider.GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios.IServicioCache>();
+    var precargaEstado = app.Services.GetRequiredService<IServicioEstadoPrecarga>();
 
-        // Verificar si Redis ya tiene datos (clave de referencia)
-        var tieneData = await cache.ExisteAsync("affinity:catalogos:provincias", CancellationToken.None);
+    var tieneData = await cache.ExisteAsync("affinity:catalogos:empresas", CancellationToken.None);
 
-        if (!tieneData)
-        {
-            var ejecutorPrecarga = new EjecutorPrecargaInicialServicio(scope, cache, precargaEstado, loggerEventGrid);
-            await ejecutorPrecarga.EjecutarPrecargaConLockAsync(CancellationToken.None);
-        }
-        else
-        {
-            precargaEstado.MarcarCompletada();
-        }
-    }
-    catch (Exception ex)
+    if (!tieneData)
     {
-        // La precarga falló, pero el microservicio debe seguir iniciando
-        loggerEventGrid.Error(
-            "Error durante la precarga inicial. El microservicio continuará iniciando sin precarga.",
-            ex,
-            new System.Collections.Generic.Dictionary<string, string>());
+        var ejecutorPrecarga = new EjecutorPrecargaInicialServicio(scope, cache, precargaEstado, loggerEventGrid);
+        await ejecutorPrecarga.EjecutarPrecargaConLockAsync(CancellationToken.None);
     }
+    else
+        precargaEstado.MarcarCompletada();
+}
+catch (Exception ex)
+{
+    loggerEventGrid.Error(
+        "Error durante la precarga al arranque. El microservicio continuará iniciando.",
+        ex,
+        new System.Collections.Generic.Dictionary<string, string>());
 }
 
 // Configurar pipeline HTTP
@@ -151,31 +145,17 @@ static void ValidarConfiguracionCache(CacheOptions cacheOptions)
 
 static void ValidarConfiguracionPrecarga(PrecargaOptions precargaOptions)
 {
-    if (!precargaOptions.HabilitarPrecargaAutomatica.HasValue)
+    if (!precargaOptions.ObtenerHoraPrecargaDiariaUtc().HasValue)
     {
         throw new InvalidOperationException(
-            "Precarga:HabilitarPrecargaAutomatica no esta configurado. " +
+            "Precarga:HoraPrecargaDiariaUtc no esta configurado o formato invalido. Use HH:mm o HH:mm:ss (ej. 23:00). " +
             MensajesConfiguracion.VerificarSeccionPrecarga);
     }
 
-    if (!precargaOptions.DelayInicialSegundos.HasValue || precargaOptions.DelayInicialSegundos.Value < 0)
+    if (!precargaOptions.ReintentoPrecargaMinutos.HasValue || precargaOptions.ReintentoPrecargaMinutos.Value <= 0)
     {
         throw new InvalidOperationException(
-            "Precarga:DelayInicialSegundos no esta configurado o es invalido. " +
-            MensajesConfiguracion.VerificarSeccionPrecarga);
-    }
-
-    if (!precargaOptions.IntervaloRenovacionHoras.HasValue || precargaOptions.IntervaloRenovacionHoras.Value <= 0)
-    {
-        throw new InvalidOperationException(
-            "Precarga:IntervaloRenovacionHoras no esta configurado o es invalido. " +
-            MensajesConfiguracion.VerificarSeccionPrecarga);
-    }
-
-    if (!precargaOptions.LimpiarCacheAntesDePrecarga.HasValue)
-    {
-        throw new InvalidOperationException(
-            "Precarga:LimpiarCacheAntesDePrecarga no esta configurado. " +
+            "Precarga:ReintentoPrecargaMinutos no esta configurado o debe ser mayor a 0. " +
             MensajesConfiguracion.VerificarSeccionPrecarga);
     }
 }
@@ -302,8 +282,7 @@ static void ConfigurarGrpc(WebApplicationBuilder builder)
 
 static void ConfigurarServiciosPrecarga(WebApplicationBuilder builder)
 {
-    // Servicio de estado de precarga (Singleton para compartir estado)
-    builder.Services.AddSingleton<IServicioEstadoPrecarga, ServicioEstadoPrecarga>();
+    // IServicioEstadoPrecarga registrado en Infraestructura (InyeccionDependencias)
 
     // Servicio de precarga automática en background (renovación cada 24h)
     builder.Services.AddHostedService<ServicioPrecargaCatalogos>();

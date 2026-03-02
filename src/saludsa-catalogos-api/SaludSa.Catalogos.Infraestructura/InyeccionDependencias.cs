@@ -51,6 +51,7 @@ public static class InyeccionDependencias
         });
 
         services.AddSingleton<IServicioCache, ServicioCacheRedis>();
+        services.AddSingleton<IServicioEstadoPrecarga, ServicioEstadoPrecargaRedis>();
 
         // Entity Framework - DbContext para Catálogos
         // La cadena de conexión viene de Key Vault usando IServicioKeyVault
