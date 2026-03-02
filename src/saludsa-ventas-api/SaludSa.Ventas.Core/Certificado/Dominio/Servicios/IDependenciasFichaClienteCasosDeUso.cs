@@ -1,0 +1,39 @@
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+
+namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+
+/// <summary>
+/// Dependencias agrupadas de casos de uso usados por el controlador de ficha de cliente.
+/// </summary>
+public interface IDependenciasFichaClienteCasosDeUso
+{
+    /// <summary>
+    /// Caso de uso para consultar actividad reciente del cliente.
+    /// </summary>
+    IConsultarActividadRecienteCasoDeUso ConsultarActividadReciente { get; }
+
+    /// <summary>
+    /// Caso de uso para consultar datos del cliente por sponsor.
+    /// </summary>
+    IConsultarDatosClientePorSponsorCasoDeUso ConsultarDatosClientePorSponsor { get; }
+
+    /// <summary>
+    /// Caso de uso para consultar productos del cliente.
+    /// </summary>
+    IConsultarProductosClienteCasoDeUso ConsultarProductosCliente { get; }
+
+    /// <summary>
+    /// Caso de uso para consultar información completa del cliente.
+    /// </summary>
+    IConsultarInfoClienteCasoDeUso ConsultarInfoCliente { get; }
+
+    /// <summary>
+    /// Caso de uso para consultar el listado de clientes.
+    /// </summary>
+    IConsultarClientesListadoCasoDeUso ConsultarClientesListado { get; }
+
+    /// <summary>
+    /// Caso de uso para consultar pagos e instalmentos.
+    /// </summary>
+    IConsultarPagosInstalmentosCasoDeUso ConsultarPagosInstalmentos { get; }
+}

@@ -26,7 +26,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly IServicioUsuarios _servicioUsuarios;
     private readonly IServicioDependientes _servicioDependientes;
-    private readonly IServicioPagosInstalmentos _servicioPagosInstalmentos;
     private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMemoryCache _cache;
@@ -61,7 +60,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         IServicioCatalogos servicioCatalogos,
         IServicioUsuarios servicioUsuarios,
         IServicioDependientes servicioDependientes,
-        IServicioPagosInstalmentos servicioPagosInstalmentos,
         IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
         ILoggerPort loggerEventGrid,
         IMemoryCache cache)
@@ -70,7 +68,6 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _servicioUsuarios = servicioUsuarios ?? throw new ArgumentNullException(nameof(servicioUsuarios));
         _servicioDependientes = servicioDependientes ?? throw new ArgumentNullException(nameof(servicioDependientes));
-        _servicioPagosInstalmentos = servicioPagosInstalmentos ?? throw new ArgumentNullException(nameof(servicioPagosInstalmentos));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
@@ -213,21 +210,14 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                             });
                     }
 
-                    // Obtener pagos e instalmentos desde la API externa si hay ID de contrato
-                    PagosInstalmentosDto? pagos = null;
-                    if (producto.IdContratoAffinity.HasValue)
-                    {
-                        pagos = await ObtenerPagosInstalmentosAsync(
-                            producto.IdContratoAffinity.Value.ToString(),
-                            cancellationToken);
-                    }
-
+                    // Los pagos se consultan por separado vía GET ficha-cliente/pagos?idContratoAffinity=...
                     var productoDto = new ProductoClienteDto
                     {
                         Id = producto.IdVenta.ToString(),
                         Nombre = nombrePlan,
                         IdPoliza = GenerarIdPoliza(producto.IdVenta),
                         Certificado = producto.NumeroCertificado ?? string.Empty,
+                        IdContratoAffinity = producto.IdContratoAffinity,
                         Tarifa = FormatearTarifa(producto.Monto),
                         FechaCoberturaHasta = fechaCoberturaHasta,
                         FechaVenta = FormatearFecha(producto.FechaVenta ?? producto.FechaCreacion),
@@ -237,7 +227,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
                         Provincia = nombreProvincia ?? string.Empty,
                         Ciudad = nombreCiudad ?? string.Empty,
                         Dependientes = dependientes,
-                        Pagos = pagos,
+                        Pagos = null,
                         EstadoAffinity = producto.EstadoAffinity
                     };
 
@@ -709,6 +699,7 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
             Nombre = p.Nombre,
             IdPoliza = p.IdPoliza,
             Certificado = p.Certificado,
+            IdContratoAffinity = p.IdContratoAffinity,
             Tarifa = p.Tarifa,
             FechaCoberturaHasta = p.FechaCoberturaHasta,
             FechaVenta = p.FechaVenta,
@@ -821,11 +812,11 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
     }
 
     /// <summary>
-    /// Formatea el monto como tarifa
+    /// Formatea el monto como tarifa con 2 decimales (ej: 12.50, 12.00). Sin símbolo de moneda.
     /// </summary>
     private static string FormatearTarifa(decimal monto)
     {
-        return monto.ToString("C", new CultureInfo("es-EC"));
+        return monto.ToString("0.00", CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -985,52 +976,4 @@ public class ConsultarProductosClienteCasoDeUso : IConsultarProductosClienteCaso
         return null;
     }
 
-    /// <summary>
-    /// Obtiene los pagos e instalmentos desde la API externa y los mapea al DTO
-    /// </summary>
-    private async Task<PagosInstalmentosDto?> ObtenerPagosInstalmentosAsync(
-        string idContrato,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var pagosExternos = await _servicioPagosInstalmentos.ObtenerPagosInstalmentosAsync(
-                idContrato,
-                cancellationToken);
-
-            if (pagosExternos == null)
-            {
-                return null;
-            }
-
-            return new PagosInstalmentosDto
-            {
-                Total = pagosExternos.Total,
-                TotalPaid = pagosExternos.TotalPaid,
-                TotalCreditNote = pagosExternos.TotalCreditNote,
-                Installments = pagosExternos.Installments.Select(i => new InstalmentoDto
-                {
-                    PaymentInstallmentId = i.PaymentInstallmentId,
-                    ContractId = i.ContractId,
-                    PaymentInstallmentNumber = i.PaymentInstallmentNumber,
-                    DateToPay = ParsearFechaNacimiento(i.DateToPay),
-                    CreatedDate = ParsearFechaNacimiento(i.CreatedDate),
-                    DatePaid = ParsearFechaNacimiento(i.DatePaid),
-                    InstallmentAmount = i.InstallmentAmount,
-                    InstallmentStatusName = i.InstallmentStatusName ?? string.Empty
-                }).ToList()
-            };
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Warning(
-                "Error al obtener pagos e instalmentos desde API externa",
-                new Dictionary<string, string>
-                {
-                    { "IdContrato", idContrato ?? "null" },
-                    { ClaveLogMensaje, ex.Message }
-                });
-            return null;
-        }
-    }
 }

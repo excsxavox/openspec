@@ -23,7 +23,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
     private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
     private readonly Mock<IServicioUsuarios> _mockServicioUsuarios;
     private readonly Mock<IServicioDependientes> _mockServicioDependientes;
-    private readonly Mock<IServicioPagosInstalmentos> _mockServicioPagosInstalmentos;
     private readonly Mock<IConsultarInfoClienteCasoDeUso> _mockConsultarInfoCliente;
     private readonly Mock<ILoggerPort> _mockLogger;
     private readonly IMemoryCache _cache;
@@ -38,7 +37,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
         _mockServicioCatalogos = new Mock<IServicioCatalogos>();
         _mockServicioUsuarios = new Mock<IServicioUsuarios>();
         _mockServicioDependientes = new Mock<IServicioDependientes>();
-        _mockServicioPagosInstalmentos = new Mock<IServicioPagosInstalmentos>();
         _mockConsultarInfoCliente = new Mock<IConsultarInfoClienteCasoDeUso>();
         _mockLogger = new Mock<ILoggerPort>();
         _cache = new MemoryCache(new MemoryCacheOptions());
@@ -53,7 +51,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockServicioPagosInstalmentos.Object,
             _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
@@ -70,7 +67,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
-                _mockServicioPagosInstalmentos.Object,
                 _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 _cache));
@@ -86,7 +82,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 null!,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
-                _mockServicioPagosInstalmentos.Object,
                 _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 _cache));
@@ -102,27 +97,10 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 null!,
-                _mockServicioPagosInstalmentos.Object,
                 _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 _cache));
         Assert.Equal("servicioDependientes", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConServicioPagosInstalmentosNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarProductosClienteCasoDeUso(
-                _mockRepositorios.Object,
-                _mockServicioCatalogos.Object,
-                _mockServicioUsuarios.Object,
-                _mockServicioDependientes.Object,
-                null!,
-                _mockConsultarInfoCliente.Object,
-                _mockLogger.Object,
-                _cache));
-        Assert.Equal("servicioPagosInstalmentos", ex.ParamName);
     }
 
     [Fact]
@@ -134,7 +112,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
-                _mockServicioPagosInstalmentos.Object,
                 null!,
                 _mockLogger.Object,
                 _cache));
@@ -150,7 +127,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
-                _mockServicioPagosInstalmentos.Object,
                 _mockConsultarInfoCliente.Object,
                 null!,
                 _cache));
@@ -166,7 +142,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
                 _mockServicioCatalogos.Object,
                 _mockServicioUsuarios.Object,
                 _mockServicioDependientes.Object,
-                _mockServicioPagosInstalmentos.Object,
                 _mockConsultarInfoCliente.Object,
                 _mockLogger.Object,
                 null!));
@@ -343,7 +318,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockServicioPagosInstalmentos.Object,
             _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
@@ -451,7 +425,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockServicioPagosInstalmentos.Object,
             _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
@@ -546,7 +519,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockServicioPagosInstalmentos.Object,
             _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
@@ -616,7 +588,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockServicioPagosInstalmentos.Object,
             _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
@@ -674,7 +645,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockServicioPagosInstalmentos.Object,
             _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);
@@ -727,7 +697,6 @@ public class ConsultarProductosClienteCasoDeUsoPruebasUnitarias
             _mockServicioCatalogos.Object,
             _mockServicioUsuarios.Object,
             _mockServicioDependientes.Object,
-            _mockServicioPagosInstalmentos.Object,
             _mockConsultarInfoCliente.Object,
             _mockLogger.Object,
             _cache);

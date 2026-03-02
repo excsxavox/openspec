@@ -458,8 +458,6 @@ public class ServicioCacheRedis : IServicioCache
         {
             var clavesConocidas = new[]
             {
-                "affinity:catalogos:provincias",
-                "affinity:catalogos:generos",
                 "affinity:catalogos:tiposIdentificacion",
                 "affinity:catalogos:empresas",
                 "affinity:catalogos:estructurasPyme",

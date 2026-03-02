@@ -562,8 +562,9 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
         {
             return await _servicioCatalogos.ObtenerCatalogoCompletoAsync(codigo, cancellationToken);
         }
-        catch
+        catch (Exception ex)
         {
+            _loggerEventGrid.Error($"Error al obtener catálogo '{codigo}' desde el servicio", ex);
             return null;
         }
     }
