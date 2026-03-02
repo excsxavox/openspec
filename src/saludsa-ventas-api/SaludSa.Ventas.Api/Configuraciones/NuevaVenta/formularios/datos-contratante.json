@@ -23,8 +23,18 @@
           "validators": {
             "minLength": 1,
             "maxLength": 25
-          },
-          "colSpan": 2
+          }
+        },
+        "nacionalidad": {
+          "tipo": "combobox",
+          "show": true,
+          "label": "Nacionalidad",
+          "labelColor": "primary",
+          "required": true,
+          "disabled": false,
+          "validators": {},
+          "endpoint": "NACIONALIDADES",
+          "className": "bg-[var(--color-white)]"
         },
         "nombres": {
           "tipo": "input",
@@ -77,18 +87,6 @@
           "validators": {},
           "className": "bg-[var(--color-white)]",
           "endpoint": "ESTADOS_CIVILES"
-        },
-        "nacionalidad": {
-          "tipo": "combobox",
-          "show": true,
-          "label": "Nacionalidad",
-          "labelColor": "primary",
-          "required": true,
-          "disabled": false,
-          "validators": {},
-          "endpoint": "NACIONALIDADES",
-          "className": "bg-[var(--color-white)]",
-          "colSpan": 2
         }
       }
     },
@@ -158,7 +156,7 @@
           "show": true,
           "label": "Dirección",
           "labelColor": "primary",
-          "required": true,
+          "required": false,
           "readonly": false,
           "validators": {
             "minLength": 5,

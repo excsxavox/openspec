@@ -24,7 +24,7 @@
           "required": true,
           "readonly": false,
           "allowedChars": "0-9",
-          "validators": { "maxLength": 4 }
+          "validators": { "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" }
         },
         "numeroPisos": {
           "tipo": "input",
@@ -180,31 +180,42 @@
           "readonly": false,
           "validators": {}
         },
-        "numeroManzana": {
-          "tipo": "input",
-          "inputType": "text",
+        "manzanaYCasa": {
+          "tipo": "subcampos",
           "show": true,
-          "label": "Número de manzana",
-          "labelColor": "primary",
-          "required": true,
-          "readonly": false,
-          "validators": { "maxLength": 10 }
-        },
-        "numeroCasa": {
-          "tipo": "input",
-          "inputType": "text",
-          "show": true,
-          "label": "Número de casa",
-          "labelColor": "primary",
-          "required": true,
-          "readonly": false,
-          "validators": { "maxLength": 10 },
-          "colSpan": 2
+          "label": "",
+          "required": false,
+          "validators": {},
+          "subcampos": {
+            "columns": 2,
+            "campos": {
+              "numeroManzana": {
+                "tipo": "input",
+                "inputType": "text",
+                "show": true,
+                "label": "Número de manzana",
+                "labelColor": "primary",
+                "required": true,
+                "readonly": false,
+                "validators": { "maxLength": 10 }
+              },
+              "numeroCasa": {
+                "tipo": "input",
+                "inputType": "text",
+                "show": true,
+                "label": "Número de casa",
+                "labelColor": "primary",
+                "required": true,
+                "readonly": false,
+                "validators": { "maxLength": 10 }
+              }
+            }
+          }
         },
         "tipoEstructura": {
           "tipo": "select",
           "show": true,
-          "label": "Tipo de estructura",
+          "label": "Tipos de construccion",
           "labelColor": "primary",
           "required": true,
           "validators": {},
