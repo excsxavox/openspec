@@ -51,9 +51,13 @@ public class ProcesarLogUseCase
                 await PersistToTableStorage(logEvento);
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Errores silenciosos
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al procesar log. ServicioOrigen={ServicioOrigen}, CorrelacionId={CorrelacionId}",
+                    logEvento.ServicioOrigen, logEvento.CorrelacionId);
+            }
         }
     }
 

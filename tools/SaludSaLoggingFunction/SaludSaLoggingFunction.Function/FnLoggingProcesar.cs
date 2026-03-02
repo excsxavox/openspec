@@ -62,9 +62,13 @@ public class FnLoggingProcesar
                 return;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Errores silenciosos
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al procesar evento de Event Grid. EventType={EventType}, EventId={EventId}",
+                    eventGridEvent.EventType, eventGridEvent.Id);
+            }
         }
     }
 }
