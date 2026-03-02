@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
+using SaludSa.LoggingFunction.Application.Ports;
 using SaludSa.LoggingFunction.Domain.Constantes;
 using SaludSa.LoggingFunction.Domain.Ports;
 using Azure.Data.Tables;
@@ -15,7 +16,7 @@ namespace SaludSa.LoggingFunction.Application.UseCases;
 /// Caso de uso para procesar eventos de logging.
 /// Envía a Application Insights y persiste en Table Storage.
 /// </summary>
-public class ProcesarLogUseCase
+public class ProcesarLogUseCase : IProcesarLogUseCase
 {
     private readonly TelemetryClient _telemetryClient;
     private readonly ITableStoragePort? _tableStorage;
@@ -152,22 +153,17 @@ public class ProcesarLogUseCase
     }
 
     /// <summary>
-    /// Persiste un evento de auditoría (reporte u otro) en la tabla unificada AuditoriaEventos.
+    /// Crea una entidad de tabla con las columnas base comunes a todos los eventos de auditoría.
     /// </summary>
-    /// <param name="evento">Evento de reporte con servicio origen, usuario, tipo de reporte y detalles.</param>
-    /// <returns>Tarea que finaliza cuando la entidad se ha insertado o actualizado; no hace nada si Table Storage no está configurado.</returns>
-    public async Task HandleAuditoriaReporteAsync(ReporteEvento evento)
+    /// <param name="evento">Evento base de auditoría (origen, correlación, usuario, etc.).</param>
+    /// <returns>Entidad con PartitionKey, RowKey y columnas base; el llamador debe añadir las columnas específicas del tipo.</returns>
+    private static TableEntity CreateAuditoriaBaseEntity(AuditoriaEventoBase evento)
     {
-        if (_tableStorage == null)
-        {
-            return;
-        }
-
         var rowKey = evento.CorrelacionId ?? Guid.NewGuid().ToString();
         var partitionKey = $"{evento.ServicioOrigen}-{evento.FechaEvento:yyyyMM}";
         var na = ConstantesProcesamientoLog.VALOR_POR_DEFECTO_NO_DISPONIBLE;
 
-        var entity = new TableEntity(partitionKey, rowKey)
+        return new TableEntity(partitionKey, rowKey)
         {
             { ConstantesProcesamientoLog.COLUMNA_TIPO_REGISTRO, ConstantesProcesamientoLog.TIPO_REGISTRO_AUDITORIA },
             { ConstantesProcesamientoLog.COLUMNA_TIPO_EVENTO, evento.TipoEvento },
@@ -177,19 +173,43 @@ public class ProcesarLogUseCase
             { ConstantesProcesamientoLog.COLUMNA_USUARIO, evento.Usuario ?? na },
             { ConstantesProcesamientoLog.COLUMNA_IP_CLIENTE, evento.IpCliente ?? na },
             { ConstantesProcesamientoLog.COLUMNA_ID_COMPANIA, evento.IdCompania?.ToString() ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_PERFIL, evento.Perfil ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_TIPO_REPORTE, evento.TipoReporte ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_SUBREPORTE, evento.Subreporte ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_ACCION, evento.Accion ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_FILTROS_APLICADOS, evento.FiltrosAplicados ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_CANTIDAD_REGISTROS, evento.CantidadRegistros ?? 0 },
-            { ConstantesProcesamientoLog.COLUMNA_RESULTADO_OPERACION, evento.ResultadoOperacion ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_MENSAJE_DETALLE, evento.MensajeDetalle ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_TAMANO_ARCHIVO_BYTES, evento.TamanoArchivoBytes ?? 0L },
-            { ConstantesProcesamientoLog.COLUMNA_NOMBRE_ARCHIVO, evento.NombreArchivo ?? na }
+            { ConstantesProcesamientoLog.COLUMNA_PERFIL, evento.Perfil ?? na }
         };
+    }
+
+    /// <summary>
+    /// Persiste en Table Storage una entidad de auditoría ya construida; no hace nada si el puerto no está configurado.
+    /// </summary>
+    private async Task PersistAuditoriaEntityAsync(TableEntity entity)
+    {
+        if (_tableStorage == null)
+        {
+            return;
+        }
 
         await _tableStorage.UpsertEntityAsync(_tableName, entity);
+    }
+
+    /// <summary>
+    /// Persiste un evento de auditoría (reporte u otro) en la tabla unificada AuditoriaEventos.
+    /// </summary>
+    /// <param name="evento">Evento de reporte con servicio origen, usuario, tipo de reporte y detalles.</param>
+    /// <returns>Tarea que finaliza cuando la entidad se ha insertado o actualizado; no hace nada si Table Storage no está configurado.</returns>
+    public async Task HandleAuditoriaReporteAsync(ReporteEvento evento)
+    {
+        var na = ConstantesProcesamientoLog.VALOR_POR_DEFECTO_NO_DISPONIBLE;
+        var entity = CreateAuditoriaBaseEntity(evento);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_TIPO_REPORTE, evento.TipoReporte ?? na);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_SUBREPORTE, evento.Subreporte ?? na);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_ACCION, evento.Accion ?? na);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_FILTROS_APLICADOS, evento.FiltrosAplicados ?? na);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_CANTIDAD_REGISTROS, evento.CantidadRegistros ?? 0);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_RESULTADO_OPERACION, evento.ResultadoOperacion ?? na);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_MENSAJE_DETALLE, evento.MensajeDetalle ?? na);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_TAMANO_ARCHIVO_BYTES, evento.TamanoArchivoBytes ?? 0L);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_NOMBRE_ARCHIVO, evento.NombreArchivo ?? na);
+
+        await PersistAuditoriaEntityAsync(entity);
     }
 
     /// <summary>
@@ -199,34 +219,39 @@ public class ProcesarLogUseCase
     /// <returns>Tarea que finaliza cuando la entidad se ha insertado o actualizado; no hace nada si Table Storage no está configurado.</returns>
     public async Task HandleAuditoriaCambioCriticoAsync(CambioCriticoEvento evento)
     {
-        if (_tableStorage == null)
-        {
-            return;
-        }
-
-        var rowKey = evento.CorrelacionId ?? Guid.NewGuid().ToString();
-        var partitionKey = $"{evento.ServicioOrigen}-{evento.FechaEvento:yyyyMM}";
         var na = ConstantesProcesamientoLog.VALOR_POR_DEFECTO_NO_DISPONIBLE;
+        var entity = CreateAuditoriaBaseEntity(evento);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_ENTIDAD, evento.Entidad);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_ID_ENTIDAD, evento.IdEntidad);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_ACCION, evento.Accion);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_VALORES_ANTES, evento.ValoresAntes ?? na);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_VALORES_DESPUES, evento.ValoresDespues ?? na);
 
-        var entity = new TableEntity(partitionKey, rowKey)
-        {
-            { ConstantesProcesamientoLog.COLUMNA_TIPO_REGISTRO, ConstantesProcesamientoLog.TIPO_REGISTRO_AUDITORIA },
-            { ConstantesProcesamientoLog.COLUMNA_TIPO_EVENTO, evento.TipoEvento },
-            { ConstantesProcesamientoLog.COLUMNA_SERVICIO_ORIGEN, evento.ServicioOrigen },
-            { ConstantesProcesamientoLog.COLUMNA_CORRELACION_ID, evento.CorrelacionId },
-            { ConstantesProcesamientoLog.COLUMNA_FECHA_EVENTO, evento.FechaEvento },
-            { ConstantesProcesamientoLog.COLUMNA_USUARIO, evento.Usuario ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_IP_CLIENTE, evento.IpCliente ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_ID_COMPANIA, evento.IdCompania?.ToString() ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_PERFIL, evento.Perfil ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_ENTIDAD, evento.Entidad },
-            { ConstantesProcesamientoLog.COLUMNA_ID_ENTIDAD, evento.IdEntidad },
-            { ConstantesProcesamientoLog.COLUMNA_ACCION, evento.Accion },
-            { ConstantesProcesamientoLog.COLUMNA_VALORES_ANTES, evento.ValoresAntes ?? na },
-            { ConstantesProcesamientoLog.COLUMNA_VALORES_DESPUES, evento.ValoresDespues ?? na }
-        };
+        await PersistAuditoriaEntityAsync(entity);
+    }
 
-        await _tableStorage.UpsertEntityAsync(_tableName, entity);
+    /// <summary>
+    /// Persiste un evento de auditoría de consumo de API externa en la tabla AuditoriaEventos.
+    /// </summary>
+    /// <param name="evento">Evento con nombre de API, URL, método, payloads, código HTTP y tiempos.</param>
+    /// <returns>Tarea que finaliza cuando la entidad se ha insertado o actualizado; no hace nada si Table Storage no está configurado.</returns>
+    public async Task HandleAuditoriaApiExternaAsync(ApiExternaEvento evento)
+    {
+        var na = ConstantesProcesamientoLog.VALOR_POR_DEFECTO_NO_DISPONIBLE;
+        var tiempoMs = (long)(evento.FechaHoraResponse - evento.FechaHoraRequest).TotalMilliseconds;
+        var entity = CreateAuditoriaBaseEntity(evento);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_NOMBRE_API_EXTERNA, evento.NombreApiExterna);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_URL_REQUEST, evento.UrlRequest);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_METODO_HTTP, evento.MetodoHttp);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_PAYLOAD_REQUEST, evento.PayloadRequest ?? na);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_PAYLOAD_RESPONSE, evento.PayloadResponse ?? na);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_RESULTADO_HTTP, evento.ResultadoHttp);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_FECHA_HORA_REQUEST, evento.FechaHoraRequest);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_FECHA_HORA_RESPONSE, evento.FechaHoraResponse);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_EXITO, evento.Exito);
+        entity.Add(ConstantesProcesamientoLog.COLUMNA_TIEMPO_RESPUESTA_MS, tiempoMs);
+
+        await PersistAuditoriaEntityAsync(entity);
     }
 }
 

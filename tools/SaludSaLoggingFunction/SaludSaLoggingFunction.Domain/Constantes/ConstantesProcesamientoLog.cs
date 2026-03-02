@@ -17,6 +17,19 @@ public static class ConstantesProcesamientoLog
     /// <summary>Valor de TipoRegistro para entradas de auditoría (reporte o cambio crítico).</summary>
     public const string TIPO_REGISTRO_AUDITORIA = "auditoria";
 
+    // --- Tipos de evento Event Grid (para estrategias de procesamiento) ---
+    /// <summary>Tipo de evento: log operacional.</summary>
+    public const string EVENT_TYPE_LOG_OPERACIONAL = "log.operacional";
+
+    /// <summary>Tipo de evento: auditoría de reporte.</summary>
+    public const string EVENT_TYPE_AUDITORIA_REPORTE = "auditoria.reporte";
+
+    /// <summary>Tipo de evento: auditoría de cambio crítico.</summary>
+    public const string EVENT_TYPE_AUDITORIA_CAMBIO_CRITICO = "auditoria.cambio.critico";
+
+    /// <summary>Tipo de evento: auditoría de API externa.</summary>
+    public const string EVENT_TYPE_AUDITORIA_API_EXTERNA = "auditoria.api.externa";
+
     // --- Nombres de columnas (Table Storage) ---
     /// <summary>Nombre de la columna que indica el tipo de registro (log / auditoria).</summary>
     public const string COLUMNA_TIPO_REGISTRO = "TipoRegistro";
@@ -98,6 +111,37 @@ public static class ConstantesProcesamientoLog
 
     /// <summary>Nombre de la columna de valores después (cambio crítico).</summary>
     public const string COLUMNA_VALORES_DESPUES = "ValoresDespues";
+
+    // --- Auditoría API externa ---
+    /// <summary>Nombre de la API externa consumida.</summary>
+    public const string COLUMNA_NOMBRE_API_EXTERNA = "NombreApiExterna";
+
+    /// <summary>URL del request.</summary>
+    public const string COLUMNA_URL_REQUEST = "UrlRequest";
+
+    /// <summary>Método HTTP del request.</summary>
+    public const string COLUMNA_METODO_HTTP = "MetodoHttp";
+
+    /// <summary>Payload del request.</summary>
+    public const string COLUMNA_PAYLOAD_REQUEST = "PayloadRequest";
+
+    /// <summary>Payload del response.</summary>
+    public const string COLUMNA_PAYLOAD_RESPONSE = "PayloadResponse";
+
+    /// <summary>Código HTTP del response.</summary>
+    public const string COLUMNA_RESULTADO_HTTP = "ResultadoHttp";
+
+    /// <summary>Fecha/hora del request.</summary>
+    public const string COLUMNA_FECHA_HORA_REQUEST = "FechaHoraRequest";
+
+    /// <summary>Fecha/hora del response.</summary>
+    public const string COLUMNA_FECHA_HORA_RESPONSE = "FechaHoraResponse";
+
+    /// <summary>Indica si la llamada fue exitosa.</summary>
+    public const string COLUMNA_EXITO = "Exito";
+
+    /// <summary>Tiempo de respuesta en milisegundos.</summary>
+    public const string COLUMNA_TIEMPO_RESPUESTA_MS = "TiempoRespuestaMs";
 
     // --- Niveles de log (para switch y persistencia) ---
     /// <summary>Nivel de log informativo.</summary>

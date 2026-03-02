@@ -6,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Logging;
+using SaludSa.LoggingFunction.Application.Ports;
+using SaludSa.LoggingFunction.Application.Strategies;
 using SaludSa.LoggingFunction.Application.UseCases;
 using SaludSa.LoggingFunction.Domain.Ports;
 using SaludSa.LoggingFunction.Infrastructure.Adapters;
@@ -71,16 +73,19 @@ var host = new HostBuilder()
             return new TableStorageAdapter(servicioKeyVault, storageSecretName, maxReintentos, delayMsReintentos, logger);
         });
         
-        // 4. Casos de uso
-        services.AddScoped<ProcesarLogUseCase>(sp =>
-        {
-            var telemetryClient = sp.GetRequiredService<TelemetryClient>();
-            var tableStorage = sp.GetService<ITableStoragePort>();
-            var logger = sp.GetRequiredService<ILogger<ProcesarLogUseCase>>();
-            return new ProcesarLogUseCase(telemetryClient, tableStorage, configuration, logger);
-        });
-        
-        // 5. Funciones
+        // 4. Caso de uso de log/auditoría (puerto IProcesarLogUseCase)
+        services.AddScoped<IProcesarLogUseCase, ProcesarLogUseCase>();
+
+        // 5. Estrategias por tipo de evento (puerto IProcesarEventoLogStrategy)
+        services.AddScoped<IProcesarEventoLogStrategy, LogOperacionalStrategy>();
+        services.AddScoped<IProcesarEventoLogStrategy, AuditoriaReporteStrategy>();
+        services.AddScoped<IProcesarEventoLogStrategy, AuditoriaCambioCriticoStrategy>();
+        services.AddScoped<IProcesarEventoLogStrategy, AuditoriaApiExternaStrategy>();
+
+        // 6. Caso de uso orquestador (puerto IProcesarEventoLogCasoDeUso)
+        services.AddScoped<IProcesarEventoLogCasoDeUso, ProcesarEventoLogCasoDeUso>();
+
+        // 7. Funciones (adaptador de entrada)
         services.AddScoped<FnLoggingProcesar>();
     })
     .Build();
