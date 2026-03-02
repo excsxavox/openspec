@@ -105,6 +105,12 @@ public class VentaRepositorio : IVentaRepositorio
                 venta.IdCatEstado = nuevoEstado;
             }
 
+            // Al marcar como COMPLETADO, registrar FechaVenta con la fecha/hora actual si aún no tiene valor
+            if (string.Equals(nuevoEstado, "COMPLETADO", StringComparison.OrdinalIgnoreCase) && !venta.FechaVenta.HasValue)
+            {
+                venta.FechaVenta = DateTime.UtcNow;
+            }
+
             // Actualizar IdContratoAffinity si se proporciona
             if (idContratoAffinity.HasValue)
             {

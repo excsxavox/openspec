@@ -241,7 +241,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             detallePlanId = datos.DetailPlanIdAffinity,
             tipoCuentaId = datos.DatosMetodoPago.TipoCuentaId,
             numeroCuenta = datos.DatosMetodoPago.NumeroCuenta,
-            aceptacionDigital = true,
+            aceptacionDigital = datos.AceptacionDigital,
             titular = titular
         };
     }
