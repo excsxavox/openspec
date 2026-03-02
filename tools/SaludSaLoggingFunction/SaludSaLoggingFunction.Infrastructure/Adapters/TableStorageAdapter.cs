@@ -103,6 +103,7 @@ public class TableStorageAdapter : ITableStoragePort
         }
     }
 
+    /// <inheritdoc />
     public async Task<bool> UpsertEntityAsync(string tableName, ITableEntity entity, CancellationToken cancellationToken = default)
     {
         var client = await ObtenerClienteAsync(cancellationToken).ConfigureAwait(false);

@@ -14,6 +14,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Persistencia;
 using SaludSa.Perfil.Api.Grpc;
 using Grpc.Net.Client;
 
@@ -67,14 +68,15 @@ public static class InyeccionDependencias
                 sqlOptions.MigrationsAssembly(typeof(UsuarioContextoDb).Assembly.FullName);
             });
 
-            // Agregar interceptor de auditoría automática para cambios críticos
-            var auditoria = sp.GetService<IAuditoriaPort>();
+            // Rellenar UsuarioCreacion/UsuarioModificacion desde el token en entidades EntidadAuditable
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
-            
+            options.AddInterceptors(new RellenarAuditoriaEntidadInterceptor(httpContextAccessor));
+
+            // Interceptor de auditoría automática para cambios críticos (Event Grid)
+            var auditoria = sp.GetService<IAuditoriaPort>();
             if (auditoria != null)
             {
-                options.AddInterceptors(
-                    new AuditoriaInterceptor(auditoria, httpContextAccessor, servicioOrigen));
+                options.AddInterceptors(new AuditoriaInterceptor(auditoria, httpContextAccessor, servicioOrigen));
             }
         });
 

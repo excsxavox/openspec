@@ -17,12 +17,22 @@ public class FnLoggingProcesar
     private readonly ILogger<FnLoggingProcesar> _logger;
     private readonly ProcesarLogUseCase _procesarLogUseCase;
 
+    /// <summary>
+    /// Inicializa la función de procesamiento de eventos de Event Grid.
+    /// </summary>
+    /// <param name="logger">Logger para trazas y errores.</param>
+    /// <param name="procesarLogUseCase">Caso de uso que envía a Application Insights y persiste en Table Storage.</param>
     public FnLoggingProcesar(ILogger<FnLoggingProcesar> logger, ProcesarLogUseCase procesarLogUseCase)
     {
         _logger = logger;
         _procesarLogUseCase = procesarLogUseCase;
     }
 
+    /// <summary>
+    /// Procesa un evento de Event Grid: deserializa según EventType (log.operacional, auditoria.reporte, auditoria.cambio.critico) y delega en el caso de uso.
+    /// </summary>
+    /// <param name="eventGridEvent">Evento recibido de Event Grid.</param>
+    /// <returns>Tarea que finaliza cuando el evento se ha procesado o ignorado.</returns>
     [Function("FnLoggingProcesar")]
     public async Task Run([EventGridTrigger] EventGridEvent eventGridEvent)
     {
@@ -64,6 +74,25 @@ public class FnLoggingProcesar
                 if (logEvent.FechaEvento == default)
                     logEvent.FechaEvento = eventGridEvent.EventTime.UtcDateTime;
                 await _procesarLogUseCase.HandleAsync(logEvent);
+                return;
+            }
+
+            if (string.Equals(eventGridEvent.EventType, "auditoria.cambio.critico", StringComparison.OrdinalIgnoreCase))
+            {
+                var cambioEvent = eventGridEvent.Data.ToObjectFromJson<CambioCriticoEvento>(jsonOptions);
+                if (cambioEvent == null)
+                {
+                    if (_logger.IsEnabled(LogLevel.Information))
+                    {
+                        _logger.LogInformation("No se pudo deserializar auditoria.cambio.critico, se ignora. EventId={EventId}", eventGridEvent.Id);
+                    }
+                    return;
+                }
+                if (string.IsNullOrEmpty(cambioEvent.CorrelacionId))
+                    cambioEvent.CorrelacionId = eventGridEvent.Id;
+                if (cambioEvent.FechaEvento == default)
+                    cambioEvent.FechaEvento = eventGridEvent.EventTime.UtcDateTime;
+                await _procesarLogUseCase.HandleAuditoriaCambioCriticoAsync(cambioEvent);
                 return;
             }
 

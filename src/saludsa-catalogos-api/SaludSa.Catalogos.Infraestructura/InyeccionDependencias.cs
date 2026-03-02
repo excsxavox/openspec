@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Catalogos.Infraestructura.Adaptadores;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.Catalogos.Infraestructura.Mapping;
 using SaludSa.Catalogos.Infraestructura.Servicios;
 using SaludSa.Catalogos.Infraestructura.Persistencia;
@@ -11,6 +13,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Infraestructura.Clientes;
+using SaludSa.Compartido.Infraestructura.Persistencia;
 using SaludSa.Compartido.Logging.KeyVault;
 using StackExchange.Redis;
 
@@ -68,6 +71,15 @@ public static class InyeccionDependencias
                     maxRetryCount: 3,
                     maxRetryDelay: TimeSpan.FromSeconds(5),
                     errorNumbersToAdd: null));
+
+            var servicioOrigen = configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Catalogos.Api";
+            var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+            options.AddInterceptors(new RellenarAuditoriaEntidadInterceptor(httpContextAccessor));
+            var auditoria = sp.GetService<IAuditoriaPort>();
+            if (auditoria != null)
+            {
+                options.AddInterceptors(new AuditoriaInterceptor(auditoria, httpContextAccessor, servicioOrigen));
+            }
         });
 
         // Repositorios
