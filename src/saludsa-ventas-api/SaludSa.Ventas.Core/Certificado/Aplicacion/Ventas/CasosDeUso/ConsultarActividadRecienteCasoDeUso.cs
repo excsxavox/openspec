@@ -1,4 +1,3 @@
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
@@ -13,17 +12,14 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class ConsultarActividadRecienteCasoDeUso : IConsultarActividadRecienteCasoDeUso
 {
     private readonly IVentaRepositorio _repositorio;
-    private readonly ILoggerPort _loggerEventGrid;
 
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ConsultarActividadRecienteCasoDeUso"/>.
     /// </summary>
-    public ConsultarActividadRecienteCasoDeUso(
-        IVentaRepositorio repositorio,
-        ILoggerPort loggerEventGrid)
+    /// <param name="repositorio">Repositorio de ventas.</param>
+    public ConsultarActividadRecienteCasoDeUso(IVentaRepositorio repositorio)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <inheritdoc />
