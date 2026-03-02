@@ -257,6 +257,7 @@ public class FichaClienteControladorPruebasUnitarias
             idCliente: null,
             incluirOpcionesSelects: true,
             idSponsor: null,
+            idVenta: null,
             CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
@@ -281,11 +282,13 @@ public class FichaClienteControladorPruebasUnitarias
             .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ConsultarDatosClientePorSponsorResponse());
 
+        var idSponsor = Guid.NewGuid();
         var resultado = await _controlador.ObtenerInfoCliente(
             numeroIdentificacion: null,
             idCliente,
             incluirOpcionesSelects: true,
-            idSponsor: null,
+            idSponsor,
+            idVenta: null,
             CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
@@ -345,8 +348,9 @@ public class FichaClienteControladorPruebasUnitarias
     }
 
     [Fact]
-    public async Task ObtenerDatosClientePorSponsor_SinParametros_DeberiaUsarIdSponsorPorDefectoYRetornarOk()
+    public async Task ObtenerDatosClientePorSponsor_ConIdSponsorSinNumeroIdentificacion_DeberiaRetornarOk()
     {
+        var idSponsor = Guid.NewGuid();
         var respuesta = new ConsultarDatosClientePorSponsorResponse();
         _mockConsultarDatosClientePorSponsor
             .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()))
@@ -354,13 +358,13 @@ public class FichaClienteControladorPruebasUnitarias
 
         var resultado = await _controlador.ObtenerDatosClientePorSponsor(
             numeroIdentificacion: null,
-            idSponsor: null,
+            idSponsor,
             CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
         Assert.NotNull(ok.Value);
         _mockConsultarDatosClientePorSponsor.Verify(
-            x => x.EjecutarAsync(It.IsAny<ConsultarDatosClientePorSponsorRequest>(), It.IsAny<CancellationToken>()),
+            x => x.EjecutarAsync(It.Is<ConsultarDatosClientePorSponsorRequest>(r => r.IdSponsor == idSponsor), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -512,6 +516,7 @@ public class FichaClienteControladorPruebasUnitarias
     public async Task ObtenerInfoCliente_ConNumeroIdentificacion_DeberiaRetornarOk()
     {
         var numeroIdentificacion = "1234567890";
+        var idSponsor = Guid.NewGuid();
         var respuesta = new ConsultarInfoClienteResponse();
         _mockConsultarInfoCliente
             .Setup(x => x.EjecutarAsync(It.IsAny<ConsultarInfoClienteRequest>(), It.IsAny<CancellationToken>()))
@@ -527,7 +532,8 @@ public class FichaClienteControladorPruebasUnitarias
             numeroIdentificacion,
             idCliente: null,
             incluirOpcionesSelects: true,
-            idSponsor: null,
+            idSponsor,
+            idVenta: null,
             CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(resultado);
@@ -549,7 +555,8 @@ public class FichaClienteControladorPruebasUnitarias
             "1234567890",
             idCliente: null,
             incluirOpcionesSelects: true,
-            idSponsor: null,
+            idSponsor: Guid.NewGuid(),
+            idVenta: null,
             CancellationToken.None);
 
         var objectResult = Assert.IsType<ObjectResult>(resultado);
