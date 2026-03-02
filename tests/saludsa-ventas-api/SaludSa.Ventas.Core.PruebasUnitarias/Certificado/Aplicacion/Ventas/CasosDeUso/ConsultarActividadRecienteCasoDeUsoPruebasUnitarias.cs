@@ -1,5 +1,4 @@
 using Moq;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -13,32 +12,20 @@ namespace SaludSa.Ventas.Core.PruebasUnitarias.Certificado.Aplicacion.Ventas.Cas
 public class ConsultarActividadRecienteCasoDeUsoPruebasUnitarias
 {
     private readonly Mock<IVentaRepositorio> _mockRepositorio;
-    private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ConsultarActividadRecienteCasoDeUso _casoDeUso;
 
     public ConsultarActividadRecienteCasoDeUsoPruebasUnitarias()
     {
         _mockRepositorio = new Mock<IVentaRepositorio>();
-        _mockLogger = new Mock<ILoggerPort>();
-        _casoDeUso = new ConsultarActividadRecienteCasoDeUso(
-            _mockRepositorio.Object,
-            _mockLogger.Object);
+        _casoDeUso = new ConsultarActividadRecienteCasoDeUso(_mockRepositorio.Object);
     }
 
     [Fact]
     public void Constructor_ConRepositorioNull_DeberiaLanzarArgumentNullException()
     {
         var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarActividadRecienteCasoDeUso(null!, _mockLogger.Object));
+            new ConsultarActividadRecienteCasoDeUso(null!));
         Assert.Equal("repositorio", ex.ParamName);
-    }
-
-    [Fact]
-    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
-    {
-        var ex = Assert.Throws<ArgumentNullException>(() =>
-            new ConsultarActividadRecienteCasoDeUso(_mockRepositorio.Object, null!));
-        Assert.Equal("loggerEventGrid", ex.ParamName);
     }
 
     [Fact]
