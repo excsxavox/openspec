@@ -42,7 +42,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
         Guid idUsuario,
         CancellationToken cancellationToken = default)
     {
-        Console.WriteLine($"[ContextoZona] EjecutarAsync idUsuario={idUsuario}");
         var ignorarZonificacion = await ObtenerIgnorarZonificacionAsync(idUsuario, cancellationToken);
 
         if (idUsuario == Guid.Empty)
@@ -51,7 +50,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
         }
 
         var (idZona, esUltimoNivel) = await ObtenerZonaUltimoNivelDesdeLugaresActivosAsync(idUsuario, cancellationToken);
-        Console.WriteLine($"[ContextoZona] EjecutarAsync resultado idZona={idZona}, esUltimoNivel={esUltimoNivel}");
         if (!idZona.HasValue)
         {
             return CrearContextoVacio(ignorarZonificacion);
@@ -74,11 +72,9 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
         CancellationToken cancellationToken)
     {
         var lugaresActivos = await _usuarioLugarRepositorio.ObtenerPorUsuarioSoloActivosAsync(idUsuario, cancellationToken);
-        Console.WriteLine($"[ContextoZona] idUsuario={idUsuario}, lugaresActivos count={lugaresActivos?.Count ?? 0}");
 
         if (lugaresActivos == null || lugaresActivos.Count == 0)
         {
-            Console.WriteLine("[ContextoZona] Sin lugares activos, retorno (null, true)");
             return (null, true);
         }
 
@@ -88,7 +84,6 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
         foreach (var usuarioLugar in lugaresActivos)
         {
             var lugar = await _lugarRepositorio.ObtenerPorIdAsync(usuarioLugar.IdLugar, cancellationToken);
-            Console.WriteLine($"[ContextoZona] UsuarioLugar IdLugar={usuarioLugar.IdLugar}, Lugar={(lugar != null ? "OK" : "NULL")}, Lugar.IdZona={(lugar?.IdZona ?? Guid.Empty)}");
 
             if (lugar == null)
             {
@@ -96,11 +91,9 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
             }
 
             var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(lugar.IdZona, cancellationToken);
-            Console.WriteLine($"[ContextoZona] Zona IdZona={lugar.IdZona}, Zona={(zona != null ? "OK" : "NULL")}, Nivel={zona?.Nivel ?? -1}, Activo={zona?.Activo}");
 
             if (zona == null || !zona.Activo)
             {
-                Console.WriteLine("[ContextoZona] Zona null o inactiva, skip");
                 continue;
             }
 
@@ -108,25 +101,16 @@ public class ObtenerContextoZonaUsuarioCasoDeUso : IObtenerContextoZonaUsuarioCa
             {
                 nivelMaximo = zona.Nivel;
                 idZonaSeleccionada = lugar.IdZona;
-                Console.WriteLine($"[ContextoZona] Nueva zona seleccionada: IdZona={lugar.IdZona}, Nivel={zona.Nivel} (nivelMaximo={nivelMaximo})");
-            }
-            else
-            {
-                Console.WriteLine($"[ContextoZona] Zona no supera nivelMaximo: Nivel={zona.Nivel}, nivelMaximo={nivelMaximo}, no se actualiza");
             }
         }
 
-        Console.WriteLine($"[ContextoZona] Resultado: idZonaSeleccionada={idZonaSeleccionada}, nivelMaximo={nivelMaximo}");
-
         if (!idZonaSeleccionada.HasValue)
         {
-            Console.WriteLine("[ContextoZona] idZonaSeleccionada null, retorno (null, true)");
             return (null, true);
         }
 
         var hijos = await _jerarquiaZonaRepositorio.ObtenerHijosAsync(idZonaSeleccionada.Value, cancellationToken);
         var esUltimoNivel = hijos == null || hijos.Count == 0;
-        Console.WriteLine($"[ContextoZona] Hijos de {idZonaSeleccionada}: count={hijos?.Count ?? 0}, esUltimoNivel={esUltimoNivel}");
         return (idZonaSeleccionada, esUltimoNivel);
     }
 
