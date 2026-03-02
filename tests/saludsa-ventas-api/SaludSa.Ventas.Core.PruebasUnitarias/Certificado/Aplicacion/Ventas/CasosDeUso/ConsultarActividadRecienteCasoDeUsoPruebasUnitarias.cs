@@ -144,12 +144,13 @@ public class ConsultarActividadRecienteCasoDeUsoPruebasUnitarias
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Error de prueba"));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _casoDeUso.EjecutarAsync(request));
+        Assert.Equal("Error de prueba", ex.Message);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConEstadoCompletado_DeberiaMapearIdCatEstadoYPeriodicidadCorrectamente()
+    public async Task EjecutarAsync_ConVenta_DeberiaMapearActividadRecienteCorrectamente()
     {
         var request = new ConsultarActividadRecienteRequest
         {
@@ -157,10 +158,12 @@ public class ConsultarActividadRecienteCasoDeUsoPruebasUnitarias
             Limite = 5
         };
 
+        var idVenta = Guid.NewGuid();
+        var idCompania = Guid.NewGuid();
         var ventaEstado = new Venta
         {
-            IdVentas = Guid.NewGuid(),
-            IdCompania = Guid.NewGuid(),
+            IdVentas = idVenta,
+            IdCompania = idCompania,
             IdClienteTipoTitular = Guid.NewGuid(),
             IdVendedor = Guid.NewGuid(),
             IdProducto = 1,
@@ -184,7 +187,10 @@ public class ConsultarActividadRecienteCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.Single(resultado.Actividades);
+        Assert.Equal(idVenta, resultado.Actividades[0].IdVenta);
         Assert.Equal("COMPLETADO", resultado.Actividades[0].IdCatEstado);
         Assert.Equal("MENSUAL", resultado.Actividades[0].IdCatPeriodicidadPago);
+        Assert.Equal(1, resultado.Actividades[0].IdPlan);
+        Assert.Equal(idCompania, resultado.Actividades[0].IdCompania);
     }
 }
