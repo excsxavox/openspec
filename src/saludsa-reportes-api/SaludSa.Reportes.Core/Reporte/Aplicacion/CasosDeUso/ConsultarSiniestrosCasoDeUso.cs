@@ -47,9 +47,24 @@ public class ConsultarSiniestrosCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        // Validar y convertir fechas usando helper compartido (solo para validación)
-        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
-        (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+        // Validar que las fechas sean obligatorias solo si no se ingresa Titular
+        bool tieneFiltroTitular = !string.IsNullOrWhiteSpace(request.IdentificacionTitular) ||
+                                  !string.IsNullOrWhiteSpace(request.NombreTitular);
+
+        if (!tieneFiltroTitular)
+        {
+            FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request.FechaHasta));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.FechaHasta))
+        {
+            (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta!);
+        }
+        else if (!string.IsNullOrWhiteSpace(request.FechaDesde))
+        {
+            // Si envían Desde sin Hasta, se requiere Hasta
+            FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request.FechaHasta));
+        }
 
         // Validar IdentificacionTitular (si se proporciona)
         ValidarIdentificacionTitular(request.IdentificacionTitular);

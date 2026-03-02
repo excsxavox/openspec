@@ -1,42 +1,14 @@
-using System.Collections.Generic;
+using SaludSa.Ventas.Core.Certificado.Dominio.Entidades;
 
-namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 /// <summary>
-/// Response con la actividad reciente
+/// Respuesta de la consulta de actividad reciente del cliente.
 /// </summary>
 public record ConsultarActividadRecienteResponse
 {
-    public List<ActividadRecienteDto> Actividades { get; init; } = new();
-}
-
-/// <summary>
-/// DTO que representa una actividad reciente
-/// </summary>
-public record ActividadRecienteDto
-{
     /// <summary>
-    /// Fecha formateada (ej: "Enero 12, 2026")
+    /// Lista de actividades recientes del cliente.
     /// </summary>
-    public string Fecha { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Hora formateada (ej: "10:00 AM")
-    /// </summary>
-    public string Hora { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Título de la actividad (ej: "Pago mensual - Plan Oro Plus")
-    /// </summary>
-    public string Titulo { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Nombre del sponsor/empresa
-    /// </summary>
-    public string Sponsor { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Estado de la actividad (ej: "Completado", "Pendiente")
-    /// </summary>
-    public string Estado { get; init; } = string.Empty;
+    public IReadOnlyList<ActividadReciente> Actividades { get; init; } = Array.Empty<ActividadReciente>();
 }

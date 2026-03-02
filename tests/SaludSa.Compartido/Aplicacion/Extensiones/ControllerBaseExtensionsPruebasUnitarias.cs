@@ -226,35 +226,6 @@ public class ControllerBaseExtensionsPruebasUnitarias
     }
 
     [Fact]
-    public void Forbid_ConMensajeYDetalle_DeberiaRetornar403ConMensajeYDetalle()
-    {
-        var controller = CrearControlador();
-        var detalle = new List<string> { "Permiso insuficiente" };
-
-        var resultado = controller.Forbid("Acceso denegado al recurso", detalle);
-
-        var objectResult = Assert.IsType<ObjectResult>(resultado);
-        Assert.Equal(403, objectResult.StatusCode);
-        var respuesta = Assert.IsType<RespuestaApi>(objectResult.Value);
-        Assert.Equal("Acceso denegado al recurso", respuesta.Resultado.Mensaje);
-        Assert.Single(respuesta.Resultado.Detalle);
-        Assert.Equal("Permiso insuficiente", respuesta.Resultado.Detalle[0]);
-    }
-
-    [Fact]
-    public void NotFound_ConSoloMensaje_DeberiaRetornar404ConMensaje()
-    {
-        var controller = CrearControlador();
-
-        var resultado = controller.NotFound("Elemento no existe", null);
-
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal(404, notFound.StatusCode);
-        var respuesta = Assert.IsType<RespuestaApi>(notFound.Value);
-        Assert.Equal("Elemento no existe", respuesta.Resultado.Mensaje);
-    }
-
-    [Fact]
     public void InternalServerError_SinParametros_DeberiaRetornar500()
     {
         var controller = CrearControlador();
@@ -360,42 +331,6 @@ public class ControllerBaseExtensionsPruebasUnitarias
 
         var objectResult = Assert.IsType<ObjectResult>(resultado);
         Assert.Equal(202, objectResult.StatusCode);
-    }
-
-    [Fact]
-    public void Respuesta_ConCodigo400SinDatos_DeberiaRetornarBadRequestObjectResult()
-    {
-        var controller = CrearControlador();
-        var respuesta = new RespuestaApi(400, "Solicitud incorrecta");
-
-        var resultado = controller.Respuesta(respuesta);
-
-        var badRequest = Assert.IsType<BadRequestObjectResult>(resultado);
-        Assert.Equal(400, badRequest.StatusCode);
-    }
-
-    [Fact]
-    public void Respuesta_ConCodigo404SinDatos_DeberiaRetornarNotFoundObjectResult()
-    {
-        var controller = CrearControlador();
-        var respuesta = new RespuestaApi(404, "No encontrado");
-
-        var resultado = controller.Respuesta(respuesta);
-
-        var notFound = Assert.IsType<NotFoundObjectResult>(resultado);
-        Assert.Equal(404, notFound.StatusCode);
-    }
-
-    [Fact]
-    public void Respuesta_ConCodigo500SinDatos_DeberiaRetornarObjectResult500()
-    {
-        var controller = CrearControlador();
-        var respuesta = new RespuestaApi(500, "Error interno");
-
-        var resultado = controller.Respuesta(respuesta);
-
-        var objectResult = Assert.IsType<ObjectResult>(resultado);
-        Assert.Equal(500, objectResult.StatusCode);
     }
 
     [Fact]

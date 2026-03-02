@@ -155,7 +155,10 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
-    
+
+    // Evitar conflicto de schemaId cuando existen varios tipos con el mismo nombre (ej. ZonificacionVentaDto en distintos namespaces)
+    c.CustomSchemaIds(type => type.FullName?.Replace("+", ".") ?? type.Name);
+
     // Configurar autenticación JWT Bearer en Swagger
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
@@ -227,14 +230,7 @@ app.UseRouting();
 app.UseAutenticacionJwt();
 
 // Middleware de autorización de permisos
-app.UseAutorizacionPermisos(options =>
-{
-    // Agregar ruta pública para testing (solo en desarrollo)
-    if (app.Environment.IsDevelopment())
-    {
-        options.RutasPublicas.Add("/api/ventas/v1/clientes/buscar");
-    }
-});
+app.UseAutorizacionPermisos(_ => { });
 
 // Middleware de autenticación de ASP.NET Core (requerido para [Authorize])
 app.UseAuthentication();
@@ -243,11 +239,6 @@ app.UseAuthorization();
 
 // Mapear servicios gRPC (antes de MapControllers)
 app.MapGrpcService<SaludSa.Ventas.Api.Grpc.DigitalizacionServicioGrpc>();
-
-if (app.Environment.IsDevelopment())
-{
-    app.MapGrpcReflectionService();
-}
 
 app.MapControllers();
 

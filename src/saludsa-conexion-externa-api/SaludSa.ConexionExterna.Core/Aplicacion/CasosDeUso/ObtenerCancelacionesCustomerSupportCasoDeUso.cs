@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Infraestructura.Clientes;
-using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.ConexionExterna.Core.Aplicacion;
 using SaludSa.ConexionExterna.Core.Aplicacion.Contratos;
 using SaludSa.ConexionExterna.Core.Aplicacion.Puertos;
@@ -14,18 +13,12 @@ namespace SaludSa.ConexionExterna.Core.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacionesCustomerSupportCasoDeUso
 {
-    private const string CLAVE_LOG_CLIENT_ID = "ClientId";
-    private const string CLAVE_LOG_MENSAJE = "Mensaje";
-    private const string CLAVE_LOG_STATUS_CODE = "StatusCode";
-    private const string CLAVE_LOG_STATUS = "Status";
-
     /// <summary>Path y query de cancelaciones (se concatena a la BaseUrl obtenida de Key Vault).</summary>
     private const string RUTA_CANCELACIONES = "api/CustomerSupport/cancellation";
 
     private readonly IClienteHttpExterno _clienteHttpExterno;
     private readonly IOptions<CustomerSupportClienteOptions> _opcionesCustomerSupport;
     private readonly IAffinityClientePort _affinityCliente;
-    private readonly ILoggerPort _logger;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -39,13 +32,11 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
     public ObtenerCancelacionesCustomerSupportCasoDeUso(
         IClienteHttpExterno clienteHttpExterno,
         IOptions<CustomerSupportClienteOptions> opcionesCustomerSupport,
-        IAffinityClientePort affinityCliente,
-        ILoggerPort logger)
+        IAffinityClientePort affinityCliente)
     {
         _clienteHttpExterno = clienteHttpExterno ?? throw new ArgumentNullException(nameof(clienteHttpExterno));
         _opcionesCustomerSupport = opcionesCustomerSupport ?? throw new ArgumentNullException(nameof(opcionesCustomerSupport));
         _affinityCliente = affinityCliente ?? throw new ArgumentNullException(nameof(affinityCliente));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -60,12 +51,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
     {
         if (string.IsNullOrWhiteSpace(clientId))
         {
-            _logger.Warning(
-                "Se intentó consultar cancelaciones con client_id vacío",
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_CLIENT_ID, "null o vacío" }
-                });
             return new List<CancelacionCustomerSupportDto>();
         }
 
@@ -80,7 +65,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
 
         try
         {
-            // Obtener el token de Affinity antes de hacer la petición
             string token;
             try
             {
@@ -88,15 +72,9 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
             }
             catch (Exception authEx)
             {
-                _logger.Error(
-                    "Error al autenticar con Affinity para obtener cancelaciones",
-                    authEx,
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId },
-                        { CLAVE_LOG_MENSAJE, authEx.Message }
-                    });
-                return new List<CancelacionCustomerSupportDto>();
+                throw new InvalidOperationException(
+                    "Error al autenticar con Affinity para obtener cancelaciones.",
+                    authEx);
             }
 
             var baseNormalizada = ConstruccionLlamadaExterna.NormalizarBaseUrl(baseUrl);
@@ -108,12 +86,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
             // Validar código de estado
             if (respuesta.CodigoEstado == 404)
             {
-                _logger.Info(
-                    "No se encontraron cancelaciones para el cliente",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId }
-                    });
                 return new List<CancelacionCustomerSupportDto>();
             }
 
@@ -122,14 +94,6 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
 
             if (respuesta.CodigoEstado < 200 || respuesta.CodigoEstado >= 300)
             {
-                _logger.Warning(
-                    "Error al consultar cancelaciones desde CustomerSupport",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId },
-                        { CLAVE_LOG_STATUS_CODE, respuesta.CodigoEstado.ToString() },
-                        { CLAVE_LOG_MENSAJE, contenidoString }
-                    });
                 return new List<CancelacionCustomerSupportDto>();
             }
 
@@ -140,27 +104,11 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
             // Validar que la respuesta sea exitosa
             if (respuestaWrapper == null)
             {
-                _logger.Warning(
-                    "Respuesta nula al consultar cancelaciones desde CustomerSupport",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId }
-                    });
                 return new List<CancelacionCustomerSupportDto>();
             }
 
-            // Si status es false, loguear el error y retornar lista vacía
             if (!respuestaWrapper.Status)
             {
-                var errorMessage = respuestaWrapper.Error?.Message ?? respuestaWrapper.Message ?? "Error desconocido";
-                _logger.Warning(
-                    "CustomerSupport retornó status false al consultar cancelaciones",
-                    new Dictionary<string, string>
-                    {
-                        { CLAVE_LOG_CLIENT_ID, clientId },
-                        { CLAVE_LOG_STATUS, respuestaWrapper.Status.ToString() },
-                        { CLAVE_LOG_MENSAJE, errorMessage }
-                    });
                 return new List<CancelacionCustomerSupportDto>();
             }
 
@@ -169,27 +117,15 @@ public class ObtenerCancelacionesCustomerSupportCasoDeUso : IObtenerCancelacione
         }
         catch (JsonException ex)
         {
-            _logger.Error(
-                "Error al deserializar respuesta de cancelaciones desde CustomerSupport",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_CLIENT_ID, clientId },
-                    { CLAVE_LOG_MENSAJE, ex.Message }
-                });
-            return new List<CancelacionCustomerSupportDto>();
+            throw new InvalidOperationException(
+                "Error al deserializar respuesta de cancelaciones desde CustomerSupport.",
+                ex);
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                "Error inesperado al consultar cancelaciones desde CustomerSupport",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { CLAVE_LOG_CLIENT_ID, clientId },
-                    { CLAVE_LOG_MENSAJE, ex.Message }
-                });
-            return new List<CancelacionCustomerSupportDto>();
+            throw new InvalidOperationException(
+                "Error inesperado al consultar cancelaciones desde CustomerSupport.",
+                ex);
         }
     }
 }

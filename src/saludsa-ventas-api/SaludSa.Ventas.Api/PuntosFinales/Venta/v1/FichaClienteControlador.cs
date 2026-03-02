@@ -6,7 +6,6 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
@@ -28,11 +27,7 @@ public class FichaClienteControlador : ControllerBase
     private const string MensajeIdClienteRequerido = "El idCliente es requerido";
 
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IConsultarActividadRecienteCasoDeUso _consultarActividadRecienteCasoDeUso;
-    private readonly IConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
-    private readonly IConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
-    private readonly IConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
-    private readonly IConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
+    private readonly IDependenciasFichaClienteCasosDeUso _casosDeUso;
     private readonly IDependenciasServiciosCustomerSupportFichaCliente _serviciosCustomerSupport;
 
     /// <summary>
@@ -40,19 +35,11 @@ public class FichaClienteControlador : ControllerBase
     /// </summary>
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
-        IConsultarActividadRecienteCasoDeUso consultarActividadRecienteCasoDeUso,
-        IConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
-        IConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
-        IConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
-        IConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso,
+        IDependenciasFichaClienteCasosDeUso casosDeUso,
         IDependenciasServiciosCustomerSupportFichaCliente serviciosCustomerSupport)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _consultarActividadRecienteCasoDeUso = consultarActividadRecienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarActividadRecienteCasoDeUso));
-        _consultarDatosClientePorSponsorCasoDeUso = consultarDatosClientePorSponsorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDatosClientePorSponsorCasoDeUso));
-        _consultarProductosClienteCasoDeUso = consultarProductosClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarProductosClienteCasoDeUso));
-        _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
-        _consultarClientesListadoCasoDeUso = consultarClientesListadoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarClientesListadoCasoDeUso));
+        _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _serviciosCustomerSupport = serviciosCustomerSupport ?? throw new ArgumentNullException(nameof(serviciosCustomerSupport));
     }
 
@@ -95,7 +82,7 @@ public class FichaClienteControlador : ControllerBase
                 IdCliente = idCliente,
                 Limite = limite
             };
-            var respuesta = await _consultarActividadRecienteCasoDeUso.EjecutarAsync(request, cancellationToken);
+            var respuesta = await _casosDeUso.ConsultarActividadReciente.EjecutarAsync(request, cancellationToken);
             return this.Ok(respuesta, "Actividad reciente obtenida exitosamente");
         }
         catch (Exception ex)
@@ -162,7 +149,7 @@ public class FichaClienteControlador : ControllerBase
                 NumeroIdentificacion = numeroIdentificacion,
                 IdSponsor = idSponsor
             };
-            var respuesta = await _consultarDatosClientePorSponsorCasoDeUso.EjecutarAsync(request, cancellationToken);
+            var respuesta = await _casosDeUso.ConsultarDatosClientePorSponsor.EjecutarAsync(request, cancellationToken);
             return this.Ok(respuesta, "Datos del cliente por sponsor obtenidos exitosamente");
         }
         catch (Exception ex)
@@ -219,7 +206,7 @@ public class FichaClienteControlador : ControllerBase
             };
             // Ejecutar consulta con cache (el cache se maneja automáticamente en el caso de uso)
             // El cache evita saturación de consultas a BD y servicios externos
-            var respuesta = await _consultarProductosClienteCasoDeUso.EjecutarAsync(request, cancellationToken);
+            var respuesta = await _casosDeUso.ConsultarProductosCliente.EjecutarAsync(request, cancellationToken);
             return this.Ok(respuesta, "Productos del cliente obtenidos exitosamente");
         }
         catch (Exception ex)
@@ -235,6 +222,53 @@ public class FichaClienteControlador : ControllerBase
                 });
 
             return this.ErrorDesdeExcepcion(ex, "Error al obtener productos del cliente");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene pagos e instalmentos por IdContratoAffinity (consulta a API externa).
+    /// </summary>
+    /// <param name="idContratoAffinity">ID del contrato en Affinity (requerido).</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <returns>Pagos e instalmentos del contrato; Pagos puede ser null si no hay datos o hay error.</returns>
+    [HttpGet("pagos")]
+    [ProducesResponseType(typeof(RespuestaApi<ConsultarPagosInstalmentosResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerPagosInstalmentos(
+        [FromQuery] long? idContratoAffinity = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (!idContratoAffinity.HasValue || idContratoAffinity.Value <= 0)
+            {
+                return this.BadRequest("El parámetro idContratoAffinity es requerido y debe ser un número mayor a 0.");
+            }
+
+            _loggerEventGrid.Info(
+                "Consulta de pagos e instalmentos por IdContratoAffinity",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogAccion, "ObtenerPagosInstalmentos" },
+                    { "IdContratoAffinity", idContratoAffinity.Value.ToString() }
+                });
+
+            var request = new ConsultarPagosInstalmentosRequest(idContratoAffinity.Value);
+            var respuesta = await _casosDeUso.ConsultarPagosInstalmentos.EjecutarAsync(request, cancellationToken);
+            return this.Ok(respuesta, "Pagos e instalmentos obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener pagos e instalmentos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdContratoAffinity", idContratoAffinity?.ToString() ?? "null" },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener pagos e instalmentos");
         }
     }
 
@@ -283,7 +317,7 @@ public class FichaClienteControlador : ControllerBase
                 IdSponsor = idSponsor
             };
 
-            var respuesta = await _consultarInfoClienteCasoDeUso.EjecutarAsync(request, cancellationToken);
+            var respuesta = await _casosDeUso.ConsultarInfoCliente.EjecutarAsync(request, cancellationToken);
 
             // Sponsors se construyen aquí para evitar dependencia circular (ConsultarProductosClienteCasoDeUso -> ConsultarInfoClienteCasoDeUso)
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
@@ -332,7 +366,7 @@ public class FichaClienteControlador : ControllerBase
                 SoloActivos = false
             };
 
-            var productosResponse = await _consultarProductosClienteCasoDeUso.EjecutarAsync(productosRequest, cancellationToken);
+            var productosResponse = await _casosDeUso.ConsultarProductosCliente.EjecutarAsync(productosRequest, cancellationToken);
 
             var datosPorSponsorRequest = new ConsultarDatosClientePorSponsorRequest
             {
@@ -340,7 +374,7 @@ public class FichaClienteControlador : ControllerBase
                 IdSponsor = idSponsorFiltro
             };
 
-            var datosPorSponsorResponse = await _consultarDatosClientePorSponsorCasoDeUso.EjecutarAsync(datosPorSponsorRequest, cancellationToken);
+            var datosPorSponsorResponse = await _casosDeUso.ConsultarDatosClientePorSponsor.EjecutarAsync(datosPorSponsorRequest, cancellationToken);
 
             var sponsorsDict = datosPorSponsorResponse.Sponsors
                 .ToDictionary(
@@ -568,7 +602,7 @@ public class FichaClienteControlador : ControllerBase
                 Busqueda = request.Busqueda
             };
 
-            var respuesta = await _consultarClientesListadoCasoDeUso.EjecutarAsync(requestNormalizado, cancellationToken);
+            var respuesta = await _casosDeUso.ConsultarClientesListado.EjecutarAsync(requestNormalizado, cancellationToken);
 
             return this.OkPaginado(
                 respuesta.Clientes,

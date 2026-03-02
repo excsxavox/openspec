@@ -1,4 +1,4 @@
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Dtos.ConsultarActividadReciente;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 
@@ -8,7 +8,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 public interface IConsultarActividadRecienteCasoDeUso
 {
     /// <summary>
-    /// Ejecuta la consulta de actividad reciente.
+    /// Ejecuta la consulta de actividad reciente del cliente.
     /// </summary>
     /// <param name="request">Request con idCliente y límite.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>

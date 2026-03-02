@@ -183,64 +183,16 @@ public record PagosInstalmentosAffinityRespuesta
 public record ProductoRequerimientoAffinityDto
 {
     /// <summary>
-    /// ID del producto
-    /// </summary>
-    [JsonPropertyName("product_id")]
-    public int ProductId { get; init; }
-
-    /// <summary>
     /// Nombre del producto
     /// </summary>
     [JsonPropertyName("product_name")]
     public string ProductName { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del grupo de producto
-    /// </summary>
-    [JsonPropertyName("product_group_id")]
-    public int ProductGroupId { get; init; }
-
-    /// <summary>
-    /// Nombre del grupo de producto
-    /// </summary>
-    [JsonPropertyName("product_group_name")]
-    public string ProductGroupName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan
-    /// </summary>
-    [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan
-    /// </summary>
-    [JsonPropertyName("plan_name")]
-    public string PlanName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del contrato
-    /// </summary>
-    [JsonPropertyName("contract_id")]
-    public int ContractId { get; init; }
-
-    /// <summary>
     /// ID del cliente
     /// </summary>
     [JsonPropertyName("client_id")]
     public int ClientId { get; init; }
-
-    /// <summary>
-    /// Número de certificado
-    /// </summary>
-    [JsonPropertyName("certificate_number")]
-    public string CertificateNumber { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Nombre del estado del contrato
-    /// </summary>
-    [JsonPropertyName("state_contract_name")]
-    public string StateContractName { get; init; } = string.Empty;
 
     /// <summary>
     /// Fecha de inicio (formato ISO 8601)
@@ -253,6 +205,18 @@ public record ProductoRequerimientoAffinityDto
     /// </summary>
     [JsonPropertyName("end_date")]
     public string EndDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del contrato
+    /// </summary>
+    [JsonPropertyName("contract_id")]
+    public int ContractId { get; init; }
+
+    /// <summary>
+    /// Número de certificado
+    /// </summary>
+    [JsonPropertyName("certificate_number")]
+    public string CertificateNumber { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -278,39 +242,13 @@ public record ObtenerProductosRequerimientoResultado
 
 /// <summary>
 /// DTO de salida del caso de uso de productos de requerimiento (forma normalizada para la aplicación).
-/// Alineado con plan_name de la API; no incluye Plan.
 /// </summary>
 public record ProductoRequerimientoItemDto
 {
     /// <summary>
-    /// ID del producto
+    /// Nombre del plan/producto
     /// </summary>
-    public int ProductId { get; init; }
-
-    /// <summary>
-    /// Nombre del producto
-    /// </summary>
-    public string ProductName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del grupo de producto
-    /// </summary>
-    public int ProductGroupId { get; init; }
-
-    /// <summary>
-    /// Nombre del grupo de producto
-    /// </summary>
-    public string ProductGroupName { get; init; } = string.Empty;
-
-    /// <summary>
-    /// ID del plan
-    /// </summary>
-    public int PlanId { get; init; }
-
-    /// <summary>
-    /// Nombre del plan (alineado con plan_name de la API)
-    /// </summary>
-    public string PlanName { get; init; } = string.Empty;
+    public string Plan { get; init; } = string.Empty;
 
     /// <summary>
     /// ID del cliente
@@ -336,11 +274,6 @@ public record ProductoRequerimientoItemDto
     /// Número de certificado
     /// </summary>
     public string CertificateNumber { get; init; } = string.Empty;
-
-    /// <summary>
-    /// Nombre del estado del contrato
-    /// </summary>
-    public string StateContractName { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -403,10 +336,10 @@ public record GenerarRequerimientoAffinityRequest
     public int TypeRequirementId { get; init; }
 
     /// <summary>
-    /// ID del tipo de solicitante (Affinity API espera string, ej. "21")
+    /// ID del tipo de solicitante
     /// </summary>
     [JsonPropertyName("requester_type_id")]
-    public string RequesterTypeId { get; init; } = string.Empty;
+    public int RequesterTypeId { get; init; }
 
     /// <summary>
     /// ID del contrato
@@ -447,7 +380,6 @@ public record GenerarRequerimientoAffinityDto
     /// <summary>
     /// ID del evento del flujo de requerimiento
     /// </summary>
-    [JsonPropertyName("requirement_flow_event_id")]
     public int RequirementFlowEventId { get; init; }
 }
 
@@ -483,28 +415,9 @@ public record GenerarRequerimientoAffinityRespuesta
 public record ErrorInfoDto
 {
     /// <summary>
-    /// Código de error
-    /// </summary>
-    [JsonPropertyName("code")]
-    public int Code { get; init; }
-
-    /// <summary>
-    /// Título del error
-    /// </summary>
-    [JsonPropertyName("title")]
-    public string? Title { get; init; }
-
-    /// <summary>
     /// Mensaje de error
     /// </summary>
-    [JsonPropertyName("message")]
     public string? Message { get; init; }
-
-    /// <summary>
-    /// Mensaje de depuración
-    /// </summary>
-    [JsonPropertyName("debugMessage")]
-    public string? DebugMessage { get; init; }
 }
 
 #region CustomerSupport - Cancelaciones
@@ -649,16 +562,16 @@ public record IncidenteCustomerSupportDto
     public string IncidentDate { get; init; } = string.Empty;
 
     /// <summary>
-    /// Número de incidente
+    /// Número de incidente (API puede devolver como número)
     /// </summary>
     [JsonPropertyName("incident_number")]
-    public int IncidentNumber { get; init; }
+    public double IncidentNumber { get; init; }
 
     /// <summary>
-    /// ID de la compañía
+    /// ID de la compañía (API puede devolver 8 o 8.0)
     /// </summary>
     [JsonPropertyName("company_id")]
-    public int CompanyId { get; init; }
+    public double CompanyId { get; init; }
 
     /// <summary>
     /// Nombre de la compañía
@@ -667,10 +580,10 @@ public record IncidenteCustomerSupportDto
     public string CompanyName { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del plan
+    /// ID del plan (API puede devolver 1 o 1.0)
     /// </summary>
     [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
+    public double PlanId { get; init; }
 
     /// <summary>
     /// Nombre del plan
@@ -698,18 +611,20 @@ public record IncidenteCustomerSupportDto
 }
 
 /// <summary>
-/// DTO que representa la respuesta completa de la API de incidentes de CustomerSupport
+/// DTO que representa la respuesta completa de la API de incidentes de CustomerSupport (endpoint devuelve "status" y "data")
 /// </summary>
 public record IncidentesCustomerSupportRespuesta
 {
     /// <summary>
-    /// Indica si la operación fue exitosa
+    /// Indica si la operación fue exitosa (API devuelve "status")
     /// </summary>
+    [JsonPropertyName("status")]
     public bool Status { get; init; }
 
     /// <summary>
-    /// Lista de incidentes
+    /// Lista de incidentes (API devuelve "data")
     /// </summary>
+    [JsonPropertyName("data")]
     public List<IncidenteCustomerSupportDto>? Data { get; init; }
 
     /// <summary>
@@ -739,10 +654,10 @@ public record ControlCalidadCustomerSupportDto
     public string Title { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID de la compañía
+    /// ID de la compañía (API puede devolver 8.0 como float)
     /// </summary>
     [JsonPropertyName("company_id")]
-    public int CompanyId { get; init; }
+    public double CompanyId { get; init; }
 
     /// <summary>
     /// Nombre de la compañía
@@ -751,10 +666,10 @@ public record ControlCalidadCustomerSupportDto
     public string CompanyName { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del plan
+    /// ID del plan (API puede devolver 1.0 como float)
     /// </summary>
     [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
+    public double PlanId { get; init; }
 
     /// <summary>
     /// Nombre del plan
@@ -835,10 +750,10 @@ public record ControlCalidadHandlingDto
 public record ControlCalidadDetailDto
 {
     /// <summary>
-    /// ID de la compañía
+    /// ID de la compañía (API puede devolver como float)
     /// </summary>
     [JsonPropertyName("company_id")]
-    public int CompanyId { get; init; }
+    public double CompanyId { get; init; }
 
     /// <summary>
     /// Nombre de la compañía
@@ -847,10 +762,10 @@ public record ControlCalidadDetailDto
     public string CompanyName { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del plan
+    /// ID del plan (API puede devolver como float)
     /// </summary>
     [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
+    public double PlanId { get; init; }
 
     /// <summary>
     /// Nombre del plan
@@ -925,10 +840,10 @@ public record ControlCalidadSurveyDto
     public string Title { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID de la compañía
+    /// ID de la compañía (API puede devolver como float)
     /// </summary>
     [JsonPropertyName("company_id")]
-    public int CompanyId { get; init; }
+    public double CompanyId { get; init; }
 
     /// <summary>
     /// Nombre de la compañía
@@ -937,10 +852,10 @@ public record ControlCalidadSurveyDto
     public string CompanyName { get; init; } = string.Empty;
 
     /// <summary>
-    /// ID del plan
+    /// ID del plan (API puede devolver como float)
     /// </summary>
     [JsonPropertyName("plan_id")]
-    public int PlanId { get; init; }
+    public double PlanId { get; init; }
 
     /// <summary>
     /// Nombre del plan
@@ -999,17 +914,20 @@ public record ControlCalidadQuestionDto
 
 /// <summary>
 /// DTO que representa la respuesta completa de la API de control de calidad de CustomerSupport
+/// (endpoint devuelve "status" y "data" en minúsculas)
 /// </summary>
 public record ControlCalidadCustomerSupportRespuesta
 {
     /// <summary>
-    /// Indica si la operación fue exitosa
+    /// Indica si la operación fue exitosa (API devuelve "status")
     /// </summary>
+    [JsonPropertyName("status")]
     public bool Status { get; init; }
 
     /// <summary>
-    /// Lista de registros de control de calidad
+    /// Lista de registros de control de calidad (API devuelve "data")
     /// </summary>
+    [JsonPropertyName("data")]
     public List<ControlCalidadCustomerSupportDto>? Data { get; init; }
 
     /// <summary>
@@ -1149,6 +1067,179 @@ public record CitasCustomerSupportRespuesta
     /// Lista de citas
     /// </summary>
     public List<CitaCustomerSupportDto>? Data { get; init; }
+
+    /// <summary>
+    /// Información de error si existe
+    /// </summary>
+    public ErrorCustomerSupportDto? Error { get; init; }
+
+    /// <summary>
+    /// Mensaje de la respuesta
+    /// </summary>
+    public string? Message { get; init; }
+}
+
+#endregion
+
+#region CustomerSupport - Atención al cliente (customerService)
+
+/// <summary>
+/// DTO que representa una gestión de atención al cliente de CustomerSupport API (endpoint /api/CustomerSupport/customerService)
+/// La API devuelve "titule"; company_name, plan_name, observation pueden ser null.
+/// </summary>
+public record CustomerServiceCustomerSupportDto
+{
+    /// <summary>
+    /// Título de la gestión (API devuelve "titule")
+    /// </summary>
+    [JsonPropertyName("titule")]
+    public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID de la compañía (puede ser 0)
+    /// </summary>
+    [JsonPropertyName("company_id")]
+    public double CompanyId { get; init; }
+
+    /// <summary>
+    /// Nombre de la compañía (puede ser null)
+    /// </summary>
+    [JsonPropertyName("company_name")]
+    public string? CompanyName { get; init; }
+
+    /// <summary>
+    /// ID del plan (puede ser 0)
+    /// </summary>
+    [JsonPropertyName("plan_id")]
+    public double PlanId { get; init; }
+
+    /// <summary>
+    /// Nombre del plan (puede ser null)
+    /// </summary>
+    [JsonPropertyName("plan_name")]
+    public string? PlanName { get; init; }
+
+    /// <summary>
+    /// Fecha de la gestión (formato ISO 8601)
+    /// </summary>
+    [JsonPropertyName("entry_date")]
+    public string EntryDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Observación (puede ser null)
+    /// </summary>
+    [JsonPropertyName("observation")]
+    public string? Observation { get; init; }
+
+    /// <summary>
+    /// Operador
+    /// </summary>
+    [JsonPropertyName("operator")]
+    public string Operator { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de atención al cliente (customerService) de CustomerSupport (endpoint devuelve "status" y "data")
+/// </summary>
+public record CustomerServiceCustomerSupportRespuesta
+{
+    /// <summary>
+    /// Indica si la operación fue exitosa (API devuelve "status")
+    /// </summary>
+    [JsonPropertyName("status")]
+    public bool Status { get; init; }
+
+    /// <summary>
+    /// Lista de gestiones de atención al cliente (API devuelve "data")
+    /// </summary>
+    [JsonPropertyName("data")]
+    public List<CustomerServiceCustomerSupportDto>? Data { get; init; }
+
+    /// <summary>
+    /// Información de error si existe
+    /// </summary>
+    public ErrorCustomerSupportDto? Error { get; init; }
+
+    /// <summary>
+    /// Mensaje de la respuesta
+    /// </summary>
+    public string? Message { get; init; }
+}
+
+#endregion
+
+#region CustomerSupport - Campaña de bienvenida (welcomeCampaign)
+
+/// <summary>
+/// DTO que representa una gestión de campaña de bienvenida de CustomerSupport API (endpoint /api/CustomerSupport/welcomeCampaign)
+/// </summary>
+public record WelcomeCampaignCustomerSupportDto
+{
+    /// <summary>
+    /// Título de la gestión (la API externa devuelve "titule" en el JSON)
+    /// </summary>
+    [JsonPropertyName("titule")]
+    public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID de la compañía (API puede devolver 8 o 8.0)
+    /// </summary>
+    [JsonPropertyName("company_id")]
+    public double CompanyId { get; init; }
+
+    /// <summary>
+    /// Nombre de la compañía
+    /// </summary>
+    [JsonPropertyName("company_name")]
+    public string CompanyName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ID del plan (API puede devolver 1 o 1.0)
+    /// </summary>
+    [JsonPropertyName("plan_id")]
+    public double PlanId { get; init; }
+
+    /// <summary>
+    /// Nombre del plan
+    /// </summary>
+    [JsonPropertyName("plan_name")]
+    public string PlanName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de la gestión (formato ISO 8601)
+    /// </summary>
+    [JsonPropertyName("entry_date")]
+    public string EntryDate { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Observación
+    /// </summary>
+    [JsonPropertyName("observation")]
+    public string Observation { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Operador
+    /// </summary>
+    [JsonPropertyName("operator")]
+    public string Operator { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO que representa la respuesta completa de la API de campaña de bienvenida (welcomeCampaign) de CustomerSupport (endpoint devuelve "status" y "data")
+/// </summary>
+public record WelcomeCampaignCustomerSupportRespuesta
+{
+    /// <summary>
+    /// Indica si la operación fue exitosa (API devuelve "status")
+    /// </summary>
+    [JsonPropertyName("status")]
+    public bool Status { get; init; }
+
+    /// <summary>
+    /// Lista de gestiones de campaña de bienvenida (API devuelve "data")
+    /// </summary>
+    [JsonPropertyName("data")]
+    public List<WelcomeCampaignCustomerSupportDto>? Data { get; init; }
 
     /// <summary>
     /// Información de error si existe

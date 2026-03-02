@@ -1,4 +1,5 @@
 using Moq;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -21,6 +22,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     private readonly Mock<IIntervinienteRepositorio> _mockIntervinienteRepositorio;
     private readonly Mock<IContactoRepositorio> _mockContactoRepositorio;
     private readonly Mock<IServicioCompania> _mockServicioCompania;
+    private readonly Mock<IServicioCatalogos> _mockServicioCatalogos;
+    private readonly Mock<ILoggerPort> _mockLogger;
     private readonly ConsultarDatosClientePorSponsorCasoDeUso _casoDeUso;
 
     /// <summary>
@@ -33,12 +36,24 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         _mockIntervinienteRepositorio = new Mock<IIntervinienteRepositorio>();
         _mockContactoRepositorio = new Mock<IContactoRepositorio>();
         _mockServicioCompania = new Mock<IServicioCompania>();
+        _mockServicioCatalogos = new Mock<IServicioCatalogos>();
+        _mockLogger = new Mock<ILoggerPort>();
         _casoDeUso = new ConsultarDatosClientePorSponsorCasoDeUso(
             _mockVentaRepositorio.Object,
             _mockClienteRepositorio.Object,
             _mockIntervinienteRepositorio.Object,
             _mockContactoRepositorio.Object,
-            _mockServicioCompania.Object);
+            _mockServicioCompania.Object,
+            _mockServicioCatalogos.Object,
+            _mockLogger.Object);
+
+        // Por defecto, ConsultarTodosAsync (usado al buscar por numeroIdentificacion) devuelve lista vacía.
+        // Cada test que espere intervinientes debe hacer Setup de ConsultarTodosAsync con la lista adecuada.
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarIntervinientesFiltros>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente>());
     }
 
     #region Helpers
@@ -105,6 +120,23 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     }
 
     /// <summary>
+    /// Configura el mock de intervinientes para búsqueda por número de identificación.
+    /// El caso de uso usa ConsultarTodosAsync en esa ruta; los tests deben devolver la misma lista.
+    /// </summary>
+    private void ConfigurarIntervinientesParaNumeroIdentificacion(Interviniente interviniente)
+    {
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
+                It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(interviniente);
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarIntervinientesFiltros>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente> { interviniente });
+    }
+
+    /// <summary>
     /// Crea un contacto de prueba.
     /// </summary>
     private static Contacto CrearContacto(
@@ -158,10 +190,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var cliente = CrearCliente(idCliente, idInterviniente);
         var contacto = CrearContacto(idCliente, tipoContacto, telefonos);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -188,6 +217,68 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         return (idCompania, idInterviniente, idCliente);
     }
 
+    /// <summary>
+    /// Configura el mock de catálogos para resolver ciudad y provincia por código (ej. QUITO, PICHINCHA).
+    /// </summary>
+    private void ConfigurarCatalogosCiudadYProvincia(
+        string codigoCiudad,
+        string nombreCiudad,
+        string codigoProvincia,
+        string nombreProvincia)
+    {
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogoCompleto
+            {
+                Codigo = "ciudades",
+                Variables = new List<CatalogoVariable>
+                {
+                    new() { CodigoVariable = codigoCiudad, Descripcion = nombreCiudad, EstaActiva = true }
+                }
+            });
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("provincias", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogoCompleto
+            {
+                Codigo = "provincias",
+                Variables = new List<CatalogoVariable>
+                {
+                    new() { CodigoVariable = codigoProvincia, Descripcion = nombreProvincia, EstaActiva = true }
+                }
+            });
+    }
+
+    /// <summary>
+    /// Configura el mock de catálogos para resolver ciudad y provincia por GUID.
+    /// </summary>
+    private void ConfigurarCatalogosPorGuid(
+        Guid idCiudad,
+        string nombreCiudad,
+        Guid idProvincia,
+        string nombreProvincia)
+    {
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("ciudades", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogoCompleto
+            {
+                Codigo = "ciudades",
+                Variables = new List<CatalogoVariable>
+                {
+                    new() { IdCatalogoDetalles = idCiudad, Descripcion = nombreCiudad, EstaActiva = true }
+                }
+            });
+        _mockServicioCatalogos
+            .Setup(s => s.ObtenerCatalogoCompletoAsync("provincias", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogoCompleto
+            {
+                Codigo = "provincias",
+                Variables = new List<CatalogoVariable>
+                {
+                    new() { IdCatalogoDetalles = idProvincia, Descripcion = nombreProvincia, EstaActiva = true }
+                }
+            });
+    }
+
     #endregion
 
     #region Constructor null checks
@@ -204,7 +295,9 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 _mockContactoRepositorio.Object,
-                _mockServicioCompania.Object));
+                _mockServicioCompania.Object,
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
         Assert.Equal("ventaRepositorio", ex.ParamName);
     }
 
@@ -220,7 +313,9 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 null!,
                 _mockIntervinienteRepositorio.Object,
                 _mockContactoRepositorio.Object,
-                _mockServicioCompania.Object));
+                _mockServicioCompania.Object,
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
         Assert.Equal("clienteRepositorio", ex.ParamName);
     }
 
@@ -236,7 +331,9 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 null!,
                 _mockContactoRepositorio.Object,
-                _mockServicioCompania.Object));
+                _mockServicioCompania.Object,
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
         Assert.Equal("intervinienteRepositorio", ex.ParamName);
     }
 
@@ -252,7 +349,9 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 null!,
-                _mockServicioCompania.Object));
+                _mockServicioCompania.Object,
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
         Assert.Equal("contactoRepositorio", ex.ParamName);
     }
 
@@ -268,8 +367,43 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 _mockClienteRepositorio.Object,
                 _mockIntervinienteRepositorio.Object,
                 _mockContactoRepositorio.Object,
-                null!));
+                null!,
+                _mockServicioCatalogos.Object,
+                _mockLogger.Object));
         Assert.Equal("servicioCompania", ex.ParamName);
+    }
+
+    /// <summary>
+    /// Verifica que el constructor lance ArgumentNullException al recibir servicioCatalogos null.
+    /// </summary>
+    [Fact]
+    public void Constructor_ConServicioCatalogosNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarDatosClientePorSponsorCasoDeUso(
+                _mockVentaRepositorio.Object,
+                _mockClienteRepositorio.Object,
+                _mockIntervinienteRepositorio.Object,
+                _mockContactoRepositorio.Object,
+                _mockServicioCompania.Object,
+                null!,
+                _mockLogger.Object));
+        Assert.Equal("servicioCatalogos", ex.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_ConLoggerNull_DeberiaLanzarArgumentNullException()
+    {
+        var ex = Assert.Throws<ArgumentNullException>(() =>
+            new ConsultarDatosClientePorSponsorCasoDeUso(
+                _mockVentaRepositorio.Object,
+                _mockClienteRepositorio.Object,
+                _mockIntervinienteRepositorio.Object,
+                _mockContactoRepositorio.Object,
+                _mockServicioCompania.Object,
+                _mockServicioCatalogos.Object,
+                null!));
+        Assert.Equal("logger", ex.ParamName);
     }
 
     #endregion
@@ -338,6 +472,11 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
             .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
                 It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(intervinienteInactivo);
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarIntervinientesFiltros>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente> { intervinienteInactivo });
 
         var request = new ConsultarDatosClientePorSponsorRequest
         {
@@ -422,10 +561,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(
             idInterviniente, idCompania);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         var request = new ConsultarDatosClientePorSponsorRequest
         {
@@ -469,6 +605,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
     [Fact]
     public async Task ConstruirUbicacion_ConProvinciaYCiudad_DeberiaFormatearCorrectamente()
     {
+        ConfigurarCatalogosCiudadYProvincia("QUITO", "Quito", "PICHINCHA", "Pichincha");
         ConfigurarFlujoCompletoConInterviniente(
             idCatProvincia: "PICHINCHA", idCatCiudad: "QUITO");
 
@@ -482,7 +619,32 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
 
         Assert.NotNull(resultado);
         Assert.NotEmpty(resultado.ClientesPorSponsor);
-        Assert.Equal("QUITO, PICHINCHA - Ecuador", resultado.ClientesPorSponsor[0].Ubicacion);
+        Assert.Equal("Quito, Pichincha - Ecuador", resultado.ClientesPorSponsor[0].Ubicacion);
+    }
+
+    /// <summary>
+    /// Verifica que con catálogos resueltos la ubicación muestre nombres legibles en lugar de códigos o GUIDs.
+    /// </summary>
+    [Fact]
+    public async Task Ubicacion_ConCatalogosResueltos_DeberiaMostrarNombresEnLugarDeGuids()
+    {
+        var idCiudad = Guid.NewGuid();
+        var idProvincia = Guid.NewGuid();
+        ConfigurarCatalogosPorGuid(idCiudad, "Guayaquil", idProvincia, "Guayas");
+        ConfigurarFlujoCompletoConInterviniente(
+            idCatProvincia: idProvincia.ToString(), idCatCiudad: idCiudad.ToString());
+
+        var request = new ConsultarDatosClientePorSponsorRequest
+        {
+            NumeroIdentificacion = "1234567890",
+            IdSponsor = null
+        };
+
+        var resultado = await _casoDeUso.EjecutarAsync(request);
+
+        Assert.NotNull(resultado);
+        Assert.NotEmpty(resultado.ClientesPorSponsor);
+        Assert.Equal("Guayaquil, Guayas - Ecuador", resultado.ClientesPorSponsor[0].Ubicacion);
     }
 
     /// <summary>
@@ -713,10 +875,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -919,10 +1078,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                "1234567890", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -978,10 +1134,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
 
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1013,10 +1166,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente, activo: false);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1129,10 +1279,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var contactoInactivo = CrearContacto(idCliente, "TITULAR",
             "{\"telefono1\": \"0991234567\"}", activo: false);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1345,10 +1492,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1398,10 +1542,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1628,7 +1769,6 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var resultado = await _casoDeUso.EjecutarAsync(request);
 
         Assert.Contains("N/A", resultado.ClientesPorSponsor[0].Ubicacion);
-        Assert.Contains("PICHINCHA", resultado.ClientesPorSponsor[0].Ubicacion);
     }
 
     /// <summary>
@@ -1806,10 +1946,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var interviniente = CrearInterviniente(idInterviniente, idCompania);
         var cliente = CrearCliente(idCliente, idInterviniente);
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                "1234567890", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -1866,6 +2003,11 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
                 contador++;
                 return contador == 1 ? interviniente : null;
             });
+        _mockIntervinienteRepositorio
+            .Setup(r => r.ConsultarTodosAsync(
+                It.IsAny<ConsultarIntervinientesFiltros>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Interviniente> { interviniente });
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
@@ -2105,10 +2247,7 @@ public class ConsultarDatosClientePorSponsorCasoDeUsoPruebasUnitarias
         var contacto1 = CrearContacto(idCliente, "TITULAR", "{\"telefono1\": \"0991234567\"}");
         var contacto2 = CrearContacto(idCliente, "CONYUGE", "{\"telefono1\": \"0997654321\"}");
 
-        _mockIntervinienteRepositorio
-            .Setup(r => r.ObtenerPorNumeroIdentificacionAsync(
-                It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(interviniente);
+        ConfigurarIntervinientesParaNumeroIdentificacion(interviniente);
 
         _mockClienteRepositorio
             .Setup(r => r.ObtenerPorIdIntervinienteAsync(
