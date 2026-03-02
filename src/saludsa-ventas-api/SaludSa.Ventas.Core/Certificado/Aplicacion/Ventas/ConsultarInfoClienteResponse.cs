@@ -3,17 +3,81 @@ using System.Collections.Generic;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 /// <summary>
-/// Response con información completa del cliente
+/// Response con información completa del cliente (reestructurado para el front: solo lo necesario).
 /// </summary>
 public record ConsultarInfoClienteResponse
 {
+    /// <summary>Datos generales del cliente (nombres, apellidos, identificación, etc.).</summary>
     public DatosGeneralesDto DatosGenerales { get; init; } = new();
+
+    /// <summary>Información del producto/venta actual: póliza, estado, certificado, fechas, período, gracia, tarifa.</summary>
+    public InformacionProductoDto? InformacionProducto { get; init; }
+
+    /// <summary>Información del contratante de la venta: identificación, cuenta, banco, dirección, tipo cuenta.</summary>
+    public InformacionContratanteDto? InformacionContratante { get; init; }
+
+    /// <summary>Datos de facturación: identificación, teléfono, nombres, email, dirección.</summary>
+    public DatosFacturacionDto? DatosFacturacion { get; init; }
+
+    /// <summary>Contactos del cliente.</summary>
     public DatosContactoDto DatosContacto { get; init; } = new();
+
+    /// <summary>Direcciones domicilio y laboral.</summary>
     public DireccionDto DireccionDomicilio { get; init; } = new();
     public DireccionDto DireccionLaboral { get; init; } = new();
+
+    /// <summary>Datos por sponsor (legacy).</summary>
     public List<ClientePorSponsorDto> DatosPorSponsor { get; init; } = new();
+
+    /// <summary>Lista de sponsors con planes (para selector de producto en el front).</summary>
     public List<SponsorConPlanesDto> Sponsors { get; init; } = new();
+
+    /// <summary>Opciones de catálogos para formularios (opcional).</summary>
     public OpcionesSelectsDto? OpcionesSelects { get; init; }
+}
+
+/// <summary>
+/// Información del producto/venta para la ficha (póliza, estado, certificado, vigencia, tarifa).
+/// </summary>
+public record InformacionProductoDto
+{
+    public Guid IdVenta { get; init; }
+    public string Poliza { get; init; } = string.Empty;
+    public string Estado { get; init; } = string.Empty;
+    public string Certificado { get; init; } = string.Empty;
+    public string FechaCreacion { get; init; } = string.Empty;
+    public string FechaVenta { get; init; } = string.Empty;
+    public string FechaVence { get; init; } = string.Empty;
+    public string Periodo { get; init; } = string.Empty;
+    public string GraciaDias { get; init; } = string.Empty;
+    public string Tarifa { get; init; } = string.Empty;
+    public string Moneda { get; init; } = "USD";
+    public bool SinDocumentacion { get; init; } = true;
+}
+
+/// <summary>
+/// Información del contratante (identificación, cuenta enmascarada, banco, dirección, tipo cuenta).
+/// </summary>
+public record InformacionContratanteDto
+{
+    public string Identificacion { get; init; } = string.Empty;
+    public string NumeroCuentaEnmascarado { get; init; } = string.Empty;
+    public string NombresApellidos { get; init; } = string.Empty;
+    public string Banco { get; init; } = string.Empty;
+    public string Direccion { get; init; } = string.Empty;
+    public string TipoCuenta { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// Datos de facturación (identificación, teléfono, nombres, email, dirección).
+/// </summary>
+public record DatosFacturacionDto
+{
+    public string Identificacion { get; init; } = string.Empty;
+    public string Telefono { get; init; } = string.Empty;
+    public string NombresApellidos { get; init; } = string.Empty;
+    public string Email { get; init; } = string.Empty;
+    public string Direccion { get; init; } = string.Empty;
 }
 
 /// <summary>

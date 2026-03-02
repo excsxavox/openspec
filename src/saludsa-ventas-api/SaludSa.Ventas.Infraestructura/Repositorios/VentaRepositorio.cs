@@ -275,25 +275,9 @@ public class VentaRepositorio : IVentaRepositorio
                     .Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != ""));
             }
 
-            // Logging de filtros aplicados (sin COUNT costoso)
-            _loggerEventGrid.Info("ConsultarTodosAsync - Filtros aplicados", new Dictionary<string, string>
-            {
-                { LogKeyIdCompania, filtros.IdCompania?.ToString() ?? "null" },
-                { "IdCatEstado", filtros.IdCatEstado ?? "null" },
-                { "IdsClientesCount", filtros.IdsClientes?.Count().ToString() ?? "0" }
-            });
-
-            // Aplicar ordenamiento y retornar entidades completas.
-            // Materializar sin Select para que EF Core cargue todas las propiedades, incluidas
-            // FechaCreacion (auditoría) y FechaVenta, requeridas para exportación Excel (pendientes y realizadas).
             var resultados = await query
                 .OrderByDescending(v => v.FechaCreacion)
                 .ToListAsync(cancellationToken);
-
-            _loggerEventGrid.Info("ConsultarTodosAsync - Resultados finales", new Dictionary<string, string>
-            {
-                { "TotalResultados", resultados.Count.ToString() }
-            });
 
             return resultados;
         }
@@ -307,6 +291,52 @@ public class VentaRepositorio : IVentaRepositorio
                     { ClaveLogMensaje, ex.Message }
                 });
             throw new ErrorOperacionException("Error al consultar todas las ventas", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<List<VentaConDocumentoPrincipal>> ConsultarVentasConDocumentoPrincipalAsync(
+        ConsultarVentasFiltros filtros,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var query = _context.Ventas.AsNoTracking();
+
+            if (filtros.SoloVentasActivas)
+            {
+                query = query.Where(v => v.Activo);
+            }
+
+            query = AplicarFiltros(query, filtros);
+
+            if (filtros.SoloVentasConDocumentoConNumeroCertificado == true)
+            {
+                query = query.Where(v => _context.Documentos
+                    .Any(d => d.IdVentas == v.IdVentas && d.NumeroCertificado != null && d.NumeroCertificado != ""));
+            }
+
+            // Una sola consulta: ventas + documentos activos con CodigoDigitalizacion (Include). Documento principal = el más reciente por FechaCreacion.
+            var ventas = await query
+                .Include(v => v.Documentos.Where(d => d.Activo
+                    && d.CodigoDigitalizacion != null
+                    && d.CodigoDigitalizacion != ""))
+                .OrderByDescending(v => v.FechaCreacion)
+                .ToListAsync(cancellationToken);
+
+            return ventas
+                .Select(v => new VentaConDocumentoPrincipal(
+                    v,
+                    v.Documentos.OrderByDescending(d => d.FechaCreacion).FirstOrDefault()))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar ventas con documento principal",
+                ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            throw new ErrorOperacionException("Error al consultar ventas con documento principal", ex);
         }
     }
 

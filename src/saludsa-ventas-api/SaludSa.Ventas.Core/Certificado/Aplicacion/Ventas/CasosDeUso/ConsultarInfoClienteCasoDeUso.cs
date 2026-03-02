@@ -56,6 +56,195 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
     }
 
     /// <summary>
+    /// Catálogos precargados para evitar múltiples llamadas al servicio (provincias, ciudades, géneros, etc.).
+    /// </summary>
+    private sealed record CatalogosParaInfo(
+        IReadOnlyDictionary<string, string> MapaProvincias,
+        IReadOnlyDictionary<string, string> MapaCiudades,
+        IReadOnlyDictionary<string, string> MapaGeneros,
+        IReadOnlyDictionary<string, string> MapaEstadosCiviles,
+        IReadOnlyDictionary<string, string> MapaNacionalidades,
+        IReadOnlyDictionary<string, string> MapaTiposContacto);
+
+    /// <summary>
+    /// Carga en paralelo los catálogos necesarios. Si un catálogo no existe (ej. NotFound por gRPC), se usa mapa vacío para no fallar.
+    /// </summary>
+    private async Task<CatalogosParaInfo> CargarCatalogosParaInfoAsync(CancellationToken cancellationToken)
+    {
+        var tProvincias = ObtenerCatalogoSeguroAsync("provincias", cancellationToken);
+        var tCiudades = ObtenerCatalogoSeguroAsync("ciudades", cancellationToken);
+        var tGeneros = ObtenerCatalogoSeguroAsync("generos", cancellationToken);
+        var tEstadosCiviles = ObtenerCatalogoSeguroAsync("estadosCiviles", cancellationToken);
+        var tNacionalidades = ObtenerCatalogoSeguroAsync("nacionalidades", cancellationToken);
+        var tTiposContacto = ObtenerCatalogoSeguroAsync("tiposContacto", cancellationToken);
+
+        await Task.WhenAll(tProvincias, tCiudades, tGeneros, tEstadosCiviles, tNacionalidades, tTiposContacto);
+
+        return new CatalogosParaInfo(
+            ConstruirMapaDesdeCatalogo(await tProvincias),
+            ConstruirMapaDesdeCatalogo(await tCiudades),
+            ConstruirMapaDesdeCatalogo(await tGeneros),
+            ConstruirMapaDesdeCatalogo(await tEstadosCiviles),
+            ConstruirMapaDesdeCatalogo(await tNacionalidades),
+            ConstruirMapaDesdeCatalogo(await tTiposContacto));
+    }
+
+    /// <summary>
+    /// Obtiene un catálogo sin lanzar: devuelve null si el catálogo no existe o falla (ej. NotFound en gRPC).
+    /// </summary>
+    private async Task<CatalogoCompleto?> ObtenerCatalogoSeguroAsync(string codigo, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _servicioCatalogos.ObtenerCatalogoCompletoAsync(codigo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Catálogo no disponible o no encontrado, se usará mapa vacío",
+                new Dictionary<string, string>
+                {
+                    { "CodigoCatalogo", codigo },
+                    { KeyMensaje, ex.Message }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Construye un diccionario id/código -> descripción desde un catálogo (por GUID y por código normalizado).
+    /// </summary>
+    private static IReadOnlyDictionary<string, string> ConstruirMapaDesdeCatalogo(CatalogoCompleto? catalogo)
+    {
+        if (catalogo?.Variables == null || catalogo.Variables.Count == 0)
+        {
+            return new Dictionary<string, string>(0);
+        }
+
+        var mapa = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var v in catalogo.Variables.Where(x => x.EstaActiva))
+        {
+            if (!string.IsNullOrWhiteSpace(v.Descripcion))
+            {
+                if (v.IdCatalogoDetalles.HasValue && v.IdCatalogoDetalles.Value != Guid.Empty)
+                {
+                    mapa[v.IdCatalogoDetalles.Value.ToString()] = v.Descripcion;
+                }
+
+                var codigoNorm = (v.CodigoVariable ?? string.Empty).Trim().ToUpperInvariant()
+                    .Replace("@", string.Empty).Replace("prm", string.Empty).Replace("_", string.Empty);
+                if (!string.IsNullOrEmpty(codigoNorm))
+                {
+                    mapa[codigoNorm] = v.Descripcion;
+                }
+            }
+        }
+
+        return mapa;
+    }
+
+    /// <summary>
+    /// Mapea datos generales del dominio a DTO usando mapas de catálogos en memoria (sin llamadas al servicio).
+    /// </summary>
+    private static DatosGeneralesDto MapearDatosGeneralesDesdeMapas(InfoClienteDominio info, CatalogosParaInfo catalogos)
+    {
+        var provincia = ResolverNombreDesdeMapa(info.IdCatProvinciaResidencia, catalogos.MapaProvincias);
+        var ciudad = ResolverNombreDesdeMapa(info.IdCatCiudadResidencia, catalogos.MapaCiudades);
+        var genero = ResolverNombreDesdeMapa(info.IdCatGenero, catalogos.MapaGeneros);
+        var estadoCivil = ResolverNombreDesdeMapa(info.IdCatEstadoCivil, catalogos.MapaEstadosCiviles);
+        var paisOrigen = ResolverNombreDesdeMapa(info.IdCatNacionalidad, catalogos.MapaNacionalidades);
+
+        return new DatosGeneralesDto
+        {
+            Nombres = info.Nombres ?? string.Empty,
+            Apellidos = info.Apellidos ?? string.Empty,
+            IdProvincia = info.IdCatProvinciaResidencia ?? string.Empty,
+            Provincia = provincia ?? string.Empty,
+            IdCiudad = info.IdCatCiudadResidencia ?? string.Empty,
+            Ciudad = ciudad ?? string.Empty,
+            Parroquia = null,
+            IdGenero = info.IdCatGenero ?? string.Empty,
+            Genero = genero ?? string.Empty,
+            FechaNacimiento = info.FechaNacimiento?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty,
+            IdEstadoCivil = info.IdCatEstadoCivil ?? string.Empty,
+            EstadoCivil = estadoCivil ?? string.Empty,
+            Identificacion = info.NumeroIdentificacion ?? string.Empty,
+            FechaFallecimiento = string.Empty,
+            IdPaisOrigen = info.IdCatNacionalidad ?? string.Empty,
+            PaisOrigen = paisOrigen ?? string.Empty,
+            NumeroHijos = "0"
+        };
+    }
+
+    private static string? ResolverNombreDesdeMapa(string? codigo, IReadOnlyDictionary<string, string> mapa)
+    {
+        if (string.IsNullOrWhiteSpace(codigo) || mapa.Count == 0)
+        {
+            return null;
+        }
+
+        if (mapa.TryGetValue(codigo.Trim(), out var desc))
+        {
+            return desc;
+        }
+
+        var codigoNorm = codigo.Trim().ToUpperInvariant()
+            .Replace("@", string.Empty).Replace("prm", string.Empty).Replace("_", string.Empty);
+        return mapa.TryGetValue(codigoNorm, out var d) ? d : null;
+    }
+
+    /// <summary>
+    /// Construye las opciones de selects desde los catálogos ya cargados (sin nuevas llamadas al servicio).
+    /// </summary>
+    private static OpcionesSelectsDto ConstruirOpcionesSelectsDesdeCatalogos(CatalogosParaInfo catalogos)
+    {
+        return new OpcionesSelectsDto
+        {
+            Provincias = MapearMapaAOpciones(catalogos.MapaProvincias),
+            Ciudades = new List<OpcionSelectDto>(),
+            Parroquias = new List<OpcionSelectDto>(),
+            Generos = MapearMapaAOpciones(catalogos.MapaGeneros),
+            EstadosCiviles = MapearMapaAOpciones(catalogos.MapaEstadosCiviles),
+            Paises = MapearMapaAOpciones(catalogos.MapaNacionalidades),
+            TiposContacto = MapearMapaAOpciones(catalogos.MapaTiposContacto),
+            TiposTelefono = GenerarTiposTelefono()
+        };
+    }
+
+    /// <summary>
+    /// Mapea una dirección de dominio a DTO (o vacía si es null).
+    /// </summary>
+    private static DireccionDto MapearDireccionADto(DireccionDominio? direccion)
+    {
+        if (direccion == null)
+        {
+            return new DireccionDto();
+        }
+
+        return new DireccionDto
+        {
+            CallePrincipal = direccion.CallePrincipal ?? string.Empty,
+            CalleSecundaria = direccion.CalleSecundaria ?? string.Empty,
+            NumeroCasa = direccion.NumeroCasa ?? string.Empty,
+            Sector = direccion.Sector ?? string.Empty,
+            Referencia = direccion.Referencia ?? string.Empty
+        };
+    }
+
+    private static List<OpcionSelectDto> MapearMapaAOpciones(IReadOnlyDictionary<string, string> mapa)
+    {
+        return mapa
+            .Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && !kv.Key.Equals(kv.Value, StringComparison.OrdinalIgnoreCase))
+            .Select(kv => new OpcionSelectDto
+            {
+                Value = kv.Key.ToLowerInvariant().Replace("@", string.Empty).Replace("prm", string.Empty),
+                Label = kv.Value
+            })
+            .DistinctBy(o => o.Value)
+            .ToList();
+    }
+
+    /// <summary>
     /// Ejecuta la consulta de información completa del cliente
     /// </summary>
     public async Task<ConsultarInfoClienteResponse> EjecutarAsync(
@@ -81,27 +270,34 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
                 };
             }
 
-            // Resolver sponsor en el caso de uso (no en el controlador): idCompania del usuario desde el port
+            // Resolver sponsor y cargar todos los catálogos necesarios en una sola ronda (en paralelo)
             var idCompania = await _obtenerIdCompaniaUsuario.ObtenerAsync(cancellationToken);
             var idSponsorFiltro = request.IdSponsor ?? idCompania;
 
+            var catalogos = await CargarCatalogosParaInfoAsync(cancellationToken);
+
+            // Datos por sponsor usando mapa de ciudades en memoria (evita N+1 de ObtenerNombreCiudadAsync)
             var datosPorSponsor = await ObtenerDatosPorSponsorAsync(
                 infoCliente.NumeroIdentificacion,
                 idSponsorFiltro,
+                catalogos.MapaCiudades,
                 cancellationToken);
 
-            // Sponsors se construyen en el controlador para evitar dependencia circular con IConsultarProductosClienteCasoDeUso
+            // Mapear datos generales y opciones desde mapas en memoria (sin nuevas llamadas a catálogos)
+            var datosGenerales = MapearDatosGeneralesDesdeMapas(infoCliente, catalogos);
+            var opcionesSelects = request.IncluirOpcionesSelects
+                ? ConstruirOpcionesSelectsDesdeCatalogos(catalogos)
+                : null;
+
             var respuesta = new ConsultarInfoClienteResponse
             {
-                DatosGenerales = await MapearDatosGeneralesAsync(infoCliente, cancellationToken),
+                DatosGenerales = datosGenerales,
                 DatosContacto = MapearDatosContacto(infoCliente),
-                DireccionDomicilio = new DireccionDto(),
-                DireccionLaboral = new DireccionDto(),
+                DireccionDomicilio = MapearDireccionADto(infoCliente.DireccionDomicilio),
+                DireccionLaboral = MapearDireccionADto(infoCliente.DireccionLaboral),
                 DatosPorSponsor = datosPorSponsor,
                 Sponsors = new List<SponsorConPlanesDto>(),
-                OpcionesSelects = request.IncluirOpcionesSelects 
-                    ? await ObtenerOpcionesSelectsAsync(cancellationToken) 
-                    : null
+                OpcionesSelects = opcionesSelects
             };
 
             return respuesta;
@@ -428,13 +624,16 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
 
     /// <summary>
     /// Obtiene datos por sponsor usando el caso de uso (mismo flujo que ventas/consultar).
+    /// Si se pasa <paramref name="mapaCiudades"/>, se resuelve la ubicación desde el mapa (evita N+1).
     /// </summary>
     /// <param name="numeroIdentificacion">Número de identificación del cliente.</param>
     /// <param name="idSponsor">ID de sponsor para filtrar (opcional). IdCompania del token o request.</param>
+    /// <param name="mapaCiudades">Mapa id/código ciudad -> nombre; si no es null, se usa en lugar de llamar al servicio por cada ítem.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
     private async Task<List<ClientePorSponsorDto>> ObtenerDatosPorSponsorAsync(
         string numeroIdentificacion,
         Guid? idSponsor,
+        IReadOnlyDictionary<string, string>? mapaCiudades,
         CancellationToken cancellationToken)
     {
         try
@@ -451,14 +650,18 @@ public class ConsultarInfoClienteCasoDeUso : IConsultarInfoClienteCasoDeUso
 
             foreach (var d in response.ClientesPorSponsor)
             {
-                // Extraer ID de ciudad desde la ubicación (formato: "GUID_CIUDAD, GUID_PROVINCIA - Ecuador")
                 var idCiudad = ExtraerIdCiudadDesdeUbicacion(d.Ubicacion);
-                
-                // Obtener nombre de la ciudad desde el catálogo
-                var nombreCiudad = await ObtenerNombreCiudadAsync(idCiudad, cancellationToken);
-                
-                // Construir ubicación solo con el nombre de la ciudad (o cadena vacía si no se encuentra)
-                var ubicacion = !string.IsNullOrWhiteSpace(nombreCiudad) ? nombreCiudad : string.Empty;
+                string ubicacion;
+
+                if (mapaCiudades != null && mapaCiudades.Count > 0)
+                {
+                    ubicacion = ResolverNombreDesdeMapa(idCiudad, mapaCiudades) ?? string.Empty;
+                }
+                else
+                {
+                    var nombreCiudad = await ObtenerNombreCiudadAsync(idCiudad, cancellationToken);
+                    ubicacion = !string.IsNullOrWhiteSpace(nombreCiudad) ? nombreCiudad : string.Empty;
+                }
 
                 resultados.Add(new ClientePorSponsorDto
                 {

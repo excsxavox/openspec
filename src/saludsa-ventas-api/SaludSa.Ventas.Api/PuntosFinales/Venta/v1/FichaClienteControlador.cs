@@ -169,6 +169,52 @@ public class FichaClienteControlador : ControllerBase
     }
 
     /// <summary>
+    /// Obtiene los sponsors (compañías) asociados a un cliente por su ID (client_id).
+    /// Incluye el sponsor del interviniente y los de las ventas donde el cliente participa como titular o contratante.
+    /// </summary>
+    /// <param name="idCliente">ID del cliente (IdClientes, requerido)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de sponsors con Id, Nombre y estadísticas (Titular, Contratante, Total)</returns>
+    [HttpGet("sponsors")]
+    [ProducesResponseType(typeof(RespuestaApi<ConsultarSponsorsPorClienteResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerSponsorsPorCliente(
+        [FromQuery] Guid idCliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (idCliente == Guid.Empty)
+            {
+                return this.BadRequest(MensajeIdClienteRequerido);
+            }
+
+            _loggerEventGrid.Info("Consulta de sponsors por cliente", new Dictionary<string, string>
+            {
+                { ClaveLogAccion, "ObtenerSponsorsPorCliente" },
+                { ClaveLogIdCliente, idCliente.ToString() }
+            });
+
+            var request = new ConsultarSponsorsPorClienteRequest { IdCliente = idCliente };
+            var respuesta = await _casosDeUso.ConsultarSponsorsPorCliente.EjecutarAsync(request, cancellationToken);
+            return this.Ok(respuesta, "Sponsors obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener sponsors del cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdCliente, idCliente.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener sponsors del cliente");
+        }
+    }
+
+    /// <summary>
     /// Obtiene los productos (planes/pólizas) de un cliente, activos e inactivos.
     /// </summary>
     /// <param name="numeroIdentificacion">Número de identificación del cliente (opcional)</param>
@@ -290,6 +336,7 @@ public class FichaClienteControlador : ControllerBase
         [FromQuery] Guid? idCliente = null,
         [FromQuery] bool incluirOpcionesSelects = true,
         [FromQuery] Guid? idSponsor = null,
+        [FromQuery] Guid? idVenta = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -314,21 +361,37 @@ public class FichaClienteControlador : ControllerBase
                 NumeroIdentificacion = numeroIdentificacion,
                 IdCliente = idCliente,
                 IncluirOpcionesSelects = incluirOpcionesSelects,
-                IdSponsor = idSponsor
+                IdSponsor = idSponsor,
+                IdVenta = idVenta
             };
 
-            var respuesta = await _casosDeUso.ConsultarInfoCliente.EjecutarAsync(request, cancellationToken);
-
-            // Sponsors se construyen aquí para evitar dependencia circular (ConsultarProductosClienteCasoDeUso -> ConsultarInfoClienteCasoDeUso)
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             var idSponsorFiltro = idSponsor ?? idCompania;
+
+            // Secuencial para evitar uso concurrente del mismo DbContext (no es thread-safe).
+            var respuesta = await _casosDeUso.ConsultarInfoCliente.EjecutarAsync(request, cancellationToken);
             var sponsors = await ConstruirSponsorsDesdeProductosAsync(
                 numeroIdentificacion,
                 idCliente,
                 idSponsorFiltro,
                 cancellationToken);
 
-            respuesta = respuesta with { Sponsors = sponsors };
+            InformacionProductoDto? infoProducto = null;
+            InformacionContratanteDto? infoContratante = null;
+            DatosFacturacionDto? datosFacturacion = null;
+            if (idCliente.HasValue && idCliente.Value != Guid.Empty)
+            {
+                (infoProducto, infoContratante, datosFacturacion) = await _casosDeUso.ObtenerFichaVentaCliente.EjecutarAsync(
+                    idCliente.Value, idVenta, cancellationToken);
+            }
+
+            respuesta = respuesta with
+            {
+                Sponsors = sponsors,
+                InformacionProducto = infoProducto,
+                InformacionContratante = infoContratante,
+                DatosFacturacion = datosFacturacion
+            };
             return this.Ok(respuesta, "Información del cliente obtenida exitosamente");
         }
         catch (Exception ex)
@@ -404,12 +467,12 @@ public class FichaClienteControlador : ControllerBase
                     Rol = p.Rol,
                     Venta = new VentaPlanDto
                     {
-                        FechaVenta = string.Empty,
+                        FechaVenta = p.FechaVenta,
                         Certificado = p.Certificado
                     },
                     Cobertura = new CoberturaPlanDto
                     {
-                        Desde = string.Empty,
+                        Desde = p.FechaCoberturaDesde,
                         Hasta = p.FechaCoberturaHasta
                     },
                     Costos = new CostosPlanDto

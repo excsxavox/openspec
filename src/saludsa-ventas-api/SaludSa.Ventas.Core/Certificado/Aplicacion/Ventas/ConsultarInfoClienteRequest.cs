@@ -24,4 +24,10 @@ public record ConsultarInfoClienteRequest
     /// ID de sponsor opcional para filtrar. Si no se envía, el caso de uso usa el IdCompania del usuario (token).
     /// </summary>
     public Guid? IdSponsor { get; init; }
+
+    /// <summary>
+    /// ID de la venta (opcional). Si se envía, la información del producto, contratante y facturación se resuelve para esa venta.
+    /// Si no se envía, se usa la primera venta en estado COMPLETADO del cliente.
+    /// </summary>
+    public Guid? IdVenta { get; init; }
 }
