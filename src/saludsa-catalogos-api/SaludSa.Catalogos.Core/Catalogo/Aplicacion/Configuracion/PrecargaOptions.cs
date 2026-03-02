@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 
 /// <summary>
@@ -31,6 +33,6 @@ public class PrecargaOptions
     {
         if (string.IsNullOrWhiteSpace(HoraPrecargaDiariaUtc))
             return null;
-        return TimeOnly.TryParse(HoraPrecargaDiariaUtc.Trim(), out var hora) ? hora : null;
+        return TimeOnly.TryParse(HoraPrecargaDiariaUtc.Trim(), CultureInfo.InvariantCulture, out var hora) ? hora : null;
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 
 namespace SaludSa.Catalogos.Infraestructura.Servicios;
@@ -50,7 +51,7 @@ public class ServicioEstadoPrecargaRedis : IServicioEstadoPrecarga
         if (string.IsNullOrWhiteSpace(estado.UltimaEjecucionUtc))
             return (false, null);
 
-        if (!DateTime.TryParse(estado.UltimaEjecucionUtc, null, System.Globalization.DateTimeStyles.RoundtripKind, out var fecha))
+        if (!DateTime.TryParse(estado.UltimaEjecucionUtc, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var fecha))
             return (false, null);
 
         return (true, fecha);
