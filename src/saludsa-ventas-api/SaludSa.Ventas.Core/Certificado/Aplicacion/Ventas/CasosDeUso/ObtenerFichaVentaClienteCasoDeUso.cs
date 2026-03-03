@@ -34,6 +34,7 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
     /// <summary>
     /// Inicializa una nueva instancia de <see cref="ObtenerFichaVentaClienteCasoDeUso"/>.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "S107:Methods should not have too many parameters", Justification = "Caso de uso con dependencias de repositorios y servicios; ILoggerPort añadido para registro de excepciones en ExtraerBancoYTipoCuenta.")]
     public ObtenerFichaVentaClienteCasoDeUso(
         IVentaRepositorio ventaRepositorio,
         IClienteRepositorio clienteRepositorio,
@@ -267,37 +268,45 @@ public class ObtenerFichaVentaClienteCasoDeUso : IObtenerFichaVentaClienteCasoDe
             return direccionTexto;
         }
 
-        string? nombreProvincia = null;
-        string? nombreCiudad = null;
-        if (tieneProvincia || tieneCiudad)
-        {
-            var tProvincias = tieneProvincia ? _servicioCatalogos.ObtenerCatalogoCompletoAsync("provincias", cancellationToken) : Task.FromResult<CatalogoCompleto?>(null);
-            var tCiudades = tieneCiudad ? _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken) : Task.FromResult<CatalogoCompleto?>(null);
-            await Task.WhenAll(tProvincias, tCiudades).ConfigureAwait(false);
-
-            var catProvincias = await tProvincias.ConfigureAwait(false);
-            var catCiudades = await tCiudades.ConfigureAwait(false);
-            nombreProvincia = tieneProvincia ? InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catProvincias, interviniente.IdCatProvincia) : null;
-            nombreCiudad = tieneCiudad ? InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catCiudades, interviniente.IdCatCiudad) : null;
-        }
-
-        var partes = new List<string>(3);
-        if (!string.IsNullOrWhiteSpace(nombreProvincia))
-        {
-            partes.Add(nombreProvincia);
-        }
-
-        if (!string.IsNullOrWhiteSpace(nombreCiudad))
-        {
-            partes.Add(nombreCiudad);
-        }
-
-        if (!string.IsNullOrWhiteSpace(direccionTexto))
-        {
-            partes.Add(direccionTexto);
-        }
+        var (nombreProvincia, nombreCiudad) = await ResolverNombresProvinciaYCiudadAsync(interviniente, tieneProvincia, tieneCiudad, cancellationToken).ConfigureAwait(false);
+        var partes = ConstruirPartesDireccion(nombreProvincia, nombreCiudad, direccionTexto);
 
         return partes.Count > 0 ? string.Join(", ", partes) : direccionTexto;
+    }
+
+    /// <summary>
+    /// Resuelve los nombres de provincia y ciudad desde el catálogo según los IDs del interviniente.
+    /// </summary>
+    private async Task<(string? NombreProvincia, string? NombreCiudad)> ResolverNombresProvinciaYCiudadAsync(
+        Interviniente interviniente,
+        bool tieneProvincia,
+        bool tieneCiudad,
+        CancellationToken cancellationToken)
+    {
+        var tProvincias = tieneProvincia ? _servicioCatalogos.ObtenerCatalogoCompletoAsync("provincias", cancellationToken) : Task.FromResult<CatalogoCompleto?>(null);
+        var tCiudades = tieneCiudad ? _servicioCatalogos.ObtenerCatalogoCompletoAsync("ciudades", cancellationToken) : Task.FromResult<CatalogoCompleto?>(null);
+        await Task.WhenAll(tProvincias, tCiudades).ConfigureAwait(false);
+
+        var catProvincias = await tProvincias.ConfigureAwait(false);
+        var catCiudades = await tCiudades.ConfigureAwait(false);
+        var nombreProvincia = tieneProvincia ? InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catProvincias, interviniente.IdCatProvincia) : null;
+        var nombreCiudad = tieneCiudad ? InfoClienteCatalogosHelper.ResolverDescripcionDesdeCatalogo(catCiudades, interviniente.IdCatCiudad) : null;
+        return (nombreProvincia, nombreCiudad);
+    }
+
+    /// <summary>
+    /// Arma la lista de partes de la dirección (provincia, ciudad, texto) omitiendo valores vacíos.
+    /// </summary>
+    private static List<string> ConstruirPartesDireccion(string? nombreProvincia, string? nombreCiudad, string direccionTexto)
+    {
+        var partes = new List<string>(3);
+        if (!string.IsNullOrWhiteSpace(nombreProvincia))
+            partes.Add(nombreProvincia!);
+        if (!string.IsNullOrWhiteSpace(nombreCiudad))
+            partes.Add(nombreCiudad!);
+        if (!string.IsNullOrWhiteSpace(direccionTexto))
+            partes.Add(direccionTexto);
+        return partes;
     }
 
     private static string GenerarIdPoliza(Guid idVenta)
