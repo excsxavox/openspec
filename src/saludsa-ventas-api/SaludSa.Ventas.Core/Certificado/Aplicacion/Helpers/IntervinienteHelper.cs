@@ -10,12 +10,13 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public static class IntervinienteHelper
 {
     /// <summary>
-    /// Obtiene los datos de teléfono desde un interviniente
-    /// Prioriza celular sobre teléfono fijo
+    /// Obtiene los datos de teléfono desde un interviniente.
+    /// Prioriza celular, luego teléfono convencional. El teléfono es opcional para generación de certificado:
+    /// si no tiene ninguno, retorna valores vacíos (cadena vacía y TipoTelefonoId 0).
     /// </summary>
     /// <param name="interviniente">El interviniente del cual obtener el teléfono</param>
-    /// <returns>Tupla con (Telefono, TipoTelefonoAcronimo, TipoTelefonoId)</returns>
-    /// <exception cref="InvalidOperationException">Si el interviniente es null o no tiene teléfono</exception>
+    /// <returns>Tupla con (Telefono, TipoTelefonoAcronimo, TipoTelefonoId). Valores vacíos si no hay teléfono.</returns>
+    /// <exception cref="InvalidOperationException">Si el interviniente es null</exception>
     public static (string Telefono, string TipoTelefonoAcronimo, int TipoTelefonoId) ObtenerDatosTelefono(
         Interviniente? interviniente)
     {
@@ -24,7 +25,7 @@ public static class IntervinienteHelper
             throw new InvalidOperationException("No se puede obtener teléfono: el interviniente es null");
         }
 
-        // Priorizar celular sobre teléfono fijo
+        // Priorizar celular sobre teléfono convencional
         if (!string.IsNullOrWhiteSpace(interviniente.Celular))
         {
             return (interviniente.Celular.Trim(), ValoresAdicionales.Cel, 1);
@@ -35,7 +36,8 @@ public static class IntervinienteHelper
             return (interviniente.Telefono.Trim(), ValoresAdicionales.Tel, 2);
         }
 
-        throw new InvalidOperationException("No se puede obtener teléfono: el interviniente no tiene celular ni teléfono");
+        // Teléfono opcional: permitir generación de certificado sin teléfono
+        return (string.Empty, string.Empty, 0);
     }
 
     /// <summary>
