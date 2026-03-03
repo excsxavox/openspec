@@ -181,11 +181,12 @@ public class DatosBienesAffinityHelperPruebasUnitarias
     }
 
     [Fact]
-    public void ObtenerDatosTelefonoParaBienes_SinTelefonoNiCelular_DeberiaLanzarInvalidOperationException()
+    public void ObtenerDatosTelefonoParaBienes_SinTelefonoNiCelular_DeberiaRetornarValoresVacios()
     {
         var interviniente = CrearIntervinienteConTelefonos(celular: null, telefono: null);
-        Assert.Throws<InvalidOperationException>(() =>
-            DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(interviniente));
+        var (telefono, tipoId) = DatosBienesAffinityHelper.ObtenerDatosTelefonoParaBienes(interviniente);
+        Assert.Equal(string.Empty, telefono);
+        Assert.Equal(0, tipoId);
     }
 
     #endregion
