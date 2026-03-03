@@ -127,7 +127,7 @@ public static class DatosBienesAffinityHelper
     }
 
     /// <summary>
-    /// Obtiene datos de teléfono del interviniente
+    /// Obtiene datos de teléfono del interviniente. Si no tiene celular ni teléfono, devuelve vacío y tipo por defecto.
     /// </summary>
     private static (string Telefono, string TipoTelefonoAcronimo, int TipoTelefonoId) ObtenerDatosTelefono(
         Interviniente? interviniente)
@@ -147,7 +147,8 @@ public static class DatosBienesAffinityHelper
             return (interviniente.Telefono.Trim(), ValoresAdicionales.Tel, 2);
         }
 
-        throw new InvalidOperationException("No se puede obtener teléfono: el interviniente no tiene celular ni teléfono");
+        // Sin teléfono: devolver vacío y tipo por defecto para no bloquear generación de certificado
+        return (string.Empty, ValoresAdicionales.Cel, 1);
     }
 
     /// <summary>

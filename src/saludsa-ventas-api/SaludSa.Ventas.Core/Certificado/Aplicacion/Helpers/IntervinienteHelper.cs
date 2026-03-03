@@ -10,12 +10,12 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public static class IntervinienteHelper
 {
     /// <summary>
-    /// Obtiene los datos de teléfono desde un interviniente
-    /// Prioriza celular sobre teléfono fijo
+    /// Obtiene los datos de teléfono desde un interviniente.
+    /// Prioriza celular sobre teléfono fijo. Si no tiene ninguno, devuelve cadena vacía y tipo por defecto (celular).
     /// </summary>
     /// <param name="interviniente">El interviniente del cual obtener el teléfono</param>
-    /// <returns>Tupla con (Telefono, TipoTelefonoAcronimo, TipoTelefonoId)</returns>
-    /// <exception cref="InvalidOperationException">Si el interviniente es null o no tiene teléfono</exception>
+    /// <returns>Tupla con (Telefono, TipoTelefonoAcronimo, TipoTelefonoId). Telefono puede ser vacío si no hay dato.</returns>
+    /// <exception cref="InvalidOperationException">Si el interviniente es null</exception>
     public static (string Telefono, string TipoTelefonoAcronimo, int TipoTelefonoId) ObtenerDatosTelefono(
         Interviniente? interviniente)
     {
@@ -35,7 +35,8 @@ public static class IntervinienteHelper
             return (interviniente.Telefono.Trim(), ValoresAdicionales.Tel, 2);
         }
 
-        throw new InvalidOperationException("No se puede obtener teléfono: el interviniente no tiene celular ni teléfono");
+        // Sin teléfono: devolver vacío y tipo por defecto para no bloquear generación de certificado
+        return (string.Empty, ValoresAdicionales.Cel, 1);
     }
 
     /// <summary>

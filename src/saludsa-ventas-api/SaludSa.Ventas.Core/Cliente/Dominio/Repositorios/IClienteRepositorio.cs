@@ -97,4 +97,5 @@ public record ConsultarClientesFiltros(
     string? NumeroIdentificacion = null,  // Búsqueda LIKE en NumeroIdentificacion del Interviniente relacionado
     string? TextoBusquedaCombinada = null,  // Búsqueda combinada: identificación O nombres/apellidos O razón social/nombre comercial
     bool SoloConClienteEnVentas = false,  // Solo clientes que aparecen en Ventas como contratante O titular
-    string? Busqueda = null);  // Búsqueda general: nombre, identificación, ubicación del Interviniente y/o Ventas.Documentos.NumeroCertificado
+    string? Busqueda = null,  // Búsqueda general: nombre, identificación, ubicación del Interviniente y/o Ventas.Documentos.NumeroCertificado
+    IEnumerable<Guid>? IdsClientes = null);  // Si está definido y no vacío, solo se devuelven clientes cuyo IdClientes está en esta lista (ej. IDs de ventas completadas)

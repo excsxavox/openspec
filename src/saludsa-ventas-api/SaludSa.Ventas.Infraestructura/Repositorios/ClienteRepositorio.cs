@@ -400,6 +400,7 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         ConsultarClientesFiltros filtros)
     {
+        query = AplicarFiltroIdsClientes(query, filtros);
         query = AplicarFiltroCompania(query, filtros);
         query = AplicarFiltroIdInterviniente(query, filtros);
         query = AplicarFiltroNombresApellidos(query, filtros);
@@ -418,6 +419,22 @@ public class ClienteRepositorio : IClienteRepositorio
         
         query = AplicarFiltrosCatalogo(query, filtros);
         return query;
+    }
+
+    /// <summary>
+    /// Restringe la consulta a clientes cuyo IdClientes está en la lista (ej. IDs obtenidos de ventas completadas).
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltroIdsClientes(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
+        if (filtros.IdsClientes == null || !filtros.IdsClientes.Any())
+        {
+            return query;
+        }
+
+        var idsLista = filtros.IdsClientes.ToList();
+        return query.Where(c => idsLista.Contains(c.IdClientes));
     }
 
     /// <summary>
