@@ -64,6 +64,15 @@ static void ConfigurarDbContext(WebApplicationBuilder builder)
                 errorNumbersToAdd: null);
             sqlOptions.MigrationsAssembly(typeof(VentasDbContext).Assembly.FullName);
         });
+
+        var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Ventas.Api";
+        var httpContextAccessor = sp.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
+        options.AddInterceptors(new SaludSa.Compartido.Infraestructura.Persistencia.RellenarAuditoriaEntidadInterceptor(httpContextAccessor));
+        var auditoria = sp.GetService<SaludSa.Compartido.Logging.Abstractions.IAuditoriaPort>();
+        if (auditoria != null)
+        {
+            options.AddInterceptors(new SaludSa.Compartido.Logging.EventGrid.AuditoriaInterceptor(auditoria, httpContextAccessor, servicioOrigen));
+        }
     };
 
     // Registrar DbContext scoped (para operaciones normales con Unit of Work)
