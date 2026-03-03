@@ -56,6 +56,7 @@ internal static class TotalRepositorioProyeccionHelper
         public decimal? ValoresDevueltos { get; set; }
         public DateTime? UltimaFechaDevolucion { get; set; }
         public string? DescripcionJson { get; set; }
+        public string? TipoCuenta { get; set; }
     }
 
     /// <summary>
@@ -121,7 +122,8 @@ internal static class TotalRepositorioProyeccionHelper
             IdPlanProducto = x.hechos.IdPlan,
             IdVendedor = x.hechos.IdVendedor,
             FechaDigitalizacion = x.hechos.FechaDigitalizacion,
-            DescripcionJson = x.hechos.DescripcionJson
+            DescripcionJson = x.hechos.DescripcionJson,
+            TipoCuenta = x.hechos.TipoCuenta
         };
     }
 
@@ -181,7 +183,8 @@ internal static class TotalRepositorioProyeccionHelper
             FechaDigitalizacion = Formato.DateTimeToString(x.FechaDigitalizacion),
             ValoresDevueltos = x.ValoresDevueltos,
             UltimaFechaDevolucion = FormatearFecha(x.UltimaFechaDevolucion),
-            DescripcionJson = x.DescripcionJson
+            DescripcionJson = x.DescripcionJson,
+            TipoCuenta = x.TipoCuenta
         };
     }
 

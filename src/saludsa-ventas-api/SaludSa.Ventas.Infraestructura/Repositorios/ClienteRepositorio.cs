@@ -400,6 +400,7 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         ConsultarClientesFiltros filtros)
     {
+        query = AplicarFiltroIdsClientes(query, filtros);
         query = AplicarFiltroCompania(query, filtros);
         query = AplicarFiltroIdInterviniente(query, filtros);
         query = AplicarFiltroNombresApellidos(query, filtros);
@@ -418,6 +419,22 @@ public class ClienteRepositorio : IClienteRepositorio
         
         query = AplicarFiltrosCatalogo(query, filtros);
         return query;
+    }
+
+    /// <summary>
+    /// Restringe la consulta a clientes cuyo IdClientes está en la lista (ej. IDs obtenidos de ventas completadas).
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltroIdsClientes(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
+        if (filtros.IdsClientes == null || !filtros.IdsClientes.Any())
+        {
+            return query;
+        }
+
+        var idsLista = filtros.IdsClientes.ToList();
+        return query.Where(c => idsLista.Contains(c.IdClientes));
     }
 
     /// <summary>
@@ -464,14 +481,12 @@ public class ClienteRepositorio : IClienteRepositorio
             return query;
         }
 
-        var textoBusqueda = filtros.NombresApellidos!.Trim().ToUpper();
-#pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
+        var textoBusqueda = filtros.NombresApellidos!.Trim();
         return query.Where(c =>
-            (c.Interviniente.Nombres != null && c.Interviniente.Nombres.ToUpper().Contains(textoBusqueda)) ||
-            (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.ToUpper().Contains(textoBusqueda)) ||
+            (c.Interviniente.Nombres != null && c.Interviniente.Nombres.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
+            (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
             (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
-             (c.Interviniente.Nombres.ToUpper() + " " + c.Interviniente.Apellidos.ToUpper()).Contains(textoBusqueda)));
-#pragma warning restore CA1862
+             (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>
@@ -487,18 +502,15 @@ public class ClienteRepositorio : IClienteRepositorio
         }
 
         var numeroBusqueda = filtros.NumeroIdentificacion!.Trim();
-#pragma warning disable CA1862 // Prefer using 'string.Equals(string, StringComparison)' - Falso positivo: EF Core traduce ToUpper() a SQL eficientemente
         return query.Where(c => c.Interviniente != null &&
                                c.Interviniente.NumeroIdentificacion != null &&
-                               c.Interviniente.NumeroIdentificacion.ToUpper().Contains(numeroBusqueda));
-#pragma warning restore CA1862
+                               c.Interviniente.NumeroIdentificacion.Contains(numeroBusqueda, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
-    /// Aplica el filtro de búsqueda general según el tipo de texto:
-    /// - Numérico y menor a 10 dígitos: búsqueda por número de certificado (Documentos.NumeroCertificado) y por Interviniente.
-    /// - Numérico y 10 o más dígitos: búsqueda por cédula (NumeroIdentificacion) y demás campos del Interviniente.
-    /// - Con letras: búsqueda por nombre y demás campos del Interviniente.
+    /// Aplica el filtro de búsqueda general:
+    /// - Si la búsqueda es solo numérica: filtra por cédula/RUC/pasaporte (NumeroIdentificacion) o por número de certificado en documentos.
+    /// - Si incluye letras: busca en nombres, apellidos, razón social, número de identificación y ciudad.
     /// </summary>
     private IQueryable<Entidades.Cliente> AplicarFiltroBusquedaGeneral(
         IQueryable<Entidades.Cliente> query,
@@ -509,45 +521,38 @@ public class ClienteRepositorio : IClienteRepositorio
             return query;
         }
 
-        var textoBusqueda = filtros.Busqueda!.Trim().ToUpper();
         var busquedaTrim = filtros.Busqueda!.Trim();
+        var textoBusqueda = busquedaTrim.ToUpper();
         var esSoloNumerico = busquedaTrim.Length > 0 && busquedaTrim.All(char.IsDigit);
-        var buscarPorCertificado = esSoloNumerico && busquedaTrim.Length < 10;
 
-        return buscarPorCertificado
-            ? AplicarFiltroBusquedaPorCertificado(query, textoBusqueda)
+        return esSoloNumerico
+            ? AplicarFiltroBusquedaNumericaIncluyendoCertificado(query, textoBusqueda)
             : AplicarFiltroBusquedaPorInterviniente(query, textoBusqueda);
     }
 
     /// <summary>
-    /// Búsqueda por número de certificado (menor a 10 dígitos): documentos + ventas y coincidencia por interviniente o por ID de cliente en certificados.
+    /// Búsqueda solo numérica: por identificación (cédula/RUC) o por número de certificado en documentos de ventas.
+    /// Incluye clientes que son titular o contratante de una venta con documento cuyo NumeroCertificado contiene el texto.
     /// </summary>
-    private IQueryable<Entidades.Cliente> AplicarFiltroBusquedaPorCertificado(
+    private IQueryable<Entidades.Cliente> AplicarFiltroBusquedaNumericaIncluyendoCertificado(
         IQueryable<Entidades.Cliente> query,
         string textoBusqueda)
     {
-        var documentosConCertificado = _contexto.Documentos
-            .Where(d => d.NumeroCertificado != null && d.NumeroCertificado.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase))
-            .Join(_contexto.Ventas, d => d.IdVentas, v => v.IdVentas, (_, v) => v);
-        var idsTitulares = documentosConCertificado.Select(v => v.IdClienteTipoTitular).Where(id => id != Guid.Empty);
-        var idsContratantes = documentosConCertificado.Select(v => v.IdClienteTipoContratante).Where(id => id != Guid.Empty);
-        var idsClientesPorCertificado = idsTitulares.Union(idsContratantes);
-
-        return query.Where(c => c.Interviniente != null &&
-            (
-                (c.Interviniente.Nombres != null && c.Interviniente.Nombres.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
-                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.RazonSocial != null && c.Interviniente.RazonSocial.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.NumeroIdentificacion != null && c.Interviniente.NumeroIdentificacion.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                (c.Interviniente.IdCatCiudad != null && c.Interviniente.IdCatCiudad.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase)) ||
-                idsClientesPorCertificado.Contains(c.IdClientes)
-            ));
+        return query.Where(c =>
+            (c.Interviniente != null &&
+             c.Interviniente.NumeroIdentificacion != null &&
+             c.Interviniente.NumeroIdentificacion.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase))
+            ||
+            _contexto.Ventas.Any(v =>
+                (v.IdClienteTipoTitular == c.IdClientes || v.IdClienteTipoContratante == c.IdClientes)
+                && _contexto.Documentos.Any(d =>
+                    d.IdVentas == v.IdVentas
+                    && d.NumeroCertificado != null
+                    && d.NumeroCertificado.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase))));
     }
 
     /// <summary>
-    /// Búsqueda por cédula o nombre (10+ dígitos o con letras): solo por campos del Interviniente.
+    /// Búsqueda por cédula, RUC, pasaporte (NumeroIdentificacion), nombres, apellidos, razón social o ciudad.
     /// </summary>
     private static IQueryable<Entidades.Cliente> AplicarFiltroBusquedaPorInterviniente(
         IQueryable<Entidades.Cliente> query,
@@ -602,25 +607,22 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         string textoBusqueda)
     {
-        var texto = textoBusqueda.Trim().ToUpper();
-
-#pragma warning disable CA1862 // EF Core traduce ToUpper() a SQL eficientemente
+        var texto = textoBusqueda.Trim();
         return query.Where(c =>
             c.Interviniente != null && (
                 (c.Interviniente.NumeroIdentificacion != null &&
-                 (c.Interviniente.NumeroIdentificacion == textoBusqueda.Trim() ||
-                  c.Interviniente.NumeroIdentificacion.ToUpper().Contains(texto))) ||
+                 (c.Interviniente.NumeroIdentificacion == texto ||
+                  c.Interviniente.NumeroIdentificacion.Contains(texto, StringComparison.OrdinalIgnoreCase))) ||
                 (c.Interviniente.Nombres != null &&
-                 c.Interviniente.Nombres.ToUpper().Contains(texto)) ||
+                 c.Interviniente.Nombres.Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
                 (c.Interviniente.Apellidos != null &&
-                 c.Interviniente.Apellidos.ToUpper().Contains(texto)) ||
+                 c.Interviniente.Apellidos.Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
                 (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null &&
-                 (c.Interviniente.Nombres.ToUpper() + " " + c.Interviniente.Apellidos.ToUpper()).Contains(texto)) ||
+                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
                 (c.Interviniente.RazonSocial != null &&
-                 c.Interviniente.RazonSocial.ToUpper().Contains(texto)) ||
+                 c.Interviniente.RazonSocial.Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
                 (c.Interviniente.NombreComercial != null &&
-                 c.Interviniente.NombreComercial.ToUpper().Contains(texto))));
-#pragma warning restore CA1862
+                 c.Interviniente.NombreComercial.Contains(texto, StringComparison.OrdinalIgnoreCase))));
     }
 
     /// <summary>

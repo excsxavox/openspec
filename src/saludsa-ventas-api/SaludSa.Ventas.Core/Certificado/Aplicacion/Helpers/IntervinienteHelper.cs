@@ -10,32 +10,27 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Helpers;
 public static class IntervinienteHelper
 {
     /// <summary>
-    /// Obtiene los datos de teléfono desde un interviniente
-    /// Prioriza celular sobre teléfono fijo
+    /// Obtiene los datos de teléfono desde un interviniente.
+    /// Orden: celular → teléfono de casa → teléfono de trabajo (si se proporciona).
     /// </summary>
     /// <param name="interviniente">El interviniente del cual obtener el teléfono</param>
-    /// <returns>Tupla con (Telefono, TipoTelefonoAcronimo, TipoTelefonoId)</returns>
-    /// <exception cref="InvalidOperationException">Si el interviniente es null o no tiene teléfono</exception>
+    /// <param name="telefonoTrabajo">Opcional. Teléfono de trabajo (Cliente.TelefonoTrabajo) si no hay celular ni casa.</param>
     public static (string Telefono, string TipoTelefonoAcronimo, int TipoTelefonoId) ObtenerDatosTelefono(
-        Interviniente? interviniente)
+        Interviniente? interviniente,
+        string? telefonoTrabajo = null)
     {
         if (interviniente == null)
         {
             throw new InvalidOperationException("No se puede obtener teléfono: el interviniente es null");
         }
 
-        // Priorizar celular sobre teléfono fijo
         if (!string.IsNullOrWhiteSpace(interviniente.Celular))
-        {
             return (interviniente.Celular.Trim(), ValoresAdicionales.Cel, 1);
-        }
-
         if (!string.IsNullOrWhiteSpace(interviniente.Telefono))
-        {
             return (interviniente.Telefono.Trim(), ValoresAdicionales.Tel, 2);
-        }
-
-        throw new InvalidOperationException("No se puede obtener teléfono: el interviniente no tiene celular ni teléfono");
+        if (!string.IsNullOrWhiteSpace(telefonoTrabajo))
+            return (telefonoTrabajo.Trim(), ValoresAdicionales.Tel, 2);
+        return (string.Empty, ValoresAdicionales.Cel, 1);
     }
 
     /// <summary>

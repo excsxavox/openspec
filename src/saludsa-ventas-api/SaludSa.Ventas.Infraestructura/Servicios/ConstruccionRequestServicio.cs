@@ -16,11 +16,22 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ConstruccionRequestServicio : IConstruccionRequestServicio
 {
     /// <summary>
+    /// Valor enviado a Affinity cuando no hay teléfono (celular, casa ni oficina). Affinity rechaza cadena vacía con error Internal.
+    /// </summary>
+    private const string TelefonoVacioAffinity = "0";
+
+    /// <summary>
     /// Inicializa una nueva instancia del servicio de construcción de request.
     /// </summary>
     public ConstruccionRequestServicio()
     {
     }
+
+    /// <summary>
+    /// Devuelve el teléfono a enviar a Affinity: el valor real o "0" si está vacío (Affinity no acepta cadena vacía).
+    /// </summary>
+    private static string NormalizarTelefonoParaAffinity(string? telefono) =>
+        string.IsNullOrWhiteSpace(telefono) ? TelefonoVacioAffinity : telefono.Trim();
 
     public GenerarCertificadoRequest ConstruirRequestDesdeVenta(DatosRequestEnriquecidoDesdeVenta datos)
     {
@@ -208,7 +219,9 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
         ValidarDatosTitular(datos.DatosTitular);
         ValidarDatosMetodoPago(datos.DatosMetodoPago);
 
-        var direccion = datos.IntervinienteTitular.Direccion ?? string.Empty;
+        var direccion = string.IsNullOrWhiteSpace(datos.IntervinienteTitular.Direccion)
+            ? ValoresAdicionales.DireccionSinEspecificar
+            : datos.IntervinienteTitular.Direccion!;
 
         // Construir objeto holder si idTipoCliente = 2 (titular diferente del contratante)
         var titular = ConstruirTitularSiEsNecesario(datos);
@@ -235,13 +248,14 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             zonificacionId = datos.DatosVendedorZona.ZonificacionId,
             ciudadId = datos.DatosUbicacion.CiudadId,
             direccion = direccion,
-            telefono = datos.DatosContacto.Telefono ?? string.Empty,
+            // Affinity requiere telefono no vacío; si no hay celular/casa/oficina se envía "0"
+            telefono = NormalizarTelefonoParaAffinity(datos.DatosContacto.Telefono, "RegistrarPersona"),
             tipoTelefonoAcronimo = datos.DatosContacto.TipoTelefonoAcronimo ?? "CEL",
             email = datos.DatosContacto.Email ?? string.Empty,
             detallePlanId = datos.DetailPlanIdAffinity,
             tipoCuentaId = datos.DatosMetodoPago.TipoCuentaId,
             numeroCuenta = datos.DatosMetodoPago.NumeroCuenta,
-            aceptacionDigital = true,
+            aceptacionDigital = datos.AceptacionDigital,
             titular = titular
         };
     }
@@ -250,10 +264,13 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
     {
         var numeracionInmueble = ObtenerNumeracionONumeroCasa(datos.Inmueble);
 
+        var direccionPropiedad = string.IsNullOrWhiteSpace(datos.Direccion)
+            ? ValoresAdicionales.DireccionSinEspecificar
+            : datos.Direccion;
         var sucursal = new
         {
             ciudadId = datos.CiudadIdAffinity,
-            direccion = datos.Direccion,
+            direccion = direccionPropiedad,
             porcentajeContenido = datos.TieneCoberturaContenido ? (decimal?)100 : null,
             porcentajeEstructura = datos.TieneCoberturaEstructura ? (decimal?)100 : null,
             callePrincipal = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
@@ -285,13 +302,15 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             tieneCoberturaEstructura = datos.TieneCoberturaEstructura,
             estructuraId = datos.EstructuraIdValor,
             nombreNegocio = datos.NombreNegocioValor ?? string.Empty, // Asegurar que business_name siempre esté presente
-            direccion = datos.Direccion, // Dirección completa construida desde inmueble
+            direccion = direccionPropiedad, // Dirección completa construida desde inmueble; "N/A" si no hay
             email = datos.Email,
             cuentaOnlineId = (int?)1, // account_online_id: Siempre usar 1 por ahora
             anoConstruccion = datos.Inmueble.AnioConstruccion?.ToString(),
             numeroPisos = datos.Inmueble.NumeroPisos,
-            telefono = datos.Telefono,
-            tipoTelefonoId = datos.TipoTelefonoId,
+            // Affinity requiere telefono no vacío; si no hay celular/casa/oficina se envía "0"
+            telefono = NormalizarTelefonoParaAffinity(datos.Telefono),
+            // Affinity/Catalogos rechaza tipoTelefonoId=2 (TEL) en propiedad; enviar siempre 1 (CEL) para que acepte el número
+            tipoTelefonoId = 1,
             callesPrincipales = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
             numeracion = numeracionInmueble,
             facturacion = datos.DatosFacturacion != null ? new
@@ -301,10 +320,12 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
                 nombre = datos.DatosFacturacion.Nombre,
                 apellido = datos.DatosFacturacion.Apellido,
                 ciudadId = datos.DatosFacturacion.CiudadIdAffinity,
-                direccion = datos.DatosFacturacion.Direccion,
+                direccion = string.IsNullOrWhiteSpace(datos.DatosFacturacion.Direccion)
+                    ? ValoresAdicionales.DireccionSinEspecificar
+                    : datos.DatosFacturacion.Direccion,
                 email = datos.DatosFacturacion.Email,
                 provinciaTelefonoId = datos.DatosFacturacion.ProvinciaTelefonoIdAffinity,
-                telefono = datos.DatosFacturacion.Telefono
+                telefono = NormalizarTelefonoParaAffinity(datos.DatosFacturacion.Telefono)
             } : (object?)null,
             sucursales = new[] { sucursal }
         };
@@ -509,7 +530,9 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             : datos.DatosContratante!.TipoIdentificacion ?? "CED";
 
         var numeroIdentificacionLimpio = LimpiarNumeroIdentificacion(datos.DatosContratante!.NumeroIdentificacion);
-        var direccionContratante = datos.IntervinienteContratante!.Direccion ?? string.Empty;
+        var direccionContratante = string.IsNullOrWhiteSpace(datos.IntervinienteContratante!.Direccion)
+            ? ValoresAdicionales.DireccionSinEspecificar
+            : datos.IntervinienteContratante.Direccion;
 
         return new
         {
@@ -522,7 +545,7 @@ public class ConstruccionRequestServicio : IConstruccionRequestServicio
             provinciaId = datos.DatosUbicacionContratante!.ProvinciaId,
             ciudadId = datos.DatosUbicacionContratante.CiudadId,
             direccion = direccionContratante,
-            telefono = datos.DatosContactoContratante!.Telefono ?? string.Empty,
+            telefono = NormalizarTelefonoParaAffinity(datos.DatosContactoContratante!.Telefono),
             tipoTelefonoAcronimo = datos.DatosContactoContratante.TipoTelefonoAcronimo ?? "CEL",
             email = datos.DatosContactoContratante.Email ?? string.Empty
         };

@@ -18,6 +18,7 @@ public class ReportesDbContext : DbContext
 
     // Entidades para Reporte Total
     public DbSet<HechoContrato> HechosContratos { get; set; }
+    public DbSet<HechoContratoPago> HechosContratosPagos { get; set; }
     public DbSet<DimCliente> DimClientes { get; set; }
     public DbSet<DimEjecutivo> DimEjecutivos { get; set; }
     public DbSet<DimAgencia> DimAgencias { get; set; }
@@ -135,6 +136,18 @@ public class ReportesDbContext : DbContext
                 .HasColumnType(TipoNvarcharMax);
 
             // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+        });
+
+        modelBuilder.Entity<HechoContratoPago>(entity =>
+        {
+            entity.ToTable("sl_rp_hechos_contratos_pagos");
+            entity.HasNoKey();
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
             entity.Property(e => e.DescripcionJson)
                 .HasColumnName(ColumnaDescripcionJson)
                 .HasColumnType(TipoNvarcharMax);
@@ -628,6 +641,13 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.FechaUltimoPago)
                 .HasColumnName("FECHA_ULTIMO_PAGO")
                 .HasColumnType(TipoDate);
+
+            entity.Property(e => e.IdEstadoSiniestro)
+                .HasColumnName("ID_ESTADO_SINIESTRO");
+
+            entity.Property(e => e.FechaIngresoReclamo)
+                .HasColumnName("FECHA_INGRESO_RECLAMO")
+                .HasColumnType(TipoDatetime2);
         });
 
         // Configurar la entidad DetalleDigitalizacion (Reporte de Digitalización)

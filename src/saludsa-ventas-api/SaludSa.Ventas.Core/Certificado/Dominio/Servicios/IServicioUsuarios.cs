@@ -87,14 +87,13 @@ public interface IServicioUsuarios
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Filtra usuarios por compañía (idTenant) y zonificación (lugares + jerarquía) vía gRPC Usuarios.
-    /// Retorna los IdUsuario de los vendedores que tienen los lugares enviados o lugares bajo su jerarquía (para WHERE IdVendedor IN).
+    /// Expande lugares con sus hijos vía gRPC Usuarios: recibe IDs de lugares y retorna esos IDs más todos los descendientes en la jerarquía (para WHERE IdLugar IN).
     /// </summary>
     /// <param name="idTenant">IdTenant de CompaniaNegocio (compañía).</param>
-    /// <param name="idLugares">Lista de IDs de lugares; se incluyen usuarios con estos lugares o con lugares descendientes.</param>
+    /// <param name="idLugares">Lista de IDs de lugares raíz.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
-    /// <returns>Lista de IdUsuario (vendedores) de la compañía que tienen al menos un lugar en la lista expandida.</returns>
-    Task<IReadOnlyList<Guid>> FiltrarUsuariosPorCompaniaYLugaresAsync(
+    /// <returns>Lista de IDs de lugares (los enviados más sus hijos en la jerarquía).</returns>
+    Task<IReadOnlyList<Guid>> ObtenerIdsLugaresExpandidosConHijosAsync(
         Guid idTenant,
         IReadOnlyList<Guid> idLugares,
         CancellationToken cancellationToken = default);

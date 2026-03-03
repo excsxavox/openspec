@@ -43,7 +43,9 @@ public class ReporteSiniestrosMappingProfile : Profile
                 FechaUltimoPago: Formato.DateTimeToString(src.FechaUltimoPago),
                 NumDiasAseguradora: null, // Se mapea con ForMember
                 IdentificacionContratante: src.IdentificacionContratante,
-                NombreContratante: src.NombreContratante
+                NombreContratante: src.NombreContratante,
+                IdEstadoSiniestro: src.IdEstadoSiniestro,
+                FechaIngresoReclamo: Formato.DateTimeToString(src.FechaIngresoReclamo)
             ))
             .ForMember(dest => dest.Poliza, opt => opt.ConvertUsing(new PolizaConverter(), src => src.Poliza))
             .ForMember(dest => dest.NumDiasAseguradora, opt => opt.ConvertUsing(new NumeroDiasAseguradoraConverter(), src => src.NumeroDiasAseguradora));

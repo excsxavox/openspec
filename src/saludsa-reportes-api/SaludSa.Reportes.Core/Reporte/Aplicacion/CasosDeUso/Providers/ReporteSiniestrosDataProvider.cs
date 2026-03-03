@@ -36,7 +36,10 @@ public class ReporteSiniestrosDataProvider : IReporteDataProvider<ReporteSiniest
             IdentificacionTitular: request.IdentificacionTitular,
             NombreTitular: request.NombreTitular,
             EstadoSiniestro: request.EstadoSiniestro
-        );
+        )
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
 
         var respuesta = await _consultarSiniestrosCasoDeUso.EjecutarAsync(
             consultaRequest,

@@ -35,12 +35,9 @@ public static class DetalleEstructuraHelper
             var json = JsonSerializer.Serialize(detalleEstructura, JsonOptions);
             return json;
         }
-        catch (Exception ex)
+        catch (JsonException ex)
         {
-            // Si falla la serialización, retornar null
-            // En producción, esto debería loguearse
-            System.Diagnostics.Debug.WriteLine($"Error al serializar DetalleEstructura: {ex.Message}");
-            return null;
+            throw new InvalidOperationException("Error al serializar DetalleEstructura a JSON.", ex);
         }
     }
 
@@ -58,10 +55,9 @@ public static class DetalleEstructuraHelper
         {
             return JsonSerializer.Deserialize<List<DetalleEstructuraItemDto>>(detalleEstructuraJson, JsonOptions);
         }
-        catch
+        catch (JsonException ex)
         {
-            // Si falla la deserialización, retornar null
-            return null;
+            throw new InvalidOperationException("Error al deserializar DetalleEstructura desde JSON.", ex);
         }
     }
 }

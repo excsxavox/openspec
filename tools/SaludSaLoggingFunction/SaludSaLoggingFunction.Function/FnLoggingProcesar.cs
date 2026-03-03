@@ -1,72 +1,61 @@
+using Azure.Messaging.EventGrid;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
-using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Compartido.Logging.EventGrid;
-using SaludSa.LoggingFunction.Application.UseCases;
-using System.Text.Json;
-using Azure.Messaging.EventGrid;
+using SaludSa.LoggingFunction.Application.Contratos;
+using SaludSa.LoggingFunction.Application.Ports;
 
 namespace SaludSa.LoggingFunction.Function;
 
 /// <summary>
-/// Azure Function que procesa eventos de Event Grid (logging y auditoría) y los persiste en la tabla unificada AuditoriaEventos.
-/// Recibe eventos tipo "log.operacional" y "auditoria.reporte" (y otros auditoria.*).
+/// Adaptador de entrada (Azure Function) que recibe eventos de Event Grid y los delega al puerto de aplicación.
+/// No contiene lógica por tipo de evento: solo traduce el evento de infraestructura al contrato y llama al caso de uso.
 /// </summary>
 public class FnLoggingProcesar
 {
     private readonly ILogger<FnLoggingProcesar> _logger;
-    private readonly ProcesarLogUseCase _procesarLogUseCase;
+    private readonly IProcesarEventoLogCasoDeUso _procesarEventoLogCasoDeUso;
 
-    public FnLoggingProcesar(ILogger<FnLoggingProcesar> logger, ProcesarLogUseCase procesarLogUseCase)
+    /// <summary>
+    /// Inicializa la función inyectando el puerto de entrada del caso de uso.
+    /// </summary>
+    /// <param name="logger">Logger para errores de infraestructura.</param>
+    /// <param name="procesarEventoLogCasoDeUso">Puerto de entrada: procesa el evento según su tipo vía estrategias.</param>
+    public FnLoggingProcesar(
+        ILogger<FnLoggingProcesar> logger,
+        IProcesarEventoLogCasoDeUso procesarEventoLogCasoDeUso)
     {
-        _logger = logger;
-        _procesarLogUseCase = procesarLogUseCase;
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _procesarEventoLogCasoDeUso = procesarEventoLogCasoDeUso ?? throw new ArgumentNullException(nameof(procesarEventoLogCasoDeUso));
     }
 
+    /// <summary>
+    /// Procesa un evento de Event Grid: adapta a contrato de aplicación y delega en el caso de uso.
+    /// </summary>
+    /// <param name="eventGridEvent">Evento recibido del trigger de Event Grid.</param>
+    /// <returns>Tarea que finaliza cuando el evento se ha procesado o ignorado.</returns>
     [Function("FnLoggingProcesar")]
     public async Task Run([EventGridTrigger] EventGridEvent eventGridEvent)
     {
-        var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-
         try
         {
-            if (string.Equals(eventGridEvent.EventType, "auditoria.reporte", StringComparison.OrdinalIgnoreCase))
+            var entrada = new ProcesarEventoLogEntrada
             {
-                var reporteEvent = eventGridEvent.Data.ToObjectFromJson<ReporteEvento>(jsonOptions);
-                if (reporteEvent == null)
-                {
-                    return;
-                }
-                if (string.IsNullOrEmpty(reporteEvent.CorrelacionId))
-                    reporteEvent.CorrelacionId = eventGridEvent.Id;
-                if (reporteEvent.FechaEvento == default)
-                    reporteEvent.FechaEvento = eventGridEvent.EventTime.UtcDateTime;
-                await _procesarLogUseCase.HandleAuditoriaReporteAsync(reporteEvent);
-                return;
-            }
+                EventType = eventGridEvent.EventType ?? string.Empty,
+                DataJson = eventGridEvent.Data?.ToString(),
+                EventId = eventGridEvent.Id ?? string.Empty,
+                EventTimeUtc = eventGridEvent.EventTime.UtcDateTime
+            };
 
-            if (string.Equals(eventGridEvent.EventType, "log.operacional", StringComparison.OrdinalIgnoreCase))
-            {
-                var logEvent = eventGridEvent.Data.ToObjectFromJson<LogEvento>(jsonOptions);
-                if (logEvent == null)
-                {
-                    _logger.LogError("No se pudo deserializar evento de log. Data: {EventData}",
-                        eventGridEvent.Data.ToString());
-                    return;
-                }
-                if (string.IsNullOrEmpty(logEvent.CorrelacionId))
-                    logEvent.CorrelacionId = eventGridEvent.Id;
-                if (logEvent.FechaEvento == default)
-                    logEvent.FechaEvento = eventGridEvent.EventTime.UtcDateTime;
-                await _procesarLogUseCase.HandleAsync(logEvent);
-                return;
-            }
+            await _procesarEventoLogCasoDeUso.ProcesarAsync(entrada);
         }
-        catch
+        catch (Exception ex)
         {
-            // Errores silenciosos
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex,
+                    "Error al procesar evento de Event Grid. EventType={EventType}, EventId={EventId}",
+                    eventGridEvent.EventType, eventGridEvent.Id);
+            }
         }
     }
 }
-
-

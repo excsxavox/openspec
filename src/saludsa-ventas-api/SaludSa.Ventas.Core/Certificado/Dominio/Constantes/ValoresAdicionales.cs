@@ -24,6 +24,11 @@ public static class ValoresAdicionales
     public const int IdTipoClienteContratanteTitularDiferentes = 2;
 
     /// <summary>
+    /// Valor a enviar cuando el interviniente no tiene dirección (generar certificado / Affinity).
+    /// </summary>
+    public const string DireccionSinEspecificar = "N/A";
+
+    /// <summary>
     /// Calcula el idTipoCliente comparando los IDs de cliente contratante y titular de la venta
     /// </summary>
     /// <param name="venta">Venta con los IDs de contratante y titular</param>

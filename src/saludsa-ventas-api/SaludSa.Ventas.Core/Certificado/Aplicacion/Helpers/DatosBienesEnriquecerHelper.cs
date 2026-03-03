@@ -118,9 +118,12 @@ public static class DatosBienesEnriquecerHelper
             return (null, null, null, null);
         }
 
-        var telefonoRaw = !string.IsNullOrWhiteSpace(intervinienteContratante.Telefono)
-            ? intervinienteContratante.Telefono
-            : intervinienteContratante.Celular;
+        // Celular → casa → oficina (TelefonoTrabajo) para certificado/Affinity
+        var telefonoRaw = !string.IsNullOrWhiteSpace(intervinienteContratante.Celular)
+            ? intervinienteContratante.Celular
+            : !string.IsNullOrWhiteSpace(intervinienteContratante.Telefono)
+                ? intervinienteContratante.Telefono
+                : clienteContratante.TelefonoTrabajo;
         var telefono = TelefonosJsonHelper.ObtenerPrimerTelefono(telefonoRaw)
             ?? (string.IsNullOrWhiteSpace(telefonoRaw) ? null : telefonoRaw.Trim());
 
